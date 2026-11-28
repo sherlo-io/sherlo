@@ -109,6 +109,20 @@ const LOCK_FILE: Partial<Record<PackageManager, string>> = {
 };
 
 /**
+ * THE NODE THE JOB RUNS IS THE ONE THE APP NAMES: `file` is the app's pin file (`.nvmrc`,
+ * `.node-version`), relative to the repository's root, which setup-node reads itself; `version` is
+ * a major read from package.json (volta, devEngines, or the newest LTS inside engines.node). An app
+ * that names none runs Node 22.
+ */
+type NodeSetup = { file: string; version?: never } | { version: number; file?: never };
+
+/** The setup-node line that picks the Node, from what the app names. */
+function nodeVersionLine(node: NodeSetup | undefined): string {
+  if (node?.file) return `node-version-file: ${node.file}`;
+  return `node-version: ${node?.version ?? 22}`;
+}
+
+/**
  * AN APP INSIDE A MONOREPO: the file sits in the repository's root (the only place GitHub reads
  * workflows from), `installFolder` is the workspace's root and `appFolder` the app's, both relative
  * to the repository's root. Empty for a plain app, whose file is the one it always was.
@@ -118,11 +132,13 @@ export function renderSherloWorkflow({
   pinnedVersion,
   installFolder = '',
   appFolder = '',
+  node,
 }: {
   packageManager: PackageManager;
   pinnedVersion?: string;
   installFolder?: string;
   appFolder?: string;
+  node?: NodeSetup;
 }): string {
   const cache = SETUP_NODE_CACHE[packageManager];
   const lockFile = LOCK_FILE[packageManager];
@@ -185,7 +201,7 @@ jobs:
 ${setup.beforeNode}
       - uses: actions/setup-node@v4
         with:
-          node-version: 22${cacheLine}
+          ${nodeVersionLine(node)}${cacheLine}
 ${setup.afterNode}
       - name: Install packages
         run: ${INSTALL_COMMAND[packageManager]}${installFolderLine}

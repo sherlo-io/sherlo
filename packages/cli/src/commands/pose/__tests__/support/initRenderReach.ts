@@ -98,6 +98,9 @@ const NOT_YET_DRAWN: Record<string, string> = {
   'initWorkflow.ts versionInput: \\n with:\\n ${}: ${}':
     "setup does not read the developer's own pnpm or Bun version for a project with no " +
     'packageManager field yet (BUILD DEBT, init-for-agents), so it never passes one to the workflow',
+  'initWorkflow.ts nodeVersionLine: node-version-file: ${}':
+    "setup does not read the app's Node pin file yet (BUILD DEBT, init-for-agents decision 9: " +
+    'readNodeSetup in githubWorkflow.ts), so it never passes one to the workflow',
   'initSteps.ts initStepActivity: choosing-a-project': OLD_PROJECT_STEP,
   'initSteps.ts initStepActivity: Choosing a project': OLD_PROJECT_STEP,
 };

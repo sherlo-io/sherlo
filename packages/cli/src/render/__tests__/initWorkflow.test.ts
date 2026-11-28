@@ -116,4 +116,44 @@ describe('the workflow sherlo init writes', () => {
       /oven-sh\/setup-bun@v2\n\s+with:\n\s+bun-version: 1\.3\.9\n/
     );
   });
+
+  it('the workflow runs the Node the app names: its pin file, else volta or devEngines in package.json, else the newest LTS inside engines.node, else 22', () => {
+    expect(renderSherloWorkflow({ packageManager: 'npm', node: { file: '.nvmrc' } })).toMatch(
+      /node-version-file: \.nvmrc\n\s+cache: npm\n/
+    );
+    expect(
+      renderSherloWorkflow({ packageManager: 'npm', node: { file: 'apps/mobile/.node-version' } })
+    ).toContain('node-version-file: apps/mobile/.node-version');
+    expect(renderSherloWorkflow({ packageManager: 'npm', node: { version: 20 } })).toMatch(
+      /node-version: 20\n\s+cache: npm\n/
+    );
+    expect(renderSherloWorkflow({ packageManager: 'npm', node: { version: 24 } })).not.toContain(
+      'node-version-file'
+    );
+    expect(renderSherloWorkflow({ packageManager: 'npm' })).toMatch(/node-version: 22\n/);
+  });
+
+  // Setup storyline redundancy, 28 Nov 2026 (D10): the Yarn 1 and Bun monorepo storylines were cut;
+  // the npm monorepo storyline stands for their path, and this holds the words each manager writes.
+  it("installs a monorepo app from the workspace's root and runs Sherlo in the app's folder, on Yarn 1 and on Bun", () => {
+    const yarnOne = renderSherloWorkflow({
+      packageManager: 'yarn',
+      installFolder: 'mobile',
+      appFolder: 'mobile/apps/app',
+    });
+    expect(yarnOne).toMatch(/cache: yarn\n\s+cache-dependency-path: mobile\/yarn\.lock\n/);
+    expect(yarnOne).toMatch(/run: yarn install --frozen-lockfile\n\s+working-directory: mobile\n/);
+    expect(yarnOne).toMatch(
+      /platform: \$\{\{ matrix\.platform \}\}\n\s+# The app's folder inside the repository\.\n\s+working-directory: mobile\/apps\/app\n/
+    );
+
+    const bun = renderSherloWorkflow({
+      packageManager: 'bun',
+      installFolder: 'mobile',
+      appFolder: 'mobile/apps/app',
+    });
+    expect(bun).not.toContain('cache');
+    expect(bun).toMatch(/run: bun install --frozen-lockfile\n\s+working-directory: mobile\n/);
+    expect(bun).toContain('working-directory: mobile/apps/app');
+  });
 });
