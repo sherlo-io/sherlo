@@ -52,6 +52,12 @@
     "remotes": ["git@github.com:acme/acme-shop.git"]
   },
   "bundles": {},
+  "logins": {
+    "https://api.sherlo.io/graphql": {
+      "email": "anna@example.com",
+      "token": "sht_poselogintoken00000000000000000"
+    }
+  },
   "api": [
     {
       "call": "trackCliInit",
@@ -72,48 +78,17 @@
       }
     },
     {
-      "call": "startCliLogin",
-      "with": {},
-      "answer": {
-        "loginId": "lg7Qm2Xa",
-        "authorizeUrl": "https://app.sherlo.io/cli-login/lg7Qm2Xa",
-        "expiresAt": "2026-10-01T12:10:00.000Z"
-      }
-    },
-    {
-      "call": "pollCliLogin",
-      "with": {
-        "loginId": "lg7Qm2Xa"
-      },
-      "answer": {
-        "status": "approved",
-        "email": "anna@example.com",
-        "token": "sht_poselogintoken00000000000000000"
-      }
-    },
-    {
       "call": "listTeams",
       "with": {},
       "answer": {
-        "teams": []
-      }
-    },
-    {
-      "call": "whoAmI",
-      "with": {},
-      "answer": {
-        "name": "Anna Kowalska",
-        "email": "anna@example.com"
-      }
-    },
-    {
-      "call": "createTeam",
-      "with": {
-        "name": "Anna's team"
-      },
-      "answer": {
-        "id": "k7m2p9qx",
-        "name": "Anna's team"
+        "teams": [
+          {
+            "id": "k7m2p9qx",
+            "name": "Anna's team",
+            "projectCount": 0,
+            "role": "owner"
+          }
+        ]
       }
     },
     {
@@ -139,14 +114,11 @@
     }
   ],
   "masks": {},
-  "browser": {
-    "opened": true
-  },
   "workstation": {
     "install": {
       "package": "@sherlo/react-native-storybook",
       "failed": {
-        "stdout": "\u2009WARN\u2009 GET https://registry.npmjs.org/@sherlo%2Freact-native-storybook error (ENOTFOUND). Will retry in 10 seconds. 2 retries left.\n\u2009WARN\u2009 GET https://registry.npmjs.org/@sherlo%2Freact-native-storybook error (ENOTFOUND). Will retry in 1 minute. 1 retries left.\n\u2009ERR_PNPM_META_FETCH_FAIL\u2009 GET https://registry.npmjs.org/@sherlo%2Freact-native-storybook: request to https://registry.npmjs.org/@sherlo%2Freact-native-storybook failed, reason: getaddrinfo ENOTFOUND registry.npmjs.org\n\nThis error happened while installing a direct dependency of /Users/anna/acme-shop\n",
+        "stdout": " WARN  GET https://registry.npmjs.org/@sherlo%2Freact-native-storybook error (ENOTFOUND). Will retry in 10 seconds. 2 retries left.\n WARN  GET https://registry.npmjs.org/@sherlo%2Freact-native-storybook error (ENOTFOUND). Will retry in 1 minute. 1 retries left.\n ERR_PNPM_META_FETCH_FAIL  GET https://registry.npmjs.org/@sherlo%2Freact-native-storybook: request to https://registry.npmjs.org/@sherlo%2Freact-native-storybook failed, reason: getaddrinfo ENOTFOUND registry.npmjs.org\n\nThis error happened while installing a direct dependency of /Users/anna/acme-shop\n",
         "stderr": ""
       }
     },
