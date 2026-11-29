@@ -14,7 +14,7 @@ Setting up Sherlo...
 
 [32m✔[39m Checked the app        [2mExpo <EXPO_VERSION>, React Native <REACT_NATIVE_VERSION>, Storybook <STORYBOOK_VERSION>[22m
 [32m✔[39m Logged in              [2manna@example.com[22m
-[32m✔[39m Using team             [2mAnna's team[22m
+[32m✔[39m Using team             [2mHarbor Apps[22m
 [31m✖[39m Creating the project failed
 
 [31mERROR: The project name "Acme Shop Customer Loyalty and Rewards Companion App for Retail Stores" is 70 characters, over Sherlo's limit of 64.[39m

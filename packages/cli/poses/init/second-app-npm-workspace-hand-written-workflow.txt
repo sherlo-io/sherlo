@@ -14,7 +14,7 @@ Setting up Sherlo...
 
 [32m✔[39m Checked the app        [2mReact Native <REACT_NATIVE_VERSION>[22m
 [32m✔[39m Logged in              [2manna@example.com[22m
-[32m✔[39m Using team             [2mAnna's team[22m
+[32m✔[39m Using team             [2mHarbor Apps[22m
 [32m✔[39m Created project        [2macme-admin[22m
 [32m✔[39m Created config         [2msherlo.config.json, one device: Pixel 7 Pro[22m
 [32m✔[39m Installed Storybook    [2m@storybook/react-native <STORYBOOK_VERSION>[22m

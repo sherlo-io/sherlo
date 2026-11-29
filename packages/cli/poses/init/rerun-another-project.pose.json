@@ -117,7 +117,7 @@
       },
       "answer": {
         "team": {
-          "name": "Anna's team",
+          "name": "Harbor Apps",
           "id": "k7m2p9qx"
         },
         "projects": [
@@ -149,7 +149,7 @@
       "call": "listTeams",
       "with": {},
       "answer": {
-        "teams": [{ "id": "k7m2p9qx", "name": "Anna's team", "projectCount": 2, "role": "owner" }]
+        "teams": [{ "id": "k7m2p9qx", "name": "Harbor Apps", "projectCount": 2, "role": "owner" }]
       }
     },
     {

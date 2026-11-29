@@ -80,7 +80,7 @@
       "call": "listProjects",
       "with": { "teamId": "k7m2p9qx" },
       "answer": {
-        "team": { "name": "Anna's team", "id": "k7m2p9qx" },
+        "team": { "name": "Harbor Apps", "id": "k7m2p9qx" },
         "projects": [{ "index": 1, "name": "Acme Shop", "buildCount": 0, "mainBranch": null }]
       }
     },
@@ -93,7 +93,7 @@
       "call": "listTeams",
       "with": {},
       "answer": {
-        "teams": [{ "id": "k7m2p9qx", "name": "Anna's team", "projectCount": 1, "role": "owner" }]
+        "teams": [{ "id": "k7m2p9qx", "name": "Harbor Apps", "projectCount": 1, "role": "owner" }]
       }
     },
     {

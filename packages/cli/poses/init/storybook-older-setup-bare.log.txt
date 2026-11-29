@@ -14,7 +14,7 @@ Setting up Sherlo...
 
 ✔ Checked the app        React Native <REACT_NATIVE_VERSION>, Storybook <STORYBOOK_VERSION>
 ✔ Logged in              anna@example.com
-✔ Using team             Anna's team
+✔ Using team             Harbor Apps
 ✔ Created project        acme-shop
 ✔ Created config         sherlo.config.json, one device: Pixel 7 Pro
 - Installing Sherlo...
