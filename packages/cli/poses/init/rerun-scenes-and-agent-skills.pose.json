@@ -122,7 +122,7 @@
       },
       "answer": {
         "team": {
-          "name": "Anna's team",
+          "name": "Harbor Apps",
           "id": "k7m2p9qx"
         },
         "projects": [
@@ -151,7 +151,7 @@
         "teams": [
           {
             "id": "k7m2p9qx",
-            "name": "Anna's team",
+            "name": "Harbor Apps",
             "projectCount": 1,
             "role": "owner",
             "featureFlags": { "scenes": true, "agentSkills": true }

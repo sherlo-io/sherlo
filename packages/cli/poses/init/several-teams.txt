@@ -18,7 +18,7 @@ Setting up Sherlo...
 
 [31mERROR: You're in 2 teams, so setup can't choose one for you[39m
 
-  Anna's team              [2mk7m2p9qx[22m
+  Harbor Apps              [2mk7m2p9qx[22m
   Storefront               [2mtm000001[22m
 
 [0mRun setup again with the team to use:[0m

@@ -22,7 +22,7 @@ If it doesn't open, use this link on any device:
 ⏳ Waiting for you to click Authorize... (Ctrl+C to stop)
 
 ✔ Logged in              anna@example.com
-✔ Using team             Anna's team
+✔ Using team             Harbor Apps
 ✔ Created project        Acme Shop
 ✔ Created config         sherlo.config.json, one device: Pixel 7 Pro
 - Installing Storybook...
