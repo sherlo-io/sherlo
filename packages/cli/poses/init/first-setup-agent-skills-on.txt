@@ -23,9 +23,10 @@ Setting up Sherlo...
 [32m✔[39m Added agent skill      [2msherlo-tests in .agents/skills and .claude/skills, updated AGENTS.md and CLAUDE.md[22m
 
 
-[1m🚀 First visual test[22m
-[2m═════════════════════[22m
+[1m👉 Next step[22m
+[2m════════════[22m
 
-Building your app so Sherlo can test it. This can take a while.
+[1mRun your first visual test[22m
+   [36mnpx sherlo test[39m
 
 [exit 0]

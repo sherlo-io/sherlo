@@ -435,7 +435,7 @@ export function renderNextSteps({
   /**
    * Why the app's story list could not be read (../commands/init/steps/hasStoriesOfItsOwn), or
    * null. With it, setup cannot tell the app's stories from Storybook's examples, so the line is
-   * shown and the first test is not started for the person.
+   * shown before the step that runs the first test.
    */
   storyListUnreadable: StoryListUnreadable | null;
   /**
@@ -474,14 +474,8 @@ export function renderNextSteps({
   scenesAppEntry: string | null;
   reader: FeedbackReader;
 }): string[] {
-  // NOTHING LEFT BUT THE TEST, FOR A PERSON: setup starts it, so nobody leaves it for later. The
-  // line stays on the screen through the build, for whoever comes back to the terminal mid-way.
-  if (storybook === 'default-setup' && reader === 'person' && !storyListUnreadable) {
-    return [
-      ...renderSectionTitle('🚀 First visual test', 21),
-      'Building your app so Sherlo can test it. This can take a while.',
-    ];
-  }
+  // SETUP NEVER RUNS THE TEST ITSELF (epic init-for-agents, operator 29 Nov 2026, D13): whoever reads
+  // the screen, `npx sherlo test` is printed as the last next step, and the person or the agent runs it.
 
   // EVERY LINE OF BOTH CHOICES IS ON THE SCREEN: the code to add, the file it
   // goes in, and what to remove - no docs link, which an agent rarely opens.

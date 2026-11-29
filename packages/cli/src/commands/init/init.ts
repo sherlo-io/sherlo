@@ -124,8 +124,7 @@ async function init(options: Options<THIS_COMMAND>) {
         reader,
       })
     );
-    // BUILD DEBT (init-for-agents): on the default setup in a person's terminal, run `sherlo test`
-    // here, under the line renderNextSteps printed, and only when the app has stories of its own.
+    // Setup never runs `sherlo test` itself (D13): renderNextSteps printed it as the last next step.
     printLines(renderFeedbackLine({ reader }));
 
     await trackProgress({ event: '7_testing', sessionId, hasFinished: true });
