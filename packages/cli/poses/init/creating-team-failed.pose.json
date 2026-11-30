@@ -54,6 +54,24 @@
       "with": { "event": "1_requirements" },
       "answer": { "sessionId": "init-session-1" }
     },
+    {
+      "call": "startCliLogin",
+      "with": {},
+      "answer": {
+        "loginId": "lg7Qm2Xa",
+        "authorizeUrl": "https://app.sherlo.io/cli-login/lg7Qm2Xa",
+        "expiresAt": "2026-10-01T12:10:00.000Z"
+      }
+    },
+    {
+      "call": "pollCliLogin",
+      "with": { "loginId": "lg7Qm2Xa" },
+      "answer": {
+        "status": "approved",
+        "email": "anna@example.com",
+        "token": "sht_poselogintoken00000000000000000"
+      }
+    },
     { "call": "listTeams", "with": {}, "answer": { "teams": [] } },
     {
       "call": "whoAmI",
@@ -67,10 +85,5 @@
     }
   ],
   "masks": {},
-  "logins": {
-    "https://api.sherlo.io/graphql": {
-      "email": "anna@example.com",
-      "token": "sht_poselogintoken00000000000000000"
-    }
-  }
+  "browser": { "opened": true }
 }

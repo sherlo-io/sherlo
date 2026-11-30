@@ -13,6 +13,14 @@ Make sure your mobile app looks perfect on every device
 Setting up Sherlo...
 
 ✔ Checked the app        Expo <EXPO_VERSION>, React Native <REACT_NATIVE_VERSION>, Storybook <STORYBOOK_VERSION>
+
+Opening your browser to log in to Sherlo...
+If it doesn't open, use this link on any device:
+
+  <LOGIN_LINK>
+
+⏳ Waiting for you to click Authorize... (Ctrl+C to stop)
+
 ✔ Logged in              anna@example.com
 ✖ Creating a team failed
 
