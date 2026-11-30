@@ -3,8 +3,7 @@
   "argv": ["init"],
   "workingFolder": "apps/mobile",
   "files": {
-    "apps/mobile/App.tsx": "import { StatusBar } from 'expo-status-bar';\nimport { StyleSheet, Text, View } from 'react-native';\n\nexport default function App() {\n  return (\n    <View style={styles.container}>\n      <Text>Acme Shop</Text>\n      <StatusBar style=\"auto\" />\n    </View>\n  );\n}\n\nconst styles = StyleSheet.create({\n  container: {\n    flex: 1,\n    backgroundColor: '#fff',\n    alignItems: 'center',\n    justifyContent: 'center',\n  },\n});\n",
-    "apps/mobile/index.ts": "import { registerRootComponent } from 'expo';\n\nimport App from './App';\n\nregisterRootComponent(App);\n",
+    "apps/mobile/src/app/_layout.tsx": "import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';\nimport * as SplashScreen from 'expo-splash-screen';\nimport { useColorScheme } from 'react-native';\n\nimport { AnimatedSplashOverlay } from '@/components/animated-icon';\nimport AppTabs from '@/components/app-tabs';\n\nSplashScreen.preventAutoHideAsync();\n\nexport default function TabLayout() {\n  const colorScheme = useColorScheme();\n  return (\n    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>\n      <AnimatedSplashOverlay />\n      <AppTabs />\n    </ThemeProvider>\n  );\n}\n",
     "package.json": { "name": "acme", "private": true },
     "pnpm-workspace.yaml": "packages:\n  - apps/*\n",
     "pnpm-lock.yaml": "lockfileVersion: '9.0'\n",
@@ -12,7 +11,7 @@
       "name": "acme-shop",
       "version": "1.0.0",
       "private": true,
-      "main": "index.ts",
+      "main": "expo-router/entry",
       "scripts": {
         "android": "expo run:android",
         "ios": "expo run:ios",
@@ -20,12 +19,15 @@
       },
       "dependencies": {
         "expo": "~58.0.26",
+        "expo-router": "~58.0.32",
         "react": "19.3.0",
         "react-native": "0.88.1",
         "react-native-safe-area-context": "~5.11.1"
       }
     },
-    "apps/mobile/app.json": { "expo": { "name": "Acme Shop", "slug": "acme-shop" } },
+    "apps/mobile/app.json": {
+      "expo": { "name": "Acme Shop", "slug": "acme-shop", "plugins": ["expo-router"] }
+    },
     "apps/mobile/node_modules/react-native/package.json": {
       "name": "react-native",
       "version": "0.88.1",
@@ -37,7 +39,13 @@
       "version": "58.0.26",
       "main": "index.js"
     },
-    "apps/mobile/node_modules/expo/index.js": ""
+    "apps/mobile/node_modules/expo/index.js": "",
+    "apps/mobile/node_modules/expo-router/package.json": {
+      "name": "expo-router",
+      "version": "58.0.32",
+      "main": "entry.js"
+    },
+    "apps/mobile/node_modules/expo-router/entry.js": ""
   },
   "env": { "SHERLO_API_URL": "https://api.sherlo.io/graphql" },
   "git": {
@@ -110,7 +118,7 @@
           "name": "acme-shop",
           "version": "1.0.0",
           "private": true,
-          "main": "index.ts",
+          "main": "expo-router/entry",
           "scripts": {
             "android": "expo run:android",
             "ios": "expo run:ios",
@@ -120,6 +128,7 @@
             "@storybook/react-native": "10.7.2",
             "@storybook/react-native-ui-lite": "10.7.2",
             "expo": "~58.0.26",
+            "expo-router": "~58.0.32",
             "react": "19.3.0",
             "react-native": "0.88.1",
             "react-native-safe-area-context": "~5.11.1",

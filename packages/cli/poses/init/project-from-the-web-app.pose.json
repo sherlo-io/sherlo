@@ -100,7 +100,7 @@
       },
       "answer": {
         "team": {
-          "name": "Storefront",
+          "name": "Harbor Apps",
           "id": "tm000001"
         },
         "projects": [
@@ -126,7 +126,7 @@
       "call": "listTeams",
       "with": {},
       "answer": {
-        "teams": [{ "id": "tm000001", "name": "Storefront", "projectCount": 1, "role": "owner" }]
+        "teams": [{ "id": "tm000001", "name": "Harbor Apps", "projectCount": 1, "role": "owner" }]
       }
     },
     {
