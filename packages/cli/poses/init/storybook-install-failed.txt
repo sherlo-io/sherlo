@@ -19,13 +19,13 @@ Setting up Sherlo...
 [32m✔[39m Created config         [2msherlo.config.json, one device: Pixel 7 Pro[22m
 [31m✖[39m Installing Storybook failed
 
-[31mERROR: Storybook couldn't be installed[39m
+[31mERROR: Storybook's installer failed[39m
 
 [2mYN0001: Error [ERR_SOCKET_CLOSED_BEFORE_CONNECTION]: Socket closed before the connection was established[22m
 
 [0mFull output: <LOG_FILE>[0m
 
-[0mFix the error, then run setup again. It picks up where it stopped:[0m
+[0mFix the error shown above, then run setup again:[0m
 [36m  npx sherlo init[39m
 
 [2m──────────[22m

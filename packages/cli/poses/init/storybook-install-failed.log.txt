@@ -20,13 +20,13 @@ Setting up Sherlo...
 - Installing Storybook...
 ✖ Installing Storybook failed
 
-ERROR: Storybook couldn't be installed
+ERROR: Storybook's installer failed
 
 YN0001: Error [ERR_SOCKET_CLOSED_BEFORE_CONNECTION]: Socket closed before the connection was established
 
 Full output: <LOG_FILE>
 
-Fix the error, then run setup again. It picks up where it stopped:
+Fix the error shown above, then run setup again:
   npx sherlo init
 
 AI agents: you can fix most of these errors yourself. Only those that offer a choice need the user.

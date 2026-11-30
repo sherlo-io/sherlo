@@ -19,7 +19,7 @@ Setting up Sherlo...
 [32m✔[39m Created config         [2msherlo.config.json[22m [2m(already done)[22m
 [31m✖[39m Installing Storybook failed
 
-[31mERROR: Storybook couldn't be installed[39m
+[31mERROR: Storybook's packages couldn't be downloaded[39m
 
 [2mnpm error code ENOTFOUND[22m
 [2mnpm error syscall getaddrinfo[22m
@@ -33,7 +33,10 @@ Setting up Sherlo...
 [0mFull output: <LOG_FILE>[0m
 [0mnpm's own log: /Users/anna/.npm/_logs/2026-10-01T12_00_00_000Z-debug-0.log[0m
 
-[0mFix the error, then run setup again. It picks up where it stopped:[0m
+[0mStorybook's files are written. Download its packages yourself:[0m
+[36m  npm i[39m
+
+[0mThen run setup again. It picks up where it stopped:[0m
 [36m  npx sherlo init[39m
 
 [2m──────────[22m

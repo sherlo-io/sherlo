@@ -679,10 +679,12 @@ export type PosedWorkstation = {
   storybook?: {
     wrote: PosedFiles;
     /**
-     * What the package manager printed when adding Storybook's packages failed, on each stream:
-     * stated, setup writes no Storybook file.
+     * A failed run, and what it printed on each stream. `step: "installer"` is Storybook's own
+     * installer failing: no Storybook file is laid. `step: "packages"` is the install after the
+     * trim failing: `wrote` is laid first, as the files are written before that install.
      */
     failed?: {
+      step: 'installer' | 'packages';
       stdout: string;
       stderr: string;
     };

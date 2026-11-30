@@ -20,7 +20,7 @@ Setting up Sherlo...
 - Installing Storybook...
 ✖ Installing Storybook failed
 
-ERROR: Storybook couldn't be installed
+ERROR: Storybook's packages couldn't be downloaded
 
 npm error code ENOTFOUND
 npm error syscall getaddrinfo
@@ -34,7 +34,10 @@ npm error network If you are behind a proxy, please make sure that the 'proxy' c
 Full output: <LOG_FILE>
 npm's own log: /Users/anna/.npm/_logs/2026-10-01T12_00_00_000Z-debug-0.log
 
-Fix the error, then run setup again. It picks up where it stopped:
+Storybook's files are written. Download its packages yourself:
+  npm i
+
+Then run setup again. It picks up where it stopped:
   npx sherlo init
 
 AI agents: you can fix most of these errors yourself. Only those that offer a choice need the user.

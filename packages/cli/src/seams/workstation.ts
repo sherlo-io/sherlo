@@ -80,13 +80,17 @@ export type Workstation = {
   }): Promise<void>;
 
   /**
-   * Set Storybook's lite setup up in a project that has none: install its packages, and write its
-   * config folder, its example stories and its Metro wrapper into the project. Answers whether it
-   * wrote pnpm's `allowBuilds` answer for esbuild into `pnpmSettingsFile`, without which pnpm
-   * stops the install, so the checklist can say the person's pnpm settings changed.
+   * Set Storybook's lite setup up in a project that has none (init-for-agents Q49 A / Q50 A): run
+   * Storybook's installer with its install skipped, trim what it added that setup does not keep,
+   * write `.rnstorybook/index.ts`, then install once. Answers whether it wrote pnpm's `allowBuilds`
+   * answer for esbuild into `pnpmSettingsFile`, without which pnpm stops the install, so the
+   * checklist can say the person's pnpm settings changed. A failure is a {@link
+   * StorybookInstallFailure}, naming which of the two runs failed.
    */
   installStorybook(params: {
-    /** The whole command line, e.g. `yarn add @storybook/react-native@10.7.2 ...`. */
+    /** Storybook's installer, e.g. `yarn dlx create-storybook@10.6.8 --type react_native ...`. */
+    installerCommand: string;
+    /** The install after the trim, e.g. `yarn add @storybook/react-native@10.7.2 ...`. */
     command: string;
     projectRoot: string;
     /**
@@ -205,6 +209,12 @@ export type StorybookLoader = {
  */
 export type InstallFailure = Error & { output: string; logFile: string };
 
+/**
+ * Storybook's setup failing at one of its two runs: `installer`, Storybook's own installer, before
+ * setup keeps anything; `packages`, the install after the trim, with Storybook's files written.
+ */
+export type StorybookInstallFailure = InstallFailure & { step: 'installer' | 'packages' };
+
 let runLogFolder: string | undefined;
 
 /**
@@ -224,6 +234,17 @@ function installFailure(
   // runShellCommand keeps them apart, so stdout comes first here.
   const output = [stdout, stderr].filter((stream) => stream && stream.trim() !== '').join('\n');
   return Object.assign(error, { output, logFile: installLogFile() });
+}
+
+/** A posed failure of one of Storybook's two runs, as the real one throws it. */
+function storybookInstallFailure(failed: {
+  step: StorybookInstallFailure['step'];
+  stdout: string;
+  stderr: string;
+}): StorybookInstallFailure {
+  return Object.assign(installFailure(new Error(`Storybook's ${failed.step} run failed`), failed), {
+    step: failed.step,
+  });
 }
 
 /** Run a package install; a failure writes the whole output to setup's log file and throws it. */
@@ -252,13 +273,18 @@ export const liveWorkstation: Workstation = {
     await runInstall({ command, projectRoot, env });
   },
 
-  // BUILD DEBT (init-for-agents decision 2): adds the packages only; build writes `.rnstorybook`
-  // from the templates kept in the CLI once they are installed, and on pnpm writes `allowBuilds:
-  // esbuild: false` into `pnpmSettingsFile` before the install. It also adds the
-  // react-native-reanimated and react-native-worklets versions that fit the app when it has none
-  // (Q26 A): an app with the `expo` package, bare with Expo modules included, through `expo
-  // install`, which picks its SDK's versions (Expo 55: 4.2.1 / 0.7.4); an app without it, the
-  // newest that fits its React Native (below 0.87: 4.3.4 / 0.8.3).
+  // BUILD DEBT (init-for-agents Q49 A / Q50 A): adds the packages only, and a failure carries no
+  // step. Build runs `installerCommand` first (a failure there is step `installer`), trims what the
+  // installer added that setup does not keep (the actions addon from main.ts, cross-env and the
+  // storybook:ios and storybook:android scripts, async-storage, the datetimepicker plugin in
+  // app.json), sets the three packages to STORYBOOK_VERSIONS, writes `.rnstorybook/index.ts` from
+  // the template kept in the CLI, on pnpm writes `allowBuilds: esbuild: false` into
+  // `pnpmSettingsFile`, names in package.json the react-native-reanimated and react-native-worklets
+  // versions that fit the app when it has none (Q26 A: an app with the `expo` package, bare with
+  // Expo modules included, gets its SDK's versions as `expo install` picks them, Expo 55: 4.2.1 /
+  // 0.7.4; an app without it, the newest that fits its React Native, below 0.87: 4.3.4 / 0.8.3),
+  // then runs the one plain install (a failure there is step `packages`). A rerun after an
+  // installer that wrote part of its files must still find no Storybook and run it again.
   installStorybook: async ({ command, projectRoot }) => {
     await runInstall({ command, projectRoot });
     return { updatedPnpmSettings: false };
@@ -439,10 +465,11 @@ export type PosedWorkstation = {
   storybook?: {
     wrote: PosedFiles;
     /**
-     * What the package manager printed when adding Storybook's packages failed, on each stream:
-     * stated, setup writes no Storybook file.
+     * A failed run, and what it printed on each stream. `step: "installer"` is Storybook's own
+     * installer failing: no Storybook file is laid. `step: "packages"` is the install after the
+     * trim failing: `wrote` is laid first, as the files are written before that install.
      */
-    failed?: { stdout: string; stderr: string };
+    failed?: { step: 'installer' | 'packages'; stdout: string; stderr: string };
   };
   /**
    * What `pod install` answered, for a project whose `files` hold `ios/Podfile`: the pods
@@ -607,9 +634,12 @@ export function posedWorkstation(
         return { updatedPnpmSettings: false };
       }
 
-      // A failed install of Storybook's packages ends the way addPackage's failed install does.
-      if (posed.storybook.failed) {
-        throw installFailure(new Error('the package manager failed'), posed.storybook.failed);
+      // A failed run ends the way addPackage's failed install does, naming which run it was. The
+      // installer fails before any file setup keeps is written; the install after the trim fails
+      // with them written, so `wrote` is laid first.
+      const { failed } = posed.storybook;
+      if (failed?.step === 'installer') {
+        throw storybookInstallFailure(failed);
       }
 
       let updatedPnpmSettings = false;
@@ -632,6 +662,10 @@ export function posedWorkstation(
           filePath,
           typeof content === 'string' ? content : `${JSON.stringify(content, null, 2)}\n`
         );
+      }
+
+      if (failed?.step === 'packages') {
+        throw storybookInstallFailure(failed);
       }
 
       return { updatedPnpmSettings };

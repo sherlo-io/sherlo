@@ -1585,9 +1585,10 @@ function readPosedWorkstation(value: unknown, path: string, problems: string[]):
           const where8 = at(where6, 'failed');
           const object9 = asObject(object7.failed, where8, problems);
           if (object9) {
+            expectOneOf(object9.step, ['installer', 'packages'], at(where8, 'step'), problems);
             expectString(object9.stdout, at(where8, 'stdout'), problems);
             expectString(object9.stderr, at(where8, 'stderr'), problems);
-            reportUnknownFields(object9, ['stdout', 'stderr'], where8, problems);
+            reportUnknownFields(object9, ['step', 'stdout', 'stderr'], where8, problems);
           }
         }
         reportUnknownFields(object7, ['wrote', 'failed'], where6, problems);

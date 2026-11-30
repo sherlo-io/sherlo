@@ -757,16 +757,32 @@ function durationInWords(minutes: number): string {
 }
 
 /**
- * The package manager adding Storybook's packages failed. NO INSTALLING THEM BY HAND: setup writes
- * `.rnstorybook` only for a project with no Storybook, so a rerun after a hand install would find
- * Storybook and never write it. The one fix is the error, and the rerun installs Storybook again.
+ * Storybook's own installer (create-storybook, init-for-agents Q49 A) failed, before setup trimmed
+ * or installed anything. NO HAND COMMAND: setup runs the installer with its own flags and trims what
+ * it adds, so the installer run by hand leaves the setup Sherlo trims. The one fix is the error, and
+ * the rerun runs the installer again.
  */
-export function renderStorybookInstallFailed(failed: FailedInstall): InitRefusal {
-  return refusal("Storybook couldn't be installed", [
+export function renderStorybookInstallerFailed(failed: FailedInstall): InitRefusal {
+  return refusal("Storybook's installer failed", [
     ...installOutput(failed),
     '',
-    words('Fix the error, then run setup again. It picks up where it stopped:'),
+    words('Fix the error shown above, then run setup again:'),
     code(typedInitCommand()),
+  ]);
+}
+
+/**
+ * The one install after the installer and the trim failed (init-for-agents Q50 A): Storybook's files
+ * are written and package.json names every package setup adds, so the project's plain install
+ * (`failed.command`) downloads them, and the rerun finds Storybook and keeps it as it is.
+ */
+export function renderStorybookDownloadFailed(failed: FailedInstall): InitRefusal {
+  return refusal("Storybook's packages couldn't be downloaded", [
+    ...installOutput(failed),
+    '',
+    words("Storybook's files are written. Download its packages yourself:"),
+    code(failed.command),
+    ...rerun(),
   ]);
 }
 

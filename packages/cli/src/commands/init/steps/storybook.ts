@@ -1,10 +1,16 @@
 /**
  * STEP 5 - STORYBOOK. A project that has it keeps it as it is. One that has none gets Storybook's
- * lite setup: no heavy native library. Storybook's own installer has no lite option, so setup does
- * not run it (init-for-agents decision 2): it adds Storybook's packages itself with the project's
- * package manager, each at the version Sherlo tested, and writes `.rnstorybook` - with the example
- * stories the first test photographs until the project has stories of its own - from templates kept
- * in the CLI.
+ * lite setup: no heavy native library. Setup runs Storybook's own installer (init-for-agents Q49 A /
+ * Q50 A), at the version Sherlo tested, with its install skipped; trims what it added that setup does
+ * not keep (the actions addon, cross-env with the storybook:ios and storybook:android scripts,
+ * async-storage, the datetimepicker plugin) and sets the three packages it keeps to the versions
+ * Sherlo tested; writes `.rnstorybook/index.ts` with the lite UI; then installs once with the
+ * project's package manager. The installer's example stories, its preview.tsx and its `.gitignore`
+ * lines stay: the first test photographs those stories until the project has stories of its own.
+ *
+ * TWO RUNS FAIL APART: the installer, before anything setup keeps is written (the rerun runs it
+ * again), and the install after the trim, with Storybook's files written (the person downloads the
+ * packages with the plain install, and the rerun finds Storybook and keeps it).
  *
  * Its line names the package and version, as Sherlo's line does. It does not say "lite": that changes
  * nothing anyone does next, and the stories guide and `.rnstorybook/index.ts` say it where it matters.
@@ -13,15 +19,18 @@ import fs from 'fs';
 import path from 'path';
 import { STORYBOOK_REACT_NATIVE_PACKAGE_NAME } from '../../../constants';
 import { getCwd, spinner as createSpinner, throwError } from '../../../helpers';
-import { renderStorybookInstallFailed } from '../../../render/initFixes';
+import {
+  renderStorybookDownloadFailed,
+  renderStorybookInstallerFailed,
+} from '../../../render/initFixes';
 import {
   renderFailedInitStepLine,
   renderInitStepLine,
   renderPnpmSettingsLine,
   renderRunningInstallStep,
 } from '../../../render/initSteps';
-import { type InstallFailure, workstation } from '../../../seams/workstation';
-import { addCommand } from '../dependencies/installSherlo';
+import { type StorybookInstallFailure, workstation } from '../../../seams/workstation';
+import { addCommand, managerCommand } from '../dependencies/installSherlo';
 import { printLines } from '../helpers';
 import detectPackageManager from '../helpers/detectPackageManager';
 import findPackageJsonPaths, { pnpmWorkspaceFile } from '../requirements/findPackageJsonPaths';
@@ -32,6 +41,16 @@ export const STORYBOOK_VERSIONS = {
   '@storybook/react-native': '10.7.2',
   '@storybook/react-native-ui-lite': '10.7.2',
   storybook: '10.6.8',
+};
+
+/**
+ * Storybook's installer at the version Sherlo tested, with the answers it would ask for: a React
+ * Native project, no install of its own (setup installs once, after the trim), no questions.
+ */
+export const STORYBOOK_INSTALLER = {
+  spec: 'create-storybook@10.6.8',
+  // BUILD DEBT (init-for-agents Q49 A): check each flag against create-storybook 10.6.8's own help.
+  flags: ['--type', 'react_native', '--skip-install', '--yes', '--disable-telemetry'],
 };
 
 /** Answers whether this run installed Storybook, which decides the example-stories next step. */
@@ -55,6 +74,10 @@ async function storybook({
     workspaceSettingsFile && fs.existsSync(workspaceSettingsFile)
       ? workspaceSettingsFile
       : pnpmWorkspaceFile(projectRoot);
+  const installerCommand = managerCommand(tool, 'execute', [
+    STORYBOOK_INSTALLER.spec,
+    ...STORYBOOK_INSTALLER.flags,
+  ]);
   const command = addCommand(
     tool,
     Object.entries(STORYBOOK_VERSIONS).map(([name, version]) => `${name}@${version}`)
@@ -74,6 +97,7 @@ async function storybook({
   try {
     // Only `--json` lets Yarn 2+ tell an error from a warning (../../../render/installOutput).
     ({ updatedPnpmSettings } = await workstation().installStorybook({
+      installerCommand,
       command: tool === 'yarn@berry' ? `${command} --json` : command,
       projectRoot,
       pnpmSettingsFile,
@@ -82,15 +106,18 @@ async function storybook({
     spinner.stop();
     printLines(renderFailedInitStepLine('installing-storybook'));
 
-    // The command, with the versions Sherlo tested, picks the package manager's output and log.
-    const { output, logFile } = error as InstallFailure;
+    // The tool picks the package manager's output and log. A failed download names the plain
+    // install: package.json already names every package, at the versions Sherlo tested.
+    const { step, output, logFile } = error as StorybookInstallFailure;
     throwError({
-      ...renderStorybookInstallFailed({
-        command,
-        tool,
-        output,
-        logFile,
-      }),
+      ...(step === 'installer'
+        ? renderStorybookInstallerFailed({ command: installerCommand, tool, output, logFile })
+        : renderStorybookDownloadFailed({
+            command: managerCommand(tool, 'install', []),
+            tool,
+            output,
+            logFile,
+          })),
       errorToReport: error as Error,
     });
   }

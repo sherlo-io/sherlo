@@ -227,13 +227,16 @@ export function addCommand(tool: Agent, packageSpecs: string[]): string {
   return managerCommand(tool, 'add', packageSpecs);
 }
 
-/** The package manager's own line adding or removing these packages, as a person types it. */
+/**
+ * The package manager's own line, as a person types it: adding or removing these packages,
+ * installing what package.json names (`npm i`), or running a package's command (`yarn dlx`, `npx`).
+ */
 export function managerCommand(
   tool: Agent,
-  intent: 'add' | 'uninstall',
+  intent: 'add' | 'uninstall' | 'install' | 'execute',
   packageSpecs: string[]
 ): string {
-  // `add` and `uninstall` resolve for every manager package-manager-detector knows.
+  // Each of these resolves for every manager package-manager-detector knows.
   const { command, args } = resolveCommand(tool, intent, packageSpecs)!;
   return `${command} ${args.join(' ')}`;
 }

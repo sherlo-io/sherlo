@@ -64,7 +64,8 @@ const isInitRenderFile = (url: string) =>
 /** Folder-less words, owed only while the install writes no Storybook folder (seams/workstation.ts). */
 const NO_FOLDER_YET =
   'the Storybook folder is unknown only while the install writes no .rnstorybook ' +
-  '(BUILD DEBT, init-for-agents decision 2); once it does, this branch is dead and is deleted';
+  "(BUILD DEBT, init-for-agents Q49 A: Storybook's installer writes it); once it does, this " +
+  'branch is dead and is deleted';
 
 /** The interactive project step's failure, owed while that step stays in the code. */
 const OLD_PROJECT_STEP =
