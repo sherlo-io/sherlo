@@ -18,6 +18,7 @@ Setting up Sherlo...
 [32m✔[39m Created project        [2mAcme Shop[22m
 [32m✔[39m Created config         [2msherlo.config.json, one device: Pixel 7 Pro[22m
 [32m✔[39m Installed Storybook    [2m@storybook/react-native <STORYBOOK_VERSION>[22m
+[32m✔[39m Added for Storybook    [2m@react-native-async-storage/async-storage 2.2.0[22m
 [32m✔[39m Installed Sherlo       [2m@sherlo/react-native-storybook <SHERLO_VERSION>[22m
 [32m✔[39m Updated Metro config   [2mmetro.config.js[22m
 [32m✔[39m Added GitHub workflow  [2m.github/workflows/sherlo.yml[22m
@@ -26,27 +27,7 @@ Setting up Sherlo...
 [1m👉 Next steps[22m
 [2m═════════════[22m
 
-[1m1. Let Sherlo open Storybook[22m
-   Storybook is installed, but your app doesn't start it yet, so Sherlo can't open it. Pick one:
-
-   [1ma) Entry-point swapping (Storybook's default, recommended)[22m
-      In .rnstorybook/index.ts, below StorybookUIRoot, add:
-        [35mimport[39m [2m{[22m registerRootComponent [2m}[22m [35mfrom[39m [32m'expo'[39m[2m;[22m
-        [32mregisterRootComponent[39m[2m([22m[33mStorybookUIRoot[39m[2m);[22m
-
-   [1mb) In-app integration[22m
-      At the top of app/_layout.tsx, add:
-        [35mimport[39m [2m{[22m isStorybookMode [2m}[22m [35mfrom[39m [32m'@sherlo/react-native-storybook'[39m[2m;[22m
-        [35mimport[39m [33mStorybook[39m [35mfrom[39m [32m'../.rnstorybook'[39m[2m;[22m
-      Change [35mexport[39m [35mdefault[39m [35mfunction[39m [32mRootLayout[39m[2m()[22m [2m{[22m to:
-        [35mfunction[39m [32mRootLayout[39m[2m()[22m [2m{[22m
-      At the end of app/_layout.tsx, add:
-        [35mexport[39m [35mdefault[39m [35mfunction[39m [32mAppOrStorybook[39m[2m([22m[34mprops[39m[2m:[22m any[2m)[22m [2m{[22m
-          [35mif[39m [2m([22misStorybookMode[2m)[22m [35mreturn[39m [2m<[22m[33mStorybook[39m [2m/>;[22m
-          [35mreturn[39m [2m<[22m[33mRootLayout[39m [2m{...[22mprops[2m}[22m [2m/>;[22m
-        [2m}[22m
-
-[1m2. Replace the example stories[22m
+[1m1. Replace the example stories[22m
    Right now Sherlo would test Storybook's examples, not your app.
    Set "stories" in .rnstorybook/main.ts to [2m[[22m[32m'../*.stories.?(ts|tsx|js|jsx)'[39m[2m][22m.
 
@@ -60,7 +41,7 @@ Setting up Sherlo...
    Before you write stories, read:
      [36mnode_modules/@sherlo/react-native-storybook/guides/writing-stories.md[39m
 
-[1m3. Run your first visual test[22m
+[1m2. Run your first visual test[22m
    [36mnpx sherlo test[39m
 
 [exit 0]

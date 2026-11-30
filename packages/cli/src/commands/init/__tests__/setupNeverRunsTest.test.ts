@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { renderNextSteps } from '../../../render/initSteps';
 
 /**
- * SETUP NEVER RUNS `sherlo test` ITSELF (epic init-for-agents, operator 29 Nov 2026, D13): whoever
+ * SETUP NEVER RUNS `sherlo test` ITSELF (D13): whoever
  * reads the screen, a person or an agent, the first test is printed as the last next step and they
  * run it. Two reads hold it: the renderer over every Storybook state and reader, and every committed
  * init pose that reached setup's last step (its `7_testing` progress call), which is the screen the
@@ -17,7 +17,6 @@ const BUILDING_LINE = 'Building your app so Sherlo can test it';
 const LAST_STEP = /Run your first visual test\n\s+npx sherlo test\n*$/;
 
 const STORYBOOK_STATES = [
-  'installed',
   'default-setup',
   'example-stories',
   'old-setup',

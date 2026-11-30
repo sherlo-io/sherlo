@@ -2,10 +2,12 @@
  * STEP 5 - STORYBOOK. A project that has it keeps it as it is. One that has none gets Storybook's
  * lite setup: no heavy native library. Setup runs Storybook's own installer (init-for-agents Q49 A /
  * Q50 A), at the version Sherlo tested, with its install skipped; trims what it added that setup does
- * not keep (the actions addon, cross-env with the storybook:ios and storybook:android scripts,
- * async-storage, the datetimepicker plugin) and sets the three packages it keeps to the versions
- * Sherlo tested; writes `.rnstorybook/index.ts` with the lite UI; then installs once with the
- * project's package manager. The installer's example stories, its preview.tsx and its `.gitignore`
+ * not keep (the actions addon, cross-env with the storybook:ios and storybook:android scripts, the
+ * datetimepicker plugin) and sets the three packages it keeps to the versions Sherlo tested; keeps
+ * the installer's `.rnstorybook/index.ts`, with its root registration and its AsyncStorage storage
+ * (D16, Q54 A), and gives an app with `expo` the lite UI the installer gives only a bare app; names
+ * async-storage in package.json, which the index imports; then installs once with the project's
+ * package manager. The installer's example stories, its preview.tsx and its `.gitignore`
  * lines stay: the first test photographs those stories until the project has stories of its own.
  *
  * TWO RUNS FAIL APART: the installer, before anything setup keeps is written (the rerun runs it

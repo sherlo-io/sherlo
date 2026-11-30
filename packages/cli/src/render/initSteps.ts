@@ -378,20 +378,17 @@ export function renderSavedLoginRejected(): string[] {
  * The next steps, in their own section, numbered in the order they are done. The first ones
  * depend on the Storybook the project had:
  *
- *   - `installed`: setup installed Storybook just now. Setup does not register Storybook as the app's
- *     root itself, as the person or their agent picks how Sherlo reaches it, so the first step is the
- *     same two choices as `old-setup`, with nothing to remove. Its stories are
- *     Storybook's examples, so the next step is to replace them with the app's own.
  *   - `default-setup`: the Storybook folder's index registers the app's root, and Sherlo reaches Storybook
  *     with no change to the app - no Storybook step at all.
  *   - `old-setup`: Storybook renders from the app's own root. Two equal choices, the recommended one
  *     first: move to the default setup, on any supported Storybook, or keep the
  *     old setup and render Storybook in Sherlo's testing mode - each with its code on the screen.
  *   - `not-started`: Storybook was installed before, but no app file imports its folder, so nothing
- *     starts it: the same two choices as `installed`, with nothing to remove.
+ *     starts it: the same two choices as `old-setup`, with nothing to remove.
  *   - `example-stories`, `old-setup-example-stories` and `not-started-example-stories`: the same as
  *     `default-setup`, `old-setup` and `not-started`, but the only stories are Storybook's
- *     examples, so the next step is to replace them with the app's own.
+ *     examples, so the next step is to replace them with the app's own. A Storybook setup just
+ *     installed is `example-stories`: it keeps Storybook's own root registration.
  *
  * The person reads "the default setup" and "the old setup", the same names everywhere.
  *
@@ -425,7 +422,6 @@ export function renderNextSteps({
   reader,
 }: {
   storybook:
-    | 'installed'
     | 'default-setup'
     | 'example-stories'
     | 'old-setup'
@@ -474,7 +470,7 @@ export function renderNextSteps({
   scenesAppEntry: string | null;
   reader: FeedbackReader;
 }): string[] {
-  // SETUP NEVER RUNS THE TEST ITSELF (epic init-for-agents, operator 29 Nov 2026, D13): whoever reads
+  // SETUP NEVER RUNS THE TEST ITSELF (D13): whoever reads
   // the screen, `npx sherlo test` is printed as the last next step, and the person or the agent runs it.
 
   // EVERY LINE OF BOTH CHOICES IS ON THE SCREEN: the code to add, the file it
@@ -658,7 +654,6 @@ export function renderNextSteps({
       ...keepSetupChoice(removesOldRender),
     ],
   });
-  // Just installed, or installed before and never started from the app: the same words.
   const notStartedStep = openStorybookStep(
     "Storybook is installed, but your app doesn't start it yet, so Sherlo can't open it.",
     { removesOldRender: false }
@@ -728,8 +723,6 @@ export function renderNextSteps({
     content: string[];
   }> {
     switch (storybook) {
-      case 'installed':
-        return [notStartedStep, replaceExampleStoriesStep];
       case 'default-setup':
         return [];
       // The app's Storybook is the person's own and already opens, but the stories are still

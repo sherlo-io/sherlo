@@ -88,22 +88,24 @@ async function init(options: Options<THIS_COMMAND>) {
     const storybookIndexFile = folder && storybookFile(folder, 'index');
     const ownStories = installedNow || !folder ? null : await hasStoriesOfItsOwn(folder);
     // A story list that could not be read says nothing of examples: the line naming why stands in.
-    const examplesOnly = !!ownStories && 'found' in ownStories && !ownStories.found;
-    const setup = installedNow ? null : storybookSetup();
+    // A STORYBOOK SETUP JUST INSTALLED KEEPS STORYBOOK'S OWN ROOT REGISTRATION (D16: "LEAVE IT AS
+    // IT IS BY DEFAULT!!"), so it opens as Storybook's default setup does, and its only stories are
+    // Storybook's examples.
+    const examplesOnly =
+      installedNow || (!!ownStories && 'found' in ownStories && !ownStories.found);
+    const setup = installedNow ? 'registers-root' : storybookSetup();
     const storybookState =
-      setup === null
-        ? 'installed'
-        : setup === 'renders-in-app'
+      setup === 'renders-in-app'
+        ? examplesOnly
+          ? 'old-setup-example-stories'
+          : 'old-setup'
+        : setup === 'not-started'
           ? examplesOnly
-            ? 'old-setup-example-stories'
-            : 'old-setup'
-          : setup === 'not-started'
-            ? examplesOnly
-              ? 'not-started-example-stories'
-              : 'not-started'
-            : examplesOnly
-              ? 'example-stories'
-              : 'default-setup';
+            ? 'not-started-example-stories'
+            : 'not-started'
+          : examplesOnly
+            ? 'example-stories'
+            : 'default-setup';
     printLines(
       renderNextSteps({
         storybook: storybookState,

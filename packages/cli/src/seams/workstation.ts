@@ -276,9 +276,13 @@ export const liveWorkstation: Workstation = {
   // BUILD DEBT (init-for-agents Q49 A / Q50 A): adds the packages only, and a failure carries no
   // step. Build runs `installerCommand` first (a failure there is step `installer`), trims what the
   // installer added that setup does not keep (the actions addon from main.ts, cross-env and the
-  // storybook:ios and storybook:android scripts, async-storage, the datetimepicker plugin in
-  // app.json), sets the three packages to STORYBOOK_VERSIONS, writes `.rnstorybook/index.ts` from
-  // the template kept in the CLI, on pnpm writes `allowBuilds: esbuild: false` into
+  // storybook:ios and storybook:android scripts, the datetimepicker plugin in app.json), sets the
+  // three packages to STORYBOOK_VERSIONS, keeps the installer's `.rnstorybook/index.ts` (D16, Q54 A)
+  // and on an app with `expo` adds the lite UI to it (its LiteUI import after the AsyncStorage one,
+  // `CustomUIComponent: LiteUI` after the storage block, where the installer puts them in a bare
+  // app's), names @react-native-async-storage/async-storage in package.json as the package manager
+  // picks it (an app with `expo`: `expo install`, 2.2.0 on Expo 55 and 58; a bare app: ^3.1.1), on
+  // pnpm writes `allowBuilds: esbuild: false` into
   // `pnpmSettingsFile`, names in package.json the react-native-reanimated and react-native-worklets
   // versions that fit the app when it has none (Q26 A: an app with the `expo` package, bare with
   // Expo modules included, gets its SDK's versions as `expo install` picks them, Expo 55: 4.2.1 /

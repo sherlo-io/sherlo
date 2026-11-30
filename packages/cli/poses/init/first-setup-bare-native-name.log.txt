@@ -19,6 +19,7 @@ Setting up Sherlo...
 ✔ Created config         sherlo.config.json, one device: Pixel 7 Pro
 - Installing Storybook...
 ✔ Installed Storybook    @storybook/react-native <STORYBOOK_VERSION>
+✔ Added for Storybook    @react-native-async-storage/async-storage ^3.1.1
 ✔ Added for Storybook    react-native-reanimated 4.3.4
 ✔ Added for Storybook    react-native-worklets 0.8.3
 - Installing Sherlo...
@@ -30,25 +31,7 @@ Setting up Sherlo...
 👉 Next steps
 ═════════════
 
-1. Let Sherlo open Storybook
-   Storybook is installed, but your app doesn't start it yet, so Sherlo can't open it. Pick one:
-
-   a) Entry-point swapping (Storybook's default, recommended)
-      In .rnstorybook/index.ts, below StorybookUIRoot, add:
-        import { AppRegistry } from 'react-native';
-        AppRegistry.registerComponent('AcmeShopApp', () => StorybookUIRoot);
-
-   b) In-app integration
-      At the top of App.tsx, add:
-        import { isStorybookMode } from '@sherlo/react-native-storybook';
-        import Storybook from './.rnstorybook';
-      Replace export default App; with:
-        export default function AppOrStorybook(props: any) {
-          if (isStorybookMode) return <Storybook />;
-          return <App {...props} />;
-        }
-
-2. Replace the example stories
+1. Replace the example stories
    Right now Sherlo would test Storybook's examples, not your app.
    Set "stories" in .rnstorybook/main.ts to ['../*.stories.?(ts|tsx|js|jsx)'].
 
@@ -62,7 +45,7 @@ Setting up Sherlo...
    Before you write stories, read:
      node_modules/@sherlo/react-native-storybook/guides/writing-stories.md
 
-3. Run your first visual test
+2. Run your first visual test
    npx sherlo test
    AI agents: the first run builds the app and can take a long time, so don't let it time out.
 
