@@ -16,7 +16,10 @@ import storybookRootName from '../storybookRootName';
  * Storybook's file is kept here either.
  */
 
-const POSE = path.join(__dirname, '../../../../../poses/init/first-setup-bare-expo-modules.pose.json');
+const POSE = path.join(
+  __dirname,
+  '../../../../../poses/init/first-setup-bare-expo-modules.pose.json'
+);
 const INDEX = '.rnstorybook/index.ts';
 const MAIN_ACTIVITY = 'android/app/src/main/java/com/acmeshop/MainActivity.kt';
 const APP_DELEGATE = 'ios/AcmeShop/AppDelegate.swift';
