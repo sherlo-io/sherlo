@@ -13,14 +13,14 @@ Make sure your mobile app looks perfect on every device
 Setting up Sherlo...
 
 ✔ Checked the app        Expo <EXPO_VERSION>, React Native <REACT_NATIVE_VERSION>, Storybook <STORYBOOK_VERSION>
-✔ Logged in              piotr@example.com
+✔ Logged in              <RECIPIENT>
 ✖ Finding the project failed
 
-ERROR: piotr@example.com has no access to project k7m2p9qx/1
+ERROR: <RECIPIENT> has no access to project k7m2p9qx/1
 
 a) Ask your team for access
    They copy an invitation link in the web app (Users, "Copy invitation link").
-   Open it signed in as piotr@example.com.
+   Open it signed in as <RECIPIENT>.
 
 b) Use another account
    Log out, and log in with it when setup asks:

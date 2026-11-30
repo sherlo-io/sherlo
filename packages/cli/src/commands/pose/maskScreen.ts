@@ -54,6 +54,13 @@ export type MaskContext = {
    * own version, from package.json.
    */
   sherloVersion?: string;
+  /**
+   * The addresses the run was signed in as: the login saved on the machine before it, and one the
+   * run saved itself. A fresh sign-up has a new address on every real run, so each is folded to
+   * `<RECIPIENT>`. Only these: an address a scenario typed on purpose, or the help footer's contact
+   * address, stays.
+   */
+  signedInAddresses?: string[];
 };
 
 /**
@@ -68,6 +75,7 @@ export type MaskContext = {
 export function maskScreen(screen: string, context: MaskContext): string {
   let folded = foldMachinePaths(screen, context);
 
+  folded = foldSignedInAddresses(folded, context);
   folded = foldSetupLogFile(folded);
   folded = foldTeamInSetupProject(folded);
   folded = foldTokens(folded);
@@ -96,6 +104,7 @@ export function maskScreen(screen: string, context: MaskContext): string {
   folded = foldCaptureMeasuredSize(folded);
   folded = foldCheckedAppVersions(folded);
   folded = foldInstalledStorybookVersion(folded);
+  folded = foldAddedForStorybookVersions(folded);
   folded = foldInstalledSdkVersion(folded, {
     sherloVersion: context.sherloVersion ?? cliVersion,
     // A pose that states its CLI version (a release day, a too-old SDK) shows the range it asks for.
@@ -158,6 +167,10 @@ export const CLASSES_THE_TOOL_FOLDS = [
   '<REACT_NATIVE_VERSION>',
   '<STORYBOOK_VERSION>',
   '<SHERLO_VERSION>',
+  '<ASYNC_STORAGE_VERSION>',
+  '<REANIMATED_VERSION>',
+  '<WORKLETS_VERSION>',
+  '<RECIPIENT>',
   '<SYSTEM>',
   '<APP_BUNDLE_STEP>',
 ];
@@ -177,6 +190,17 @@ function foldMachinePaths(screen: string, { projectRoot, configPath }: MaskConte
   if (projectRoot) folded = folded.split(projectRoot).join('<PROJECT_ROOT>');
 
   return folded;
+}
+
+/**
+ * The addresses the run was signed in as ({@link MaskContext.signedInAddresses}), each to
+ * `<RECIPIENT>`. Folded by the literal the run knows, as the machine paths are: an address has no
+ * shape that tells the run's own from one a scenario typed on purpose.
+ */
+function foldSignedInAddresses(screen: string, { signedInAddresses = [] }: MaskContext): string {
+  return signedInAddresses
+    .filter((address) => address !== '')
+    .reduce((folded, address) => folded.split(address).join('<RECIPIENT>'), screen);
 }
 
 /**
@@ -491,6 +515,24 @@ function foldCheckedAppVersions(screen: string): string {
 /** The Storybook version `sherlo init` installs, on its `Installed Storybook` line. */
 function foldInstalledStorybookVersion(screen: string): string {
   return screen.replace(/(@storybook\/react-native) \d[^\s\u001b]*/g, '$1 <STORYBOOK_VERSION>');
+}
+
+/**
+ * The versions of the packages setup adds for Storybook, on its `Added for Storybook` lines: the
+ * newest async-storage, reanimated and worklets that fit the app move with every release, so each is
+ * folded to its own placeholder. Only those lines: a version the app
+ * already had, or one a command names on purpose, is the point of its screen, and stays.
+ */
+function foldAddedForStorybookVersions(screen: string): string {
+  return screen.replace(/^(.*Added for Storybook.*)$/gm, (line) =>
+    line
+      .replace(
+        /(@react-native-async-storage\/async-storage) [^\s\u001b]+/g,
+        '$1 <ASYNC_STORAGE_VERSION>'
+      )
+      .replace(/(react-native-reanimated) [^\s\u001b]+/g, '$1 <REANIMATED_VERSION>')
+      .replace(/(react-native-worklets) [^\s\u001b]+/g, '$1 <WORKLETS_VERSION>')
+  );
 }
 
 /**

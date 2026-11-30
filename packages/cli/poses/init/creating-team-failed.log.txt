@@ -21,7 +21,7 @@ If it doesn't open, use this link on any device:
 
 ⏳ Waiting for you to click Authorize... (Ctrl+C to stop)
 
-✔ Logged in              anna@example.com
+✔ Logged in              <RECIPIENT>
 ✖ Creating a team failed
 
 ERROR: HTTP 503: Service Unavailable

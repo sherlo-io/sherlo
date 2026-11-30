@@ -13,7 +13,7 @@ Make sure your mobile app looks perfect on every device
 Setting up Sherlo...
 
 ✔ Checked the app        Expo <EXPO_VERSION>, React Native <REACT_NATIVE_VERSION>, Storybook <STORYBOOK_VERSION>
-✔ Logged in              anna@example.com
+✔ Logged in              <RECIPIENT>
 ✖ Choosing a team failed
 
 ERROR: You're not in any team yet

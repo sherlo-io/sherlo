@@ -13,7 +13,7 @@ Make sure your mobile app looks perfect on every device
 Setting up Sherlo...
 
 ✔ Checked the app        Expo <EXPO_VERSION>, React Native <REACT_NATIVE_VERSION>
-✔ Logged in              anna@example.com
+✔ Logged in              <RECIPIENT>
 ✔ Using team             Harbor Apps
 ✔ Created project        Acme Shop
 ✔ Created config         sherlo.config.json, one device: Pixel 7 Pro

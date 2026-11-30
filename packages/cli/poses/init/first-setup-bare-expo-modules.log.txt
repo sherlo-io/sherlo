@@ -13,15 +13,15 @@ Make sure your mobile app looks perfect on every device
 Setting up Sherlo...
 
 ✔ Checked the app        Expo <EXPO_VERSION>, React Native <REACT_NATIVE_VERSION>
-✔ Logged in              anna@example.com
+✔ Logged in              <RECIPIENT>
 ✔ Using team             Harbor Apps
 ✔ Created project        acme-shop
 ✔ Created config         sherlo.config.json, one device: Pixel 7 Pro
 - Installing Storybook...
 ✔ Installed Storybook    @storybook/react-native <STORYBOOK_VERSION>
-✔ Added for Storybook    @react-native-async-storage/async-storage 2.2.0
-✔ Added for Storybook    react-native-reanimated 4.2.1
-✔ Added for Storybook    react-native-worklets 0.7.4
+✔ Added for Storybook    @react-native-async-storage/async-storage <ASYNC_STORAGE_VERSION>
+✔ Added for Storybook    react-native-reanimated <REANIMATED_VERSION>
+✔ Added for Storybook    react-native-worklets <WORKLETS_VERSION>
 - Installing Sherlo...
 ✔ Installed Sherlo       @sherlo/react-native-storybook <SHERLO_VERSION>
 ✔ Updated Metro config   metro.config.js

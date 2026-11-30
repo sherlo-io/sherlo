@@ -72,7 +72,8 @@ describe('sherlo logout', () => {
 
     expect(refusals).toEqual([]);
     expect(plain(screen)).toContain(
-      `ERROR: Deleted the login of ${ANNA.email} from this computer, but Sherlo could not be reached to end it there.`
+      // The signed-in address folds to <RECIPIENT> on the pose.
+      `ERROR: Deleted the login of <RECIPIENT> from this computer, but Sherlo could not be reached to end it there.`
     );
     expect(plain(screen)).toContain('It ends by itself after 90 days unused.');
     expect(plain(screen)).not.toContain('Logged out');

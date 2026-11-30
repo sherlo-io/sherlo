@@ -149,11 +149,12 @@ export async function runPose(
   const scan = posedCoverageScan(commandPose.coverage);
   const loginBrowser = posedBrowser(commandPose.browser);
   const pageServer = posedLocalServer(commandPose.localServer);
+  const logins = posedSavedLogins(commandPose.logins);
 
   const uninstall = [
     installBrowser(loginBrowser),
     installLocalServer(pageServer),
-    installSavedLogins(posedSavedLogins(commandPose.logins)),
+    installSavedLogins(logins),
     installProjectFiles(files),
     installSurroundings(world),
     installBundler(posedBundler(commandPose.bundles)),
@@ -195,7 +196,11 @@ export async function runPose(
   }
 
   const mask = (text: string) =>
-    applyMasks(text, commandPose, { root: files.layoutRoot(), configPath });
+    applyMasks(text, commandPose, {
+      root: files.layoutRoot(),
+      configPath,
+      signedInAddresses: logins.signedInAddresses(),
+    });
   const screen = mask(capture.screen());
   const chunks = maskedPlayChunks(capture.chunks(), mask);
   files.remove();
@@ -507,12 +512,13 @@ function colourOnAPipe(env: Record<string, string>): 0 | 1 {
 export function applyMasks(
   screen: string,
   commandPose: CommandPose,
-  machineOnly: { root: string; configPath: string }
+  machineOnly: { root: string; configPath: string; signedInAddresses?: string[] }
 ): string {
   let masked = maskScreen(screen, {
     projectRoot: machineOnly.root,
     configPath: machineOnly.configPath,
     sherloVersion: commandPose.workstation?.cli,
+    signedInAddresses: machineOnly.signedInAddresses,
   });
 
   for (const [placeholder, literal] of Object.entries(commandPose.masks)) {
