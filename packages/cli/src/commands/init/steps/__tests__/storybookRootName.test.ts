@@ -1,0 +1,82 @@
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+const projectRoot = vi.hoisted(() => ({ path: '' }));
+vi.mock('../../../../helpers/getCwd', () => ({ default: () => projectRoot.path }));
+
+import storybookRootName from '../storybookRootName';
+
+/**
+ * Q58 A, "ok, agreed": on a bare app with Expo modules, setup keeps the index Storybook's installer
+ * writes and changes only its registration lines, to AppRegistry under the name the native code
+ * opens, plus `export default StorybookUIRoot`. Native code opening "main", or none, keeps it.
+ * The installer's index and the app's native files are the committed pose's, so no copy of
+ * Storybook's file is kept here either.
+ */
+
+const POSE = path.join(__dirname, '../../../../../poses/init/first-setup-bare-expo-modules.pose.json');
+const INDEX = '.rnstorybook/index.ts';
+const MAIN_ACTIVITY = 'android/app/src/main/java/com/acmeshop/MainActivity.kt';
+const APP_DELEGATE = 'ios/AcmeShop/AppDelegate.swift';
+
+const pose = JSON.parse(fs.readFileSync(POSE, 'utf8')) as {
+  files: Record<string, unknown>;
+  workstation: { storybook: { wrote: Record<string, unknown> } };
+};
+const installerIndex = pose.workstation.storybook.wrote[INDEX] as string;
+
+function appWith(files: Record<string, string>): void {
+  projectRoot.path = fs.mkdtempSync(path.join(os.tmpdir(), 'storybook-root-name-'));
+  for (const [name, content] of Object.entries({ [INDEX]: installerIndex, ...files })) {
+    fs.mkdirSync(path.dirname(path.join(projectRoot.path, name)), { recursive: true });
+    fs.writeFileSync(path.join(projectRoot.path, name), content);
+  }
+}
+
+function indexAfterSetup(): string {
+  storybookRootName();
+  return fs.readFileSync(path.join(projectRoot.path, INDEX), 'utf8');
+}
+
+afterEach(() => {
+  fs.rmSync(projectRoot.path, { recursive: true, force: true });
+});
+
+describe('Q58 "ok, agreed": Storybook\'s index is registered under the name the app opens', () => {
+  it("the installer's index is Expo's, as create-storybook writes it on an app with expo", () => {
+    expect(installerIndex).toMatch(/^import \{ registerRootComponent \} from 'expo';$/m);
+    expect(installerIndex).toMatch(/^registerRootComponent\(StorybookUIRoot\);$/m);
+  });
+
+  it('a bare app with Expo modules whose native code opens AcmeShop: only the registration lines change', () => {
+    appWith({
+      'app.json': JSON.stringify(pose.files['app.json']),
+      [MAIN_ACTIVITY]: pose.files[MAIN_ACTIVITY] as string,
+      [APP_DELEGATE]: pose.files[APP_DELEGATE] as string,
+    });
+
+    expect(indexAfterSetup()).toBe(
+      installerIndex
+        .replace(
+          "import { registerRootComponent } from 'expo';",
+          "import { AppRegistry } from 'react-native';"
+        )
+        .replace(
+          'registerRootComponent(StorybookUIRoot);',
+          "AppRegistry.registerComponent('AcmeShop', () => StorybookUIRoot);\nexport default StorybookUIRoot;"
+        )
+    );
+  });
+
+  it('native code that opens "main" keeps the installer\'s Expo index as it is', () => {
+    appWith({ [MAIN_ACTIVITY]: 'override fun getMainComponentName(): String = "main"\n' });
+    expect(indexAfterSetup()).toBe(installerIndex);
+  });
+
+  it("no native folders, which Expo makes at build opening main, keep the installer's Expo index as it is", () => {
+    appWith({ 'app.json': JSON.stringify({ expo: { name: 'Acme Shop' } }) });
+    expect(indexAfterSetup()).toBe(installerIndex);
+  });
+});

@@ -1,7 +1,7 @@
 /**
  * HOW STORYBOOK'S ROOT IS REGISTERED, read from the name the app's native code opens: Android's
- * MainActivity `getMainComponentName` (.kt or .java), else iOS's AppDelegate `withModuleName` or
- * `moduleName` (.swift or .mm). The root must be registered under that name, or the app crashes at
+ * MainActivity `getMainComponentName` (.kt or .java), else iOS's `withModuleName` or `moduleName`
+ * in AppDelegate (.swift or .mm) or SceneDelegate.swift (React Native 0.88). The root must be registered under that name, or the app crashes at
  * launch with '"<name>" has not been registered'.
  *
  *     no android/ or ios/ folder  - Expo makes them at build, opening "main": registerRootComponent
@@ -28,6 +28,11 @@ const SKIPPED_NATIVE_FOLDERS = new Set(['build', '.gradle', 'Pods', 'node_module
 const ANDROID_NAME = /getMainComponentName\s*\(\s*\)[^"}]*"([^"]+)"/;
 /** `withModuleName: "X"` (Swift, React Native 0.79+) or `moduleName = @"X"` (Objective-C, older Swift). */
 const IOS_NAME = /(?:withModuleName:\s*|moduleName\s*=\s*)@?"([^"]+)"/;
+/**
+ * The iOS files that start React Native: AppDelegate (.swift or .mm), and SceneDelegate.swift, where
+ * React Native 0.88 starts it (init-for-agents Q59 A, "59 A").
+ */
+const IOS_NAME_FILE = /^(?:AppDelegate\.(?:swift|mm)|SceneDelegate\.swift)$/;
 
 function rootRegistration(): RootRegistration {
   const appFolder = getCwd();
@@ -39,7 +44,7 @@ function rootRegistration(): RootRegistration {
 
   const nativeName =
     (hasAndroid ? nameInFile(androidFolder, /^MainActivity\.(?:kt|java)$/, ANDROID_NAME) : null) ??
-    (hasIos ? nameInFile(iosFolder, /^AppDelegate\.(?:swift|mm)$/, IOS_NAME) : null);
+    (hasIos ? nameInFile(iosFolder, IOS_NAME_FILE, IOS_NAME) : null);
   if (nativeName === EXPO_MAIN_COMPONENT) return { registers: 'main' };
 
   const appJsonName: unknown = readProjectJson(appFolder, 'app.json')?.name;

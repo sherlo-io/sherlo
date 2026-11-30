@@ -66,4 +66,14 @@ describe('the root is registered under the name the native code opens', () => {
     appWith({ 'ios/AcmeShop/AppDelegate.mm': 'self.moduleName = @"main";\n' });
     expect(rootRegistration()).toEqual({ registers: 'main' });
   });
+
+  it('Q59 "59 A": with only an iOS project whose name sits in SceneDelegate.swift (React Native 0.88), that name is read', () => {
+    appWith({
+      'ios/AcmeShop/AppDelegate.swift':
+        'class AppDelegate: UIResponder, UIApplicationDelegate {\n  var window: UIWindow?\n}\n',
+      'ios/AcmeShop/SceneDelegate.swift':
+        '    reactNativeFactory?.startReactNative(\n      withModuleName: "AcmeShop",\n      in: window,\n      connectionOptions: connectionOptions\n    )\n',
+    });
+    expect(rootRegistration()).toEqual({ registers: 'named', name: 'AcmeShop', inAppJson: false });
+  });
 });

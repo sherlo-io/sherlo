@@ -5,7 +5,9 @@
  * not keep (the actions addon, cross-env with the storybook:ios and storybook:android scripts, the
  * datetimepicker plugin) and sets the three packages it keeps to the versions Sherlo tested; keeps
  * the installer's `.rnstorybook/index.ts`, with its root registration and its AsyncStorage storage
- * (D16, Q54 A), and gives an app with `expo` the lite UI the installer gives only a bare app; names
+ * (D16, Q54 A), and gives an app with `expo` the lite UI the installer gives only a bare app; on a
+ * bare app with Expo modules registers that index under the name its native code opens
+ * (./storybookRootName, Q58 A); names
  * async-storage in package.json, which the index imports; then installs once with the project's
  * package manager. The installer's example stories, its preview.tsx and its `.gitignore`
  * lines stay: the first test photographs those stories until the project has stories of its own.
@@ -37,6 +39,7 @@ import { printLines } from '../helpers';
 import detectPackageManager from '../helpers/detectPackageManager';
 import findPackageJsonPaths, { pnpmWorkspaceFile } from '../requirements/findPackageJsonPaths';
 import getPackageVersion from '../requirements/getPackageVersion';
+import storybookRootName from './storybookRootName';
 
 /** Storybook's packages, each at the version Sherlo tested - never `@latest` at run time. */
 export const STORYBOOK_VERSIONS = {
@@ -105,12 +108,16 @@ async function storybook({
       pnpmSettingsFile,
     }));
   } catch (error) {
+    const { step, output, logFile } = error as StorybookInstallFailure;
+    // The install after the trim fails with Storybook's files written, and the rerun keeps them as
+    // they are, so their registration is finished before the refusal.
+    if (step === 'packages') storybookRootName();
+
     spinner.stop();
     printLines(renderFailedInitStepLine('installing-storybook'));
 
     // The tool picks the package manager's output and log. A failed download names the plain
     // install: package.json already names every package, at the versions Sherlo tested.
-    const { step, output, logFile } = error as StorybookInstallFailure;
     throwError({
       ...(step === 'installer'
         ? renderStorybookInstallerFailed({ command: installerCommand, tool, output, logFile })
@@ -124,6 +131,7 @@ async function storybook({
     });
   }
 
+  storybookRootName();
   spinner.stop();
   const addedBesideStorybook = Object.entries(declaredDependencies(projectRoot)).filter(
     ([name]) => !(name in dependenciesBefore) && !(name in STORYBOOK_VERSIONS)
