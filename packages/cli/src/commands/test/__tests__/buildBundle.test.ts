@@ -952,4 +952,45 @@ describe('buildBundleForPlatform - bundler failure', () => {
 
     expect(commands[0]).toContain('--entry-file ' + path.join(tempDir, 'index.js'));
   });
+
+  it('a long bundler failure keeps its first lines too, where the bundler names what failed', async () => {
+    setupBundleBuild(plainJsBundle());
+    const noise = 'at frame (node_modules/metro/src/Server.js:1:1)\n'.repeat(200);
+    mockExecSync.mockImplementation((() => {
+      throw Object.assign(new Error('bundler exited'), {
+        stderr: Buffer.from('Error: Unable to resolve module ./expo-router/entry\n' + noise),
+      });
+    }) as any);
+
+    await expect(
+      buildBundleForPlatform({ projectRoot: tempDir, platform: 'ios' as Platform })
+    ).rejects.toThrow('Unable to resolve module ./expo-router/entry');
+  });
+
+  it('the bundler is handed the found entry for an app whose main names a package file', async () => {
+    const { detectEntryFile } =
+      await vi.importActual<typeof import('../detectBundler')>('../detectBundler');
+    fs.writeFileSync(
+      path.join(tempDir, 'package.json'),
+      JSON.stringify({ main: 'expo-router/entry' })
+    );
+    fs.mkdirSync(path.join(tempDir, 'node_modules', 'expo-router'), { recursive: true });
+    fs.writeFileSync(path.join(tempDir, 'node_modules', 'expo-router', 'entry.js'), '');
+    const commands: string[] = [];
+    setupBundleBuild(plainJsBundle());
+    mockDetectEntryFile.mockImplementation(detectEntryFile);
+    mockExecSync.mockImplementation(((cmd: string) => {
+      commands.push(cmd);
+      throw Object.assign(new Error('bundler exited'), { stderr: Buffer.from('boom') });
+    }) as any);
+
+    await expect(
+      buildBundleForPlatform({ projectRoot: tempDir, platform: 'ios' as Platform })
+    ).rejects.toThrow('failed for ios');
+
+    const realEntry = fs.realpathSync(
+      path.join(tempDir, 'node_modules', 'expo-router', 'entry.js')
+    );
+    expect(commands[0]).toContain(`--entry-file ${realEntry}`);
+  });
 });

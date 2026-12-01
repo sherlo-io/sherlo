@@ -4,6 +4,7 @@ import * as path from 'path';
 import { describe, it, expect, afterEach } from 'vitest';
 
 import detectBundler, { detectEntryFile } from '..';
+import { readMainAsWritten } from '../detectEntryFile';
 import parseAndroidBundleCommand from '../parseAndroidBundleCommand';
 import parseIosBundleCommand from '../parseIosBundleCommand';
 
@@ -25,6 +26,11 @@ afterEach(() => {
 
 function writeJson(dir: string, filename: string, content: object) {
   fs.writeFileSync(path.join(dir, filename), JSON.stringify(content));
+}
+
+function writeFile(dir: string, relativePath: string, content: string) {
+  fs.mkdirSync(path.dirname(path.join(dir, relativePath)), { recursive: true });
+  fs.writeFileSync(path.join(dir, relativePath), content);
 }
 
 describe('detectEntryFile', () => {
@@ -49,6 +55,74 @@ describe('detectEntryFile', () => {
     const dir = makeTempDir();
     writeJson(dir, 'package.json', { main: '' });
     expect(detectEntryFile(dir)).toBe('index.js');
+  });
+
+  it("an app whose main names a file of an installed package gets that file's real path as its entry", () => {
+    const dir = makeTempDir();
+    writeJson(dir, 'package.json', { main: 'expo-router/entry' });
+    writeFile(dir, 'node_modules/expo-router/entry.js', '');
+    expect(detectEntryFile(dir)).toBe(
+      fs.realpathSync(path.join(dir, 'node_modules', 'expo-router', 'entry.js'))
+    );
+  });
+
+  it('an app whose main is a file of its own keeps it as written, even when a package bears its folder name', () => {
+    const dir = makeTempDir();
+    writeJson(dir, 'package.json', { main: 'src/index' });
+    writeFile(dir, 'src/index.tsx', '');
+    writeFile(dir, 'node_modules/src/index.js', '');
+    expect(detectEntryFile(dir)).toBe('src/index');
+  });
+
+  it('an app whose main is a file of its own with an extension keeps it as written', () => {
+    const dir = makeTempDir();
+    writeJson(dir, 'package.json', { main: './index.ts' });
+    writeFile(dir, 'index.ts', '');
+    expect(detectEntryFile(dir)).toBe('./index.ts');
+  });
+
+  it('an app whose main names a package that is not installed is refused with words naming the entry and the app', () => {
+    const dir = makeTempDir();
+    writeJson(dir, 'package.json', {
+      main: 'expo-router/entry',
+      dependencies: { 'expo-router': '*' },
+    });
+    expect(() => detectEntryFile(dir)).toThrow('expo-router/entry');
+    expect(() => detectEntryFile(dir)).toThrow(dir);
+  });
+
+  it('a main naming a scoped package that is declared but not installed is refused too', () => {
+    const dir = makeTempDir();
+    writeJson(dir, 'package.json', {
+      main: '@acme/app-entry/entry',
+      devDependencies: { '@acme/app-entry': '*' },
+    });
+    expect(() => detectEntryFile(dir)).toThrow('@acme/app-entry/entry');
+  });
+
+  it('a main naming a package file node cannot find in an installed package stays as written', () => {
+    const dir = makeTempDir();
+    writeJson(dir, 'package.json', {
+      main: 'expo-router/entry',
+      dependencies: { 'expo-router': '*' },
+    });
+    writeFile(dir, 'node_modules/expo-router/entry.tsx', '');
+    expect(detectEntryFile(dir)).toBe('expo-router/entry');
+  });
+});
+
+describe('the main entry as the app writes it', () => {
+  it("keeps a main that names a package's file as written, for a file that requires it by name", () => {
+    const dir = makeTempDir();
+    writeJson(dir, 'package.json', { main: 'expo-router/entry' });
+    writeFile(dir, 'node_modules/expo-router/entry.js', '');
+    expect(readMainAsWritten(dir)).toBe('expo-router/entry');
+  });
+
+  it('answers index.js when package.json names no main', () => {
+    const dir = makeTempDir();
+    writeJson(dir, 'package.json', {});
+    expect(readMainAsWritten(dir)).toBe('index.js');
   });
 });
 
