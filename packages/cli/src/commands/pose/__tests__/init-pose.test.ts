@@ -178,7 +178,9 @@ describe('init through the sixth seam', () => {
     for (const pose of ['first-setup', 'first-setup-expo-router-app-folder']) {
       const { screen } = await runPose(poseNamed(pose));
 
-      expect(plain(screen)).toContain('Set "stories" in .rnstorybook/main.ts to the folders your stories are in.');
+      expect(plain(screen)).toContain(
+        'Set "stories" in .rnstorybook/main.ts to the folders your stories are in.'
+      );
       expect(plain(screen)).not.toContain("['../src']");
       expect(plain(screen)).not.toContain("'../*.stories.?(ts|tsx|js|jsx)'");
     }
