@@ -24,7 +24,7 @@ If it doesn't open, use this link on any device:
 ⏳ Waiting for you to click Authorize... (Ctrl+C to stop)
 
 ✔ Logged in              <RECIPIENT>
-✔ Created team           Anna's team
+✔ Created team           Sherlo's team
 ✔ Created project        Acme Shop
 ✔ Created config         sherlo.config.json, one device: Pixel 7 Pro
 - Installing Storybook...

@@ -113,18 +113,18 @@
       "call": "whoAmI",
       "with": {},
       "answer": {
-        "name": "Anna Kowalska",
+        "name": "Sherlo Tester",
         "email": "anna@example.com"
       }
     },
     {
       "call": "createTeam",
       "with": {
-        "name": "Anna's team"
+        "name": "Sherlo's team"
       },
       "answer": {
         "id": "k7m2p9qx",
-        "name": "Anna's team"
+        "name": "Sherlo's team"
       }
     },
     {
