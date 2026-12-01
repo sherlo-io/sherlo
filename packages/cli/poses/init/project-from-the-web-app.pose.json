@@ -29,7 +29,7 @@
       }
     },
     ".rnstorybook/stories/Button.tsx": "import { Text } from 'react-native';\n\nexport function Button({ label }: { label: string; primary?: boolean }) {\n  return <Text>{label}</Text>;\n}\n",
-    ".rnstorybook/stories/Button.stories.tsx":"import { Button } from './Button';\n\nexport default { component: Button };\n\nexport const Primary = { args: { primary: true, label: 'Button' } };\n",
+    ".rnstorybook/stories/Button.stories.tsx": "import { Button } from './Button';\n\nexport default { component: Button };\n\nexport const Primary = { args: { primary: true, label: 'Button' } };\n",
     "metro.config.js": "const { getDefaultConfig } = require('expo/metro-config');\nconst { withStorybook } = require('@storybook/react-native/withStorybook');\n\nmodule.exports = withStorybook(getDefaultConfig(__dirname));\n",
     "node_modules/react-native/package.json": {
       "name": "react-native",
