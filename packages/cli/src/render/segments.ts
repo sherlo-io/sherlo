@@ -103,6 +103,8 @@ export type TranscriptSegment =
   | { kind: 'bundle-emit-header'; bundleDir: string }
   /** `  ✓ Emitted android bundle (6 assets)` - one per platform written. */
   | { kind: 'platform-bundle-emitted'; platform: Platform; bundleDir: string; assetCount: number }
+  /** `sherlo bundle --keep-bundles` took the bundle from the kept bundles. */
+  | { kind: 'platform-bundle-kept'; platform: Platform; bundleDir: string }
   /** `  ✗ <message>` - a bundling failure, already carrying its own fallback line. */
   | { kind: 'platform-bundle-failed'; message: string }
   /** `Couldn't get git info <error>` - on stderr, the one degrade the family shows. */
@@ -453,8 +455,5 @@ export type TranscriptSegment =
       context: FeedbackContext;
     };
 
-/**
- * Where rendered segments go. The CLI installs a sink that writes to the
- * process's streams; a producer installs one that buffers.
- */
+/** Where segments go: the CLI's sink writes to the process's streams, a producer's buffers. */
 export type TranscriptSink = (segment: TranscriptSegment) => void;

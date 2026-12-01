@@ -62,6 +62,7 @@ import {
   renderCommandIntro,
   renderFailedTestStep,
   renderHelpBlock,
+  renderJavaScriptSaved,
   renderReviewLink,
   renderTestNextStep,
   renderTestStep,
@@ -209,17 +210,8 @@ export function renderSegment(segment: TranscriptSegment): RenderedSegment {
       return { stream: 'stdout', prints: [] };
 
     case 'platform-bundle-emitted':
-      return {
-        stream: 'stdout',
-        prints: [
-          [
-            renderTestStep({
-              name: 'Saved the JavaScript',
-              detail: `${platformWithEmoji(segment.platform)}, to ${segment.bundleDir}`,
-            }),
-          ],
-        ],
-      };
+    case 'platform-bundle-kept':
+      return { stream: 'stdout', prints: [[renderJavaScriptSaved(segment)]] };
 
     case 'platform-bundle-failed':
       // The run exits right after this line (../commands/test/bundleAndPreview), so it ends on help.

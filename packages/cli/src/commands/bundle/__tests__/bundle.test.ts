@@ -146,7 +146,7 @@ afterEach(() => {
   fs.rmSync(root, { recursive: true, force: true });
 });
 
-function runBundle(options: { platform?: string; out?: string }) {
+function runBundle(options: { platform?: string; out?: string; keepBundles?: string | true }) {
   return captureTranscript(() => bundle({ projectRoot, ...options }));
 }
 
@@ -289,5 +289,120 @@ describe('sherlo bundle', () => {
     expect(transcript.stdout).toContain('Bundling the JavaScript failed');
     expect(transcript.stdout).toContain('metro exited with code 1');
     expect(exitCodes).toEqual([1]);
+  });
+});
+
+describe('sherlo bundle with the kept bundles', () => {
+  let outCount: number;
+
+  beforeEach(() => {
+    outCount = 0;
+    write('yarn.lock', '# lockfile\n');
+  });
+
+  /** Bundles android with the switch on into `out`, a new folder unless named. */
+  async function keptRun({
+    keepBundles = path.join(root, 'store'),
+    out = path.join(root, `out-${(outCount += 1)}`),
+  }: { keepBundles?: string | true; out?: string } = {}) {
+    const transcript = await runBundle({ platform: 'android', out, keepBundles });
+    return { out, stdout: transcript.stdout };
+  }
+
+  it('a second bundle of the same tree is taken from the kept bundles, with no bundler and no fingerprint', async () => {
+    const { fakeBundler, machine } = installFakes();
+
+    const first = await keptRun();
+    const second = await keptRun();
+
+    expect(fakeBundler.bundleFor).toHaveBeenCalledTimes(1);
+    expect(machine.computeFingerprint).toHaveBeenCalledTimes(1);
+    expect(filesUnder(second.out)).toEqual(filesUnder(first.out));
+    expect(first.stdout).not.toContain('reused from the kept bundles');
+    expect(second.stdout).toContain(`Android, to ${second.out}, reused from the kept bundles`);
+  });
+
+  it('the kept bundles live in the cache folder unless the switch names a folder', async () => {
+    installFakes();
+    vi.stubEnv('SHERLO_CACHE_DIR', path.join(root, 'cache'));
+
+    await keptRun({ keepBundles: true });
+
+    expect(fs.readdirSync(path.join(root, 'cache', 'kept-bundles'))).toHaveLength(1);
+  });
+
+  it('without the switch nothing is kept and every bundle is made', async () => {
+    const { fakeBundler } = installFakes();
+    vi.stubEnv('SHERLO_CACHE_DIR', path.join(root, 'cache'));
+
+    await runBundle({ platform: 'android', out: path.join(root, 'out-a') });
+    await runBundle({ platform: 'android', out: path.join(root, 'out-b') });
+
+    expect(fakeBundler.bundleFor).toHaveBeenCalledTimes(2);
+    expect(fs.existsSync(path.join(root, 'cache'))).toBe(false);
+  });
+
+  it('a change to a source file, an ignored file, the lockfile, a build setting or a public Expo setting makes the bundle again', async () => {
+    const { fakeBundler } = installFakes();
+    await keptRun();
+    const changes = [
+      () => write('src/App.tsx', '// app, changed\n'),
+      () => write('.gitignore', 'local.js\n'),
+      () => write('local.js', 'export default 1;\n'),
+      () => write('yarn.lock', '# lockfile, changed\n'),
+      () =>
+        write(
+          'sherlo.config.json',
+          JSON.stringify({ devices: [{ id: 'pixel.7' }], build: { env: { APP_VARIANT: 'b' } } })
+        ),
+      () => vi.stubEnv('EXPO_PUBLIC_API_URL', 'https://b.example'),
+    ];
+
+    for (const [index, change] of changes.entries()) {
+      change();
+      await keptRun();
+      expect(fakeBundler.bundleFor).toHaveBeenCalledTimes(index + 2);
+    }
+  });
+
+  it('a change only in node_modules, git, the project sherlo folder, the out folder or a native build folder takes the kept bundle', async () => {
+    const { fakeBundler } = installFakes();
+    const out = path.join(projectRoot, 'bundle-out');
+    write('android/app/build.gradle', '// gradle\n');
+    write('ios/Podfile', '# pods\n');
+    await keptRun({ out });
+
+    write('node_modules/react-native/index.js', '// changed by hand\n');
+    write('.git/HEAD', 'ref: refs/heads/other\n');
+    write('.sherlo/build-android.log', 'log\n');
+    write('android/app/build/outputs/app.apk', 'apk\n');
+    write('ios/Pods/Manifest.lock', 'pods\n');
+    await keptRun({ out });
+
+    expect(fakeBundler.bundleFor).toHaveBeenCalledTimes(1);
+  });
+
+  it('a kept folder that lacks one of its files is not a hit: it is made again', async () => {
+    const { fakeBundler } = installFakes();
+    const first = await keptRun();
+    const [keptFolder] = fs.readdirSync(path.join(root, 'store'));
+    fs.rmSync(path.join(root, 'store', keptFolder, sidecarFileName('android')));
+
+    const second = await keptRun();
+
+    expect(fakeBundler.bundleFor).toHaveBeenCalledTimes(2);
+    expect(second.stdout).not.toContain('reused from the kept bundles');
+    expect(filesUnder(second.out)).toEqual(filesUnder(first.out));
+  });
+
+  it('a project with no lockfile keeps nothing and bundles every time', async () => {
+    const { fakeBundler } = installFakes();
+    fs.rmSync(path.join(projectRoot, 'yarn.lock'));
+
+    await keptRun();
+    await keptRun();
+
+    expect(fakeBundler.bundleFor).toHaveBeenCalledTimes(2);
+    expect(fs.existsSync(path.join(root, 'store'))).toBe(false);
   });
 });

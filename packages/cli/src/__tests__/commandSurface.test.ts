@@ -174,6 +174,8 @@ describe('sherlo --help', () => {
     ]) {
       expect(stdout, flag).toContain(flag);
     }
+    // The kept bundles work, and stay out of the help, as the local build cache does.
+    expect(stdout).not.toContain('--keep-bundles');
   });
 
   it('offers no app build paths: `sherlo test` builds the app itself', async () => {

@@ -8,7 +8,8 @@
  * Like `sherlo test`, it installs nothing: the caller installs the app's packages first.
  *
  * Why it exists: Sherlo's own tests need a real app's bundle without a login, a made-up token or
- * a test run around it.
+ * a test run around it. `--keep-bundles` keeps each bundle made and takes it again while nothing
+ * it was made from changed (./keptBundle, and its honest limit there).
  */
 import fs from 'fs';
 import path from 'path';
@@ -18,14 +19,24 @@ import getNormalizedConfig from '../../helpers/getValidatedCommandParams/getNorm
 import getNormalizedOptions from '../../helpers/getValidatedCommandParams/getNormalizedOptions';
 import getOptionsWithDefaults from '../../helpers/getValidatedCommandParams/getOptionsWithDefaults';
 import throwError from '../../helpers/throwError';
+import { emit } from '../../helpers/transcriptSink';
 import { BUNDLE_COMMAND } from '../../constants';
 import { bundler } from '../../seams/bundler';
 import { nativeBuild } from '../../seams/nativeBuild';
 import { readBuildSettings } from '../test/appBuild/buildSettings';
+import { keptBundlesFolder } from '../test/appBuild/cacheFolder';
 import { endOnBundlingFailure } from '../test/bundleAndPreview';
 import { emitBundleDir } from '../test/emitBundleDir';
+import { keepBundle, keptBundleKey, takeKeptBundle } from './keptBundle';
 
-type BundleOptions = { platform?: string; out?: string; config?: string; projectRoot?: string };
+type BundleOptions = {
+  platform?: string;
+  out?: string;
+  config?: string;
+  projectRoot?: string;
+  /** `--keep-bundles [dir]`: true when given with no folder. */
+  keepBundles?: string | true;
+};
 
 async function bundle(passedOptions: BundleOptions): Promise<void> {
   if (passedOptions.platform === undefined) {
@@ -37,13 +48,34 @@ async function bundle(passedOptions: BundleOptions): Promise<void> {
   const options = getNormalizedOptions(getOptionsWithDefaults(passedOptions as never));
   const commandParams = getCommandParams(options, getNormalizedConfig(options));
   const bundleDir = writableFolder(passedOptions.out);
+  const platform = passedOptions.platform as Platform;
+  const buildSettings = readBuildSettings(commandParams);
+
+  // `--keep-bundles`: the key is read before any bundler or fingerprint runs (./keptBundle).
+  const storeDir = passedOptions.keepBundles ? keptBundlesFolder(passedOptions.keepBundles) : null;
+  const keptKey = storeDir
+    ? keptBundleKey({
+        projectRoot: options.projectRoot,
+        platform,
+        buildSettings,
+        leaveOut: [bundleDir, storeDir],
+      })
+    : null;
+  if (
+    storeDir &&
+    keptKey &&
+    takeKeptBundle({ storeDir, key: keptKey, platform, outDir: bundleDir })
+  ) {
+    emit({ kind: 'platform-bundle-kept', platform, bundleDir });
+    return;
+  }
 
   await emitBundleDir({
     projectRoot: options.projectRoot,
-    platformsToTest: [passedOptions.platform as Platform],
+    platformsToTest: [platform],
     bundleDir,
     baseFingerprints: await nativeBuild().computeFingerprint(options.projectRoot, BUNDLE_COMMAND),
-    buildSettings: readBuildSettings(commandParams),
+    buildSettings,
     // A failed bundle is worded and ended as `sherlo test` ends one (endOnBundlingFailure).
     bundleFor: async (root, platform, settings) => {
       try {
@@ -54,6 +86,8 @@ async function bundle(passedOptions: BundleOptions): Promise<void> {
       }
     },
   });
+
+  if (storeDir && keptKey) keepBundle({ storeDir, key: keptKey, platform, outDir: bundleDir });
 }
 
 export default bundle;

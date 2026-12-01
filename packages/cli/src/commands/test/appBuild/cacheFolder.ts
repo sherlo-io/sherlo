@@ -4,8 +4,9 @@
  *   - SHERLO'S CACHE FOLDER, the machine's: `SHERLO_CACHE_DIR` when it is set, else the computer's
  *     own cache folder - `~/Library/Caches/sherlo` on a Mac, `$XDG_CACHE_HOME/sherlo` else
  *     `~/.cache/sherlo` elsewhere. Its `build-cache/` is the local build cache, shared by every
- *     project and checkout on the machine. Nothing else lives there: Xcode's and Gradle's compile
- *     caches stay in the tools' own folders.
+ *     project and checkout on the machine, and its `kept-bundles/` holds the bundles
+ *     `sherlo bundle --keep-bundles` kept (../../bundle/keptBundle). Nothing else lives there:
+ *     Xcode's and Gradle's compile caches stay in the tools' own folders.
  *   - THE PROJECT'S `.sherlo/` FOLDER: `data.json`, the build logs and the bundle cache. It ignores
  *     itself - the first write lays a `.gitignore` that keeps only itself and `data.json` (the file
  *     EAS mode uploads) - so nobody adds it to their own `.gitignore`.
@@ -26,6 +27,9 @@ export const CACHE_DIR_ENV_VAR = 'SHERLO_CACHE_DIR';
 
 /** The local build cache, inside Sherlo's cache folder. */
 const LOCAL_BUILD_CACHE = 'build-cache';
+
+/** The bundles `sherlo bundle --keep-bundles` kept, inside Sherlo's cache folder. */
+const KEPT_BUNDLES = 'kept-bundles';
 
 /** What the project's `.sherlo/.gitignore` says: ignore everything but itself and `data.json`. */
 const SHERLO_FOLDER_GITIGNORE = `*\n!.gitignore\n!${SHERLO_TEMP_DATA_FILENAME}\n`;
@@ -59,6 +63,15 @@ export function localBuildCacheFolder(buildCacheFlag: string | undefined): strin
   if (buildCacheFlag) return path.resolve(projectFiles().root(), buildCacheFlag);
 
   return path.join(sherloCacheFolder(), LOCAL_BUILD_CACHE);
+}
+
+/** The kept bundles: the folder `--keep-bundles <dir>` names, else `kept-bundles` in Sherlo's cache folder. */
+export function keptBundlesFolder(keepBundlesFlag: string | true): string {
+  if (typeof keepBundlesFlag === 'string') {
+    return path.resolve(projectFiles().root(), keepBundlesFlag);
+  }
+
+  return path.join(sherloCacheFolder(), KEPT_BUNDLES);
 }
 
 /** How an app build of each platform is named: an APK, or an iOS app folder or its archive. */
