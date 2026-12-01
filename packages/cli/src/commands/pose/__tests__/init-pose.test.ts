@@ -172,6 +172,17 @@ describe('init through the sixth seam', () => {
     );
     expect(exitCode).toBe(1);
   });
+
+  it(`Q71 "agreed": the replace-the-example-stories step names no folder`, async () => {
+    // One app with src/ and one Expo Router app with routes in app/: neither is told a folder.
+    for (const pose of ['first-setup', 'first-setup-expo-router-app-folder']) {
+      const { screen } = await runPose(poseNamed(pose));
+
+      expect(plain(screen)).toContain('Set "stories" in .rnstorybook/main.ts to the folders your stories are in.');
+      expect(plain(screen)).not.toContain("['../src']");
+      expect(plain(screen)).not.toContain("'../*.stories.?(ts|tsx|js|jsx)'");
+    }
+  });
 });
 
 /* ========================================================================== */

@@ -39,7 +39,7 @@ If it doesn't open, use this link on any device:
 
 1. Replace the example stories
    Right now Sherlo would test Storybook's examples, not your app.
-   Set "stories" in .rnstorybook/main.ts to ['../src'].
+   Set "stories" in .rnstorybook/main.ts to the folders your stories are in.
 
    You can start with a few components or screens, one story per state:
      // Button.stories.tsx

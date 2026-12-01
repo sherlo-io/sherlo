@@ -701,12 +701,12 @@ export function renderNextSteps({
             // WHY FIRST, THEN A SMALL START: the examples must go because Sherlo would test them, and
             // a few components are enough to begin, so the step never reads as a big job.
             "Right now Sherlo would test Storybook's examples, not your app.",
-            // A FOLDER, NOT A PATTERN: Storybook finds every story file under it, and the examples
-            // outside it drop out, so they need no deleting. The folder is one the app has; the
-            // app's folder itself is a pattern without subfolders, which never reaches node_modules.
-            storybookMainFile && storybookFolder
-              ? `Set "stories" in ${storybookMainFile} to ${renderCode(`[${storiesFolder === '.' ? storiesGlob({ storybookFolder, storiesFolder }) : `'${importPath(storybookFolder, storiesFolder)}'`}]`)}.`
-              : `Set "stories" in your Storybook folder's main file to your code's folder.`,
+            // NO FOLDER NAMED (Q71 "agreed"): only the person knows where their stories live, and no
+            // single suggestion fits every app (an Expo Router app's app/ turns a story into a screen;
+            // the app's whole folder takes node_modules' stories too).
+            storybookMainFile
+              ? `Set "stories" in ${storybookMainFile} to the folders your stories are in.`
+              : `Set "stories" in your Storybook folder's main file to the folders your stories are in.`,
             // A BLANK LINE BETWEEN PARTS - what to change, an example, where to read more - so each is
             // found without reading the others.
             '',

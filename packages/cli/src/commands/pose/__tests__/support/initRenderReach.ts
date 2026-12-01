@@ -93,7 +93,7 @@ const NOT_YET_DRAWN: Record<string, string> = {
   'initSteps.ts initStepActivity: updating-config': CONFIG_WRITE_FAILED,
   'initSteps.ts initStepActivity: Updating config': CONFIG_WRITE_FAILED,
   'initSteps.ts renderNextSteps: <your Storybook folder>': NO_FOLDER_YET,
-  'initSteps.ts renderNextSteps: Set "stories" in your Storybook folder\'s main file to your code\'s folder.':
+  'initSteps.ts renderNextSteps: Set "stories" in your Storybook folder\'s main file to the folders your stories a':
     NO_FOLDER_YET,
   "initSteps.ts defaultSetupChoice: your Storybook folder's index file": NO_FOLDER_YET,
   'initWorkflow.ts versionInput: \\n with:\\n ${}: ${}':
