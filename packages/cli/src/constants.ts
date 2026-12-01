@@ -95,6 +95,8 @@ export const EAS_BUILD_ON_COMPLETE_COMMAND = 'eas-build-on-complete';
  */
 export const EAS_BUILD_ON_CANCEL_SCRIPT = 'eas-build-on-cancel';
 export const FINGERPRINT_COMMAND = 'fingerprint';
+/** `sherlo bundle`: one platform's bundle and the files beside it, written with no login. */
+export const BUNDLE_COMMAND = 'bundle';
 export const VIEW_COMMAND = 'view';
 /** The `project` resource group. It does nothing on its own - see the subcommands below. */
 export const PROJECT_COMMAND = 'project';
@@ -149,6 +151,8 @@ export const BASELINE_OPTION = 'baseline';
 export const BUNDLE_DIR_OPTION = 'bundleDir';
 /** Produce a bundle directory `--bundle-dir` will accept (see commands/test/emitBundleDir). */
 export const EMIT_BUNDLE_DIR_OPTION = 'emitBundleDir';
+/** `sherlo bundle --out <dir>`: the folder the bundle and the files beside it are written into. */
+export const OUT_OPTION = 'out';
 export const GIT_BRANCH_OPTION = 'gitBranch';
 export const CONFIG_OPTION = 'config';
 export const DIAGNOSTICS_OPTION = 'diagnostics';

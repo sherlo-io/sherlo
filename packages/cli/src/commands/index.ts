@@ -4,6 +4,7 @@
  * management operations on a Sherlo resource are noun-verb (`project create`).
  */
 export { default as build } from './build';
+export { default as bundle } from './bundle';
 export { default as capture } from './capture';
 export { default as coverage } from './coverage';
 export { default as easBuildOnComplete } from './easBuildOnComplete';
