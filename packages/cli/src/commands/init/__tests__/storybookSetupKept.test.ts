@@ -184,7 +184,8 @@ describe("a Storybook setup installs is Storybook's own", () => {
 
   it("D15 49 A: the installer's example stories stay, so a finished setup's first next step is to replace them", () => {
     const finished = setups.filter(
-      ({ screen }) => screen.includes('Installed Storybook') && screen.trimEnd().endsWith('[exit 0]')
+      ({ screen }) =>
+        screen.includes('Installed Storybook') && screen.trimEnd().endsWith('[exit 0]')
     );
     expect(finished.length).toBeGreaterThan(0);
     const withoutExampleStories = finished

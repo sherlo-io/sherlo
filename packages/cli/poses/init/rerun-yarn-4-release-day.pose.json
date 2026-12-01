@@ -14,7 +14,7 @@
       "main": "index.ts",
       "dependencies": {
         "@react-native-async-storage/async-storage": "2.2.0",
-        "@sherlo/react-native-storybook":"^3",
+        "@sherlo/react-native-storybook": "^3",
         "@storybook/react-native": "10.7.2",
         "@storybook/react-native-ui-lite": "10.7.2",
         "expo": "~58.0.26",
