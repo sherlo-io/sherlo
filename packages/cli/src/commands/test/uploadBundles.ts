@@ -23,6 +23,7 @@
 import { Platform, StagedPlatformUploadUrls } from '@sherlo/api-types';
 import { handleClientError, reporting } from '../../helpers';
 import { nativeBuild } from '../../seams/nativeBuild';
+import type { PhoneSideOrReason } from '../../helpers/phoneSidesOf';
 import type { PhoneSide } from '../../seams/phoneSide';
 import { serverCalls } from '../../seams/serverCalls';
 import type { BundleResult } from './buildBundle';
@@ -89,8 +90,8 @@ export async function uploadBundles({
   projectIndex: number;
   teamId: string;
   effects: BundleUploadEffects;
-  /** Per platform, the phone side to upload beside the bundle; none for a platform without one. */
-  phoneSides?: Partial<Record<Platform, PhoneSide>>;
+  /** Per platform, the phone side to upload beside the bundle, or the reason it has none. */
+  phoneSides?: Partial<Record<Platform, PhoneSideOrReason>>;
 }): Promise<Partial<Record<Platform, StagedUploadKeys>>> {
   reporting.addBreadcrumb({
     category: 'api',
@@ -115,12 +116,16 @@ export async function uploadBundles({
       throw new StagedSlotMissingError(platform);
     }
 
-    keys[platform] = await effects.uploadBundle({
+    // A platform with no phone side carries the reason on to the test start, never nothing.
+    const given = phoneSides[platform];
+    const missing = given && 'phoneSideMissing' in given ? given : undefined;
+    const uploaded = await effects.uploadBundle({
       platform,
       bundleResult,
       urls,
-      phoneSide: phoneSides[platform],
+      phoneSide: given && !('phoneSideMissing' in given) ? given : undefined,
     });
+    keys[platform] = { ...uploaded, ...missing };
   }
 
   // No line of its own: bundling and uploading are one wait, and the step a person reads is the
@@ -143,6 +148,7 @@ type PlatformBundleConfig = {
   bundleSizeMb?: number;
   assetsS3Key?: string;
   bundleHash?: string;
+  phoneSideMissing?: string;
 } & PlatformConfigWithManifest;
 
 /**
@@ -158,7 +164,8 @@ type PlatformBundleConfig = {
  * stamps it onto the stored config itself from the top-level `baseFingerprint`
  * every road sends beside `buildRunConfig`. `assetsS3Key` and `manifestS3Key`
  * are written only when that artifact was uploaded: an absent key means
- * "nothing extra", never a fabricated one.
+ * "nothing extra", never a fabricated one. A platform with no phone side
+ * carries `phoneSideMissing`, the reason the service settles its quick check by.
  */
 export function applyBundleToPlatformConfig({
   platformConfig,
@@ -185,5 +192,8 @@ export function applyBundleToPlatformConfig({
   }
   if (keys.phoneSideS3Key) {
     platformConfig.phoneSideS3Key = keys.phoneSideS3Key;
+  }
+  if (keys.phoneSideMissing) {
+    platformConfig.phoneSideMissing = keys.phoneSideMissing;
   }
 }

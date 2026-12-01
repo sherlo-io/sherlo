@@ -1,8 +1,8 @@
 /**
  * Tests for phoneSidesOf: the phone sides a push uploads, built from the project's own files and
- * its installed SDK package, and left out - never failing the push - when an input is missing. An
- * app whose files name no id is read for it in the app build the local build cache keeps; the APK
- * there is answered by `unzip -p`, and nothing else runs.
+ * its installed SDK package, and replaced by its reason - never failing the push - when an input is
+ * missing. An app whose files name no id is read for it in the app build the push holds, else in
+ * the one the local build cache keeps; an APK is answered by `unzip -p`, and nothing else runs.
  */
 import fs from 'fs';
 import os from 'os';
@@ -51,6 +51,29 @@ function layProject({ withCore }: { withCore: boolean }): void {
 }
 
 /**
+ * An iOS app folder and an APK laid in the project's folders, both named `appId` (or naming no id
+ * when it is undefined); returns their paths.
+ */
+function layBuiltApps(
+  folders: Record<'android' | 'ios', string>,
+  appId: string | undefined
+): Record<'android' | 'ios', string> {
+  const idEntry = appId ? `<key>CFBundleIdentifier</key><string>${appId}</string>` : '';
+  write(`${folders.ios}/Acme.app/Info.plist`, `<plist><dict>${idEntry}</dict></plist>`);
+  write(`${folders.android}/app-release.apk`, 'an apk');
+  mocks.runShellCommand.mockImplementation(async ({ command }: { command: string }) => {
+    if (appId && command.startsWith('unzip -p') && command.endsWith('"AndroidManifest.xml"')) {
+      return buildAxmlWithMetaData([], { packageName: appId });
+    }
+    throw new Error('no shell in test');
+  });
+  return {
+    ios: path.join(projectRoot, folders.ios, 'Acme.app'),
+    android: path.join(projectRoot, folders.android, 'app-release.apk'),
+  };
+}
+
+/**
  * The app builds the local build cache keeps for this push's fingerprints, named `appId`: an iOS
  * app folder whose pods link Sherlo, and an APK.
  */
@@ -62,17 +85,16 @@ function layCachedAppBuilds(appId: string): void {
       settings: {},
       linksSherlo,
     });
-  write(
-    `build-cache/${keyOf('ios', true)}/Acme.app/Info.plist`,
-    `<plist><dict><key>CFBundleIdentifier</key><string>${appId}</string></dict></plist>`
+  layBuiltApps(
+    { ios: `build-cache/${keyOf('ios', true)}`, android: `build-cache/${keyOf('android')}` },
+    appId
   );
-  write(`build-cache/${keyOf('android')}/app-release.apk`, 'an apk');
-  mocks.runShellCommand.mockImplementation(async ({ command }: { command: string }) => {
-    if (command.startsWith('unzip -p') && command.endsWith('"AndroidManifest.xml"')) {
-      return buildAxmlWithMetaData([], { packageName: appId });
-    }
-    throw new Error('no shell in test');
-  });
+}
+
+/** An app whose config names no app id and which has no native folders (Expo's default template). */
+function layProjectNamingNoId(): void {
+  layProject({ withCore: true });
+  write('app.json', JSON.stringify({ expo: { name: 'acme', slug: 'acme' } }));
 }
 
 beforeEach(() => {
@@ -103,10 +125,32 @@ describe('the phone sides of a push', () => {
     });
   });
 
-  it('a push whose SDK core file is missing still pushes, with no phone side', async () => {
+  it('a push whose SDK core file is missing still pushes, with no phone side and the reason', async () => {
     layProject({ withCore: false });
 
-    expect(await phoneSidesOf(commandParams, ['android', 'ios'], FINGERPRINTS)).toEqual({});
+    expect(await phoneSidesOf(commandParams, ['android', 'ios'], FINGERPRINTS)).toEqual({
+      android: { phoneSideMissing: 'no-core-file' },
+      ios: { phoneSideMissing: 'no-core-file' },
+    });
+  });
+
+  it('every way a platform ends leaves either its phone side or the reason it has none', async () => {
+    const iosEnd = async (appBuildPaths?: { ios: string }) =>
+      (await phoneSidesOf(commandParams, ['ios'], FINGERPRINTS, appBuildPaths)).ios;
+
+    layProject({ withCore: false });
+    const noCore = await iosEnd();
+    layProject({ withCore: true });
+    const named = await iosEnd();
+    layProjectNamingNoId();
+    const notBuilt = await iosEnd();
+    const { ios } = layBuiltApps({ ios: 'ios-build', android: 'android-build' }, undefined);
+    const builtWithNoId = await iosEnd({ ios });
+
+    expect(noCore).toEqual({ phoneSideMissing: 'no-core-file' });
+    expect(named).toMatchObject({ app: { bundleIdentifier: 'io.acme.app' } });
+    expect(notBuilt).toEqual({ phoneSideMissing: 'no-built-app' });
+    expect(builtWithNoId).toEqual({ phoneSideMissing: 'no-app-id' });
   });
 
   it('a platform whose app id is unknown gets no phone side while the other keeps its own', async () => {
@@ -115,12 +159,41 @@ describe('the phone sides of a push', () => {
 
     const phoneSides = await phoneSidesOf(commandParams, ['android', 'ios'], FINGERPRINTS);
 
-    expect(Object.keys(phoneSides)).toEqual(['ios']);
+    expect(phoneSides.android).toEqual({ phoneSideMissing: 'no-built-app' });
+    expect(phoneSides.ios).toMatchObject({ app: { bundleIdentifier: 'io.acme.app' } });
+  });
+
+  it('a platform with no id in its config and an empty build cache gets its phone side from the built app the push holds', async () => {
+    layProjectNamingNoId();
+    const appBuildPaths = layBuiltApps({ ios: 'ios-build', android: 'android-build' }, 'com.acme');
+
+    const phoneSides = await phoneSidesOf(
+      commandParams,
+      ['android', 'ios'],
+      FINGERPRINTS,
+      appBuildPaths
+    );
+
+    expect(phoneSides.ios).toMatchObject({ app: { bundleIdentifier: 'com.acme' } });
+    expect(phoneSides.android).toMatchObject({ app: { packageName: 'com.acme' } });
+  });
+
+  it('a platform that gets no phone side is handed on with the reason, and no platform is dropped silently', async () => {
+    layProjectNamingNoId();
+    // The iOS app this push built names no id; the Android one keeps its stored app build, which
+    // was never built on this machine.
+    const { ios } = layBuiltApps({ ios: 'ios-build', android: 'android-build' }, undefined);
+
+    const phoneSides = await phoneSidesOf(commandParams, ['android', 'ios'], FINGERPRINTS, { ios });
+
+    expect(phoneSides).toEqual({
+      android: { phoneSideMissing: 'no-built-app' },
+      ios: { phoneSideMissing: 'no-app-id' },
+    });
   });
 
   it('an app whose config names no app id and has no native folders still gets a phone side for each platform', async () => {
-    layProject({ withCore: true });
-    write('app.json', JSON.stringify({ expo: { name: 'acme', slug: 'acme' } }));
+    layProjectNamingNoId();
     layCachedAppBuilds('com.anonymous.acme');
 
     const phoneSides = await phoneSidesOf(commandParams, ['android', 'ios'], FINGERPRINTS);

@@ -27,6 +27,11 @@ export const DOCS_LINK = {
 
 export const PLATFORMS: readonly Platform[] = ['android', 'ios'];
 
+/** The platforms a record names something for, Android first: the run's devices, or its app builds. */
+export function platformsNamedIn(named: Partial<Record<Platform, unknown>>): Platform[] {
+  return PLATFORMS.filter((platform) => named[platform]);
+}
+
 export const PLATFORM_LABEL: { [platform in Platform]: string } = {
   android: 'Android',
   ios: 'iOS',

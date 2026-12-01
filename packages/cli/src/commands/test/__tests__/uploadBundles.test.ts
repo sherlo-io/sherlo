@@ -117,6 +117,35 @@ describe('uploadBundles asks for one slot per tested platform and uploads each b
     expect(handedOn('android').phoneSide).toBeUndefined();
   });
 
+  it('a platform with no phone side carries the reason onto its build config, uploading none', async () => {
+    const requestUploadSlots = vi.fn().mockResolvedValue({
+      stagedPresignedUploadUrls: { android: ANDROID_URLS, ios: IOS_URLS },
+    });
+    const uploadBundle = vi.fn(async () => ({ jsBundleS3Key: 'js-key' }));
+
+    const keys = await uploadBundles({
+      platformsToTest: ['android', 'ios'],
+      bundles: { android: bundleResult(1.5), ios: bundleResult(2.5) },
+      projectIndex: 7,
+      teamId: 'team1234',
+      phoneSides: { android: { phoneSideMissing: 'no-built-app' }, ios: { version: 1 } as any },
+      effects: { requestUploadSlots, uploadBundle },
+    });
+    const androidConfig: Record<string, unknown> = { devices: [] };
+    applyBundleToPlatformConfig({
+      platformConfig: androidConfig,
+      keys: keys.android!,
+      bundleSizeMb: 1,
+    });
+
+    expect(uploadBundle.mock.calls.map(([call]: any[]) => call.phoneSide)).toEqual([
+      undefined,
+      { version: 1 },
+    ]);
+    expect(androidConfig.phoneSideMissing).toBe('no-built-app');
+    expect(keys.ios).toEqual({ jsBundleS3Key: 'js-key' });
+  });
+
   it('throws StagedSlotMissingError, uploading nothing for it, when a platform got no slot', async () => {
     const requestUploadSlots = vi.fn().mockResolvedValue({
       stagedPresignedUploadUrls: { android: ANDROID_URLS },
@@ -209,6 +238,7 @@ describe('applyBundleToPlatformConfig writes the bundle fields the runner reads 
     expect('assetsS3Key' in platformConfig).toBe(false);
     expect('manifestS3Key' in platformConfig).toBe(false);
     expect('phoneSideS3Key' in platformConfig).toBe(false);
+    expect('phoneSideMissing' in platformConfig).toBe(false);
     // The binary the bundle is spliced into stays whatever the road said.
     expect(platformConfig.s3Key).toBe('binary-key');
   });
