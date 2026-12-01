@@ -319,7 +319,7 @@ async function stagedRun(passedOptions: Options<THIS_COMMAND>): Promise<{ url: s
       bundles,
       projectIndex,
       teamId,
-      phoneSides: phoneSidesOf(commandParams.projectRoot, platformsToTest, fingerprints),
+      phoneSides: await phoneSidesOf(commandParams, platformsToTest, fingerprints),
       effects: realBundleUploadEffects(token),
     });
   } catch (error) {

@@ -57,6 +57,16 @@ export function localBuildCacheFolder(buildCacheFlag: string | undefined): strin
 }
 
 /**
+ * The one app build file a build's folder in the local build cache holds, or undefined when the
+ * folder is not there or empty. A name that starts with a dot (such as .DS_Store) is not a build.
+ */
+export function appBuildKeptIn(buildFolder: string): string | undefined {
+  if (!fs.existsSync(buildFolder)) return undefined;
+  const appFile = fs.readdirSync(buildFolder).find((name) => !name.startsWith('.'));
+  return appFile && path.join(buildFolder, appFile);
+}
+
+/**
  * The project's `.sherlo/` folder, made when it is missing, with its `.gitignore` laid when that
  * is missing - the one writer every file the tool keeps in the project goes through. A
  * `.gitignore` that is there is the developer's, and is never written over.

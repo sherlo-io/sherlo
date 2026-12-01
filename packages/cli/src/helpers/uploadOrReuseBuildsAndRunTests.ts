@@ -320,7 +320,7 @@ async function uploadOrReuseBuildsAndRunTests({
         baseFingerprints: bundledBaseFingerprints,
         projectIndex,
         teamId,
-        phoneSides: phoneSidesOf(commandParams.projectRoot, platformsToBundle, fingerprints),
+        phoneSides: await phoneSidesOf(commandParams, platformsToBundle, fingerprints),
         effects: io.freshBundle,
       })
     : {};
