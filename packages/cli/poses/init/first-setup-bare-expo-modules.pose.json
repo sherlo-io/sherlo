@@ -11,28 +11,56 @@
       "scripts": {
         "android": "react-native run-android",
         "ios": "react-native run-ios",
-        "start": "react-native start"
+        "lint": "eslint .",
+        "start": "react-native start",
+        "test": "jest"
       },
       "dependencies": {
-        "@react-native/new-app-screen": "0.83.10",
-        "expo": "~55.0.32",
-        "react": "19.2.0",
-        "react-native": "0.83.10",
+        "@react-native/new-app-screen": "0.88.1",
+        "babel-preset-expo": "~58.0.0",
+        "expo": "~58.0.0",
+        "react": "19.3.0",
+        "react-native": "0.88.1",
         "react-native-safe-area-context": "^5.5.2"
+      },
+      "devDependencies": {
+        "@babel/core": "^7.25.2",
+        "@babel/preset-env": "^7.25.3",
+        "@babel/runtime": "^7.25.0",
+        "@react-native-community/cli": "20.2.0",
+        "@react-native-community/cli-platform-android": "20.2.0",
+        "@react-native-community/cli-platform-ios": "20.2.0",
+        "@react-native/babel-preset": "0.88.1",
+        "@react-native/eslint-config": "0.88.1",
+        "@react-native/jest-preset": "0.88.1",
+        "@react-native/metro-config": "0.88.1",
+        "@react-native/typescript-config": "0.88.1",
+        "@types/jest": "^29.5.13",
+        "@types/react": "^19.2.0",
+        "@types/react-test-renderer": "^19.1.0",
+        "eslint": "^8.19.0",
+        "jest": "^29.6.3",
+        "prettier": "2.8.8",
+        "react-test-renderer": "19.3.0",
+        "typescript": "^6.0.3"
+      },
+      "engines": {
+        "node": ">= 22.11.0"
       }
     },
     "package-lock.json": { "name": "acme-shop", "lockfileVersion": 3 },
-    "app.json": { "name": "AcmeShop", "displayName": "Acme Shop" },
-    "android/app/src/main/java/com/acmeshop/MainActivity.kt": "package com.acmeshop\n\nimport com.facebook.react.ReactActivity\nimport expo.modules.ReactActivityDelegateWrapper\n\nclass MainActivity : ReactActivity() {\n  override fun getMainComponentName(): String = \"AcmeShop\"\n}\n",
-    "ios/AcmeShop/AppDelegate.swift": "import Expo\nimport React\n\n@main\nclass AppDelegate: ExpoAppDelegate {\n  override func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {\n    factory.startReactNative(withModuleName: \"AcmeShop\", in: window, launchOptions: launchOptions)\n    return super.application(application, didFinishLaunchingWithOptions: launchOptions)\n  }\n}\n",
-    "metro.config.js": "const { getDefaultConfig, mergeConfig } = require('@react-native/metro-config');\n\nconst config = {};\n\nmodule.exports = mergeConfig(getDefaultConfig(__dirname), config);\n",
+    "app.json": { "name": "AcmeShop", "displayName": "AcmeShop" },
+    "android/app/src/main/java/com/acmeshop/MainActivity.kt": "package com.acmeshop\nimport expo.modules.ReactActivityDelegateWrapper\n\nimport com.facebook.react.ReactActivity\nimport com.facebook.react.ReactActivityDelegate\nimport com.facebook.react.defaults.DefaultNewArchitectureEntryPoint.fabricEnabled\nimport com.facebook.react.defaults.DefaultReactActivityDelegate\n\nclass MainActivity : ReactActivity() {\n\n  /**\n   * Returns the name of the main component registered from JavaScript. This is used to schedule\n   * rendering of the component.\n   */\n  override fun getMainComponentName(): String = \"AcmeShop\"\n\n  /**\n   * Returns the instance of the [ReactActivityDelegate]. We use [DefaultReactActivityDelegate]\n   * which allows you to enable New Architecture with a single boolean flags [fabricEnabled]\n   */\n  override fun createReactActivityDelegate(): ReactActivityDelegate =\n      ReactActivityDelegateWrapper(this, BuildConfig.IS_NEW_ARCHITECTURE_ENABLED, DefaultReactActivityDelegate(this, mainComponentName, fabricEnabled))\n}\n",
+    "ios/AcmeShop/AppDelegate.swift": "import UIKit\ninternal import Expo\n\n@main\nclass AppDelegate: ExpoAppDelegate {\n  func application(\n    _ application: UIApplication,\n    didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil\n  ) -> Bool {\n    true\n  }\n}\n",
+    "ios/AcmeShop/SceneDelegate.swift": "import React\nimport React_RCTAppDelegate\nimport ReactAppDependencyProvider\nimport UIKit\n\nclass SceneDelegate: RCTDefaultReactNativeFactoryDelegate, UIWindowSceneDelegate {\n  var window: UIWindow?\n  var reactNativeFactory: RCTReactNativeFactory?\n\n  func scene(\n    _ scene: UIScene,\n    willConnectTo session: UISceneSession,\n    options connectionOptions: UIScene.ConnectionOptions\n  ) {\n    guard let windowScene = scene as? UIWindowScene else {\n      return\n    }\n\n    dependencyProvider = RCTAppDependencyProvider()\n    reactNativeFactory = RCTReactNativeFactory(delegate: self)\n    window = UIWindow(windowScene: windowScene)\n    \n    #if DEBUG\n    let devMenuConfiguration = RCTDevMenuConfiguration(\n      devMenuEnabled: true,\n      shakeGestureEnabled: true,\n      keyboardShortcutsEnabled: true\n    )\n    reactNativeFactory?.devMenuConfiguration = devMenuConfiguration\n    #endif\n    \n    reactNativeFactory?.startReactNative(\n      withModuleName: \"AcmeShop\",\n      in: window,\n      connectionOptions: connectionOptions\n    )\n\n   \n  }\n\n  func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {\n    RCTLinkingManager.scene(scene, openURLContexts: URLContexts)\n  }\n\n  func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n    RCTLinkingManager.scene(scene, continue: userActivity)\n  }\n\n  override func bundleURL() -> URL? {\n    #if DEBUG\n    RCTBundleURLProvider.sharedSettings().jsBundleURL(forBundleRoot: \"index\")\n    #else\n    Bundle.main.url(forResource: \"main\", withExtension: \"jsbundle\")\n    #endif\n  }\n}\n",
+    "metro.config.js": "const { getDefaultConfig } = require('expo/metro-config');\nconst { mergeConfig } = require('@react-native/metro-config');\n\n/**\n * Metro configuration\n * https://reactnative.dev/docs/metro\n *\n * @type {import('@react-native/metro-config').MetroConfig}\n */\nconst config = {};\n\nmodule.exports = mergeConfig(getDefaultConfig(__dirname), config);\n",
     "node_modules/react-native/package.json": {
       "name": "react-native",
-      "version": "0.83.10",
+      "version": "0.88.1",
       "main": "index.js"
     },
     "node_modules/react-native/index.js": "",
-    "node_modules/expo/package.json": { "name": "expo", "version": "55.0.32", "main": "index.js" },
+    "node_modules/expo/package.json": { "name": "expo", "version": "58.0.26", "main": "index.js" },
     "node_modules/expo/index.js": ""
   },
   "env": { "SHERLO_API_URL": "https://api.sherlo.io/graphql" },
@@ -109,23 +137,48 @@
           "scripts": {
             "android": "react-native run-android",
             "ios": "react-native run-ios",
-            "start": "react-native start"
+            "lint": "eslint .",
+            "start": "react-native start",
+            "test": "jest"
           },
           "dependencies": {
             "@react-native-async-storage/async-storage": "2.2.0",
-            "@react-native/new-app-screen": "0.83.10",
+            "@react-native/new-app-screen": "0.88.1",
             "@storybook/react-native": "10.7.2",
             "@storybook/react-native-ui-lite": "10.7.2",
-            "expo": "~55.0.32",
-            "react": "19.2.0",
-            "react-native": "0.83.10",
-            "react-native-reanimated": "4.2.1",
+            "babel-preset-expo": "~58.0.0",
+            "expo": "~58.0.0",
+            "react": "19.3.0",
+            "react-native": "0.88.1",
             "react-native-safe-area-context": "^5.5.2",
-            "react-native-worklets": "0.7.4",
             "storybook": "10.6.8"
+          },
+          "devDependencies": {
+            "@babel/core": "^7.25.2",
+            "@babel/preset-env": "^7.25.3",
+            "@babel/runtime": "^7.25.0",
+            "@react-native-community/cli": "20.2.0",
+            "@react-native-community/cli-platform-android": "20.2.0",
+            "@react-native-community/cli-platform-ios": "20.2.0",
+            "@react-native/babel-preset": "0.88.1",
+            "@react-native/eslint-config": "0.88.1",
+            "@react-native/jest-preset": "0.88.1",
+            "@react-native/metro-config": "0.88.1",
+            "@react-native/typescript-config": "0.88.1",
+            "@types/jest": "^29.5.13",
+            "@types/react": "^19.2.0",
+            "@types/react-test-renderer": "^19.1.0",
+            "eslint": "^8.19.0",
+            "jest": "^29.6.3",
+            "prettier": "2.8.8",
+            "react-test-renderer": "19.3.0",
+            "typescript": "^6.0.3"
+          },
+          "engines": {
+            "node": ">= 22.11.0"
           }
         },
-        "metro.config.js": "const { getDefaultConfig, mergeConfig } = require('@react-native/metro-config');\nconst { withStorybook } = require('@storybook/react-native/withStorybook');\n\nconst config = {};\n\nmodule.exports = withStorybook(mergeConfig(getDefaultConfig(__dirname), config), { liteMode: true });\n",
+        "metro.config.js": "const {\n  withStorybook,\n} = require('@storybook/react-native/withStorybook');\n\nconst { getDefaultConfig } = require('expo/metro-config');\nconst { mergeConfig } = require('@react-native/metro-config');\n\n/**\n * Metro configuration\n * https://reactnative.dev/docs/metro\n *\n * @type {import('@react-native/metro-config').MetroConfig}\n */\nconst config = {};\n\nmodule.exports = withStorybook(mergeConfig(getDefaultConfig(__dirname), config));",
         ".rnstorybook/storybook.requires.ts": "/* do not change this file, it is auto generated by storybook. */\nimport { start, updateView, View } from '@storybook/react-native';\n\nconst normalizedStories = [];\n\nconst annotations = [require('@storybook/react-native/preview')];\n\nif (!global.view) {\n  global.view = start({ annotations, storyEntries: normalizedStories });\n} else {\n  updateView(global.view, annotations, normalizedStories);\n}\n\nexport const view: View = global.view;\n",
         ".rnstorybook/index.ts": "import { registerRootComponent } from 'expo';\nimport AsyncStorage from '@react-native-async-storage/async-storage';\nimport { LiteUI } from '@storybook/react-native-ui-lite';\n\nimport { view } from './storybook.requires';\n\n/**\n * This file is user-editable.\n *\n * Use it as your React Native Storybook entrypoint and wrap `StorybookUIRoot`\n * with application decorators/providers (theme, i18n, state, navigation, etc).\n */\nconst StorybookUIRoot = view.getStorybookUI({\n  shouldPersistSelection: true,\n  storage: {\n    getItem: AsyncStorage.getItem,\n    setItem: AsyncStorage.setItem,\n  },\n  CustomUIComponent: LiteUI,\n});\n\nregisterRootComponent(StorybookUIRoot);\n",
         "node_modules/@storybook/react-native/package.json": {
