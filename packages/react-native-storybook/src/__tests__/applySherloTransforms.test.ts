@@ -851,7 +851,8 @@ describe('applySherloTransforms – module manifest sidecar (enabled)', () => {
 // ---------------------------------------------------------------------------
 // SHERLO-1894 Phase B - the manifest travels
 //   1. The manifest is emitted ONLY on the test:bundled bundling path, which the
-//      CLI scopes by setting SHERLO_MODULE_MANIFEST=1 in its bundler subprocess.
+//      CLI scopes by setting SHERLO_MODULE_MANIFEST to the bundled platform in its
+//      bundler subprocess.
 //   2. Cross-machine determinism guard: modules whose transformed output inlines
 //      the absolute project root are FLAGGED in header.absolutePathLeaks.
 // ---------------------------------------------------------------------------
@@ -864,14 +865,17 @@ describe('applySherloTransforms - module manifest env-var enable (SHERLO-1894)',
     delete process.env[ENV_FLAG];
   });
 
-  function runSerializer() {
+  function runSerializer(graphPlatform?: string) {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sherlo-manifest-env-'));
     const result = applySherloTransforms(
       { projectRoot: tmpDir, resolver: {}, serializer: { customSerializer: () => 'BYTES' } },
       { enabled: true }
     );
     const { graph } = buildFakeGraph(tmpDir);
-    result.serializer.customSerializer('index.js', [], graph, { projectRoot: tmpDir });
+    const served = graphPlatform
+      ? { ...graph, transformOptions: { platform: graphPlatform } }
+      : graph;
+    result.serializer.customSerializer('index.js', [], served, { projectRoot: tmpDir });
     const exists = fs.existsSync(path.join(tmpDir, ...manifestRelPath));
     fs.rmSync(tmpDir, { recursive: true, force: true });
     return exists;
@@ -886,9 +890,16 @@ describe('applySherloTransforms - module manifest env-var enable (SHERLO-1894)',
     expect(runSerializer()).toBe(false);
   });
 
-  it('env var set to a non-"1" value does not enable the manifest', () => {
+  it('the env var naming the platform being bundled enables the manifest for that platform', () => {
+    process.env[ENV_FLAG] = 'ios';
+    expect(runSerializer('ios')).toBe(true);
+  });
+
+  it('env var set to a value that is neither "1" nor a phone platform does not enable the manifest', () => {
     process.env[ENV_FLAG] = 'true';
     expect(runSerializer()).toBe(false);
+    process.env[ENV_FLAG] = 'web';
+    expect(runSerializer('web')).toBe(false);
   });
 });
 

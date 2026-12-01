@@ -740,6 +740,16 @@ describe('buildBundleForPlatform - bundler environment', () => {
     expect(options.env.SHERLO_BUILD).toBe('storybook');
   });
 
+  it('the bundler is told which platform the module map is written for', async () => {
+    vi.stubEnv('SHERLO_MODULE_MANIFEST', '1');
+    setupBundleBuild(plainJsBundle());
+
+    await buildBundleForPlatform({ projectRoot: tempDir, platform: 'android' as Platform });
+
+    const options = mockExecSync.mock.calls[0][1] as { env: NodeJS.ProcessEnv };
+    expect(options.env.SHERLO_MODULE_MANIFEST).toBe('android');
+  });
+
   it('runs the bundler with the shell, then the eas.json profile env and build.env, then SHERLO_BUILD', async () => {
     vi.stubEnv('FROM_THE_SHELL', 'shell');
     vi.stubEnv('SET_BY_ALL_THREE', 'shell');
