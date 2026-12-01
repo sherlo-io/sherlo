@@ -91,6 +91,19 @@ describe('detectEntryFile', () => {
     expect(() => detectEntryFile(dir)).toThrow(dir);
   });
 
+  it("sherlo test says in content's words that the package of the main entry is not installed", () => {
+    const dir = makeTempDir();
+    writeJson(dir, 'package.json', {
+      main: 'expo-router/entry',
+      dependencies: { 'expo-router': '*' },
+    });
+    expect(() => detectEntryFile(dir)).toThrow(
+      new Error(
+        `The "main" field in ${path.join(dir, 'package.json')} is "expo-router/entry", a file of the package expo-router, and that package is not installed in ${dir}. Sherlo stopped before bundling, so nothing was uploaded and nothing was tested. Install the app's packages with the package manager the app uses, then run npx sherlo test again.`
+      )
+    );
+  });
+
   it('a main naming a scoped package that is declared but not installed is refused too', () => {
     const dir = makeTempDir();
     writeJson(dir, 'package.json', {

@@ -45,7 +45,7 @@ function detectEntryFile(projectRoot: string): string {
   );
   if (isDependency && !isInstalled) {
     throw new Error(
-      `The main entry ${main} in ${path.join(projectRoot, 'package.json')} is a file of the package ${packageName}, which is not installed in ${projectRoot}. Install the app's packages and run again.`
+      `The "main" field in ${path.join(projectRoot, 'package.json')} is "${main}", a file of the package ${packageName}, and that package is not installed in ${projectRoot}. Sherlo stopped before bundling, so nothing was uploaded and nothing was tested. Install the app's packages with the package manager the app uses, then run npx sherlo test again.`
     );
   }
   return main;
