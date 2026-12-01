@@ -28,7 +28,6 @@ import {
   PLATFORM_OPTION,
   RUN_ID_OPTION,
 } from './commands/test/appBuild/buildSettings';
-import { CACHE_DIR_ENV_VAR } from './commands/test/appBuild/cacheFolder';
 import {
   ANDROID_OPTION,
   BASELINE_OPTION,
@@ -41,6 +40,7 @@ import {
   BUNDLE_DIR_OPTION,
   EMIT_BUNDLE_DIR_OPTION,
   OUT_OPTION,
+  KEEP_BUNDLES_OPTION,
   EAS_BUILD_ON_COMPLETE_COMMAND,
   EXCLUDE_OPTION,
   FINGERPRINT_COMMAND,
@@ -91,6 +91,7 @@ import { FEEDBACK_COMMAND } from './commands/feedback/constants';
 import { reporting, withCommandTimeout } from './helpers';
 import exitAfterOutput from './helpers/exitAfterOutput';
 import { LOCAL_COMMAND_OPTION_DEFINITION } from './helpers/localCommandHelp';
+import { STORE_OPTION_DEFINITION } from './helpers/storeOptionsHelp';
 import { hideTokens, recordLastCommand } from './helpers/lastCommandRecord';
 import { captureCommandOptions } from './commands/capture';
 import {
@@ -292,12 +293,7 @@ const OPTION_DEFINITION: Record<string, [string, string]> = {
     'The id the two jobs of a split CI run share, for a CI service Sherlo does not ' +
       'recognise. Read from the CI service itself otherwise.',
   ],
-  [BUILD_CACHE_OPTION]: [
-    '--build-cache <dir>',
-    'Where app builds are kept between runs (default: build-cache in ' +
-      `${CACHE_DIR_ENV_VAR}, else in the computer's cache folder). A build whose native code and build settings are ` +
-      'unchanged is taken from here instead of compiled.',
-  ],
+  ...STORE_OPTION_DEFINITION,
   [PARALLEL_BUILDS_OPTION]: [
     '--parallel-builds',
     'Build Android and iOS at the same time instead of one after the other. Needs a ' +
@@ -495,7 +491,7 @@ function addBundleCommand(program: Command) {
   addCommand({
     program,
     command: BUNDLE_COMMAND,
-    options: [CONFIG_OPTION, PROJECT_ROOT_OPTION, PLATFORM_OPTION, OUT_OPTION],
+    options: [CONFIG_OPTION, PROJECT_ROOT_OPTION, PLATFORM_OPTION, OUT_OPTION, KEEP_BUNDLES_OPTION],
     action: bundle,
     withTimeout: false,
     hidden: true,
@@ -705,12 +701,13 @@ function setReportingContext(command: string, options: any) {
 
 /**
  * Options that work but are not listed in `--help`: the local build cache is kept quietly, for
- * Sherlo's own end-to-end tests and the rebuild a failed run would otherwise cost. `--exclude` and
- * `--devices` stay out of it too: the config is the documented way to set a run's scope, and the
- * flags are for a run that changes it once.
+ * Sherlo's own end-to-end tests and the rebuild a failed run would otherwise cost, and so are the
+ * kept bundles. `--exclude` and `--devices` stay out of it too: the config is the documented way
+ * to set a run's scope, and the flags are for a run that changes it once.
  */
 const OPTIONS_HIDDEN_FROM_HELP = new Set<keyof typeof OPTION_DEFINITION>([
   BUILD_CACHE_OPTION,
+  KEEP_BUNDLES_OPTION,
   EXCLUDE_OPTION,
   DEVICES_OPTION,
 ]);

@@ -230,6 +230,17 @@ const PINS: Pin[] = [
     prints: [[`${ESC}[32m✔${ESC}[39m Saved the JavaScript   🤖 Android, to /tmp/out`]],
   },
   {
+    kind: 'platform-bundle-kept',
+    what: 'the saved step of a bundle taken from the kept bundles, saying where it came from',
+    segment: { kind: 'platform-bundle-kept', platform: 'ios', bundleDir: '/tmp/out' },
+    stream: 'stdout',
+    prints: [
+      [
+        `${ESC}[32m✔${ESC}[39m Saved the JavaScript   🍎 iOS, to /tmp/out, reused from the kept bundles`,
+      ],
+    ],
+  },
+  {
     kind: 'platform-bundle-failed',
     what: "the bundling failure in init's failed-step shape, the message in red, then the help block - the run exits right after it",
     segment: { kind: 'platform-bundle-failed', message: 'metro exited with code 1' },

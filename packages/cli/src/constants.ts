@@ -153,6 +153,8 @@ export const BUNDLE_DIR_OPTION = 'bundleDir';
 export const EMIT_BUNDLE_DIR_OPTION = 'emitBundleDir';
 /** `sherlo bundle --out <dir>`: the folder the bundle and the files beside it are written into. */
 export const OUT_OPTION = 'out';
+/** `sherlo bundle --keep-bundles [dir]`: keep each bundle made, and reuse it (see commands/bundle/keptBundle). */
+export const KEEP_BUNDLES_OPTION = 'keepBundles';
 export const GIT_BRANCH_OPTION = 'gitBranch';
 export const CONFIG_OPTION = 'config';
 export const DIAGNOSTICS_OPTION = 'diagnostics';
