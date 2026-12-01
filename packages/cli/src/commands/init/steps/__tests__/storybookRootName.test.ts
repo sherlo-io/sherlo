@@ -83,3 +83,62 @@ describe('Q58 "ok, agreed": Storybook\'s index is registered under the name the 
     expect(indexAfterSetup()).toBe(installerIndex);
   });
 });
+
+/**
+ * Q68 A, "68 A": on a bare app renamed in its native code (MainActivity opens AcmeShopApp, app.json
+ * still says AcmeShop), setup changes only the name in the installer's registration line, to the
+ * name the app opens; the app.json import, then unused, goes. The installer's plain-app index and
+ * the app's files are the committed pose's (init/first-setup-bare-native-name).
+ */
+const NATIVE_NAME_POSE = JSON.parse(
+  fs.readFileSync(
+    path.join(__dirname, '../../../../../poses/init/first-setup-bare-native-name.pose.json'),
+    'utf8'
+  )
+) as {
+  files: Record<string, unknown>;
+  workstation: { storybook: { wrote: Record<string, unknown> } };
+};
+const plainAppIndex = NATIVE_NAME_POSE.workstation.storybook.wrote[INDEX] as string;
+const RENAMED_MAIN_ACTIVITY = 'android/app/src/main/java/com/acmeshop/MainActivity.kt';
+
+function plainAppWith(files: Record<string, string>): void {
+  projectRoot.path = fs.mkdtempSync(path.join(os.tmpdir(), 'storybook-root-name-'));
+  for (const [name, content] of Object.entries({ [INDEX]: plainAppIndex, ...files })) {
+    fs.mkdirSync(path.dirname(path.join(projectRoot.path, name)), { recursive: true });
+    fs.writeFileSync(path.join(projectRoot.path, name), content);
+  }
+}
+
+describe('Q68 "68 A": a bare app that opens a name other than app.json\'s gets Storybook registered under the name it opens', () => {
+  it("the installer's plain-app index registers app.json's name", () => {
+    expect(plainAppIndex).toMatch(/^import \{ name as appName \} from '\.\.\/app\.json';$/m);
+    expect(plainAppIndex).toMatch(
+      /^AppRegistry\.registerComponent\(appName, \(\) => StorybookUIRoot\);$/m
+    );
+  });
+
+  it('MainActivity opens AcmeShopApp, app.json says AcmeShop: only the registered name changes', () => {
+    plainAppWith({
+      'app.json': JSON.stringify(NATIVE_NAME_POSE.files['app.json']),
+      [RENAMED_MAIN_ACTIVITY]: NATIVE_NAME_POSE.files[RENAMED_MAIN_ACTIVITY] as string,
+    });
+
+    expect(indexAfterSetup()).toBe(
+      plainAppIndex
+        .replace("import { name as appName } from '../app.json';\n", '')
+        .replace(
+          'AppRegistry.registerComponent(appName, () => StorybookUIRoot);',
+          "AppRegistry.registerComponent('AcmeShopApp', () => StorybookUIRoot);"
+        )
+    );
+  });
+
+  it("native code opening app.json's name keeps the installer's plain-app index as it is", () => {
+    plainAppWith({
+      'app.json': JSON.stringify({ name: 'AcmeShop', displayName: 'Acme Shop' }),
+      [RENAMED_MAIN_ACTIVITY]: 'override fun getMainComponentName(): String = "AcmeShop"\n',
+    });
+    expect(indexAfterSetup()).toBe(plainAppIndex);
+  });
+});

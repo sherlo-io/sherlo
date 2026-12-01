@@ -6,8 +6,8 @@
  * datetimepicker plugin) and sets the three packages it keeps to the versions Sherlo tested; keeps
  * the installer's `.rnstorybook/index.ts`, with its root registration and its AsyncStorage storage
  * (D16, Q54 A), and gives an app with `expo` the lite UI the installer gives only a bare app; on a
- * bare app with Expo modules registers that index under the name its native code opens
- * (./storybookRootName, Q58 A); names
+ * bare app with Expo modules, or one renamed in its native code, registers that index under the name
+ * its native code opens (./storybookRootName, Q58 A, Q68 A); names
  * async-storage in package.json, which the index imports; then installs once with the project's
  * package manager. The installer's example stories, its preview.tsx and its `.gitignore`
  * lines stay: the first test photographs those stories until the project has stories of its own.
