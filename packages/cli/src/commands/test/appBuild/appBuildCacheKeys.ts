@@ -63,7 +63,7 @@ export function cachedAppBuildOf({
   const linksSherloKinds = platform === 'ios' ? [true, false] : [false];
   for (const linksSherlo of linksSherloKinds) {
     const cacheKey = cacheKeyOf({ baseFingerprint, platform, settings, linksSherlo });
-    const appBuild = appBuildKeptIn(path.join(cacheDir, cacheKey));
+    const appBuild = appBuildKeptIn(path.join(cacheDir, cacheKey), platform);
     if (appBuild) return appBuild;
   }
   return undefined;

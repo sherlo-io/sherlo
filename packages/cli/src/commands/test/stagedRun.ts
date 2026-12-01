@@ -37,7 +37,7 @@ import { computeBaseFingerprint, type GateMetadataInput } from '../../helpers/fi
 import { baseFingerprintsOf } from '../../helpers/fingerprint/baseFingerprintsOf';
 import type { GitInfo } from '../../helpers/getGitInfo';
 import { readHoldingSegments } from '../../helpers/transcriptSink';
-import { phoneSidesOf } from '../../helpers/phoneSidesOf';
+import { appBuildThePushHolds, phoneSidesOf } from '../../helpers/phoneSidesOf';
 import exitAfterOutput from '../../helpers/exitAfterOutput';
 import { THIS_COMMAND } from './constants';
 import type { BundleResult } from './buildBundle';
@@ -309,9 +309,10 @@ async function stagedRun(passedOptions: Options<THIS_COMMAND>): Promise<{ url: s
   );
   printGitNotes();
 
-  // 9. Upload the bundle (+ assets) for each platform to staged slots
-  //    (getStagedUploadUrls - NOT getBuildUploadUrls) and collect its S3 keys, with the phone side
-  //    when it can be built. The SAME upload step the standard road runs; see ./uploadBundles.
+  // 9. Upload each platform's bundle (+ assets) to staged slots (getStagedUploadUrls - NOT
+  //    getBuildUploadUrls), with the phone side read from the app build the push holds: on this
+  //    road each stored build's twin. The SAME upload step the standard road runs; ./uploadBundles.
+  const heldAppBuildOf = appBuildThePushHolds(commandParams, fingerprints);
   let stagedKeys: Partial<Record<Platform, StagedUploadKeys>>;
   try {
     stagedKeys = await uploadBundles({
@@ -319,7 +320,7 @@ async function stagedRun(passedOptions: Options<THIS_COMMAND>): Promise<{ url: s
       bundles,
       projectIndex,
       teamId,
-      phoneSides: await phoneSidesOf(commandParams, platformsToTest, fingerprints),
+      phoneSides: await phoneSidesOf(commandParams, platformsToTest, heldAppBuildOf),
       effects: realBundleUploadEffects(token),
     });
   } catch (error) {
@@ -331,7 +332,6 @@ async function stagedRun(passedOptions: Options<THIS_COMMAND>): Promise<{ url: s
   }
 
   // 10. Git info was captured before step 8 - IDENTICAL to the standard road (same helper, same override).
-
   // 11. Put each platform's bundle on the run config built before step 8. This road
   //     uploaded no binary, so `s3Key` carries the async-upload placeholder: the
   //     server mirrors it back and the runner splices the bundle into the

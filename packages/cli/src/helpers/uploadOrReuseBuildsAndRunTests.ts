@@ -1,6 +1,6 @@
 import { BaseSourceList, Platform } from '@sherlo/api-types';
 import { stageModuleMapsOfBuiltApps } from './stageModuleMapsOfBuiltApps';
-import { phoneSidesOf } from './phoneSidesOf';
+import { appBuildThePushHolds, phoneSidesOf } from './phoneSidesOf';
 import { PLATFORM_LABEL, platformsNamedIn, TEST_COMMAND } from '../constants';
 import { CommandParams } from '../types';
 import {
@@ -324,8 +324,7 @@ async function uploadOrReuseBuildsAndRunTests({
         phoneSides: await phoneSidesOf(
           commandParams,
           platformsToBundle,
-          fingerprints,
-          appBuildPaths
+          appBuildThePushHolds(commandParams, fingerprints, appBuildPaths)
         ),
         effects: io.freshBundle,
       })

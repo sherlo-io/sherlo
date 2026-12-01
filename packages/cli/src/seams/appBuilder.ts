@@ -781,9 +781,9 @@ export function makeLiveAppBuilder(runProcess: RunProcess): AppBuilder {
     readIosAppTarget: async (projectRoot, scheme) =>
       readIosAppTargetFromFiles(path.join(projectRoot, 'ios'), scheme),
     listAndroidFlavorTasks: (projectRoot) => listAndroidFlavorTasks(projectRoot, askProgram),
-    findCachedBuild: async ({ cacheKey, cacheDir }) => {
+    findCachedBuild: async ({ platform, cacheKey, cacheDir }) => {
       const buildFolder = path.join(cacheDir, cacheKey);
-      const appFile = appBuildKeptIn(buildFolder);
+      const appFile = appBuildKeptIn(buildFolder, platform);
       if (!appFile) return null;
       // A hit marks the folder as just used, so whoever prunes the cache by age keeps it.
       const now = new Date();

@@ -24,6 +24,9 @@
 import chalk from 'chalk';
 chalk.level = 0;
 
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ASYNC_UPLOAD_S3_KEY_PLACEHOLDER } from '@sherlo/shared';
 import { buildSettingsDigest } from '../appBuild/buildSettings';
@@ -97,11 +100,14 @@ vi.mock('../uploadStagedArtifacts', () => ({
 }));
 
 // What the project's files and SDK would give is phoneSidesOf's own test; here only that the
-// staged road carries what it builds to the upload.
+// staged road hands it the app build the push holds, and carries what it builds to the upload.
 const { PHONE_SIDES } = vi.hoisted(() => ({
   PHONE_SIDES: { ios: { version: 1, platform: 'ios' } },
 }));
-vi.mock('../../../helpers/phoneSidesOf', () => ({ phoneSidesOf: () => PHONE_SIDES }));
+vi.mock('../../../helpers/phoneSidesOf', async (importActual) => {
+  const actual = await importActual<typeof import('../../../helpers/phoneSidesOf')>();
+  return { ...actual, phoneSidesOf: vi.fn(() => PHONE_SIDES) };
+});
 
 // The build road and the joined run are other files' tests: here only WHAT reaches them matters.
 // A job with a `--platform` joins the run its `--run-id` names; any other job joins none.
@@ -154,6 +160,8 @@ import _uploadStagedArtifacts from '../uploadStagedArtifacts';
 import { buildThenPush as _buildThenPush } from '../appBuild/buildThenPush';
 import { joinTheRun as _joinTheRun } from '../appBuild/joinTheRun';
 import { fetchServerBypassReason as _fetchServerBypassReason } from '../../../helpers/waitForBuildResult';
+import { phoneSidesOf as _phoneSidesOf } from '../../../helpers/phoneSidesOf';
+import { cacheKeyOf } from '../appBuild/appBuildCacheKeys';
 import {
   QUICK_CHECK_WAITING_WORDS,
   waitForQuickCheck as _waitForQuickCheck,
@@ -174,6 +182,7 @@ const mockJoinTheRun = vi.mocked(_joinTheRun);
 const mockWaitForBuildResult = vi.mocked(_waitForBuildResult);
 const mockFetchServerBypassReason = vi.mocked(_fetchServerBypassReason);
 const mockWaitForQuickCheck = vi.mocked(_waitForQuickCheck);
+const mockPhoneSidesOf = vi.mocked(_phoneSidesOf);
 
 /** The project token this road spends, as getValidatedCommandParams resolves it. */
 const PROJECT_TOKEN_CREDENTIAL = {
@@ -411,6 +420,37 @@ describe('gitInfo parity with the standard road', () => {
     );
 
     logSpy.mockRestore();
+  });
+
+  it('a staged push of an app whose config names no id hands the built app it holds to the phone side maker, so the platform gets its phone side', async () => {
+    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+    // The local build cache keeps the twin of the stored app build this push reuses.
+    const buildCache = fs.mkdtempSync(path.join(os.tmpdir(), 'staged-build-cache-'));
+    const cacheKey = cacheKeyOf({
+      baseFingerprint: 'BASE_FP',
+      platform: 'ios',
+      settings: {},
+      linksSherlo: true,
+    });
+    const twin = path.join(buildCache, cacheKey, 'Acme.app');
+    fs.mkdirSync(twin, { recursive: true });
+    mockGetValidatedCommandParams.mockReturnValue({
+      projectRoot: '/proj',
+      credential: PROJECT_TOKEN_CREDENTIAL,
+      devices: [IOS_DEVICE],
+      buildCache,
+      wait: false,
+    } as any);
+
+    const heldByTheRun = await stagedRun(mockOptions())
+      .then(() => mockPhoneSidesOf.mock.calls[0][2]('ios'))
+      .finally(() => {
+        fs.rmSync(buildCache, { recursive: true, force: true });
+        logSpy.mockRestore();
+      });
+
+    expect(mockPhoneSidesOf).toHaveBeenCalledWith(expect.anything(), ['ios'], expect.any(Function));
+    expect(heldByTheRun).toBe(twin);
   });
 
   it('does NOT set manifestS3Key when no manifest was uploaded (bail-open, nothing extra sent)', async () => {

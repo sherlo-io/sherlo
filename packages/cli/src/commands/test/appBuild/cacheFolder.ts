@@ -12,7 +12,12 @@
  */
 import fs from 'fs';
 import path from 'path';
-import { SHERLO_TEMP_DATA_FILENAME, SHERLO_TEMP_DIRECTORY } from '../../../constants';
+import type { Platform } from '@sherlo/api-types';
+import {
+  IOS_FILE_TYPES,
+  SHERLO_TEMP_DATA_FILENAME,
+  SHERLO_TEMP_DIRECTORY,
+} from '../../../constants';
 import { appBuilder } from '../../../seams/appBuilder';
 import { projectFiles } from '../../../seams/projectFiles';
 
@@ -56,13 +61,25 @@ export function localBuildCacheFolder(buildCacheFlag: string | undefined): strin
   return path.join(sherloCacheFolder(), LOCAL_BUILD_CACHE);
 }
 
+/** How an app build of each platform is named: an APK, or an iOS app folder or its archive. */
+const APP_BUILD_ENDINGS: Record<Platform, readonly string[]> = {
+  android: ['.apk'],
+  ios: IOS_FILE_TYPES,
+};
+
 /**
- * The one app build file a build's folder in the local build cache holds, or undefined when the
- * folder is not there or empty. A name that starts with a dot (such as .DS_Store) is not a build.
+ * The platform's app build a build's folder in the local build cache holds, chosen by what it is
+ * (an `.apk`; an `.app`, `.tar` or `.tar.gz`), or undefined when the folder is not there or holds
+ * none: anything else in it (.DS_Store, a log, another tool's file) is never taken for the build.
  */
-export function appBuildKeptIn(buildFolder: string): string | undefined {
+export function appBuildKeptIn(buildFolder: string, platform: Platform): string | undefined {
   if (!fs.existsSync(buildFolder)) return undefined;
-  const appFile = fs.readdirSync(buildFolder).find((name) => !name.startsWith('.'));
+  const appFile = fs
+    .readdirSync(buildFolder)
+    .find(
+      (name) =>
+        !name.startsWith('.') && APP_BUILD_ENDINGS[platform].some((ending) => name.endsWith(ending))
+    );
   return appFile && path.join(buildFolder, appFile);
 }
 

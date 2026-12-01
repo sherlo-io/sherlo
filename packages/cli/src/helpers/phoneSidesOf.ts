@@ -40,9 +40,8 @@ type PushParams = { projectRoot: string } & Pick<BuildFlags, 'buildCache'>;
 export async function phoneSidesOf(
   commandParams: PushParams,
   platforms: Platform[],
-  fingerprints: BaseFingerprints,
-  /** The app builds the push holds, per platform: none for a platform on its stored app build. */
-  appBuildPaths: Partial<Record<Platform, string>> = {}
+  /** The app build the push holds for a platform, as `appBuildThePushHolds` names it. */
+  heldAppBuildOf: HeldAppBuildOf
 ): Promise<Partial<Record<Platform, PhoneSideOrReason>>> {
   const { projectRoot } = commandParams;
   const sdkPackageJson = findSdkPackageJsonPath(projectRoot);
@@ -60,10 +59,7 @@ export async function phoneSidesOf(
 
     // An id the project's files name wins; the built app is read only when they name none.
     const namedId = appIdOf(platform, projectRoot);
-    const builtApp = namedId
-      ? undefined
-      : (appBuildPaths[platform] ??
-        cachedTwinOf(commandParams, platform, fingerprints[platform].hash));
+    const builtApp = namedId ? undefined : heldAppBuildOf(platform);
     const appIdentity =
       namedId ??
       (builtApp && (await nativeBuild().readBuiltAppId(platform, builtApp, projectRoot)));
@@ -74,17 +70,29 @@ export async function phoneSidesOf(
   return phoneSides;
 }
 
-/** The app build the local build cache keeps for this push's platform, its stored app build's twin. */
-function cachedTwinOf(
+/** The app build a push holds for one platform, or undefined when it holds none. */
+export type HeldAppBuildOf = (platform: Platform) => string | undefined;
+
+/**
+ * THE APP BUILD A PUSH HOLDS - the one way both roads name it for phoneSidesOf, which asks only
+ * for a platform whose files name no id: the one it just built or took from the local build cache
+ * (`built`), else, for a platform on its stored app build, that build's twin the local build cache
+ * keeps under the platform's base fingerprint. A platform with neither holds none.
+ */
+export function appBuildThePushHolds(
   commandParams: PushParams,
-  platform: Platform,
-  baseFingerprint: string | null | undefined
-): string | undefined {
-  if (!baseFingerprint) return undefined;
-  return cachedAppBuildOf({
-    baseFingerprint,
-    platform,
-    settings: readBuildSettings(commandParams),
-    cacheDir: localBuildCacheFolder(commandParams.buildCache),
-  });
+  fingerprints: BaseFingerprints,
+  built: Partial<Record<Platform, string>> = {}
+): HeldAppBuildOf {
+  return (platform) => {
+    if (built[platform]) return built[platform];
+    const baseFingerprint = fingerprints[platform].hash;
+    if (!baseFingerprint) return undefined;
+    return cachedAppBuildOf({
+      baseFingerprint,
+      platform,
+      settings: readBuildSettings(commandParams),
+      cacheDir: localBuildCacheFolder(commandParams.buildCache),
+    });
+  };
 }
