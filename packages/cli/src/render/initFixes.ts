@@ -827,22 +827,24 @@ export function renderFileAccessFailed({
 }
 
 /**
- * An installed package's package.json setup could not read: `reason` is the read's or the parser's
- * own words. A plain install skips a package it believes is unchanged, so its folder is deleted
- * first; the install command is the project's own package manager's, which writes it again.
+ * An installed package's package.json setup could not read: `unreadable` is the file, or the
+ * version it holds when that is not one setup can compare ("react-native's version (0.88)", Q69 A);
+ * `reason` is the read's or the parser's own words. A plain install skips a package it believes is
+ * unchanged, so its folder is deleted first; the install command is the project's own package
+ * manager's, which writes it again.
  */
 export function renderInstalledPackageUnreadable({
-  file,
+  unreadable,
   packageFolder,
   reason,
   installCommand,
 }: {
-  file: string;
+  unreadable: string;
   packageFolder: string;
   reason: string;
   installCommand: string;
 }): InitRefusal {
-  return refusal(`Can't read ${file}`, [
+  return refusal(`Can't read ${unreadable}`, [
     words(reason),
     '',
     words(`Delete the ${packageFolder} folder, then reinstall and run setup again:`),

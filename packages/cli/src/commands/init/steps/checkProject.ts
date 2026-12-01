@@ -39,9 +39,13 @@ import detectPackageManager, {
   folderHoldingYarnLock,
   readText,
 } from '../helpers/detectPackageManager';
-import findPackageJsonPaths from '../requirements/findPackageJsonPaths';
+import findPackageJsonPaths, {
+  findInstalledPackageJsonPath,
+} from '../requirements/findPackageJsonPaths';
 import getDeclaredPackageVersion from '../requirements/getDeclaredPackageVersion';
-import getPackageVersion from '../requirements/getPackageVersion';
+import getPackageVersion, {
+  InstalledPackageUnreadableError,
+} from '../requirements/getPackageVersion';
 import hasDependency from '../requirements/hasDependency';
 import storybookUpgrade from '../requirements/storybookUpgrade';
 import validateHasReactNative from '../requirements/validateHasReactNative';
@@ -204,10 +208,24 @@ async function checkTheApp(): Promise<CheckedProject> {
 /**
  * The version node_modules holds. A package package.json lists but node_modules lacks means the
  * dependencies were never installed, and the refusal gives the install command.
+ *
+ * A VERSION SETUP CANNOT READ (react-native's package.json says "0.88") is refused the way an
+ * unreadable package.json is, naming the version, with the install that writes it again (Q69 A,
+ * "69A"): never the unexpected error the version comparison would throw.
  */
 async function installedVersion(packageName: string): Promise<string> {
   const version = getPackageVersion(packageName);
-  if (version) return version;
+  if (version && hasThreeNumbers(version)) return version;
+  if (version) {
+    return throwError({
+      type: 'unexpected',
+      error: new InstalledPackageUnreadableError(
+        findInstalledPackageJsonPath(packageName) ?? packageName,
+        'A version needs three numbers (major.minor.patch).',
+        { packageName, version }
+      ),
+    });
+  }
 
   return throwError(
     renderPackagesNotInstalled({
@@ -215,6 +233,19 @@ async function installedVersion(packageName: string): Promise<string> {
       installCommand: await packageManagerCommand('install'),
     })
   );
+}
+
+/**
+ * Whether a version has the major.minor.patch that isPackageVersionCompatible compares, a
+ * pre-release tag or build metadata aside.
+ *
+ * BUILD DEBT (init-for-agents): the same test lives in helpers/isPackageVersionCompatible's
+ * parseCoreVersion; build exports it from there and this one goes (the plan layer may not edit
+ * helpers).
+ */
+function hasThreeNumbers(version: string): boolean {
+  const parts = version.split(/-|\+/)[0].split('.').map(Number);
+  return parts.length === 3 && !parts.some(Number.isNaN);
 }
 
 /**

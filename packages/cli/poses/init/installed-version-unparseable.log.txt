@@ -14,8 +14,13 @@ Setting up Sherlo...
 
 ✖ Checking the app failed
 
-UNEXPECTED ERROR: Invalid version format: "0.88". Core version numbers (major.minor.patch) must contain exactly 3 numbers
-(in <SOURCE_LOCATION>)
+ERROR: Can't read react-native's version (0.88)
+
+A version needs three numbers (major.minor.patch).
+
+Delete the node_modules/react-native folder, then reinstall and run setup again:
+  yarn install
+  npx sherlo init
 
 AI agents: you can fix most of these errors yourself. Only those that offer a choice need the user.
 

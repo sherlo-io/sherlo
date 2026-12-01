@@ -153,6 +153,25 @@ describe('init through the sixth seam', () => {
     expect(refusals.map(({ call }) => call)).toContain('addPackage');
     expect(packageManagerRuns).toEqual([]);
   });
+
+  it(`Q69 "69A": setup refuses plainly when it can't read react-native's version`, async () => {
+    // node_modules/react-native/package.json says "0.88": no patch number to compare.
+    const { screen, exitCode } = await runPose(poseNamed('installed-version-unparseable'));
+
+    expect(plain(screen)).not.toContain('UNEXPECTED ERROR');
+    expect(plain(screen)).toContain(
+      [
+        "ERROR: Can't read react-native's version (0.88)",
+        '',
+        'A version needs three numbers (major.minor.patch).',
+        '',
+        'Delete the node_modules/react-native folder, then reinstall and run setup again:',
+        '  yarn install',
+        '  npx sherlo init',
+      ].join('\n')
+    );
+    expect(exitCode).toBe(1);
+  });
 });
 
 /* ========================================================================== */

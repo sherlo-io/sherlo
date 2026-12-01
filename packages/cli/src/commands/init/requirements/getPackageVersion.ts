@@ -3,15 +3,18 @@ import { throwError } from '../../../helpers';
 import { findInstalledPackageJsonPath } from './findPackageJsonPaths';
 
 /**
- * An installed package whose package.json could not be read or parsed. Every command shows it as an
- * unexpected error; setup, which knows the app's package manager, refuses it with the install
- * command that writes the file again (../init).
+ * An installed package whose package.json could not be read or parsed, or whose version is not a
+ * version number setup can compare (../steps/checkProject). Every command shows it as an unexpected
+ * error; setup, which knows the app's package manager, refuses it with the install command that
+ * writes the file again (../init).
  */
 export class InstalledPackageUnreadableError extends Error {
   constructor(
     readonly packageJsonPath: string,
     /** The read's or the parser's own words, e.g. "Unexpected end of JSON input". */
-    readonly reason: string
+    readonly reason: string,
+    /** Set when the file was read but its version was not one, e.g. react-native's "0.88". */
+    readonly unreadableVersion?: { packageName: string; version: string }
   ) {
     super(`The installed package.json at ${packageJsonPath} can't be read: ${reason}`);
   }

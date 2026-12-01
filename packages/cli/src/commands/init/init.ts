@@ -153,8 +153,9 @@ async function refusalForUnreadableInstalledPackage(error: unknown): Promise<unk
   if (!(cause instanceof InstalledPackageUnreadableError)) return error;
 
   const file = path.relative(getCwd(), cause.packageJsonPath);
+  const version = cause.unreadableVersion;
   const refusal = renderInstalledPackageUnreadable({
-    file,
+    unreadable: version ? `${version.packageName}'s version (${version.version})` : file,
     packageFolder: path.dirname(file),
     reason: cause.reason,
     installCommand: await packageManagerCommand('install'),
