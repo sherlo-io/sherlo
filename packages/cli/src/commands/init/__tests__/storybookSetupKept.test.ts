@@ -164,7 +164,8 @@ describe("a Storybook setup installs is Storybook's own", () => {
     expect(untrimmed).toEqual([]);
   });
 
-  it('23 Nov "cant we simply add ONLY these 3 packages to the packages.json file?": of Storybook\'s packages, package.json names only storybook, @storybook/react-native and @storybook/react-native-ui-lite', () => {
+  // async-storage beside them is asserted by the Q54 test above.
+  it('Q49 "49 A" and Q54 "54 A": of Storybook\'s own packages, package.json names only storybook, @storybook/react-native and @storybook/react-native-ui-lite, and async-storage beside them', () => {
     const otherThanKept = setups.flatMap(({ name, wrote }) =>
       appsOf(wrote)
         .filter(({ packageJson }) => {
