@@ -163,4 +163,32 @@ describe("a Storybook setup installs is Storybook's own", () => {
     );
     expect(untrimmed).toEqual([]);
   });
+
+  it('23 Nov "cant we simply add ONLY these 3 packages to the packages.json file?": of Storybook\'s packages, package.json names only storybook, @storybook/react-native and @storybook/react-native-ui-lite', () => {
+    const otherThanKept = setups.flatMap(({ name, wrote }) =>
+      appsOf(wrote)
+        .filter(({ packageJson }) => {
+          const storybookPackages = Object.keys({
+            ...packageJson.dependencies,
+            ...packageJson.devDependencies,
+          })
+            .filter((packageName) => packageName.includes('storybook'))
+            .sort();
+          return storybookPackages.join() !== Object.keys(STORYBOOK_VERSIONS).sort().join();
+        })
+        .map(({ folder }) => `${name}: ${folder}`)
+    );
+    expect(otherThanKept).toEqual([]);
+  });
+
+  it("D15 49 A: the installer's example stories stay, so a finished setup's first next step is to replace them", () => {
+    const finished = setups.filter(
+      ({ screen }) => screen.includes('Installed Storybook') && screen.trimEnd().endsWith('[exit 0]')
+    );
+    expect(finished.length).toBeGreaterThan(0);
+    const withoutExampleStories = finished
+      .filter(({ screen }) => !screen.includes('1. Replace the example stories'))
+      .map(({ name }) => name);
+    expect(withoutExampleStories).toEqual([]);
+  });
 });
