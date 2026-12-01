@@ -425,8 +425,9 @@ function execBundler(
     const detail = (err.stderr?.toString?.() || '') + (err.stdout?.toString?.() || '');
     throw new Error(
       `${bundlerName} failed for ${platform}:\n` +
-        // The cause is at the end: bundlers print warnings first and the failure last.
-        `${detail.length > 2000 ? `...${detail.slice(-2000)}` : detail}\n` +
+        // The cause is at the end: bundlers print warnings first and the failure last. The head is
+        // kept too, so the bundler's own first line of the failure is never lost.
+        `${detail.length > 3000 ? `${detail.slice(0, 1000)}...${detail.slice(-2000)}` : detail}\n` +
         setupErrorLineFor(detail)
     );
   }
