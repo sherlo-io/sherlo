@@ -127,10 +127,12 @@ var exactUndo = require('../src/mocking/exactUndo');
   if (stillReal.isTesting) global.__sherloStillReal = stillReal;
   // The quick check replays this very bundle, and its Sherlo module says `isReplay` in its
   // constants, which a phone never sets: there the recorder installs nothing, so it never walks
-  // the replay's own globals, whose reads the replay would then have to answer.
+  // the replay's own globals, whose reads the replay would then have to answer. A launch that
+  // asks for no recorder (`noRecorder`, native keeps it for the whole process) is left out the
+  // same way: an app the recorder breaks must still run, its stories then have no recording.
   try {
-    var isReplay = !!_gateC && _gateC.isReplay === true;
-    if (stillReal.isTesting && !isReplay) installNativeRecorder();
+    var leavesRecorderOut = !!_gateC && (_gateC.isReplay === true || _gateC.noRecorder === true);
+    if (stillReal.isTesting && !leavesRecorderOut) installNativeRecorder();
   } catch (_) {
     // Recording never stops the app: a recorder that cannot be installed leaves the run unrecorded.
   }

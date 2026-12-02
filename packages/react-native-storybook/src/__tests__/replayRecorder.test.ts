@@ -2,7 +2,8 @@
  * The recorder (metro/polyfill.js) installs on the phone alone. The quick check replays the same
  * bundle, the polyfill in it, and its Sherlo module says `isReplay` in its constants, which a phone
  * never sets: there the recorder installs nothing, so it never walks the replay's own globals and
- * stand-ins, whose reads the replay would then have to answer.
+ * stand-ins, whose reads the replay would then have to answer. A launch that asks for no recorder
+ * (`noRecorder`: an app the recorder breaks must still run) is left out the same way.
  */
 import { startStoryRecording, storyRecordingOf } from '../nativeRecording';
 
@@ -49,16 +50,19 @@ function expectRecordedAsOnAPhone(loaded: ReturnType<typeof loadAndCall>) {
   );
 }
 
+// No recorder: nothing installed, nothing wrapped, nothing recorded. The bundle holds the very
+// values native gave, never a stand-in.
+function expectLeftAlone(loaded: ReturnType<typeof loadAndCall>) {
+  expect(loaded.app.fakeGlobal.__sherloNativeRecorder).toBeUndefined();
+  expect(loaded.app.fakeGlobal.__sherloNativeRoad).toBeUndefined();
+  expect(loaded.app.fakeGlobal.nativeLogger).toBe(loaded.logger);
+  expect(loaded.looked).toBe(loaded.clipboard);
+  expect(loaded.recording).toBeUndefined();
+}
+
 describe('the recorder in the quick check replay', () => {
   it('a recorder whose Sherlo module says it replays installs nothing, wraps nothing and records nothing', () => {
-    const loaded = loadAndCall({ isReplay: true });
-
-    expect(loaded.app.fakeGlobal.__sherloNativeRecorder).toBeUndefined();
-    expect(loaded.app.fakeGlobal.__sherloNativeRoad).toBeUndefined();
-    // The bundle holds the very values native gave, never a stand-in.
-    expect(loaded.app.fakeGlobal.nativeLogger).toBe(loaded.logger);
-    expect(loaded.looked).toBe(loaded.clipboard);
-    expect(loaded.recording).toBeUndefined();
+    expectLeftAlone(loadAndCall({ isReplay: true }));
   });
 
   it('a recorder whose Sherlo module says nothing of a replay installs and records as on a phone', () => {
@@ -67,5 +71,30 @@ describe('the recorder in the quick check replay', () => {
 
   it('a recorder whose Sherlo module says it does not replay installs and records as on a phone', () => {
     expectRecordedAsOnAPhone(loadAndCall({ isReplay: false }));
+  });
+
+  it('a launch that asks for no recorder installs nothing, wraps nothing and records nothing', () => {
+    expectLeftAlone(loadAndCall({ noRecorder: true }));
+  });
+
+  it('a launch that does not ask records as before', () => {
+    expectRecordedAsOnAPhone(loadAndCall({ noRecorder: false }));
+  });
+
+  it('a launch that asked for no recorder still has none after the app loads its code again', () => {
+    loadAndCall({ noRecorder: true });
+    forgetTheRecorder();
+    // Native says the same at every start of the JavaScript, as the process keeps the argument.
+    expectLeftAlone(loadAndCall({ noRecorder: true }));
+  });
+
+  it('a story shown with no recorder sends its picture with no recording', () => {
+    const loaded = loadAndCall({ noRecorder: true });
+
+    startStoryRecording('notes--second');
+    // The picture moment reads the story's recording: with no recorder there is none to send.
+    expect(() => storyRecordingOf('notes--second')).not.toThrow();
+    expect(storyRecordingOf('notes--second')).toBeUndefined();
+    expect(loaded.app.fakeGlobal.nativeLogger('again')).toBe('logged again');
   });
 });
