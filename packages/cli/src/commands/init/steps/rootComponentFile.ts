@@ -146,9 +146,9 @@ function readDefaultExport(file: string): RootComponentFile['defaultExport'] {
  * exports alone. Both branches must be names and one of them imported from a path naming storybook,
  * or which is the app is a guess, and the next step gives the generic change.
  *
- * PROTOTYPE (init-for-agents): read off the file's lines with patterns, enough for the forms the
- * poses draw. BUILD DEBT (B59): the file is read with Babel's parser, so a ternary split over
- * lines, a negated test or a `require` of the folder is read too.
+ * BUILD DEBT (B59): read off the file's lines with patterns, enough for the forms the poses draw;
+ * the file is to be read with Babel's parser, so a ternary split over lines, a negated test or a
+ * `require` of the folder is read too.
  */
 function readStorybookTernary(code: string): RootComponentFile['defaultExport'] {
   const ternary = /^export default .+ \? ([A-Z][\w$]*) : ([A-Z][\w$]*);?[ \t]*$/m.exec(code);
