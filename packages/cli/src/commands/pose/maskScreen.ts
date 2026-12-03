@@ -61,16 +61,7 @@ export type MaskContext = {
    * address, stays.
    */
   signedInAddresses?: string[];
-  /**
-   * Keep the real versions setup prints (Checked the app, Installed Storybook, Installed Sherlo).
-   * Only a plan review pose asks, through {@link REAL_VERSIONS_SWITCH} in its env, so the operator
-   * sees one picture with real numbers in it; every other picture folds them.
-   */
-  keepsVersions?: boolean;
 };
-
-/** The pose env switch that keeps setup's real versions in the picture. */
-export const REAL_VERSIONS_SWITCH = 'SHERLO_PLAN_REAL_VERSIONS';
 
 /**
  * Fold every volatile class out of one screen.
@@ -111,15 +102,13 @@ export function maskScreen(screen: string, context: MaskContext): string {
   folded = foldCaptureSettleTime(folded);
   folded = foldCaptureScreenfuls(folded);
   folded = foldCaptureMeasuredSize(folded);
-  if (!context.keepsVersions) {
-    folded = foldCheckedAppVersions(folded);
-    folded = foldInstalledStorybookVersion(folded);
-    folded = foldInstalledSdkVersion(folded, {
-      sherloVersion: context.sherloVersion ?? cliVersion,
-      // A pose that states its CLI version (a release day, a too-old SDK) shows the range it asks for.
-      foldsRange: context.sherloVersion === undefined,
-    });
-  }
+  folded = foldCheckedAppVersions(folded);
+  folded = foldInstalledStorybookVersion(folded);
+  folded = foldInstalledSdkVersion(folded, {
+    sherloVersion: context.sherloVersion ?? cliVersion,
+    // A pose that states its CLI version (a release day, a too-old SDK) shows the range it asks for.
+    foldsRange: context.sherloVersion === undefined,
+  });
   folded = foldFeedbackMachineFacts(folded);
   folded = stripTurboSnapDiagnostic(folded);
 
