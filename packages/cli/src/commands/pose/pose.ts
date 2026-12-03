@@ -163,7 +163,10 @@ export async function runPose(
   const builder = posedAppBuilder(commandPose.appBuild);
   const acts = posedWorkstation(commandPose.workstation);
   const app = posedLetterbox(commandPose.letterbox);
-  const socket = posedCaptureSocket(commandPose.capture);
+  const socket = posedCaptureSocket(
+    commandPose.capture,
+    commandPose.stopsWhileWaiting ? stopTheRun : undefined
+  );
   const scan = posedCoverageScan(commandPose.coverage);
   const loginBrowser = posedBrowser(commandPose.browser);
   const pageServer = posedLocalServer(commandPose.localServer);
