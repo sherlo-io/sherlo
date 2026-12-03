@@ -112,17 +112,47 @@ export function renderConfigLine({
   existed,
   file,
   addedDevices,
+  design = 'A',
 }: {
   outcome: StepOutcome;
   existed: boolean;
   file: string;
   addedDevices: string[];
+  /** PLAN COMPARISON (init-for-agents): which way the added devices are shown; A is today's. */
+  design?: ConfigDetailDesign;
 }): string {
   return renderStepLine({
     outcome,
     name: outcome === 'done' && existed ? 'Updated config' : 'Created config',
-    detail: addedDevices.length > 0 ? `${file}, one device: ${addedDevices.join(', ')}` : file,
+    detail: configDetail({ file, devices: addedDevices.join(', '), design }),
   });
+}
+
+/** The ways of showing the added devices on the config line that the operator compares. */
+export type ConfigDetailDesign = 'A' | 'B' | 'C' | 'D' | 'E';
+
+function configDetail({
+  file,
+  devices,
+  design,
+}: {
+  file: string;
+  devices: string;
+  design: ConfigDetailDesign;
+}): string {
+  if (devices === '') return file;
+  switch (design) {
+    case 'A':
+      return `${file}, one device: ${devices}`;
+    case 'B':
+      return `${file}, ${devices}`;
+    case 'C':
+      return `${file} (${devices})`;
+    case 'D':
+      return `${file}, device: ${devices}`;
+    case 'E':
+      return file;
+  }
 }
 
 /**

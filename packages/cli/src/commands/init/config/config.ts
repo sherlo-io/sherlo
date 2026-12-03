@@ -10,7 +10,7 @@
  */
 import { DEVICES } from '@sherlo/shared';
 import { DEFAULT_CONFIG_FILENAME } from '../../../constants';
-import { renderConfigLine } from '../../../render/initSteps';
+import { ConfigDetailDesign, renderConfigLine } from '../../../render/initSteps';
 import { InvalidatedConfig } from '../../../types';
 import { printLines, refuseFileAccess, trackProgress } from '../helpers';
 import { defaultDevicesFor, EVENT } from './constants';
@@ -66,6 +66,7 @@ async function config({
         existed: !!existingConfig,
         file: DEFAULT_CONFIG_FILENAME,
         addedDevices: defaultDevices.map(({ id }) => DEVICES[id].displayName),
+        design: configDetailDesign(),
       }),
     ]);
 
@@ -81,6 +82,16 @@ async function config({
     await trackProgress({ event: EVENT, params: { status: 'failed', error }, sessionId });
     throw error;
   }
+}
+
+/**
+ * PLAN COMPARISON (init-for-agents): the operator compares ways of naming the added device on the
+ * config line, one picture each; SHERLO_PLAN_CONFIG_DETAIL picks one, and without it the line is
+ * today's (A). Deleted once one is chosen.
+ */
+function configDetailDesign(): ConfigDetailDesign {
+  const picked = process.env.SHERLO_PLAN_CONFIG_DETAIL;
+  return picked === 'B' || picked === 'C' || picked === 'D' || picked === 'E' ? picked : 'A';
 }
 
 export default config;
