@@ -593,11 +593,17 @@ function foldFeedbackMachineFacts(screen: string): string {
  * happened to reach - a fast machine and a loaded one leave different bytes for the same run. The
  * whole span goes, because the line the spinner succeeds into says everything the frames said.
  * The lone show-cursor escape a process leaves on its way out goes with it.
+ *
+ * A SPINNER STILL DRAWING WHEN THE RUN STOPS (a pose that `stopsWhileWaiting`) has no line to
+ * succeed into, so its row stays - as the terminal shows it: each redraw (`ESC[1G ESC[0K`) wipes
+ * the row and writes the next frame over it, so only the text after the row's last redraw is
+ * on the screen. A played run ticks the spinner and a still one does not; both leave the one row.
  */
 function stripTerminalArtifacts(screen: string): string {
   return screen
     .replace(new RegExp(`${ESCAPE}\\[\\?25l[\\s\\S]*?${ESCAPE}\\[\\?25h`, 'g'), '')
-    .replace(new RegExp(`${ESCAPE}\\[\\?25[lh]`, 'g'), '');
+    .replace(new RegExp(`${ESCAPE}\\[\\?25[lh]`, 'g'), '')
+    .replace(new RegExp(`^((?:${ESCAPE}\\[1G)*)[^\\n]*${ESCAPE}\\[1G${ESCAPE}\\[0K`, 'gm'), '$1');
 }
 
 /** The bundler's TurboSnap diagnostic - a whole line, and one this tool never prints itself. */

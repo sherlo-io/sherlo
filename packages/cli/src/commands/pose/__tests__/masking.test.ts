@@ -354,6 +354,19 @@ describe('the masker folds every volatile class the tool prints', () => {
     expect(maskScreen(posedSpinner, {})).toBe('✔ Installed Sherlo');
   });
 
+  it('a spinner still drawing when the run stops keeps the one row the terminal shows', () => {
+    const waiting = `⠋ Waiting for you to click Authorize...`;
+    const stillRun = `Opening your browser\n\n${ESC}[?25l${ESC}[1G${ESC}[1G${waiting}`;
+    const playedRun =
+      `Opening your browser\n\n${ESC}[?25l${ESC}[1G${ESC}[1G${waiting}` +
+      `${ESC}[1G${ESC}[0K${waiting}${ESC}[1G${ESC}[0K${waiting}${ESC}[1G${ESC}[0K${waiting}`;
+
+    // Each redraw wipes the row, so the played run's four frames are one row on the screen,
+    // byte for byte the row the still run drew.
+    expect(maskScreen(playedRun, {})).toBe(maskScreen(stillRun, {}));
+    expect(maskScreen(playedRun, {})).toBe(`Opening your browser\n\n${ESC}[1G${ESC}[1G${waiting}`);
+  });
+
   it('a class that sits right after a colour escape folds the same as one on plain text', () => {
     // A COLOUR ESCAPE ENDS IN A LETTER (`ESC[34m`), and a letter next to a digit is not a word
     // boundary - which is exactly where the tool prints its values, right after switching colour.
