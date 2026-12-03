@@ -548,9 +548,16 @@ function foldInstalledSdkVersion(
   // Bun and Yarn 1 quote the range apart from the package, on the line that names it:
   // `No version matching "^3" found for specifier "@sherlo/react-native-storybook"` (Bun),
   // `Couldn't find any versions for "@sherlo/react-native-storybook" that matches "^3"` (Yarn 1).
-  return folded.replace(/^.*"@sherlo\/react-native-storybook".*$/gm, (line) =>
+  const quotedFolded = folded.replace(/^.*"@sherlo\/react-native-storybook".*$/gm, (line) =>
     line.replace(/"([^"\s]+)"/g, (whole, spec: string) =>
       spec === sherloVersion || (foldsRange && spec === majorRange) ? '"<SHERLO_VERSION>"' : whole
+    )
+  );
+  // The `Installed Sherlo` line may name the version with no package before it (init-for-agents Q77:
+  // `3.0.0`, `version 3.0.0`, `3.0.0, 1 package`).
+  return quotedFolded.replace(/^(.*Installed Sherlo.*)$/gm, (line) =>
+    line.replace(/(?<=\s|\u001b\[[0-9;]*m)[^\s,\u001b]+(?=[\s,\u001b]|$)/g, (spec) =>
+      spec === sherloVersion || /^(?:file:|portal:|\/)/.test(spec) ? '<SHERLO_VERSION>' : spec
     )
   );
 }

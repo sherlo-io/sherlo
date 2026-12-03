@@ -633,6 +633,24 @@ describe('the versions sherlo init shows', () => {
     );
   });
 
+  it('folds the Sherlo SDK version on an Installed Sherlo line that names no package', () => {
+    const installed = [
+      `${ESC}[32m✔${ESC}[39m Installed Sherlo       ${ESC}[2m${cliVersion}${ESC}[22m`,
+      `${ESC}[32m✔${ESC}[39m Installed Sherlo       ${ESC}[2mversion ${cliVersion}${ESC}[22m`,
+      `${ESC}[32m✔${ESC}[39m Installed Sherlo       ${ESC}[2m${cliVersion}, 1 package${ESC}[22m`,
+      `✔ Installed Sherlo       version 2.9.9`,
+    ].join('\n');
+
+    expect(maskScreen(installed, {})).toBe(
+      [
+        `${ESC}[32m✔${ESC}[39m Installed Sherlo       ${ESC}[2m<SHERLO_VERSION>${ESC}[22m`,
+        `${ESC}[32m✔${ESC}[39m Installed Sherlo       ${ESC}[2mversion <SHERLO_VERSION>${ESC}[22m`,
+        `${ESC}[32m✔${ESC}[39m Installed Sherlo       ${ESC}[2m<SHERLO_VERSION>, 1 package${ESC}[22m`,
+        `✔ Installed Sherlo       version 2.9.9`,
+      ].join('\n')
+    );
+  });
+
   it("folds the range on the CLI's own major, and keeps another Sherlo SDK version", () => {
     const installed = [
       `${ESC}[32m✔${ESC}[39m Installed Sherlo       ${ESC}[2m@sherlo/react-native-storybook 2.9.9${ESC}[22m`,
