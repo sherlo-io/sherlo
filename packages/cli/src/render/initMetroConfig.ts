@@ -51,7 +51,7 @@ export function renderMetroConfigNeedsManualEdit(path: string): string[] {
     renderNotice({
       level: 'warning',
       message:
-        'metro.config.js has a non-standard shape - add withStorybook from @sherlo/react-native-storybook/metro/withStorybook manually',
+        'metro.config.js has a non-standard shape - add withStorybook from @sherlo/react-native-storybook/withStorybook manually',
       learnMoreLink: DOCS_LINK.setupMetroConfig,
     }),
   ];

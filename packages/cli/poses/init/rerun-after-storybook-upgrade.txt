@@ -12,7 +12,7 @@
 
 Setting up Sherlo...
 
-[32m✔[39m Checked the app        [2mExpo <EXPO_VERSION>, React Native <REACT_NATIVE_VERSION>, Storybook <STORYBOOK_VERSION>[22m
+[32m✔[39m Checked the app        [2mExpo 55, React Native 0.83, Storybook 10.6[22m
 [32m✔[39m Logged in              [2m<USER_EMAIL>[22m
 [32m✔[39m Using team             [2mHarbor Apps[22m
 [32m✔[39m Created project        [2mAcme Shop[22m

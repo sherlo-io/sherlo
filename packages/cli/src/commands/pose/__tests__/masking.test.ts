@@ -627,15 +627,13 @@ describe('the machine facts a feedback dry run prints', () => {
 });
 
 describe('the versions sherlo init shows', () => {
-  it('folds the versions on the line that checks the app, each to its own placeholder', () => {
+  it('keeps the versions on the line that checks the app literal: the scenario chose them (Q81)', () => {
     const checked = `${ESC}[32m✔${ESC}[39m Checked the app        ${ESC}[2mExpo 58, React Native 0.88, Storybook 10.6${ESC}[22m`;
 
-    expect(maskScreen(checked, {})).toBe(
-      `${ESC}[32m✔${ESC}[39m Checked the app        ${ESC}[2mExpo <EXPO_VERSION>, React Native <REACT_NATIVE_VERSION>, Storybook <STORYBOOK_VERSION>${ESC}[22m`
-    );
+    expect(maskScreen(checked, {})).toBe(checked);
   });
 
-  it("folds the Storybook version setup installed, and the Sherlo SDK at the CLI's own version", () => {
+  it("keeps the Storybook version setup installed literal, and folds the Sherlo SDK at the CLI's own version", () => {
     const installed = [
       `${ESC}[32m✔${ESC}[39m Installed Storybook    ${ESC}[2m10.7.2${ESC}[22m`,
       `${ESC}[32m✔${ESC}[39m Installed Sherlo       ${ESC}[2m${cliVersion}${ESC}[22m`,
@@ -647,7 +645,7 @@ describe('the versions sherlo init shows', () => {
 
     expect(maskScreen(installed, {})).toBe(
       [
-        `${ESC}[32m✔${ESC}[39m Installed Storybook    ${ESC}[2m<STORYBOOK_VERSION>${ESC}[22m`,
+        `${ESC}[32m✔${ESC}[39m Installed Storybook    ${ESC}[2m10.7.2${ESC}[22m`,
         `${ESC}[32m✔${ESC}[39m Installed Sherlo       ${ESC}[2m<SHERLO_VERSION>${ESC}[22m`,
         `${ESC}[32m✔${ESC}[39m Updated Sherlo         ${ESC}[2m<SHERLO_VERSION>${ESC}[22m`,
         `✔ Installed Sherlo       2.9.9`,

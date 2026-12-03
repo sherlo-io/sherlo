@@ -39,7 +39,7 @@
   "initFixes.ts renderMetroConfigUnreadable: a) With require": "init/metro-config-unreadable-mixed-style",
   "initFixes.ts renderMetroConfigUnreadable: b) With import": "init/metro-config-unreadable-mixed-style",
   "initFixes.ts renderMetroConfigUnreadable: export default withStorybook(config);": "init/metro-config-unreadable-mixed-style",
-  "initFixes.ts renderMetroConfigUnreadable: import withStorybook from '@sherlo/react-native-storybook/metro/withStorybook';": "init/metro-config-unreadable-mixed-style",
+  "initFixes.ts renderMetroConfigUnreadable: import withStorybook from '@sherlo/react-native-storybook/withStorybook';": "init/metro-config-unreadable-mixed-style",
   "initFixes.ts renderMonorepoRoot: Apps found:": "init/monorepo-root-several-apps",
   "initFixes.ts renderMonorepoRoot: Go to the one to test and run setup again:": "init/monorepo-root-several-apps",
   "initFixes.ts renderMonorepoRoot: No React Native app was found in this workspace's packages.": "init/monorepo-root-no-app",

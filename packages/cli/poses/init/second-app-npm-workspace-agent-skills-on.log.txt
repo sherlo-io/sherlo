@@ -12,13 +12,13 @@ Make sure your mobile app looks perfect on every device
 
 Setting up Sherlo...
 
-✔ Checked the app        React Native <REACT_NATIVE_VERSION>
+✔ Checked the app        React Native 0.88
 ✔ Logged in              <USER_EMAIL>
 ✔ Using team             Harbor Apps
 ✔ Created project        acme-admin
 ✔ Created config         sherlo.config.json
 - Installing Storybook...
-✔ Installed Storybook    <STORYBOOK_VERSION>
+✔ Installed Storybook    10.7.2
 - Installing Sherlo...
 ✔ Installed Sherlo       <SHERLO_VERSION>
 ✔ Updated Metro config   metro.config.js

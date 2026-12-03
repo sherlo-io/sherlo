@@ -12,7 +12,7 @@ Make sure your mobile app looks perfect on every device
 
 Setting up Sherlo...
 
-✔ Checked the app        Expo <EXPO_VERSION>, React Native <REACT_NATIVE_VERSION>, Storybook <STORYBOOK_VERSION>
+✔ Checked the app        Expo 58, React Native 0.88, Storybook 10.7
 ✔ Logged in              <USER_EMAIL>
 ✔ Using team             Harbor Apps
 ✔ Created project        Acme Shop

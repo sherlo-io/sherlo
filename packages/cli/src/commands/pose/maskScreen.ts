@@ -108,8 +108,6 @@ export function maskScreen(screen: string, context: MaskContext): string {
   folded = foldCaptureSettleTime(folded);
   folded = foldCaptureScreenfuls(folded);
   folded = foldCaptureMeasuredSize(folded);
-  folded = foldCheckedAppVersions(folded);
-  folded = foldInstalledStorybookVersion(folded);
   folded = foldInstalledSdkVersion(folded, {
     sherloVersion: context.sherloVersion ?? cliVersion,
     // A pose that states its CLI version (a release day, a too-old SDK) shows the range it asks for.
@@ -503,34 +501,12 @@ function foldCaptureMeasuredSize(screen: string): string {
   return screen.replace(/\(\d+(?:\.\d+)? x \d+(?:\.\d+)?\)/g, '(<VIEW_SIZE>)');
 }
 
-/**
- * The versions of the app's stack on the line `sherlo init` checks the app on, e.g. `Expo 58, React
- * Native 0.88, Storybook 10.6`. A new Expo, React Native or Storybook release changes them, and the
- * screen says the same thing either way, so each is folded to its own placeholder. Only that line:
- * a refusal's version ("Storybook 8.6.4 is too old") and the oldest supported one are the point of
- * their screens, and stay.
+/*
+ * NO FOLD FOR THE APP'S STACK ON `sherlo init`'S SCREENS (decision Q81 A, 2026-12-03): a picture
+ * hides only a value that differs between two runs of the same test. The Expo, React Native and
+ * Storybook versions `Checked the app` reads are the test app's own pins, and the Storybook version
+ * setup installs is setup's own pin, so both show as printed: a wrong version is then visible.
  */
-function foldCheckedAppVersions(screen: string): string {
-  return screen.replace(/^(.*Checked the app.*)$/gm, (line) =>
-    line
-      .replace(/Expo \d+(?:\.\d+)*/g, 'Expo <EXPO_VERSION>')
-      .replace(/React Native \d+(?:\.\d+)*/g, 'React Native <REACT_NATIVE_VERSION>')
-      .replace(/Storybook \d+(?:\.\d+)*/g, 'Storybook <STORYBOOK_VERSION>')
-  );
-}
-
-/**
- * The Storybook version `sherlo init` installs: after its package name, and alone on its
- * `Installed Storybook` line (`10.7.2`).
- */
-function foldInstalledStorybookVersion(screen: string): string {
-  return screen
-    .replace(/(@storybook\/react-native) \d[^\s\u001b]*/g, '$1 <STORYBOOK_VERSION>')
-    .replace(/^(.*Installed Storybook.*)$/gm, (line) =>
-      // No `\b`: a coloured screen writes the version straight after `m` (`ESC[2m10.7.2`).
-      line.replace(/(?<![\d.])\d+\.\d+\.\d+[^\s\u001b]*/g, '<STORYBOOK_VERSION>')
-    );
-}
 
 /**
  * The SDK at the run's own CLI version, or from a local tarball or folder, written after an `@` in a

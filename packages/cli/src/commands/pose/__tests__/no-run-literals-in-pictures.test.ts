@@ -1,10 +1,10 @@
 /**
  * A PICTURE STATES NOTHING ONE RUN PICKS.
  *
- * Asked for 30 Nov: "ok, i agree with your recommendation". The Storybook version setup installs
- * and the address the run is signed in as differ on every real run, so the tool's masker folds them
- * on both sides: a picture states <STORYBOOK_VERSION> and <USER_EMAIL>, never the literal. What a
- * scenario chose on purpose - the team, the project, the device - stays literal.
+ * Asked for 30 Nov, narrowed by Q81 (3 Dec): a picture hides only a value that differs between two
+ * runs of the same test. The address the run is signed in as differs, so the masker folds it on both
+ * sides: a picture states <USER_EMAIL>, never the literal. What a scenario chose on purpose - the
+ * team, the project, the device, the Storybook version it installs - stays literal.
  */
 import fs from 'fs';
 import path from 'path';
@@ -53,7 +53,7 @@ describe('a picture states nothing one run picks', () => {
     expect(literal).toEqual([]);
   });
 
-  it('folds the Storybook version and the signed-in address, and keeps the team, project and device literal', () => {
+  it('folds the signed-in address, and keeps the Storybook version, team, project and device literal', () => {
     const screen = [
       '✔ Installed Storybook    10.7.2',
       "ERROR: anna@example.com can't create projects in Storefront",
@@ -65,7 +65,7 @@ describe('a picture states nothing one run picks', () => {
 
     const masked = maskScreen(screen, { signedInAddresses: ['anna@example.com'] });
 
-    expect(masked).toContain('Installed Storybook    <STORYBOOK_VERSION>');
+    expect(masked).toContain('Installed Storybook    10.7.2');
     expect(masked).toContain("ERROR: <USER_EMAIL> can't create projects in Storefront");
     expect(masked).toContain('Using team    Storefront');
     expect(masked).toContain('Created project    Acme Shop');

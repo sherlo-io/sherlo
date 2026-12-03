@@ -12,7 +12,7 @@ Make sure your mobile app looks perfect on every device
 
 Setting up Sherlo...
 
-✔ Checked the app        Expo <EXPO_VERSION>, React Native <REACT_NATIVE_VERSION>
+✔ Checked the app        Expo 58, React Native 0.88
 
 Opening your browser to log in to Sherlo...
 If it doesn't open, use this link on any device:
@@ -26,7 +26,7 @@ If it doesn't open, use this link on any device:
 ✔ Created project        Acme Shop
 ✔ Created config         sherlo.config.json
 - Installing Storybook...
-✔ Installed Storybook    <STORYBOOK_VERSION>
+✔ Installed Storybook    10.7.2
 - Installing Sherlo...
 ✔ Installed Sherlo       <SHERLO_VERSION>
 ✔ Updated Metro config   metro.config.js

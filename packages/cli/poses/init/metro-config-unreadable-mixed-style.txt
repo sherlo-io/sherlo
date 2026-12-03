@@ -19,11 +19,11 @@ Setting up Sherlo...
 [0mAdd these lines, in the form your file uses:[0m
 
 [1ma) With require[22m
-   [35mconst[39m withStorybook [2m=[22m [32mrequire[39m[2m([22m[32m'@sherlo/react-native-storybook/metro/withStorybook'[39m[2m);[22m
+   [35mconst[39m withStorybook [2m=[22m [32mrequire[39m[2m([22m[32m'@sherlo/react-native-storybook/withStorybook'[39m[2m);[22m
    [35mreturn[39m [32mwithStorybook[39m[2m([22mconfig[2m);[22m
 
 [1mb) With import[22m
-   [35mimport[39m withStorybook [35mfrom[39m [32m'@sherlo/react-native-storybook/metro/withStorybook'[39m[2m;[22m
+   [35mimport[39m withStorybook [35mfrom[39m [32m'@sherlo/react-native-storybook/withStorybook'[39m[2m;[22m
    [35mreturn[39m [32mwithStorybook[39m[2m([22mconfig[2m);[22m
 
 [0mThen run setup again. It picks up where it stopped:[0m

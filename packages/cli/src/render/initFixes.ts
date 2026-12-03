@@ -389,14 +389,14 @@ export function renderMetroConfigUnreadable({
     ...(showsBoth ? [choiceName('a) With require')] : []),
     ...(moduleStyle !== 'import'
       ? [
-          `   ${renderCode("const withStorybook = require('@sherlo/react-native-storybook/metro/withStorybook');")}`,
+          `   ${renderCode("const withStorybook = require('@sherlo/react-native-storybook/withStorybook');")}`,
           `   ${renderCode(wrappedLine('module.exports = withStorybook(config);'))}`,
         ]
       : []),
     ...(showsBoth ? ['', choiceName('b) With import')] : []),
     ...(moduleStyle !== 'require'
       ? [
-          `   ${renderCode("import withStorybook from '@sherlo/react-native-storybook/metro/withStorybook';")}`,
+          `   ${renderCode("import withStorybook from '@sherlo/react-native-storybook/withStorybook';")}`,
           `   ${renderCode(wrappedLine('export default withStorybook(config);'))}`,
         ]
       : []),

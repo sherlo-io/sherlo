@@ -12,13 +12,13 @@ Make sure your mobile app looks perfect on every device
 
 Setting up Sherlo...
 
-✔ Checked the app        Expo <EXPO_VERSION>, React Native <REACT_NATIVE_VERSION>
+✔ Checked the app        Expo 58, React Native 0.88
 ✔ Logged in              <USER_EMAIL>
 ✔ Using team             Harbor Apps
 ✔ Created project        Acme Shop
 ✔ Created config         sherlo.config.json
 - Installing Storybook...
-✔ Installed Storybook    <STORYBOOK_VERSION>
+✔ Installed Storybook    10.7.2
 - Installing Sherlo...
 ✔ Installed Sherlo       <SHERLO_VERSION>
 ✖ Updating Metro config failed
@@ -27,7 +27,7 @@ ERROR: Setup can't edit metro.config.js
 
 Wrap its export in Sherlo's withStorybook, the way your file loads modules:
 
-   const withStorybook = require('@sherlo/react-native-storybook/metro/withStorybook');
+   const withStorybook = require('@sherlo/react-native-storybook/withStorybook');
    return withStorybook(config);
 
 Then run setup again. It picks up where it stopped:
