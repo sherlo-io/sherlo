@@ -633,6 +633,20 @@ describe('the versions sherlo init shows', () => {
     );
   });
 
+  it('folds the Storybook version on a coloured Installed Storybook line that names no package', () => {
+    const installed = [
+      `${ESC}[32m✔${ESC}[39m Installed Storybook    ${ESC}[2m10.7.2${ESC}[22m`,
+      `${ESC}[32m✔${ESC}[39m Installed Storybook    ${ESC}[2m10.7.2, 3 packages${ESC}[22m`,
+    ].join('\n');
+
+    expect(maskScreen(installed, {})).toBe(
+      [
+        `${ESC}[32m✔${ESC}[39m Installed Storybook    ${ESC}[2m<STORYBOOK_VERSION>${ESC}[22m`,
+        `${ESC}[32m✔${ESC}[39m Installed Storybook    ${ESC}[2m<STORYBOOK_VERSION>, 3 packages${ESC}[22m`,
+      ].join('\n')
+    );
+  });
+
   it('folds the Sherlo SDK version on an Installed Sherlo line that names no package', () => {
     const installed = [
       `${ESC}[32m✔${ESC}[39m Installed Sherlo       ${ESC}[2m${cliVersion}${ESC}[22m`,

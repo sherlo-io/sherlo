@@ -516,7 +516,8 @@ function foldInstalledStorybookVersion(screen: string): string {
   return screen
     .replace(/(@storybook\/react-native) \d[^\s\u001b]*/g, '$1 <STORYBOOK_VERSION>')
     .replace(/^(.*Installed Storybook.*)$/gm, (line) =>
-      line.replace(/\b\d+\.\d+\.\d+[^\s\u001b,]*/g, '<STORYBOOK_VERSION>')
+      // No `\b`: a coloured screen writes the version straight after `m` (`ESC[2m10.7.2`).
+      line.replace(/(?<![\d.])\d+\.\d+\.\d+[^\s\u001b,]*/g, '<STORYBOOK_VERSION>')
     );
 }
 
