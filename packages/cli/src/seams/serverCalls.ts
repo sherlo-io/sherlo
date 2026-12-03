@@ -861,7 +861,10 @@ export type PosedServerCalls = ServerCalls & {
  * the script is then where the run stops, still waiting - it is answered with what `stopTheRun`
  * returns, a promise that never settles - and never a refusal.
  */
-export function posedServerCalls(script: ScriptedCall[], stopTheRun?: () => Promise<never>): PosedServerCalls {
+export function posedServerCalls(
+  script: ScriptedCall[],
+  stopTheRun?: () => Promise<never>
+): PosedServerCalls {
   const remaining = [...script];
   const refusals: UnscriptedCall[] = [];
 
