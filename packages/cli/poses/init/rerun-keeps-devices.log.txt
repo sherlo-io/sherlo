@@ -18,7 +18,7 @@ Setting up Sherlo...
 ✔ Using project          Acme Shop
 ✔ Created config         sherlo.config.json (already done)
 - Installing Sherlo...
-✔ Installed Sherlo       @sherlo/react-native-storybook <SHERLO_VERSION>
+✔ Installed Sherlo       v<SHERLO_VERSION>
 ✔ Updated Metro config   metro.config.js
 ✔ Added GitHub workflow  .github/workflows/sherlo.yml
 

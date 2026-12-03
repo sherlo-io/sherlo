@@ -18,9 +18,9 @@ Setting up Sherlo...
 ✔ Created project        acme-admin
 ✔ Created config         sherlo.config.json, one device: Pixel 7 Pro
 - Installing Storybook...
-✔ Installed Storybook    @storybook/react-native <STORYBOOK_VERSION>
+✔ Installed Storybook    v<STORYBOOK_VERSION>
 - Installing Sherlo...
-✔ Installed Sherlo       @sherlo/react-native-storybook <SHERLO_VERSION>
+✔ Installed Sherlo       v<SHERLO_VERSION>
 ✔ Updated Metro config   metro.config.js
 ◦ No GitHub workflow     ../../.github/workflows/sherlo.yml tests apps/mobile, not this app, so this app gets no test on pull requests yet
 ✔ Added agent skill      sherlo-tests in ../../.agents/skills and ../../.claude/skills, updated ../../AGENTS.md

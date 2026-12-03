@@ -18,7 +18,7 @@ Setting up Sherlo...
 ✔ Created project        Acme Shop
 ✔ Created config         sherlo.config.json, one device: Pixel 7 Pro
 - Installing Sherlo...
-✔ Installed Sherlo       @sherlo/react-native-storybook <SHERLO_VERSION>
+✔ Installed Sherlo       v<SHERLO_VERSION>
 ✔ Updated Metro config   metro.config.js
 ✔ No GitHub workflow     the code is not on GitHub
 

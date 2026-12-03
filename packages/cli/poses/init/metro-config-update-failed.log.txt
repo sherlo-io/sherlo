@@ -18,9 +18,9 @@ Setting up Sherlo...
 ✔ Created project        Acme Shop
 ✔ Created config         sherlo.config.json, one device: Pixel 7 Pro
 - Installing Storybook...
-✔ Installed Storybook    @storybook/react-native <STORYBOOK_VERSION>
+✔ Installed Storybook    v<STORYBOOK_VERSION>
 - Installing Sherlo...
-✔ Installed Sherlo       @sherlo/react-native-storybook <SHERLO_VERSION>
+✔ Installed Sherlo       v<SHERLO_VERSION>
 ✖ Updating Metro config failed
 
 ERROR: Setup can't edit metro.config.js

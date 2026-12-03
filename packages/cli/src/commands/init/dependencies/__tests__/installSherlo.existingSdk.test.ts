@@ -81,7 +81,7 @@ describe('the Sherlo step by what the app already has', () => {
     expect(workstationAnswers.addPackage).toHaveBeenCalledOnce();
     expect(workstationAnswers.addPackage.mock.calls[0][0].packageSpec).toBe(`${SDK}@${CLI.range}`);
     expect(printedText()).toContain(`Installed Sherlo`);
-    expect(printedText()).toContain(`${SDK} ${CLI.today}`);
+    expect(printedText()).toContain(`v${CLI.today}`);
     expect(printedText()).not.toContain('already done');
   });
 
@@ -92,8 +92,8 @@ describe('the Sherlo step by what the app already has', () => {
     await sherloSdk();
 
     expect(printedText()).toContain(`Installed Sherlo`);
-    expect(printedText()).toContain(`${SDK} ${CLI.previous}`);
-    expect(printedText()).not.toContain(`${SDK} ${CLI.today}`);
+    expect(printedText()).toContain(`v${CLI.previous}`);
+    expect(printedText()).not.toContain(`v${CLI.today}`);
   });
 
   it("the SDK at this tool's version: changes nothing and says already done", async () => {
@@ -104,7 +104,7 @@ describe('the Sherlo step by what the app already has', () => {
 
     expect(workstationAnswers.addPackage).not.toHaveBeenCalled();
     expect(printedText()).toContain(`Installed Sherlo`);
-    expect(printedText()).toContain(`${SDK} ${CLI.today}`);
+    expect(printedText()).toContain(`v${CLI.today}`);
     expect(printedText()).toContain('(already done)');
   });
 
@@ -117,7 +117,7 @@ describe('the Sherlo step by what the app already has', () => {
 
     expect(workstationAnswers.addPackage).toHaveBeenCalledOnce();
     expect(printedText()).toContain('Updated Sherlo');
-    expect(printedText()).toContain(`${SDK} ${CLI.today}`);
+    expect(printedText()).toContain(`v${CLI.today}`);
     expect(printedText()).not.toContain('already done');
   });
 });

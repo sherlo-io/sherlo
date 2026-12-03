@@ -212,36 +212,9 @@ function initStepName(step: InitStep): string {
   }
 }
 
-/**
- * PLAN CHOICE (init-for-agents Q77, open): what the Installed Storybook and Installed Sherlo lines
- * say after the step name. The plan draws each version from one pose; once the operator picks, the
- * picked one stays and `design` goes. `packageCount`: the packages the step added.
- */
-export type InstalledDetailDesign = 'A' | 'B' | 'C' | 'D' | 'E';
-
-export function renderInstalledDetail({
-  design,
-  packageName,
-  version,
-  packageCount,
-}: {
-  design: InstalledDetailDesign;
-  packageName: string;
-  version: string;
-  packageCount: number;
-}): string {
-  switch (design) {
-    case 'A':
-      return version;
-    case 'B':
-      return `version ${version}`;
-    case 'C':
-      return `${version}, ${packageCount} ${packageCount === 1 ? 'package' : 'packages'}`;
-    case 'D':
-      return `${packageName} ${version}`;
-    case 'E':
-      return `v${version}`;
-  }
+/** What the Installed Storybook and Installed Sherlo lines say after the step name: `v10.7.2`. */
+export function renderInstalledVersion(version: string): string {
+  return `v${version}`;
 }
 
 /**

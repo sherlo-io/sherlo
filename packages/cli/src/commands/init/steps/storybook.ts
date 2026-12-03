@@ -30,7 +30,7 @@ import {
 import {
   renderFailedInitStepLine,
   renderInitStepLine,
-  renderInstalledDetail,
+  renderInstalledVersion,
   renderPnpmSettingsLine,
   renderRunningInstallStep,
 } from '../../../render/initSteps';
@@ -38,7 +38,6 @@ import { type StorybookInstallFailure, workstation } from '../../../seams/workst
 import { addCommand, managerCommand } from '../dependencies/installSherlo';
 import { printLines } from '../helpers';
 import detectPackageManager from '../helpers/detectPackageManager';
-import installedDetailDesign from '../helpers/installedDetailDesign';
 import findPackageJsonPaths, { pnpmWorkspaceFile } from '../requirements/findPackageJsonPaths';
 import getPackageVersion from '../requirements/getPackageVersion';
 import storybookRootName from './storybookRootName';
@@ -142,14 +141,10 @@ async function storybook({
       outcome: 'done',
       // NEVER A NULL VERSION: where no package.json of it is on disk to read (Yarn 4 keeps packages
       // in its own store), the version is the exact one the install just added.
-      detail: renderInstalledDetail({
-        design: installedDetailDesign(),
-        packageName: STORYBOOK_REACT_NATIVE_PACKAGE_NAME,
-        version:
-          getPackageVersion(STORYBOOK_REACT_NATIVE_PACKAGE_NAME) ??
-          STORYBOOK_VERSIONS['@storybook/react-native'],
-        packageCount: Object.keys(STORYBOOK_VERSIONS).length,
-      }),
+      detail: renderInstalledVersion(
+        getPackageVersion(STORYBOOK_REACT_NATIVE_PACKAGE_NAME) ??
+          STORYBOOK_VERSIONS['@storybook/react-native']
+      ),
     }),
     ...(updatedPnpmSettings
       ? [

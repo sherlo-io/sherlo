@@ -18,7 +18,7 @@ Setting up Sherlo...
 ✔ Created project        Acme Shop
 ✔ Created config         sherlo.config.json, one device: Pixel 7 Pro
 - Installing Sherlo...
-✔ Installed Sherlo       @sherlo/react-native-storybook <SHERLO_VERSION>
+✔ Installed Sherlo       v<SHERLO_VERSION>
 ✔ Updated Metro config   metro.config.js
 ◦ Scenes can't start yet .rnstorybook/index.ts must register its root once, in a line of its own: fix it, then run npx sherlo init
 ✔ Added GitHub workflow  .github/workflows/sherlo.yml

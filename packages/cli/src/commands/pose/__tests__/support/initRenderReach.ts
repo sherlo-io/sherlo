@@ -83,11 +83,6 @@ const LATER_WRITE_FAILED =
   'goes is refused by the app check before the login (metro-config-write-failed and ' +
   'workflow-write-failed draw that)';
 
-/** The Installed lines' versions the plan draws only from its own poses, open until Q77 is picked. */
-const INSTALLED_DETAIL_CHOICE =
-  'plan choice init-for-agents Q77: versions A to C and E are drawn by the epic poses that set ' +
-  "SHERLO_PLAN_INSTALLED_DETAIL, and the catalogue draws today's; the unpicked ones go with the pick";
-
 const NOT_YET_DRAWN: Record<string, string> = {
   'initSteps.ts initStepActivity: creating-metro-config': LATER_WRITE_FAILED,
   'initSteps.ts initStepActivity: Creating Metro config': LATER_WRITE_FAILED,
@@ -109,10 +104,6 @@ const NOT_YET_DRAWN: Record<string, string> = {
     'readNodeSetup in githubWorkflow.ts), so it never passes one to the workflow',
   'initSteps.ts initStepActivity: choosing-a-project': OLD_PROJECT_STEP,
   'initSteps.ts initStepActivity: Choosing a project': OLD_PROJECT_STEP,
-  'initSteps.ts renderInstalledDetail: version ${}': INSTALLED_DETAIL_CHOICE,
-  'initSteps.ts renderInstalledDetail: package': INSTALLED_DETAIL_CHOICE,
-  'initSteps.ts renderInstalledDetail: packages': INSTALLED_DETAIL_CHOICE,
-  'initSteps.ts renderInstalledDetail: v${}': INSTALLED_DETAIL_CHOICE,
 };
 
 /**
