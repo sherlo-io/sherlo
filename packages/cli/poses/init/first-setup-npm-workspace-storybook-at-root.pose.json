@@ -10,9 +10,9 @@
       "private": true,
       "workspaces": ["apps/*"],
       "dependencies": {
-        "@storybook/react-native": "10.7.2",
-        "@storybook/react-native-ui-lite": "10.7.2",
-        "storybook": "10.6.8"
+        "@storybook/react-native": "11.0.1",
+        "@storybook/react-native-ui-lite": "11.0.1",
+        "storybook": "11.0.1"
       }
     },
     "package-lock.json": { "name": "acme", "lockfileVersion": 3, "requires": true, "packages": {} },
@@ -60,7 +60,7 @@
     "node_modules/expo-router/entry.js": "",
     "node_modules/@storybook/react-native/package.json": {
       "name": "@storybook/react-native",
-      "version": "10.7.2",
+      "version": "11.0.1",
       "main": "index.js"
     },
     "node_modules/@storybook/react-native/index.js": ""

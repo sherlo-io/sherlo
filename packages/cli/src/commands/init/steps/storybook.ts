@@ -43,9 +43,9 @@ import storybookRootName from './storybookRootName';
 
 /** Storybook's packages, each at the version Sherlo tested - never `@latest` at run time. */
 export const STORYBOOK_VERSIONS = {
-  '@storybook/react-native': '10.7.2',
-  '@storybook/react-native-ui-lite': '10.7.2',
-  storybook: '10.6.8',
+  '@storybook/react-native': '11.0.1',
+  '@storybook/react-native-ui-lite': '11.0.1',
+  storybook: '11.0.1',
 };
 
 /**
@@ -53,8 +53,8 @@ export const STORYBOOK_VERSIONS = {
  * Native project, no install of its own (setup installs once, after the trim), no questions.
  */
 export const STORYBOOK_INSTALLER = {
-  spec: 'create-storybook@10.6.8',
-  // BUILD DEBT (init-for-agents Q49 A): check each flag against create-storybook 10.6.8's own help.
+  spec: 'create-storybook@11.0.1',
+  // BUILD DEBT (init-for-agents Q49 A): check each flag against create-storybook 11.0.1's own help.
   flags: ['--type', 'react_native', '--skip-install', '--yes', '--disable-telemetry'],
 };
 

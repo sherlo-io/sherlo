@@ -88,9 +88,9 @@ export type Workstation = {
    * StorybookInstallFailure}, naming which of the two runs failed.
    */
   installStorybook(params: {
-    /** Storybook's installer, e.g. `yarn dlx create-storybook@10.6.8 --type react_native ...`. */
+    /** Storybook's installer, e.g. `yarn dlx create-storybook@11.0.1 --type react_native ...`. */
     installerCommand: string;
-    /** The install after the trim, e.g. `yarn add @storybook/react-native@10.7.2 ...`. */
+    /** The install after the trim, e.g. `yarn add @storybook/react-native@11.0.1 ...`. */
     command: string;
     projectRoot: string;
     /**

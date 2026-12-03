@@ -1,7 +1,7 @@
 /**
  * STORYBOOK'S INDEX REGISTERED UNDER THE NAME THE APP OPENS (init-for-agents Q58 A, "ok, agreed").
  *
- * Storybook's installer (create-storybook 10.6.8, its detectReactNativeEntrypointTemplateVariant)
+ * Storybook's installer (create-storybook 11.0.1, its detectReactNativeEntrypointTemplateVariant)
  * writes its Expo index whenever the app has `expo` or `expo-router` installed, and has no flag to
  * write the plain-app one. On a bare app with Expo modules that index registers "main", while the
  * app's native code opens its own name, so Storybook never opens (spike expo-modules-installer).

@@ -13,12 +13,12 @@
       "private": true,
       "main": "index.ts",
       "dependencies": {
-        "@storybook/react-native": "10.7.2",
-        "@storybook/react-native-ui-lite": "10.7.2",
+        "@storybook/react-native": "11.0.1",
+        "@storybook/react-native-ui-lite": "11.0.1",
         "expo": "~58.0.26",
         "react": "19.3.0",
         "react-native": "0.88.1",
-        "storybook": "10.6.8"
+        "storybook": "11.0.1"
       },
       "packageManager": "yarn@4.3.1"
     },
@@ -45,19 +45,19 @@
     "node_modules/expo/index.js": "",
     "node_modules/@storybook/react-native/package.json": {
       "name": "@storybook/react-native",
-      "version": "10.7.2",
+      "version": "11.0.1",
       "main": "index.js"
     },
     "node_modules/@storybook/react-native/index.js": "",
     "node_modules/@storybook/react-native-ui-lite/package.json": {
       "name": "@storybook/react-native-ui-lite",
-      "version": "10.7.2",
+      "version": "11.0.1",
       "main": "index.js"
     },
     "node_modules/@storybook/react-native-ui-lite/index.js": "",
     "node_modules/storybook/package.json": {
       "name": "storybook",
-      "version": "10.6.8",
+      "version": "11.0.1",
       "main": "index.js"
     },
     "node_modules/storybook/index.js": "",

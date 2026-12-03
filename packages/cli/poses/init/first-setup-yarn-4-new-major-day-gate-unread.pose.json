@@ -138,13 +138,13 @@
           },
           "dependencies": {
             "@react-native-async-storage/async-storage": "2.2.0",
-            "@storybook/react-native": "10.7.2",
-            "@storybook/react-native-ui-lite": "10.7.2",
+            "@storybook/react-native": "11.0.1",
+            "@storybook/react-native-ui-lite": "11.0.1",
             "expo": "~58.0.26",
             "react": "19.3.0",
             "react-native": "0.88.1",
             "react-native-safe-area-context": "~5.11.1",
-            "storybook": "10.6.8"
+            "storybook": "11.0.1"
           },
           "packageManager": "yarn@4.18.1"
         },
@@ -153,7 +153,7 @@
         ".rnstorybook/index.ts": "import { registerRootComponent } from 'expo';\nimport AsyncStorage from '@react-native-async-storage/async-storage';\nimport { LiteUI } from '@storybook/react-native-ui-lite';\n\nimport { view } from './storybook.requires';\n\n/**\n * This file is user-editable.\n *\n * Use it as your React Native Storybook entrypoint and wrap `StorybookUIRoot`\n * with application decorators/providers (theme, i18n, state, navigation, etc).\n */\nconst StorybookUIRoot = view.getStorybookUI({\n  shouldPersistSelection: true,\n  storage: {\n    getItem: AsyncStorage.getItem,\n    setItem: AsyncStorage.setItem,\n  },\n  CustomUIComponent: LiteUI,\n});\n\nregisterRootComponent(StorybookUIRoot);\n",
         "node_modules/@storybook/react-native/package.json": {
           "name": "@storybook/react-native",
-          "version": "10.7.2",
+          "version": "11.0.1",
           "main": "index.js"
         },
         "node_modules/@storybook/react-native/index.js": ""
