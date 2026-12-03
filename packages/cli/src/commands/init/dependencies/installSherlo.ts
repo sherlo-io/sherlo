@@ -21,7 +21,6 @@ import { saysVersionNotPublished } from '../../../render/installOutput';
 import {
   renderFailedInitStepLine,
   renderInitStepLine,
-  renderInstalledVersion,
   renderRunningInstallStep,
 } from '../../../render/initSteps';
 import { type InstallFailure, workstation } from '../../../seams/workstation';
@@ -201,7 +200,7 @@ async function installSherlo(): Promise<void> {
     renderInitStepLine({
       step: hadSdk && !versionUnchanged ? 'updated-sherlo' : 'installed-sherlo',
       outcome: versionUnchanged ? 'already' : 'done',
-      detail: renderInstalledVersion(installedVersion),
+      detail: installedVersion,
     }),
   ]);
 }

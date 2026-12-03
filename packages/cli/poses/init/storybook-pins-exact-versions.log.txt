@@ -16,7 +16,7 @@ Setting up Sherlo...
 ✔ Logged in              <RECIPIENT>
 ✔ Using team             Harbor Apps
 ✔ Created project        Acme Shop
-✔ Created config         sherlo.config.json, one device: Pixel 7 Pro
+✔ Created config         sherlo.config.json
 - Installing Sherlo...
 ✖ Installing Sherlo failed
 

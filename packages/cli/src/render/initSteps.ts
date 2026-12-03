@@ -104,55 +104,23 @@ export function renderStepLine({
 }
 
 /**
- * The config step's line. `existed`: the app had a sherlo.config.json before this run, so setup
- * updated it; `addedDevices`: the devices setup wrote because the file had none, by display name.
+ * The config step's line: the file alone, never the devices in it. `existed`: the app had a
+ * sherlo.config.json before this run, so setup updated it.
  */
 export function renderConfigLine({
   outcome,
   existed,
   file,
-  addedDevices,
-  design = 'A',
 }: {
   outcome: StepOutcome;
   existed: boolean;
   file: string;
-  addedDevices: string[];
-  /** PLAN COMPARISON (init-for-agents): which way the added devices are shown; A is today's. */
-  design?: ConfigDetailDesign;
 }): string {
   return renderStepLine({
     outcome,
     name: outcome === 'done' && existed ? 'Updated config' : 'Created config',
-    detail: configDetail({ file, devices: addedDevices.join(', '), design }),
+    detail: file,
   });
-}
-
-/** The ways of showing the added devices on the config line that the operator compares. */
-export type ConfigDetailDesign = 'A' | 'B' | 'C' | 'D' | 'E';
-
-function configDetail({
-  file,
-  devices,
-  design,
-}: {
-  file: string;
-  devices: string;
-  design: ConfigDetailDesign;
-}): string {
-  if (devices === '') return file;
-  switch (design) {
-    case 'A':
-      return `${file}, one device: ${devices}`;
-    case 'B':
-      return `${file}, ${devices}`;
-    case 'C':
-      return `${file} (${devices})`;
-    case 'D':
-      return `${file}, device: ${devices}`;
-    case 'E':
-      return file;
-  }
 }
 
 /**
@@ -240,11 +208,6 @@ function initStepName(step: InitStep): string {
     case 'added-agent-skill':
       return 'Added agent skill';
   }
-}
-
-/** What the Installed Storybook and Installed Sherlo lines say after the step name: `v10.7.2`. */
-export function renderInstalledVersion(version: string): string {
-  return `v${version}`;
 }
 
 /**

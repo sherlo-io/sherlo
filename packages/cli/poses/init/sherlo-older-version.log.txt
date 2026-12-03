@@ -18,7 +18,7 @@ Setting up Sherlo...
 ✔ Using project          Acme Shop
 ✔ Created config         sherlo.config.json (already done)
 - Installing Sherlo...
-✔ Updated Sherlo         v<SHERLO_VERSION>
+✔ Updated Sherlo         <SHERLO_VERSION>
 ✔ Updated Metro config   metro.config.js (already done)
 ✔ Added GitHub workflow  .github/workflows/sherlo.yml (already done)
 

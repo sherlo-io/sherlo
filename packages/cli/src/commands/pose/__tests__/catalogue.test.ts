@@ -33,6 +33,7 @@ import fs from 'fs';
 import path from 'path';
 import { describe, expect, it, vi } from 'vitest';
 import { catalogue, renderPose } from '../catalogue';
+import { REAL_VERSIONS_SWITCH } from '../maskScreen';
 import { readPoseDocument } from '../readPose';
 import {
   DIVERGED_MESSAGE,
@@ -170,6 +171,19 @@ describe('the pose catalogue under packages/cli/poses', () => {
     },
     WHOLE_CATALOGUE_TIMEOUT
   );
+
+  it('no catalogue pose keeps real versions: only the one plan review pose may', () => {
+    const keeping = POSES.filter(({ posePath }) => {
+      const env = (
+        JSON.parse(fs.readFileSync(posePath, 'utf8')) as { env?: Record<string, string> }
+      ).env;
+      return env?.[REAL_VERSIONS_SWITCH] !== undefined;
+    }).map(({ name }) => name);
+
+    expect(keeping, 'a catalogue picture shows real versions instead of <SHERLO_VERSION>').toEqual(
+      []
+    );
+  });
 
   it('no screen carries a path from the machine that rendered it', () => {
     // The two folds the tool always makes (`<PROJECT_ROOT>`, `<SHERLO_CONFIG_PATH>`) exist so a

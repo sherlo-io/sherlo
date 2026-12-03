@@ -102,9 +102,6 @@ const NOT_YET_DRAWN: Record<string, string> = {
   'initWorkflow.ts nodeVersionLine: node-version-file: ${}':
     "setup does not read the app's Node pin file yet (BUILD DEBT, init-for-agents decision 9: " +
     'readNodeSetup in githubWorkflow.ts), so it never passes one to the workflow',
-  'initSteps.ts configDetail: ${}, device: ${}':
-    'a version the operator compares for the config line (init-for-agents plan): only the ' +
-    "comparison's own picture draws it, and the versions not chosen are deleted",
   'initSteps.ts initStepActivity: choosing-a-project': OLD_PROJECT_STEP,
   'initSteps.ts initStepActivity: Choosing a project': OLD_PROJECT_STEP,
 };

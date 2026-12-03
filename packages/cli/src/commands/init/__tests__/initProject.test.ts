@@ -308,7 +308,7 @@ describe('setup names the project', () => {
       devices: [{ id: 'pixel.7.pro', osVersion: '13' }],
     });
     expect(plain(created.printed)).toContain('Created config');
-    expect(plain(created.printed)).toContain('sherlo.config.json, one device:');
+    expect(plain(created.printed)).toMatch(/Created config +sherlo\.config\.json$/m);
 
     // An older setup's token stays where it was, untouched; the project replaces the old one.
     const olderToken = `${'c'.repeat(32)}${TEAM_ID}2`;

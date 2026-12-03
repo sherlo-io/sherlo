@@ -617,35 +617,52 @@ describe('the versions sherlo init shows', () => {
 
   it("folds the Storybook version setup installed, and the Sherlo SDK at the CLI's own version", () => {
     const installed = [
-      `${ESC}[32m✔${ESC}[39m Installed Storybook    ${ESC}[2mv10.7.2${ESC}[22m`,
-      `${ESC}[32m✔${ESC}[39m Installed Sherlo       ${ESC}[2mv${cliVersion}${ESC}[22m`,
-      `${ESC}[32m✔${ESC}[39m Updated Sherlo         ${ESC}[2mv${cliVersion}${ESC}[22m`,
-      `✔ Installed Sherlo       v2.9.9`,
+      `${ESC}[32m✔${ESC}[39m Installed Storybook    ${ESC}[2m10.7.2${ESC}[22m`,
+      `${ESC}[32m✔${ESC}[39m Installed Sherlo       ${ESC}[2m${cliVersion}${ESC}[22m`,
+      `${ESC}[32m✔${ESC}[39m Updated Sherlo         ${ESC}[2m${cliVersion}${ESC}[22m`,
+      `✔ Installed Sherlo       2.9.9`,
       `  yarn add @sherlo/react-native-storybook@${cliVersion}`,
       'npm error notarget No matching version found for @sherlo/react-native-storybook@file:/tmp/sdk.tgz.',
     ].join('\n');
 
     expect(maskScreen(installed, {})).toBe(
       [
-        `${ESC}[32m✔${ESC}[39m Installed Storybook    ${ESC}[2mv<STORYBOOK_VERSION>${ESC}[22m`,
-        `${ESC}[32m✔${ESC}[39m Installed Sherlo       ${ESC}[2mv<SHERLO_VERSION>${ESC}[22m`,
-        `${ESC}[32m✔${ESC}[39m Updated Sherlo         ${ESC}[2mv<SHERLO_VERSION>${ESC}[22m`,
-        `✔ Installed Sherlo       v2.9.9`,
+        `${ESC}[32m✔${ESC}[39m Installed Storybook    ${ESC}[2m<STORYBOOK_VERSION>${ESC}[22m`,
+        `${ESC}[32m✔${ESC}[39m Installed Sherlo       ${ESC}[2m<SHERLO_VERSION>${ESC}[22m`,
+        `${ESC}[32m✔${ESC}[39m Updated Sherlo         ${ESC}[2m<SHERLO_VERSION>${ESC}[22m`,
+        `✔ Installed Sherlo       2.9.9`,
         '  yarn add @sherlo/react-native-storybook@<SHERLO_VERSION>',
         'npm error notarget No matching version found for @sherlo/react-native-storybook@<SHERLO_VERSION>.',
       ].join('\n')
     );
   });
 
+  it('keeps every real version when the pose asks for them, and folds them without it', () => {
+    const screen = [
+      `${ESC}[32m✔${ESC}[39m Checked the app        ${ESC}[2mExpo 58.0.26, React Native 0.88.1, Storybook 10.7.2${ESC}[22m`,
+      `${ESC}[32m✔${ESC}[39m Installed Storybook    ${ESC}[2m10.7.2${ESC}[22m`,
+      `${ESC}[32m✔${ESC}[39m Installed Sherlo       ${ESC}[2m${cliVersion}${ESC}[22m`,
+    ].join('\n');
+
+    expect(maskScreen(screen, { keepsVersions: true })).toBe(screen);
+    expect(maskScreen(screen, {})).toBe(
+      [
+        `${ESC}[32m✔${ESC}[39m Checked the app        ${ESC}[2mExpo <EXPO_VERSION>, React Native <REACT_NATIVE_VERSION>, Storybook <STORYBOOK_VERSION>${ESC}[22m`,
+        `${ESC}[32m✔${ESC}[39m Installed Storybook    ${ESC}[2m<STORYBOOK_VERSION>${ESC}[22m`,
+        `${ESC}[32m✔${ESC}[39m Installed Sherlo       ${ESC}[2m<SHERLO_VERSION>${ESC}[22m`,
+      ].join('\n')
+    );
+  });
+
   it("folds the range on the CLI's own major, and keeps another Sherlo SDK version", () => {
     const installed = [
-      `${ESC}[32m✔${ESC}[39m Installed Sherlo       ${ESC}[2mv2.9.9${ESC}[22m`,
+      `${ESC}[32m✔${ESC}[39m Installed Sherlo       ${ESC}[2m2.9.9${ESC}[22m`,
       `  yarn add @sherlo/react-native-storybook@^${cliVersion.split('.')[0]}`,
     ].join('\n');
 
     expect(maskScreen(installed, {})).toBe(
       [
-        `${ESC}[32m✔${ESC}[39m Installed Sherlo       ${ESC}[2mv2.9.9${ESC}[22m`,
+        `${ESC}[32m✔${ESC}[39m Installed Sherlo       ${ESC}[2m2.9.9${ESC}[22m`,
         '  yarn add @sherlo/react-native-storybook@<SHERLO_VERSION>',
       ].join('\n')
     );

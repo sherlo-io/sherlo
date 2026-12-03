@@ -16,7 +16,7 @@ Setting up Sherlo...
 [32m✔[39m Logged in              [2m<RECIPIENT>[22m
 [32m✔[39m Using team             [2mHarbor Apps[22m
 [32m✔[39m Created project        [2mAcme Shop[22m
-[32m✔[39m Created config         [2msherlo.config.json, one device: Pixel 7 Pro[22m
+[32m✔[39m Created config         [2msherlo.config.json[22m
 [31m✖[39m Installing Sherlo failed
 
 [31mERROR: Storybook 10.6.1 demands exact versions of react-native-safe-area-context and react-native-reanimated[39m

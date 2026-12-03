@@ -16,9 +16,9 @@ Setting up Sherlo...
 [32m✔[39m Logged in              [2m<RECIPIENT>[22m
 [32m✔[39m Using team             [2mHarbor Apps[22m
 [32m✔[39m Created project        [2macme-admin[22m
-[32m✔[39m Created config         [2msherlo.config.json, one device: Pixel 7 Pro[22m
-[32m✔[39m Installed Storybook    [2mv<STORYBOOK_VERSION>[22m
-[32m✔[39m Installed Sherlo       [2mv<SHERLO_VERSION>[22m
+[32m✔[39m Created config         [2msherlo.config.json[22m
+[32m✔[39m Installed Storybook    [2m<STORYBOOK_VERSION>[22m
+[32m✔[39m Installed Sherlo       [2m<SHERLO_VERSION>[22m
 [32m✔[39m Updated Metro config   [2mmetro.config.js[22m
 [33m◦[39m No GitHub workflow     ../../.github/workflows/sherlo.yml tests apps/mobile, not this app, so this app gets no test on pull requests yet
 [32m✔[39m Added agent skill      [2msherlo-tests in ../../.agents/skills and ../../.claude/skills, updated ../../AGENTS.md[22m

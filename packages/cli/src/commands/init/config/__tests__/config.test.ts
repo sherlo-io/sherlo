@@ -45,14 +45,15 @@ function readWrittenConfig(): { project?: string; token?: string } {
 }
 
 describe('the config step of setup', () => {
-  it('writes a new config file with the project and no token, and names the one device it added', async () => {
+  it('writes a new config file with the project and no token, and names only the file', async () => {
     const printed = await runConfigStep(PROJECT);
 
     expect(readWrittenConfig()).toMatchObject({ project: PROJECT });
     expect(readWrittenConfig().token).toBeUndefined();
 
     expect(printed).toContain('Created config');
-    expect(printed).toContain('sherlo.config.json, one device:');
+    expect(printed).toContain('sherlo.config.json');
+    expect(printed).not.toContain('Pixel');
     expect(printed).not.toContain('needs a project token');
   });
 

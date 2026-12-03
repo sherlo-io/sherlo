@@ -30,7 +30,6 @@ import {
 import {
   renderFailedInitStepLine,
   renderInitStepLine,
-  renderInstalledVersion,
   renderPnpmSettingsLine,
   renderRunningInstallStep,
 } from '../../../render/initSteps';
@@ -141,10 +140,10 @@ async function storybook({
       outcome: 'done',
       // NEVER A NULL VERSION: where no package.json of it is on disk to read (Yarn 4 keeps packages
       // in its own store), the version is the exact one the install just added.
-      detail: renderInstalledVersion(
+      // THE BARE VERSION, as the Checked the app line writes Expo's (init-for-agents Q77 A).
+      detail:
         getPackageVersion(STORYBOOK_REACT_NATIVE_PACKAGE_NAME) ??
-          STORYBOOK_VERSIONS['@storybook/react-native']
-      ),
+        STORYBOOK_VERSIONS['@storybook/react-native'],
     }),
     ...(updatedPnpmSettings
       ? [

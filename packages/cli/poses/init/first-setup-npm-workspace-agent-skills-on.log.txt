@@ -16,11 +16,11 @@ Setting up Sherlo...
 ✔ Logged in              <RECIPIENT>
 ✔ Using team             Harbor Apps
 ✔ Created project        Acme Shop
-✔ Created config         sherlo.config.json, one device: Pixel 7 Pro
+✔ Created config         sherlo.config.json
 - Installing Storybook...
-✔ Installed Storybook    v<STORYBOOK_VERSION>
+✔ Installed Storybook    <STORYBOOK_VERSION>
 - Installing Sherlo...
-✔ Installed Sherlo       v<SHERLO_VERSION>
+✔ Installed Sherlo       <SHERLO_VERSION>
 ✔ Updated Metro config   metro.config.js
 ✔ Added GitHub workflow  ../../../.github/workflows/sherlo.yml
 ✔ Added agent skill      sherlo-tests in ../../../.agents/skills and ../../../.claude/skills, created ../../../AGENTS.md

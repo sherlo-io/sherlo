@@ -55,7 +55,7 @@ describe('a picture states nothing one run picks', () => {
 
   it('folds the Storybook version and the signed-in address, and keeps the team, project and device literal', () => {
     const screen = [
-      '✔ Installed Storybook    v10.7.2',
+      '✔ Installed Storybook    10.7.2',
       "ERROR: anna@example.com can't create projects in Storefront",
       '✔ Using team    Storefront',
       '✔ Created project    Acme Shop',
@@ -65,7 +65,7 @@ describe('a picture states nothing one run picks', () => {
 
     const masked = maskScreen(screen, { signedInAddresses: ['anna@example.com'] });
 
-    expect(masked).toContain('Installed Storybook    v<STORYBOOK_VERSION>');
+    expect(masked).toContain('Installed Storybook    <STORYBOOK_VERSION>');
     expect(masked).toContain("ERROR: <RECIPIENT> can't create projects in Storefront");
     expect(masked).toContain('Using team    Storefront');
     expect(masked).toContain('Created project    Acme Shop');

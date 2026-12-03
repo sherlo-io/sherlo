@@ -117,7 +117,7 @@ describe('init through the sixth seam', () => {
 
     // A project found in place is left as found: the config and Metro lines both say so. The
     // screen folds the installed version to its placeholder (maskScreen.ts).
-    expect(plain(screen)).toMatch(/Installed Sherlo +v<SHERLO_VERSION> \(already done\)/);
+    expect(plain(screen)).toMatch(/Installed Sherlo +<SHERLO_VERSION> \(already done\)/);
     expect(plain(screen)).toMatch(/Created config +sherlo\.config\.json \(already done\)/);
     expect(plain(screen)).toMatch(/Updated Metro config +metro\.config\.js \(already done\)/);
     expect(configFilesWritten).toEqual([]);

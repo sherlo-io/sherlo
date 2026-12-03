@@ -16,9 +16,9 @@ Setting up Sherlo...
 ✔ Logged in              <RECIPIENT>
 ✔ Using team             Harbor Apps
 ✔ Using project          Acme Shop
-✔ Updated config         sherlo.config.json, one device: Pixel 7 Pro
+✔ Updated config         sherlo.config.json
 - Installing Sherlo...
-✔ Installed Sherlo       v<SHERLO_VERSION>
+✔ Installed Sherlo       <SHERLO_VERSION>
 ✔ Updated Metro config   metro.config.js
 ✔ Added GitHub workflow  .github/workflows/sherlo.yml
 

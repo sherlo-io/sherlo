@@ -61,7 +61,16 @@ export type MaskContext = {
    * address, stays.
    */
   signedInAddresses?: string[];
+  /**
+   * Keep the real versions setup prints (Checked the app, Installed Storybook, Installed Sherlo).
+   * Only a plan review pose asks, through {@link REAL_VERSIONS_SWITCH} in its env, so the operator
+   * sees one picture with real numbers in it; every other picture folds them.
+   */
+  keepsVersions?: boolean;
 };
+
+/** The pose env switch that keeps setup's real versions in the picture. */
+export const REAL_VERSIONS_SWITCH = 'SHERLO_PLAN_REAL_VERSIONS';
 
 /**
  * Fold every volatile class out of one screen.
@@ -102,13 +111,15 @@ export function maskScreen(screen: string, context: MaskContext): string {
   folded = foldCaptureSettleTime(folded);
   folded = foldCaptureScreenfuls(folded);
   folded = foldCaptureMeasuredSize(folded);
-  folded = foldCheckedAppVersions(folded);
-  folded = foldInstalledStorybookVersion(folded);
-  folded = foldInstalledSdkVersion(folded, {
-    sherloVersion: context.sherloVersion ?? cliVersion,
-    // A pose that states its CLI version (a release day, a too-old SDK) shows the range it asks for.
-    foldsRange: context.sherloVersion === undefined,
-  });
+  if (!context.keepsVersions) {
+    folded = foldCheckedAppVersions(folded);
+    folded = foldInstalledStorybookVersion(folded);
+    folded = foldInstalledSdkVersion(folded, {
+      sherloVersion: context.sherloVersion ?? cliVersion,
+      // A pose that states its CLI version (a release day, a too-old SDK) shows the range it asks for.
+      foldsRange: context.sherloVersion === undefined,
+    });
+  }
   folded = foldFeedbackMachineFacts(folded);
   folded = stripTurboSnapDiagnostic(folded);
 
@@ -509,15 +520,15 @@ function foldCheckedAppVersions(screen: string): string {
 }
 
 /**
- * The Storybook version `sherlo init` installs: after its package name, and after the `v` on its
- * `Installed Storybook` line (`v10.7.2`).
+ * The Storybook version `sherlo init` installs: after its package name, and alone on its
+ * `Installed Storybook` line (`10.7.2`).
  */
 function foldInstalledStorybookVersion(screen: string): string {
   return screen
     .replace(/(@storybook\/react-native) \d[^\s\u001b]*/g, '$1 <STORYBOOK_VERSION>')
     .replace(/^(.*Installed Storybook.*)$/gm, (line) =>
-      // No `\b`: a coloured screen writes the version straight after `m` (`ESC[2mv10.7.2`).
-      line.replace(/(?<![\d.])v\d+\.\d+\.\d+[^\s\u001b]*/g, 'v<STORYBOOK_VERSION>')
+      // No `\b`: a coloured screen writes the version straight after `m` (`ESC[2m10.7.2`).
+      line.replace(/(?<![\d.])\d+\.\d+\.\d+[^\s\u001b]*/g, '<STORYBOOK_VERSION>')
     );
 }
 
@@ -554,11 +565,11 @@ function foldInstalledSdkVersion(
       spec === sherloVersion || (foldsRange && spec === majorRange) ? '"<SHERLO_VERSION>"' : whole
     )
   );
-  // The `Installed Sherlo` and `Updated Sherlo` lines name the version alone, after a `v`: `v3.0.0`.
+  // The `Installed Sherlo` and `Updated Sherlo` lines name the version alone: `3.0.0`.
   return quotedFolded.replace(/^(.*(?:Installed|Updated) Sherlo.*)$/gm, (line) =>
     line.replace(
-      /(?<=\s|\u001b\[[0-9;]*m)v([^\s\u001b]+)(?=[\s\u001b]|$)/g,
-      (whole, spec: string) => (moves(spec) ? 'v<SHERLO_VERSION>' : whole)
+      /(?<=\s|\u001b\[[0-9;]*m)([^\s\u001b]+)(?=[\s\u001b]|$)/g,
+      (whole, spec: string) => (moves(spec) ? '<SHERLO_VERSION>' : whole)
     )
   );
 }
