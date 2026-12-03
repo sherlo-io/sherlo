@@ -13,13 +13,13 @@ Make sure your mobile app looks perfect on every device
 Setting up Sherlo...
 
 ✔ Checked the app        Expo <EXPO_VERSION>, React Native <REACT_NATIVE_VERSION>, Storybook <STORYBOOK_VERSION>
-✔ Logged in              <RECIPIENT>
+✔ Logged in              <USER_EMAIL>
 ✖ Choosing a team failed
 
-ERROR: You're not in a team with the id tm000009
+ERROR: You're not in a team with the id <TEAM_ID>
 
-  Harbor Apps              k7m2p9qx
-  Storefront               tm000001
+  Harbor Apps              <TEAM_ID>
+  Storefront               <TEAM_ID>
 
 Run setup again with the team to use:
   npx sherlo init --team <id>

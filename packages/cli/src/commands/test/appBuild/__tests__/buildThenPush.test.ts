@@ -271,10 +271,10 @@ describe('sherlo test builds what the gate refused, then pushes', () => {
     const firstScreen = stripAnsi((await runPose(nothingStored)).screen);
 
     expect(changedScreen).toContain(
-      '🤖 Android  ✔ Built in <DURATION>, native code changed since Test 12'
+      '🤖 Android  ✔ Built in <BUILD_DURATION>, native code changed since Test 12'
     );
     expect(firstScreen).toContain(
-      '🤖 Android  ✔ Built in <DURATION> (log: .sherlo/build-android.log)'
+      '🤖 Android  ✔ Built in <BUILD_DURATION> (log: .sherlo/build-android.log)'
     );
     expect(firstScreen).not.toContain('native code changed');
     expect(firstScreen).not.toContain('stored');

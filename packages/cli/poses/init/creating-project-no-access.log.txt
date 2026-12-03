@@ -13,16 +13,16 @@ Make sure your mobile app looks perfect on every device
 Setting up Sherlo...
 
 ✔ Checked the app        Expo <EXPO_VERSION>, React Native <REACT_NATIVE_VERSION>, Storybook <STORYBOOK_VERSION>
-✔ Logged in              <RECIPIENT>
+✔ Logged in              <USER_EMAIL>
 ✔ Using team             Storefront
 ✖ Creating the project failed
 
-ERROR: <RECIPIENT> can't create projects in Storefront
+ERROR: <USER_EMAIL> can't create projects in Storefront
 
 a) Ask your team to create the project
    Someone who can creates it in the web app.
    Then run setup with its projectIndex. It picks up where it stopped:
-     npx sherlo init --project tm000001/<projectIndex>
+     npx sherlo init --project <TEAM_ID>/<projectIndex>
 
 b) Use another account
    Log out, then run setup again and log in with it when setup asks:

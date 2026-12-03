@@ -3,7 +3,7 @@ Opening your browser to log in to Sherlo...
 
   [36m<LOGIN_LINK>[39m
 
-[32m✔[39m  Logged in as [1m<RECIPIENT>[22m
+[32m✔[39m  Logged in as [1m<USER_EMAIL>[22m
 
 [2mNext: run `npx sherlo init` in your React Native app to set up Sherlo.[22m
 

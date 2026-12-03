@@ -21,7 +21,7 @@ If it doesn't open, use this link on any device:
 
 ⏳ Waiting for you to click Authorize... (Ctrl+C to stop)
 
-✔ Logged in              <RECIPIENT>
+✔ Logged in              <USER_EMAIL>
 ✖ Choosing a team failed
 
 ERROR: Sherlo refused this login right after accepting it.

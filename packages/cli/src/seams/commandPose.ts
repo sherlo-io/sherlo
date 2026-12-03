@@ -81,8 +81,8 @@ export type CommandPose = {
    * PLACEHOLDER -> THE LITERAL THE SCENARIO ITSELF PUT ON THE SCREEN, and nothing else.
    *
    * The tool folds every value only a machine knows on its own, by class and by shape: its
-   * temporary project folder to `<PROJECT_ROOT>`, the resolved config path to
-   * `<SHERLO_CONFIG_PATH>`, a token to `<MASKED>`, a build address, a size in megabytes, a
+   * temporary project folder to `<APP_FOLDER>`, the resolved config path to
+   * `<SHERLO_CONFIG_PATH>`, a token to `<TOKEN>`, a build address, a size in megabytes, a
    * duration, the time since a build, a commit id, a base fingerprint, and the progress lines a
    * `--wait` printed while it waited (`../commands/pose/maskScreen`). The same folding is
    * reachable from outside as `sherlo mask` (stdin in, folded text out), so a live run's screen is

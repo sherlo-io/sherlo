@@ -88,8 +88,8 @@ describe('sherlo pose --no-terminal', () => {
     expect(onATerminal.screen).toMatch(COLOUR_CODE);
 
     const onAPipe = await runPose(loggedInPose(), { terminal: false });
-    // The signed-in address folds to <RECIPIENT>.
-    expect(onAPipe.screen).toContain('Logged in as <RECIPIENT>');
+    // The signed-in address folds to <USER_EMAIL>.
+    expect(onAPipe.screen).toContain('Logged in as <USER_EMAIL>');
     expect(onAPipe.screen).not.toMatch(COLOUR_CODE);
 
     const forced = await runPose(loggedInPose({ FORCE_COLOR: '1' }), { terminal: false });

@@ -13,21 +13,21 @@ Make sure your mobile app looks perfect on every device
 Setting up Sherlo...
 
 ✔ Checked the app        Expo <EXPO_VERSION>, React Native <REACT_NATIVE_VERSION>, Storybook <STORYBOOK_VERSION>
-✔ Logged in              <RECIPIENT>
+✔ Logged in              <USER_EMAIL>
 ✖ Finding the project failed
 
-ERROR: <RECIPIENT> has no access to project k7m2p9qx/1
+ERROR: <USER_EMAIL> has no access to project <TEAM_ID>/1
 
 a) Ask your team for access
    They copy an invitation link in the web app (Users, "Copy invitation link").
-   Open it signed in as <RECIPIENT>.
+   Open it signed in as <USER_EMAIL>.
 
 b) Use another account
    Log out, and log in with it when setup asks:
      npx sherlo logout
 
 Then run setup again. It picks up where it stopped:
-  npx sherlo init --project k7m2p9qx/1
+  npx sherlo init --project <TEAM_ID>/1
 
 AI agents: you can fix most of these errors yourself. Only those that offer a choice need the user.
 

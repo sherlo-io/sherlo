@@ -13,7 +13,7 @@
 Setting up Sherlo...
 
 [32m✔[39m Checked the app        [2mExpo <EXPO_VERSION>, React Native <REACT_NATIVE_VERSION>, Storybook <STORYBOOK_VERSION>[22m
-[32m✔[39m Logged in              [2m<RECIPIENT>[22m
+[32m✔[39m Logged in              [2m<USER_EMAIL>[22m
 [31m✖[39m Choosing a team failed
 
 [31mERROR: You're not in any team yet[39m

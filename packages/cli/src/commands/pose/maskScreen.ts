@@ -57,10 +57,16 @@ export type MaskContext = {
   /**
    * The addresses the run was signed in as: the login saved on the machine before it, and one the
    * run saved itself. A fresh sign-up has a new address on every real run, so each is folded to
-   * `<RECIPIENT>`. Only these: an address a scenario typed on purpose, or the help footer's contact
+   * `<USER_EMAIL>`. Only these: an address a scenario typed on purpose, or the help footer's contact
    * address, stays.
    */
   signedInAddresses?: string[];
+  /**
+   * The team ids the run knew: the ones its server answers named and the ones its command line
+   * typed. A live run's team is whatever the server handed out, so each is folded to `<TEAM_ID>`
+   * wherever it shows - a team table, an error, a command to run next.
+   */
+  teamIds?: string[];
 };
 
 /**
@@ -76,13 +82,13 @@ export function maskScreen(screen: string, context: MaskContext): string {
   let folded = foldMachinePaths(screen, context);
 
   folded = foldSignedInAddresses(folded, context);
+  folded = foldKnownTeamIds(folded, context);
   folded = foldSetupLogFile(folded);
   folded = foldTeamInSetupProject(folded);
   folded = foldTokens(folded);
   folded = foldBuildUrl(folded);
   folded = foldAppBundleStep(folded);
   folded = foldLoginLink(folded);
-  folded = foldProjectIndex(folded);
   folded = foldTeamId(folded);
   folded = foldMintedProjectToken(folded);
   folded = foldByteSize(folded);
@@ -138,36 +144,36 @@ export default mask;
  * day the class moves. The catalogue law refuses it (./__tests__/masking.test.ts).
  */
 export const CLASSES_THE_TOOL_FOLDS = [
-  '<PROJECT_ROOT>',
+  '<APP_FOLDER>',
   '<SHERLO_CONFIG_PATH>',
   '<LOG_FILE>',
-  '<MASKED>',
-  '<APP_HOST>',
-  '<TEAM>',
-  '<PROJECT>',
-  '<BUILD>',
+  '<TOKEN>',
+  '<WEB_APP_HOST>',
+  '<TEAM_ID>',
+  '<BUILD_ID>',
   '<LOGIN_LINK>',
-  '<SIZE>',
+  '<FILE_SIZE>',
+  '<VIEW_SIZE>',
   '<TIME_AGO>',
-  '<DURATION>',
+  '<BUILD_DURATION>',
   '<FINGERPRINT>',
-  '<N>',
-  '<STATUS>',
+  '<WAIT_MINUTES>',
+  '<HTTP_STATUS>',
   '<RUN_ERROR>',
   '<SOURCE_LOCATION>',
-  '<SHA>',
+  '<COMMIT_SHA>',
   '<SHERLO_ANDROID_BUILD_PATH>',
   '<SHERLO_ANDROID_BUILD_FILE_NAME>',
   '<SHERLO_IOS_BUILD_PATH>',
   '<SHERLO_IOS_BUILD_FILE_NAME>',
-  '<SETTLED>',
-  '<PARTS>',
+  '<SETTLE_TIME>',
+  '<SCREEN_COUNT>',
   '<EXPO_VERSION>',
   '<REACT_NATIVE_VERSION>',
   '<STORYBOOK_VERSION>',
   '<SHERLO_VERSION>',
-  '<RECIPIENT>',
-  '<SYSTEM>',
+  '<USER_EMAIL>',
+  '<OPERATING_SYSTEM>',
   '<APP_BUNDLE_STEP>',
 ];
 
@@ -183,20 +189,31 @@ export const CLASSES_THE_TOOL_FOLDS = [
  */
 function foldMachinePaths(screen: string, { projectRoot, configPath }: MaskContext): string {
   let folded = configPath ? screen.split(configPath).join('<SHERLO_CONFIG_PATH>') : screen;
-  if (projectRoot) folded = folded.split(projectRoot).join('<PROJECT_ROOT>');
+  if (projectRoot) folded = folded.split(projectRoot).join('<APP_FOLDER>');
 
   return folded;
 }
 
 /**
  * The addresses the run was signed in as ({@link MaskContext.signedInAddresses}), each to
- * `<RECIPIENT>`. Folded by the literal the run knows, as the machine paths are: an address has no
+ * `<USER_EMAIL>`. Folded by the literal the run knows, as the machine paths are: an address has no
  * shape that tells the run's own from one a scenario typed on purpose.
  */
 function foldSignedInAddresses(screen: string, { signedInAddresses = [] }: MaskContext): string {
   return signedInAddresses
     .filter((address) => address !== '')
-    .reduce((folded, address) => folded.split(address).join('<RECIPIENT>'), screen);
+    .reduce((folded, address) => folded.split(address).join('<USER_EMAIL>'), screen);
+}
+
+/**
+ * The team ids the run knew ({@link MaskContext.teamIds}), each to `<TEAM_ID>`. Folded by the
+ * literal, as the addresses are: a team id has no shape of its own, and an eight-letter word in a
+ * story name must never fold.
+ */
+function foldKnownTeamIds(screen: string, { teamIds = [] }: MaskContext): string {
+  return teamIds
+    .filter((teamId) => teamId !== '')
+    .reduce((folded, teamId) => folded.split(teamId).join('<TEAM_ID>'), screen);
 }
 
 /**
@@ -228,36 +245,38 @@ function foldSetupLogFile(screen: string): string {
  */
 function foldTokens(screen: string): string {
   return screen
-    .replace(/(--(?:personal-)?token[ =])[^\s"'`\u001b]+/g, '$1<MASKED>')
-    .replace(/((?<!id-)"?[A-Za-z]*[tT]oken"?:[ \t]*"?)(?!<)[^\s",'\u001b]+/g, '$1<MASKED>')
-    .replace(/(Authorization:[ \t]*(?:Basic|Bearer)[ \t]+)[^\s"'\u001b]+/g, '$1<MASKED>')
-    .replace(new RegExp(`${ESCAPE_AWARE_BOUNDARY.before}sht_[A-Za-z0-9]+`, 'g'), '<MASKED>')
+    .replace(/(--(?:personal-)?token[ =])[^\s"'`\u001b]+/g, '$1<TOKEN>')
+    .replace(/((?<!id-)"?[A-Za-z]*[tT]oken"?:[ \t]*"?)(?!<)[^\s",'\u001b]+/g, '$1<TOKEN>')
+    .replace(/(Authorization:[ \t]*(?:Basic|Bearer)[ \t]+)[^\s"'\u001b]+/g, '$1<TOKEN>')
+    .replace(new RegExp(`${ESCAPE_AWARE_BOUNDARY.before}sht_[A-Za-z0-9]+`, 'g'), '<TOKEN>')
     .replace(
       new RegExp(`${ESCAPE_AWARE_BOUNDARY.before}${GITHUB_SESSION_PREFIX}[A-Za-z0-9._-]+`, 'g'),
-      '<MASKED>'
+      '<TOKEN>'
     )
     .replace(
       new RegExp(
         `${ESCAPE_AWARE_BOUNDARY.before}[A-Za-z0-9]{40}\\d{1,6}${ESCAPE_AWARE_BOUNDARY.after}`,
         'g'
       ),
-      '<MASKED>'
+      '<TOKEN>'
     );
 }
 
 /**
  * A build's or project page's address: the host it lives on and the ids that name it.
  *
- * ALL MOVE BETWEEN MACHINES - a test environment is not app.sherlo.io, and the team, project
- * and build a live run made are whatever the server handed out. So the whole address folds to one
+ * THEY MOVE BETWEEN MACHINES - a test environment is not app.sherlo.io, and the team and build a
+ * live run made are whatever the server handed out. So the whole address folds to one
  * canonical address, which keeps the line readable as the link it is. A token that ever reaches
- * the `t=` slot is already `<MASKED>` by now, and folds on into `<TEAM>` with everything else.
+ * the `t=` slot is already `<TOKEN>` by now, and folds on into `<TEAM_ID>` with everything else.
+ * The project's number stays: it is the scenario's own word, and a move to another project shows
+ * as the number that changed.
  */
 function foldBuildUrl(screen: string): string {
   return screen.replace(
-    /https?:\/\/[^/\s\u001b]+\/(build|project)\?t=[^&\s\u001b]*&p=[^&\s\u001b]*(&b=[^&\s\u001b]*)?/g,
-    (_link, page, build) =>
-      `https://<APP_HOST>/${page}?t=<TEAM>&p=<PROJECT>${build ? '&b=<BUILD>' : ''}`
+    /https?:\/\/[^/\s\u001b]+\/(build|project)\?t=[^&\s\u001b]*&p=([^&\s\u001b]*)(&b=[^&\s\u001b]*)?/g,
+    (_link, page, projectIndex, build) =>
+      `https://<WEB_APP_HOST>/${page}?t=<TEAM_ID>&p=${projectIndex}${build ? '&b=<BUILD_ID>' : ''}`
   );
 }
 
@@ -271,19 +290,11 @@ function foldLoginLink(screen: string): string {
   return screen.replace(/https?:\/\/[^/\s\u001b]+\/cli-login\/[^/\s\u001b]+/g, '<LOGIN_LINK>');
 }
 
-/** `projectIndex=1` - the index the server gave a project, printed for a script to read. */
-function foldProjectIndex(screen: string): string {
-  return screen.replace(
-    new RegExp(`${ESCAPE_AWARE_BOUNDARY.before}projectIndex=\\d+`, 'g'),
-    'projectIndex=<PROJECT>'
-  );
-}
-
 /** `teamId=tm000001` - the id the server gave a team. */
 function foldTeamId(screen: string): string {
   return screen.replace(
     new RegExp(`${ESCAPE_AWARE_BOUNDARY.before}teamId=[^\\s,)${ESCAPE}]+`, 'g'),
-    'teamId=<TEAM>'
+    'teamId=<TEAM_ID>'
   );
 }
 
@@ -299,7 +310,7 @@ function foldTeamId(screen: string): string {
 function foldTeamInSetupProject(screen: string): string {
   const linePrefix = `(Using the project from your token: |Added project )((?:${COLOR_ESCAPE})*)`;
 
-  return screen.replace(new RegExp(`${linePrefix}[A-Za-z0-9_-]+(?=/\\d)`, 'g'), '$1$2<TEAM>');
+  return screen.replace(new RegExp(`${linePrefix}[A-Za-z0-9_-]+(?=/\\d)`, 'g'), '$1$2<TEAM_ID>');
 }
 
 /**
@@ -317,7 +328,7 @@ function foldMintedProjectToken(screen: string): string {
   for (let line = warning + 1; line < lines.length; line += 1) {
     if (visible(lines[line]).trim() === '') continue;
 
-    lines[line] = lines[line].replace(/[^\s\u001b]+/, '<MASKED>');
+    lines[line] = lines[line].replace(/[^\s\u001b]+/, '<TOKEN>');
     break;
   }
 
@@ -337,7 +348,7 @@ function foldByteSize(screen: string): string {
       `${ESCAPE_AWARE_BOUNDARY.before}\\d+(?:\\.\\d+)?\\s(?:KB|MB|GB)${ESCAPE_AWARE_BOUNDARY.after}`,
       'g'
     ),
-    '<SIZE> MB'
+    '<FILE_SIZE>'
   );
 }
 
@@ -364,7 +375,7 @@ function foldTimeAgo(screen: string): string {
 function foldBuildDuration(screen: string): string {
   return screen.replace(
     /\b(Built the (?:Android|iOS) app +(?:\u001b\[2m)?in|Built in|Finished in|failed after) (?:\d+m )?\d+s\b/g,
-    '$1 <DURATION>'
+    '$1 <BUILD_DURATION>'
   );
 }
 
@@ -423,12 +434,12 @@ function foldWaitProgress(screen: string): string {
  * clock actually passed it, and a live run's clock is its own.
  */
 function foldTimeoutMinutes(screen: string): string {
-  return screen.replace(/(! Stopped waiting after )\d+( minutes?\.)/g, '$1<N>$2');
+  return screen.replace(/(! Stopped waiting after )\d+( minutes?\.)/g, '$1<WAIT_MINUTES>$2');
 }
 
 /** The HTTP status behind a credential the server refused mid-poll (`✖ ...`). */
 function foldAuthFailureStatus(screen: string): string {
-  return screen.replace(/(✖[^\n]*?)\b\d{3}\b/g, '$1<STATUS>');
+  return screen.replace(/(✖[^\n]*?)\b\d{3}\b/g, '$1<HTTP_STATUS>');
 }
 
 /**
@@ -453,7 +464,7 @@ function foldSourceLocation(screen: string): string {
 function foldCommitSha(screen: string): string {
   return screen.replace(
     new RegExp(`${ESCAPE_AWARE_BOUNDARY.before}[0-9a-f]{40}${ESCAPE_AWARE_BOUNDARY.after}`, 'g'),
-    '<SHA>'
+    '<COMMIT_SHA>'
   );
 }
 
@@ -473,12 +484,12 @@ function foldRunNamespace(screen: string): string {
 
 /** How long a story took to stop changing - the device's answer, never the scenario's. */
 function foldCaptureSettleTime(screen: string): string {
-  return screen.replace(/(settled in )\d+(?:\.\d+)?s\b/g, '$1<SETTLED>');
+  return screen.replace(/(settled in )\d+(?:\.\d+)?s\b/g, '$1<SETTLE_TIME>');
 }
 
 /** How many screenfuls a story needed - what it scrolled past, measured on the device. */
 function foldCaptureScreenfuls(screen: string): string {
-  return screen.replace(/(captured in )\d+( screenfuls)/g, '$1<PARTS>$2');
+  return screen.replace(/(captured in )\d+( screenfuls)/g, '$1<SCREEN_COUNT>$2');
 }
 
 /**
@@ -489,7 +500,7 @@ function foldCaptureScreenfuls(screen: string): string {
  * about the machine that recorded it rather than about the story.
  */
 function foldCaptureMeasuredSize(screen: string): string {
-  return screen.replace(/\(\d+(?:\.\d+)? x \d+(?:\.\d+)?\)/g, '(<SIZE>)');
+  return screen.replace(/\(\d+(?:\.\d+)? x \d+(?:\.\d+)?\)/g, '(<VIEW_SIZE>)');
 }
 
 /**
@@ -575,7 +586,7 @@ function foldFeedbackMachineFacts(screen: string): string {
     .replace(/^( *Expo: )\d.*$/gm, '$1<EXPO_VERSION>')
     .replace(/^( *React Native: )\d.*$/gm, '$1<REACT_NATIVE_VERSION>')
     .replace(/^( *Storybook: )\d.*$/gm, '$1<STORYBOOK_VERSION>')
-    .replace(/^( *Operating system: ).*$/gm, '$1<SYSTEM>');
+    .replace(/^( *Operating system: ).*$/gm, '$1<OPERATING_SYSTEM>');
 }
 
 /**

@@ -21,7 +21,7 @@ Test 3      [32m✔[39m Started: all 5 stories on 1 device (Pixel 7)
 
 App failed to start on Android
 [2mTypeError: Cannot read property 'getItem' of undefined[22m
-🔗 Review: [36mhttps://<APP_HOST>/build?t=<TEAM>&p=<PROJECT>&b=<BUILD>[39m
+🔗 Review: [36mhttps://<WEB_APP_HOST>/build?t=<TEAM_ID>&p=7&b=<BUILD_ID>[39m
 
 [2m──────────[22m
 

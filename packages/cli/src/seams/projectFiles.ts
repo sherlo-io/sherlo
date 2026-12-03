@@ -15,7 +15,7 @@
  * same `fs` error codes. A map behind an interface would answer the reads and then have to
  * re-invent every path the tool speaks about. So the pose's files are written out, the tool reads
  * the disk exactly as it always does, and the one machine-only fact that leaves behind - the
- * temporary root's name - is folded to `<PROJECT_ROOT>` on the way out (see ../commands/pose/pose).
+ * temporary root's name - is folded to `<APP_FOLDER>` on the way out (see ../commands/pose/pose).
  */
 import fs from 'fs';
 import os from 'os';

@@ -3,7 +3,7 @@
  *
  * Asked for 30 Nov: "ok, i agree with your recommendation". The Storybook version setup installs
  * and the address the run is signed in as differ on every real run, so the tool's masker folds them
- * on both sides: a picture states <STORYBOOK_VERSION> and <RECIPIENT>, never the literal. What a
+ * on both sides: a picture states <STORYBOOK_VERSION> and <USER_EMAIL>, never the literal. What a
  * scenario chose on purpose - the team, the project, the device - stays literal.
  */
 import fs from 'fs';
@@ -66,7 +66,7 @@ describe('a picture states nothing one run picks', () => {
     const masked = maskScreen(screen, { signedInAddresses: ['anna@example.com'] });
 
     expect(masked).toContain('Installed Storybook    <STORYBOOK_VERSION>');
-    expect(masked).toContain("ERROR: <RECIPIENT> can't create projects in Storefront");
+    expect(masked).toContain("ERROR: <USER_EMAIL> can't create projects in Storefront");
     expect(masked).toContain('Using team    Storefront');
     expect(masked).toContain('Created project    Acme Shop');
     expect(masked).toContain('Pixel 7 (Android 14)');

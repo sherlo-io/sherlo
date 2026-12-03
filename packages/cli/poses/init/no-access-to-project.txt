@@ -13,14 +13,14 @@
 Setting up Sherlo...
 
 [32m✔[39m Checked the app        [2mExpo <EXPO_VERSION>, React Native <REACT_NATIVE_VERSION>, Storybook <STORYBOOK_VERSION>[22m
-[32m✔[39m Logged in              [2m<RECIPIENT>[22m
+[32m✔[39m Logged in              [2m<USER_EMAIL>[22m
 [31m✖[39m Finding the project failed
 
-[31mERROR: <RECIPIENT> has no access to project k7m2p9qx/1[39m
+[31mERROR: <USER_EMAIL> has no access to project <TEAM_ID>/1[39m
 
 [1ma) Ask your team for access[22m
 [0m   They copy an invitation link in the web app (Users, "Copy invitation link").[0m
-[0m   Open it signed in as <RECIPIENT>.[0m
+[0m   Open it signed in as <USER_EMAIL>.[0m
 
 [1mb) Use another account[22m
 [0m   Log out, and log in with it when setup asks:[0m

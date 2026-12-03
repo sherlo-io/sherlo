@@ -14,7 +14,7 @@ Setting up Sherlo...
 
 ✖ Checking the app failed
 
-ERROR: No package.json in <PROJECT_ROOT>
+ERROR: No package.json in <APP_FOLDER>
 
 Go to your app's folder and run setup again:
   cd <your app folder>

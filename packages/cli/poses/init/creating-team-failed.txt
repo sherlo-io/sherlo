@@ -19,7 +19,7 @@ Opening your browser to log in to Sherlo...
 
   [36m<LOGIN_LINK>[39m
 
-[2K[1A[2K[1A[2K[1A[2K[1A[2K[1A[2K[1A[2K[G[32m✔[39m Logged in              [2m<RECIPIENT>[22m
+[2K[1A[2K[1A[2K[1A[2K[1A[2K[1A[2K[1A[2K[G[32m✔[39m Logged in              [2m<USER_EMAIL>[22m
 [31m✖[39m Creating a team failed
 
 [31mERROR: HTTP 503: Service Unavailable[39m

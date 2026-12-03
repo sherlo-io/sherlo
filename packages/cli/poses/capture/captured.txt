@@ -1,5 +1,5 @@
 [32m✔[39m  [1mfoundation-typography--scales[22m captured, the way a test run records it
-[2m   settled in <SETTLED> over 6 frames · testing mode[22m
+[2m   settled in <SETTLE_TIME> over 6 frames · testing mode[22m
 
 [2m   17 views · --tree prints the view tree · --json prints the record[22m
 

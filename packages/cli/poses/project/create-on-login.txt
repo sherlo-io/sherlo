@@ -1,10 +1,10 @@
 [32m✔[39m  Created project [1mStorefront App[22m
 
-projectIndex=<PROJECT>
+projectIndex=1
 projectName=Storefront App
 
 For pull request tests, connect GitHub on the project's page, or make a CI token there for CI not on GitHub:
-  [36mhttps://<APP_HOST>/project?t=<TEAM>&p=<PROJECT>[39m
+  [36mhttps://<WEB_APP_HOST>/project?t=<TEAM_ID>&p=1[39m
 
 
 [exit 0]

@@ -172,7 +172,7 @@ describe('the pose catalogue under packages/cli/poses', () => {
   );
 
   it('no screen carries a path from the machine that rendered it', () => {
-    // The two folds the tool always makes (`<PROJECT_ROOT>`, `<SHERLO_CONFIG_PATH>`) exist so a
+    // The two folds the tool always makes (`<APP_FOLDER>`, `<SHERLO_CONFIG_PATH>`) exist so a
     // committed screen is the same on every machine. A temporary directory reaching one would
     // make the catalogue red for whoever ran it next, for a reason that is nobody's change.
     const leaking = POSES.filter(

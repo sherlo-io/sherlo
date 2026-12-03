@@ -49,7 +49,8 @@ const LIVE_SCREEN = [
   '➜  uploading build... (51.7 MB)',
   '✔  reusing unchanged build (Test 1, 3 hours ago)',
   `base-fingerprint=${'b3'.repeat(32)}`,
-  '🔗 https://app.test.sherlo.io/build?t=tm913377&p=2&b=91',
+  // THE SAME PROJECT NUMBER: it is the scenario's own word, so a live run of it prints it too.
+  '🔗 https://app.test.sherlo.io/build?t=tm913377&p=7&b=91',
   'Waiting for the test to finish (up to 45 min)...',
   '   🟡 Queued',
   '   🔵 Running',
@@ -70,10 +71,10 @@ describe('the masker folds every volatile class the tool prints', () => {
 
     const folded = maskScreen(POSED_SCREEN, {});
 
-    expect(folded).toContain('<SIZE> MB');
+    expect(folded).toContain('<FILE_SIZE>');
     expect(folded).toContain('<TIME_AGO>');
     expect(folded).toContain('base-fingerprint=<FINGERPRINT>');
-    expect(folded).toContain('https://<APP_HOST>/build?t=<TEAM>&p=<PROJECT>&b=<BUILD>');
+    expect(folded).toContain('https://<WEB_APP_HOST>/build?t=<TEAM_ID>&p=7&b=<BUILD_ID>');
     expect(folded).toContain('   <build progress masked>');
 
     // FOLDING A FOLDED SCREEN CHANGES NOTHING, and every committed screen in the catalogue has
@@ -107,24 +108,24 @@ describe('the masker folds every volatile class the tool prints', () => {
     expect(folded).not.toContain(personalToken);
     expect(folded).not.toContain(headerValue);
 
-    expect(folded).toContain('--token <MASKED>');
-    expect(folded).toContain('--personal-token <MASKED>');
-    expect(folded).toContain('"token": "<MASKED>"');
-    expect(folded).toContain('Authorization: Basic <MASKED>');
+    expect(folded).toContain('--token <TOKEN>');
+    expect(folded).toContain('--personal-token <TOKEN>');
+    expect(folded).toContain('"token": "<TOKEN>"');
+    expect(folded).toContain('Authorization: Basic <TOKEN>');
     // A token that reached the team slot of a build address folds away with the address.
-    expect(folded).toContain('https://<APP_HOST>/build?t=<TEAM>&p=<PROJECT>&b=<BUILD>');
+    expect(folded).toContain('https://<WEB_APP_HOST>/build?t=<TEAM_ID>&p=7&b=<BUILD_ID>');
   });
 
   it('folds a GitHub session printed on a line of its own', () => {
     const session = 'sgh_eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhYmNkZWZnaCJ9.c2lnbmF0dXJlMTIz';
 
-    expect(maskScreen(`session ${session} opened`, {})).toBe('session <MASKED> opened');
+    expect(maskScreen(`session ${session} opened`, {})).toBe('session <TOKEN> opened');
   });
 
   it('stops folding a --token value at a backtick, keeping the backtick', () => {
     const folded = maskScreen('run `npx sherlo init --token <token>` or add it', {});
 
-    expect(folded).toBe('run `npx sherlo init --token <MASKED>` or add it');
+    expect(folded).toBe('run `npx sherlo init --token <TOKEN>` or add it');
   });
 
   it('folds a build url, a size in megabytes, a duration, the time since a build and a base fingerprint', () => {
@@ -142,12 +143,13 @@ describe('the masker folds every volatile class the tool prints', () => {
 
     expect(folded).toBe(
       [
-        '🔗 https://<APP_HOST>/build?t=<TEAM>&p=<PROJECT>&b=<BUILD>',
-        '➜  uploading build... (<SIZE> MB)',
+        // The project number stays: it is the scenario's own word.
+        '🔗 https://<WEB_APP_HOST>/build?t=<TEAM_ID>&p=2&b=<BUILD_ID>',
+        '➜  uploading build... (<FILE_SIZE>)',
         // THE UNIT FOLDS WITH THE NUMBER: the same bundle reads in kilobytes here and in
         // megabytes on a printer that scaled it differently.
-        '  ✓ Bundle: bundle.android.js (<SIZE> MB, plain-js, expo)',
-        '   settled in <SETTLED> over 4 frames · testing mode',
+        '  ✓ Bundle: bundle.android.js (<FILE_SIZE>, plain-js, expo)',
+        '   settled in <SETTLE_TIME> over 4 frames · testing mode',
         '✔  reusing unchanged build (Test 1, <TIME_AGO>)',
         'base-fingerprint=<FINGERPRINT>',
       ].join('\n')
@@ -201,7 +203,7 @@ describe('the masker folds every volatile class the tool prints', () => {
     expect(printedNone.split('\n')).toEqual([
       'Waiting for Test 1 to finish (up to 45 min)...',
       '   <build progress masked>',
-      '            ✔ Finished in <DURATION>',
+      '            ✔ Finished in <BUILD_DURATION>',
     ]);
     expect(maskScreen(printedNone, {})).toBe(printedNone);
   });
@@ -241,7 +243,7 @@ describe('the masker folds every volatile class the tool prints', () => {
     }
   });
 
-  it('folds a commit id, a run namespace in a branch name, a team id and a project index', () => {
+  it('folds a commit id, a run namespace in a branch name and a team id, and keeps the project index', () => {
     const folded = maskScreen(
       [
         '    "sha": "4f3a9c1d2e5b6a7c8d9e0f1a2b3c4d5e6f7a8b9c",',
@@ -254,11 +256,12 @@ describe('the masker folds every volatile class the tool prints', () => {
 
     expect(folded).toBe(
       [
-        '    "sha": "<SHA>",',
+        '    "sha": "<COMMIT_SHA>",',
         // ONLY THE NAMESPACE. The rest of the branch is the scenario's own word.
         '    "branch": "e2e/<run>/dev",',
-        'teamId=<TEAM>',
-        'projectIndex=<PROJECT>',
+        'teamId=<TEAM_ID>',
+        // The project number is the scenario's own word.
+        'projectIndex=12',
       ].join('\n')
     );
   });
@@ -275,16 +278,33 @@ describe('the masker folds every volatile class the tool prints', () => {
     const addedLine = `Added project ${ESC}[1moGl_kc-A/1${ESC}[22m to sherlo.config.json`;
 
     expect(maskScreen(usingLine, {})).toBe(
-      `Using the project from your token: ${ESC}[1m<TEAM>/1${ESC}[22m`
+      `Using the project from your token: ${ESC}[1m<TEAM_ID>/1${ESC}[22m`
     );
     expect(maskScreen(addedLine, {})).toBe(
-      `Added project ${ESC}[1m<TEAM>/1${ESC}[22m to sherlo.config.json`
+      `Added project ${ESC}[1m<TEAM_ID>/1${ESC}[22m to sherlo.config.json`
     );
 
     // Only those two lines: another `word/number` on a screen is left alone.
     expect(maskScreen('Compared abc/1 with the last build', {})).toBe(
       'Compared abc/1 with the last build'
     );
+  });
+
+  it('folds a team id the run knew wherever it is printed, and leaves the same shape alone otherwise', () => {
+    const screen = [
+      '✔ Created team Storefront (tm000001)',
+      '  --project tm000001/3',
+      'abc123 is no team',
+    ];
+
+    expect(maskScreen(screen.join('\n'), { teamIds: ['tm000001'] })).toBe(
+      [
+        '✔ Created team Storefront (<TEAM_ID>)',
+        '  --project <TEAM_ID>/3',
+        'abc123 is no team',
+      ].join('\n')
+    );
+    expect(maskScreen(screen.join('\n'), {})).toBe(screen.join('\n'));
   });
 
   it("folds a CLI login's authorize link to one placeholder", () => {
@@ -300,13 +320,13 @@ describe('the masker folds every volatile class the tool prints', () => {
 
     // Only a login link: a build address beside it keeps its own fold.
     expect(maskScreen('https://app.sherlo.io/build?t=tm000001&p=7&b=4', {})).toBe(
-      'https://<APP_HOST>/build?t=<TEAM>&p=<PROJECT>&b=<BUILD>'
+      'https://<WEB_APP_HOST>/build?t=<TEAM_ID>&p=7&b=<BUILD_ID>'
     );
     expect(CLASSES_THE_TOOL_FOLDS).toContain('<LOGIN_LINK>');
   });
 
   it('a project page link folds to one canonical address on every stack', () => {
-    const folded = 'https://<APP_HOST>/project?t=<TEAM>&p=<PROJECT>';
+    const folded = 'https://<WEB_APP_HOST>/project?t=<TEAM_ID>&p=7';
     const local =
       "Set the main branch in the project's settings: http://localhost:3000/project?t=tm000001&p=7";
     const prod = `  ${ESC}[36mhttps://app.sherlo.io/project?t=tm000001&p=7${ESC}[39m`;
@@ -329,11 +349,11 @@ describe('the masker folds every volatile class the tool prints', () => {
 
     expect(folded).toBe(
       [
-        '   settled in <SETTLED> over 6 frames · testing mode',
-        '   captured in <PARTS> screenfuls - the story scrolls past the first',
+        '   settled in <SETTLE_TIME> over 6 frames · testing mode',
+        '   captured in <SCREEN_COUNT> screenfuls - the story scrolls past the first',
         // MEASURED, NOT DECLARED: one story lays out to different points on different devices.
-        '     <ScrollView> (<SIZE>)',
-        '       <Text> (<SIZE>)',
+        '     <ScrollView> (<VIEW_SIZE>)',
+        '       <Text> (<VIEW_SIZE>)',
       ].join('\n')
     );
   });
@@ -397,11 +417,11 @@ describe('the masker folds every volatile class the tool prints', () => {
       foldedWithoutEscapes
     );
     expect(foldedWithEscapes).toContain('<TIME_AGO>');
-    expect(foldedWithEscapes).toContain('<SIZE> MB');
-    expect(foldedWithEscapes).toContain('<SHA>');
+    expect(foldedWithEscapes).toContain('<FILE_SIZE>');
+    expect(foldedWithEscapes).toContain('<COMMIT_SHA>');
     expect(foldedWithEscapes).toContain('base-fingerprint=<FINGERPRINT>');
-    expect(foldedWithEscapes).toContain('teamId=<TEAM>');
-    expect(foldedWithEscapes).toContain('projectIndex=<PROJECT>');
+    expect(foldedWithEscapes).toContain('teamId=<TEAM_ID>');
+    expect(foldedWithEscapes).toContain('projectIndex=12');
   });
 
   it('never folds a value the pose declares - a story count, a wait deadline, a branch name', () => {
@@ -453,7 +473,7 @@ describe('sherlo mask - the same folding for a screen the tool did not print its
     );
 
     expect(folded).toBe(
-      ['✔ Created: <SHERLO_CONFIG_PATH>', 'ERROR: nothing at <PROJECT_ROOT>/builds'].join('\n')
+      ['✔ Created: <SHERLO_CONFIG_PATH>', 'ERROR: nothing at <APP_FOLDER>/builds'].join('\n')
     );
   });
 
@@ -583,7 +603,7 @@ describe('the machine facts a feedback dry run prints', () => {
     const dryRun = '  Sherlo CLI: 3.0.0\n  Operating system: Darwin 25.5.0';
 
     expect(maskScreen(dryRun, {})).toBe(
-      '  Sherlo CLI: <SHERLO_VERSION>\n  Operating system: <SYSTEM>'
+      '  Sherlo CLI: <SHERLO_VERSION>\n  Operating system: <OPERATING_SYSTEM>'
     );
   });
 
@@ -698,9 +718,9 @@ describe('a screen with colour and one without fold alike', () => {
     const withColour = `Using the project from your token: ${ESC}[1mtm000001/4${ESC}[22m`;
     const withoutColour = 'Using the project from your token: tm000001/4';
 
-    expect(maskScreen(withoutColour, {})).toBe('Using the project from your token: <TEAM>/4');
+    expect(maskScreen(withoutColour, {})).toBe('Using the project from your token: <TEAM_ID>/4');
     expect(maskScreen(withColour, {})).toBe(
-      `Using the project from your token: ${ESC}[1m<TEAM>/4${ESC}[22m`
+      `Using the project from your token: ${ESC}[1m<TEAM_ID>/4${ESC}[22m`
     );
   });
 });

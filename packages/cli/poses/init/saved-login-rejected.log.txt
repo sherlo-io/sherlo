@@ -23,7 +23,7 @@ If it doesn't open, use this link on any device:
 
 ⏳ Waiting for you to click Authorize... (Ctrl+C to stop)
 
-✔ Logged in              <RECIPIENT>
+✔ Logged in              <USER_EMAIL>
 ✔ Created team           Sherlo's team
 ✔ Created project        Acme Shop
 ✔ Created config         sherlo.config.json

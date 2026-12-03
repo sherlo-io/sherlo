@@ -113,8 +113,8 @@ describe('sherlo login', () => {
     // A started login would be a call the pose did not script, and so a refusal.
     expect(refusals).toEqual([]);
     expect(unusedCalls).toEqual([]);
-    // The signed-in address folds to <RECIPIENT> on the pose.
-    expect(plain(screen)).toContain('Already logged in as <RECIPIENT>');
+    // The signed-in address folds to <USER_EMAIL> on the pose.
+    expect(plain(screen)).toContain('Already logged in as <USER_EMAIL>');
     expect(plain(screen)).not.toContain('<LOGIN_LINK>');
     expect(exitCode).toBe(0);
   });

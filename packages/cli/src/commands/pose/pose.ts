@@ -541,6 +541,7 @@ export function applyMasks(
     configPath: machineOnly.configPath,
     sherloVersion: commandPose.workstation?.cli,
     signedInAddresses: machineOnly.signedInAddresses,
+    teamIds: teamIdsTheRunKnew(commandPose),
   });
 
   for (const [placeholder, literal] of Object.entries(commandPose.masks)) {
@@ -548,6 +549,34 @@ export function applyMasks(
   }
 
   return masked;
+}
+
+/**
+ * The team ids a posed run knew: each one its server answers named or asked about, and each one
+ * its command line typed after `--team` or before the `/` of `--project`. A real run's team is
+ * whatever the server handed out, so the picture says `<TEAM_ID>` for all of them.
+ */
+function teamIdsTheRunKnew(commandPose: CommandPose): string[] {
+  const fromServer = commandPose.api.flatMap((scripted) => {
+    const asked = (scripted.with as { teamId?: string }).teamId;
+    const answer = scripted.answer as {
+      id?: string;
+      team?: { id?: string };
+      teams?: Array<{ id?: string }>;
+    } | null;
+    const created = scripted.call === 'createTeam' ? answer?.id : undefined;
+    return [asked, created, answer?.team?.id, ...(answer?.teams ?? []).map((team) => team.id)];
+  });
+  const fromCommandLine = commandPose.argv.flatMap((arg, at, argv) => {
+    const typed = arg.includes('=') ? arg.slice(arg.indexOf('=') + 1) : argv[at + 1];
+    if (arg === '--team' || arg.startsWith('--team=')) return [typed];
+    if (arg === '--project' || arg.startsWith('--project=')) return [typed?.split('/')[0]];
+    return [];
+  });
+
+  return [...new Set([...fromServer, ...fromCommandLine])].filter(
+    (teamId): teamId is string => typeof teamId === 'string' && teamId !== ''
+  );
 }
 
 /**

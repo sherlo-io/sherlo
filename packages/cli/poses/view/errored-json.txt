@@ -2,7 +2,7 @@
   "runStatus": "error",
   "buildIndex": 7,
   "commit": {
-    "sha": "<SHA>",
+    "sha": "<COMMIT_SHA>",
     "branch": "main",
     "dirty": false
   },
