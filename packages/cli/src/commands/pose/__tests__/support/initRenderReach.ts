@@ -86,7 +86,7 @@ const LATER_WRITE_FAILED =
 /** The Installed lines' versions the plan draws only from its own poses, open until Q77 is picked. */
 const INSTALLED_DETAIL_CHOICE =
   'plan choice init-for-agents Q77: versions A to C are drawn by the epic poses that set ' +
-  'SHERLO_PLAN_INSTALLED_DETAIL, and the catalogue draws today\'s; the unpicked ones go with the pick';
+  "SHERLO_PLAN_INSTALLED_DETAIL, and the catalogue draws today's; the unpicked ones go with the pick";
 
 const NOT_YET_DRAWN: Record<string, string> = {
   'initSteps.ts initStepActivity: creating-metro-config': LATER_WRITE_FAILED,
