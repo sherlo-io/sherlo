@@ -103,6 +103,9 @@ function readCommandPose(value: unknown, path: string, problems: string[]): void
     if ('logins' in object1) {
       readPosedLogins(object1.logins, at(path, 'logins'), problems);
     }
+    if ('stopsWhileWaiting' in object1) {
+      expectLiteral(object1.stopsWhileWaiting, true, at(path, 'stopsWhileWaiting'), problems);
+    }
     reportUnknownFields(
       object1,
       [
@@ -125,6 +128,7 @@ function readCommandPose(value: unknown, path: string, problems: string[]): void
         'browser',
         'localServer',
         'logins',
+        'stopsWhileWaiting',
       ],
       path,
       problems

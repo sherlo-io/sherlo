@@ -83,8 +83,11 @@ const POSED_TERMINAL_WIDTH = 80;
 export type PosedScreen = {
   /** Both streams, in the order they were written, with the masks applied. */
   screen: string;
-  /** The exit code the real run would have had. */
-  exitCode: number;
+  /**
+   * The exit code the real run would have had - null for a pose that stops while waiting
+   * (`stopsWhileWaiting`), whose command has not exited.
+   */
+  exitCode: number | null;
   /** Calls the command made that the pose could not answer. */
   refusals: Array<{ call: string; problem: string }>;
   /**
@@ -133,7 +136,22 @@ export async function runPose(
 ): Promise<PosedScreen> {
   const playClock = play !== undefined ? playingTheClock() : undefined;
   const files = posedProjectFiles(commandPose.files, commandPose.workingFolder);
-  const api = answeringAfterTheWait(posedServerCalls(commandPose.api), playClock?.clock);
+  // THE RUN STOPS WHILE WAITING at the first call past the script, when the pose says so: the
+  // screen is kept as it stands, and the command is left waiting on an answer that never comes.
+  let markStopped: () => void = () => undefined;
+  const stoppedWhileWaiting = new Promise<void>((resolve) => {
+    markStopped = resolve;
+  });
+  let stopped = false;
+  const stopTheRun = (): Promise<never> => {
+    stopped = true;
+    markStopped();
+    return new Promise<never>(() => undefined);
+  };
+  const api = answeringAfterTheWait(
+    posedServerCalls(commandPose.api, commandPose.stopsWhileWaiting ? stopTheRun : undefined),
+    playClock?.clock
+  );
   const world = posedSurroundings({
     env: commandPose.env,
     git: commandPose.git,
@@ -182,7 +200,7 @@ export async function runPose(
 
   let threw = false;
   try {
-    await start();
+    await Promise.race([start(), stoppedWhileWaiting]);
   } catch {
     // Every ending comes back through here - the posed `process.exit` throws to unwind the stack
     // - so the code is read off the capture, which recorded the FIRST one.
@@ -208,7 +226,7 @@ export async function runPose(
   // A run that neither exited nor threw ran to the end of its command, which is an exit of 0.
   return {
     screen,
-    exitCode: capture.exitCode() ?? (threw ? 1 : 0),
+    exitCode: stopped ? null : (capture.exitCode() ?? (threw ? 1 : 0)),
     // A read of the machine, or an act ON it, that the pose could not answer is a refusal exactly
     // as an unscripted call is.
     refusals: [
@@ -251,7 +269,8 @@ export async function pose(documentPath: string, options: PoseOptions): Promise<
     return;
   }
 
-  await exitAfterOutput(exitCode);
+  // A screen taken while the command still waits ends the pose itself with 0: it was printed whole.
+  await exitAfterOutput(exitCode ?? 0);
 }
 
 export default pose;

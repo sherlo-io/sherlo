@@ -74,7 +74,11 @@ export async function renderPose(posePath: string, reader: PoseReader = 'person'
 
   const refusalBlock = refusals.length > 0 ? formatRefusals(refusals) : '';
 
-  return `${screen}${refusalBlock}\n[exit ${refusals.length > 0 ? 1 : exitCode}]\n`;
+  // A pose that stops while the command still waits has no exit to write: it says so instead.
+  const ending =
+    refusals.length > 0 ? '[exit 1]' : exitCode === null ? '[still waiting]' : `[exit ${exitCode}]`;
+
+  return `${screen}${refusalBlock}\n${ending}\n`;
 }
 
 /* ========================================================================== */

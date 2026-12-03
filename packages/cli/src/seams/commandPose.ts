@@ -172,4 +172,12 @@ export type CommandPose = {
    * changes only this list, for the rest of the run.
    */
   logins?: PosedLogins;
+  /**
+   * THE SCREEN WHILE THE COMMAND STILL WAITS. `true`: when the command asks the service a question
+   * the `api` script has no further answer for, the run stops right there, still waiting, and the
+   * screen is what the terminal shows at that instant - a spinner on its line, no ending and no
+   * exit code. It draws a command whose ending another medium brings, such as `sherlo login`
+   * waiting while the person signs up in the browser. Absent: such a call is refused, as always.
+   */
+  stopsWhileWaiting?: true;
 };

@@ -856,8 +856,12 @@ export type PosedServerCalls = ServerCalls & {
  * the one the command asked for and its `with` has to match the arguments the command asked it
  * with - otherwise the call is refused, because an answer scripted for a different question is
  * not evidence about anything.
+ *
+ * A POSE THAT STOPS WHILE WAITING (`stopsWhileWaiting`) passes `stopTheRun`: a call past the end of
+ * the script is then where the run stops, still waiting - it is answered with what `stopTheRun`
+ * returns, a promise that never settles - and never a refusal.
  */
-export function posedServerCalls(script: ScriptedCall[]): PosedServerCalls {
+export function posedServerCalls(script: ScriptedCall[], stopTheRun?: () => Promise<never>): PosedServerCalls {
   const remaining = [...script];
   const refusals: UnscriptedCall[] = [];
 
@@ -866,6 +870,7 @@ export function posedServerCalls(script: ScriptedCall[]): PosedServerCalls {
     const next = remaining.shift();
 
     if (!next) {
+      if (stopTheRun) return stopTheRun();
       throw refuse(call, `the pose scripts no further calls, and the command made a \`${call}\``);
     }
 
