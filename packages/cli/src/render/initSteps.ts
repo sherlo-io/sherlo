@@ -155,7 +155,6 @@ export type InitStep =
   | 'created-team'
   | 'created-project'
   | 'installed-storybook'
-  | 'added-for-storybook'
   | 'installed-sherlo'
   | 'updated-sherlo'
   | 'created-metro-config'
@@ -194,8 +193,6 @@ function initStepName(step: InitStep): string {
       return 'Created project';
     case 'installed-storybook':
       return 'Installed Storybook';
-    case 'added-for-storybook':
-      return 'Added for Storybook';
     case 'installed-sherlo':
       return 'Installed Sherlo';
     case 'updated-sherlo':
@@ -212,6 +209,36 @@ function initStepName(step: InitStep): string {
       return 'Added GitHub workflow';
     case 'added-agent-skill':
       return 'Added agent skill';
+  }
+}
+
+/**
+ * PLAN CHOICE (init-for-agents Q77, open): what the Installed Storybook and Installed Sherlo lines
+ * say after the step name. The plan draws each version from one pose; once the operator picks, the
+ * picked one stays and `design` goes. `packageCount`: the packages the step added.
+ */
+export type InstalledDetailDesign = 'A' | 'B' | 'C' | 'D';
+
+export function renderInstalledDetail({
+  design,
+  packageName,
+  version,
+  packageCount,
+}: {
+  design: InstalledDetailDesign;
+  packageName: string;
+  version: string;
+  packageCount: number;
+}): string {
+  switch (design) {
+    case 'A':
+      return version;
+    case 'B':
+      return `version ${version}`;
+    case 'C':
+      return `${version}, ${packageCount} ${packageCount === 1 ? 'package' : 'packages'}`;
+    case 'D':
+      return `${packageName} ${version}`;
   }
 }
 

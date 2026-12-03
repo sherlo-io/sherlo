@@ -21,12 +21,14 @@ import { saysVersionNotPublished } from '../../../render/installOutput';
 import {
   renderFailedInitStepLine,
   renderInitStepLine,
+  renderInstalledDetail,
   renderRunningInstallStep,
 } from '../../../render/initSteps';
 import { type InstallFailure, workstation } from '../../../seams/workstation';
 import { setupReader } from '../../feedback/runningAgent';
 import { printLines } from '../helpers';
 import detectPackageManager from '../helpers/detectPackageManager';
+import installedDetailDesign from '../helpers/installedDetailDesign';
 import getDeclaredPackageVersion from '../requirements/getDeclaredPackageVersion';
 import getPackageVersion from '../requirements/getPackageVersion';
 import storybookUpgrade from '../requirements/storybookUpgrade';
@@ -200,7 +202,12 @@ async function installSherlo(): Promise<void> {
     renderInitStepLine({
       step: hadSdk && !versionUnchanged ? 'updated-sherlo' : 'installed-sherlo',
       outcome: versionUnchanged ? 'already' : 'done',
-      detail: `${SHERLO_REACT_NATIVE_STORYBOOK_PACKAGE_NAME} ${installedVersion}`,
+      detail: renderInstalledDetail({
+        design: installedDetailDesign(),
+        packageName: SHERLO_REACT_NATIVE_STORYBOOK_PACKAGE_NAME,
+        version: installedVersion,
+        packageCount: 1,
+      }),
     }),
   ]);
 }

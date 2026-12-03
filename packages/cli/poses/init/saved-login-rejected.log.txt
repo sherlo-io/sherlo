@@ -29,7 +29,6 @@ If it doesn't open, use this link on any device:
 ✔ Created config         sherlo.config.json, one device: Pixel 7 Pro
 - Installing Storybook...
 ✔ Installed Storybook    @storybook/react-native <STORYBOOK_VERSION>
-✔ Added for Storybook    @react-native-async-storage/async-storage <ASYNC_STORAGE_VERSION>
 - Installing Sherlo...
 ✔ Installed Sherlo       @sherlo/react-native-storybook <SHERLO_VERSION>
 ✔ Updated Metro config   metro.config.js

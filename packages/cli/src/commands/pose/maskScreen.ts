@@ -104,7 +104,6 @@ export function maskScreen(screen: string, context: MaskContext): string {
   folded = foldCaptureMeasuredSize(folded);
   folded = foldCheckedAppVersions(folded);
   folded = foldInstalledStorybookVersion(folded);
-  folded = foldAddedForStorybookVersions(folded);
   folded = foldInstalledSdkVersion(folded, {
     sherloVersion: context.sherloVersion ?? cliVersion,
     // A pose that states its CLI version (a release day, a too-old SDK) shows the range it asks for.
@@ -167,9 +166,6 @@ export const CLASSES_THE_TOOL_FOLDS = [
   '<REACT_NATIVE_VERSION>',
   '<STORYBOOK_VERSION>',
   '<SHERLO_VERSION>',
-  '<ASYNC_STORAGE_VERSION>',
-  '<REANIMATED_VERSION>',
-  '<WORKLETS_VERSION>',
   '<RECIPIENT>',
   '<SYSTEM>',
   '<APP_BUNDLE_STEP>',
@@ -512,27 +508,16 @@ function foldCheckedAppVersions(screen: string): string {
   );
 }
 
-/** The Storybook version `sherlo init` installs, on its `Installed Storybook` line. */
-function foldInstalledStorybookVersion(screen: string): string {
-  return screen.replace(/(@storybook\/react-native) \d[^\s\u001b]*/g, '$1 <STORYBOOK_VERSION>');
-}
-
 /**
- * The versions of the packages setup adds for Storybook, on its `Added for Storybook` lines: the
- * newest async-storage, reanimated and worklets that fit the app move with every release, so each is
- * folded to its own placeholder. Only those lines: a version the app
- * already had, or one a command names on purpose, is the point of its screen, and stays.
+ * The Storybook version `sherlo init` installs: after its package name, and on its `Installed
+ * Storybook` line, whichever way that line names it (init-for-agents Q77).
  */
-function foldAddedForStorybookVersions(screen: string): string {
-  return screen.replace(/^(.*Added for Storybook.*)$/gm, (line) =>
-    line
-      .replace(
-        /(@react-native-async-storage\/async-storage) [^\s\u001b]+/g,
-        '$1 <ASYNC_STORAGE_VERSION>'
-      )
-      .replace(/(react-native-reanimated) [^\s\u001b]+/g, '$1 <REANIMATED_VERSION>')
-      .replace(/(react-native-worklets) [^\s\u001b]+/g, '$1 <WORKLETS_VERSION>')
-  );
+function foldInstalledStorybookVersion(screen: string): string {
+  return screen
+    .replace(/(@storybook\/react-native) \d[^\s\u001b]*/g, '$1 <STORYBOOK_VERSION>')
+    .replace(/^(.*Installed Storybook.*)$/gm, (line) =>
+      line.replace(/\b\d+\.\d+\.\d+[^\s\u001b,]*/g, '<STORYBOOK_VERSION>')
+    );
 }
 
 /**
