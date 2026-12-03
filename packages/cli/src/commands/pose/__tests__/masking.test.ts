@@ -675,6 +675,8 @@ describe('the versions sherlo init shows', () => {
       `${ESC}[32m✔${ESC}[39m Installed Sherlo       ${ESC}[2m${cliVersion}${ESC}[22m`,
       `${ESC}[32m✔${ESC}[39m Installed Sherlo       ${ESC}[2mversion ${cliVersion}${ESC}[22m`,
       `${ESC}[32m✔${ESC}[39m Installed Sherlo       ${ESC}[2m${cliVersion}, 1 package${ESC}[22m`,
+      `${ESC}[32m✔${ESC}[39m Installed Sherlo       ${ESC}[2mv${cliVersion}${ESC}[22m`,
+      `${ESC}[32m✔${ESC}[39m Installed Storybook    ${ESC}[2mv10.7.2${ESC}[22m`,
       `✔ Installed Sherlo       version 2.9.9`,
     ].join('\n');
 
@@ -683,6 +685,8 @@ describe('the versions sherlo init shows', () => {
         `${ESC}[32m✔${ESC}[39m Installed Sherlo       ${ESC}[2m<SHERLO_VERSION>${ESC}[22m`,
         `${ESC}[32m✔${ESC}[39m Installed Sherlo       ${ESC}[2mversion <SHERLO_VERSION>${ESC}[22m`,
         `${ESC}[32m✔${ESC}[39m Installed Sherlo       ${ESC}[2m<SHERLO_VERSION>, 1 package${ESC}[22m`,
+        `${ESC}[32m✔${ESC}[39m Installed Sherlo       ${ESC}[2mv<SHERLO_VERSION>${ESC}[22m`,
+        `${ESC}[32m✔${ESC}[39m Installed Storybook    ${ESC}[2mv<STORYBOOK_VERSION>${ESC}[22m`,
         `✔ Installed Sherlo       version 2.9.9`,
       ].join('\n')
     );

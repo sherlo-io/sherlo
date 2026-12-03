@@ -217,7 +217,7 @@ function initStepName(step: InitStep): string {
  * say after the step name. The plan draws each version from one pose; once the operator picks, the
  * picked one stays and `design` goes. `packageCount`: the packages the step added.
  */
-export type InstalledDetailDesign = 'A' | 'B' | 'C' | 'D';
+export type InstalledDetailDesign = 'A' | 'B' | 'C' | 'D' | 'E';
 
 export function renderInstalledDetail({
   design,
@@ -239,6 +239,8 @@ export function renderInstalledDetail({
       return `${version}, ${packageCount} ${packageCount === 1 ? 'package' : 'packages'}`;
     case 'D':
       return `${packageName} ${version}`;
+    case 'E':
+      return `v${version}`;
   }
 }
 

@@ -578,10 +578,14 @@ function foldInstalledSdkVersion(
     )
   );
   // The `Installed Sherlo` line may name the version with no package before it (init-for-agents Q77:
-  // `3.0.0`, `version 3.0.0`, `3.0.0, 1 package`).
+  // `3.0.0`, `v3.0.0`, `version 3.0.0`, `3.0.0, 1 package`); a `v` before it stays.
   return quotedFolded.replace(/^(.*Installed Sherlo.*)$/gm, (line) =>
-    line.replace(/(?<=\s|\u001b\[[0-9;]*m)[^\s,\u001b]+(?=[\s,\u001b]|$)/g, (spec) =>
-      spec === sherloVersion || /^(?:file:|portal:|\/)/.test(spec) ? '<SHERLO_VERSION>' : spec
+    line.replace(
+      /(?<=\s|\u001b\[[0-9;]*m)(v?)([^\s,\u001b]+)(?=[\s,\u001b]|$)/g,
+      (whole, prefix: string, spec: string) =>
+        spec === sherloVersion || /^(?:file:|portal:|\/)/.test(spec)
+          ? `${prefix}<SHERLO_VERSION>`
+          : whole
     )
   );
 }
