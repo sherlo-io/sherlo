@@ -61,7 +61,27 @@ export type MaskContext = {
    * address, stays.
    */
   signedInAddresses?: string[];
+  /**
+   * Keep the real versions on the `Installed Storybook` and `Installed Sherlo` lines. Only a plan's
+   * comparison pose asks for it, through {@link REAL_VERSIONS_SWITCH} in its env, so the operator
+   * compares versions of a line with real numbers in them (init-for-agents Q77); every other picture
+   * folds them.
+   */
+  keepsInstalledVersions?: boolean;
 };
+
+/** The pose env switch that keeps the real versions on the two Installed lines. */
+export const REAL_VERSIONS_SWITCH = 'SHERLO_PLAN_REAL_VERSIONS';
+
+const INSTALLED_LINE = /Installed (?:Storybook|Sherlo)\b/;
+
+/** Apply a fold to every line but the two Installed lines. */
+function foldOtherThanInstalledLines(screen: string, fold: (text: string) => string): string {
+  return screen
+    .split('\n')
+    .map((line) => (INSTALLED_LINE.test(line) ? line : fold(line)))
+    .join('\n');
+}
 
 /**
  * Fold every volatile class out of one screen.
@@ -103,12 +123,15 @@ export function maskScreen(screen: string, context: MaskContext): string {
   folded = foldCaptureScreenfuls(folded);
   folded = foldCaptureMeasuredSize(folded);
   folded = foldCheckedAppVersions(folded);
-  folded = foldInstalledStorybookVersion(folded);
-  folded = foldInstalledSdkVersion(folded, {
-    sherloVersion: context.sherloVersion ?? cliVersion,
-    // A pose that states its CLI version (a release day, a too-old SDK) shows the range it asks for.
-    foldsRange: context.sherloVersion === undefined,
-  });
+  const foldInstalledVersions = (text: string) =>
+    foldInstalledSdkVersion(foldInstalledStorybookVersion(text), {
+      sherloVersion: context.sherloVersion ?? cliVersion,
+      // A pose that states its CLI version (a release day, a too-old SDK) shows the range it asks for.
+      foldsRange: context.sherloVersion === undefined,
+    });
+  folded = context.keepsInstalledVersions
+    ? foldOtherThanInstalledLines(folded, foldInstalledVersions)
+    : foldInstalledVersions(folded);
   folded = foldFeedbackMachineFacts(folded);
   folded = stripTurboSnapDiagnostic(folded);
 

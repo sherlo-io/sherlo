@@ -65,7 +65,7 @@ import {
   writePlayCast,
   type PlayChunk,
 } from './playClock';
-import { maskScreen } from './maskScreen';
+import { maskScreen, REAL_VERSIONS_SWITCH } from './maskScreen';
 import flagValue from '../shared/flagValue';
 import exitAfterOutput from '../../helpers/exitAfterOutput';
 import resolveConfigPath from '../../helpers/getValidatedCommandParams/getNormalizedConfig/resolveConfigPath';
@@ -541,6 +541,7 @@ export function applyMasks(
     configPath: machineOnly.configPath,
     sherloVersion: commandPose.workstation?.cli,
     signedInAddresses: machineOnly.signedInAddresses,
+    keepsInstalledVersions: commandPose.env[REAL_VERSIONS_SWITCH] === '1',
   });
 
   for (const [placeholder, literal] of Object.entries(commandPose.masks)) {

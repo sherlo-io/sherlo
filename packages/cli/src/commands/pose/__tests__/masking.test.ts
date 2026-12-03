@@ -647,6 +647,29 @@ describe('the versions sherlo init shows', () => {
     );
   });
 
+  it('keeps the real versions on the two Installed lines only when a comparison pose asks', () => {
+    const screen = [
+      `✔ Installed Storybook    version 10.7.2`,
+      `✔ Installed Sherlo       version ${cliVersion}`,
+      `  yarn add @sherlo/react-native-storybook@${cliVersion}`,
+    ].join('\n');
+
+    expect(maskScreen(screen, { keepsInstalledVersions: true })).toBe(
+      [
+        `✔ Installed Storybook    version 10.7.2`,
+        `✔ Installed Sherlo       version ${cliVersion}`,
+        '  yarn add @sherlo/react-native-storybook@<SHERLO_VERSION>',
+      ].join('\n')
+    );
+    expect(maskScreen(screen, {})).toBe(
+      [
+        `✔ Installed Storybook    version <STORYBOOK_VERSION>`,
+        `✔ Installed Sherlo       version <SHERLO_VERSION>`,
+        '  yarn add @sherlo/react-native-storybook@<SHERLO_VERSION>',
+      ].join('\n')
+    );
+  });
+
   it('folds the Sherlo SDK version on an Installed Sherlo line that names no package', () => {
     const installed = [
       `${ESC}[32m✔${ESC}[39m Installed Sherlo       ${ESC}[2m${cliVersion}${ESC}[22m`,
