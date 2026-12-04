@@ -128,7 +128,9 @@ describe("a Storybook setup installs is Storybook's own", () => {
     expect(withoutStorage).toEqual([]);
   });
 
-  it('Q86: a bare app (no expo dependency) gets no async-storage, and its index keeps shouldPersistSelection with no AsyncStorage and no storage option', () => {
+  // shouldPersistSelection true with no storage makes Storybook 11.0.1 warn "Please set storage in
+  // getStorybookUI" on every story switch, so a bare app's index turns it off.
+  it('Q86: a bare app (no expo dependency) gets no async-storage, and its index has shouldPersistSelection false, no AsyncStorage and no storage option', () => {
     const bareApps = setups.flatMap(({ name, wrote }) =>
       appsOf(wrote)
         .filter(({ packageJson }) => !hasExpo(packageJson))
@@ -140,7 +142,7 @@ describe("a Storybook setup installs is Storybook's own", () => {
         ({ index, packageJson }) =>
           index.includes('AsyncStorage') ||
           index.includes('storage:') ||
-          !index.includes('shouldPersistSelection: true') ||
+          !index.includes('shouldPersistSelection: false') ||
           ASYNC_STORAGE in { ...packageJson.devDependencies, ...packageJson.dependencies }
       )
       .map(({ name, folder }) => `${name}: ${folder}`);
