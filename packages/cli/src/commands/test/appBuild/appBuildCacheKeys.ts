@@ -3,6 +3,7 @@
  * them): the key of a base fingerprint, and the second key of a build whose `pod install` rewrote a
  * file the fingerprint reads. Tested in ./__tests__/buildApps.
  */
+import path from 'path';
 import type { Platform } from '@sherlo/api-types';
 import { reporting } from '../../../helpers';
 import type { AppBuildCommand } from '../../../render/appBuild';
@@ -10,6 +11,7 @@ import { ANDROID_REQUIRED_ABIS } from '../../../constants';
 import { appBuilder } from '../../../seams/appBuilder';
 import { nativeBuild } from '../../../seams/nativeBuild';
 import { type BuildSettings, buildSettingsDigest } from './buildSettings';
+import { appBuildKeptIn } from './cacheFolder';
 
 /** How many hex characters of the build settings digest a cache key carries. */
 const SETTINGS_DIGEST_IN_KEY = 12;
@@ -39,6 +41,32 @@ export function cacheKeyOf({
   const settingsDigest = buildSettingsDigest(settings, platform).slice(0, SETTINGS_DIGEST_IN_KEY);
   const processorKinds = platform === 'android' ? `-${ANDROID_REQUIRED_ABIS.join('-')}` : '';
   return `${platform}-${baseFingerprint}-${settingsDigest}${processorKinds}${linksSherlo ? '-sherlo' : ''}`;
+}
+
+/**
+ * The app build the local build cache keeps for this base fingerprint and these settings, or
+ * undefined: the one this push built or took from the cache, or on the staged road the twin of the
+ * stored app build it reuses. An iOS build is looked for under the key whose pods link Sherlo
+ * first. Only read: unlike a cache hit it marks nothing as used.
+ */
+export function cachedAppBuildOf({
+  baseFingerprint,
+  platform,
+  settings,
+  cacheDir,
+}: {
+  baseFingerprint: string;
+  platform: Platform;
+  settings: BuildSettings;
+  cacheDir: string;
+}): string | undefined {
+  const linksSherloKinds = platform === 'ios' ? [true, false] : [false];
+  for (const linksSherlo of linksSherloKinds) {
+    const cacheKey = cacheKeyOf({ baseFingerprint, platform, settings, linksSherlo });
+    const appBuild = appBuildKeptIn(path.join(cacheDir, cacheKey), platform);
+    if (appBuild) return appBuild;
+  }
+  return undefined;
 }
 
 /**

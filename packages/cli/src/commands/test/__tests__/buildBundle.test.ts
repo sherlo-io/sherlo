@@ -740,6 +740,16 @@ describe('buildBundleForPlatform - bundler environment', () => {
     expect(options.env.SHERLO_BUILD).toBe('storybook');
   });
 
+  it('the bundler is told which platform the module map is written for', async () => {
+    vi.stubEnv('SHERLO_MODULE_MANIFEST', '1');
+    setupBundleBuild(plainJsBundle());
+
+    await buildBundleForPlatform({ projectRoot: tempDir, platform: 'android' as Platform });
+
+    const options = mockExecSync.mock.calls[0][1] as { env: NodeJS.ProcessEnv };
+    expect(options.env.SHERLO_MODULE_MANIFEST).toBe('android');
+  });
+
   it('runs the bundler with the shell, then the eas.json profile env and build.env, then SHERLO_BUILD', async () => {
     vi.stubEnv('FROM_THE_SHELL', 'shell');
     vi.stubEnv('SET_BY_ALL_THREE', 'shell');
@@ -951,5 +961,46 @@ describe('buildBundleForPlatform - bundler failure', () => {
     ).rejects.toThrow('failed for ios');
 
     expect(commands[0]).toContain('--entry-file ' + path.join(tempDir, 'index.js'));
+  });
+
+  it('a long bundler failure keeps its first lines too, where the bundler names what failed', async () => {
+    setupBundleBuild(plainJsBundle());
+    const noise = 'at frame (node_modules/metro/src/Server.js:1:1)\n'.repeat(200);
+    mockExecSync.mockImplementation((() => {
+      throw Object.assign(new Error('bundler exited'), {
+        stderr: Buffer.from('Error: Unable to resolve module ./expo-router/entry\n' + noise),
+      });
+    }) as any);
+
+    await expect(
+      buildBundleForPlatform({ projectRoot: tempDir, platform: 'ios' as Platform })
+    ).rejects.toThrow('Unable to resolve module ./expo-router/entry');
+  });
+
+  it('the bundler is handed the found entry for an app whose main names a package file', async () => {
+    const { detectEntryFile } =
+      await vi.importActual<typeof import('../detectBundler')>('../detectBundler');
+    fs.writeFileSync(
+      path.join(tempDir, 'package.json'),
+      JSON.stringify({ main: 'expo-router/entry' })
+    );
+    fs.mkdirSync(path.join(tempDir, 'node_modules', 'expo-router'), { recursive: true });
+    fs.writeFileSync(path.join(tempDir, 'node_modules', 'expo-router', 'entry.js'), '');
+    const commands: string[] = [];
+    setupBundleBuild(plainJsBundle());
+    mockDetectEntryFile.mockImplementation(detectEntryFile);
+    mockExecSync.mockImplementation(((cmd: string) => {
+      commands.push(cmd);
+      throw Object.assign(new Error('bundler exited'), { stderr: Buffer.from('boom') });
+    }) as any);
+
+    await expect(
+      buildBundleForPlatform({ projectRoot: tempDir, platform: 'ios' as Platform })
+    ).rejects.toThrow('failed for ios');
+
+    const realEntry = fs.realpathSync(
+      path.join(tempDir, 'node_modules', 'expo-router', 'entry.js')
+    );
+    expect(commands[0]).toContain(`--entry-file ${realEntry}`);
   });
 });

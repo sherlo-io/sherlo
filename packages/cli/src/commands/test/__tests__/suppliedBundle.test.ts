@@ -758,6 +758,17 @@ describe('emit', () => {
     expect(sidecar.bundle.format).toBe('plain-js');
   });
 
+  it("records a main that names a package's file as written, never as a path of this machine", async () => {
+    write(
+      'package.json',
+      JSON.stringify({ main: 'expo-router/entry', dependencies: { 'react-native': '0.76.0' } })
+    );
+    write('node_modules/expo-router/entry.js', '');
+    await emit(['android']);
+
+    expect(readSidecar('android').bundle.entryFile).toBe('expo-router/entry');
+  });
+
   it('records the project identity the acceptor will check', async () => {
     await emit(['android']);
 

@@ -21,7 +21,7 @@ import fs from 'fs';
 import path from 'path';
 import { Platform } from '@sherlo/api-types';
 import { emit } from '../../helpers/transcriptSink';
-import { detectEntryFile } from './detectBundler';
+import { readMainAsWritten } from './detectBundler/detectEntryFile';
 import type { BaseFingerprints, GateMetadataInput } from '../../helpers/fingerprint';
 import { bundler, type Bundler } from '../../seams/bundler';
 import type { BuildSettings } from './appBuild/buildSettings';
@@ -137,7 +137,8 @@ export async function emitBundleDir({
         sizeBytes: bundleBuffer.length,
         format: result.bundleFormat,
         bundler: result.bundler,
-        entryFile: detectEntryFile(projectRoot),
+        // As written: the sidecar names the entry, never a path of this machine.
+        entryFile: readMainAsWritten(projectRoot),
       },
       assets: {
         dir: result.assetsDest ? assetsDirName(platform) : null,

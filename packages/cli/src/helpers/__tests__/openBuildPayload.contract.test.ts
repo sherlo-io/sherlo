@@ -484,8 +484,12 @@ describe('the fresh bundle on the platform config', () => {
       baseFingerprints: { android: 'base-fp-android', ios: 'base-fp-ios' },
       projectIndex: 7,
       teamId: 'team1234',
-      // The fake project has no SDK package to take a core file from, so the push goes with none.
-      phoneSides: {},
+      // The fake project has no SDK package to take a core file from, so each platform goes with
+      // no phone side and says why.
+      phoneSides: {
+        android: { phoneSideMissing: 'no-core-file' },
+        ios: { phoneSideMissing: 'no-core-file' },
+      },
       // Asserted ON PURPOSE: the effects bundle is the seam an expectation
       // producer swaps to run this exact step offline. Identity is the assertion.
       effects: mocks.freshBundleEffects,

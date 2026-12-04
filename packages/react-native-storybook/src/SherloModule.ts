@@ -19,6 +19,11 @@ interface SherloConstants {
    * the runner, ios/KeyboardHelper.m). Absent from a native build from before it said.
    */
   fieldsTakeFocus?: boolean;
+  /**
+   * Whether the launch asked for no recorder (metro/polyfill.js reads it): native keeps it for the
+   * whole process; absent from a native build from before it said.
+   */
+  noRecorder?: boolean;
 }
 
 /**

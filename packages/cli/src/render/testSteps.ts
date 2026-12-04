@@ -60,6 +60,26 @@ export function renderTestStep({
   return renderStepLine({ outcome: alreadyDone ? 'already' : 'done', name, detail }).trimEnd();
 }
 
+/**
+ * `✔ Saved the JavaScript   🤖 Android, to <dir>` - one platform's bundle written into a folder,
+ * and `, reused from the kept bundles` when `sherlo bundle --keep-bundles` took it from there.
+ */
+export function renderJavaScriptSaved({
+  kind,
+  platform,
+  bundleDir,
+}: {
+  kind: 'platform-bundle-emitted' | 'platform-bundle-kept';
+  platform: Platform;
+  bundleDir: string;
+}): string {
+  const where = `${platformWithEmoji(platform)}, to ${bundleDir}`;
+  return renderTestStep({
+    name: 'Saved the JavaScript',
+    detail: kind === 'platform-bundle-kept' ? `${where}, reused from the kept bundles` : where,
+  });
+}
+
 /** `✖ Building the Android app failed`, then the blank line init puts above the error. */
 export function renderFailedTestStep(doing: string): string[] {
   return renderFailedStepLine(`${doing} failed`);

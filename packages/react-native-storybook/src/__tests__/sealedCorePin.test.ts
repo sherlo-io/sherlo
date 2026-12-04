@@ -88,6 +88,21 @@ describe('the pin', () => {
     expect(compareCoreVersions(pin.version, '3.6.30')).toBeGreaterThanOrEqual(0);
   });
 
+  it("the SDK's core pin names core 3.6.47 with fingerprint 0dbd422d62287827aa986d0883bdbe6077aed285ac6884b1ccb61c64002d9c9e", () => {
+    const pin = JSON.parse(fs.readFileSync(PIN_FILE, 'utf8'));
+
+    expect(pin.version).toBe('3.6.47');
+    expect(pin.fingerprint).toBe(
+      '0dbd422d62287827aa986d0883bdbe6077aed285ac6884b1ccb61c64002d9c9e'
+    );
+  });
+
+  it("the pinned seam hash matches the SDK's copy of the seam", () => {
+    const pin = JSON.parse(fs.readFileSync(PIN_FILE, 'utf8'));
+
+    expect(pin.seamHash).toBe(sha256(fs.readFileSync(SEAM_FILE)));
+  });
+
   it('the pin names one stored core by version, fingerprint, runner commit, source tree and seam hash', async (context) => {
     const pin = JSON.parse(fs.readFileSync(PIN_FILE, 'utf8'));
     expect(Object.keys(pin)).toEqual(PIN_FIELDS);

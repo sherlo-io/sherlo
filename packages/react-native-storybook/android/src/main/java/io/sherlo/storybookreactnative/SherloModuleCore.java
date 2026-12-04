@@ -201,6 +201,17 @@ public class SherloModuleCore {
         discover = on;
     }
 
+    /**
+     * Whether the launch asked for no recorder. Kept for the life of the process, outside the story
+     * state that showing a story replaces.
+     */
+    private static volatile boolean noRecorder = false;
+
+    /** Called as the first activity is made: the intent's sherloNoRecorder extra. */
+    public static void setNoRecorder(boolean on) {
+        noRecorder = on;
+    }
+
     /** Keeps `storyId` (when one is given) as the story the next start of the JavaScript lands on. */
     private static void keepStory(String storyId) {
         if (storyId == null || storyId.isEmpty()) return;
@@ -558,6 +569,7 @@ public class SherloModuleCore {
         // only testing mode loads the C core to ask.
         constants.putString("compiledCoreVersion",
                 MODE_TESTING.equals(currentMode) ? CompiledCore.version() : null);
+        constants.putBoolean("noRecorder", noRecorder);
         return constants;
     }
 

@@ -53,6 +53,28 @@ export default accessFileInArchive;
 export { detectTarVersion };
 
 /**
+ * A file's bytes out of an archive, found as `read` finds it: for a file that is not text, such as
+ * a binary plist or an Android binary manifest. Undefined when the file is not there or the archive
+ * cannot be read: the caller goes on without it.
+ */
+export async function readBytesInArchive({
+  archive,
+  file,
+  type,
+  projectRoot,
+}: BaseOptions): Promise<Buffer | undefined> {
+  try {
+    // Only tar's own flags differ by its kind, so a zip is read without asking which tar is here.
+    const tarVersion = type === 'tar' ? await detectTarVersion(projectRoot) : DEFAULT_TAR_VERSION;
+    const command = await getCommand({ type, operation: 'read', tarVersion, archive, file });
+    return await runShellCommand({ command, projectRoot, encoding: 'buffer' });
+  } catch {
+    // Not there, or no program to read the archive with: the caller has no bytes to read.
+    return undefined;
+  }
+}
+
+/**
  * Lists all entries under lib/ in an APK (zip archive).
  * Returns the raw entry paths (e.g. "lib/arm64-v8a/libfoo.so").
  * Returns [] when the APK has no lib/ entries (no native libraries).

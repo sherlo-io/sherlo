@@ -4,15 +4,21 @@
  *   - SHERLO'S CACHE FOLDER, the machine's: `SHERLO_CACHE_DIR` when it is set, else the computer's
  *     own cache folder - `~/Library/Caches/sherlo` on a Mac, `$XDG_CACHE_HOME/sherlo` else
  *     `~/.cache/sherlo` elsewhere. Its `build-cache/` is the local build cache, shared by every
- *     project and checkout on the machine. Nothing else lives there: Xcode's and Gradle's compile
- *     caches stay in the tools' own folders.
+ *     project and checkout on the machine, and its `kept-bundles/` holds the bundles
+ *     `sherlo bundle --keep-bundles` kept (../../bundle/keptBundle). Nothing else lives there:
+ *     Xcode's and Gradle's compile caches stay in the tools' own folders.
  *   - THE PROJECT'S `.sherlo/` FOLDER: `data.json`, the build logs and the bundle cache. It ignores
  *     itself - the first write lays a `.gitignore` that keeps only itself and `data.json` (the file
  *     EAS mode uploads) - so nobody adds it to their own `.gitignore`.
  */
 import fs from 'fs';
 import path from 'path';
-import { SHERLO_TEMP_DATA_FILENAME, SHERLO_TEMP_DIRECTORY } from '../../../constants';
+import type { Platform } from '@sherlo/api-types';
+import {
+  IOS_FILE_TYPES,
+  SHERLO_TEMP_DATA_FILENAME,
+  SHERLO_TEMP_DIRECTORY,
+} from '../../../constants';
 import { appBuilder } from '../../../seams/appBuilder';
 import { projectFiles } from '../../../seams/projectFiles';
 
@@ -21,6 +27,9 @@ export const CACHE_DIR_ENV_VAR = 'SHERLO_CACHE_DIR';
 
 /** The local build cache, inside Sherlo's cache folder. */
 const LOCAL_BUILD_CACHE = 'build-cache';
+
+/** The bundles `sherlo bundle --keep-bundles` kept, inside Sherlo's cache folder. */
+const KEPT_BUNDLES = 'kept-bundles';
 
 /** What the project's `.sherlo/.gitignore` says: ignore everything but itself and `data.json`. */
 const SHERLO_FOLDER_GITIGNORE = `*\n!.gitignore\n!${SHERLO_TEMP_DATA_FILENAME}\n`;
@@ -54,6 +63,37 @@ export function localBuildCacheFolder(buildCacheFlag: string | undefined): strin
   if (buildCacheFlag) return path.resolve(projectFiles().root(), buildCacheFlag);
 
   return path.join(sherloCacheFolder(), LOCAL_BUILD_CACHE);
+}
+
+/** The kept bundles: the folder `--keep-bundles <dir>` names, else `kept-bundles` in Sherlo's cache folder. */
+export function keptBundlesFolder(keepBundlesFlag: string | true): string {
+  if (typeof keepBundlesFlag === 'string') {
+    return path.resolve(projectFiles().root(), keepBundlesFlag);
+  }
+
+  return path.join(sherloCacheFolder(), KEPT_BUNDLES);
+}
+
+/** How an app build of each platform is named: an APK, or an iOS app folder or its archive. */
+const APP_BUILD_ENDINGS: Record<Platform, readonly string[]> = {
+  android: ['.apk'],
+  ios: IOS_FILE_TYPES,
+};
+
+/**
+ * The platform's app build a build's folder in the local build cache holds, chosen by what it is
+ * (an `.apk`; an `.app`, `.tar` or `.tar.gz`), or undefined when the folder is not there or holds
+ * none: anything else in it (.DS_Store, a log, another tool's file) is never taken for the build.
+ */
+export function appBuildKeptIn(buildFolder: string, platform: Platform): string | undefined {
+  if (!fs.existsSync(buildFolder)) return undefined;
+  const appFile = fs
+    .readdirSync(buildFolder)
+    .find(
+      (name) =>
+        !name.startsWith('.') && APP_BUILD_ENDINGS[platform].some((ending) => name.endsWith(ending))
+    );
+  return appFile && path.join(buildFolder, appFile);
 }
 
 /**
