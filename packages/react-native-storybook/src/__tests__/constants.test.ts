@@ -1,8 +1,10 @@
 import { VERIFICATION_TEST_ID, DUMMY_STORY_ID } from '../constants';
+import { SDK_TESTING_SCREEN_TEST_ID } from '../sealedCore/seam';
 
 describe('SDK constants', () => {
-  it('VERIFICATION_TEST_ID has expected value', () => {
-    expect(VERIFICATION_TEST_ID).toBe('sherlo-getStorybook-verification');
+  it("VERIFICATION_TEST_ID is the seam's testing screen testID, sherlo-getStorybook-verification", () => {
+    expect(SDK_TESTING_SCREEN_TEST_ID).toBe('sherlo-getStorybook-verification');
+    expect(VERIFICATION_TEST_ID).toBe(SDK_TESTING_SCREEN_TEST_ID);
   });
 
   it('DUMMY_STORY_ID follows StoryId format (contains --)', () => {
