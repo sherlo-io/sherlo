@@ -1,0 +1,154 @@
+{
+  "pose": 1,
+  "argv": ["init"],
+  "files": {
+    "src/app/_layout.tsx": "import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';\nimport * as SplashScreen from 'expo-splash-screen';\nimport { useColorScheme } from 'react-native';\n\nimport { AnimatedSplashOverlay } from '@/components/animated-icon';\nimport AppTabs from '@/components/app-tabs';\n\nSplashScreen.preventAutoHideAsync();\n\nexport default function TabLayout() {\n  const colorScheme = useColorScheme();\n  return (\n    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>\n      <AnimatedSplashOverlay />\n      <AppTabs />\n    </ThemeProvider>\n  );\n}\n",
+    "package.json": {
+      "name": "acme-shop",
+      "version": "1.0.0",
+      "private": true,
+      "main": "expo-router/entry",
+      "scripts": {
+        "android": "expo run:android",
+        "ios": "expo run:ios",
+        "start": "expo start"
+      },
+      "dependencies": {
+        "expo": "~58.0.26",
+        "expo-router": "~58.0.32",
+        "react": "19.3.0",
+        "react-native": "0.88.1",
+        "react-native-safe-area-context": "~5.11.1"
+      }
+    },
+    "pnpm-lock.yaml": "lockfileVersion: '9.0'\n",
+    "app.json": {
+      "expo": {
+        "name": "Acme Shop",
+        "slug": "acme-shop",
+        "web": { "output": "server" },
+        "plugins": ["expo-router"]
+      }
+    },
+    "node_modules/react-native/package.json": {
+      "name": "react-native",
+      "version": "0.88.1",
+      "main": "index.js"
+    },
+    "node_modules/react-native/index.js": "",
+    "node_modules/expo/package.json": {
+      "name": "expo",
+      "version": "58.0.26",
+      "main": "index.js"
+    },
+    "node_modules/expo/index.js": "",
+    "node_modules/expo-router/package.json": {
+      "name": "expo-router",
+      "version": "58.0.32",
+      "main": "entry.js"
+    },
+    "node_modules/expo-router/entry.js": ""
+  },
+  "env": { "SHERLO_API_URL": "https://api.sherlo.io/graphql" },
+  "git": {
+    "branch": "main",
+    "commit": "4f3a9c1d2e5b6a7c8d9e0f1a2b3c4d5e6f7a8b9c",
+    "dirty": false,
+    "remotes": ["git@github.com:acme/acme-shop.git"]
+  },
+  "bundles": {},
+  "logins": {
+    "https://api.sherlo.io/graphql": {
+      "email": "anna@example.com",
+      "token": "sht_poselogintoken00000000000000000"
+    }
+  },
+  "api": [
+    {
+      "call": "trackCliInit",
+      "with": { "event": "0_init" },
+      "answer": { "sessionId": "init-session-1" }
+    },
+    {
+      "call": "trackCliInit",
+      "with": { "event": "1_requirements" },
+      "answer": { "sessionId": "init-session-1" }
+    },
+    {
+      "call": "listTeams",
+      "with": {},
+      "answer": {
+        "teams": [{ "id": "k7m2p9qx", "name": "Harbor Apps", "projectCount": 0, "role": "owner" }]
+      }
+    },
+    {
+      "call": "createProject",
+      "with": { "teamId": "k7m2p9qx", "name": "Acme Shop" },
+      "answer": {
+        "name": "Acme Shop",
+        "index": 1,
+        "projectToken": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaak7m2p9qx1"
+      }
+    },
+    {
+      "call": "trackCliInit",
+      "with": { "event": "5_config" },
+      "answer": { "sessionId": "init-session-1" }
+    },
+    {
+      "call": "trackCliInit",
+      "with": { "event": "2_dependencies" },
+      "answer": { "sessionId": "init-session-1" }
+    },
+    {
+      "call": "trackCliInit",
+      "with": { "event": "3_metro_config" },
+      "answer": { "sessionId": "init-session-1" }
+    },
+    {
+      "call": "trackCliInit",
+      "with": { "event": "7_testing" },
+      "answer": { "sessionId": "init-session-1" }
+    }
+  ],
+  "masks": {},
+  "workstation": {
+    "install": { "package": "@sherlo/react-native-storybook" },
+    "storybook": {
+      "wrote": {
+        "package.json": {
+          "name": "acme-shop",
+          "version": "1.0.0",
+          "private": true,
+          "main": "expo-router/entry",
+          "scripts": {
+            "android": "expo run:android",
+            "ios": "expo run:ios",
+            "start": "expo start"
+          },
+          "dependencies": {
+            "@react-native-async-storage/async-storage": "2.2.0",
+            "@storybook/react-native": "11.0.1",
+            "@storybook/react-native-ui-lite": "11.0.1",
+            "expo": "~58.0.26",
+            "expo-router": "~58.0.32",
+            "react": "19.3.0",
+            "react-native": "0.88.1",
+            "react-native-safe-area-context": "~5.11.1",
+            "storybook": "11.0.1"
+          }
+        },
+        "pnpm-workspace.yaml": "allowBuilds:\n  # Added by Sherlo: Storybook brings esbuild, whose install script your app does not need.\n  # Without an answer here, pnpm stops the install.\n  esbuild: false\n",
+        "metro.config.js": "const { getDefaultConfig } = require('expo/metro-config');\nconst { withStorybook } = require('@storybook/react-native/withStorybook');\n\nconst config = getDefaultConfig(__dirname);\n\nmodule.exports = withStorybook(config, { liteMode: true });\n",
+        ".rnstorybook/storybook.requires.ts": "/* do not change this file, it is auto generated by storybook. */\nimport { start, updateView, View } from '@storybook/react-native';\n\nconst normalizedStories = [];\n\nconst annotations = [require('@storybook/react-native/preview')];\n\nif (!global.view) {\n  global.view = start({ annotations, storyEntries: normalizedStories });\n} else {\n  updateView(global.view, annotations, normalizedStories);\n}\n\nexport const view: View = global.view;\n",
+        ".rnstorybook/index.ts": "import { registerRootComponent } from 'expo';\nimport AsyncStorage from '@react-native-async-storage/async-storage';\nimport { LiteUI } from '@storybook/react-native-ui-lite';\n\nimport { view } from './storybook.requires';\n\n/**\n * This file is user-editable.\n *\n * Use it as your React Native Storybook entrypoint and wrap `StorybookUIRoot`\n * with application decorators/providers (theme, i18n, state, navigation, etc).\n */\nconst StorybookUIRoot = view.getStorybookUI({\n  shouldPersistSelection: true,\n  storage: {\n    getItem: AsyncStorage.getItem,\n    setItem: AsyncStorage.setItem,\n  },\n  CustomUIComponent: LiteUI,\n});\n\nregisterRootComponent(StorybookUIRoot);\n",
+        "node_modules/@storybook/react-native/package.json": {
+          "name": "@storybook/react-native",
+          "version": "11.0.1",
+          "main": "index.js"
+        },
+        "node_modules/@storybook/react-native/index.js": ""
+      }
+    }
+  }
+}

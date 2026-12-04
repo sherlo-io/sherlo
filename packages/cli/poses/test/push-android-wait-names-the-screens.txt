@@ -17,7 +17,7 @@ Testing your app...
 Test 4      [32m✔[39m Started: 5 of 6 stories on 1 device (Pixel 7)
               [33m~[39m Storefront/ProductCard [2m(2 stories)[22m
               [33m~[39m Storefront/Checkout [2m(3 stories)[22m
-            [32m✔[39m Finished in <DURATION>
+            [32m✔[39m Finished in <BUILD_DURATION>
 
 
 [1m⚠️ 3 stories need review[22m
@@ -28,7 +28,7 @@ Storefront/ProductCard - Sale badge   new
 Storefront/Checkout - Empty cart      reported
 [2m3 other stories have no changes.[22m
 
-🔗 Review: [36mhttps://<APP_HOST>/build?t=<TEAM>&p=<PROJECT>&b=<BUILD>[39m
+🔗 Review: [36mhttps://<WEB_APP_HOST>/build?t=<TEAM_ID>&p=7&b=<BUILD_ID>[39m
 
 
 [exit 1]

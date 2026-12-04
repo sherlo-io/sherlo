@@ -12,7 +12,7 @@
 
 Testing your app...
 
-🤖 Android  [31m✖[39m Build failed after <DURATION>, native code changed since Test 12 [2m(log: .sherlo/build-android.log)[22m
+🤖 Android  [31m✖[39m Build failed after <BUILD_DURATION>, native code changed since Test 12 [2m(log: .sherlo/build-android.log)[22m
               [33m~[39m android/app/build.gradle
               [31m-[39m react-native-maps 1.2.0
 
@@ -22,7 +22,7 @@ Last lines of the log:
 [2m   | BUILD FAILED in 1m 12s[22m
 
 Nothing was uploaded and no test was started. Fix the build, then run [36mnpx sherlo test[39m again.
-Can't build here? Run Sherlo on your CI instead: [36mhttps://<APP_HOST>/project?t=<TEAM>&p=<PROJECT>[39m
+Can't build here? Run Sherlo on your CI instead: [36mhttps://<WEB_APP_HOST>/project?t=<TEAM_ID>&p=7[39m
 
 [2m──────────[22m
 

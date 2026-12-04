@@ -22,7 +22,7 @@ Test 14     [32m✔[39m Started: 3 of 5 stories on 1 device (Pixel 7)
 [2m════════════[22m
 
 [1mReview Test 14 when it finishes[22m
-   🔗 Review: [36mhttps://<APP_HOST>/build?t=<TEAM>&p=<PROJECT>&b=<BUILD>[39m
+   🔗 Review: [36mhttps://<WEB_APP_HOST>/build?t=<TEAM_ID>&p=7&b=<BUILD_ID>[39m
    To wait for the result: [36mnpx sherlo view 14 --wait[39m
 
 [exit 0]

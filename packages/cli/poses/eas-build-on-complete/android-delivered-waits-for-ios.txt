@@ -16,7 +16,7 @@ Sending your EAS build to Sherlo...
 🍎 iOS      [2m…[22m Still building on EAS
 
 Test 1      [32m✔[39m Added: starts when the 🍎 iOS EAS build finishes
-🔗 Review: [36mhttps://<APP_HOST>/build?t=<TEAM>&p=<PROJECT>&b=<BUILD>[39m
+🔗 Review: [36mhttps://<WEB_APP_HOST>/build?t=<TEAM_ID>&p=7&b=<BUILD_ID>[39m
 
 
 [exit 0]

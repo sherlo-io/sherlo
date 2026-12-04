@@ -25,7 +25,7 @@ describe('the app bundle step fold reads the push road lines', () => {
       'Testing your app...',
       '',
       '\u001b[1m\u001b[22m',
-      '\u001b[1m🧪 Sim mode: testing the declared world (<PROJECT_ROOT>/sim-world)...\u001b[22m',
+      '\u001b[1m🧪 Sim mode: testing the declared world (<APP_FOLDER>/sim-world)...\u001b[22m',
       '\u001b[1m\u001b[22m',
       '\u001b[36m\u001b[39m',
       '\u001b[36m⬆️  Uploading android sim world + manifest...\u001b[39m',
