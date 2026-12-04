@@ -24,8 +24,9 @@ import storybook, { STORYBOOK_INSTALLER, STORYBOOK_VERSIONS } from '../steps/sto
 /**
  * A STORYBOOK SETUP INSTALLS IS STORYBOOK'S OWN. D16, "LEAVE IT AS IT IS BY DEFAULT!!": the index
  * Storybook's installer writes keeps its root registration, so Storybook opens as its default
- * setup does and the next steps never ask the reader to make it open. Q54, "54 A": the index keeps
- * Storybook's AsyncStorage storage, so async-storage stays in package.json. Q49, "49 A" (D15):
+ * setup does and the next steps never ask the reader to make it open. Q54, "54 A": in an app with
+ * expo the index keeps Storybook's AsyncStorage storage, so async-storage stays in package.json;
+ * Q86: a bare app (no expo dependency) gets neither. Q49, "49 A" (D15):
  * setup runs Storybook's installer with its install skipped, trims what it added that setup does not
  * keep, then installs once. Every committed init pose whose run installed Storybook is read: the
  * files it wrote, and the screen it printed; and the Storybook step runs on an npm project.
@@ -61,6 +62,11 @@ function setupsThatInstalledStorybook(): {
       );
       return [{ name, wrote, screen }];
     });
+}
+
+/** Whether an app's package.json names expo: an Expo app, or a bare app with Expo modules (Q86). */
+function hasExpo(packageJson: PackageJson): boolean {
+  return 'expo' in { ...packageJson.devDependencies, ...packageJson.dependencies };
 }
 
 /** Each app folder the install wrote a Storybook index into, with its index and package.json. */
@@ -107,9 +113,10 @@ describe("a Storybook setup installs is Storybook's own", () => {
     expect(askingToOpen).toEqual([]);
   });
 
-  it("Q54 54 A: the index keeps Storybook's AsyncStorage storage, and package.json names async-storage", () => {
+  it("Q54 54 A and Q86: an app with expo keeps Storybook's AsyncStorage storage, and package.json names async-storage", () => {
     const withoutStorage = setups.flatMap(({ name, wrote }) =>
       appsOf(wrote)
+        .filter(({ packageJson }) => hasExpo(packageJson))
         .filter(
           ({ index, packageJson }) =>
             !index.includes(`import AsyncStorage from '${ASYNC_STORAGE}';`) ||
@@ -119,6 +126,25 @@ describe("a Storybook setup installs is Storybook's own", () => {
         .map(({ folder }) => `${name}: ${folder}`)
     );
     expect(withoutStorage).toEqual([]);
+  });
+
+  it('Q86: a bare app (no expo dependency) gets no async-storage, and its index keeps shouldPersistSelection with no AsyncStorage and no storage option', () => {
+    const bareApps = setups.flatMap(({ name, wrote }) =>
+      appsOf(wrote)
+        .filter(({ packageJson }) => !hasExpo(packageJson))
+        .map((app) => ({ name, ...app }))
+    );
+    expect(bareApps.length).toBeGreaterThan(0);
+    const withStorage = bareApps
+      .filter(
+        ({ index, packageJson }) =>
+          index.includes('AsyncStorage') ||
+          index.includes('storage:') ||
+          !index.includes('shouldPersistSelection: true') ||
+          ASYNC_STORAGE in { ...packageJson.devDependencies, ...packageJson.dependencies }
+      )
+      .map(({ name, folder }) => `${name}: ${folder}`);
+    expect(withStorage).toEqual([]);
   });
 
   it('D15 49 A: setup runs create-storybook with its skip-install option, trims what the installer added, then installs once', async () => {
@@ -164,8 +190,8 @@ describe("a Storybook setup installs is Storybook's own", () => {
     expect(untrimmed).toEqual([]);
   });
 
-  // async-storage beside them is asserted by the Q54 test above.
-  it('Q49 "49 A" and Q54 "54 A": of Storybook\'s own packages, package.json names only storybook, @storybook/react-native and @storybook/react-native-ui-lite, and async-storage beside them', () => {
+  // async-storage beside them (only in an app with expo) is asserted by the Q54 and Q86 tests above.
+  it('Q49 "49 A": of Storybook\'s own packages, package.json names only storybook, @storybook/react-native and @storybook/react-native-ui-lite', () => {
     const otherThanKept = setups.flatMap(({ name, wrote }) =>
       appsOf(wrote)
         .filter(({ packageJson }) => {
