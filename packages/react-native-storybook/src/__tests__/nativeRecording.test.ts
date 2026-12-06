@@ -943,7 +943,9 @@ describe('what the app records for each story', () => {
       {
         readOnly: {
           __turboModuleProxy: (name: string) =>
-            name === 'SherloModule' ? { getSherloConstants: () => ({ mode: 'testing' }) } : null,
+            name === 'SherloModule'
+              ? { getSherloConstants: () => ({ mode: 'testing', recorder: true }) }
+              : null,
         },
       }
     );
@@ -2080,5 +2082,37 @@ describe('what the app records for each story', () => {
     const browsing = startAppIn('storybook', 'new');
     expect(browsing.fakeGlobal.__sherloNativeRecorder).toBeUndefined();
     expect(storyRecordingOf('buttons--primary')).toBeUndefined();
+  });
+});
+
+describe('when the recorder starts', () => {
+  it('the recorder starts only when the launch setting is present', () => {
+    const asked = startAppIn('testing', 'new', {}, { recorder: true });
+    expect(asked.fakeGlobal.__sherloNativeRecorder).toBeDefined();
+
+    const notTrue = startAppIn(
+      'testing',
+      'new',
+      {},
+      { constants: { mode: 'testing', recorder: 'yes' } }
+    );
+    expect(notTrue.fakeGlobal.__sherloNativeRecorder).toBeUndefined();
+  });
+
+  it('an app under test with no launch setting installs no recorder', () => {
+    const noSetting = startAppIn('testing', 'new', {}, { constants: { mode: 'testing' } });
+    expect(noSetting.fakeGlobal.__sherloNativeRecorder).toBeUndefined();
+    expect(noSetting.fakeGlobal.__sherloNativeRoad).toBeUndefined();
+
+    const refused = startAppIn('testing', 'new', {}, { recorder: false });
+    expect(refused.fakeGlobal.__sherloNativeRecorder).toBeUndefined();
+  });
+
+  it('the recorder setting read at start survives a code reload', () => {
+    const constants = { mode: 'testing', recorder: true };
+    const first = startAppIn('testing', 'new', {}, { constants });
+    const reloaded = startAppIn('testing', 'new', {}, { constants });
+    expect(first.fakeGlobal.__sherloNativeRecorder).toBeDefined();
+    expect(reloaded.fakeGlobal.__sherloNativeRecorder).toBeDefined();
   });
 });

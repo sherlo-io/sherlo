@@ -125,6 +125,10 @@ export function startAppIn(
     withoutCallableRoad?: boolean;
     callableModules?: string;
     sdkConstants?: Record<string, unknown>;
+    // What the native constants say of the recorder: true as the runner's launch asks for it.
+    recorder?: boolean;
+    // The very constants native hands over, as a code reload reads them again.
+    constants?: Record<string, unknown>;
   } = {}
 ) {
   const app: App = {
@@ -150,7 +154,14 @@ export function startAppIn(
     __turboModuleProxy: (name: string) =>
       app.fakeGlobal.nativeModulesOfTheTest[name] ??
       (name === 'SherloModule'
-        ? { getSherloConstants: () => ({ mode, ...options.sdkConstants }) }
+        ? {
+            getSherloConstants: () =>
+              options.constants ?? {
+                mode,
+                recorder: options.recorder ?? true,
+                ...options.sdkConstants,
+              },
+          }
         : null),
     __d: vi.fn(),
     eventsReactRan: [],

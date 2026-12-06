@@ -193,23 +193,23 @@ public class SherloModuleCore {
         driver = DRIVER_CAPTURE;
     }
 
+    /**
+     * Whether the launch asked for the native recorder (the intent's sherloRecorder extra). Read
+     * once at process start and kept, so a reload of the JavaScript keeps the answer.
+     */
+    private static volatile boolean recorder = false;
+
+    /** Called with the launch intent's sherloRecorder extra. */
+    public static void setRecorder(boolean on) {
+        recorder = on;
+    }
+
     /** Whether the launch has the capture discover; kept in the state beside the story. */
     private static volatile boolean discover = false;
 
     /** Called before the launch keeps its story: the intent's sherloDiscover extra. */
     public static void setDiscover(boolean on) {
         discover = on;
-    }
-
-    /**
-     * Whether the launch asked for no recorder. Kept for the life of the process, outside the story
-     * state that showing a story replaces.
-     */
-    private static volatile boolean noRecorder = false;
-
-    /** Called as the first activity is made: the intent's sherloNoRecorder extra. */
-    public static void setNoRecorder(boolean on) {
-        noRecorder = on;
     }
 
     /** Keeps `storyId` (when one is given) as the story the next start of the JavaScript lands on. */
@@ -565,11 +565,11 @@ public class SherloModuleCore {
         constants.putString("lastState", storyToShow != null ? storyToShow.toString() : null);
         constants.putString("nativeVersion", nativeVersion);
         constants.putString("driver", driver);
+        constants.putBoolean("recorder", recorder);
         // The C core's version, for the START that reports which core ran. Only a run reads it, so
         // only testing mode loads the C core to ask.
         constants.putString("compiledCoreVersion",
                 MODE_TESTING.equals(currentMode) ? CompiledCore.version() : null);
-        constants.putBoolean("noRecorder", noRecorder);
         return constants;
     }
 

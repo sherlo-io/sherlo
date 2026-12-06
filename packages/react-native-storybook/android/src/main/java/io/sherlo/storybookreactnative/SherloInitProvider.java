@@ -49,8 +49,8 @@ public class SherloInitProvider extends ContentProvider {
     /** The launch intent's boolean extra that has the capture discover (--ez sherloDiscover true). */
     private static final String DISCOVER_EXTRA = "sherloDiscover";
 
-    /** The launch intent's boolean extra that keeps the recorder out (--ez sherloNoRecorder true). */
-    private static final String NO_RECORDER_EXTRA = "sherloNoRecorder";
+    /** The launch intent's boolean extra that asks for the native recorder (--ez sherloRecorder true). */
+    private static final String RECORDER_EXTRA = "sherloRecorder";
 
     // Native watchdog timer: fires if getStorybook() is never called within 30s of launch.
     private static final AtomicBoolean getStorybookCalled = new AtomicBoolean(false);
@@ -115,10 +115,10 @@ public class SherloInitProvider extends ContentProvider {
                     String address = intent != null ? intent.getStringExtra(ADDRESS_EXTRA) : null;
                     String captureId = intent != null && intent.hasExtra(CAPTURE_EXTRA)
                             ? intent.getStringExtra(CAPTURE_EXTRA) : null;
+                    SherloModuleCore.setRecorder(
+                            intent != null && intent.getBooleanExtra(RECORDER_EXTRA, false));
                     SherloModuleCore.setDiscover(
                             intent != null && intent.getBooleanExtra(DISCOVER_EXTRA, false));
-                    SherloModuleCore.setNoRecorder(
-                            intent != null && intent.getBooleanExtra(NO_RECORDER_EXTRA, false));
                     SherloModuleCore.startFromAddressHandedAtLaunch(address, captureId);
                     SherloRequestAnswers.installWhereARunCanFollow(ctx, address);
                     if (SherloModuleCore.MODE_TESTING.equals(SherloModuleCore.getCurrentMode())) {

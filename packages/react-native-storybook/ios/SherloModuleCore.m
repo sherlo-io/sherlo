@@ -33,8 +33,8 @@ static NSString * const DRIVER_CAPTURE = @"capture";
 static NSString * const CAPTURE_ARGUMENT = @"-sherloCapture";
 /** The launch argument that has the capture discover: requests no rule names are held and listed. */
 static NSString * const DISCOVER_ARGUMENT = @"-sherloDiscover";
-/** The launch argument that keeps the recorder out for the whole launch (metro/polyfill.js). */
-static NSString * const NO_RECORDER_ARGUMENT = @"-sherloNoRecorder";
+// A launch argument that asks for the native recorder; with none, the app records nothing.
+static NSString * const RECORDER_ARGUMENT = @"-sherloRecorder";
 
 /**
  * How long a launch the runner handed an address waits for the runner's settings before its
@@ -407,12 +407,11 @@ static dispatch_block_t storybookNotDisplayedBlock = nil;
         @"lastState": lastStateString ?: [NSNull null],
         @"nativeVersion": nativeVersion ?: [NSNull null],
         @"driver": driver ?: [NSNull null],
+        // Process arguments never change, so a reload of the JavaScript keeps the answer.
+        @"recorder": @([NSProcessInfo.processInfo.arguments containsObject:RECORDER_ARGUMENT]),
         @"compiledCoreVersion": compiledCoreVersion ?: [NSNull null],
         // A runner launch locks focus (KeyboardHelper), so the JS waits for no field to take it.
-        @"fieldsTakeFocus": @(![KeyboardHelper focusLocked]),
-        // The process's arguments never change, so every start of the JavaScript reads the same
-        // answer, unlike the kept story state that showing a story replaces.
-        @"noRecorder": @([NSProcessInfo.processInfo.arguments containsObject:NO_RECORDER_ARGUMENT])
+        @"fieldsTakeFocus": @(![KeyboardHelper focusLocked])
     };
 }
 

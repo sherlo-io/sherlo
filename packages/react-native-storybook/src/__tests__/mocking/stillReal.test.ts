@@ -37,7 +37,7 @@ function startAppIn(mode: string, paths: Record<string, string>) {
   const original = vi.fn();
   const fakeGlobal: Record<string, any> = {
     __turboModuleProxy: (name: string) =>
-      name === 'SherloModule' ? { getSherloConstants: () => ({ mode }) } : null,
+      name === 'SherloModule' ? { getSherloConstants: () => ({ mode, recorder: true }) } : null,
     __d: original,
     __sherloStillRealPaths: paths,
   };

@@ -2,8 +2,8 @@
  * The recorder (metro/polyfill.js) installs on the phone alone. The quick check replays the same
  * bundle, the polyfill in it, and its Sherlo module says `isReplay` in its constants, which a phone
  * never sets: there the recorder installs nothing, so it never walks the replay's own globals and
- * stand-ins, whose reads the replay would then have to answer. A launch that asks for no recorder
- * (`noRecorder`: an app the recorder breaks must still run) is left out the same way.
+ * stand-ins, whose reads the replay would then have to answer. A launch that does not ask for the
+ * recorder (no `recorder` constant) is left out the same way.
  */
 import { startStoryRecording, storyRecordingOf } from '../nativeRecording';
 
@@ -73,23 +73,23 @@ describe('the recorder in the quick check replay', () => {
     expectRecordedAsOnAPhone(loadAndCall({ isReplay: false }));
   });
 
-  it('a launch that asks for no recorder installs nothing, wraps nothing and records nothing', () => {
-    expectLeftAlone(loadAndCall({ noRecorder: true }));
+  it('a launch that does not ask for the recorder installs nothing, wraps nothing and records nothing', () => {
+    expectLeftAlone(loadAndCall({ recorder: false }));
   });
 
-  it('a launch that does not ask records as before', () => {
-    expectRecordedAsOnAPhone(loadAndCall({ noRecorder: false }));
+  it('a launch that asks for the recorder records as on a phone', () => {
+    expectRecordedAsOnAPhone(loadAndCall({ recorder: true }));
   });
 
-  it('a launch that asked for no recorder still has none after the app loads its code again', () => {
-    loadAndCall({ noRecorder: true });
+  it('a launch that did not ask for the recorder still has none after the app loads its code again', () => {
+    loadAndCall({ recorder: false });
     forgetTheRecorder();
     // Native says the same at every start of the JavaScript, as the process keeps the argument.
-    expectLeftAlone(loadAndCall({ noRecorder: true }));
+    expectLeftAlone(loadAndCall({ recorder: false }));
   });
 
   it('a story shown with no recorder sends its picture with no recording', () => {
-    const loaded = loadAndCall({ noRecorder: true });
+    const loaded = loadAndCall({ recorder: false });
 
     startStoryRecording('notes--second');
     // The picture moment reads the story's recording: with no recorder there is none to send.
