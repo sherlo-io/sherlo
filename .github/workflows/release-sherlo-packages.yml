@@ -169,7 +169,7 @@ jobs:
 
       - name: Update @sherlo/react-native-storybook version in examples
         run: |
-          for dir in examples/standard examples/eas-update examples/eas-cloud-build; do
+          for dir in examples/standard examples/eas-cloud-build; do
             cd $dir
             jq --arg version "$RELEASE_VERSION" '.dependencies["@sherlo/react-native-storybook"] = "^" + $version' package.json > package.json.tmp
             mv package.json.tmp package.json
@@ -329,7 +329,7 @@ jobs:
         env:
           GITHUB_PACKAGES_TOKEN: ${{ github.token }}
         run: |
-          for dir in examples/standard examples/eas-update examples/eas-cloud-build; do
+          for dir in examples/standard examples/eas-cloud-build; do
             cd $dir
             yarn install --no-immutable
             cd ../..

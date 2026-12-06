@@ -30,7 +30,7 @@ import {
   DEFAULT_ANDROID_TASK,
   DEFAULT_EAS_PROFILE,
 } from '../commands/test/appBuild/buildSettings';
-import { makeProjectSherloFolder } from '../commands/test/appBuild/cacheFolder';
+import { appBuildKeptIn, makeProjectSherloFolder } from '../commands/test/appBuild/cacheFolder';
 import { hashNativeFolderFiles } from '../helpers/fingerprint/baseFingerprint';
 import { withTheMachineEnv } from '../helpers/fingerprint/deterministicEnv';
 import { installedPodsAreCurrent, readTextIfThere } from '../helpers/installedPods';
@@ -781,15 +781,14 @@ export function makeLiveAppBuilder(runProcess: RunProcess): AppBuilder {
     readIosAppTarget: async (projectRoot, scheme) =>
       readIosAppTargetFromFiles(path.join(projectRoot, 'ios'), scheme),
     listAndroidFlavorTasks: (projectRoot) => listAndroidFlavorTasks(projectRoot, askProgram),
-    findCachedBuild: async ({ cacheKey, cacheDir }) => {
+    findCachedBuild: async ({ platform, cacheKey, cacheDir }) => {
       const buildFolder = path.join(cacheDir, cacheKey);
-      if (!fs.existsSync(buildFolder)) return null;
-      const [appFile] = fs.readdirSync(buildFolder).filter((name) => !name.startsWith('.'));
+      const appFile = appBuildKeptIn(buildFolder, platform);
       if (!appFile) return null;
       // A hit marks the folder as just used, so whoever prunes the cache by age keeps it.
       const now = new Date();
       fs.utimesSync(buildFolder, now, now);
-      return path.join(buildFolder, appFile);
+      return appFile;
     },
     keepInCache: async ({ cacheKey, cacheDir, path: appPath }) => {
       const buildFolder = path.join(cacheDir, cacheKey);

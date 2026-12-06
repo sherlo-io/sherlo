@@ -56,6 +56,15 @@ describe("the Storybook entry's require of the app", () => {
     expect(read('.rnstorybook/index.tsx')).toContain("require('../src/main');");
   });
 
+  it("the Storybook entry requires an installed package's entry by its name, never by this machine's path", () => {
+    write('package.json', JSON.stringify({ name: 'acme-app', main: 'expo-router/entry' }));
+    write('node_modules/expo-router/entry.js', '');
+
+    writeStartFile(root);
+
+    expect(read('.rnstorybook/index.tsx')).toContain("require('expo-router/entry');");
+  });
+
   it('the Storybook entry is left as it is, with one line said, when the app has no entry', () => {
     write('package.json', JSON.stringify({ name: 'acme-app' }));
     const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);

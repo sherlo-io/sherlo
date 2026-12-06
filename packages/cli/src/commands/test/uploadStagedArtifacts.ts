@@ -16,7 +16,12 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import zlib from 'zlib';
-import { Platform, StagedPlatformUploadUrls, StagedPresignedUploadUrl } from '@sherlo/api-types';
+import {
+  PhoneSideMissingReason,
+  Platform,
+  StagedPlatformUploadUrls,
+  StagedPresignedUploadUrl,
+} from '@sherlo/api-types';
 import { PLATFORM_LABEL } from '../../constants';
 import logWarning from '../../helpers/logWarning';
 import reporting from '../../helpers/reporting';
@@ -32,6 +37,8 @@ export type StagedUploadKeys = {
   manifestS3Key?: string;
   /** S3 key of the uploaded phone side. Absent unless the file was uploaded. */
   phoneSideS3Key?: string;
+  /** Why no phone side was uploaded, when none was (../../helpers/phoneSidesOf). */
+  phoneSideMissing?: PhoneSideMissingReason;
 };
 
 /**
@@ -127,8 +134,9 @@ async function uploadStagedArtifacts({
   }
 
   // 4. Upload the phone side - only when one was made AND the service offered a phoneSide
-  //    slot. BAIL-OPEN exactly like the manifest: no slot is skipped silently, a failed upload
-  //    is warned and swallowed, and the push goes on.
+  //    slot. BAIL-OPEN like the manifest: no slot or a failed upload never stops the push, but
+  //    either is named in `phoneSideMissing`, which the test start carries.
+  if (phoneSide && !urls.phoneSide) keys.phoneSideMissing = 'no-upload-slot';
   if (phoneSide && urls.phoneSide) {
     try {
       await putBuffer({
@@ -139,6 +147,7 @@ async function uploadStagedArtifacts({
       });
       keys.phoneSideS3Key = urls.phoneSide.s3Key;
     } catch (error) {
+      keys.phoneSideMissing = 'upload-failed';
       logWarning({
         message:
           `Failed to upload the ${PLATFORM_LABEL[platform]} phone side ` +

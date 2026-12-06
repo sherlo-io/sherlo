@@ -13,9 +13,9 @@
 import fs from 'fs';
 import path from 'path';
 import { SHERLO_REACT_NATIVE_STORYBOOK_PACKAGE_NAME } from '../../../constants';
-import { detectEntryFile } from '../../test/detectBundler';
+import { readMainAsWritten } from '../../test/detectBundler/detectEntryFile';
 
-// What detectEntryFile answers when package.json names no main.
+// What readMainAsWritten answers when package.json names no main.
 const DEFAULT_MAIN = 'index.js';
 
 type StorybookSetupReader = {
@@ -84,7 +84,7 @@ export default writeStartFile;
  * entry.
  */
 function appEntryRequest(projectRoot: string, startFile: string): string | null {
-  const main = detectEntryFile(projectRoot);
+  const main = readMainAsWritten(projectRoot);
   const mainPath = path.join(fs.realpathSync(projectRoot), main);
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const sourceFiles = require('../../../../../react-native-storybook/metro/sourceFiles');

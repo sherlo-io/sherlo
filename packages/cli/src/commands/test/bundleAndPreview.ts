@@ -81,12 +81,19 @@ export async function buildBundles({
 
       gateMetadata[platform] = await effects.gateMetadataFor(projectRoot, platform, result);
     } catch (err) {
-      // buildBundleForPlatform throws user-facing messages.
-      const message = err instanceof Error ? err.message : String(err);
-      emit({ kind: 'platform-bundle-failed', message });
-      await reporting.flush().finally(() => exitAfterOutput(1));
+      await endOnBundlingFailure(err);
     }
   }
 
   return { results, gateMetadata };
+}
+
+/**
+ * A bundling failure ends every command that bundles the same way: the failed step, the bundler's
+ * own words under it (buildBundleForPlatform throws user-facing messages), then exit 1.
+ */
+export async function endOnBundlingFailure(err: unknown): Promise<void> {
+  const message = err instanceof Error ? err.message : String(err);
+  emit({ kind: 'platform-bundle-failed', message });
+  await reporting.flush().finally(() => exitAfterOutput(1));
 }

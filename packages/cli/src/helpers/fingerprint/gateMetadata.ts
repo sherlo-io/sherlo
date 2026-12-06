@@ -98,8 +98,8 @@ const EXPO_PLIST_IOS_APP_PATH = 'Expo.plist';
 const EXPO_UPDATES_ENABLED_ANDROID = 'expo.modules.updates.ENABLED';
 
 // AXML chunk type constants
-const AXML_CHUNK_STRING_POOL = 0x0001;
-const AXML_CHUNK_START_TAG = 0x0102;
+export const AXML_CHUNK_STRING_POOL = 0x0001;
+export const AXML_CHUNK_START_TAG = 0x0102;
 
 // AXML TypedValue type constants
 const AXML_TYPE_STRING = 3;
@@ -770,7 +770,7 @@ async function detectExpoUpdatesIos({
  * Handles both UTF-8 (flags & 0x100) and UTF-16LE string encodings.
  * Returns the parsed strings and the offset immediately after the chunk.
  */
-function parseAxmlStringPool(
+export function parseAxmlStringPool(
   buffer: Buffer,
   chunkStart: number
 ): { strings: string[]; endOffset: number } | null {
