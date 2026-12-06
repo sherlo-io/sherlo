@@ -29,6 +29,7 @@ import startFileForScenes from './steps/startFileForScenes';
 import storybook from './steps/storybook';
 import hasStoriesOfItsOwn from './steps/hasStoriesOfItsOwn';
 import storybookFolder, { storybookFile } from './steps/storybookFolder';
+import { readStorybookRootName } from './steps/storybookRootName';
 import storybookSetup from './steps/storybookSetup';
 import teamAndProject from './steps/teamAndProject';
 import { EXPO_ROUTER_PACKAGE_NAME, PROJECT_OPTION, TEAM_OPTION } from '../../constants';
@@ -116,6 +117,7 @@ async function init(options: Options<THIS_COMMAND>) {
         storybookIndexFile,
         hasStartFile:
           !!storybookIndexFile && fs.existsSync(path.join(getCwd(), storybookIndexFile)),
+        storybookRootName: storybookIndexFile ? readStorybookRootName(storybookIndexFile) : null,
         storybookMainFile: folder && storybookFile(folder, 'main'),
         storiesFolder: await folderForStories(),
         rootRegistration: rootRegistration(),

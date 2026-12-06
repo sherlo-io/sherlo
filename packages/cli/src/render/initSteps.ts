@@ -33,26 +33,6 @@ import {
 export interface RootComponentFile {
   file: string;
   found: boolean;
-  /**
-   * How the file exports the root component, as its line reads, so the in-app way names the exact
-   * change: `declared` for `export default function App() {` (or a class, or an unnamed
-   * `export default () =>`) with `rewritten` the same start without the export (`const App = () =>`
-   * for an unnamed one), `named` for a separate `export default App;`, `wrapped` for
-   * `export default Sentry.wrap(App);` with `call` the wrapping call (`Sentry.wrap`), kept around
-   * the switch, `switched` for Storybook's old switch (`let AppEntryPoint = App;` set to Storybook
-   * in an `if`) with `name` the app it holds and `switchCode` its lines, to be removed, `ternary`
-   * for one line picking Storybook or the app (`export default ... ? StorybookUIRoot : App;`) with
-   * `name` the app and `storybookImport` the line importing Storybook, to be removed. Null when
-   * the file is missing or exports it another way (nested wrappers, a lowercase name): the generic
-   * form is shown.
-   */
-  defaultExport:
-    | { form: 'declared'; line: string; rewritten: string; name: string }
-    | { form: 'named'; line: string; name: string }
-    | { form: 'switched'; line: string; name: string; switchCode: string[] }
-    | { form: 'ternary'; line: string; name: string; storybookImport: string }
-    | { form: 'wrapped'; line: string; name: string; call: string }
-    | null;
 }
 
 /**
@@ -409,6 +389,7 @@ export function renderNextSteps({
   storybookFolder,
   storybookIndexFile,
   hasStartFile,
+  storybookRootName,
   storybookMainFile,
   storiesFolder,
   rootRegistration,
@@ -448,6 +429,11 @@ export function renderNextSteps({
    * print it whole, to create.
    */
   hasStartFile: boolean;
+  /**
+   * The name the index file's own `export default <name>;` line exports
+   * (../commands/init/steps/storybookRootName), or null when it has no such line or is not there.
+   */
+  storybookRootName: string | null;
   storybookMainFile: string | null;
   /**
    * The folder the steps load and write stories in (../commands/init/steps/folderForStories), one
@@ -472,11 +458,16 @@ export function renderNextSteps({
   // goes in, and what to remove - no docs link, which an agent rarely opens.
   // THE NAME THE NATIVE CODE OPENS decides the code: a bare app with Expo modules that calls
   // registerRootComponent registers "main" and crashes at launch (proven on device).
+  // THE NAME STORYBOOK'S INDEX EXPORTS, read off its own `export default` line (Q93 "agreed"),
+  // never assumed: a start file the steps print whole exports StorybookUIRoot. With no such line,
+  // the code holds a stand-in and the words say what it stands for.
+  const knownRootName = storybookIndexFile && !hasStartFile ? 'StorybookUIRoot' : storybookRootName;
+  const rootName = knownRootName ?? 'Storybook';
   const registration =
     rootRegistration.registers === 'main'
       ? {
           imports: ["import { registerRootComponent } from 'expo';"],
-          call: 'registerRootComponent(StorybookUIRoot);',
+          call: `registerRootComponent(${rootName});`,
         }
       : // With no index file found, the path to app.json is unknown: the name is written out.
         rootRegistration.inAppJson && storybookIndexFile
@@ -486,86 +477,32 @@ export function renderNextSteps({
               // From the index's folder to app.json in the app's folder, however deep the folder is.
               `import { name as appName } from '${importPath(path.posix.dirname(storybookIndexFile), 'app.json')}';`,
             ],
-            call: 'AppRegistry.registerComponent(appName, () => StorybookUIRoot);',
+            call: `AppRegistry.registerComponent(appName, () => ${rootName});`,
           }
         : {
             imports: ["import { AppRegistry } from 'react-native';"],
-            call: `AppRegistry.registerComponent('${rootRegistration.name}', () => StorybookUIRoot);`,
+            call: `AppRegistry.registerComponent('${rootRegistration.name}', () => ${rootName});`,
           };
   // WITH SCENES ON, THE REGISTRATION IS BRANCHED, as setup writes it into a start file that has one
   // (../commands/init/storybookAccess/startFileBranch): a scene launches in testing mode and needs
   // the app, so a start file registering Storybook alone cannot launch it.
-  const registerRoot = (
-    scenesAppEntry
-      ? [
-          ...registration.imports,
-          modeImportLine(true),
-          ...startFileBranch(registration.call, scenesAppEntry),
-        ]
-      : [...registration.imports, registration.call]
-  ).map(renderCode);
+  // IMPORTS AT THE TOP, THE REGISTRATION AT THE END (Q93 "agreed"), so each goes where it compiles.
+  const registrationImports = [
+    ...registration.imports,
+    ...(scenesAppEntry ? [modeImportLine(true)] : []),
+  ];
+  const registrationEnd = scenesAppEntry
+    ? startFileBranch(registration.call, scenesAppEntry)
+    : [registration.call];
   // THE IMPORT PATH GOES FROM THE ROOT COMPONENT'S FILE, so the line names the file setup found,
   // never a guess. With none found it names no file, and a comment says which file the path is
   // from: the most common place, so the path is right for most apps and checkable for the rest.
-  const storybookImport = `import Storybook from '${storybookFolder ? importPath(path.posix.dirname(rootComponent.file), storybookFolder) : '<your Storybook folder>'}';`;
-  // A WRAPPER WITH NO HOOKS BECOMES THE DEFAULT EXPORT, never an early return inside the root
-  // component: a return before the root's own hooks (useColorScheme, useFonts) breaks React's rules
-  // of hooks. The change named follows the export the file has, line for line; one setup could not
-  // read gets the generic form, as Sherlo's docs give it (sherlo-www docs/docs/2_setup.mdx).
-  const { defaultExport } = rootComponent;
-  // THE APP'S PROPS PASS THROUGH: a wrapper that adds props (connect(mapState)(App)) and a bare
-  // app's initialProperties reach the app as before. A TypeScript file types them `any`, the one
-  // annotation that compiles under strict whatever props the app takes; `object` fails an app with
-  // a required prop, and none fails noImplicitAny.
+  const storybookImport = `import ${rootName} from '${storybookFolder ? importPath(path.posix.dirname(rootComponent.file), storybookFolder) : '<your Storybook folder>'}';`;
+  // A STORY FILE IN THE APP'S OWN LANGUAGE, named like its root component's file.
   const isTypeScript = /\.tsx?$/.test(rootComponent.file);
-  const propsParameter = isTypeScript ? 'props: any' : 'props';
-  const switchLines = (name: string) => [
-    `function AppOrStorybook(${propsParameter}) {`,
-    '  if (isStorybookMode) return <Storybook />;',
-    `  return <${name} {...props} />;`,
-    '}',
-  ];
-  const wrapperLines = switchLines(defaultExport?.name ?? 'YourApp').map(
-    (line, index) => `     ${renderCode(index === 0 ? `export default ${line}` : line)}`
-  );
-  const rootSwapLines =
-    defaultExport?.form === 'declared'
-      ? [
-          `   Change ${renderCode(defaultExport.line)} to:`,
-          `     ${renderCode(defaultExport.rewritten)}`,
-          `   At the end of ${rootComponent.file}, add:`,
-          ...wrapperLines,
-        ]
-      : // A ONE-LINE PICK OF STORYBOOK OR THE APP is replaced whole, like a named export: the
-        // wrapper now picks, and renders the app the line held.
-        defaultExport?.form === 'named' || defaultExport?.form === 'ternary'
-        ? [`   Replace ${renderCode(defaultExport.line)} with:`, ...wrapperLines]
-        : // STORYBOOK'S OLD SWITCH GOES, and the wrapper renders the app it held: kept, the
-          // switch would hand the wrapper Storybook as the app.
-          defaultExport?.form === 'switched'
-          ? [
-              `   Remove these lines from ${rootComponent.file}:`,
-              ...defaultExport.switchCode.map((line) => `     ${renderCode(line)}`),
-              `   Replace ${renderCode(defaultExport.line)} with:`,
-              ...wrapperLines,
-            ]
-          : // THE WRAPPER STAYS: the app's call (Sentry.wrap) moves onto the switch, so the app is
-            // wrapped as before and Storybook with it.
-            defaultExport?.form === 'wrapped'
-            ? [
-                `   Replace ${renderCode(defaultExport.line)} with:`,
-                ...[
-                  ...switchLines(defaultExport.name),
-                  `export default ${defaultExport.call}(AppOrStorybook);`,
-                ].map((line) => `     ${renderCode(line)}`),
-              ]
-            : [
-                rootComponent.found
-                  ? `   Couldn't tell how ${rootComponent.file} exports your root component. Make this its default export, with your root component in place of YourApp:`
-                  : "   Make this your root component's file's default export, with your root component in place of YourApp:",
-                ...wrapperLines,
-                '   If your default export wraps your root component in a call (like Sentry.wrap), wrap AppOrStorybook in it instead.',
-              ];
+  // ONE GENERAL FORM FOR EVERY APP (Q93 "agreed"): isStorybookMode is fixed when the app loads, so
+  // the app's default export can pick on it; one example line fits every way an app exports.
+  const pickLine = `     ${renderCode(`export default isStorybookMode ? ${rootName} : App;`)}`;
   // BOTH CHOICES WORK ON EVERY APP: Sherlo's build is Storybook alone either way, so an app that
   // exports its routes for the server builds it too.
   const keepSetupChoice = (removesOldRender: boolean) => [
@@ -578,25 +515,23 @@ export function renderNextSteps({
           ...renderStorybookIndexFile().map((line) => (line ? `     ${line}` : '')),
         ]
       : []),
-    // THE OLD WAY GOES FIRST: left in, it renders Storybook where the wrapper expects the app. Its
-    // lines are named when setup read them (the `switched` and `ternary` exports), else said in
-    // words.
-    ...(removesOldRender && defaultExport?.form === 'ternary'
+    // THE APP'S OWN SWITCH STAYS, and Sherlo's mode becomes its condition: nothing is removed and
+    // imported again. An app with no switch gets one, with Storybook's import beside it.
+    ...(removesOldRender
       ? [
-          `   First remove this line from ${rootComponent.file}:`,
-          `     ${renderCode(defaultExport.storybookImport)}`,
+          '   Keep your Storybook switch, and let Sherlo turn it on:',
+          `     ${renderCode(modeImportLine(true))}`,
+          '   Use isStorybookMode as its condition, for example:',
         ]
-      : removesOldRender && defaultExport?.form !== 'switched'
-        ? ["   First remove your app's code that renders Storybook, and its import."]
-        : []),
-    // THE IMPORTS AT THE FILE'S TOP, THE WRAPPER AS ITS DEFAULT EXPORT: each place named, so the
-    // code works when followed word for word.
-    rootComponent.found
-      ? `   At the top of ${rootComponent.file}, add:`
-      : "   At the top of your root component's file, add:",
-    `     ${renderCode("import { isStorybookMode } from '@sherlo/react-native-storybook';")}`,
-    `     ${renderCode(rootComponent.found || !storybookFolder ? storybookImport : `${storybookImport} // path from ${rootComponent.file}`)}`,
-    ...rootSwapLines,
+      : [
+          rootComponent.found
+            ? `   At the top of ${rootComponent.file}, add:`
+            : "   At the top of your root component's file, add:",
+          `     ${renderCode(modeImportLine(true))}`,
+          `     ${renderCode(rootComponent.found || !storybookFolder ? storybookImport : `${storybookImport} // path from ${rootComponent.file}`)}`,
+          '   Then let isStorybookMode pick its default export, for example:',
+        ]),
+    pickLine,
   ];
   // EACH CHOICE IS A BLOCK: its name bold and alone on its line, a blank line between the two, so
   // the eye finds a) and b) before reading either. NO UPGRADE ON ANY SUPPORTED VERSION: Sherlo's
@@ -615,23 +550,16 @@ export function renderNextSteps({
           ),
         ]
       : [
-          `   In ${storybookIndexFile ?? "your Storybook folder's index file"}, below StorybookUIRoot, add:`,
-          ...registerRoot.map((line) => `     ${line}`),
+          `   At the top of ${storybookIndexFile ?? "your Storybook folder's index file"}, add:`,
+          ...registrationImports.map((line) => `     ${renderCode(line)}`),
+          knownRootName
+            ? '   At the end of it, add:'
+            : `   At the end of it, add this, with the component this file exports in place of ${rootName}:`,
+          ...registrationEnd.map((line) => `     ${renderCode(line)}`),
         ]),
-    // A ONE-LINE PICK OF STORYBOOK OR THE APP is named line for line: the export becomes the app's
-    // alone, and Storybook's import goes with it.
-    ...(removesOldRender && defaultExport?.form === 'ternary'
-      ? [
-          `   Then in ${rootComponent.file}, remove:`,
-          `     ${renderCode(defaultExport.storybookImport)}`,
-          '   And change:',
-          `     ${renderCode(defaultExport.line)}`,
-          '   to:',
-          `     ${renderCode(`export default ${defaultExport.name};`)}`,
-        ]
-      : removesOldRender
-        ? ["   Then remove your app's code that renders Storybook, and its import."]
-        : []),
+    ...(removesOldRender
+      ? ["   Then remove your app's own Storybook switch, so it always renders your app."]
+      : []),
   ];
   // THE SAME TWO CHOICES whether or not the app starts Storybook; only the reason Sherlo can't open
   // it alone differs, and code to remove exists only where an app file was seen importing the

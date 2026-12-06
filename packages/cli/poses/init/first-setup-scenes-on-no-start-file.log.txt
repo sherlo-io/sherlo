@@ -53,14 +53,9 @@ Setting up Sherlo...
         export default StorybookUIRoot;
       At the top of App.tsx, add:
         import { isStorybookMode } from '@sherlo/react-native-storybook';
-        import Storybook from './.rnstorybook';
-      Change export default function App() { to:
-        function App() {
-      At the end of App.tsx, add:
-        export default function AppOrStorybook(props: any) {
-          if (isStorybookMode) return <Storybook />;
-          return <App {...props} />;
-        }
+        import StorybookUIRoot from './.rnstorybook';
+      Then let isStorybookMode pick its default export, for example:
+        export default isStorybookMode ? StorybookUIRoot : App;
 
 2. Run your first visual test
    npx sherlo test

@@ -29,28 +29,18 @@ Setting up Sherlo...
    Storybook starts from your app's code, so Sherlo can't open it alone. Pick one:
 
    [1ma) Entry-point swapping (Storybook's default, recommended)[22m
-      In .rnstorybook/index.ts, below StorybookUIRoot, add:
+      At the top of .rnstorybook/index.ts, add:
         [35mimport[39m [2m{[22m [33mAppRegistry[39m [2m}[22m [35mfrom[39m [32m'react-native'[39m[2m;[22m
         [35mimport[39m [2m{[22m name [35mas[39m appName [2m}[22m [35mfrom[39m [32m'../app.json'[39m[2m;[22m
+      At the end of it, add:
         [33mAppRegistry[39m[2m.[22m[32mregisterComponent[39m[2m([22mappName[2m,[22m [2m()[22m [2m=>[22m [33mStorybookUIRoot[39m[2m);[22m
-      Then in App.tsx, remove:
-        [35mimport[39m [33mStorybookUIRoot[39m [35mfrom[39m [32m'./.rnstorybook'[39m[2m;[22m
-      And change:
-        [35mexport[39m [35mdefault[39m process[2m.[22menv[2m.[22m[33mSTORYBOOK_ENABLED[39m [2m===[22m [32m'true'[39m ? [34mStorybookUIRoot[39m [2m:[22m [33mApp[39m[2m;[22m
-      to:
-        [35mexport[39m [35mdefault[39m [33mApp[39m[2m;[22m
+      Then remove your app's own Storybook switch, so it always renders your app.
 
    [1mb) In-app integration[22m
-      First remove this line from App.tsx:
-        [35mimport[39m [33mStorybookUIRoot[39m [35mfrom[39m [32m'./.rnstorybook'[39m[2m;[22m
-      At the top of App.tsx, add:
+      Keep your Storybook switch, and let Sherlo turn it on:
         [35mimport[39m [2m{[22m isStorybookMode [2m}[22m [35mfrom[39m [32m'@sherlo/react-native-storybook'[39m[2m;[22m
-        [35mimport[39m [33mStorybook[39m [35mfrom[39m [32m'./.rnstorybook'[39m[2m;[22m
-      Replace [35mexport[39m [35mdefault[39m process[2m.[22menv[2m.[22m[33mSTORYBOOK_ENABLED[39m [2m===[22m [32m'true'[39m ? [34mStorybookUIRoot[39m [2m:[22m [33mApp[39m[2m;[22m with:
-        [35mexport[39m [35mdefault[39m [35mfunction[39m [32mAppOrStorybook[39m[2m([22m[34mprops[39m[2m:[22m any[2m)[22m [2m{[22m
-          [35mif[39m [2m([22misStorybookMode[2m)[22m [35mreturn[39m [2m<[22m[33mStorybook[39m [2m/>;[22m
-          [35mreturn[39m [2m<[22m[33mApp[39m [2m{...[22mprops[2m}[22m [2m/>;[22m
-        [2m}[22m
+      Use isStorybookMode as its condition, for example:
+        [35mexport[39m [35mdefault[39m isStorybookMode ? [34mStorybookUIRoot[39m [2m:[22m [33mApp[39m[2m;[22m
 
 [1m2. Run your first visual test[22m
    [36mnpx sherlo test[39m

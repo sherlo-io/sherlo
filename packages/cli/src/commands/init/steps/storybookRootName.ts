@@ -76,6 +76,20 @@ export function registeredUnderAppName(index: string, registration: RootRegistra
   return index;
 }
 
+/**
+ * The name Storybook's index exports on its own `export default <name>;` line, so the next steps
+ * register the component the file has (Q93 "agreed"), or null when there is no such line or no file.
+ * BUILD B176: read off one line with a pattern, enough for the forms the poses draw.
+ */
+export function readStorybookRootName(indexFile: string): string | null {
+  const indexPath = path.join(getCwd(), indexFile);
+  if (!fs.existsSync(indexPath)) return null;
+  const exported = /^export default ([A-Za-z_$][\w$]*);?[ \t]*$/m.exec(
+    fs.readFileSync(indexPath, 'utf8')
+  );
+  return exported ? exported[1] : null;
+}
+
 /** Rewrites the registration lines of the Storybook index the installer just wrote, when needed. */
 function storybookRootName(): void {
   const folder = storybookFolder();

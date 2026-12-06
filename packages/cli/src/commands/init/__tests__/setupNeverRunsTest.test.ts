@@ -36,10 +36,11 @@ function nextStepsOf(
     storybookFolder: '.rnstorybook',
     storybookIndexFile: '.rnstorybook/index.ts',
     hasStartFile: true,
+    storybookRootName: 'StorybookUIRoot',
     storybookMainFile: '.rnstorybook/main.ts',
     storiesFolder: 'src',
     rootRegistration: { registers: 'main' },
-    rootComponent: { file: 'App.tsx', found: true, defaultExport: null },
+    rootComponent: { file: 'App.tsx', found: true },
     scenesAppEntry: null,
     reader,
   });

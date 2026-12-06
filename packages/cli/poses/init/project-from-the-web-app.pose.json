@@ -1,6 +1,6 @@
 {
   "pose": 1,
-  "argv": ["init", "--project", "tm000001/4"],
+  "argv": ["init", "--project", "tm000001/1"],
   "files": {
     "package-lock.json": {
       "name": "acme-shop",
@@ -110,7 +110,7 @@
         },
         "projects": [
           {
-            "index": 4,
+            "index": 1,
             "name": "Acme Shop",
             "buildCount": 0,
             "mainBranch": null
