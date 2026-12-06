@@ -1,0 +1,8 @@
+{
+  "id": "i-20261206-2020-o014",
+  "issue": "i-20261206-2020-o014",
+  "medium": "command",
+  "engine": "vitest on the sherlo checkout (packages/react-native-storybook)",
+  "reporterSaw": { "words": "A local app build ran the stamper and left SHERLO_CORE_PUBLIC_KEY in the native loaders of the copy, so sealedCorePackaging went red and the push was held." },
+  "check": "cd packages/react-native-storybook && ALLOW_LOCAL_TEST_EXEC=1 yarn test src/__tests__/sealedCorePackaging.test.ts -t 'a stamp never stays in the loaders' 2>&1 | grep -q 'Tests  2 passed' || { echo 'a stamp still stays in the loaders (no test passed that a failed stamped build and a local pack put the test key back)'; exit 1; }"
+}
