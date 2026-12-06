@@ -1,0 +1,26 @@
+{
+  "id": "i-20261206-2020-o014",
+  "issue": "i-20261206-2020-o014",
+  "medium": "command",
+  "engine": "vitest on the sherlo checkout (packages/react-native-storybook)",
+  "mac": "michal-2",
+  "parentCommit": "63a6be9919c8a1c87ee4f77e062a225020d3b5f9",
+  "fixCommit": "4567ba85831def974c8d624870d57770aa41d694",
+  "fixTree": "988b9d02bcb11ae6125aeb7db477d43f08cb7929",
+  "red": {
+    "exitCode": 1,
+    "output": "a stamp still stays in the loaders (no test passed that a failed stamped build and a local pack put the test key back)",
+    "pictures": [],
+    "seconds": 1.28
+  },
+  "green": {
+    "exitCode": 0,
+    "output": "",
+    "pictures": [],
+    "seconds": 1.46
+  },
+  "verdict": {
+    "matched": true,
+    "line": "Matches the report: \"left SHERLO_CORE_PUBLIC_KEY in the native loaders of the copy\" - the output says a stamp still stays in the loaders after a failed stamped build and a local pack, rather than the test key being put back."
+  }
+}

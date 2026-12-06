@@ -22,11 +22,11 @@
  *
  * A release pack (SHERLO_RELEASE_BUILD=true) first refuses to run while the native loaders still
  * carry the test public key: scripts/sealedCoreKey.js says how the real one is stamped in. A local
- * pack keeps the test key.
+ * pack keeps the test key: it first puts back a live key an earlier stamp left in the loaders.
  */
 const fs = require('node:fs');
 const path = require('node:path');
-const { refuseTestPublicKey } = require('./sealedCoreKey.js');
+const { healStampedLoaders, refuseTestPublicKey } = require('./sealedCoreKey.js');
 const { seamTheSdkSpeaksIn } = require('./sdkSeam.js');
 const {
   describeFailure,
@@ -116,6 +116,10 @@ function sdkPathsOf(storedPath) {
  */
 async function packSealedCore({ sdkRoot = SDK_ROOT, readStoredFile } = {}) {
   if (process.env.SHERLO_RELEASE_BUILD === 'true') refuseTestPublicKey();
+  else if (sdkRoot === SDK_ROOT) {
+    const healed = healStampedLoaders();
+    if (healed.length > 0) console.log('put the test key back in ' + healed.join(' and '));
+  }
   const readCoreFile = readStoredFile ?? storageReaderWith(packageTokenFrom(process.env));
 
   const pin = readPin(sdkRoot);
