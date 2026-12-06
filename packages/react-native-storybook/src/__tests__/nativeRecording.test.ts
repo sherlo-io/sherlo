@@ -1568,3 +1568,9 @@ describe('what the app records for each story', () => {
     expect(storyRecordingOf('buttons--primary')).toBeUndefined();
   });
 });
+
+describe('when the recorder starts', () => {
+  it.todo('the recorder starts only when the launch setting is present');
+  it.todo('an app under test with no launch setting installs no recorder');
+  it.todo('the recorder setting read at start survives a code reload');
+});
