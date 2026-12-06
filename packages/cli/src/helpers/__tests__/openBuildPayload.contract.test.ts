@@ -14,7 +14,10 @@
  * getGitInfo is NOT re-tested here (it has a real-git suite); we stub it and
  * assert its output flows verbatim into the payload.
  */
-import { keysTheApiRejects } from './openBuildPlatformConfigKeys';
+import {
+  BUILD_RUN_CONFIG_PLATFORM_INPUT_KEYS,
+  keysTheApiRejects,
+} from './openBuildPlatformConfigKeys';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ---------------------------------------------------------------------------
@@ -543,6 +546,14 @@ describe('the fresh bundle on the platform config', () => {
     const platformConfig = { jsBundleS3Key: 'js-key', bundleHash: 'a-hash' };
 
     expect(keysTheApiRejects(platformConfig)).toEqual([]);
+  });
+
+  it('the open build payload names no update link for either platform', () => {
+    const keysNamingAnUpdate = [...BUILD_RUN_CONFIG_PLATFORM_INPUT_KEYS].filter((key) =>
+      /update/i.test(key)
+    );
+
+    expect(keysNamingAnUpdate).toEqual([]);
   });
 
   it('only registers and bundles the platforms the caller handed a binary for', async () => {

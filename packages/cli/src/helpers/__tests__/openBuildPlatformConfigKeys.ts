@@ -12,8 +12,6 @@
 export const BUILD_RUN_CONFIG_PLATFORM_INPUT_KEYS = new Set([
   'devices',
   's3Key',
-  'easUpdateUrl',
-  'expoUpdateUrl',
   'bundleIdentifier',
   'packageName',
   'activity',
