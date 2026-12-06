@@ -118,7 +118,8 @@
   };
   if (stillReal.isTesting) global.__sherloStillReal = stillReal;
   try {
-    if (stillReal.isTesting) installNativeRecorder();
+    // Only a launch that asked for it records (native constant `recorder`); with none, nothing does.
+    if (stillReal.isTesting && _gateC && _gateC.recorder === true) installNativeRecorder();
   } catch (_) {
     // Recording never stops the app: a recorder that cannot be installed leaves the run unrecorded.
   }
