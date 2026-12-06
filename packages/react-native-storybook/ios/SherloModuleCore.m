@@ -34,6 +34,8 @@ static NSString * const DRIVER_CAPTURE = @"capture";
 static NSString * const CAPTURE_ARGUMENT = @"-sherloCapture";
 /** The launch argument that has the capture discover: requests no rule names are held and listed. */
 static NSString * const DISCOVER_ARGUMENT = @"-sherloDiscover";
+// A launch argument that asks for the native recorder; with none, the app records nothing.
+static NSString * const RECORDER_ARGUMENT = @"-sherloRecorder";
 
 /**
  * How long a launch the runner handed an address waits for the runner's settings before its
@@ -410,6 +412,8 @@ static dispatch_block_t storybookNotDisplayedBlock = nil;
         @"lastState": lastStateString ?: [NSNull null],
         @"nativeVersion": nativeVersion ?: [NSNull null],
         @"driver": driver ?: [NSNull null],
+        // Process arguments never change, so a reload of the JavaScript keeps the answer.
+        @"recorder": @([NSProcessInfo.processInfo.arguments containsObject:RECORDER_ARGUMENT]),
         @"compiledCoreVersion": compiledCoreVersion ?: [NSNull null],
         // A runner launch locks focus (KeyboardHelper), so the JS waits for no field to take it.
         @"fieldsTakeFocus": @(![KeyboardHelper focusLocked])
