@@ -24,11 +24,13 @@ import {
   seamThisSdkSpeaks,
 } from './__mocks__/fakeStoredCore';
 import {
+  healStampedLoaders,
   LOADERS,
   refuseTestPublicKey,
   stampForRelease,
   stampPublicKey,
   TEST_KEY_NAME,
+  withPublicKeyStamped,
 } from '../../scripts/sealedCoreKey.js';
 import { namedStepsOf, workflowWithoutComments } from './workflowSteps';
 
@@ -483,6 +485,58 @@ describe('what the published package carries', () => {
     for (const { file } of Object.values(LOADERS)) {
       expect(fs.readFileSync(file, 'utf8')).toContain(TEST_KEY_NAME);
     }
+  });
+
+  describe('a stamp never stays in the loaders', () => {
+    const livePublicKey = crypto
+      .generateKeyPairSync('rsa', { modulusLength: 2048 })
+      .publicKey.export({ type: 'spki', format: 'pem' }) as string;
+
+    it('a stamped build that fails puts the test key back', async () => {
+      const loaders = copyLoadersToTemporaryFolder();
+      try {
+        await expect(
+          withPublicKeyStamped(
+            livePublicKey,
+            () => {
+              expect(() => refuseTestPublicKey(loaders)).not.toThrow();
+              throw new Error('the pack failed');
+            },
+            loaders
+          )
+        ).rejects.toThrow('the pack failed');
+        for (const { file } of Object.values(loaders)) {
+          expect(fs.readFileSync(file, 'utf8')).toContain(TEST_KEY_NAME);
+        }
+      } finally {
+        fs.rmSync(path.dirname(loaders.ios.file), { recursive: true, force: true });
+      }
+    });
+
+    it('a local pack puts back a live key an earlier stamp left in a copy', () => {
+      const loaders = copyLoadersToTemporaryFolder();
+      const folder = path.dirname(loaders.ios.file);
+      const git = (...args: string[]) =>
+        execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], {
+          cwd: folder,
+          stdio: 'pipe',
+        });
+      try {
+        git('init');
+        git('add', '.');
+        git('commit', '-m', 'loaders');
+        stampPublicKey(livePublicKey, loaders);
+        expect(() => refuseTestPublicKey(loaders)).not.toThrow();
+
+        expect(healStampedLoaders(loaders)).toHaveLength(2);
+        for (const { file } of Object.values(loaders)) {
+          expect(fs.readFileSync(file, 'utf8')).toContain(TEST_KEY_NAME);
+        }
+        expect(healStampedLoaders(loaders)).toEqual([]);
+      } finally {
+        fs.rmSync(folder, { recursive: true, force: true });
+      }
+    });
   });
 
   describe('which publish is stamped with the live key', () => {
