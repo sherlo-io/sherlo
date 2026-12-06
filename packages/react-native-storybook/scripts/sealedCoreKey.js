@@ -13,6 +13,7 @@
  *   keeps the test key.
  * - packSealedCore.js calls refuseTestPublicKey() when SHERLO_RELEASE_BUILD is "true".
  */
+const { execFileSync } = require('node:child_process');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -79,6 +80,41 @@ function stampPublicKey(publicKeyText, loaders = LOADERS) {
 }
 
 /**
+ * Runs `run` with the loaders stamped and puts every loader back as it was when `run` ends, also
+ * when it throws: a local build that stamps never leaves the live key in the working tree.
+ */
+async function withPublicKeyStamped(publicKeyText, run, loaders = LOADERS) {
+  const originals = Object.values(loaders).map(({ file }) => ({
+    file,
+    source: fs.readFileSync(file, 'utf8'),
+  }));
+  try {
+    stampPublicKey(publicKeyText, loaders);
+    return await run();
+  } finally {
+    for (const { file, source } of originals) fs.writeFileSync(file, source);
+  }
+}
+
+/**
+ * Heals a copy that a stamp left behind: every loader that no longer names the test key is
+ * checked out from git again. Returns the loaders it put back. Only a local pack calls it; a
+ * release stamps on purpose and never heals.
+ */
+function healStampedLoaders(loaders = LOADERS) {
+  const stamped = Object.values(loaders)
+    .map(({ file }) => file)
+    .filter((file) => !fs.readFileSync(file, 'utf8').includes(TEST_KEY_NAME));
+  for (const file of stamped) {
+    execFileSync('git', ['checkout', '--', path.basename(file)], {
+      cwd: path.dirname(file),
+      stdio: 'pipe',
+    });
+  }
+  return stamped.map((file) => path.relative(SDK_ROOT, file));
+}
+
+/**
  * Stamps Sherlo's public key for a public release only. Any other publish (an alpha, a test or
  * epic stage) keeps the test key, so cores signed with the test key load in it. Returns whether
  * the loaders were stamped; throws when a public release has no key to stamp.
@@ -98,6 +134,8 @@ module.exports = {
   refuseTestPublicKey,
   stampPublicKey,
   stampForRelease,
+  withPublicKeyStamped,
+  healStampedLoaders,
   LOADERS,
   PUBLIC_RELEASE_NAME,
   TEST_KEY_NAME,
