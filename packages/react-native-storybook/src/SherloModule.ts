@@ -14,6 +14,8 @@ interface SherloConstants {
   compiledCoreVersion?: string | null;
   /** Who drives testing mode: the runner, or a capture; absent from an older native build. */
   driver?: 'runner' | 'capture' | null;
+  /** Whether the launch asked for the native recorder; absent from an older native build. */
+  recorder?: boolean;
   /**
    * Whether a text field can take focus: false while the native side locks focus (iOS driven by
    * the runner, ios/KeyboardHelper.m). Absent from a native build from before it said.
