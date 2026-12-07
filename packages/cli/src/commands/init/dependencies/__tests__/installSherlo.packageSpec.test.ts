@@ -20,7 +20,8 @@ vi.mock('../../../../helpers/spinner', () => ({
 }));
 vi.mock('../../../../seams/workstation', () => ({ workstation: () => workstationAnswers }));
 
-import installSherlo, { sherloSdkPackageSpec, sherloSdkVersionRange } from '../installSherlo';
+import { sherloSdkPackageSpec, sherloSdkVersionRange } from '../installCommands';
+import installSherlo from '../installSherlo';
 
 const PKG = SHERLO_REACT_NATIVE_STORYBOOK_PACKAGE_NAME;
 

@@ -3,7 +3,7 @@ import { existsSync } from 'fs';
 import { readFile } from 'fs/promises';
 import { dirname, join, relative } from 'path';
 import { getCwd, throwError } from '../../../helpers';
-import { renderInvalidJson } from '../../../render/initFixes';
+import { renderInvalidJson } from '../../../render/initAppRefusals';
 
 async function findPackageJsonPaths(): Promise<{
   current: string | null;

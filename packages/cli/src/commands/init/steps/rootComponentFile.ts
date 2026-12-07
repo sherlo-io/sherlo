@@ -12,7 +12,7 @@ import fs from 'fs';
 import path from 'path';
 import { getCwd } from '../../../helpers';
 import { readProjectJson } from '../../../helpers/projectJson';
-import type { RootComponentFile } from '../../../render/initSteps';
+import type { RootComponentFile } from '../../../render/initOpenStorybookSteps';
 
 /** In the order tried: the first is the most common, named when none exists. */
 const SCRIPT_EXTENSIONS = ['.tsx', '.ts', '.jsx', '.js'];

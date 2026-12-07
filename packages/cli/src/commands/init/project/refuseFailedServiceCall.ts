@@ -10,13 +10,13 @@
  */
 import { throwError } from '../../../helpers';
 import { getEndpointUrl } from '../../../helpers/buildStatusRequest';
+import { type InitRefusal } from '../../../render/initRefusal';
 import {
-  type InitRefusal,
   renderLoginRejected,
   renderProjectNameTooLong,
   renderServiceFailed,
   renderServiceUnreachable,
-} from '../../../render/initFixes';
+} from '../../../render/initAccountRefusals';
 import { type FailedInitStep, renderFailedInitStepLine } from '../../../render/initSteps';
 import { serverCalls } from '../../../seams/serverCalls';
 import { printLines } from '../helpers';

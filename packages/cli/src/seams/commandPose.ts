@@ -25,7 +25,7 @@ import type { PosedFiles } from './projectFiles';
 import type { PosedLogins } from './savedLogins';
 import type { ScriptedCall } from './serverCalls';
 import type { PosedGit } from './surroundings';
-import type { PosedWorkstation } from './workstation';
+import type { PosedWorkstation } from './posedWorkstation';
 
 /** The whole of what one command run needed in order to print what it printed. */
 export type CommandPose = {

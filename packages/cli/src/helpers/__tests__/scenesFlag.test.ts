@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installProjectFiles } from '../../seams/projectFiles';
 import { installSavedLogins, liveSavedLogins } from '../../seams/savedLogins';
 import { installServerCalls, liveServerCalls } from '../../seams/serverCalls';
-import { liveWorkstation } from '../../seams/workstation';
+import { liveWorkstation } from '../../seams/liveWorkstation';
 import { decideScenesBeforeCommands } from '../sceneOptions';
 import { decideScenesForProject, forgetScenesFlag, rememberedScenesFlag } from '../scenesFlag';
 

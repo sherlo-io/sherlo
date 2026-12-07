@@ -20,7 +20,8 @@ import type { PlatformDiffScope } from '../seams/serverCalls';
 import type { Config } from '../types';
 import { hasDiffScopeNumbers } from './diffScopeLines';
 import { renderSectionTitle } from './initLines';
-import { renderFailedStepLine, renderStepLine, renderStuckBlock } from './initSteps';
+import { renderFailedStepLine, renderStepLine } from './initSteps';
+import { renderStuckBlock } from './initFeedback';
 
 /** The command a run's opening line names. */
 export type IntroducedCommand = 'test' | 'build' | 'eas-build-on-complete';

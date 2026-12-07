@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 import { describe, expect, it } from 'vitest';
-import { renderNextSteps } from '../../../render/initSteps';
+import { renderNextSteps } from '../../../render/initNextSteps';
 
 /**
  * SETUP NEVER RUNS `sherlo test` ITSELF (D13): whoever

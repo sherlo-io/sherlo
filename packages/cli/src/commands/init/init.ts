@@ -1,5 +1,5 @@
 /**
- * `sherlo init` - set Sherlo up in a React Native app with no question asked (init-for-agents).
+ * `sherlo init` - set Sherlo up in a React Native app with no question asked.
  *
  * The person's one act is clicking Authorize in the browser, so an AI agent can run the whole setup.
  * Each step prints one line, and a step the project already has says so, so a rerun picks up where
@@ -8,8 +8,10 @@
 import fs from 'fs';
 import path from 'path';
 import { getCwd, printSherloIntro, throwError } from '../../helpers';
-import { renderInstalledPackageUnreadable } from '../../render/initFixes';
-import { renderFeedbackLine, renderNextSteps, renderSetupIntro } from '../../render/initSteps';
+import { renderInstalledPackageUnreadable } from '../../render/initAppRefusals';
+import { renderFeedbackLine } from '../../render/initFeedback';
+import { renderNextSteps } from '../../render/initNextSteps';
+import { renderSetupIntro } from '../../render/initSteps';
 import { Options } from '../../types';
 import config from './config';
 import { THIS_COMMAND } from './constants';
@@ -89,8 +91,8 @@ async function init(options: Options<THIS_COMMAND>) {
     const storybookIndexFile = folder && storybookFile(folder, 'index');
     const ownStories = installedNow || !folder ? null : await hasStoriesOfItsOwn(folder);
     // A story list that could not be read says nothing of examples: the line naming why stands in.
-    // A STORYBOOK SETUP JUST INSTALLED KEEPS STORYBOOK'S OWN ROOT REGISTRATION (D16: "LEAVE IT AS
-    // IT IS BY DEFAULT!!"), so it opens as Storybook's default setup does, and its only stories are
+    // A STORYBOOK SETUP JUST INSTALLED KEEPS STORYBOOK'S OWN ROOT REGISTRATION (it is left as
+    // it is by default), so it opens as Storybook's default setup does, and its only stories are
     // Storybook's examples.
     const examplesOnly =
       installedNow || (!!ownStories && 'found' in ownStories && !ownStories.found);
@@ -128,7 +130,7 @@ async function init(options: Options<THIS_COMMAND>) {
         reader,
       })
     );
-    // Setup never runs `sherlo test` itself (D13): renderNextSteps printed it as the last next step.
+    // Setup never runs `sherlo test` itself: renderNextSteps printed it as the last next step.
     printLines(renderFeedbackLine({ reader }));
 
     await trackProgress({ event: '7_testing', sessionId, hasFinished: true });

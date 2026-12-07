@@ -1,6 +1,6 @@
 import { REACT_NATIVE_PACKAGE_NAME } from '../../../constants';
 import { throwError } from '../../../helpers';
-import { renderNoReactNative } from '../../../render/initFixes';
+import { renderNoReactNative } from '../../../render/initAppRefusals';
 import findPackageJsonPaths from './findPackageJsonPaths';
 import hasDependency from './hasDependency';
 

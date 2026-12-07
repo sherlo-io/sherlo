@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { installWorkstation, posedWorkstation, workstation } from '../../../seams/workstation';
+import { posedWorkstation } from '../../../seams/posedWorkstation';
+import { installWorkstation, workstation } from '../../../seams/workstation';
 import { gitHistory } from '../gitHistory';
 
 let undo: (() => void) | undefined;

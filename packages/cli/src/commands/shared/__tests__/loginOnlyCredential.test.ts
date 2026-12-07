@@ -14,7 +14,7 @@ import path from 'path';
 import { parse } from '@babel/parser';
 import { traverseFast } from '@babel/types';
 import type * as babel from '@babel/types';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { NAME_OPTION, TEAM_OPTION, TEST_COMMAND } from '../../../constants';
 import resolvePushCredential from '../../../helpers/getValidatedCommandParams/validateCommandParams/resolvePushCredential';
 import { captureTranscript } from '../../../helpers/transcriptSink';
@@ -29,7 +29,7 @@ import {
 } from '../../../seams/serverCalls';
 import { installSurroundings, posedSurroundings } from '../../../seams/surroundings';
 import type { InvalidatedConfig } from '../../../types';
-import resolveSetupLogin from '../../init/project/resolveSetupLogin';
+import logIn from '../../init/steps/logIn';
 import { runPose } from '../../pose/pose';
 import projectCreate from '../../projectCreate/projectCreate';
 import projectList from '../../projectList/projectList';
@@ -195,7 +195,7 @@ describe('the login as the only credential a person spends', () => {
       },
     ]);
 
-    expect(login.printed).toContain('Logged in as anna@example.com');
+    expect(login.printed).toMatch(/Logged in +anna@example\.com/);
     expect(login.printed).not.toContain('npx sherlo init');
     expect(login.printed).not.toContain('Next:');
   });
@@ -284,13 +284,19 @@ async function runSetupLoginOnSeams(api: ScriptedCall[]) {
   const uninstallServer = installServerCalls(posedServerCalls(api));
   const uninstallBrowser = installBrowser(posedBrowser({ opened: true }));
   const uninstallTheWorld = installTheWorld({ logins: {} });
+  // The step line setup prints once logged in goes through console.log, not the transcript.
+  let stepLines = '';
+  const logSpy = vi.spyOn(console, 'log').mockImplementation((line: string) => {
+    stepLines += `${line}\n`;
+  });
   try {
     const transcript = await captureTranscript(async () => {
-      await resolveSetupLogin();
+      await logIn();
     });
 
-    return { printed: plain(`${transcript.stdout}${transcript.stderr}`) };
+    return { printed: plain(`${transcript.stdout}${transcript.stderr}${stepLines}`) };
   } finally {
+    logSpy.mockRestore();
     uninstallTheWorld();
     uninstallBrowser();
     uninstallServer();
