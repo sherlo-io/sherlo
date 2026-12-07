@@ -281,8 +281,10 @@ export const liveWorkstation: Workstation = {
   // and on an app with `expo` adds the lite UI to it (its LiteUI import after the AsyncStorage one,
   // `CustomUIComponent: LiteUI` after the storage block, where the installer puts them in a bare
   // app's), names @react-native-async-storage/async-storage in package.json where the app lacks it
-  // (an app with `expo`: as `expo install` picks it, 2.2.0 on Expo 55 and 58; a bare app gets none
-  // until async-storage's podspec declares iOS 15 or higher, Q86, B152), keeps a version package.json
+  // (an app on Expo 57+: as `expo install` picks it, 2.2.0 on Expo 58; Expo 56 and older and a bare
+  // app get none until the version it would install declares iOS 15 or higher in its podspec, so
+  // Expo 55's 2.2.0 at 13.4 is skipped and its index loses the AsyncStorage import and storage,
+  // Q86, B152, Q90 A, B165), keeps a version package.json
   // already declares exactly as written and never runs `expo install` over it (decision of 4 Dec, B154), on
   // pnpm writes `allowBuilds: esbuild: false` into
   // `pnpmSettingsFile`, names in package.json the react-native-reanimated and react-native-worklets
