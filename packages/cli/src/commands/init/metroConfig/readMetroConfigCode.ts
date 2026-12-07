@@ -5,7 +5,7 @@
  * folder - so no two of them can read the same file two ways.
  */
 import { parse } from '@babel/parser';
-import { NEW_IMPORT_PACKAGE } from './constants';
+import { NEW_IMPORT_PACKAGE, OLD_IMPORT_PACKAGE } from './constants';
 
 /** A `configPath` given as a string: against the project root, or against the config's own folder. */
 export type MetroConfigPath =
@@ -116,13 +116,18 @@ function* allNodes(value: unknown): Generator<AstNode> {
   }
 }
 
+/** Sherlo's withStorybook by its short path or by the path setup wrote before. */
+function isSherloPath(value: unknown): boolean {
+  return value === NEW_IMPORT_PACKAGE || value === OLD_IMPORT_PACKAGE;
+}
+
 /** `import ... from '<Sherlo's withStorybook>'` or `require('<Sherlo's withStorybook>')`. */
 function isSherloWithStorybookSource(node: AstNode): boolean {
-  if (node.type === 'ImportDeclaration') return node.source.value === NEW_IMPORT_PACKAGE;
+  if (node.type === 'ImportDeclaration') return isSherloPath(node.source.value);
   return (
     isCallOf(node, 'require') &&
     node.arguments[0]?.type === 'StringLiteral' &&
-    node.arguments[0].value === NEW_IMPORT_PACKAGE
+    isSherloPath(node.arguments[0].value)
   );
 }
 

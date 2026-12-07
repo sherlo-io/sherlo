@@ -15,6 +15,19 @@ describe('the Metro config is read by its syntax tree', () => {
     ).toBe(true);
   });
 
+  it("reads Sherlo's withStorybook by its short path as wired", () => {
+    expect(
+      readMetroConfigCode(
+        "const withStorybook = require('@sherlo/react-native-storybook/withStorybook');\nmodule.exports = withStorybook(config);"
+      )?.wiredForSherlo
+    ).toBe(true);
+    expect(
+      readMetroConfigCode(
+        "import withStorybook from '@sherlo/react-native-storybook/withStorybook';\nexport default withStorybook(config);"
+      )?.wiredForSherlo
+    ).toBe(true);
+  });
+
   it("reads Sherlo's older factory as wired", () => {
     expect(
       readMetroConfigCode('module.exports = sherlo.createSherloStorybook(config);')?.wiredForSherlo

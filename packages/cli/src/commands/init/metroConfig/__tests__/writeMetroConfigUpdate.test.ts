@@ -67,7 +67,7 @@ describe('writeMetroConfigUpdate', () => {
     expect(result.applied).toBe(true);
 
     const output = await fs.promises.readFile(filePath, 'utf-8');
-    expect(output).toContain(`require('@sherlo/react-native-storybook/metro/withStorybook')`);
+    expect(output).toContain(`require('@sherlo/react-native-storybook/withStorybook')`);
     expect(output.endsWith(';\n')).toBe(true);
   });
 
@@ -88,7 +88,7 @@ describe('writeMetroConfigUpdate', () => {
     expect(result.applied).toBe(true);
 
     const output = await fs.promises.readFile(filePath, 'utf-8');
-    expect(output).toContain(`require('@sherlo/react-native-storybook/metro/withStorybook')`);
+    expect(output).toContain(`require('@sherlo/react-native-storybook/withStorybook')`);
     expect(output).not.toContain(`require('@storybook/react-native/metro/withStorybook')`);
     expect(output).toMatch(/module\.exports = withStorybook\(defaultConfig\)/);
   });
@@ -100,7 +100,7 @@ describe('writeMetroConfigUpdate', () => {
     expect(result.applied).toBe(true);
 
     const output = await fs.promises.readFile(filePath, 'utf-8');
-    expect(output).toContain(`require('@sherlo/react-native-storybook/metro/withStorybook')`);
+    expect(output).toContain(`require('@sherlo/react-native-storybook/withStorybook')`);
     expect(output).not.toContain(`require('@storybook/react-native/metro/withStorybook')`);
     expect(output).toMatch(/module\.exports = withStorybook\([\s\S]*?\)/);
   });
@@ -112,7 +112,7 @@ describe('writeMetroConfigUpdate', () => {
     expect(result.applied).toBe(true);
 
     const output = await fs.promises.readFile(filePath, 'utf-8');
-    expect(output).toContain(`require('@sherlo/react-native-storybook/metro/withStorybook')`);
+    expect(output).toContain(`require('@sherlo/react-native-storybook/withStorybook')`);
     expect(output).toMatch(/module\.exports = withStorybook\([\s\S]*?\)/);
   });
 
@@ -123,7 +123,7 @@ describe('writeMetroConfigUpdate', () => {
     expect(result.applied).toBe(true);
 
     const output = await fs.promises.readFile(filePath, 'utf-8');
-    expect(output).toContain(`require('@sherlo/react-native-storybook/metro/withStorybook')`);
+    expect(output).toContain(`require('@sherlo/react-native-storybook/withStorybook')`);
     expect(output).not.toContain(`require('@storybook/react-native/withStorybook')`);
     expect(output).toMatch(/module\.exports = withStorybook\(defaultConfig\)/);
   });
@@ -135,7 +135,7 @@ describe('writeMetroConfigUpdate', () => {
     expect(result.applied).toBe(true);
 
     const output = await fs.promises.readFile(filePath, 'utf-8');
-    expect(output).toContain(`require('@sherlo/react-native-storybook/metro/withStorybook')`);
+    expect(output).toContain(`require('@sherlo/react-native-storybook/withStorybook')`);
     expect(output).not.toContain(`require('@storybook/react-native/withStorybook')`);
     expect(output).toMatch(/module\.exports = withStorybook\([\s\S]*?\)/);
   });
@@ -164,7 +164,7 @@ module.exports = config;`;
 
     expect(result.applied).toBe(true);
     const output = await fs.promises.readFile(filePath, 'utf-8');
-    expect(output).toContain(`require('@sherlo/react-native-storybook/metro/withStorybook')`);
+    expect(output).toContain(`require('@sherlo/react-native-storybook/withStorybook')`);
     expect(output).toContain('module.exports = config;');
   });
 
@@ -189,7 +189,7 @@ export default config;`;
     expect(result.applied).toBe(true);
     const output = await fs.promises.readFile(filePath, 'utf-8');
     expect(output).toContain(
-      `import withStorybook from '@sherlo/react-native-storybook/metro/withStorybook'`
+      `import withStorybook from '@sherlo/react-native-storybook/withStorybook'`
     );
     expect(output).toContain('export default withStorybook(config)');
   });
@@ -201,7 +201,7 @@ export default config;`;
 
     expect(result.applied).toBe(true);
     const output = await fs.promises.readFile(filePath, 'utf-8');
-    expect(output).toContain(`require("@sherlo/react-native-storybook/metro/withStorybook")`);
+    expect(output).toContain(`require("@sherlo/react-native-storybook/withStorybook")`);
   });
 
   it('handles TypeScript metro config gracefully (wraps or returns applied:false)', async () => {
@@ -227,9 +227,7 @@ module.exports = sb(getDefaultConfig(__dirname));`;
 
     expect(result.applied).toBe(true);
     const output = await fs.promises.readFile(filePath, 'utf-8');
-    expect(output).toContain(
-      `const sb = require('@sherlo/react-native-storybook/metro/withStorybook')`
-    );
+    expect(output).toContain(`const sb = require('@sherlo/react-native-storybook/withStorybook')`);
     expect(output).toContain('module.exports = sb(getDefaultConfig(__dirname))');
   });
 
@@ -244,7 +242,7 @@ module.exports = x.y(getDefaultConfig(__dirname));`;
     const output = await fs.promises.readFile(filePath, 'utf-8');
     // The printer may wrap the long require over lines; it still comes after the file's own.
     const sherloRequireAt = output.search(
-      /const withStorybook = require\(\s*'@sherlo\/react-native-storybook\/metro\/withStorybook'\s*\)/
+      /const withStorybook = require\(\s*'@sherlo\/react-native-storybook\/withStorybook'\s*\)/
     );
     expect(sherloRequireAt).toBeGreaterThan(output.indexOf("require('./x')"));
     expect(output).toContain('module.exports = withStorybook(x.y(getDefaultConfig(__dirname)))');
@@ -280,7 +278,7 @@ module.exports = withNativeWind(
 
     expect(result.applied).toBe(true);
     const output = await fs.promises.readFile(filePath, 'utf-8');
-    expect(output).toContain(`require('@sherlo/react-native-storybook/metro/withStorybook')`);
+    expect(output).toContain(`require('@sherlo/react-native-storybook/withStorybook')`);
     expect(output).not.toContain('@storybook/react-native');
     expect(output).toMatch(
       /module\.exports = withNativeWind\(\s*withStorybook\(config, \{\s*enabled: true\s*\}\),\s*\{\s*input: '\.\/global\.css'\s*\}\s*\);/

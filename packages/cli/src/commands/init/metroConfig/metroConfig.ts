@@ -5,7 +5,7 @@ import { getCwd, throwError } from '../../../helpers';
 import { renderFailedInitStepLine, renderInitStepLine } from '../../../render/initSteps';
 import { printLines, refuseFileAccess, trackProgress } from '../helpers';
 import getDeclaredPackageVersion from '../requirements/getDeclaredPackageVersion';
-import { EVENT } from './constants';
+import { EVENT, NEW_IMPORT_PACKAGE } from './constants';
 import metroConfigUnreadableRefusal from './metroConfigUnreadableRefusal';
 import readMetroConfigState from './readMetroConfigState';
 import writeMetroConfigUpdate from './writeMetroConfigUpdate';
@@ -127,7 +127,7 @@ function defaultMetroConfig({ isExpo }: { isExpo: boolean }): string {
   return isExpo
     ? [
         "const { getDefaultConfig } = require('expo/metro-config');",
-        "const withStorybook = require('@sherlo/react-native-storybook/metro/withStorybook');",
+        `const withStorybook = require('${NEW_IMPORT_PACKAGE}');`,
         '',
         'const config = getDefaultConfig(__dirname);',
         '',
@@ -136,7 +136,7 @@ function defaultMetroConfig({ isExpo }: { isExpo: boolean }): string {
       ].join('\n')
     : [
         "const { getDefaultConfig, mergeConfig } = require('@react-native/metro-config');",
-        "const withStorybook = require('@sherlo/react-native-storybook/metro/withStorybook');",
+        `const withStorybook = require('${NEW_IMPORT_PACKAGE}');`,
         '',
         'const config = mergeConfig(getDefaultConfig(__dirname), {});',
         '',

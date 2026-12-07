@@ -69,6 +69,9 @@ export function rewriteMetroConfig(content: string): string | null {
   if (inputEndsWithNewline && !modified.endsWith('\n')) modified += '\n';
   if (!inputEndsWithNewline) modified = modified.replace(/\n+$/, '');
 
+  // The lines the rewrite added end with a plain newline: a file written on Windows keeps CRLF.
+  if (content.includes('\r\n')) modified = modified.replace(/\r?\n/g, '\r\n');
+
   try {
     babelParse(modified, { sourceType: 'unambiguous', plugins: ['typescript', 'jsx'] });
   } catch {
