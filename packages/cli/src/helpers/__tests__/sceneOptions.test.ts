@@ -3,7 +3,8 @@
  * line naming `open` or `capture` asks the service at all.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { installWorkstation, posedWorkstation } from '../../seams/workstation';
+import { posedWorkstation } from '../../seams/posedWorkstation';
+import { installWorkstation } from '../../seams/workstation';
 import { captureSceneOptions, decideScenesBeforeCommands, openSceneOptions } from '../sceneOptions';
 
 let restore: () => void;

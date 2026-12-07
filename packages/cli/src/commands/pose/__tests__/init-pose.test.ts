@@ -16,7 +16,7 @@
 import fs from 'fs';
 import path from 'path';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
-import { liveWorkstation } from '../../../seams/workstation';
+import { liveWorkstation } from '../../../seams/liveWorkstation';
 import { POSES_ROOT } from '../catalogue';
 import { runPose } from '../pose';
 import type { CommandPose } from '../../../seams/commandPose';

@@ -1,5 +1,5 @@
 /**
- * STORYBOOK'S INDEX REGISTERED UNDER THE NAME THE APP OPENS (init-for-agents Q58 A, "ok, agreed").
+ * STORYBOOK'S INDEX REGISTERED UNDER THE NAME THE APP OPENS.
  *
  * Storybook's installer (create-storybook 11.0.1, its detectReactNativeEntrypointTemplateVariant)
  * writes its Expo index whenever the app has `expo` or `expo-router` installed, and has no flag to
@@ -16,7 +16,7 @@
  * The name is the one ./rootRegistration reads from the native code. Native code that opens "main",
  * or none yet (Expo makes it at build, opening "main"), keeps the Expo index as it is.
  *
- * THE PLAIN-APP INDEX REGISTERS APP.JSON'S NAME (Q68 A, "68 A"): the installer's bare index imports
+ * THE PLAIN-APP INDEX REGISTERS APP.JSON'S NAME: the installer's bare index imports
  * `name as appName` from app.json. On a bare app renamed in its native code (MainActivity opens
  * AcmeShopApp, app.json still says AcmeShop) that crashes at launch with "AcmeShopApp has not been
  * registered", so setup changes only the name in the registration line, written out as above, and
@@ -32,7 +32,7 @@
 import fs from 'fs';
 import path from 'path';
 import { getCwd } from '../../../helpers';
-import type { RootRegistration } from '../../../render/initSteps';
+import type { RootRegistration } from '../../../render/initOpenStorybookSteps';
 import rootRegistration from './rootRegistration';
 import storybookFolder, { storybookFile } from './storybookFolder';
 
@@ -78,8 +78,8 @@ export function registeredUnderAppName(index: string, registration: RootRegistra
 
 /**
  * The name Storybook's index exports on its own `export default <name>;` line, so the next steps
- * register the component the file has (Q93 "agreed"), or null when there is no such line or no file.
- * BUILD B176: read off one line with a pattern, enough for the forms the poses draw.
+ * register the component the file has, or null when there is no such line or no file.
+ * BUILD DEBT: read off one line with a pattern, enough for the forms the poses draw.
  */
 export function readStorybookRootName(indexFile: string): string | null {
   const indexPath = path.join(getCwd(), indexFile);

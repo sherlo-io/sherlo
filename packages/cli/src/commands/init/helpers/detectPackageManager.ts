@@ -15,7 +15,7 @@ import fs from 'fs';
 import path from 'path';
 import { type Agent, detect, LOCKS } from 'package-manager-detector';
 import { getCwd, throwError } from '../../../helpers';
-import { renderNoPackageManager, renderTwoLockfiles } from '../../../render/initFixes';
+import { renderNoPackageManager, renderTwoLockfiles } from '../../../render/initAppRefusals';
 
 async function detectPackageManager(folder: string): Promise<Agent> {
   refuseTwoLockfiles(folder);

@@ -5,7 +5,7 @@
  * What it cannot see is a message no pose reaches: a refusal, a next step, or one branch of one that
  * a real user can meet and nobody has ever looked at. Each reach shard runs its share of the init
  * poses, for a person and for an agent, with V8's own block coverage on, and fails naming each
- * render function of initSteps.ts and initFixes.ts - or each branch inside one that holds its own
+ * render function of the init render files (INIT_RENDER_FILES) - or each branch inside one that holds its own
  * words - that no pose reached. V8 counts what really ran, so the answer is measured, not inferred
  * from a list of names.
  *
@@ -49,9 +49,16 @@ export const WITNESSES_PATH = path.join(__dirname, '..', 'initRenderReach.witnes
  * error screen every refusal ends on.
  */
 export const INIT_RENDER_FILES = [
-  'initFixes.ts',
+  'initAccountRefusals.ts',
+  'initAppRefusals.ts',
+  'initFeedback.ts',
+  'initInstallRefusals.ts',
   'initLines.ts',
+  'initNextSteps.ts',
+  'initOpenStorybookSteps.ts',
+  'initRefusal.ts',
   'initSteps.ts',
+  'initStorybookRefusals.ts',
   'initWorkflow.ts',
   'installOutput.ts',
   'login.ts',
@@ -64,13 +71,8 @@ const isInitRenderFile = (url: string) =>
 /** Folder-less words, owed only while the install writes no Storybook folder (seams/workstation.ts). */
 const NO_FOLDER_YET =
   'the Storybook folder is unknown only while the install writes no .rnstorybook ' +
-  "(BUILD DEBT, init-for-agents Q49 A: Storybook's installer writes it); once it does, this " +
+  "(BUILD DEBT (init-for-agents): Storybook's installer writes it); once it does, this " +
   'branch is dead and is deleted';
-
-/** The interactive project step's failure, owed while that step stays in the code. */
-const OLD_PROJECT_STEP =
-  'old project step no setup run calls: setup asks nothing now (BUILD DEBT, init-for-agents), ' +
-  'and the step is deleted with it';
 
 /** The config write's failure, which needs a config setup can read but not write. */
 const CONFIG_WRITE_FAILED =
@@ -92,18 +94,16 @@ const NOT_YET_DRAWN: Record<string, string> = {
   'initSteps.ts initStepActivity: Creating config': CONFIG_WRITE_FAILED,
   'initSteps.ts initStepActivity: updating-config': CONFIG_WRITE_FAILED,
   'initSteps.ts initStepActivity: Updating config': CONFIG_WRITE_FAILED,
-  'initSteps.ts renderNextSteps: <your Storybook folder>': NO_FOLDER_YET,
-  'initSteps.ts renderNextSteps: Set "stories" in your Storybook folder\'s main file to the folders your stories a':
+  'initOpenStorybookSteps.ts renderOpenStorybookSteps: <your Storybook folder>': NO_FOLDER_YET,
+  'initNextSteps.ts renderNextSteps: Set "stories" in your Storybook folder\'s main file to the folders your stories a':
     NO_FOLDER_YET,
-  "initSteps.ts defaultSetupChoice: your Storybook folder's index file": NO_FOLDER_YET,
+  "initOpenStorybookSteps.ts defaultSetupChoice: your Storybook folder's index file": NO_FOLDER_YET,
   'initWorkflow.ts versionInput: \\n with:\\n ${}: ${}':
     "setup does not read the developer's own pnpm or Bun version for a project with no " +
     'packageManager field yet (BUILD DEBT, init-for-agents), so it never passes one to the workflow',
   'initWorkflow.ts nodeVersionLine: node-version-file: ${}':
     "setup does not read the app's Node pin file yet (BUILD DEBT, init-for-agents decision 9: " +
     'readNodeSetup in githubWorkflow.ts), so it never passes one to the workflow',
-  'initSteps.ts initStepActivity: choosing-a-project': OLD_PROJECT_STEP,
-  'initSteps.ts initStepActivity: Choosing a project': OLD_PROJECT_STEP,
 };
 
 /**

@@ -1,6 +1,5 @@
 /**
- * WHICH LINES OF A FAILED PACKAGE INSTALL THE SCREEN SHOWS - the rule settled in init-for-agents
- * (decision 6), read from the sources of npm 11, Yarn 1.22, Yarn 4, pnpm 12 and Bun.
+ * WHICH LINES OF A FAILED PACKAGE INSTALL THE SCREEN SHOWS - the rule read from the sources of npm 11, Yarn 1.22, Yarn 4, pnpm 12 and Bun.
  *
  * A package manager prints far more than its cause: progress, banners, Yarn 4's step frames. The
  * screen keeps the lines that ARE the cause, then a little context, and the whole output goes to a

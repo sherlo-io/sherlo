@@ -22,7 +22,7 @@ import fs from 'fs';
 import http from 'http';
 import path from 'path';
 import { ENDED_ON_FILE, SCREEN_FILE } from './localCaptures';
-import { liveWorkstation } from './workstation';
+import { liveWorkstation } from './liveWorkstation';
 
 /** What a server shows: the page, the report it polls and the folder the pictures are kept in. */
 export type Site = {
