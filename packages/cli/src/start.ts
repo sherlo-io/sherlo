@@ -103,7 +103,7 @@ import {
   refuseUnknownPlatformFlag,
 } from './helpers/refusedFlags';
 import { emit } from './helpers/transcriptSink';
-import { renderStuckBlock } from './render/initSteps';
+import { renderStuckBlock } from './render/initFeedback';
 import type { FeedbackOptions } from './commands/feedback/feedback';
 import { renderFeedbackFormat } from './render/feedback';
 import { renderHelpBlock } from './render/testSteps';

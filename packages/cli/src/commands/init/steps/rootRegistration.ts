@@ -16,7 +16,7 @@ import fs from 'fs';
 import path from 'path';
 import { getCwd } from '../../../helpers';
 import { readProjectJson } from '../../../helpers/projectJson';
-import type { RootRegistration } from '../../../render/initSteps';
+import type { RootRegistration } from '../../../render/initOpenStorybookSteps';
 
 /** The name Expo's `registerRootComponent` registers and Expo's native projects open. */
 const EXPO_MAIN_COMPONENT = 'main';
@@ -30,7 +30,7 @@ const ANDROID_NAME = /getMainComponentName\s*\(\s*\)[^"}]*"([^"]+)"/;
 const IOS_NAME = /(?:withModuleName:\s*|moduleName\s*=\s*)@?"([^"]+)"/;
 /**
  * The iOS files that start React Native: AppDelegate (.swift or .mm), and SceneDelegate.swift, where
- * React Native 0.88 starts it (init-for-agents Q59 A, "59 A").
+ * React Native 0.88 starts it.
  */
 const IOS_NAME_FILE = /^(?:AppDelegate\.(?:swift|mm)|SceneDelegate\.swift)$/;
 

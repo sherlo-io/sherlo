@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import stripAnsi from '../../helpers/stripAnsi';
-import { renderServiceUnreachable } from '../initFixes';
+import { renderServiceUnreachable } from '../initAccountRefusals';
 
 describe('the setup stop when Sherlo cannot be reached', () => {
   it('names the failed address and the code in one line', () => {

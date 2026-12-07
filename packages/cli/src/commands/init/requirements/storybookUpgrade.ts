@@ -22,9 +22,9 @@
 import { dirname, relative } from 'path';
 import { STORYBOOK_REACT_NATIVE_PACKAGE_NAME } from '../../../constants';
 import { getCwd } from '../../../helpers';
-import type { StorybookUpgrade } from '../../../render/initFixes';
+import type { StorybookUpgrade } from '../../../render/initStorybookRefusals';
 import { workstation } from '../../../seams/workstation';
-import { managerCommand } from '../dependencies/installSherlo';
+import { managerCommand } from '../dependencies/installCommands';
 import detectPackageManager from '../helpers/detectPackageManager';
 import findPackageJsonPaths from './findPackageJsonPaths';
 import hasDependency, { readAllDependencies } from './hasDependency';

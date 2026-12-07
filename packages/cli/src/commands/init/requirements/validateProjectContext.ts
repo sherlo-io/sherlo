@@ -13,7 +13,7 @@ import {
   renderMonorepoRoot,
   renderNotInAnApp,
   renderWorkspacesWrongShape,
-} from '../../../render/initFixes';
+} from '../../../render/initAppRefusals';
 import { packageManagerCommand } from '../helpers';
 import findPackageJsonPaths, { pnpmWorkspaceFile } from './findPackageJsonPaths';
 import hasDependency from './hasDependency';

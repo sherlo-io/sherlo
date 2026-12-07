@@ -39,7 +39,7 @@ import type {
   ScriptedCall as CliScriptedCall,
 } from '../packages/cli/src/seams/serverCalls';
 import type { PosedGit as CliPosedGit } from '../packages/cli/src/seams/surroundings';
-import type { PosedWorkstation as CliPosedWorkstation } from '../packages/cli/src/seams/workstation';
+import type { PosedWorkstation as CliPosedWorkstation } from '../packages/cli/src/seams/posedWorkstation';
 import type { BuildStatus } from '../packages/cli/src/helpers/waitForBuildResult';
 import type {
   BuildStatusAnswer,
@@ -149,7 +149,7 @@ export const POSE_CONTRACT_LAWS: [
   NextBuildInfoMatchesCli,
   CliMatchesNextBuildInfo,
   PosedBuildMatchesWire,
-  WireMatchesPosedBuild
+  WireMatchesPosedBuild,
 ] = [
   true,
   true,

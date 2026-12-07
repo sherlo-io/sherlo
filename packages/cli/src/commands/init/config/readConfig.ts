@@ -1,7 +1,7 @@
 import { readFile } from 'fs/promises';
 import { DEFAULT_CONFIG_FILENAME } from '../../../constants';
 import { throwError } from '../../../helpers';
-import { renderInvalidJson } from '../../../render/initFixes';
+import { renderInvalidJson } from '../../../render/initAppRefusals';
 import { InvalidatedConfig } from '../../../types';
 import refuseFileAccess from '../helpers/refuseFileAccess';
 import getConfigPath from './getConfigPath';
