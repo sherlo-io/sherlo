@@ -20,7 +20,7 @@
 import { printSherloIntro, spinner, throwError } from '../../helpers';
 import { getEndpointUrl } from '../../helpers/buildStatusRequest';
 import { emit } from '../../helpers/transcriptSink';
-import { renderLoginNotFinished } from '../../render/initFixes';
+import { renderLoginNotFinished } from '../../render/initAccountRefusals';
 import { renderFailedInitStepLine } from '../../render/initSteps';
 import { renderLoginWaitingSpinner } from '../../render/login';
 import { printLines } from '../init/helpers';

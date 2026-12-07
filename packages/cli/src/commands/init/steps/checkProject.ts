@@ -17,14 +17,12 @@ import { setupReader } from '../../feedback/runningAgent';
 import { getCwd, isPackageVersionCompatible, throwError } from '../../../helpers';
 import fs from 'fs';
 import path from 'path';
+import { renderReactNativeTooOld } from '../../../render/initAppRefusals';
 import {
-  renderPackagesNotInstalled,
-  renderPlugNPlay,
-  renderReactNativeTooOld,
   renderStorybookConfigPathUnread,
   renderStorybookFolderMissing,
   renderStorybookTooOld,
-} from '../../../render/initFixes';
+} from '../../../render/initStorybookRefusals';
 import { renderFailedInitStepLine, renderInitStepLine } from '../../../render/initSteps';
 import { type FolderHistory, surroundings } from '../../../seams/surroundings';
 import hasConfigFile from '../config/hasConfigFile';
@@ -35,22 +33,17 @@ import { packageManagerCommand, printLines } from '../helpers';
 import { refuseBlockedPath } from '../helpers/refuseFileAccess';
 import folderForStories from './folderForStories';
 import { findGithubWorkflowPlace, type GithubWorkflowPlace } from './githubWorkflow';
-import detectPackageManager, {
-  folderHoldingYarnLock,
-  readText,
-} from '../helpers/detectPackageManager';
-import findPackageJsonPaths, {
-  findInstalledPackageJsonPath,
-} from '../requirements/findPackageJsonPaths';
+import detectPackageManager from '../helpers/detectPackageManager';
+import findPackageJsonPaths from '../requirements/findPackageJsonPaths';
 import getDeclaredPackageVersion from '../requirements/getDeclaredPackageVersion';
-import getPackageVersion, {
-  InstalledPackageUnreadableError,
-} from '../requirements/getPackageVersion';
+import getPackageVersion from '../requirements/getPackageVersion';
 import hasDependency from '../requirements/hasDependency';
 import storybookUpgrade from '../requirements/storybookUpgrade';
 import validateHasReactNative from '../requirements/validateHasReactNative';
 import refuseUnreadableMetroConfig from '../requirements/refuseUnreadableMetroConfig';
 import validateProjectContext from '../requirements/validateProjectContext';
+import { installedVersionOrRefuse } from './installedVersionOrRefuse';
+import { refusePlugNPlay } from './refusePlugNPlay';
 import storybookFolder, { DEFAULT_STORYBOOK_FOLDERS } from './storybookFolder';
 
 export type CheckedProject = {
@@ -86,7 +79,7 @@ async function checkTheApp(): Promise<CheckedProject> {
 
   const expoVersion = await getDeclaredPackageVersion(EXPO_PACKAGE_NAME);
 
-  const reactNativeVersion = await installedVersion(REACT_NATIVE_PACKAGE_NAME);
+  const reactNativeVersion = await installedVersionOrRefuse(REACT_NATIVE_PACKAGE_NAME);
   if (
     !isPackageVersionCompatible({
       version: reactNativeVersion,
@@ -118,7 +111,7 @@ async function checkTheApp(): Promise<CheckedProject> {
   // after the login would leave a project made and the SDK installed for an app setup could not
   // finish. A project without Storybook gets its config from Storybook's installer.
   if (hasStorybook) {
-    const installedStorybook = await installedVersion(STORYBOOK_REACT_NATIVE_PACKAGE_NAME);
+    const installedStorybook = await installedVersionOrRefuse(STORYBOOK_REACT_NATIVE_PACKAGE_NAME);
     if (
       !isPackageVersionCompatible({
         version: installedStorybook,
@@ -203,87 +196,6 @@ async function checkTheApp(): Promise<CheckedProject> {
   ]);
 
   return { hasStorybook, githubWorkflowPlace };
-}
-
-/**
- * The version node_modules holds. A package package.json lists but node_modules lacks means the
- * dependencies were never installed, and the refusal gives the install command.
- *
- * A VERSION SETUP CANNOT READ (react-native's package.json says "0.88") is refused the way an
- * unreadable package.json is, naming the version, with the install that writes it again (Q69 A,
- * "69A"): never the unexpected error the version comparison would throw.
- */
-async function installedVersion(packageName: string): Promise<string> {
-  const version = getPackageVersion(packageName);
-  if (version && hasThreeNumbers(version)) return version;
-  if (version) {
-    return throwError({
-      type: 'unexpected',
-      error: new InstalledPackageUnreadableError(
-        findInstalledPackageJsonPath(packageName) ?? packageName,
-        'A version needs three numbers (major.minor.patch).',
-        { packageName, version }
-      ),
-    });
-  }
-
-  return throwError(
-    renderPackagesNotInstalled({
-      packageName,
-      installCommand: await packageManagerCommand('install'),
-    })
-  );
-}
-
-/**
- * Whether a version has the major.minor.patch that isPackageVersionCompatible compares, a
- * pre-release tag or build metadata aside.
- *
- * BUILD DEBT (init-for-agents): the same test lives in helpers/isPackageVersionCompatible's
- * parseCoreVersion; build exports it from there and this one goes (the plan layer may not edit
- * helpers).
- */
-function hasThreeNumbers(version: string): boolean {
-  const parts = version.split(/-|\+/)[0].split('.').map(Number);
-  return parts.length === 3 && !parts.some(Number.isNaN);
-}
-
-/**
- * YARN 2+ INSTALLS WITH PLUG'N'PLAY UNLESS A .yarnrc.yml SAYS OTHERWISE. Yarn reads every
- * .yarnrc.yml from the app's folder up, the nearest `nodeLinker:` winning, and with none it uses
- * pnp. So the answer comes from that setting, never from what an install left behind (.pnp.cjs):
- * an app with nothing installed yet gets it first, not an install that would change nothing. A
- * `nodeLinker: pnp` line is named to be changed; with none, the line is added to the .yarnrc.yml
- * beside yarn.lock, in Yarn's project folder.
- */
-function refusePlugNPlay(): void {
-  let directory = path.resolve(getCwd());
-  const { root } = path.parse(directory);
-  while (true) {
-    const yarnrc = path.join(directory, '.yarnrc.yml');
-    const line = readText(yarnrc).match(/^nodeLinker:.*$/m)?.[0];
-    if (line) {
-      if (!/^nodeLinker:\s*["']?pnp["']?\s*(#.*)?$/.test(line)) return;
-      return throwError(
-        renderPlugNPlay({
-          yarnrc: path.relative(getCwd(), yarnrc),
-          pnpLine: line.trim(),
-          yarnrcExists: true,
-        })
-      );
-    }
-    if (directory === root) break;
-    directory = path.dirname(directory);
-  }
-
-  const yarnrc = path.join(folderHoldingYarnLock(getCwd()) ?? getCwd(), '.yarnrc.yml');
-  throwError(
-    renderPlugNPlay({
-      yarnrc: path.relative(getCwd(), yarnrc),
-      pnpLine: null,
-      yarnrcExists: fs.existsSync(yarnrc),
-    })
-  );
 }
 
 /**

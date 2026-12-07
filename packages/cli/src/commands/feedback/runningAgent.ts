@@ -6,7 +6,7 @@
  * (../../seams/workstation `somebodyIsAtTheKeyboard`).
  */
 import { detectAgent } from 'agent-cli-detector';
-import type { FeedbackReader } from '../../render/initSteps';
+import type { FeedbackReader } from '../../render/initFeedback';
 
 export function runningAgent(): string | undefined {
   return detectAgent().agent?.name;

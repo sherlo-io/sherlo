@@ -9,16 +9,14 @@
  *     one command.
  *   - The project is made in that team, named after the app.
  */
-import fs from 'fs';
-import path from 'path';
-import { getCwd, throwError } from '../../../helpers';
+import { throwError } from '../../../helpers';
 import getAppDomain from '../../../helpers/getAppDomain';
 import {
   renderNoAccessToCreateProject,
   renderNoAccessToProject,
   renderNotInAnyTeam,
   renderTeamNotChosen,
-} from '../../../render/initFixes';
+} from '../../../render/initAccountRefusals';
 import { renderFailedInitStepLine, renderInitStepLine } from '../../../render/initSteps';
 import type { TeamFeatureFlags } from '../../../render/teamList';
 import { serverCalls } from '../../../seams/serverCalls';
@@ -31,6 +29,7 @@ import refuseFailedServiceCall, { whyRefused } from '../project/refuseFailedServ
 import { TeamNotFoundError } from '../../projectList/listProjectsRequest';
 import { ListTeamsAuthError } from '../../teamList/listTeamsRequest';
 import { spendTheLogin, type Person } from './logIn';
+import { appName, teamNameFor } from './projectNaming';
 
 /**
  * The project setup settled, as the config holds it, and its page in the web app. `listedFlags`
@@ -203,42 +202,6 @@ async function createProject(
   ]);
 
   return project;
-}
-
-/**
- * The team's name, from the person's: their first name and "'s team". The name is one string as
- * they signed up with it, so its first word stands for the first name.
- */
-function teamNameFor(personName: string): string {
-  const firstName = personName.trim().split(/\s+/)[0];
-
-  return firstName ? `${firstName}'s team` : 'My team';
-}
-
-/**
- * The app's name as the project shows it, written as the project spells it: Expo's display name in
- * app.json, then the package name, then the folder's.
- *
- * BUILD DEBT: an app.config.js (code, not JSON) is read through Expo's own config reader.
- */
-function appName(): string {
-  const projectRoot = getCwd();
-
-  const expoName = readJson(path.join(projectRoot, 'app.json'))?.expo?.name;
-  if (typeof expoName === 'string' && expoName.trim()) return expoName.trim();
-
-  const packageName = readJson(path.join(projectRoot, 'package.json'))?.name;
-  if (typeof packageName === 'string' && packageName.trim()) return packageName.trim();
-
-  return path.basename(projectRoot);
-}
-
-function readJson(filePath: string): any {
-  try {
-    return JSON.parse(fs.readFileSync(filePath, 'utf8'));
-  } catch {
-    return undefined;
-  }
 }
 
 /** The project a config already names, which a rerun keeps. */

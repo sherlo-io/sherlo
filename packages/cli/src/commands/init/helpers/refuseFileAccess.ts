@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { getCwd, throwError } from '../../../helpers';
-import { renderFileAccessFailed } from '../../../render/initFixes';
+import { renderFileAccessFailed } from '../../../render/initAppRefusals';
 import { type FailedInitStep, renderFailedInitStepLine } from '../../../render/initSteps';
 import printLines from './printLines';
 
