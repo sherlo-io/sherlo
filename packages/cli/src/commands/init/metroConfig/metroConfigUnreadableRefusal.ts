@@ -1,4 +1,4 @@
-import { renderMetroConfigUnreadable } from '../../../render/initFixes';
+import { renderMetroConfigUnreadable } from '../../../render/initStorybookRefusals';
 import { STORYBOOKS_WITH_STORYBOOK_RE } from './constants';
 import readMetroConfigCode from './readMetroConfigCode';
 import readMetroConfigModuleStyle from './readMetroConfigModuleStyle';

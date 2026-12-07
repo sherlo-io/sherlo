@@ -18,12 +18,14 @@ import { defaultAgents } from 'agent-cli-detector';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ansiEscapes from 'ansi-escapes';
 import { version as cliVersion } from '../../../package.json';
-import { sherloSdkVersionRange } from '../../commands/init/dependencies/installSherlo';
+import { sherloSdkVersionRange } from '../../commands/init/dependencies/installCommands';
 import waitForEnterPress from '../../commands/init/helpers/waitForEnterPress';
 import { forgetScenesFlag } from '../../helpers/scenesFlag';
 import { installSavedLogins, liveSavedLogins } from '../savedLogins';
 import { installServerCalls, liveServerCalls } from '../serverCalls';
-import { installWorkstation, liveWorkstation, posedWorkstation } from '../workstation';
+import { liveWorkstation } from '../liveWorkstation';
+import { posedWorkstation } from '../posedWorkstation';
+import { installWorkstation } from '../workstation';
 
 const { shellRuns } = vi.hoisted(() => ({
   shellRuns: [] as { command: string; env?: NodeJS.ProcessEnv }[],

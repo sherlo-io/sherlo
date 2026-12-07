@@ -15,7 +15,7 @@
 import path from 'path';
 import { getCwd } from '../../../helpers';
 import { workstation } from '../../../seams/workstation';
-import type { StoryListUnreadable } from '../../../render/initSteps';
+import type { StoryListUnreadable } from '../../../render/initNextSteps';
 import someAppFile from './someAppFile';
 
 const STORY_FILE = /\.stories\.(?:[cm]?[jt]sx?)$/;
