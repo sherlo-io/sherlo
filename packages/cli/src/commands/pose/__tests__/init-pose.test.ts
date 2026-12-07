@@ -152,7 +152,7 @@ describe('init through the sixth seam', () => {
     expect(packageManagerRuns).toEqual([]);
   });
 
-  it(`Q69 "69A": setup refuses plainly when it can't read react-native's version`, async () => {
+  it(`setup refuses plainly when it can't read react-native's version`, async () => {
     // node_modules/react-native/package.json says "0.88": no patch number to compare.
     const { screen, exitCode } = await runPose(poseNamed('installed-version-unparseable'));
 
@@ -171,7 +171,7 @@ describe('init through the sixth seam', () => {
     expect(exitCode).toBe(1);
   });
 
-  it(`Q71 "agreed": the replace-the-example-stories step names no folder`, async () => {
+  it(`the replace-the-example-stories step names no folder`, async () => {
     // One app with src/ and one Expo Router app with routes in app/: neither is told a folder.
     for (const pose of ['first-setup', 'first-setup-expo-router-app-folder']) {
       const { screen } = await runPose(poseNamed(pose));

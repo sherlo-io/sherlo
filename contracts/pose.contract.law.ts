@@ -149,7 +149,7 @@ export const POSE_CONTRACT_LAWS: [
   NextBuildInfoMatchesCli,
   CliMatchesNextBuildInfo,
   PosedBuildMatchesWire,
-  WireMatchesPosedBuild
+  WireMatchesPosedBuild,
 ] = [
   true,
   true,

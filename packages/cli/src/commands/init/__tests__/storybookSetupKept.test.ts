@@ -22,13 +22,13 @@ vi.mock('../../../seams/workstation', () => ({ workstation: () => workstationAns
 import storybook, { STORYBOOK_INSTALLER, STORYBOOK_VERSIONS } from '../steps/storybook';
 
 /**
- * A STORYBOOK SETUP INSTALLS IS STORYBOOK'S OWN. D16, "LEAVE IT AS IT IS BY DEFAULT!!": the index
+ * A STORYBOOK SETUP INSTALLS IS STORYBOOK'S OWN. LEAVE IT AS IT IS BY DEFAULT: the index
  * Storybook's installer writes keeps its root registration, so Storybook opens as its default
- * setup does and the next steps never ask the reader to make it open. Q54, "54 A": in an app with
- * expo the index keeps Storybook's AsyncStorage storage, so async-storage stays in package.json;
- * Q86: a bare app (no expo dependency) gets neither. Q49, "49 A" (D15):
- * setup runs Storybook's installer with its install skipped, trims what it added that setup does not
- * keep, then installs once. Every committed init pose whose run installed Storybook is read: the
+ * setup does and the next steps never ask the reader to make it open. In an app with Expo 57 or
+ * newer the index keeps Storybook's AsyncStorage storage, so async-storage stays in package.json;
+ * an app with Expo 56 or older, or with no expo dependency, gets neither. Setup runs Storybook's
+ * installer with its install skipped, trims what it added that setup does not keep, then installs
+ * once. Every committed init pose whose run installed Storybook is read: the
  * files it wrote, and the screen it printed; and the Storybook step runs on an npm project.
  */
 
@@ -64,9 +64,14 @@ function setupsThatInstalledStorybook(): {
     });
 }
 
-/** Whether an app's package.json names expo: an Expo app, or a bare app with Expo modules (Q86). */
-function hasExpo(packageJson: PackageJson): boolean {
-  return 'expo' in { ...packageJson.devDependencies, ...packageJson.dependencies };
+/**
+ * Whether Storybook's AsyncStorage storage is kept in an app: Expo 57 and newer keep it. Expo 56
+ * and older, and an app with no expo dependency, do not.
+ */
+function keepsAsyncStorage(packageJson: PackageJson): boolean {
+  const range = { ...packageJson.devDependencies, ...packageJson.dependencies }.expo;
+  const major = Number(/\d+/.exec(range ?? '')?.[0] ?? 0);
+  return major >= 57;
 }
 
 /** Each app folder the install wrote a Storybook index into, with its index and package.json. */
@@ -94,7 +99,7 @@ describe("a Storybook setup installs is Storybook's own", () => {
     expect(setups.length).toBeGreaterThan(0);
   });
 
-  it("D16 LEAVE IT AS IT IS BY DEFAULT: the index keeps Storybook's root registration, and no next step asks to open Storybook", () => {
+  it("the index keeps Storybook's root registration, and no next step asks to open Storybook", () => {
     const withoutRegistration = setups.flatMap(({ name, wrote }) =>
       appsOf(wrote)
         .filter(
@@ -113,10 +118,10 @@ describe("a Storybook setup installs is Storybook's own", () => {
     expect(askingToOpen).toEqual([]);
   });
 
-  it("Q54 54 A and Q86: an app with expo keeps Storybook's AsyncStorage storage, and package.json names async-storage", () => {
+  it("an app with Expo 57 or newer keeps Storybook's AsyncStorage storage, and package.json names async-storage", () => {
     const withoutStorage = setups.flatMap(({ name, wrote }) =>
       appsOf(wrote)
-        .filter(({ packageJson }) => hasExpo(packageJson))
+        .filter(({ packageJson }) => keepsAsyncStorage(packageJson))
         .filter(
           ({ index, packageJson }) =>
             !index.includes(`import AsyncStorage from '${ASYNC_STORAGE}';`) ||
@@ -129,14 +134,18 @@ describe("a Storybook setup installs is Storybook's own", () => {
   });
 
   // shouldPersistSelection true with no storage makes Storybook 11.0.1 warn "Please set storage in
-  // getStorybookUI" on every story switch, so a bare app's index turns it off.
-  it('Q86: a bare app (no expo dependency) gets no async-storage, and its index has shouldPersistSelection false, no AsyncStorage and no storage option', () => {
+  // getStorybookUI" on every story switch, so the index of an app without storage turns it off.
+  it('an app with Expo 56 or older, or no expo, gets no async-storage, and its index has shouldPersistSelection false, no AsyncStorage and no storage option', () => {
     const bareApps = setups.flatMap(({ name, wrote }) =>
       appsOf(wrote)
-        .filter(({ packageJson }) => !hasExpo(packageJson))
+        .filter(({ packageJson }) => !keepsAsyncStorage(packageJson))
         .map((app) => ({ name, ...app }))
     );
     expect(bareApps.length).toBeGreaterThan(0);
+    const expoRange = ({ packageJson }: { packageJson: PackageJson }) =>
+      ({ ...packageJson.devDependencies, ...packageJson.dependencies }).expo;
+    expect(bareApps.some((app) => expoRange(app) === undefined)).toBe(true);
+    expect(bareApps.some((app) => /\b55\b/.test(expoRange(app) ?? ''))).toBe(true);
     const withStorage = bareApps
       .filter(
         ({ index, packageJson }) =>
@@ -149,7 +158,7 @@ describe("a Storybook setup installs is Storybook's own", () => {
     expect(withStorage).toEqual([]);
   });
 
-  it('D15 49 A: setup runs create-storybook with its skip-install option, trims what the installer added, then installs once', async () => {
+  it('setup runs create-storybook with its skip-install option, trims what the installer added, then installs once', async () => {
     projectRoot.path = fs.mkdtempSync(path.join(os.tmpdir(), 'sherlo-storybook-step-'));
     fs.writeFileSync(path.join(projectRoot.path, 'package.json'), '{}');
     // npm's lock file: setup installs with the package manager it can tell, never a guessed one.
@@ -192,8 +201,8 @@ describe("a Storybook setup installs is Storybook's own", () => {
     expect(untrimmed).toEqual([]);
   });
 
-  // async-storage beside them (only in an app with expo) is asserted by the Q54 and Q86 tests above.
-  it('Q49 "49 A": of Storybook\'s own packages, package.json names only storybook, @storybook/react-native and @storybook/react-native-ui-lite', () => {
+  // async-storage beside them (only in an app with Expo 57 or newer) is asserted by the AsyncStorage tests above.
+  it("of Storybook's own packages, package.json names only storybook, @storybook/react-native and @storybook/react-native-ui-lite", () => {
     const otherThanKept = setups.flatMap(({ name, wrote }) =>
       appsOf(wrote)
         .filter(({ packageJson }) => {
@@ -210,7 +219,7 @@ describe("a Storybook setup installs is Storybook's own", () => {
     expect(otherThanKept).toEqual([]);
   });
 
-  it("D15 49 A: the installer's example stories stay, so a finished setup's first next step is to replace them", () => {
+  it("the installer's example stories stay, so a finished setup's first next step is to replace them", () => {
     const finished = setups.filter(
       ({ screen }) =>
         screen.includes('Installed Storybook') && screen.trimEnd().endsWith('[exit 0]')

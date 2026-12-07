@@ -1,8 +1,8 @@
 import fastGlob from 'fast-glob';
 import { existsSync } from 'fs';
 import { readFile } from 'fs/promises';
-// js-yaml ships no types of its own. Build adds @types/js-yaml to devDependencies (a task of
-// init-for-agents), and this line goes then.
+// js-yaml ships no types of its own. Adding @types/js-yaml to devDependencies makes this
+// line go.
 // @ts-expect-error
 import { load } from 'js-yaml';
 import { dirname, join, relative } from 'path';
@@ -13,7 +13,7 @@ import {
   renderMonorepoRoot,
   renderNotInAnApp,
   renderWorkspacesWrongShape,
-} from '../../../render/initFixes';
+} from '../../../render/initAppRefusals';
 import { packageManagerCommand } from '../helpers';
 import findPackageJsonPaths, { pnpmWorkspaceFile } from './findPackageJsonPaths';
 import hasDependency from './hasDependency';

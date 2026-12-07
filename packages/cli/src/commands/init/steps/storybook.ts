@@ -1,13 +1,12 @@
 /**
  * STEP 5 - STORYBOOK. A project that has it keeps it as it is. One that has none gets Storybook's
- * lite setup: no heavy native library. Setup runs Storybook's own installer (init-for-agents Q49 A /
- * Q50 A), at the version Sherlo tested, with its install skipped; trims what it added that setup does
+ * lite setup: no heavy native library. Setup runs Storybook's own installer, at the version Sherlo tested, with its install skipped; trims what it added that setup does
  * not keep (the actions addon, cross-env with the storybook:ios and storybook:android scripts, the
  * datetimepicker plugin) and sets the three packages it keeps to the versions Sherlo tested; keeps
- * the installer's `.rnstorybook/index.ts`, with its root registration and its AsyncStorage storage
- * (D16, Q54 A), and gives an app with `expo` the lite UI the installer gives only a bare app; on a
+ * the installer's `.rnstorybook/index.ts`, with its root registration and its AsyncStorage storage,
+ * and gives an app with `expo` the lite UI the installer gives only a bare app; on a
  * bare app with Expo modules, or one renamed in its native code, registers that index under the name
- * its native code opens (./storybookRootName, Q58 A, Q68 A); names
+ * its native code opens (./storybookRootName); names
  * async-storage in package.json, which the index imports; then installs once with the project's
  * package manager. The installer's example stories, its preview.tsx and its `.gitignore`
  * lines stay: the first test photographs those stories until the project has stories of its own.
@@ -26,15 +25,16 @@ import { getCwd, spinner as createSpinner, throwError } from '../../../helpers';
 import {
   renderStorybookDownloadFailed,
   renderStorybookInstallerFailed,
-} from '../../../render/initFixes';
+} from '../../../render/initInstallRefusals';
 import {
   renderFailedInitStepLine,
   renderInitStepLine,
   renderPnpmSettingsLine,
   renderRunningInstallStep,
 } from '../../../render/initSteps';
-import { type StorybookInstallFailure, workstation } from '../../../seams/workstation';
-import { addCommand, managerCommand } from '../dependencies/installSherlo';
+import type { StorybookInstallFailure } from '../../../seams/installFailures';
+import { workstation } from '../../../seams/workstation';
+import { addCommand, managerCommand } from '../dependencies/installCommands';
 import { printLines } from '../helpers';
 import detectPackageManager from '../helpers/detectPackageManager';
 import findPackageJsonPaths, { pnpmWorkspaceFile } from '../requirements/findPackageJsonPaths';
@@ -133,14 +133,14 @@ async function storybook({
   storybookRootName();
   spinner.stop();
   // ONE LINE FOR STORYBOOK: the packages added beside it (async-storage, and what its version needs)
-  // are part of installing it and get no line of their own (init-for-agents Q76 B).
+  // are part of installing it and get no line of their own.
   printLines([
     renderInitStepLine({
       step: 'installed-storybook',
       outcome: 'done',
       // NEVER A NULL VERSION: where no package.json of it is on disk to read (Yarn 4 keeps packages
       // in its own store), the version is the exact one the install just added.
-      // THE BARE VERSION, as the Checked the app line writes Expo's (init-for-agents Q77 A).
+      // THE BARE VERSION, as the Checked the app line writes Expo's.
       detail:
         getPackageVersion(STORYBOOK_REACT_NATIVE_PACKAGE_NAME) ??
         STORYBOOK_VERSIONS['@storybook/react-native'],
