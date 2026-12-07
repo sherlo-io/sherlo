@@ -328,12 +328,16 @@ export type ScriptedCall =
         teamId: string;
         name: string;
       };
+      /**
+       * `projectToken` is read and ignored: poses signed before the service stopped making one state
+       * it.
+       */
       answer:
         | ApiError
         | {
             name: string;
             index: number;
-            projectToken: string;
+            projectToken?: string;
           };
     }
   | {

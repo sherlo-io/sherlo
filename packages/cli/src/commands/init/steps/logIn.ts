@@ -17,6 +17,7 @@ import {
 } from '../../../render/initSteps';
 import { savedLogins, type SavedLogin } from '../../../seams/savedLogins';
 import { logInThroughTheBrowser } from '../../login/login';
+import { printsToATerminal } from '../../shared/terminal';
 import { printLines } from '../helpers';
 import refuseFailedServiceCall, { whyRefused } from '../project/refuseFailedServiceCall';
 
@@ -101,10 +102,8 @@ async function logInThroughTheBrowserStep(
   // step's: the login's wait was a spinner there, gone by now, so only the link block is left to
   // erase. Where nothing can be erased - an agent reading a pipe - the block and its wait lines
   // stay, and the login already left a blank line under them.
-  // BUILD DEBT (init-for-agents): one shared check, in ../../../helpers, that every command asks
-  // whether its output is a person's terminal, so the login's spinner, init's spinners and this
-  // erase never disagree. Today it is the login's own test.
-  if (process.stderr.isTTY && process.stdout.isTTY) {
+  // The same check the login's spinner asks, so the spinner and this erase never disagree.
+  if (printsToATerminal()) {
     process.stdout.write(ansiEscapes.eraseLines(linesTheLoginPrinted() + linesAboveToErase + 1));
   }
   printLoggedIn(newLogin);

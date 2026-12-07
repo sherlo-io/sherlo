@@ -46,14 +46,12 @@ async function init(options: Options<THIS_COMMAND>) {
   printLines(renderSetupIntro());
 
   try {
-    const project = await checkProject();
+    const project = await checkProject(options[PROJECT_OPTION]);
     await trackProgress({ event: '1_requirements', sessionId });
 
     const person = await logIn();
-    // BUILD DEBT (init-for-agents): `--team` joins init's options type in ../../types.
-    const teamFlag = (options as { [TEAM_OPTION]?: string })[TEAM_OPTION];
     const { projectId, listedFlags, personalToken } = await teamAndProject(person, {
-      teamFlag,
+      teamFlag: options[TEAM_OPTION],
       projectFlag: options[PROJECT_OPTION],
     });
     // Written as soon as the project exists, so a run that fails at any later step leaves the

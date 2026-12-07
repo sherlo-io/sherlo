@@ -42,6 +42,7 @@ import listProjectsRequest, {
   ListProjectsAuthError,
   TeamNotFoundError,
 } from '../commands/projectList/listProjectsRequest';
+import whoAmIRequest from '../commands/init/steps/whoAmIRequest';
 import listTeamsRequest, { ListTeamsAuthError } from '../commands/teamList/listTeamsRequest';
 import type { ProjectCreated } from '../render/projectCreated';
 import type { ProjectList } from '../render/projectList';
@@ -317,10 +318,7 @@ export const liveServerCalls: ServerCalls = {
   listTeams: (request) => listTeamsRequest(request),
   listProjects: (request) => listProjectsRequest(request),
 
-  // BUILD DEBT (init-for-agents): the service has no query a personal token can ask this with yet.
-  whoAmI: async () => {
-    throw new Error('whoAmI is not available yet.');
-  },
+  whoAmI: (request) => whoAmIRequest(request),
 
   openBuild: ({ token, ...request }) => clientFor(token).openBuild(request),
 
@@ -664,7 +662,8 @@ export type ScriptedCall =
   | {
       call: 'createProject';
       with: { teamId: string; name: string };
-      answer: { name: string; index: number; projectToken: string } | ApiError;
+      /** `projectToken` is read and ignored: poses signed before the service stopped making one state it. */
+      answer: { name: string; index: number; projectToken?: string } | ApiError;
     }
   | {
       call: 'createTeam';

@@ -32,7 +32,6 @@ const PERSONAL_TOKEN = 'sht_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 const CREATED = {
   name: 'Design System',
   index: 12,
-  projectToken: 'p'.repeat(32) + 'team1234' + '12',
 };
 
 function effectsAnswering(
@@ -98,7 +97,7 @@ describe('createProject payload', () => {
 
     const { body } = sentRequest(effects);
 
-    expect(body.query).toContain('projectToken');
+    expect(body.query).not.toContain('projectToken');
     expect(body.query).not.toContain('apiTokenHash');
   });
 
@@ -129,7 +128,7 @@ describe('createProject response', () => {
     );
 
     expect(project).toEqual(CREATED);
-    expect(Object.keys(project)).toEqual(['name', 'index', 'projectToken']);
+    expect(Object.keys(project)).toEqual(['name', 'index']);
   });
 
   it('refuses a response with no project rather than printing an absent token', async () => {
