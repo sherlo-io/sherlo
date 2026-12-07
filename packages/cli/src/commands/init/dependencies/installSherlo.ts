@@ -1,5 +1,4 @@
 import { readFile } from 'fs/promises';
-import { type Agent, resolveCommand } from 'package-manager-detector';
 import { join } from 'path';
 import {
   SHERLO_REACT_NATIVE_STORYBOOK_PACKAGE_NAME,
@@ -15,21 +14,23 @@ import {
   renderInstallFailed,
   renderSherloHeldBackByYarn,
   renderSherloNotPublished,
-  renderStorybookPinsExactVersions,
-} from '../../../render/initFixes';
+} from '../../../render/initInstallRefusals';
+import { renderStorybookPinsExactVersions } from '../../../render/initStorybookRefusals';
 import { saysVersionNotPublished } from '../../../render/installOutput';
 import {
   renderFailedInitStepLine,
   renderInitStepLine,
   renderRunningInstallStep,
 } from '../../../render/initSteps';
-import { type InstallFailure, workstation } from '../../../seams/workstation';
+import type { InstallFailure } from '../../../seams/installFailures';
+import { workstation } from '../../../seams/workstation';
 import { setupReader } from '../../feedback/runningAgent';
 import { printLines } from '../helpers';
 import detectPackageManager from '../helpers/detectPackageManager';
 import getDeclaredPackageVersion from '../requirements/getDeclaredPackageVersion';
 import getPackageVersion from '../requirements/getPackageVersion';
 import storybookUpgrade from '../requirements/storybookUpgrade';
+import { addCommand, sherloSdkPackageSpec, sherloSdkVersionRange } from './installCommands';
 
 /**
  * Storybook for React Native 10.5.2 to 10.6.1 demand these peers at one exact version each
@@ -220,56 +221,6 @@ export function unmetPeerOfNpm(output: string): { peer: string; requirer: string
 
 function isStorybookPackage(name: string): boolean {
   return name === 'storybook' || name.startsWith('@storybook/');
-}
-
-/** The package manager's own `add` command line for these packages, as a person types it. */
-export function addCommand(tool: Agent, packageSpecs: string[]): string {
-  return managerCommand(tool, 'add', packageSpecs);
-}
-
-/**
- * The package manager's own line, as a person types it: adding or removing these packages,
- * installing what package.json names (`npm i`), or running a package's command (`yarn dlx`, `npx`).
- */
-export function managerCommand(
-  tool: Agent,
-  intent: 'add' | 'uninstall' | 'install' | 'execute',
-  packageSpecs: string[]
-): string {
-  // Each of these resolves for every manager package-manager-detector knows.
-  const { command, args } = resolveCommand(tool, intent, packageSpecs)!;
-  return `${command} ${args.join(' ')}`;
-}
-
-/**
- * The SDK a new install asks the package manager for. SHERLO_SDK_PATH (set e.g. by sherlo-tester)
- * installs from local source: a .tgz through file: (a real copy into node_modules, which Metro and
- * EAS need to resolve it), a directory through portal: (a symlink, for directory-based dev
- * iteration). SHERLO_SDK_VERSION names a published version. Otherwise it is the range the running
- * CLI's version asks for ({@link sherloSdkVersionRange}).
- */
-export function sherloSdkPackageSpec(
-  localSdkPath: string | undefined,
-  sdkVersion: string | undefined,
-  runningCliVersion: string
-): string {
-  if (localSdkPath) {
-    const localSdkProtocol = localSdkPath.endsWith('.tgz') ? 'file' : 'portal';
-    return `${SHERLO_REACT_NATIVE_STORYBOOK_PACKAGE_NAME}@${localSdkProtocol}:${localSdkPath}`;
-  }
-
-  return `${SHERLO_REACT_NATIVE_STORYBOOK_PACKAGE_NAME}@${sdkVersion || sherloSdkVersionRange(runningCliVersion)}`;
-}
-
-/**
- * The SDK versions a CLI of this version asks for: a range on its major (`^3`), never its exact
- * version, because Yarn 4 refuses a version under a day old when it is named exactly (YN0016),
- * while from a range every manager takes the newest it allows. A prerelease CLI (`3.0.0-alpha.0`)
- * asks for its exact version: a `^` range never matches a prerelease.
- */
-export function sherloSdkVersionRange(runningCliVersion: string): string {
-  const isPrerelease = runningCliVersion.includes('-');
-  return isPrerelease ? runningCliVersion : `^${runningCliVersion.split('.')[0]}`;
 }
 
 export default installSherlo;

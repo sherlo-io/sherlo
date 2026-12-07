@@ -727,8 +727,8 @@ export type PosedWorkstation = {
    * set, as when an agent or a CI job runs setup - so the prompt is never asked and the run goes
    * on.
    *
-   * Optional since init-for-agents: setup asks nothing any more, so a pose of it states no prompt.
-   * BUILD DEBT: the prompt and the questions below go with the old setup's last caller.
+   * Optional: setup asks nothing, so a pose of it states no prompt. BUILD DEBT: the prompt and the
+   * questions below go with the old setup's last caller.
    */
   enter?: 'pressed' | 'closed' | 'nobody';
   /**
