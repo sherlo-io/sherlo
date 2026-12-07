@@ -5,31 +5,17 @@
  * Pure, like everything under ./: state in, print-call argument lists out.
  *
  * THE RULE THIS FILE EXISTS TO ENFORCE: the CLI never prints a whole API
- * response. `createProject` answers with the new project AND its plaintext
- * project token, and the failure mode that matters here is not a clever attack
- * - it is a CI job whose log now contains a live credential because the command
- * that made it dumped its response. So this renderer takes THREE named values
- * (name, index, projectToken) and can physically not print a fourth: an api
- * field added tomorrow does not appear in a log tomorrow.
+ * response. This renderer takes TWO named values (name, index) and can
+ * physically not print a third: an api field added tomorrow does not appear in
+ * a log tomorrow.
  *
  * THE PERSONAL TOKEN IS NOT AMONG THEM, and never will be. It is the caller's
  * own long-lived credential; it was on the command line, it does not need to be
  * on the screen, and there is no version of "helpfully echoing it" that is
  * worth a leak.
  *
- * WHY THE PROJECT TOKEN IS PRINTED AT ALL. It is the entire product of the
- * command and it is returned exactly once - there is no re-fetch, and recovery
- * is a reset in the web app. A command that created a credential
- * and then hid it would just mean running the command twice. So it is printed
- * ONCE, alone on its own line, under a sentence that says plainly that it will
- * not be shown again.
- *
- * WHY IT IS NOT A `key=value` LINE. Those lines (../render/pushSpine's
- * renderOutputKeys) exist for CI to scrape and republish, which is precisely
- * the journey a secret must not be put on. The two facts that ARE safe to
- * republish - the project's name and index - are emitted as key=value; the
- * token is deliberately shaped so that a script grepping `=` does not pick it
- * up by accident.
+ * The project's name and index are safe to republish, so they are emitted as
+ * key=value lines (../render/pushSpine's renderOutputKeys) for CI to scrape.
  */
 import chalk from 'chalk';
 import { renderOutputKeys } from './pushSpine';
@@ -38,8 +24,6 @@ import { renderOutputKeys } from './pushSpine';
 export type ProjectCreated = {
   name: string;
   index: number;
-  /** BUILD DEBT (init-for-agents): the service stops making a token with a project; this goes. */
-  projectToken?: string;
 };
 
 /**

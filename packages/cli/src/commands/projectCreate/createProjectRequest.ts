@@ -15,7 +15,7 @@
  * the argument into the document and the request is denied with
  * `missingTeamIdVariable` - a refusal that looks exactly like a bad token.
  *
- * THE SELECTION SET IS THREE FIELDS AND IT IS DELIBERATELY SHORT. `Project`
+ * THE SELECTION SET IS TWO FIELDS AND IT IS DELIBERATELY SHORT. `Project`
  * also carries `apiTokenHash`, and a personal token could select it; asking for
  * only what is printed means a secret this command has no use for never enters
  * the process at all.
@@ -41,7 +41,6 @@ const CREATE_PROJECT_MUTATION = `
     createProject(name: $name, teamId: $teamId) {
       name
       index
-      projectToken
     }
   }
 `;
@@ -153,15 +152,15 @@ async function createProjectRequest(
   const project = json.data?.createProject;
 
   // A response the CLI cannot print is not a success. Better to say the project
-  // may exist than to print `undefined` where a token belongs.
-  if (!project?.name || project.index === undefined || !project.projectToken) {
+  // may exist than to print `undefined` where its name belongs.
+  if (!project?.name || project.index === undefined) {
     throw new Error(
       'The API answered without the project it created. Check the Sherlo web app before ' +
-        'retrying - a project may exist whose token was never shown.'
+        'retrying - the project may exist.'
     );
   }
 
-  return { name: project.name, index: project.index, projectToken: project.projectToken };
+  return { name: project.name, index: project.index };
 }
 
 export default createProjectRequest;

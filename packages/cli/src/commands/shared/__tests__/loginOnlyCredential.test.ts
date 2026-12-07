@@ -63,7 +63,7 @@ const MANAGEMENT_COMMANDS: Array<{ name: string; run: () => Promise<void>; call:
     call: {
       call: 'createProject',
       with: { teamId: TEAM_ID, name: 'Storefront' },
-      answer: { name: 'Storefront', index: 3, projectToken: `${'p'.repeat(32)}${TEAM_ID}3` },
+      answer: { name: 'Storefront', index: 3 },
     },
   },
   {

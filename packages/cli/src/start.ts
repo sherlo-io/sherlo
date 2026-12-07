@@ -230,11 +230,9 @@ const COMMAND_DESCRIPTION = {
     `  \`--${PROPS_OPTION}\` also reads your story files and TypeScript types and lists the prop\n` +
     '  values no story file sets for its own component.',
   [`${PROJECT_COMMAND} ${PROJECT_CREATE_SUBCOMMAND}`]:
-    'Create a project in a team and print its project token ONCE.\n' +
-    `  Authorized by your login (\`npx sherlo ${LOGIN_COMMAND}\`), which is a different credential\n` +
+    `Authorized by your login (\`npx sherlo ${LOGIN_COMMAND}\`), which is a different credential\n` +
     '  from the project token CI keeps in SHERLO_TOKEN: a login names a person, a project\n' +
-    '  token names a project.\n' +
-    '  The project token it prints cannot be shown again - store it when you see it.',
+    '  token names a project.',
   [`${PROJECT_COMMAND} ${PROJECT_LIST_SUBCOMMAND}`]:
     "List a team's projects: index, name, build count and main branch.\n" +
     `  Authorized by your login (\`npx sherlo ${LOGIN_COMMAND}\`), same as\n` +

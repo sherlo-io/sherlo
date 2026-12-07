@@ -1,19 +1,179 @@
-import { describe, it } from 'vitest';
+import path from 'path';
+import { format } from 'util';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  installProjectFiles,
+  posedProjectFiles,
+  type PosedFiles,
+} from '../../../../seams/projectFiles';
+import {
+  installServerCalls,
+  posedServerCalls,
+  type ScriptedCall,
+} from '../../../../seams/serverCalls';
+import checkProject from '../checkProject';
+import teamAndProject, { type SettledProject } from '../teamAndProject';
+import type { Person } from '../logIn';
 
-/** WHICH TEAM AND PROJECT SETUP USES. Test outlines without bodies yet. */
+const TOKEN = 'sht_savedlogintoken0000000000000000';
+const PERSON: Person = { login: { email: 'anna@example.com', token: TOKEN }, isSaved: true };
+
+const ACME = { id: 'tm000001', name: 'Acme', projectCount: 2, role: 'owner' };
+const SOLO = { id: 'tm000002', name: 'Solo Co', projectCount: 0, role: 'member' };
+
+function listTeams(...teams: (typeof ACME)[]): ScriptedCall {
+  return { call: 'listTeams', with: {}, answer: { teams } };
+}
+
+function createProject(teamId: string, name: string, index = 1): ScriptedCall {
+  return { call: 'createProject', with: { teamId, name }, answer: { name, index } };
+}
+
+/** WHICH TEAM AND PROJECT SETUP USES, on posed server calls and a posed project folder. */
 describe('which team and project setup uses', () => {
   describe('the team', () => {
-    it.todo('setup uses the team --team names');
-    it.todo("setup uses the person's only team");
-    it.todo(
-      'setup in several teams with no --team stops, listing the teams and the command that names one'
-    );
+    it('setup uses the team --team names', async () => {
+      const run = await runTeamAndProject({
+        files: { 'package.json': { name: 'storefront' } },
+        api: () => [listTeams(ACME, SOLO), createProject(SOLO.id, 'storefront', 5)],
+        flags: { teamFlag: SOLO.id },
+      });
+
+      expect(run.refusal).toBeUndefined();
+      expect(run.settled?.projectId).toBe(`${SOLO.id}/5`);
+      expect(run.printed).toContain('Solo Co');
+      expect(run.printed).not.toContain('Acme');
+    });
+
+    it("setup uses the person's only team", async () => {
+      const run = await runTeamAndProject({
+        files: { 'package.json': { name: 'storefront' } },
+        api: () => [listTeams(ACME), createProject(ACME.id, 'storefront', 3)],
+      });
+
+      expect(run.refusal).toBeUndefined();
+      expect(run.settled?.projectId).toBe(`${ACME.id}/3`);
+      expect(run.printed).toContain('Acme');
+    });
+
+    it('setup in several teams with no --team stops, listing the teams and the command that names one', async () => {
+      const run = await runTeamAndProject({
+        files: { 'package.json': { name: 'storefront' } },
+        // No project is made: the script holds no createProject, so a made one would be refused.
+        api: () => [listTeams(ACME, SOLO)],
+      });
+
+      expect(run.settled).toBeUndefined();
+      expect(run.refusal).toContain("You're in 2 teams, so setup can't choose one for you");
+      expect(run.refusal).toContain('Acme');
+      expect(run.refusal).toContain(ACME.id);
+      expect(run.refusal).toContain('Solo Co');
+      expect(run.refusal).toContain('--team <id>');
+    });
   });
 
   describe('the project', () => {
-    it.todo('setup uses the project the config names');
-    it.todo(
-      "setup names a new project from app.json's expo.name, then package.json's name, then the folder"
-    );
+    it('setup refuses a --project that is no project by its value, in the first step, before any login', async () => {
+      const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+
+      try {
+        await expect(checkProject('not-a-project')).rejects.toThrow(/`not-a-project`/);
+        // A project is a team id, a slash and a number: its parts alone are not one.
+        await expect(checkProject('tm000001/')).rejects.toThrow(/`tm000001\/`/);
+        // The first step's own red line stands above the refusal.
+        expect(plain(logSpy.mock.calls.map((call) => String(call[0])).join('\n'))).toContain(
+          'Checking the app failed'
+        );
+      } finally {
+        logSpy.mockRestore();
+      }
+    });
+
+    it('setup uses the project the config names', async () => {
+      const run = await runTeamAndProject({
+        files: { 'sherlo.config.json': { project: `${ACME.id}/3` } },
+        // Looked up by name, never made again: no team list and no createProject is scripted.
+        api: () => [
+          {
+            call: 'listProjects',
+            with: { teamId: ACME.id },
+            answer: {
+              team: { id: ACME.id, name: ACME.name },
+              projects: [{ index: 3, name: 'Checkout', buildCount: 4, mainBranch: null }],
+            },
+          },
+        ],
+      });
+
+      expect(run.refusal).toBeUndefined();
+      expect(run.settled?.projectId).toBe(`${ACME.id}/3`);
+      expect(run.printed).toContain('Checkout');
+    });
+
+    it("setup names a new project from app.json's expo.name, then package.json's name, then the folder", async () => {
+      const fromExpo = await runTeamAndProject({
+        files: { 'app.json': { expo: { name: 'Expo Name' } }, 'package.json': { name: 'pkg' } },
+        api: () => [listTeams(ACME), createProject(ACME.id, 'Expo Name')],
+      });
+      const fromPackage = await runTeamAndProject({
+        files: { 'package.json': { name: 'pkg' } },
+        api: () => [listTeams(ACME), createProject(ACME.id, 'pkg')],
+      });
+      const fromFolder = await runTeamAndProject({
+        files: {},
+        api: (root) => [listTeams(ACME), createProject(ACME.id, path.basename(root))],
+      });
+
+      expect(fromExpo.refusal).toBeUndefined();
+      expect(fromPackage.refusal).toBeUndefined();
+      expect(fromFolder.refusal).toBeUndefined();
+    });
   });
 });
+
+/** Run the step as the saved login, and answer what it settled, printed and refused with. */
+async function runTeamAndProject({
+  files,
+  api,
+  flags = {},
+}: {
+  files: PosedFiles;
+  /** The service's answers, given the project folder's path (the last name a new project falls back to). */
+  api: (root: string) => ScriptedCall[];
+  flags?: { teamFlag?: string; projectFlag?: string };
+}) {
+  const folder = posedProjectFiles(files);
+  const uninstall = [
+    installProjectFiles(folder),
+    installServerCalls(posedServerCalls(api(folder.root()))),
+  ];
+
+  let printed = '';
+  const record = (...args: unknown[]) => {
+    printed += `${format(...args)}\n`;
+  };
+  const logSpy = vi.spyOn(console, 'log').mockImplementation(record);
+
+  let settled: SettledProject | undefined;
+  let refusal: string | undefined;
+  try {
+    settled = await teamAndProject(PERSON, {
+      teamFlag: flags.teamFlag,
+      projectFlag: flags.projectFlag,
+    });
+  } catch (error) {
+    refusal = plain((error as Error).message);
+  } finally {
+    logSpy.mockRestore();
+    for (const undo of uninstall.reverse()) undo();
+    folder.remove();
+  }
+
+  return { settled, printed: plain(printed), refusal };
+}
+
+/** Text with its colour taken off, for a case about words rather than styling. */
+function plain(text: string): string {
+  // eslint-disable-next-line no-control-regex
+  return text.replace(/\x1b\[[0-9;]*[A-Za-z]/g, '');
+}

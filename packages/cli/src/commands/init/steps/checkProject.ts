@@ -17,6 +17,7 @@ import { setupReader } from '../../feedback/runningAgent';
 import { getCwd, isPackageVersionCompatible, throwError } from '../../../helpers';
 import fs from 'fs';
 import path from 'path';
+import { parseConfigProject } from '../../../helpers/getValidatedCommandParams/validateCommandParams/resolvePushCredential';
 import { renderReactNativeTooOld } from '../../../render/initAppRefusals';
 import {
   renderStorybookConfigPathUnread,
@@ -54,8 +55,10 @@ export type CheckedProject = {
 };
 
 /** A refusal here names its step with a red cross first, like every other stop of setup. */
-async function checkProject(): Promise<CheckedProject> {
+async function checkProject(projectFlag: string | undefined): Promise<CheckedProject> {
   try {
+    // A `--project` that is no project is refused HERE, by the push's own reader, before any login.
+    if (projectFlag) parseConfigProject(projectFlag);
     return await checkTheApp();
   } catch (error) {
     printLines(renderFailedInitStepLine('checking-the-app'));

@@ -5,7 +5,7 @@
  * command twice against ONE set of saved logins - the second run of a person, or of an agent whose
  * shell gave up on the first - and say whether the screen it prints to is a terminal.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import login from '../login';
 import { captureTranscript } from '../../../helpers/transcriptSink';
 import { installBrowser, posedBrowser } from '../../../seams/browser';
@@ -16,6 +16,13 @@ import {
   type ScriptedCall,
 } from '../../../seams/serverCalls';
 import { installSurroundings, posedSurroundings } from '../../../seams/surroundings';
+
+// The terminal check reads both streams and the environment; here the one stream a case fakes
+// (see pretendStderrIs) stands for the whole terminal.
+vi.mock('../../shared/terminal', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../shared/terminal')>()),
+  printsToATerminal: () => Boolean(process.stderr.isTTY),
+}));
 
 const SERVICE_ADDRESS = 'https://api.sherlo.io/graphql';
 

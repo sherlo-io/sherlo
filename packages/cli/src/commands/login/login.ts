@@ -24,6 +24,7 @@ import { renderLoginNotFinished } from '../../render/initAccountRefusals';
 import { renderFailedInitStepLine } from '../../render/initSteps';
 import { renderLoginWaitingSpinner } from '../../render/login';
 import { printLines } from '../init/helpers';
+import { printsToATerminal } from '../shared/terminal';
 import refuseFailedServiceCall from '../init/project/refuseFailedServiceCall';
 import { browser } from '../../seams/browser';
 import {
@@ -135,7 +136,7 @@ async function startNewLogin(serviceAddress: string): Promise<PendingLogin> {
  * agent's shell - it is the plain waiting line, which stays, with one blank line under it.
  */
 async function whileShowingTheWait<Answer>(wait: () => Promise<Answer>): Promise<Answer> {
-  if (!process.stderr.isTTY) {
+  if (!printsToATerminal()) {
     emit({ kind: 'login-waiting' });
     try {
       return await wait();

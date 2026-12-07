@@ -11,6 +11,7 @@
  */
 import { throwError } from '../../../helpers';
 import getAppDomain from '../../../helpers/getAppDomain';
+import { parseConfigProject } from '../../../helpers/getValidatedCommandParams/validateCommandParams/resolvePushCredential';
 import {
   renderNoAccessToCreateProject,
   renderNoAccessToProject,
@@ -51,7 +52,7 @@ async function teamAndProject(
   // `--project` is how the web app's setup line connects init to a project made there; it wins over
   // a config's, which it then replaces. Either is looked up, never made again. A typed `--team` wins
   // over a config's project the same way: the project is made in that team, and replaces it.
-  const flagProject = projectFlag ? parseProject(projectFlag) : undefined;
+  const flagProject = projectFlag ? parseConfigProject(projectFlag) : undefined;
   const existingProject = flagProject ?? (teamFlag ? undefined : await readProjectFromConfig());
   if (existingProject) {
     const login = await showProjectInConfig(existingProject, person);
@@ -209,18 +210,7 @@ async function readProjectFromConfig(): Promise<ProjectAddress | undefined> {
   if (!hasConfigFile()) return undefined;
 
   const { project } = await readConfig();
-  return typeof project === 'string' ? parseProject(project) : undefined;
-}
-
-/**
- * `<teamId>/<projectIndex>`, as the config and `--project` write it.
- *
- * BUILD DEBT (init-for-agents): a malformed `--project` is refused by name, in the first step,
- * through the push's own reader (`parseConfigProject`).
- */
-function parseProject(project: string): ProjectAddress | undefined {
-  const [teamId, projectIndex] = project.split('/');
-  return teamId && projectIndex ? { teamId, projectIndex: Number(projectIndex) } : undefined;
+  return project === undefined ? undefined : parseConfigProject(project);
 }
 
 function settled(project: ProjectAddress): Omit<SettledProject, 'personalToken'> {
