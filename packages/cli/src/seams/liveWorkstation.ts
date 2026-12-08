@@ -6,13 +6,17 @@ import { execFile } from 'child_process';
 import { createRequire } from 'module';
 import path from 'path';
 import { select } from '@inquirer/prompts';
-import ansiEscapes from 'ansi-escapes';
 import { runningAgent } from '../commands/feedback/runningAgent';
 import { version as cliVersion } from '../../package.json';
 import { installedPodsAreCurrent } from '../helpers/installedPods';
 import { hasCoreVersion } from '../helpers/isPackageVersionCompatible';
 import runShellCommand from '../helpers/runShellCommand';
-import { decideScenesForProject, rememberedScenesFlag } from '../helpers/scenesFlag';
+import {
+  decideScenesForProject,
+  rememberedAgentSkillsFlag,
+  rememberedScenesFlag,
+  settleTeamFlags,
+} from '../helpers/scenesFlag';
 import type { Workstation } from './workstation';
 import { readAsyncStorageRelease } from './asyncStorageRelease';
 import { runInstall } from './liveInstall';
@@ -58,14 +62,9 @@ export const liveWorkstation: Workstation = {
   podsAreCurrent: (iosFolder) => installedPodsAreCurrent(iosFolder),
 
   scenesFlag: rememberedScenesFlag,
-  // BUILD DEBT (init-for-agents): remembered from the same listTeams answer as scenes
-  // (helpers/scenesFlag reads `featureFlags.agentSkills` beside `scenes`); off until then.
-  agentSkillsFlag: () => undefined,
+  agentSkillsFlag: rememberedAgentSkillsFlag,
   askScenesFlag: decideScenesForProject,
-  // BUILD DEBT (init-for-agents): helpers/scenesFlag keeps `listedFlags` when setup has them and
-  // asks only when it has none, with the `personalToken` passed in (not the saved login), answering
-  // both flags and rejecting a failed call; until then it asks every time, for scenes.
-  settleTeamFlags: (configProject) => decideScenesForProject(configProject),
+  settleTeamFlags,
 
   readGit: ({ command, projectRoot }) => runShellCommand({ command, projectRoot }),
 
@@ -105,59 +104,14 @@ export const liveWorkstation: Workstation = {
     runShellCommand({ command: 'npx expo config --json --type public', projectRoot }),
 
   /**
-   * Is there a human at the keyboard who could actually press Enter? `isTTY` alone is not enough:
+   * Is there a human at the keyboard who could actually answer? `isTTY` alone is not enough:
    * automation runs the CLI under a pseudo-terminal (`docker run -t`, `script(1)`, expect) where
-   * stdin IS a tty and nobody is watching, and its EOF arrives as the byte `readEnterPress` reads
-   * as CTRL+D, a deliberate cancel - so setup would fail with "Setup cancelled". `CI` is the
-   * standard opt-out for exactly this (GitHub Actions, GitLab, CircleCI, Travis, Buildkite). A
-   * coding agent's shell is a tty too with nobody to press Enter, so an agent its harness's
-   * environment names (`runningAgent`) is nobody at the keyboard either.
+   * stdin IS a tty and nobody is watching. `CI` is the standard opt-out for exactly this (GitHub
+   * Actions, GitLab, CircleCI, Travis, Buildkite). A coding agent's shell is a tty too with nobody
+   * to answer, so an agent its harness's environment names (`runningAgent`) is nobody at the
+   * keyboard either.
    */
   somebodyIsAtTheKeyboard: () => Boolean(process.stdin.isTTY) && !process.env.CI && !runningAgent(),
-
-  readEnterPress: (showPrompt) => {
-    process.stdin.setRawMode(true);
-    showPrompt();
-
-    // A key typed before raw mode turned on is already waiting in the input. Take it out now so
-    // it counts like a key pressed after.
-    const keyAlreadyWaiting: Buffer | null = process.stdin.read();
-
-    return new Promise<void>((resolve, reject) => {
-      const cleanup = () => {
-        process.stdin.setRawMode(false);
-        process.stdin.pause();
-        process.stdin.removeListener('data', handleKeypress);
-      };
-
-      const handleKeypress = (key: Buffer) => {
-        const keyCode = key[0];
-        const killCodes = [3, 4, 26, 28]; // CTRL+C, CTRL+D, CTRL+Z, CTRL+\
-
-        if (killCodes.includes(keyCode)) {
-          cleanup();
-          reject();
-          return;
-        }
-
-        // Enter. A terminal still in line mode turns the key's carriage return (13) into a line
-        // feed (10), so an Enter that arrives early comes in as 10.
-        if (keyCode === 13 || keyCode === 10) {
-          cleanup();
-          resolve();
-        } else {
-          process.stdout.write(ansiEscapes.beep);
-        }
-      };
-
-      process.stdin.on('data', handleKeypress);
-
-      // Put the waiting key back so it reaches the handler as a 'data' event, the same way a key
-      // pressed later does: however Enter arrives, the prompt ends through one path.
-      if (keyAlreadyWaiting) process.stdin.unshift(keyAlreadyWaiting);
-      process.stdin.resume();
-    });
-  },
 
   // A person who presses Ctrl+C at one of these makes it reject, and the setup is cancelled.
   chooseOne: ({ question, choices }) => select({ message: question, choices }),

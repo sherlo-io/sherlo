@@ -13,14 +13,14 @@
  * So the cases below watch the three doors themselves - the shell runner the install goes through,
  * the pose's own script of server answers, and `process.stdin` - and only then check the screen.
  */
-import fs from 'fs';
-import path from 'path';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import stripAnsi from '../../../helpers/stripAnsi';
 import { liveWorkstation } from '../../../seams/workstation';
-import { POSES_ROOT } from '../catalogue';
 import { runPose } from '../pose';
 import type { CommandPose } from '../../../seams/commandPose';
-import { readPoseDocument } from '../readPose';
+import { committedInitFile, poseNamed } from './support/initPoses';
+
+const plain = stripAnsi;
 
 /**
  * Every command a real package manager run would have been started with.
@@ -97,7 +97,7 @@ describe('init through the sixth seam', () => {
 
       // And the screen is the one the catalogue committed - the shipped tool's own bytes, exit
       // code and all.
-      expect(`${screen}\n[exit ${exitCode}]\n`).toBe(committedScreenOf(name));
+      expect(`${screen}\n[exit ${exitCode}]\n`).toBe(committedInitFile(`${name}.txt`));
     }
   });
 
@@ -187,20 +187,6 @@ describe('init through the sixth seam', () => {
 
 /* ========================================================================== */
 
-/** One of the committed init poses, read the way `sherlo pose` reads it. */
-function poseNamed(name: string): CommandPose {
-  return readPoseDocument(fs.readFileSync(posePathOf(name), 'utf8'));
-}
-
-/** The bytes the catalogue committed for that pose: the whole screen, then its exit code. */
-function committedScreenOf(name: string): string {
-  return fs.readFileSync(path.join(POSES_ROOT, 'init', `${name}.txt`), 'utf8');
-}
-
-function posePathOf(name: string): string {
-  return path.join(POSES_ROOT, 'init', `${name}.pose.json`);
-}
-
 /**
  * The first setup with its `workstation` taken away, so nothing answers its installs. Built from a
  * committed pose rather than written out here, so it can never drift into describing a project the
@@ -211,10 +197,4 @@ function withNoWorkstation(): CommandPose {
   delete nothingAnswersTheInstalls.workstation;
 
   return nothingAnswersTheInstalls;
-}
-
-/** A screen with its colour taken off, for a case that is about words rather than styling. */
-function plain(screen: string): string {
-  // eslint-disable-next-line no-control-regex
-  return screen.replace(/\x1b\[[0-9;]*[A-Za-z]/g, '');
 }

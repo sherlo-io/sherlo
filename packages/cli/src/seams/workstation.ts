@@ -2,21 +2,19 @@
  * THE WORKSTATION SEAM - the things `sherlo init` does TO this machine rather than reads off it.
  *
  *     live   - the package manager and `pod install`, run inside the project; the person at the
- *              keyboard, and the key they press.
+ *              keyboard.
  *     posed  - the pose's `workstation`: the package the manager answered with, whether the pods
- *              installed, and whether anybody was there to press Enter.
+ *              installed, and whether anybody was at the keyboard.
  *
  * `sherlo init` is the one command that ACTS on the machine. It runs the package manager to add
- * Sherlo, runs `pod install` when the project has an iOS Podfile, and stops at a prompt until
- * somebody presses Enter. None of these exists on a machine that only has the pose - there is no
- * registry to install from, no CocoaPods, and no keyboard to press - so all of them are here,
- * behind one answer, and the shipped code around them runs unforked: the spinners, the beep, the
- * prompt's own words, the erase, the cancel branch, every printed line.
+ * Sherlo and runs `pod install` when the project has an iOS Podfile. Neither exists on a machine
+ * that only has the pose - there is no registry to install from and no CocoaPods - so both are
+ * here, behind one answer, and the shipped code around them runs unforked: the spinners, the
+ * cancel branch, every printed line.
  *
- * THE POSED HALF NEVER PRINTS, and that is the boundary. The prompt's bytes belong to
- * ../commands/init/helpers/waitForEnterPress, which still writes them itself; what a pose answers
- * is only whether there is somebody to ask and what they did. A pose that could put a byte on the
- * screen would be supplying words, and a pose may never supply a word.
+ * THE POSED HALF NEVER PRINTS, and that is the boundary: a pose answers only whether there is
+ * somebody to ask. A pose that could put a byte on the screen would be supplying words, and a pose
+ * may never supply a word.
  *
  * WHAT IS NOT HERE. The progress init reports rides ../seams/serverCalls (the pose's `api`
  * `trackCliInit`). WHICH package manager the project uses is no act: it is read from its files.
@@ -32,10 +30,8 @@
  * exit 1 - is what says the pose owed an answer. It is the same reason ../seams/serverCalls
  * records rather than only throws.
  *
- * THE PROMPT IS THE OTHER WAY ROUND. A pose with no `workstation` is a terminal nobody sits at, so
- * the question "is somebody there" THROWS its refusal, and the tool's own cancel branch prints
- * "Setup cancelled" - which is what a real run whose terminal went away gets. The same branch is
- * what a pose stating `enter: "closed"` is asking to see.
+ * THE QUESTION IS THE OTHER WAY ROUND. A pose with no `workstation` is a terminal nobody sits at,
+ * so the question "is somebody there" THROWS its refusal.
  *
  * A CHOICE (`chooseOne`) is the person at the keyboard too, so it is here: the live half asks it
  * through `@inquirer/prompts`. A pose has no way to state an answer, so the posed half refuses it;
@@ -168,15 +164,8 @@ export type Workstation = {
   /** The app's resolved Expo config as JSON text, from Expo's own command; rejects when it fails. */
   readExpoConfig(projectRoot: string): Promise<string>;
 
-  /** Whether there is a person at the keyboard who could answer a prompt at all. */
+  /** Whether there is a person at the keyboard who could answer a question at all. */
   somebodyIsAtTheKeyboard(): boolean;
-
-  /**
-   * Take the keyboard, then call `showPrompt`, then wait for the key they press: Enter resolves, a
-   * kill key rejects and the setup is cancelled. The prompt is shown only after the keyboard is
-   * taken, so a key pressed the moment it appears is not echoed.
-   */
-  readEnterPress(showPrompt: () => void): Promise<void>;
 
   /** Ask the person to pick one of the choices, and answer the value of the one they picked. */
   chooseOne<Value>(params: {
