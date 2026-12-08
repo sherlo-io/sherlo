@@ -525,7 +525,7 @@ function foldInstalledSdkVersion(
   const moves = (spec: string) =>
     spec === sherloVersion ||
     (foldsRange && spec === majorRange) ||
-    /^(?:file:|portal:|\/)/.test(spec);
+    new RegExp(`^(?:file:|portal:|/|${sherloVersion}-local\\.[0-9a-f]{7}$)`).test(spec);
   const fold = (whole: string, name: string, separator: string, spec: string, dot: string) =>
     moves(spec) ? `${name}${separator}<SHERLO_VERSION>${dot}` : whole;
   // Yarn 4 writes the package as a descriptor ending in a colon: `@sherlo/...@npm:^3: No candidates`.
@@ -577,13 +577,13 @@ function foldFeedbackMachineFacts(screen: string): string {
  * A SPINNER STILL DRAWING WHEN THE RUN STOPS (a pose that `stopsWhileWaiting`) has no line to
  * succeed into, so its row stays - as the terminal shows it: each redraw (`ESC[1G ESC[0K`) wipes
  * the row and writes the next frame over it, so only the text after the row's last redraw is
- * on the screen. A played run ticks the spinner and a still one does not; both leave the one row.
+ * on the screen, and a row's leading column-one moves go too, as the capture drops them.
  */
 function stripTerminalArtifacts(screen: string): string {
   return screen
     .replace(new RegExp(`${ESCAPE}\\[\\?25l[\\s\\S]*?${ESCAPE}\\[\\?25h`, 'g'), '')
     .replace(new RegExp(`${ESCAPE}\\[\\?25[lh]`, 'g'), '')
-    .replace(new RegExp(`^((?:${ESCAPE}\\[1G)*)[^\\n]*${ESCAPE}\\[1G${ESCAPE}\\[0K`, 'gm'), '$1');
+    .replace(new RegExp(`^(?:${ESCAPE}\\[1G)*(?:[^\\n]*${ESCAPE}\\[1G${ESCAPE}\\[0K)?`, 'gm'), '');
 }
 
 /** The bundler's TurboSnap diagnostic - a whole line, and one this tool never prints itself. */
