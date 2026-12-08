@@ -33,13 +33,16 @@ import { ListTeamsAuthError } from '../../teamList/listTeamsRequest';
  * login still works (`no-access`). Null for a failure that is no refusal, or one the team list could
  * not judge because it failed some other way - then the service's own words stand.
  *
- * The team list's own refusal is the login's without asking again: it names no team.
+ * The team list's own refusal and a new team's are the login's without asking again: neither names
+ * a team.
  */
 export async function whyRefused(
   error: unknown,
   personalToken: string
 ): Promise<'dead-login' | 'no-access' | null> {
-  if (error instanceof ListTeamsAuthError) return 'dead-login';
+  if (error instanceof ListTeamsAuthError || error instanceof CreateTeamAuthError) {
+    return 'dead-login';
+  }
   if (!isRefusedCall(error)) return null;
 
   return serverCalls()
@@ -94,9 +97,7 @@ async function refuseFailedServiceCall(
     });
   }
 
-  // BUILD DEBT (init-for-agents): a `no-access` refusal of a call with no screen of its own (a new
-  // team) says the service's words; a project a config names (../steps/teamAndProject
-  // showProjectInConfig) and a new project have theirs.
+  // Whatever is left says the service's words: a project a config names and a new project each have a screen of their own, handed in as `noAccessScreen`.
   return throwError({
     ...renderServiceFailed({ reason: error.message, passing: isPassingFailure(error) }),
     errorToReport: error,
@@ -107,11 +108,7 @@ async function refuseFailedServiceCall(
 
 /** Whether the service answered a team or project call by refusing it, for whichever reason. */
 function isRefusedCall(error: unknown): boolean {
-  return (
-    error instanceof ListProjectsAuthError ||
-    error instanceof CreateTeamAuthError ||
-    error instanceof CreateProjectAuthError
-  );
+  return error instanceof ListProjectsAuthError || error instanceof CreateProjectAuthError;
 }
 
 /**

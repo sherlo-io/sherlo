@@ -37,7 +37,7 @@ import createProjectRequest, {
   CreateProjectAuthError,
   CreateProjectNameTooLongError,
 } from '../commands/projectCreate/createProjectRequest';
-import createTeamRequest from '../commands/teamCreate/createTeamRequest';
+import createTeamRequest, { CreateTeamAuthError } from '../commands/teamCreate/createTeamRequest';
 import listProjectsRequest, {
   ListProjectsAuthError,
   TeamNotFoundError,
@@ -408,17 +408,18 @@ export type ApiError = {
   error: string;
   /**
    * The client's own error kind, where a command answers it apart: a team the person is not in, or
-   * a refusal of the team list, of a team's project list or of a new project, a project name over
-   * the service's limit.
+   * a refusal of the team list, of a new team, of a team's project list or of a new project, a
+   * project name over the service's limit.
    */
   errorName?:
     | 'TeamNotFoundError'
     | 'ListTeamsAuthError'
+    | 'CreateTeamAuthError'
     | 'ListProjectsAuthError'
     | 'CreateProjectAuthError'
     | 'CreateProjectNameTooLongError';
-  /** A call that never reached the service: the network's own code, as fetch puts it on `cause`. */
-  cause?: { code: string; hostname?: string };
+  /** A call that never reached the service: the network's own code, as fetch puts it on the error. */
+  cause?: { code: string };
 };
 
 /**
@@ -900,6 +901,9 @@ export function posedServerCalls(
       if (answer.errorName === 'ListTeamsAuthError') {
         throw new ListTeamsAuthError(String(answer.error));
       }
+      if (answer.errorName === 'CreateTeamAuthError') {
+        throw new CreateTeamAuthError(String(answer.error));
+      }
       if (answer.errorName === 'ListProjectsAuthError') {
         throw new ListProjectsAuthError(String(answer.error));
       }
@@ -914,9 +918,7 @@ export function posedServerCalls(
         });
       }
       // A call that never reached the service is raised as node-fetch raises it: a FetchError of
-      // type 'system' with the network's code, and no host. BUILD DEBT (init-for-agents): the pose
-      // field `cause` keeps its name and its unread `hostname` until the pose contract is next
-      // generated, as node-fetch puts neither on `cause`.
+      // type 'system' with the network's code, and no host.
       const networkCause = answer.cause as ApiError['cause'];
       if (networkCause) {
         throw Object.assign(new Error(String(answer.error)), {

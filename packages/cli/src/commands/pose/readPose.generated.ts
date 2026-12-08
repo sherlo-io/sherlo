@@ -2435,6 +2435,7 @@ function readApiError(value: unknown, path: string, problems: string[]): void {
         [
           'TeamNotFoundError',
           'ListTeamsAuthError',
+          'CreateTeamAuthError',
           'ListProjectsAuthError',
           'CreateProjectAuthError',
           'CreateProjectNameTooLongError',
@@ -2448,10 +2449,7 @@ function readApiError(value: unknown, path: string, problems: string[]): void {
       const object3 = asObject(object1.cause, where2, problems);
       if (object3) {
         expectString(object3.code, at(where2, 'code'), problems);
-        if ('hostname' in object3) {
-          expectString(object3.hostname, at(where2, 'hostname'), problems);
-        }
-        reportUnknownFields(object3, ['code', 'hostname'], where2, problems);
+        reportUnknownFields(object3, ['code'], where2, problems);
       }
     }
     reportUnknownFields(object1, ['error', 'errorName', 'cause'], path, problems);

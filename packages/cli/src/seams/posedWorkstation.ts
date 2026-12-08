@@ -7,10 +7,9 @@ import { createRequire } from 'module';
 import path from 'path';
 import { packageNameOfSpecifier } from '../commands/test/lockfilePackages';
 import { version as cliVersion } from '../../package.json';
-import { parseConfigProject } from '../helpers/getValidatedCommandParams/validateCommandParams/resolvePushCredential';
+import { flagWord, readTeamFlags } from '../helpers/scenesFlag';
 import type { TeamFeatureFlags } from '../render/teamList';
 import type { PosedFiles } from './projectFiles';
-import { serverCalls } from './serverCalls';
 import type { Workstation } from './workstation';
 import { installFailure, storybookInstallFailure } from './installFailures';
 
@@ -78,12 +77,10 @@ export type PosedWorkstation = {
     sherloBuild: 'unset';
   };
   /**
-   * What happened at the prompt: a person pressed Enter, the terminal was closed on it (the tool's
-   * own cancel branch prints for it), or nobody was at the keyboard at all - no terminal, or `CI`
-   * set, as when an agent or a CI job runs setup - so the prompt is never asked and the run goes on.
+   * Whether somebody was at the keyboard: `nobody` is no terminal, or `CI` set, as when an agent or
+   * a CI job runs setup; the other two words say a person sat there.
    *
-   * Optional: setup asks nothing, so a pose of it states no prompt.
-   * BUILD DEBT: the prompt and the questions below go with the old setup's last caller.
+   * Optional: setup asks nothing, so a pose of it states none.
    */
   enter?: 'pressed' | 'closed' | 'nobody';
   /**
@@ -296,7 +293,7 @@ export function posedWorkstation(
             "workstation - say them as the team's `featureFlags` in the pose's `listTeams` answer"
         );
       }
-      settledFlags = listedFlags ?? (await askTeamFlags(configProject, personalToken));
+      settledFlags = await readTeamFlags(configProject, listedFlags, personalToken);
     },
 
     // A pose states no git history: a read of it fails as in a folder that is not a git folder.
@@ -319,27 +316,18 @@ export function posedWorkstation(
     // A pose runs no Expo command: init then keeps today's devices.
     readExpoConfig: () => Promise.reject(new Error('the pose runs no Expo command')),
 
-    // A pose that says Enter was pressed or the terminal closed says somebody was asked, so the
-    // prompt prints and `enter` below decides what they did. `nobody` is the run with no keyboard
-    // behind it, so the prompt is never asked. A pose that says nothing is a terminal nobody sits
-    // at, and the tool's own cancel branch is what a reader should see.
+    // `nobody` is the run with no keyboard behind it; any other word of `enter` says somebody sat
+    // there. A pose that says nothing is refused when a command asks.
     somebodyIsAtTheKeyboard: () => {
       if (!posed) {
         throw refuse(
           'somebodyIsAtTheKeyboard',
-          'the pose states no `workstation`, and the command reached the prompt - say whether ' +
-            'Enter was pressed'
+          'the pose states no `workstation`, and the command asked whether anybody is at the ' +
+            'keyboard - say so with `enter`'
         );
       }
 
       return posed.enter !== 'nobody';
-    },
-
-    readEnterPress: async (showPrompt) => {
-      showPrompt();
-      // `closed` is the terminal going away where the tool waits, which is exactly what the kill
-      // key a real run reads there does; `pressed` is a person, and the run goes on.
-      if (posed?.enter === 'closed') throw new Error('nobody pressed Enter');
     },
 
     // A pose cannot state an answer to a question, so a posed run that reaches one is refused,
@@ -348,28 +336,4 @@ export function posedWorkstation(
       throw refuse('chooseOne', `the pose cannot answer the question "${question}"`);
     },
   };
-}
-
-/** A flag in the words of `scenesFlag()`: off unless the service said `true`. */
-function flagWord(flag: boolean | undefined): 'on' | 'off' {
-  return flag ? 'on' : 'off';
-}
-
-/**
- * The flags of `configProject`'s team, asked through the server seam with the login setup found
- * the project with: a team the list does not hold has none on. A FAILED CALL REJECTS: read as off,
- * it would leave a team with scenes on set up without them, and say nothing. A posed run's seams
- * answer from the pose, so its team list holds the flags.
- *
- * BUILD DEBT (init-for-agents): helpers/scenesFlag answers both flags, and this goes - the live
- * and the posed `settleTeamFlags` then share its one reader.
- */
-async function askTeamFlags(
-  configProject: string,
-  personalToken: string
-): Promise<TeamFeatureFlags> {
-  const { teamId } = parseConfigProject(configProject);
-  const { teams } = await serverCalls().listTeams({ personalToken });
-
-  return teams.find((team) => team.id === teamId)?.featureFlags ?? {};
 }

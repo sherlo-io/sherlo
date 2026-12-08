@@ -53,7 +53,7 @@ function compareCoreVersions(version: string, minVersion: string): number {
  * Strips pre-release tags (after "-") and build metadata (after "+").
  * @returns Array of [major, minor, patch] numbers
  */
-function parseCoreVersion(version: string): number[] {
+export function parseCoreVersion(version: string): number[] {
   if (!hasCoreVersion(version)) {
     throwError({
       type: 'unexpected',

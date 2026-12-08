@@ -65,7 +65,7 @@ export async function pickIosBuild(
 /**
  * The workspace's schemes (../../../seams/appBuilder `listIosSchemes`, listed only when the config
  * names none), the app target, and the scheme picked by ../../../seams/iosScheme `pickIosScheme`:
- * the one pick the test build and setup's scheme step (../../init/scheme) both make.
+ * the one pick the test build makes.
  */
 export async function listAndPickIosScheme(projectRoot: string, named: string | undefined) {
   const schemes = named ? [] : await appBuilder().listIosSchemes(projectRoot);
