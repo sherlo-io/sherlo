@@ -2,22 +2,27 @@
  * Contract tests for the `whoAmI` payload: what setup sends to learn whose login it holds, and how
  * it reads the answer. No network: the request's effects are injected.
  */
+import fetch from 'node-fetch';
 import { describe, expect, it, vi } from 'vitest';
 import { ListTeamsAuthError } from '../../../teamList/listTeamsRequest';
 import whoAmIRequest from '../whoAmIRequest';
 
+vi.mock('node-fetch', () => ({ default: vi.fn() }));
+
+const fetchMock = vi.mocked(fetch);
 const ENDPOINT = 'https://api.example.test/graphql';
 const PERSONAL_TOKEN = `sht_${'a'.repeat(32)}`;
 
 function effectsAnswering(response: unknown, status = 200) {
-  const fetchSpy = vi.fn().mockResolvedValue({
+  fetchMock.mockReset();
+  fetchMock.mockResolvedValue({
     status,
     ok: status >= 200 && status < 300,
     statusText: 'OK',
     json: async () => response,
-  });
+  } as never);
 
-  return { fetch: fetchSpy as never, endpointUrl: () => ENDPOINT };
+  return { endpointUrl: () => ENDPOINT };
 }
 
 describe('whoAmI payload', () => {
@@ -28,11 +33,11 @@ describe('whoAmI payload', () => {
 
     await whoAmIRequest({ personalToken: PERSONAL_TOKEN }, effects);
 
-    const [url, init] = (effects.fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0];
+    const [url, init] = fetchMock.mock.calls[0] as [string, any];
     const body = JSON.parse(init.body as string);
 
     expect(url).toBe(ENDPOINT);
-    expect(body.variables).toBeUndefined();
+    expect(body.variables).toEqual({});
     expect(body.query.replace(/\s+/g, '').match(/{(\w+){/)?.[1]).toBe('whoAmI');
   });
 
@@ -43,7 +48,7 @@ describe('whoAmI payload', () => {
 
     await whoAmIRequest({ personalToken: PERSONAL_TOKEN }, effects);
 
-    const [, init] = (effects.fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0];
+    const [, init] = fetchMock.mock.calls[0] as [string, any];
 
     expect(JSON.parse(init.headers.Authorization)).toEqual({ authToken: PERSONAL_TOKEN });
     expect(init.body).not.toContain(PERSONAL_TOKEN);
