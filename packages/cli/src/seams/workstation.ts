@@ -42,9 +42,12 @@
  * a test that needs an answer installs a workstation of its own.
  *
  * THE FILES: ./liveWorkstation is the live half, ./posedWorkstation the posed half, and
- * ./installFailures what a failed install throws in both.
+ * ./installFailures what a failed install throws in both. The live Storybook install is
+ * ./liveStorybookInstall, with ./storybookTrim for the files it changes and ./asyncStorageRelease
+ * for the iOS version async-storage needs.
  */
 import type { TeamFeatureFlags } from '../render/teamList';
+import type { AsyncStorageRelease } from './asyncStorageRelease';
 import { liveWorkstation } from './liveWorkstation';
 
 export { liveWorkstation };
@@ -89,6 +92,14 @@ export type Workstation = {
      */
     pnpmSettingsFile: string;
   }): Promise<{ updatedPnpmSettings: boolean }>;
+
+  /**
+   * The release of async-storage setup would add, and the iOS version its podspec declares: the
+   * newest for `latest`, or the one version named. Null when it cannot be read, which setup treats
+   * as a release it cannot vouch for and skips. A pose states no registry, so the posed half
+   * answers null.
+   */
+  readAsyncStorageRelease(version: string): Promise<AsyncStorageRelease | null>;
 
   /** Run `pod install` in the project's iOS folder. */
   installPods(params: {

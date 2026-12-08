@@ -37,8 +37,11 @@ import { Session } from 'inspector';
 import path from 'path';
 import type { CataloguedPose } from '../../catalogue';
 
-/** How many test files share the init poses: about 25 poses, two runs each, a second apiece. */
-export const REACH_SHARD_COUNT = 4;
+/**
+ * How many test files share the init poses: about 25 poses, two runs each, so that each file stays
+ * well under the 5 second limit on a slower machine.
+ */
+export const REACH_SHARD_COUNT = 8;
 
 /** For each message some shard leaves unreached, one pose that reaches it. */
 export const WITNESSES_PATH = path.join(__dirname, '..', 'initRenderReach.witnesses.json');
@@ -68,11 +71,13 @@ const isInitRenderFile = (url: string) =>
   /[/\\]src[/\\](render|helpers)[/\\][A-Za-z]+\.ts$/.test(url) &&
   INIT_RENDER_FILES.includes(path.basename(url));
 
-/** Folder-less words, owed only while the install writes no Storybook folder (seams/workstation.ts). */
-const NO_FOLDER_YET =
-  'the Storybook folder is unknown only while the install writes no .rnstorybook ' +
-  "(BUILD DEBT (init-for-agents): Storybook's installer writes it); once it does, this " +
-  'branch is dead and is deleted';
+/**
+ * Folder-less words. Setup installs Storybook with its folder now, but an app whose package.json
+ * names Storybook and has no `.rnstorybook` or `.storybook` folder still reaches them, and no pose
+ * draws such an app.
+ */
+const NO_STORYBOOK_FOLDER =
+  'an app that names Storybook in package.json but has no Storybook folder: no pose draws one';
 
 /** The config write's failure, which needs a config setup can read but not write. */
 const CONFIG_WRITE_FAILED =
@@ -94,10 +99,12 @@ const NOT_YET_DRAWN: Record<string, string> = {
   'initSteps.ts initStepActivity: Creating config': CONFIG_WRITE_FAILED,
   'initSteps.ts initStepActivity: updating-config': CONFIG_WRITE_FAILED,
   'initSteps.ts initStepActivity: Updating config': CONFIG_WRITE_FAILED,
-  'initOpenStorybookSteps.ts renderOpenStorybookSteps: <your Storybook folder>': NO_FOLDER_YET,
+  'initOpenStorybookSteps.ts renderOpenStorybookSteps: <your Storybook folder>':
+    NO_STORYBOOK_FOLDER,
   'initNextSteps.ts renderNextSteps: Set "stories" in your Storybook folder\'s main file to the folders your stories a':
-    NO_FOLDER_YET,
-  "initOpenStorybookSteps.ts defaultSetupChoice: your Storybook folder's index file": NO_FOLDER_YET,
+    NO_STORYBOOK_FOLDER,
+  "initOpenStorybookSteps.ts defaultSetupChoice: your Storybook folder's index file":
+    NO_STORYBOOK_FOLDER,
   'initWorkflow.ts versionInput: \\n with:\\n ${}: ${}':
     "setup does not read the developer's own pnpm or Bun version for a project with no " +
     'packageManager field yet (BUILD DEBT, init-for-agents), so it never passes one to the workflow',

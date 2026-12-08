@@ -19,7 +19,8 @@ vi.mock('../../../helpers/spinner', () => ({
 }));
 vi.mock('../../../seams/workstation', () => ({ workstation: () => workstationAnswers }));
 
-import storybook, { STORYBOOK_INSTALLER, STORYBOOK_VERSIONS } from '../steps/storybook';
+import { STORYBOOK_INSTALLER, STORYBOOK_VERSIONS } from '../../../constants';
+import storybook from '../steps/storybook';
 
 /**
  * A STORYBOOK SETUP INSTALLS IS STORYBOOK'S OWN. LEAVE IT AS IT IS BY DEFAULT: the index
