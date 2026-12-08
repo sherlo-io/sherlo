@@ -30,23 +30,32 @@ function installLogFile(): string {
   return path.join(runLogFolder, 'install.log');
 }
 
+/**
+ * A failed install as setup throws it. The output is what the package manager printed, in the order
+ * it printed it (`printed`, which a real run's error carries): a warning on one stream never moves
+ * past the error on the other. A posed failure states each stream apart, so stdout comes first.
+ */
 export function installFailure(
-  error: Error,
+  error: Error & { printed?: string },
   { stdout, stderr }: { stdout?: string; stderr?: string }
 ): InstallFailure {
-  // BUILD DEBT (init-for-agents decision 6): the two streams in the order they were printed;
-  // runShellCommand keeps them apart, so stdout comes first here.
-  const output = [stdout, stderr].filter((stream) => stream && stream.trim() !== '').join('\n');
+  const output = error.printed?.trim()
+    ? error.printed.trim()
+    : [stdout, stderr].filter((stream) => stream && stream.trim() !== '').join('\n');
   return Object.assign(error, { output, logFile: installLogFile() });
 }
 
-/** A posed failure of one of Storybook's two runs, as the real one throws it. */
-export function storybookInstallFailure(failed: {
-  step: StorybookInstallFailure['step'];
-  stdout: string;
-  stderr: string;
-}): StorybookInstallFailure {
-  return Object.assign(installFailure(new Error(`Storybook's ${failed.step} run failed`), failed), {
-    step: failed.step,
-  });
+/**
+ * A failure of one of Storybook's two runs: a real run's error, or the posed one built from the two
+ * streams a pose states.
+ */
+export function storybookInstallFailure(
+  step: StorybookInstallFailure['step'],
+  failed: Error | { stdout: string; stderr: string }
+): StorybookInstallFailure {
+  const failure =
+    failed instanceof Error
+      ? installFailure(failed, failed as { stdout?: string; stderr?: string })
+      : installFailure(new Error(`Storybook's ${step} run failed`), failed);
+  return Object.assign(failure, { step });
 }

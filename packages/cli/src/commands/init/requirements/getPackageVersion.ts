@@ -20,8 +20,9 @@ export class InstalledPackageUnreadableError extends Error {
   }
 }
 
-function getPackageVersion(packageName: string): string | null {
-  const packageJsonPath = findInstalledPackageJsonPath(packageName);
+/** The installed version of the package, found from `from` upward (the command's folder by default). */
+function getPackageVersion(packageName: string, from?: string): string | null {
+  const packageJsonPath = findInstalledPackageJsonPath(packageName, from);
 
   if (!packageJsonPath) return null;
 

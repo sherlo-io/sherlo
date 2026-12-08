@@ -34,10 +34,14 @@ export default findPackageJsonPaths;
 /**
  * Finds node_modules/<packageName>/package.json from the project folder upward, by the folder the
  * package is installed in. An alias ("react-native": "npm:other@1") installs a package whose
- * name field differs from its folder, so the name is never compared.
+ * name field differs from its folder, so the name is never compared. `from` is the project folder,
+ * the command's own folder when not given.
  */
-export function findInstalledPackageJsonPath(packageName: string): string | null {
-  let directory = getCwd();
+export function findInstalledPackageJsonPath(
+  packageName: string,
+  from: string = getCwd()
+): string | null {
+  let directory = from;
 
   while (true) {
     const candidate = join(directory, 'node_modules', packageName, PACKAGE_JSON);
