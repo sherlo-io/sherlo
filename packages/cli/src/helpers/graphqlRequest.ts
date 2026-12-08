@@ -5,6 +5,7 @@
  * opaque client failures. All three are load-bearing for the exit-code contract.
  */
 import fetch from 'node-fetch';
+import { isRefusalErrorType } from '../seams/serviceRefusedToken';
 
 export class AuthError extends Error {
   constructor(message: string) {
@@ -67,7 +68,7 @@ export async function postGraphql<Data>({
 
   if (json.errors?.length) {
     const errorTypes = json.errors.map((e: any) => e?.errorType ?? '').filter(Boolean);
-    const isAuthError = errorTypes.some((t: string) => /unauthorized|forbidden|auth/i.test(t));
+    const isAuthError = errorTypes.some(isRefusalErrorType);
     if (isAuthError) {
       throw new AuthError('Authentication failed - GraphQL authorization error. Check your token.');
     }
