@@ -1,8 +1,9 @@
 /**
  * HOW STORYBOOK'S ROOT IS REGISTERED, read from the name the app's native code opens: Android's
- * MainActivity `getMainComponentName` (.kt or .java), else iOS's `withModuleName` or `moduleName`
- * in AppDelegate (.swift or .mm) or SceneDelegate.swift (React Native 0.88). The root must be registered under that name, or the app crashes at
- * launch with '"<name>" has not been registered'.
+ * `getMainComponentName` (in any .kt or .java file, a custom activity's too), else iOS's
+ * `withModuleName` or `moduleName` in any .swift, .mm or .m file (AppDelegate, SceneDelegate in
+ * React Native 0.88, or a custom one). The root must be registered under that name, or the app
+ * crashes at launch with '"<name>" has not been registered'.
  *
  *     no android/ or ios/ folder  - Expo makes them at build, opening "main": registerRootComponent
  *     native code opening "main"  - an Expo app's own native folders: registerRootComponent
@@ -29,10 +30,11 @@ const ANDROID_NAME = /getMainComponentName\s*\(\s*\)[^"}]*"([^"]+)"/;
 /** `withModuleName: "X"` (Swift, React Native 0.79+) or `moduleName = @"X"` (Objective-C, older Swift). */
 const IOS_NAME = /(?:withModuleName:\s*|moduleName\s*=\s*)@?"([^"]+)"/;
 /**
- * The iOS files that start React Native: AppDelegate (.swift or .mm), and SceneDelegate.swift, where
- * React Native 0.88 starts it.
+ * The files whose code can start React Native: any source file of the native folder, whatever the
+ * app calls its activity or delegate.
  */
-const IOS_NAME_FILE = /^(?:AppDelegate\.(?:swift|mm)|SceneDelegate\.swift)$/;
+const ANDROID_SOURCE_FILE = /\.(?:kt|java)$/;
+const IOS_SOURCE_FILE = /\.(?:swift|mm|m)$/;
 
 function rootRegistration(): RootRegistration {
   const appFolder = getCwd();
@@ -43,13 +45,13 @@ function rootRegistration(): RootRegistration {
   if (!hasAndroid && !hasIos) return { registers: 'main' };
 
   const nativeName =
-    (hasAndroid ? nameInFile(androidFolder, /^MainActivity\.(?:kt|java)$/, ANDROID_NAME) : null) ??
-    (hasIos ? nameInFile(iosFolder, IOS_NAME_FILE, IOS_NAME) : null);
+    (hasAndroid ? nameInFile(androidFolder, ANDROID_SOURCE_FILE, ANDROID_NAME) : null) ??
+    (hasIos ? nameInFile(iosFolder, IOS_SOURCE_FILE, IOS_NAME) : null);
   if (nativeName === EXPO_MAIN_COMPONENT) return { registers: 'main' };
 
   const appJsonName: unknown = readProjectJson(appFolder, 'app.json')?.name;
-  // BUILD DEBT (init-for-agents): native code whose name is not read (a custom MainActivity) is
-  // taken to open app.json's name, as React Native's template writes it in both.
+  // Native code that names no component at all is taken to open app.json's name, as React
+  // Native's template writes it in both.
   if (nativeName === null) {
     return { registers: 'named', name: String(appJsonName ?? ''), inAppJson: true };
   }

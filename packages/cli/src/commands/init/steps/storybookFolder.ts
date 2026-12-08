@@ -27,8 +27,9 @@ export const DEFAULT_STORYBOOK_FOLDERS = [NEWEST_STORYBOOK_FOLDER, '.storybook']
  * A `configPath` read from the Metro config's parsed code: a plain string is resolved against the
  * app's folder, as the wrapper's `path.resolve(projectRoot, configPath)` does; one built from
  * `__dirname` against the Metro config's own folder, which is not the app's when the config lives
- * in `.config/`. BUILD DEBT (init-for-agents): a configPath built any other way is not read, and
- * the defaults are tried as if none were given.
+ * in `.config/`. A variable the config sets to a string or to `__dirname`, and `process.cwd()`, are
+ * followed (./metroConfig/readMetroConfigCode). Any other computed value cannot be known without
+ * running the config, so the defaults are tried as if none were given.
  */
 function storybookFolder(): string | null {
   const metroConfigPath = getMetroConfigPath();

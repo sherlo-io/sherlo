@@ -8,6 +8,7 @@
 import fs from 'fs';
 import path from 'path';
 import { getCwd, printSherloIntro, throwError } from '../../helpers';
+import findGitRoot from '../../helpers/findGitRoot';
 import { renderInstalledPackageUnreadable } from '../../render/initAppRefusals';
 import { renderFeedbackLine } from '../../render/initFeedback';
 import { renderNextSteps } from '../../render/initNextSteps';
@@ -22,7 +23,7 @@ import agentSkill from './steps/agentSkill';
 import checkProject from './steps/checkProject';
 import folderForStories from './steps/folderForStories';
 import refuseFailedServiceCall from './project/refuseFailedServiceCall';
-import githubWorkflow, { findGitRoot } from './steps/githubWorkflow';
+import githubWorkflow from './steps/githubWorkflow';
 import logIn from './steps/logIn';
 import rootComponentFile from './steps/rootComponentFile';
 import rootRegistration from './steps/rootRegistration';
@@ -121,7 +122,7 @@ async function init(options: Options<THIS_COMMAND>) {
         storybookMainFile: folder && storybookFile(folder, 'main'),
         storiesFolder: await folderForStories(),
         rootRegistration: rootRegistration(),
-        rootComponent: rootComponentFile(
+        rootComponent: await rootComponentFile(
           !!(await getDeclaredPackageVersion(EXPO_ROUTER_PACKAGE_NAME))
         ),
         scenesAppEntry,

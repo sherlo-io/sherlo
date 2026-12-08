@@ -23,15 +23,13 @@ export type MetroConfigCode = {
   /**
    * The folder the config gives withStorybook as `configPath`, when written as a string,
    * `path.resolve(__dirname, '<string>')` or `path.join(__dirname, '<string>')`. Null when none is
-   * given, and when it is built any other way.
+   * given, and when it is built any other way. A variable the config sets to a string or to
+   * `__dirname` stands for that value.
    */
   configPath: MetroConfigPath | null;
   /**
-   * The code of a `configPath` built any other way (`path.resolve(root, 'storybook')`), as the
+   * The code of a `configPath` built any other way (`path.resolve(getRoot(), 'storybook')`), as the
    * config writes it, so setup names what it could not follow. Null when none is given or it is read.
-   *
-   * BUILD DEBT (init-for-agents, gap B46): follow a configPath built from a variable the config
-   * itself sets to a string or to `__dirname`.
    */
   configPathUnread: string | null;
   /**
@@ -68,6 +66,7 @@ function readMetroConfigCode(content: string): MetroConfigCode | null {
     withStorybookCall: null,
     exportedFunctionReturns: exportedFunctionReturnsOf(program as AstNode),
   };
+  const variables = variablesOf(program);
   let sawWithStorybookCall = false;
   for (const node of allNodes(program)) {
     if (!sawWithStorybookCall && isCallOf(node, 'withStorybook')) {
@@ -86,7 +85,7 @@ function readMetroConfigCode(content: string): MetroConfigCode | null {
       node.type === 'ObjectProperty' &&
       keyName(node) === 'configPath'
     ) {
-      code.configPath = configPathOf(node.value);
+      code.configPath = configPathOf(node.value, variables);
       if (code.configPath === null) {
         code.configPathUnread = content.slice(node.value.start, node.value.end);
       }
@@ -224,17 +223,59 @@ function withStorybookCallOf(call: AstNode, content: string): WithStorybookCall 
   return { config: sourceOf(config), otherOptions };
 }
 
-function configPathOf(value: AstNode): MetroConfigPath | null {
+/** Each variable the config declares with a value, by name; the first declaration of a name wins. */
+function variablesOf(program: unknown): Map<string, AstNode> {
+  const variables = new Map<string, AstNode>();
+  for (const node of allNodes(program)) {
+    if (node.type !== 'VariableDeclarator' || node.id.type !== 'Identifier' || !node.init) continue;
+    if (!variables.has(node.id.name)) variables.set(node.id.name, node.init);
+  }
+  return variables;
+}
+
+/**
+ * The folder a `configPath` value names: a string, `__dirname`, `path.resolve(...)` or
+ * `path.join(...)` of those, or a variable the config sets to one of them. A variable that refers
+ * back to itself, or anything else, is not followed.
+ */
+function configPathOf(
+  value: AstNode,
+  variables: Map<string, AstNode>,
+  followed: string[] = []
+): MetroConfigPath | null {
   const text = stringOf(value);
   if (text !== null) return { against: 'project-root', path: text };
 
-  // path.resolve(__dirname, '...') or path.join(__dirname, '...', ...): from the config's own folder.
+  // process.cwd(): the folder the person runs the build from, the project's root.
+  if (
+    value.type === 'CallExpression' &&
+    value.callee.type === 'MemberExpression' &&
+    value.callee.object.type === 'Identifier' &&
+    value.callee.object.name === 'process' &&
+    value.callee.property.name === 'cwd'
+  ) {
+    return { against: 'project-root', path: '.' };
+  }
+
+  if (value.type === 'Identifier') {
+    if (value.name === '__dirname') return { against: 'config-folder', path: '.' };
+    const declared = variables.get(value.name);
+    if (!declared || followed.includes(value.name)) return null;
+    return configPathOf(declared, variables, [...followed, value.name]);
+  }
+
+  // path.resolve(<folder>, '...') or path.join(<folder>, '...', ...): from that folder.
   if (!isCallOf(value, 'resolve') && !isCallOf(value, 'join')) return null;
   const [first, ...rest] = value.arguments as AstNode[];
-  if (first?.type !== 'Identifier' || first.name !== '__dirname') return null;
-  const segments = rest.map(stringOf);
+  const folder = first && configPathOf(first, variables, followed);
+  if (!folder) return null;
+  const segments = rest.map((segment) => {
+    const named = configPathOf(segment, variables, followed);
+    return named?.against === 'project-root' ? named.path : null;
+  });
   if (segments.some((segment) => segment === null)) return null;
-  return { against: 'config-folder', path: segments.join('/') || '.' };
+  const parts = folder.path === '.' ? segments : [folder.path, ...segments];
+  return { against: folder.against, path: parts.join('/') || '.' };
 }
 
 /** The text of a string literal or of a template literal with nothing put into it. */

@@ -117,6 +117,37 @@ describe('the Metro config is read by its syntax tree', () => {
     expect(code?.configPathUnread).toBe("path.resolve(root, 'storybook')");
   });
 
+  it('follows a configPath built from a variable the config sets to a string or to __dirname', () => {
+    const readPath = (declarations: string, configPath: string) =>
+      readMetroConfigCode(
+        `${declarations}\nmodule.exports = withStorybook(config, { configPath: ${configPath} });`
+      )?.configPath;
+
+    expect(readPath("const folder = './.ondevice';", 'folder')).toEqual({
+      against: 'project-root',
+      path: './.ondevice',
+    });
+    expect(readPath('const root = __dirname;', "path.resolve(root, '.rnstorybook')")).toEqual({
+      against: 'config-folder',
+      path: '.rnstorybook',
+    });
+    expect(
+      readPath("const root = __dirname;\nconst name = '.rnstorybook';", 'path.join(root, name)')
+    ).toEqual({ against: 'config-folder', path: '.rnstorybook' });
+    expect(readPath('', "path.join(process.cwd(), '.rnstorybook')")).toEqual({
+      against: 'project-root',
+      path: '.rnstorybook',
+    });
+  });
+
+  it('a configPath variable that points back at itself is not read', () => {
+    const code = readMetroConfigCode(
+      'const first = second;\nconst second = first;\nmodule.exports = withStorybook(config, { configPath: first });'
+    );
+    expect(code?.configPath).toBeNull();
+    expect(code?.configPathUnread).toBe('first');
+  });
+
   it('code that does not parse is null', () => {
     expect(readMetroConfigCode('module.exports = {')).toBeNull();
   });

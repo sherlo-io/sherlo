@@ -348,6 +348,18 @@ const ALLOWED_ADDITIONAL_IMPORTERS: { file: string; of: string; reason: string }
       "is the workstation seam's own live half, split from seams/liveWorkstation.ts for length: a posed run installs the posed workstation and never reaches it",
   },
   {
+    file: 'seams/surroundings.ts',
+    of: 'helpers/runShellCommand/index.ts',
+    reason:
+      "runs git for the surroundings seam's live reads (remotes, a folder's history), which a posed run replaces with the posed surroundings and never reaches",
+  },
+  {
+    file: 'helpers/readAppConfig.ts',
+    of: 'helpers/runShellCommand/index.ts',
+    reason:
+      "runs Expo's own config reader, only for an app whose config is code (app.config.js or app.config.ts); no pose draws such an app yet, so no posed run reaches it",
+  },
+  {
     file: 'helpers/uploadOrPrintBinaryReuse/uploadOrPrintBinaryReuse.ts',
     of: 'helpers/uploadOrPrintBinaryReuse/uploadBuild/index.ts',
     reason:

@@ -27,7 +27,7 @@ async function folderForStories(): Promise<string> {
   }
 
   const hasExpoRouter = !!(await getDeclaredPackageVersion(EXPO_ROUTER_PACKAGE_NAME));
-  const rootComponent = rootComponentFile(hasExpoRouter);
+  const rootComponent = await rootComponentFile(hasExpoRouter);
   if (!rootComponent.found) return '.';
   const rootComponentFolder = path.posix.dirname(rootComponent.file);
   return hasExpoRouter ? path.posix.dirname(rootComponentFolder) : rootComponentFolder;

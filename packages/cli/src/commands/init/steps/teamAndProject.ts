@@ -180,8 +180,9 @@ async function createProject(
   team: { id: string; name: string },
   { token: personalToken }: SavedLogin
 ): Promise<ProjectAddress> {
+  const projectName = await appName();
   const newProject = await serverCalls()
-    .createProject({ name: appName(), teamId: team.id, personalToken })
+    .createProject({ name: projectName, teamId: team.id, personalToken })
     .catch((error: Error) =>
       refuseFailedServiceCall(error, 'creating-the-project', personalToken, async () => {
         const { email } = await serverCalls()
