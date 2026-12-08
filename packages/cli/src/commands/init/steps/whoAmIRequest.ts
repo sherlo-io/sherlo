@@ -18,9 +18,7 @@ import {
   REAL_LIST_TEAMS_EFFECTS,
   type ListTeamsEffects,
 } from '../../teamList/listTeamsRequest';
-
-/** Bounded so a hung endpoint cannot leave setup waiting forever. */
-const REQUEST_TIMEOUT_MS = 30_000;
+import { SETUP_REQUEST_TIMEOUT_MS } from '../../../constants';
 
 /** `query whoAmI`. Has to stay the first (and only) selection - see the header above. */
 const WHO_AM_I_QUERY = `
@@ -42,7 +40,7 @@ async function whoAmIRequest(
 ): Promise<PersonOfToken> {
   const response = await effects.fetch(effects.endpointUrl(), {
     method: 'POST',
-    timeout: REQUEST_TIMEOUT_MS,
+    timeout: SETUP_REQUEST_TIMEOUT_MS,
     headers: {
       'Content-Type': 'application/json',
       Authorization: JSON.stringify({ authToken: personalToken }),

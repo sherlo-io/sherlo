@@ -3,6 +3,7 @@
  * refusal that says why there is none.
  */
 import { throwError } from '../../../helpers';
+import { hasCoreVersion } from '../../../helpers/isPackageVersionCompatible';
 import { renderPackagesNotInstalled } from '../../../render/initAppRefusals';
 import { packageManagerCommand } from '../helpers';
 import { findInstalledPackageJsonPath } from '../requirements/findPackageJsonPaths';
@@ -19,7 +20,7 @@ import getPackageVersion, {
  */
 export async function installedVersionOrRefuse(packageName: string): Promise<string> {
   const version = getPackageVersion(packageName);
-  if (version && hasThreeNumbers(version)) return version;
+  if (version && hasCoreVersion(version)) return version;
   if (version) {
     return throwError({
       type: 'unexpected',
@@ -37,17 +38,4 @@ export async function installedVersionOrRefuse(packageName: string): Promise<str
       installCommand: await packageManagerCommand('install'),
     })
   );
-}
-
-/**
- * Whether a version has the major.minor.patch that isPackageVersionCompatible compares, a
- * pre-release tag or build metadata aside.
- *
- * BUILD DEBT (init-for-agents): the same test lives in helpers/isPackageVersionCompatible's
- * parseCoreVersion; build exports it from there and this one goes (the plan layer may not edit
- * helpers).
- */
-function hasThreeNumbers(version: string): boolean {
-  const parts = version.split(/-|\+/)[0].split('.').map(Number);
-  return parts.length === 3 && !parts.some(Number.isNaN);
 }

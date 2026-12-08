@@ -15,8 +15,11 @@ import { getCwd } from '../../../helpers';
 import getMetroConfigPath from '../metroConfig/getMetroConfigPath';
 import readMetroConfigCode from '../metroConfig/readMetroConfigCode';
 
+/** The folder Storybook 9 and later lays its files in, the one setup's installer writes. */
+export const NEWEST_STORYBOOK_FOLDER = '.rnstorybook';
+
 /** Storybook's own default folders, newest first - the order the Metro wrapper tries them in. */
-export const DEFAULT_STORYBOOK_FOLDERS = ['.rnstorybook', '.storybook'];
+export const DEFAULT_STORYBOOK_FOLDERS = [NEWEST_STORYBOOK_FOLDER, '.storybook'];
 
 /**
  * The folder relative to the app's folder (`.storybook`), or null when the app has none.

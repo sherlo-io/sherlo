@@ -8,6 +8,7 @@ import { load } from 'js-yaml';
 import { dirname, join, relative } from 'path';
 import { REACT_NATIVE_PACKAGE_NAME } from '../../../constants';
 import { getCwd, throwError } from '../../../helpers';
+import { declaredDependencies } from '../../../helpers/projectJson';
 import {
   renderFileAccessFailed,
   renderMonorepoRoot,
@@ -50,8 +51,7 @@ async function findAppFolders(rootFolder: string): Promise<string[]> {
   const appFolders: string[] = [];
   for (const folder of workspaceFolders.sort()) {
     const packageJson = await readPackageJson(join(rootFolder, folder, 'package.json'));
-    const dependencies = { ...packageJson?.dependencies, ...packageJson?.devDependencies };
-    if ('react-native' in dependencies) appFolders.push(folder);
+    if (REACT_NATIVE_PACKAGE_NAME in declaredDependencies(packageJson)) appFolders.push(folder);
   }
 
   return appFolders;
@@ -114,8 +114,6 @@ async function pnpmWorkspacePatterns(rootFolder: string): Promise<string[]> {
 }
 
 type PackageJson = {
-  dependencies?: Record<string, string>;
-  devDependencies?: Record<string, string>;
   workspaces?: string[] | { packages?: string[] };
 };
 
