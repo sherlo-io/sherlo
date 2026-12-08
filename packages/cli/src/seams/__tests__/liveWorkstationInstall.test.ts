@@ -3,8 +3,8 @@
  * and writes it, under the command that ran, into setup's own log file.
  */
 import fs from 'fs';
-import path from 'path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { removeRunLogFolder } from './support/removeRunLogFolder';
 import { liveWorkstation } from '../workstation';
 import type { InstallFailure } from '../installFailures';
 
@@ -15,10 +15,10 @@ vi.mock('../../helpers/runShellCommand/executeCommand', () => ({
     ),
 }));
 
-let logFolder: string | undefined;
+let logFile: string | undefined;
 
 afterEach(() => {
-  if (logFolder) fs.rmSync(logFolder, { recursive: true, force: true });
+  removeRunLogFolder(logFile);
 });
 
 describe('a live install that fails', () => {
@@ -30,7 +30,7 @@ describe('a live install that fails', () => {
         projectRoot: '/nowhere',
       })
       .catch((error: unknown) => error)) as InstallFailure;
-    logFolder = path.dirname(failure.logFile);
+    logFile = failure.logFile;
 
     expect(failure.output).toBe('Resolving packages\nERR 404');
     expect(fs.readFileSync(failure.logFile, 'utf8')).toBe(

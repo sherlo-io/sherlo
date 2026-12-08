@@ -20,7 +20,11 @@
  */
 import fs from 'fs';
 import path from 'path';
-import { STORYBOOK_REACT_NATIVE_PACKAGE_NAME } from '../../../constants';
+import {
+  STORYBOOK_INSTALLER,
+  STORYBOOK_REACT_NATIVE_PACKAGE_NAME,
+  STORYBOOK_VERSIONS,
+} from '../../../constants';
 import { getCwd, spinner as createSpinner, throwError } from '../../../helpers';
 import {
   renderStorybookDownloadFailed,
@@ -40,23 +44,6 @@ import detectPackageManager from '../helpers/detectPackageManager';
 import findPackageJsonPaths, { pnpmWorkspaceFile } from '../requirements/findPackageJsonPaths';
 import getPackageVersion from '../requirements/getPackageVersion';
 import storybookRootName from './storybookRootName';
-
-/** Storybook's packages, each at the version Sherlo tested - never `@latest` at run time. */
-export const STORYBOOK_VERSIONS = {
-  '@storybook/react-native': '11.0.1',
-  '@storybook/react-native-ui-lite': '11.0.1',
-  storybook: '11.0.1',
-};
-
-/**
- * Storybook's installer at the version Sherlo tested, with the answers it would ask for: a React
- * Native project, no install of its own (setup installs once, after the trim), no questions.
- */
-export const STORYBOOK_INSTALLER = {
-  spec: 'create-storybook@11.0.1',
-  // BUILD DEBT (init-for-agents Q49 A): check each flag against create-storybook 11.0.1's own help.
-  flags: ['--type', 'react_native', '--skip-install', '--yes', '--disable-telemetry'],
-};
 
 /** Answers whether this run installed Storybook, which decides the example-stories next step. */
 async function storybook({

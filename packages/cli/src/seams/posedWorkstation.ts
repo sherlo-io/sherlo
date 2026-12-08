@@ -223,7 +223,7 @@ export function posedWorkstation(
       // with them written, so `wrote` is laid first.
       const { failed } = posed.storybook;
       if (failed?.step === 'installer') {
-        throw storybookInstallFailure(failed);
+        throw storybookInstallFailure(failed.step, failed);
       }
 
       let updatedPnpmSettings = false;
@@ -249,11 +249,14 @@ export function posedWorkstation(
       }
 
       if (failed?.step === 'packages') {
-        throw storybookInstallFailure(failed);
+        throw storybookInstallFailure(failed.step, failed);
       }
 
       return { updatedPnpmSettings };
     },
+
+    // A pose writes the Storybook files itself (`wrote`), so setup never asks the registry.
+    readAsyncStorageRelease: async () => null,
 
     installPods: async ({ command, sherloBuildUnset }) => {
       podInstallWasAsked = true;

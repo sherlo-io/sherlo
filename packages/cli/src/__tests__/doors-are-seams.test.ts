@@ -342,6 +342,12 @@ const ALLOWED_ADDITIONAL_IMPORTERS: { file: string; of: string; reason: string }
       "is the workstation seam's own live half, split from seams/workstation.ts for length: a posed run installs the posed workstation and never reaches it",
   },
   {
+    file: 'seams/liveInstall.ts',
+    of: 'helpers/runShellCommand/index.ts',
+    reason:
+      "is the workstation seam's own live half, split from seams/liveWorkstation.ts for length: a posed run installs the posed workstation and never reaches it",
+  },
+  {
     file: 'helpers/uploadOrPrintBinaryReuse/uploadOrPrintBinaryReuse.ts',
     of: 'helpers/uploadOrPrintBinaryReuse/uploadBuild/index.ts',
     reason:
