@@ -14,6 +14,7 @@ import getAppDomain from '../../../helpers/getAppDomain';
 import { parseConfigProject } from '../../../helpers/getValidatedCommandParams/validateCommandParams/resolvePushCredential';
 import {
   renderNoAccessToCreateProject,
+  renderNoAccessToCreateTeam,
   renderNoAccessToProject,
   renderNotInAnyTeam,
   renderTeamNotChosen,
@@ -160,13 +161,17 @@ async function chooseTeam(
     throwError(renderTeamNotChosen({ teamFlag, teams }));
   }
 
-  const { name } = await serverCalls()
+  const { name, email } = await serverCalls()
     .whoAmI({ personalToken })
     .catch((error: Error) => refuseFailedServiceCall(error, 'creating-a-team', personalToken));
 
   const newTeam = await serverCalls()
     .createTeam({ name: teamNameFor(name), personalToken })
-    .catch((error: Error) => refuseFailedServiceCall(error, 'creating-a-team', personalToken));
+    .catch((error: Error) =>
+      refuseFailedServiceCall(error, 'creating-a-team', personalToken, async () =>
+        renderNoAccessToCreateTeam({ email })
+      )
+    );
 
   printLines([renderInitStepLine({ step: 'created-team', outcome: 'done', detail: newTeam.name })]);
   return { team: newTeam, login };

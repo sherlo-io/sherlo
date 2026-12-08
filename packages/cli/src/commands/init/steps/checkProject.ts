@@ -15,6 +15,7 @@ import {
 } from '../../../constants';
 import { setupReader } from '../../feedback/runningAgent';
 import { getCwd, isPackageVersionCompatible, throwError } from '../../../helpers';
+import { hasCoreVersion, parseCoreVersion } from '../../../helpers/isPackageVersionCompatible';
 import fs from 'fs';
 import path from 'path';
 import { parseConfigProject } from '../../../helpers/getValidatedCommandParams/validateCommandParams/resolvePushCredential';
@@ -81,6 +82,10 @@ async function checkTheApp(): Promise<CheckedProject> {
   if (packageManager === 'yarn@berry') refusePlugNPlay();
 
   const expoVersion = await getDeclaredPackageVersion(EXPO_PACKAGE_NAME);
+  // The major of the Expo the app declares and node_modules holds; a version that is no three
+  // numbers names no SDK.
+  const expoMajor =
+    expoVersion && hasCoreVersion(expoVersion) ? parseCoreVersion(expoVersion)[0] : undefined;
 
   const reactNativeVersion = await installedVersionOrRefuse(REACT_NATIVE_PACKAGE_NAME);
   if (
@@ -94,8 +99,7 @@ async function checkTheApp(): Promise<CheckedProject> {
         current: reactNativeVersion,
         min: MIN_REACT_NATIVE_VERSION,
         isExpo: !!expoVersion,
-        // BUILD DEBT (init-for-agents): read the installed Expo's major, as React Native's is read.
-        expoSdk: expoVersion ? Number.parseInt(expoVersion.replace(/^\D*/, ''), 10) : undefined,
+        expoSdk: expoMajor,
         minExpoSdk: MIN_EXPO_SDK,
         addReactNativeCommand: await packageManagerCommand('add', [
           `${REACT_NATIVE_PACKAGE_NAME}@${MIN_REACT_NATIVE_VERSION}`,
@@ -189,7 +193,7 @@ async function checkTheApp(): Promise<CheckedProject> {
       step: 'checked-the-app',
       outcome: 'done',
       detail: [
-        expoVersion ? `Expo ${majorOf(expoVersion)}` : null,
+        expoMajor === undefined ? null : `Expo ${expoMajor}`,
         `React Native ${minorOf(reactNativeVersion)}`,
         storybookVersion ? `Storybook ${minorOf(storybookVersion)}` : null,
       ]
@@ -216,12 +220,7 @@ async function storybookFolderHistory(
   return { folder: folders[0], history: { held: 'never' } };
 }
 
-/** `54.0.0` -> `54`. */
-function majorOf(version: string): string {
-  return version.split('.')[0];
-}
-
 /** `0.81.5` -> `0.81`. */
 function minorOf(version: string): string {
-  return version.split('.').slice(0, 2).join('.');
+  return parseCoreVersion(version).slice(0, 2).join('.');
 }

@@ -726,13 +726,10 @@ export type PosedWorkstation = {
     sherloBuild: 'unset';
   };
   /**
-   * What happened at the prompt: a person pressed Enter, the terminal was closed on it (the tool's
-   * own cancel branch prints for it), or nobody was at the keyboard at all - no terminal, or `CI`
-   * set, as when an agent or a CI job runs setup - so the prompt is never asked and the run goes
-   * on.
+   * Whether somebody was at the keyboard: `nobody` is no terminal, or `CI` set, as when an agent
+   * or a CI job runs setup; the other two words say a person sat there.
    *
-   * Optional: setup asks nothing, so a pose of it states no prompt. BUILD DEBT: the prompt and the
-   * questions below go with the old setup's last caller.
+   * Optional: setup asks nothing, so a pose of it states none.
    */
   enter?: 'pressed' | 'closed' | 'nobody';
   /**
@@ -1105,19 +1102,19 @@ export type ApiError = {
   error: string;
   /**
    * The client's own error kind, where a command answers it apart: a team the person is not in, or
-   * a refusal of the team list, of a team's project list or of a new project, a project name over
-   * the service's limit.
+   * a refusal of the team list, of a new team, of a team's project list or of a new project, a
+   * project name over the service's limit.
    */
   errorName?:
     | 'TeamNotFoundError'
     | 'ListTeamsAuthError'
+    | 'CreateTeamAuthError'
     | 'ListProjectsAuthError'
     | 'CreateProjectAuthError'
     | 'CreateProjectNameTooLongError';
-  /** A call that never reached the service: the network's own code, as fetch puts it on `cause`. */
+  /** A call that never reached the service: the network's own code, as fetch puts it on the error. */
   cause?: {
     code: string;
-    hostname?: string;
   };
 };
 

@@ -94,9 +94,8 @@ async function refuseFailedServiceCall(
     });
   }
 
-  // BUILD DEBT (init-for-agents): a `no-access` refusal of a call with no screen of its own (a new
-  // team) says the service's words; a project a config names (../steps/teamAndProject
-  // showProjectInConfig) and a new project have theirs.
+  // Whatever is left says the service's words: a refusal of a new team, a project a config names
+  // and a new project each have a screen of their own, handed in as `noAccessScreen`.
   return throwError({
     ...renderServiceFailed({ reason: error.message, passing: isPassingFailure(error) }),
     errorToReport: error,

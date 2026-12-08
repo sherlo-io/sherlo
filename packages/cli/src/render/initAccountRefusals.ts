@@ -72,6 +72,24 @@ export function renderNoAccessToCreateProject({
 }
 
 /**
+ * The service refused the person's first team while the login works, and they are in no team to use
+ * instead. A teammate's invitation brings them into one, and setup is run again to pick it up.
+ */
+export function renderNoAccessToCreateTeam({ email }: { email: string }): InitRefusal {
+  return makeRefusal(`${email} can't create a team`, [
+    choiceName('a) Ask a team for an invitation'),
+    plainWords('   They copy an invitation link in the web app (Users, "Copy invitation link").'),
+    plainWords(`   Open it signed in as ${email}, then run setup again:`),
+    commandLine(`   ${typedInitCommand()}`),
+    '',
+    choiceName('b) Use another account'),
+    plainWords('   Log out, then run setup again and log in with it when setup asks:'),
+    commandLine('   npx sherlo logout'),
+    commandLine(`   ${typedInitCommand()}`),
+  ]);
+}
+
+/**
  * `--team` names a team, but the person is in none. A team id can't be right then: there is no list
  * to pick from, and setup without `--team` makes the person's first team itself.
  */
