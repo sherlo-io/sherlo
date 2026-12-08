@@ -53,6 +53,22 @@ export const EXPO_ROUTER_PACKAGE_NAME = 'expo-router';
 export const REACT_NATIVE_PACKAGE_NAME = 'react-native';
 export const SHERLO_REACT_NATIVE_STORYBOOK_PACKAGE_NAME = '@sherlo/react-native-storybook';
 export const STORYBOOK_REACT_NATIVE_PACKAGE_NAME = '@storybook/react-native';
+/** Storybook's packages, each at the version Sherlo tested - never `@latest` at run time. */
+export const STORYBOOK_VERSIONS = {
+  '@storybook/react-native': '11.0.1',
+  '@storybook/react-native-ui-lite': '11.0.1',
+  storybook: '11.0.1',
+};
+/**
+ * Storybook's installer at the version Sherlo tested, with the answers it would ask for: a React
+ * Native project, no install of its own (setup installs once, after the trim), no questions. Each
+ * flag is pinned in the installer's test: read `npx create-storybook@<version> --help` before a
+ * change.
+ */
+export const STORYBOOK_INSTALLER = {
+  spec: 'create-storybook@11.0.1',
+  flags: ['--type', 'react_native', '--skip-install', '--yes', '--disable-telemetry'],
+};
 /** The how-to for writing stories, shipped in the SDK, so its path holds wherever the app is. */
 export const WRITING_STORIES_GUIDE = `node_modules/${SHERLO_REACT_NATIVE_STORYBOOK_PACKAGE_NAME}/guides/writing-stories.md`;
 

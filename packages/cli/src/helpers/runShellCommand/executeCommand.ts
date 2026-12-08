@@ -51,7 +51,10 @@ function executeCommand({
       options.encoding = null; // This will make stdout a Buffer
     }
 
-    exec(
+    // What the command printed, from both streams in the order it came: the callback below holds
+    // each stream whole, so a failure could not say which line came first.
+    let printed = '';
+    const child = exec(
       command,
       options,
       (error: ExecException | null, stdout: string | Buffer, stderr: string | Buffer) => {
@@ -65,6 +68,7 @@ function executeCommand({
             ...error,
             stdout: stdoutStr.length > 0 ? stdoutStr : undefined,
             stderr: stderrStr.length > 0 ? stderrStr : undefined,
+            printed: printed.trim().length > 0 ? printed.trim() : undefined,
           });
 
           reject(enhancedError);
@@ -77,6 +81,11 @@ function executeCommand({
         }
       }
     );
+    const collect = (chunk: string | Buffer) => {
+      printed += chunk.toString();
+    };
+    child.stdout?.on('data', collect);
+    child.stderr?.on('data', collect);
   });
 }
 

@@ -1,5 +1,6 @@
 import { readFile } from 'fs/promises';
 import { getErrorWithCustomMessage, throwError } from '../../../helpers';
+import { declaredDependencies } from '../../../helpers/projectJson';
 
 async function hasDependency(
   packageJsonPath: string | null,
@@ -16,7 +17,7 @@ export default hasDependency;
 
 /* ========================================================================== */
 
-/** A package.json's dependencies and devDependencies in one map, name to version range. */
+/** The declared dependencies (declaredDependencies) of the package.json at this path. */
 export async function readAllDependencies(
   packageJsonPath: string
 ): Promise<Record<string, string>> {
@@ -31,8 +32,5 @@ export async function readAllDependencies(
     });
   }
 
-  return {
-    ...packageJson.dependencies,
-    ...packageJson.devDependencies,
-  };
+  return declaredDependencies(packageJson);
 }

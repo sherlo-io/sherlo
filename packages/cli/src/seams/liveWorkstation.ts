@@ -3,7 +3,6 @@
  * and CocoaPods really run, and the keyboard is really read.
  */
 import { execFile } from 'child_process';
-import fs from 'fs';
 import { createRequire } from 'module';
 import path from 'path';
 import { select } from '@inquirer/prompts';
@@ -14,22 +13,9 @@ import { installedPodsAreCurrent } from '../helpers/installedPods';
 import runShellCommand from '../helpers/runShellCommand';
 import { decideScenesForProject, rememberedScenesFlag } from '../helpers/scenesFlag';
 import type { Workstation } from './workstation';
-import { installFailure } from './installFailures';
-
-/** Run a package install; a failure writes the whole output to setup's log file and throws it. */
-async function runInstall(params: {
-  command: string;
-  projectRoot: string;
-  env?: NodeJS.ProcessEnv;
-}): Promise<void> {
-  try {
-    await runShellCommand(params);
-  } catch (error) {
-    const failure = installFailure(error as Error, error as { stdout?: string; stderr?: string });
-    fs.writeFileSync(failure.logFile, `$ ${params.command}\n\n${failure.output}\n`);
-    throw failure;
-  }
-}
+import { readAsyncStorageRelease } from './asyncStorageRelease';
+import { runInstall } from './liveInstall';
+import { installStorybookOnDisk } from './liveStorybookInstall';
 
 /**
  * The shipped answers: the package manager and CocoaPods really run, and the keyboard is really
@@ -42,30 +28,11 @@ export const liveWorkstation: Workstation = {
     await runInstall({ command, projectRoot, env });
   },
 
-  // BUILD DEBT (init-for-agents Q49 A / Q50 A): adds the packages only, and a failure carries no
-  // step. Build runs `installerCommand` first (a failure there is step `installer`), trims what the
-  // installer added that setup does not keep (the actions addon from main.ts, cross-env and the
-  // storybook:ios and storybook:android scripts, the datetimepicker plugin in app.json), sets the
-  // three packages to STORYBOOK_VERSIONS, keeps the installer's `.rnstorybook/index.ts`
-  // and on an app with `expo` adds the lite UI to it (its LiteUI import after the AsyncStorage one,
-  // `CustomUIComponent: LiteUI` after the storage block, where the installer puts them in a bare
-  // app's), names @react-native-async-storage/async-storage in package.json where the app lacks it
-  // (an app on Expo 57+: as `expo install` picks it, 2.2.0 on Expo 58; Expo 56 and older and a bare
-  // app get none until the version it would install declares iOS 15 or higher in its podspec, so
-  // Expo 55's 2.2.0 at 13.4 is skipped and its index loses the AsyncStorage import and storage),
-  // keeps a version package.json
-  // already declares exactly as written and never runs `expo install` over it, on
-  // pnpm writes `allowBuilds: esbuild: false` into
-  // `pnpmSettingsFile`, names in package.json the react-native-reanimated and react-native-worklets
-  // versions that fit the app when it has none (an app with the `expo` package, bare with
-  // Expo modules included, gets its SDK's versions as `expo install` picks them, Expo 55: 4.2.1 /
-  // 0.7.4; an app without it, the newest that fits its React Native, below 0.87: 4.3.4 / 0.8.3),
-  // then runs the one plain install (a failure there is step `packages`). A rerun after an
-  // installer that wrote part of its files must still find no Storybook and run it again.
-  installStorybook: async ({ command, projectRoot }) => {
-    await runInstall({ command, projectRoot });
-    return { updatedPnpmSettings: false };
-  },
+  // The installer, the trim, the packages setup names and the one install: ./liveStorybookInstall.
+  installStorybook: (params) =>
+    installStorybookOnDisk(params, (version) => liveWorkstation.readAsyncStorageRelease(version)),
+
+  readAsyncStorageRelease,
 
   // CocoaPods fails with `Unicode Normalization not appropriate for ASCII-8BIT` when no locale is
   // set, as on a CI machine. So an environment naming no locale gets UTF-8 for both, and one that
@@ -107,15 +74,21 @@ export const liveWorkstation: Workstation = {
       });
     }),
 
-  // BUILD DEBT (init-for-agents): `yarn config get npmMinimalAgeGate` in the project folder, its
-  // number of minutes, null when Yarn fails or prints no number.
-  readYarnAgeGateMinutes: async () => {
-    throw new Error('readYarnAgeGateMinutes is not available yet.');
+  // `yarn config get npmMinimalAgeGate` prints the setting in minutes; null when Yarn fails or
+  // prints no number.
+  readYarnAgeGateMinutes: async (projectRoot) => {
+    const printed = await runShellCommand({
+      command: 'yarn config get npmMinimalAgeGate',
+      projectRoot,
+    }).catch(() => null);
+    return printed !== null && /^\d+$/.test(printed) ? Number(printed) : null;
   },
 
-  // BUILD DEBT (init-for-agents): `pnpm --version` in the folder, null when pnpm fails.
-  readPnpmVersion: async () => {
-    throw new Error('readPnpmVersion is not available yet.');
+  readPnpmVersion: async (folder) => {
+    const printed = await runShellCommand({ command: 'pnpm --version', projectRoot: folder }).catch(
+      () => null
+    );
+    return printed !== null && /^\d+\.\d+\.\d+\S*$/.test(printed) ? printed : null;
   },
 
   storybookLoader: (projectRoot) =>
