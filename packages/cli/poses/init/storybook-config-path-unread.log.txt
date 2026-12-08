@@ -16,7 +16,7 @@ Setting up Sherlo...
 
 ERROR: Setup can't tell which folder configPath names in metro.config.js
 
-  configPath: path.resolve(root, 'storybook')
+  configPath: path.resolve(getRoot(), 'storybook')
 
 Write it as your Storybook folder's path from the app's folder:
   configPath: './<your Storybook folder>'

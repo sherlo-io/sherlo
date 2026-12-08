@@ -14,6 +14,7 @@ import accessFileInArchive, {
   detectTarVersion,
 } from '../getValidatedBinariesInfoAndNextBuildIndex/getBinariesInfoAndNextBuildIndex/getLocalBinariesInfo/accessFileInArchive';
 import accessFileInDirectory from '../getValidatedBinariesInfoAndNextBuildIndex/getBinariesInfoAndNextBuildIndex/getLocalBinariesInfo/accessFileInDirectory';
+import readAppConfig from '../readAppConfig';
 import readBuiltAppSherloJson, { IOS_TAR_BUNDLE_PREFIX } from '../readBuiltAppSherloJson';
 import runShellCommand from '../runShellCommand';
 import getPackageVersion from '../../commands/init/requirements/getPackageVersion';
@@ -223,11 +224,7 @@ export async function deriveEngineClass({
 async function deriveManagedEngineClass(projectRoot: string): Promise<EngineClass> {
   try {
     const config = await readAppConfig(projectRoot);
-    if (config) {
-      const expo = (config as Record<string, unknown>).expo as Record<string, unknown> | undefined;
-      const jsEngine: unknown = expo?.jsEngine ?? (config as Record<string, unknown>).jsEngine;
-      if (jsEngine === 'jsc') return 'jsc';
-    }
+    if (config?.jsEngine === 'jsc') return 'jsc';
     // 'hermes' or any other value defaults to hermes
     return 'hermes';
   } catch {
@@ -300,34 +297,6 @@ function detectWorkflow(projectRoot: string): Workflow {
   }
 
   return 'managed';
-}
-
-// ---------------------------------------------------------------------------
-// App config reader (managed projects)
-// ---------------------------------------------------------------------------
-
-async function readAppConfig(projectRoot: string): Promise<Record<string, unknown> | null> {
-  // Try static app.json first.
-  const appJsonPath = path.join(projectRoot, 'app.json');
-  try {
-    const raw = await fs.promises.readFile(appJsonPath, 'utf8');
-    return JSON.parse(raw);
-  } catch {
-    // No static config - may be app.config.js/ts.
-  }
-
-  // Try dynamic config via `npx expo config --json`.
-  try {
-    const output = await runShellCommand({
-      command: 'npx expo config --json',
-      projectRoot,
-    });
-    return JSON.parse(output);
-  } catch {
-    // expo not available or config failed.
-  }
-
-  return null;
 }
 
 // ---------------------------------------------------------------------------

@@ -2,9 +2,10 @@
  * THE NAMES SETUP GIVES A NEW TEAM AND PROJECT (./teamAndProject): the team after the person, the
  * project after the app.
  */
-import fs from 'fs';
 import path from 'path';
 import { getCwd } from '../../../helpers';
+import readAppConfig from '../../../helpers/readAppConfig';
+import { readProjectJson } from '../../../helpers/projectJson';
 
 /**
  * The team's name, from the person's: their first name and "'s team". The name is one string as
@@ -18,26 +19,17 @@ export function teamNameFor(personName: string): string {
 
 /**
  * The app's name as the project shows it, written as the project spells it: Expo's display name in
- * app.json, then the package name, then the folder's.
- *
- * BUILD DEBT: an app.config.js (code, not JSON) is read through Expo's own config reader.
+ * the app config (app.json, or an app.config.js or app.config.ts), then the package name, then the
+ * folder's.
  */
-export function appName(): string {
+export async function appName(): Promise<string> {
   const projectRoot = getCwd();
 
-  const expoName = readJson(path.join(projectRoot, 'app.json'))?.expo?.name;
+  const expoName = (await readAppConfig(projectRoot))?.name;
   if (typeof expoName === 'string' && expoName.trim()) return expoName.trim();
 
-  const packageName = readJson(path.join(projectRoot, 'package.json'))?.name;
+  const packageName = readProjectJson(projectRoot, 'package.json')?.name;
   if (typeof packageName === 'string' && packageName.trim()) return packageName.trim();
 
   return path.basename(projectRoot);
-}
-
-function readJson(filePath: string): any {
-  try {
-    return JSON.parse(fs.readFileSync(filePath, 'utf8'));
-  } catch {
-    return undefined;
-  }
 }

@@ -3,19 +3,18 @@ import os from 'os';
 import path from 'path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../../../../helpers', () => ({
-  getCwd: vi.fn(),
-  throwError: vi.fn((options: { message?: string; error?: Error }) => {
+vi.mock('../../../../helpers/getCwd', () => ({ default: vi.fn() }));
+vi.mock('../../../../helpers/throwError', () => ({
+  default: vi.fn((options: { message?: string; error?: Error }) => {
     throw options.error ?? new Error(options.message);
   }),
-  getErrorWithCustomMessage: vi.fn((error: Error) => error),
 }));
 
 let tmpDir: string;
 
 beforeEach(async () => {
   tmpDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'sherlo-req-test-'));
-  const { getCwd } = await import('../../../../helpers');
+  const { default: getCwd } = await import('../../../../helpers/getCwd');
   vi.mocked(getCwd).mockReturnValue(tmpDir);
 });
 

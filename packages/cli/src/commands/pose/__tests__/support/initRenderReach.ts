@@ -106,11 +106,11 @@ const NOT_YET_DRAWN: Record<string, string> = {
   "initOpenStorybookSteps.ts defaultSetupChoice: your Storybook folder's index file":
     NO_STORYBOOK_FOLDER,
   'initWorkflow.ts versionInput: \\n with:\\n ${}: ${}':
-    "setup does not read the developer's own pnpm or Bun version for a project with no " +
-    'packageManager field yet (BUILD DEBT, init-for-agents), so it never passes one to the workflow',
+    "setup now reads a pnpm app's own version when its package.json has no packageManager field " +
+    'and passes it to the workflow, but no pose draws a pnpm app with that version that gets to the workflow',
   'initWorkflow.ts nodeVersionLine: node-version-file: ${}':
-    "setup does not read the app's Node pin file yet (BUILD DEBT, init-for-agents decision 9: " +
-    'readNodeSetup in githubWorkflow.ts), so it never passes one to the workflow',
+    "setup now passes the app's Node pin file to the workflow, but no pose has an app with a " +
+    '.nvmrc or .node-version that gets to the workflow',
 };
 
 /**

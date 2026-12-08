@@ -16,33 +16,20 @@
 import fs from 'fs';
 import path from 'path';
 import { getCwd } from '../../../helpers';
+import findGitRoot from '../../../helpers/findGitRoot';
 import {
   renderInitStepLine,
   renderNoGithubWorkflowLine,
   renderWorkflowTestsAnotherAppLine,
 } from '../../../render/initSteps';
 import { GITHUB_WORKFLOW_PATH, renderSherloWorkflow } from '../../../render/initWorkflow';
+import { readProjectJson } from '../../../helpers/projectJson';
 import { surroundings } from '../../../seams/surroundings';
 import { workstation } from '../../../seams/workstation';
 import findPackageJsonPaths from '../requirements/findPackageJsonPaths';
 import { printLines, refuseFileAccess } from '../helpers';
 import detectPackageManager from '../helpers/detectPackageManager';
-
-/**
- * The repository's root: the nearest folder at or above `folder` holding `.git` (a folder, or the
- * file a worktree has), null when none does.
- * BUILD DEBT (init-for-agents): the same walk as seams/appBuilder.ts `easUploadRoot`; move it to
- * src/helpers/findGitRoot.ts and have both call it.
- */
-export function findGitRoot(folder: string): string | null {
-  let current = path.resolve(folder);
-  while (true) {
-    if (fs.existsSync(path.join(current, '.git'))) return current;
-    const parent = path.dirname(current);
-    if (parent === current) return null;
-    current = parent;
-  }
-}
+import { readNodeSetup } from './workflowNode';
 
 /**
  * A SKIPPED WORKFLOW SAYS WHY, in one step line: a person sees why no workflow came, and an agent
@@ -212,8 +199,18 @@ async function githubWorkflow(place: GithubWorkflowPlace): Promise<{ hasWorkflow
 
   // The agent, not the name: Yarn 1 and Yarn 2+ install with different words.
   const agent = await detectPackageManager(workspaceRoot);
-  // BUILD DEBT (init-for-agents): Deno has no workflow of its own yet and gets npm's, untested.
+  // A DENO APP GETS NPM'S WORKFLOW: setup writes no workflow of Deno's own, and the one it writes
+  // installs the app's packages with npm.
   const packageManager = agent === 'pnpm@6' ? 'pnpm' : agent === 'deno' ? 'npm' : agent;
+
+  // The package manager's version comes from package.json's `packageManager` field, which the
+  // workflow's own steps read. Only a pnpm app without that field has the developer's own version
+  // written into the workflow (Bun's has no read yet, and the workflow takes Bun's latest).
+  const hasPackageManagerField = !!readProjectJson(workspaceRoot, 'package.json')?.packageManager;
+  const pnpmVersion =
+    packageManager === 'pnpm' && !hasPackageManagerField
+      ? await workstation().readPnpmVersion(workspaceRoot)
+      : null;
 
   try {
     fs.mkdirSync(path.dirname(workflowFile), { recursive: true });
@@ -221,8 +218,10 @@ async function githubWorkflow(place: GithubWorkflowPlace): Promise<{ hasWorkflow
       workflowFile,
       renderSherloWorkflow({
         packageManager,
+        pinnedVersion: pnpmVersion ?? undefined,
         installFolder: path.relative(repositoryRoot, workspaceRoot),
         appFolder,
+        node: readNodeSetup({ appRoot: projectRoot, workspaceRoot, repositoryRoot }),
       })
     );
   } catch (error) {

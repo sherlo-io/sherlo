@@ -67,6 +67,28 @@ describe('the root is registered under the name the native code opens', () => {
     expect(rootRegistration()).toEqual({ registers: 'main' });
   });
 
+  it('a custom activity or delegate, under any file name, gives the name the app opens', () => {
+    appWith({
+      'android/app/src/main/java/com/acmeshop/ShopActivity.kt':
+        'override fun getMainComponentName(): String = "AcmeShopApp"\n',
+    });
+    expect(rootRegistration()).toEqual({
+      registers: 'named',
+      name: 'AcmeShopApp',
+      inAppJson: false,
+    });
+
+    appWith({
+      'ios/AcmeShop/ShopLauncher.swift':
+        'factory.startReactNative(withModuleName: "AcmeShopApp")\n',
+    });
+    expect(rootRegistration()).toEqual({
+      registers: 'named',
+      name: 'AcmeShopApp',
+      inAppJson: false,
+    });
+  });
+
   it('Q59 "59 A": with only an iOS project whose name sits in SceneDelegate.swift (React Native 0.88), that name is read', () => {
     appWith({
       'ios/AcmeShop/AppDelegate.swift':

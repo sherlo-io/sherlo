@@ -14,9 +14,9 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
-vi.mock('../../../../helpers', () => ({
-  getCwd: vi.fn(),
-  throwError: vi.fn((opts: { message: string }) => {
+vi.mock('../../../../helpers/getCwd', () => ({ default: vi.fn() }));
+vi.mock('../../../../helpers/throwError', () => ({
+  default: vi.fn((opts: { message: string }) => {
     throw new Error(opts.message);
   }),
 }));
@@ -26,7 +26,7 @@ async function check(metroConfig: string | null): Promise<void> {
     await fs.promises.writeFile(path.join(tmpDir, 'metro.config.js'), metroConfig, 'utf-8');
   }
 
-  const { getCwd } = await import('../../../../helpers');
+  const { default: getCwd } = await import('../../../../helpers/getCwd');
   vi.mocked(getCwd).mockReturnValue(tmpDir);
 
   const { default: refuseUnreadableMetroConfig } = await import('../refuseUnreadableMetroConfig');

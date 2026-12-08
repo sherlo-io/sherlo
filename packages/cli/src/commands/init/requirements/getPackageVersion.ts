@@ -1,5 +1,5 @@
 import { readFileSync } from 'fs';
-import { throwError } from '../../../helpers';
+import throwError from '../../../helpers/throwError';
 import { findInstalledPackageJsonPath } from './findPackageJsonPaths';
 
 /**

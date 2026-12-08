@@ -11,19 +11,18 @@
 import fs from 'fs';
 import path from 'path';
 import { getCwd } from '../../../helpers';
-import { readProjectJson } from '../../../helpers/projectJson';
+import readAppConfig from '../../../helpers/readAppConfig';
 import type { RootComponentFile } from '../../../render/initOpenStorybookSteps';
 
 /** In the order tried: the first is the most common, named when none exists. */
 const SCRIPT_EXTENSIONS = ['.tsx', '.ts', '.jsx', '.js'];
 
 /**
- * The router's folder as app.json gives it, else the Expo CLI's default.
- * BUILD DEBT (init-for-agents): an app.config.js or app.config.ts is not run, so a `root` set only
- * there is not seen and the default is used.
+ * The router's folder as the app config gives it (app.json, or an app.config.js or app.config.ts),
+ * else the Expo CLI's default.
  */
-function expoRouterFolder(projectRoot: string): string {
-  const expoConfig = readProjectJson(projectRoot, 'app.json')?.expo;
+async function expoRouterFolder(projectRoot: string): Promise<string> {
+  const expoConfig = await readAppConfig(projectRoot);
   const pluginOptions = (expoConfig?.plugins ?? []).find(
     (plugin: unknown) => Array.isArray(plugin) && plugin[0] === 'expo-router'
   )?.[1];
@@ -33,11 +32,11 @@ function expoRouterFolder(projectRoot: string): string {
   return fs.existsSync(path.join(projectRoot, 'src', 'app')) ? 'src/app' : 'app';
 }
 
-function rootComponentFile(hasExpoRouter: boolean): RootComponentFile {
+async function rootComponentFile(hasExpoRouter: boolean): Promise<RootComponentFile> {
   const projectRoot = getCwd();
   const baseNames = hasExpoRouter
     ? // Joined, never glued: a root written 'app/' or './app' still names app/_layout.
-      [path.posix.join(expoRouterFolder(projectRoot), '_layout')]
+      [path.posix.join(await expoRouterFolder(projectRoot), '_layout')]
     : ['App', 'src/App'];
   const candidates = baseNames.flatMap((baseName) =>
     SCRIPT_EXTENSIONS.map((extension) => `${baseName}${extension}`)

@@ -21,6 +21,12 @@ import type { GitInfo } from '../helpers/getGitInfo';
 import { degradeGitInfo, readGitInfoFromDisk } from '../helpers/getGitInfo';
 import { LIVE_WEB_APP } from '../helpers/getAppDomain';
 import { emit } from '../helpers/transcriptSink';
+import { workstation } from './workstation';
+
+/** A git read, through the workstation seam. */
+function readGit(params: { command: string; projectRoot: string }): Promise<string> {
+  return workstation().readGit(params);
+}
 
 /** What a command reads from outside its project folder. */
 export type Surroundings = {
@@ -78,16 +84,30 @@ export const liveSurroundings: Surroundings = {
   // to undo.
   installSettings: () => () => undefined,
   readGitInfo: readGitInfoFromDisk,
-  // BUILD DEBT (init-for-agents, gap B11): every remote's fetch address (`git remote -v`) in the
-  // project folder; a failed read is told apart from a repository with no remote.
-  readGitRemotes: async () => {
-    throw new Error('readGitRemotes is not available yet.');
+  readGitRemotes: async (projectRoot) => {
+    // A failed read (no repository, no git) answers like a repository with no remote.
+    const printed = await readGit({ command: 'git remote -v', projectRoot }).catch(() => '');
+    // Each line reads `<name>  <address> (fetch)`; the push lines repeat the same addresses.
+    const fetchAddresses = printed
+      .split('\n')
+      .map((line) => /^\S+\s+(.+?)\s+\(fetch\)$/.exec(line.trim())?.[1])
+      .filter((address): address is string => address !== undefined);
+    return [...new Set(fetchAddresses)];
   },
-  // BUILD DEBT (init-for-agents, gap B47): in-last-commit when `git ls-tree HEAD -- <folder>`
-  // lists it; else deleted with the hash `git log -1 --diff-filter=D --format=%h -- <folder>`
-  // prints; else never; a folder outside a repository, or any git read that failed, is unknown.
-  folderHistory: async () => {
-    throw new Error('folderHistory is not available yet.');
+  folderHistory: async (projectRoot, folder) => {
+    const read = (command: string) => readGit({ command, projectRoot });
+    const quotedFolder = `'${folder.replace(/'/g, `'\\''`)}'`;
+    try {
+      // A folder outside a repository, or any git read that failed, is unknown.
+      await read('git rev-parse --git-dir');
+      if ((await read(`git ls-tree HEAD -- ${quotedFolder}`)) !== '') {
+        return { held: 'in-last-commit' };
+      }
+      const commit = await read(`git log -1 --diff-filter=D --format=%h -- ${quotedFolder}`);
+      return commit === '' ? { held: 'never' } : { held: 'deleted', commit };
+    } catch {
+      return { held: 'unknown' };
+    }
   },
   now: () => Date.now(),
   sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),

@@ -3,9 +3,9 @@ import os from 'os';
 import path from 'path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../../../../helpers', () => ({
-  getCwd: vi.fn(),
-  throwError: vi.fn((options: { message?: string; error?: Error }) => {
+vi.mock('../../../../helpers/getCwd', () => ({ default: vi.fn() }));
+vi.mock('../../../../helpers/throwError', () => ({
+  default: vi.fn((options: { message?: string; error?: Error }) => {
     throw options.error ?? new Error(options.message);
   }),
 }));
@@ -14,7 +14,7 @@ let tmpDir: string;
 
 beforeEach(async () => {
   tmpDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'sherlo-req-test-'));
-  const { getCwd } = await import('../../../../helpers');
+  const { default: getCwd } = await import('../../../../helpers/getCwd');
   vi.mocked(getCwd).mockReturnValue(tmpDir);
 });
 
@@ -41,7 +41,7 @@ describe('an installed package version is read', () => {
     fs.mkdirSync(appFolder, { recursive: true });
     fs.mkdirSync(folder, { recursive: true });
     fs.writeFileSync(path.join(folder, 'package.json'), JSON.stringify({ version: '0.85.0' }));
-    const { getCwd } = await import('../../../../helpers');
+    const { default: getCwd } = await import('../../../../helpers/getCwd');
     vi.mocked(getCwd).mockReturnValue(os.tmpdir());
     const { default: getPackageVersion } = await import('../getPackageVersion');
 

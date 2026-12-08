@@ -8,7 +8,7 @@
  */
 import fs from 'fs';
 import path from 'path';
-import { getCwd } from '../../../helpers';
+import getCwd from '../../../helpers/getCwd';
 
 const EXTENSIONS = ['.js', '.cjs', '.mjs', '.json', '.ts', '.cts', '.mts'];
 const SEARCH_PLACES = ['metro.config', path.join('.config', 'metro')].flatMap((prefix) =>

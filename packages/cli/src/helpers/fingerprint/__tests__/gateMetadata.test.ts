@@ -196,6 +196,21 @@ describe('deriveEngineClass', () => {
     });
     expect(['hermes', 'jsc']).toContain(result);
   });
+
+  it('a managed app whose app.json sets the jsc engine gets jsc, and one that sets hermes gets hermes', async () => {
+    const engineOf = async (jsEngine: string) => {
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), 'engine-class-'));
+      try {
+        fs.writeFileSync(path.join(root, 'app.json'), JSON.stringify({ expo: { jsEngine } }));
+        return await deriveEngineClass({ platform: 'android', projectRoot: root });
+      } finally {
+        fs.rmSync(root, { recursive: true, force: true });
+      }
+    };
+
+    expect(await engineOf('jsc')).toBe('jsc');
+    expect(await engineOf('hermes')).toBe('hermes');
+  });
 });
 
 // ---------------------------------------------------------------------------

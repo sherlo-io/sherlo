@@ -2,7 +2,8 @@ import { findUp } from 'find-up';
 import { existsSync } from 'fs';
 import { readFile } from 'fs/promises';
 import { dirname, join, relative } from 'path';
-import { getCwd, throwError } from '../../../helpers';
+import getCwd from '../../../helpers/getCwd';
+import throwError from '../../../helpers/throwError';
 import { renderInvalidJson } from '../../../render/initAppRefusals';
 
 async function findPackageJsonPaths(): Promise<{

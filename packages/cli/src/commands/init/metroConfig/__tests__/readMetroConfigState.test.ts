@@ -14,15 +14,13 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
-vi.mock('../../../../helpers', () => ({
-  getCwd: vi.fn(),
-}));
+vi.mock('../../../../helpers/getCwd', () => ({ default: vi.fn() }));
 
 async function setupTest(filename: string, content: string) {
   const filePath = path.join(tmpDir, filename);
   await fs.promises.writeFile(filePath, content, 'utf-8');
 
-  const { getCwd } = await import('../../../../helpers');
+  const { default: getCwd } = await import('../../../../helpers/getCwd');
   vi.mocked(getCwd).mockReturnValue(tmpDir);
 
   return filePath;
@@ -71,7 +69,7 @@ module.exports = getDefaultConfig(__dirname);`
   });
 
   it('returns path:null when no metro config file found', async () => {
-    const { getCwd } = await import('../../../../helpers');
+    const { default: getCwd } = await import('../../../../helpers/getCwd');
     vi.mocked(getCwd).mockReturnValue(tmpDir);
 
     const { default: readMetroConfigState } = await import('../readMetroConfigState');

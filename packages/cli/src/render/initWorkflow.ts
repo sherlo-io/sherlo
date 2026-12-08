@@ -114,7 +114,7 @@ const LOCK_FILE: Partial<Record<PackageManager, string>> = {
  * a major read from package.json (volta, devEngines, or the newest LTS inside engines.node). An app
  * that names none runs Node 22.
  */
-type NodeSetup = { file: string; version?: never } | { version: number; file?: never };
+export type NodeSetup = { file: string; version?: never } | { version: number; file?: never };
 
 /** The setup-node line that picks the Node, from what the app names. */
 function nodeVersionLine(node: NodeSetup | undefined): string {

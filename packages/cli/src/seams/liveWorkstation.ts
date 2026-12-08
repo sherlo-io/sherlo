@@ -6,6 +6,7 @@ import { execFile } from 'child_process';
 import { createRequire } from 'module';
 import path from 'path';
 import { select } from '@inquirer/prompts';
+import { SETUP_REQUEST_TIMEOUT_MS } from '../constants';
 import { runningAgent } from '../commands/feedback/runningAgent';
 import { version as cliVersion } from '../../package.json';
 import { installedPodsAreCurrent } from '../helpers/installedPods';
@@ -66,7 +67,8 @@ export const liveWorkstation: Workstation = {
   askScenesFlag: decideScenesForProject,
   settleTeamFlags,
 
-  readGit: ({ command, projectRoot }) => runShellCommand({ command, projectRoot }),
+  readGit: ({ command, projectRoot }) =>
+    runShellCommand({ command, projectRoot, timeoutMs: SETTING_READ_TIME_LIMIT_MS }),
 
   // No shell: the host comes from the project's git remote, so it is passed as one argument, after
   // `--` so a host starting with `-` is never read as an option.
@@ -101,7 +103,11 @@ export const liveWorkstation: Workstation = {
     createRequire(path.join(projectRoot, 'package.json'))('storybook/internal/common'),
 
   readExpoConfig: (projectRoot) =>
-    runShellCommand({ command: 'npx expo config --json --type public', projectRoot }),
+    runShellCommand({
+      command: 'npx expo config --json --type public',
+      projectRoot,
+      timeoutMs: SETUP_REQUEST_TIMEOUT_MS,
+    }),
 
   /**
    * Is there a human at the keyboard who could actually answer? `isTTY` alone is not enough:
