@@ -8,21 +8,33 @@ import { removeRunLogFolder } from './support/removeRunLogFolder';
 const run = vi.hoisted(() => ({
   commands: [] as string[],
   failing: '' as string,
-  layFiles: (_root: string) => {},
+  layFiles: (_root: string, _env: NodeJS.ProcessEnv) => {},
+  install: (_command: string, _root: string) => {},
   printed: 'install failed: error line',
 }));
+const cwd = vi.hoisted(() => ({ path: '' }));
 
 vi.mock('../../helpers/runShellCommand/executeCommand', () => ({
-  default: async ({ command, projectRoot }: { command: string; projectRoot: string }) => {
+  default: async ({ command, projectRoot, env = {} }: Record<string, any>) => {
     run.commands.push(command);
-    if (command.includes('create-storybook')) run.layFiles(projectRoot);
+    if (command.includes('create-storybook')) run.layFiles(projectRoot, env);
     if (run.failing && command.includes(run.failing)) {
       throw Object.assign(new Error('exit code 1'), { printed: run.printed });
     }
+    if (!command.includes('create-storybook')) run.install(command, projectRoot);
     return '';
   },
 }));
+vi.mock('../../helpers/getCwd', () => ({ default: () => cwd.path }));
+vi.mock('../../helpers/spinner', () => ({
+  default: () => {
+    const spinner = { start: () => spinner, stop: () => spinner };
+    return spinner;
+  },
+}));
 
+import storybook from '../../commands/init/steps/storybook';
+import { STORYBOOK_VERSIONS } from '../../constants';
 import { installStorybookOnDisk } from '../liveStorybookInstall';
 import { liveWorkstation } from '../workstation';
 
@@ -70,6 +82,7 @@ beforeEach(() => {
   run.commands = [];
   run.failing = '';
   run.layFiles = layInstallerFiles;
+  run.install = () => {};
 });
 
 afterEach(() => {
@@ -260,7 +273,11 @@ describe("setup's Storybook install on disk", () => {
       name: 'app',
       scripts: { 'storybook:ios': 'cross-env x', 'storybook:android': 'y' },
       devDependencies: { 'cross-env': '^7' },
-      dependencies: { '@gorhom/bottom-sheet': 'latest', 'react-native-svg': 'latest' },
+      dependencies: {
+        '@gorhom/bottom-sheet': 'latest',
+        'react-native-safe-area-context': 'latest',
+        'react-native-svg': 'latest',
+      },
       imports: { '#.storybook/preview': './.rnstorybook/preview.tsx' },
     });
   });
@@ -336,5 +353,56 @@ describe("setup's Storybook install on disk", () => {
       '^9.9.9'
     );
     reader.mockRestore();
+  });
+
+  it('the installer runs on Yarn 1 with its skip-install option and finds the renderer', async () => {
+    writeApp(root, { name: 'app' });
+    // With its install skipped, create-storybook downloads the renderer from the registry `yarn
+    // config get registry` prints. Yarn 1 under a forced color (any FORCE_COLOR but "0", and the
+    // shell runner forces it unless told) starts that line with escape codes the URL cannot parse.
+    run.layFiles = (projectRoot, { FORCE_COLOR = 'true' }) => {
+      const colored = FORCE_COLOR === '' || parseInt(FORCE_COLOR, 10) !== 0;
+      const registry = `${colored ? '\u001b[2K\u001b[1G' : ''}https://registry.yarnpkg.com\n`;
+      const tarball = `${registry.trim()}/@storybook/react-native/-/react-native-11.0.1.tgz`;
+      if (!URL.canParse(tarball)) throw new TypeError(`Failed to parse URL from ${tarball}`);
+      layInstallerFiles(projectRoot);
+    };
+
+    await installStorybookOnDisk(
+      {
+        installerCommand: INSTALLER,
+        command: 'yarn add storybook@11.0.1',
+        projectRoot: root,
+        pnpmSettingsFile: path.join(root, 'pnpm-workspace.yaml'),
+      },
+      async () => null
+    );
+
+    expect(INSTALLER).toContain('--skip-install');
+    expect(run.commands).toEqual([INSTALLER, 'yarn add storybook@11.0.1']);
+    expect(read('.rnstorybook/main.ts')).toContain('addon-ondevice-controls');
+  });
+
+  it('npm installs the Storybook pins exact', async () => {
+    cwd.path = root;
+    writeApp(root, { name: 'app', dependencies: { 'react-native': '0.85.0' } });
+    fs.writeFileSync(path.join(root, 'package-lock.json'), '{}');
+    // npm saves a version it is handed with a caret, unless told to keep it exact.
+    run.install = (command, projectRoot) => {
+      if (!command.startsWith('npm i ') || command.includes('--save-exact')) return;
+      const packageJson = JSON.parse(read('package.json'));
+      for (const [, name, version] of command.matchAll(/ (\S+)@(\d\S*)/g)) {
+        packageJson.dependencies[name] = `^${version}`;
+      }
+      fs.writeFileSync(path.join(projectRoot, 'package.json'), JSON.stringify(packageJson));
+    };
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const reader = vi.spyOn(liveWorkstation, 'readAsyncStorageRelease').mockResolvedValue(null);
+
+    await storybook({ hasStorybook: false });
+    log.mockRestore();
+    reader.mockRestore();
+
+    expect(readJson('package.json').dependencies).toMatchObject(STORYBOOK_VERSIONS);
   });
 });

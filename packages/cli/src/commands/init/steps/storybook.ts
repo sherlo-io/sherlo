@@ -70,10 +70,11 @@ async function storybook({
     STORYBOOK_INSTALLER.spec,
     ...STORYBOOK_INSTALLER.flags,
   ]);
-  const command = addCommand(
+  // npm alone saves a named version with a caret unless told to keep it exact.
+  const command = `${addCommand(
     tool,
     Object.entries(STORYBOOK_VERSIONS).map(([name, version]) => `${name}@${version}`)
-  );
+  )}${tool === 'npm' ? ' --save-exact' : ''}`;
 
   // The longest step: a spinner in a terminal, and one line for an agent reading a pipe, so neither
   // takes the wait for a hang.

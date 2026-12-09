@@ -82,6 +82,21 @@ describe('what setup trims from the files the installer wrote', () => {
     });
   });
 
+  it("the trim drops the installer's safe-area-context so setup's own version stands", () => {
+    const installed = {
+      dependencies: { expo: '~55.0.32', 'react-native-safe-area-context': 'latest' },
+    };
+
+    expect(withoutInstallerExtras(installed, { dependencies: { expo: '~55.0.32' } })).toEqual({
+      dependencies: { expo: '~55.0.32' },
+    });
+    expect(
+      withoutInstallerExtras(installed, {
+        dependencies: { 'react-native-safe-area-context': '~5.6.0' },
+      }).dependencies
+    ).toEqual({ expo: '~55.0.32', 'react-native-safe-area-context': '~5.6.0' });
+  });
+
   it('the trim removes every package create-storybook 11.0.1 adds that setup does not keep', () => {
     const installed = {
       scripts: { start: 'expo start' },

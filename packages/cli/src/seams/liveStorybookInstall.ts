@@ -138,7 +138,15 @@ export async function installStorybookOnDisk(
   const appsAppJson: AppJson | undefined = readProjectJson(projectRoot, 'app.json');
   const hasExpo = dependsOnExpo(projectRoot);
 
-  await runInstall({ command: installerCommand, projectRoot, step: 'installer' });
+  // NO FORCED COLOR FOR THE INSTALLER: with its install skipped it downloads the renderer from the
+  // registry `yarn config get registry` prints, and Yarn 1 under a forced color starts that line
+  // with escape codes the URL cannot parse ("0", since Yarn 1 reads "false" as forcing it).
+  await runInstall({
+    command: installerCommand,
+    projectRoot,
+    env: { FORCE_COLOR: '0' },
+    step: 'installer',
+  });
 
   rewriteFile(storybookFile(projectRoot, 'main'), withoutActionsAddon);
   // A bare app with Expo modules keeps the bundler config as the installer wrote it: its native code

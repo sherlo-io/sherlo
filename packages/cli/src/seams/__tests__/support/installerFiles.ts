@@ -39,7 +39,10 @@ export function writeApp(
   }
 }
 
-/** What the installer adds: the Storybook folder, cross-env and its scripts, the picker plugin. */
+/**
+ * What the installer adds: the Storybook folder, cross-env and its scripts, packages at "latest"
+ * (safe-area-context among them), the picker plugin.
+ */
 export function layInstallerFiles(root: string): void {
   const folder = path.join(root, '.rnstorybook');
   fs.mkdirSync(folder, { recursive: true });
@@ -57,6 +60,7 @@ export function layInstallerFiles(root: string): void {
   packageJson.dependencies = {
     ...packageJson.dependencies,
     '@gorhom/bottom-sheet': 'latest',
+    'react-native-safe-area-context': 'latest',
     'react-native-svg': 'latest',
   };
   packageJson.imports = { '#.storybook/preview': './.rnstorybook/preview.tsx' };

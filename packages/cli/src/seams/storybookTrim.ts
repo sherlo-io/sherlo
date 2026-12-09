@@ -11,7 +11,7 @@ const DATETIMEPICKER_PLUGIN = '@react-native-community/datetimepicker';
 const INSTALLER_SCRIPTS = ['storybook:ios', 'storybook:android'];
 /**
  * What create-storybook 11.0.1 adds beside Storybook's own packages, most of it at "latest". Setup
- * adds async-storage and the animation packages itself, at the versions it picks
+ * adds async-storage, safe-area-context and the animation packages itself, at the versions it picks
  * (./liveStorybookInstall); the rest is not kept.
  */
 const INSTALLER_DEPENDENCIES = [
@@ -23,6 +23,7 @@ const INSTALLER_DEPENDENCIES = [
   'react-dom',
   'react-native-gesture-handler',
   'react-native-reanimated',
+  'react-native-safe-area-context',
   'react-native-svg',
   'react-native-worklets',
 ];
