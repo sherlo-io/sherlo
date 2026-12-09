@@ -9,8 +9,25 @@ export const ASYNC_STORAGE_PACKAGE = '@react-native-async-storage/async-storage'
 const ACTIONS_ADDON = '@storybook/addon-ondevice-actions';
 const DATETIMEPICKER_PLUGIN = '@react-native-community/datetimepicker';
 const INSTALLER_SCRIPTS = ['storybook:ios', 'storybook:android'];
-/** Setup adds async-storage itself, at the version it picks (./liveStorybookInstall). */
-const INSTALLER_DEPENDENCIES = ['cross-env', ASYNC_STORAGE_PACKAGE];
+/**
+ * What create-storybook 11.0.1 adds beside Storybook's own packages, most of it at "latest". Setup
+ * adds async-storage and the animation packages itself, at the versions it picks
+ * (./liveStorybookInstall); the rest is not kept.
+ */
+const INSTALLER_DEPENDENCIES = [
+  'cross-env',
+  ASYNC_STORAGE_PACKAGE,
+  '@gorhom/bottom-sheet',
+  DATETIMEPICKER_PLUGIN,
+  '@react-native-community/slider',
+  'react-dom',
+  'react-native-gesture-handler',
+  'react-native-reanimated',
+  'react-native-svg',
+  'react-native-worklets',
+];
+/** The `imports` entry the installer adds to package.json for its preview file. */
+const INSTALLER_IMPORT = '#.storybook/preview';
 const LITE_UI_IMPORT = "import { LiteUI } from '@storybook/react-native-ui-lite';";
 
 type Dependencies = Record<string, string>;
@@ -36,9 +53,9 @@ function pluginName(plugin: unknown): unknown {
 }
 
 /**
- * The package.json without cross-env, async-storage and the storybook:ios and storybook:android
- * scripts the installer added: what the app's own file (from before the installer) already had
- * stays, at the app's own value.
+ * The package.json without the packages, the `imports` entry and the storybook:ios and
+ * storybook:android scripts the installer added: what the app's own file (from before the
+ * installer) already had stays, at the app's own value.
  */
 export function withoutInstallerExtras(
   packageJson: PackageJson,
@@ -59,7 +76,47 @@ export function withoutInstallerExtras(
     if (entries.length === 0) delete trimmed[list];
     else trimmed[list] = Object.fromEntries(entries);
   }
+
+  const imports = trimmed.imports as Record<string, unknown> | undefined;
+  const appsImports = (appsPackageJson.imports ?? {}) as Record<string, unknown>;
+  if (imports && INSTALLER_IMPORT in imports && !(INSTALLER_IMPORT in appsImports)) {
+    const { [INSTALLER_IMPORT]: _removed, ...kept } = imports;
+    if (Object.keys(kept).length > 0) trimmed.imports = kept;
+    else delete trimmed.imports;
+  }
   return trimmed;
+}
+
+/**
+ * The bundler config with the lite mode on in its withStorybook call: `withStorybook(config)`
+ * becomes `withStorybook(config, { liteMode: true })`, and an options object gets `liteMode: true`.
+ */
+export function withLiteMode(metroConfig: string): string {
+  const call = /\bwithStorybook\(/.exec(metroConfig);
+  if (!call) return metroConfig;
+
+  const argumentsStart = call.index + call[0].length;
+  let depth = 0;
+  let commaAt = -1;
+  let end = -1;
+  for (let at = argumentsStart; at < metroConfig.length && end === -1; at++) {
+    const char = metroConfig[at];
+    if (depth === 0 && char === ')') end = at;
+    else if ('([{'.includes(char)) depth++;
+    else if (')]}'.includes(char)) depth--;
+    else if (char === ',' && depth === 0 && commaAt === -1) commaAt = at;
+  }
+  if (end === -1) return metroConfig;
+
+  const configArgument = metroConfig.slice(argumentsStart, commaAt === -1 ? end : commaAt);
+  const options = commaAt === -1 ? '' : metroConfig.slice(commaAt + 1, end).trim();
+  let litePart = '{ liteMode: true }';
+  if (/\bliteMode\s*:\s*\w+/.test(options)) {
+    litePart = options.replace(/\bliteMode\s*:\s*\w+/, 'liteMode: true');
+  } else if (options.startsWith('{') && options.length > 2) {
+    litePart = options.replace(/^\{\s*/, '{ liteMode: true, ');
+  }
+  return `${metroConfig.slice(0, argumentsStart)}${configArgument}, ${litePart}${metroConfig.slice(end)}`;
 }
 
 /**

@@ -22,6 +22,7 @@ import {
   type PackageJson,
   withDependencies,
   withEsbuildBuildAnswer,
+  withLiteMode,
   withLiteUi,
   withoutActionsAddon,
   withoutAsyncStorage,
@@ -137,6 +138,8 @@ export async function installStorybookOnDisk(
   await runInstall({ command: installerCommand, projectRoot, step: 'installer' });
 
   rewriteFile(storybookFile(projectRoot, 'main'), withoutActionsAddon);
+  const metroConfigFile = path.join(projectRoot, 'metro.config.js');
+  rewriteFile(fs.existsSync(metroConfigFile) ? metroConfigFile : null, withLiteMode);
   const appJsonFile = path.join(projectRoot, 'app.json');
   const appJson: AppJson | undefined = readProjectJson(projectRoot, 'app.json');
   const trimmedAppJson = appJson && withoutDatetimepickerPlugin(appJson, appsAppJson ?? appJson);

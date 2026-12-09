@@ -102,6 +102,20 @@ describe("setup's Storybook install on disk", () => {
     expect(readJson('app.json')).toEqual({ expo: { name: 'app' } });
   });
 
+  it('turns the lite mode on in the bundler config the installer wrote, and drops its extra packages', async () => {
+    writeApp(root, { name: 'app', dependencies: { expo: '~57.0.0' } });
+    fs.writeFileSync(path.join(root, 'metro.config.js'), 'module.exports = config;\n');
+
+    await install();
+
+    expect(read('metro.config.js')).toBe(
+      'module.exports = withStorybook(config, { liteMode: true });\n'
+    );
+    const packageJson = readJson('package.json');
+    expect(Object.keys(packageJson.dependencies)).not.toContain('react-native-svg');
+    expect(packageJson.imports).toBeUndefined();
+  });
+
   it('trims what it finds when the installer wrote no main or index file', async () => {
     writeApp(root, { name: 'app' });
     run.layFiles = () => {};
@@ -215,6 +229,8 @@ describe("setup's Storybook install on disk", () => {
       name: 'app',
       scripts: { 'storybook:ios': 'cross-env x', 'storybook:android': 'y' },
       devDependencies: { 'cross-env': '^7' },
+      dependencies: { '@gorhom/bottom-sheet': 'latest', 'react-native-svg': 'latest' },
+      imports: { '#.storybook/preview': './.rnstorybook/preview.tsx' },
     });
   });
 
