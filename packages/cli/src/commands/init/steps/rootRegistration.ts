@@ -15,7 +15,7 @@
  */
 import fs from 'fs';
 import path from 'path';
-import { getCwd } from '../../../helpers';
+import getCwd from '../../../helpers/getCwd';
 import { readProjectJson } from '../../../helpers/projectJson';
 import type { RootRegistration } from '../../../render/initOpenStorybookSteps';
 
@@ -36,8 +36,7 @@ const IOS_NAME = /(?:withModuleName:\s*|moduleName\s*=\s*)@?"([^"]+)"/;
 const ANDROID_SOURCE_FILE = /\.(?:kt|java)$/;
 const IOS_SOURCE_FILE = /\.(?:swift|mm|m)$/;
 
-function rootRegistration(): RootRegistration {
-  const appFolder = getCwd();
+function rootRegistration(appFolder = getCwd()): RootRegistration {
   const androidFolder = path.join(appFolder, 'android');
   const iosFolder = path.join(appFolder, 'ios');
   const hasAndroid = fs.existsSync(androidFolder);

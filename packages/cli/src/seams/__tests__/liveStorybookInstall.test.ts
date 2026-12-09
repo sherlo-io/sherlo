@@ -102,6 +102,46 @@ describe("setup's Storybook install on disk", () => {
     expect(readJson('app.json')).toEqual({ expo: { name: 'app' } });
   });
 
+  it('turns the lite mode on in the bundler config the installer wrote, and drops its extra packages', async () => {
+    writeApp(root, { name: 'app', dependencies: { expo: '~57.0.0' } });
+    fs.writeFileSync(path.join(root, 'metro.config.js'), 'module.exports = config;\n');
+
+    await install();
+
+    expect(read('metro.config.js')).toBe(
+      'module.exports = withStorybook(config, { liteMode: true });\n'
+    );
+    const packageJson = readJson('package.json');
+    expect(Object.keys(packageJson.dependencies)).not.toContain('react-native-svg');
+    expect(packageJson.imports).toBeUndefined();
+  });
+
+  it('leaves the bundler config as the installer wrote it on a bare app with Expo modules, and lite on the rest', async () => {
+    const lite = 'module.exports = withStorybook(config, { liteMode: true });\n';
+    const installWith = async (dependencies: Record<string, string>, nativeName?: string) => {
+      fs.rmSync(path.join(root, '.rnstorybook'), { recursive: true, force: true });
+      fs.rmSync(path.join(root, 'ios'), { recursive: true, force: true });
+      writeApp(root, { name: 'app', dependencies });
+      fs.writeFileSync(path.join(root, 'metro.config.js'), 'module.exports = config;\n');
+      if (nativeName) {
+        fs.mkdirSync(path.join(root, 'ios'));
+        fs.writeFileSync(
+          path.join(root, 'ios/AppDelegate.swift'),
+          `withModuleName: "${nativeName}"`
+        );
+      }
+      await install();
+      return read('metro.config.js');
+    };
+
+    expect(await installWith({ expo: '~57.0.0' }, 'AcmeShop')).toBe(
+      'module.exports = withStorybook(config);\n'
+    );
+    expect(await installWith({ expo: '~57.0.0' }, 'main')).toBe(lite);
+    expect(await installWith({ expo: '~57.0.0' })).toBe(lite);
+    expect(await installWith({ 'react-native': '0.85.0' }, 'AcmeShop')).toBe(lite);
+  });
+
   it('trims what it finds when the installer wrote no main or index file', async () => {
     writeApp(root, { name: 'app' });
     run.layFiles = () => {};
@@ -132,12 +172,17 @@ describe("setup's Storybook install on disk", () => {
     fs.writeFileSync(path.join(root, 'node_modules/expo/package.json'), '{}');
     fs.writeFileSync(
       path.join(root, 'node_modules/expo/bundledNativeModules.json'),
-      JSON.stringify({ 'react-native-reanimated': '~4.2.1', 'react-native-worklets': '0.7.0' })
+      JSON.stringify({
+        'react-native-reanimated': '~4.2.1',
+        'react-native-safe-area-context': '~5.6.2',
+        'react-native-worklets': '0.7.0',
+      })
     );
 
     await install();
 
     const { dependencies } = readJson('package.json');
+    expect(dependencies['react-native-safe-area-context']).toBe('~5.6.2');
     expect(dependencies['react-native-reanimated']).toBe('~4.2.1');
     expect(dependencies['react-native-worklets']).toBe('0.1.0');
   });
@@ -215,6 +260,8 @@ describe("setup's Storybook install on disk", () => {
       name: 'app',
       scripts: { 'storybook:ios': 'cross-env x', 'storybook:android': 'y' },
       devDependencies: { 'cross-env': '^7' },
+      dependencies: { '@gorhom/bottom-sheet': 'latest', 'react-native-svg': 'latest' },
+      imports: { '#.storybook/preview': './.rnstorybook/preview.tsx' },
     });
   });
 

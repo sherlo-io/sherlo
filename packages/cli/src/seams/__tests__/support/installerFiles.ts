@@ -54,6 +54,16 @@ export function layInstallerFiles(root: string): void {
     'storybook:android': 'y',
   };
   packageJson.devDependencies = { ...packageJson.devDependencies, 'cross-env': '^7' };
+  packageJson.dependencies = {
+    ...packageJson.dependencies,
+    '@gorhom/bottom-sheet': 'latest',
+    'react-native-svg': 'latest',
+  };
+  packageJson.imports = { '#.storybook/preview': './.rnstorybook/preview.tsx' };
+  const metroConfigFile = path.join(root, 'metro.config.js');
+  if (fs.existsSync(metroConfigFile)) {
+    fs.writeFileSync(metroConfigFile, 'module.exports = withStorybook(config);\n');
+  }
   fs.writeFileSync(packageJsonFile, `${JSON.stringify(packageJson, null, 2)}\n`);
 
   const appJsonFile = path.join(root, 'app.json');

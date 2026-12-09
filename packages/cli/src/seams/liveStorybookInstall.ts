@@ -12,6 +12,7 @@ import { EXPO_PACKAGE_NAME, REACT_NATIVE_PACKAGE_NAME, STORYBOOK_VERSIONS } from
 import type { AsyncStorageRelease } from './asyncStorageRelease';
 import { findInstalledPackageJsonPath } from '../commands/init/requirements/findPackageJsonPaths';
 import getPackageVersion from '../commands/init/requirements/getPackageVersion';
+import rootRegistration from '../commands/init/steps/rootRegistration';
 import { NEWEST_STORYBOOK_FOLDER } from '../commands/init/steps/storybookFolder';
 import isPackageVersionCompatible, { hasCoreVersion } from '../helpers/isPackageVersionCompatible';
 import { declaredDependencies, dependsOnExpo, readProjectJson } from '../helpers/projectJson';
@@ -22,6 +23,7 @@ import {
   type PackageJson,
   withDependencies,
   withEsbuildBuildAnswer,
+  withLiteMode,
   withLiteUi,
   withoutActionsAddon,
   withoutAsyncStorage,
@@ -36,6 +38,8 @@ const ANIMATION_PACKAGES_BELOW_RN_0_87 = {
   'react-native-reanimated': '4.3.4',
   'react-native-worklets': '0.8.3',
 };
+/** Storybook's peer that setup adds on an Expo app, at the version the Expo SDK bundles. */
+const SAFE_AREA_CONTEXT_PACKAGE = 'react-native-safe-area-context';
 
 type InstallParams = {
   installerCommand: string;
@@ -111,8 +115,8 @@ async function packagesToAdd(
 
   const animation = bundled
     ? Object.fromEntries(
-        Object.keys(ANIMATION_PACKAGES_BELOW_RN_0_87).flatMap((name) =>
-          bundled[name] ? [[name, bundled[name]]] : []
+        [SAFE_AREA_CONTEXT_PACKAGE, ...Object.keys(ANIMATION_PACKAGES_BELOW_RN_0_87)].flatMap(
+          (name) => (bundled[name] ? [[name, bundled[name]]] : [])
         )
       )
     : reactNativeIsBelow0_87(projectRoot)
@@ -137,6 +141,13 @@ export async function installStorybookOnDisk(
   await runInstall({ command: installerCommand, projectRoot, step: 'installer' });
 
   rewriteFile(storybookFile(projectRoot, 'main'), withoutActionsAddon);
+  // A bare app with Expo modules keeps the bundler config as the installer wrote it: its native code
+  // opens its own name, which an Expo app's never does.
+  const isBareWithExpoModules = hasExpo && rootRegistration(projectRoot).registers === 'named';
+  const metroConfigFile = path.join(projectRoot, 'metro.config.js');
+  if (!isBareWithExpoModules && fs.existsSync(metroConfigFile)) {
+    rewriteFile(metroConfigFile, withLiteMode);
+  }
   const appJsonFile = path.join(projectRoot, 'app.json');
   const appJson: AppJson | undefined = readProjectJson(projectRoot, 'app.json');
   const trimmedAppJson = appJson && withoutDatetimepickerPlugin(appJson, appsAppJson ?? appJson);

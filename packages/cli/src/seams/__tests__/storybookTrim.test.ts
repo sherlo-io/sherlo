@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   withDependencies,
   withEsbuildBuildAnswer,
+  withLiteMode,
   withLiteUi,
   withoutActionsAddon,
   withoutAsyncStorage,
@@ -79,6 +80,67 @@ describe('what setup trims from the files the installer wrote', () => {
     ).toEqual({
       dependencies: { '@react-native-async-storage/async-storage': '1.0.0', expo: '57' },
     });
+  });
+
+  it('the trim removes every package create-storybook 11.0.1 adds that setup does not keep', () => {
+    const installed = {
+      scripts: { start: 'expo start' },
+      dependencies: {
+        '@gorhom/bottom-sheet': 'latest',
+        '@react-native-community/datetimepicker': 'latest',
+        '@react-native-community/slider': 'latest',
+        '@storybook/react-native': '11.0.1',
+        expo: '~55.0.32',
+        'react-dom': 'latest',
+        'react-native-gesture-handler': 'latest',
+        'react-native-reanimated': 'latest',
+        'react-native-svg': 'latest',
+        'react-native-worklets': 'latest',
+      },
+      private: true,
+      imports: { '#.storybook/preview': './.rnstorybook/preview.tsx' },
+    };
+
+    expect(withoutInstallerExtras(installed, { dependencies: { expo: '~55.0.32' } })).toEqual({
+      scripts: { start: 'expo start' },
+      dependencies: { '@storybook/react-native': '11.0.1', expo: '~55.0.32' },
+      private: true,
+    });
+    expect(
+      withoutInstallerExtras(installed, {
+        dependencies: { 'react-dom': '19.2.0', 'react-native-reanimated': '4.2.1' },
+        imports: { '#.storybook/preview': './own.tsx', '#other': './other.ts' },
+      })
+    ).toMatchObject({
+      dependencies: { 'react-dom': '19.2.0', 'react-native-reanimated': '4.2.1' },
+      imports: installed.imports,
+    });
+    expect(
+      withoutInstallerExtras(
+        { imports: { '#.storybook/preview': 'x', '#own': 'y' } },
+        { imports: { '#own': 'y' } }
+      )
+    ).toEqual({ imports: { '#own': 'y' } });
+  });
+
+  it('the trimmed bundler config wraps with the lite mode on', () => {
+    expect(withLiteMode('module.exports = withStorybook(config);\n')).toBe(
+      'module.exports = withStorybook(config, { liteMode: true });\n'
+    );
+    expect(
+      withLiteMode('module.exports = withStorybook(mergeConfig(getDefaultConfig(a), config));')
+    ).toBe(
+      'module.exports = withStorybook(mergeConfig(getDefaultConfig(a), config), { liteMode: true });'
+    );
+    expect(withLiteMode('withStorybook(config, { enabled: true })')).toBe(
+      'withStorybook(config, { liteMode: true, enabled: true })'
+    );
+    expect(withLiteMode('withStorybook(config, { liteMode: false })')).toBe(
+      'withStorybook(config, { liteMode: true })'
+    );
+    const required = "const { withStorybook } = require('@storybook/react-native/withStorybook');";
+    expect(withLiteMode(required)).toBe(required);
+    expect(withLiteMode('withStorybook(config')).toBe('withStorybook(config');
   });
 
   it('removes the datetimepicker plugin in either form, and the plugins list when it empties', () => {
