@@ -3,5 +3,5 @@ Opening your browser to log in to Sherlo...
 
   [36m<LOGIN_LINK>[39m
 
-[1G[1G⠋ Waiting for you to click Authorize... [2m(Ctrl+C to stop)[22m
+⠋ Waiting for you to click Authorize... [2m(Ctrl+C to stop)[22m
 [still waiting]

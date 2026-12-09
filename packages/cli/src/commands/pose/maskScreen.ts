@@ -509,13 +509,11 @@ function foldCaptureMeasuredSize(screen: string): string {
  */
 
 /**
- * The SDK at the run's own CLI version, or from a local tarball or folder, written after an `@` in a
- * command or after a space on the `Installed Sherlo` line: both move with every release. So does the
- * range on this CLI's major that setup asks for (`^3`), folded to the same mark, so a picture reads
- * alike whether the CLI asks for a range or, as a prerelease, its exact version. Any other version
- * (the older one a manager installs on the day this CLI's comes out) is what the picture shows, and
- * stays. A pose that states its CLI version is folded against that, and keeps its range, so its
- * picture holds when this CLI's own version moves.
+ * The SDK at the run's own CLI version (or that version built locally, `-local.` and seven hex), or
+ * from a local tarball or folder, after an `@` in a command or a space on the `Installed Sherlo`
+ * line: all move with every release. So does the range on this CLI's major that setup asks for
+ * (`^3`), folded to the same mark. Any other version stays. A pose that states its CLI version is
+ * folded against that, and keeps its range, so its picture holds when the CLI's version moves.
  */
 function foldInstalledSdkVersion(
   screen: string,
@@ -525,7 +523,9 @@ function foldInstalledSdkVersion(
   const moves = (spec: string) =>
     spec === sherloVersion ||
     (foldsRange && spec === majorRange) ||
-    /^(?:file:|portal:|\/)/.test(spec);
+    /^(?:file:|portal:|\/)/.test(spec) ||
+    (spec.startsWith(sherloVersion) &&
+      /^-local\.[0-9a-f]{7}$/.test(spec.slice(sherloVersion.length)));
   const fold = (whole: string, name: string, separator: string, spec: string, dot: string) =>
     moves(spec) ? `${name}${separator}<SHERLO_VERSION>${dot}` : whole;
   // Yarn 4 writes the package as a descriptor ending in a colon: `@sherlo/...@npm:^3: No candidates`.
@@ -577,13 +577,13 @@ function foldFeedbackMachineFacts(screen: string): string {
  * A SPINNER STILL DRAWING WHEN THE RUN STOPS (a pose that `stopsWhileWaiting`) has no line to
  * succeed into, so its row stays - as the terminal shows it: each redraw (`ESC[1G ESC[0K`) wipes
  * the row and writes the next frame over it, so only the text after the row's last redraw is
- * on the screen. A played run ticks the spinner and a still one does not; both leave the one row.
+ * on the screen, and a row's leading column-one moves go too, as the capture drops them.
  */
 function stripTerminalArtifacts(screen: string): string {
   return screen
     .replace(new RegExp(`${ESCAPE}\\[\\?25l[\\s\\S]*?${ESCAPE}\\[\\?25h`, 'g'), '')
     .replace(new RegExp(`${ESCAPE}\\[\\?25[lh]`, 'g'), '')
-    .replace(new RegExp(`^((?:${ESCAPE}\\[1G)*)[^\\n]*${ESCAPE}\\[1G${ESCAPE}\\[0K`, 'gm'), '$1');
+    .replace(new RegExp(`^(?:${ESCAPE}\\[1G)*(?:[^\\n]*${ESCAPE}\\[1G${ESCAPE}\\[0K)?`, 'gm'), '');
 }
 
 /** The bundler's TurboSnap diagnostic - a whole line, and one this tool never prints itself. */
