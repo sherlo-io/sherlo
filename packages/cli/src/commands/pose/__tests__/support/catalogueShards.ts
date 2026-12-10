@@ -94,6 +94,31 @@ export async function posesWithLeftoverCalls(poses: CataloguedPose[]): Promise<s
 }
 
 /**
+ * The poses of `poses` whose cast, played, holds a secret the printout hides, each named by its
+ * path in the catalogue. Only a pose that names a secret (a mask or an `sht_` token) can leak one.
+ */
+export async function posesLeakingASecretIntoACast(poses: CataloguedPose[]): Promise<string[]> {
+  const leaking: string[] = [];
+
+  for (const { name, posePath } of poses) {
+    const text = fs.readFileSync(posePath, 'utf8');
+    const document = readPoseDocument(text);
+    const secrets = [...Object.values(document.masks), ...(text.match(/sht_[A-Za-z0-9]+/g) ?? [])];
+    if (secrets.length === 0) continue;
+
+    const played = await runPose(document, { terminal: true, play: 'unused.cast' });
+    const castSeen = played.chunks.map(({ data }) => data).join('');
+    const leaked = secrets.filter(
+      (literal) => !played.screen.includes(literal) && castSeen.includes(literal)
+    );
+
+    if (leaked.length > 0) leaking.push(`${name} - ${leaked.length} secret(s) in the cast`);
+  }
+
+  return leaking;
+}
+
+/**
  * The first line the two screens disagree on, said so a reader can act on it without opening a
  * diff tool. Escapes are shown, because a moved style boundary is exactly the kind of change
  * this catalogue exists to catch and it is invisible otherwise.

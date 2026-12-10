@@ -7,6 +7,7 @@ import { catalogue } from '../catalogue';
 import {
   DIVERGED_MESSAGE,
   posesDivergingFromCommitted,
+  posesLeakingASecretIntoACast,
   posesOfShard,
   posesWithLeftoverCalls,
   shardTitle,
@@ -30,5 +31,9 @@ describe('the pose catalogue under packages/cli/poses, shard 28', () => {
 
   it.skipIf(MINTING)('no pose of this shard scripts a call its command never makes', async () => {
     expect(await posesWithLeftoverCalls(MINE)).toEqual([]);
+  });
+
+  it.skipIf(MINTING)('no secret the printout hides is in the cast of the pose', async () => {
+    expect(await posesLeakingASecretIntoACast(MINE)).toEqual([]);
   });
 });

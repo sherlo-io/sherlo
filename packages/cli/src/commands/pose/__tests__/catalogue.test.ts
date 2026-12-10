@@ -38,6 +38,7 @@ import {
   DIVERGED_MESSAGE,
   SHARD_COUNT,
   posesDivergingFromCommitted,
+  posesLeakingASecretIntoACast,
   posesOfShard,
   posesWithLeftoverCalls,
 } from './support/catalogueShards';
@@ -75,6 +76,10 @@ describe('the pose catalogue under packages/cli/poses', () => {
     },
     WHOLE_CATALOGUE_TIMEOUT
   );
+
+  it('no secret the printout hides is in the cast of the pose', async () => {
+    expect(await posesLeakingASecretIntoACast(posesOfShard(POSES, 1))).toEqual([]);
+  });
 
   it('the shards of the catalogue together are every pose, each in exactly one shard, each with its file', () => {
     const inShards = Array.from({ length: SHARD_COUNT }, (_, index) =>
