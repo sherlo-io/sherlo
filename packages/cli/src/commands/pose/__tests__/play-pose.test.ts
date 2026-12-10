@@ -26,6 +26,18 @@ vi.mock('../../../start', async (importOriginal) => {
   };
 });
 
+function secretsOf(text: string, document: ReturnType<typeof readPoseDocument>): string[] {
+  return [...Object.values(document.masks), ...(text.match(/sht_[A-Za-z0-9]+/g) ?? [])];
+}
+
+/** One test per pose that names a secret (the rest cannot leak one), computed when the file is collected. */
+const posesNamingASecret = catalogue()
+  .map(({ posePath }) => [path.basename(posePath), posePath] as const)
+  .filter(([, posePath]) => {
+    const text = fs.readFileSync(posePath, 'utf8');
+    return secretsOf(text, readPoseDocument(text)).length > 0;
+  });
+
 const poseFile = (name: string): string => path.join(POSES_ROOT, `${name}.pose.json`);
 
 const folders: string[] = [];
@@ -187,23 +199,19 @@ describe('a played pose', () => {
       { atMs: 4000, data: 'four\u001b[36mfive\u001b[39m' },
     ]);
   });
+});
 
-  it('no secret the printout hides is in the cast of any pose in the catalogue', async () => {
-    for (const { posePath } of catalogue()) {
-      const text = fs.readFileSync(posePath, 'utf8');
-      const document = readPoseDocument(text);
-      const secrets = [
-        ...Object.values(document.masks),
-        ...(text.match(/sht_[A-Za-z0-9]+/g) ?? []),
-      ];
-      // Only the poses that name a secret can leak one: the rest would only make this test slow.
-      if (secrets.length === 0) continue;
+// One group per pose that names a secret, so each pose's cast check has its own time limit.
+describe.each(posesNamingASecret)('the pose %s', (_name, posePath) => {
+  it('no secret the printout hides is in the cast of the pose', async () => {
+    const text = fs.readFileSync(posePath, 'utf8');
+    const document = readPoseDocument(text);
+    const secrets = secretsOf(text, document);
 
-      const played = await runPose(document, { terminal: true, play: 'unused.cast' });
-      const hidden = secrets.filter((literal) => !played.screen.includes(literal));
+    const played = await runPose(document, { terminal: true, play: 'unused.cast' });
+    const hidden = secrets.filter((literal) => !played.screen.includes(literal));
 
-      const castSeen = played.chunks.map(({ data }) => data).join('');
-      for (const literal of hidden) expect(castSeen, posePath).not.toContain(literal);
-    }
+    const castSeen = played.chunks.map(({ data }) => data).join('');
+    for (const literal of hidden) expect(castSeen, posePath).not.toContain(literal);
   });
 });
