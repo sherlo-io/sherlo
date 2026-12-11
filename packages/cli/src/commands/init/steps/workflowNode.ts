@@ -65,7 +65,9 @@ function majorOf(version: unknown): number | undefined {
  */
 function majorIsInRange(major: number, range: string): boolean {
   const withoutHyphens = range.replace(/(\S+)\s+-\s+(\S+)/g, '>=$1 <=$2');
-  return withoutHyphens.split('||').some((alternative) =>
+  // A comparison sign then spaces binds to the version after it, as npm reads `>= 22.11.0`.
+  const withoutSpaces = withoutHyphens.replace(/(>=|<=|>|<|=|\^|~)\s+/g, '$1');
+  return withoutSpaces.split('||').some((alternative) =>
     alternative
       .trim()
       .split(/\s+/)

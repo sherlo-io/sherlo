@@ -17,6 +17,12 @@ function setup() {
   return readNodeSetup({ appRoot: app, workspaceRoot: repository, repositoryRoot: repository });
 }
 
+/** The Node setup names for an app whose engines.node is the range. */
+function forEnginesNode(range: string) {
+  write('package.json', JSON.stringify({ engines: { node: range } }));
+  return setup();
+}
+
 beforeEach(() => {
   repository = fs.mkdtempSync(path.join(os.tmpdir(), 'sherlo-workflow-node-'));
   app = path.join(repository, 'apps', 'mobile');
@@ -66,10 +72,7 @@ describe('the Node the app names', () => {
   });
 
   it('is the newest long-term-support major inside engines.node otherwise', () => {
-    const forEngines = (range: string) => {
-      write('package.json', JSON.stringify({ engines: { node: range } }));
-      return setup();
-    };
+    const forEngines = forEnginesNode;
 
     expect(forEngines('>=18')).toEqual({ version: 24 });
     expect(forEngines('>=18 <23')).toEqual({ version: 22 });
@@ -80,6 +83,18 @@ describe('the Node the app names', () => {
     expect(forEngines('>20.1')).toEqual({ version: 24 });
     expect(forEngines('<=20')).toEqual({ version: 20 });
     expect(forEngines('*')).toEqual({ version: 24 });
+  });
+
+  it('a range with a space after its sign names the newest LTS inside it', () => {
+    const forEngines = forEnginesNode;
+
+    expect(forEngines('>= 22.11.0')).toEqual({ version: 24 });
+    expect(forEngines('> 18')).toEqual({ version: 24 });
+    expect(forEngines('< 23')).toEqual({ version: 22 });
+    expect(forEngines('>= 18 < 23')).toEqual({ version: 22 });
+    expect(forEngines('^ 20')).toEqual({ version: 20 });
+    expect(forEngines('<= 20')).toEqual({ version: 20 });
+    expect(forEngines('= 18')).toEqual({ version: 18 });
   });
 
   it('is nothing when the app names no Node, so the workflow keeps its own', () => {
