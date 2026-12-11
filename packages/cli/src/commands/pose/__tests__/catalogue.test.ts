@@ -36,6 +36,7 @@ import { catalogue, renderPose } from '../catalogue';
 import { readPoseDocument } from '../readPose';
 import {
   DIVERGED_MESSAGE,
+  MOST_POSES_A_SHARD,
   SHARD_COUNT,
   posesDivergingFromCommitted,
   posesLeakingASecretIntoACast,
@@ -53,8 +54,8 @@ vi.mock('../pose', async (importOriginal) =>
 
 const POSES = catalogue();
 const MINTING = process.env.MINT_POSES === '1';
-// Re-minting runs the whole catalogue in this one file (about a quarter of a second a pose), far
-// past the five seconds a checked shard gets; it is a local step, never a pull request's check.
+// Re-minting runs the whole catalogue in this one file (about 25 ms a pose, 7.5 s), more
+// than the five seconds a checked shard gets; it is a local step, never a pull request's check.
 const WHOLE_CATALOGUE_TIMEOUT = MINTING ? 600_000 : undefined;
 
 describe('the pose catalogue under packages/cli/poses', () => {
@@ -107,6 +108,14 @@ describe('the pose catalogue under packages/cli/poses', () => {
     const byFile = (a: { file: string }, b: { file: string }) => a.file.localeCompare(b.file);
 
     expect(shardFiles.sort(byFile)).toEqual(expected.sort(byFile));
+  });
+
+  it('every catalogue shard stays well under the time limit when the whole folder runs at once', () => {
+    const biggest = Math.max(
+      ...Array.from({ length: SHARD_COUNT }, (_, index) => posesOfShard(POSES, index + 1).length)
+    );
+
+    expect(biggest).toBeLessThanOrEqual(MOST_POSES_A_SHARD);
   });
 
   it('renders the same bytes twice', async () => {

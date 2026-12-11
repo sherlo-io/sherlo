@@ -3,29 +3,13 @@
  * They sit apart from the catalogue law (./catalogue.test.ts) so each file keeps to its five seconds.
  */
 import fs from 'fs';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { catalogue } from '../catalogue';
 import { runPose } from '../pose';
 import { readPoseDocument } from '../readPose';
 import type { CommandPose } from '../../../seams/commandPose';
 import type { PosedCaptureDecision } from '../../../seams/serverCalls';
-
-/**
- * A POSED PUSH FINGERPRINTS THE PROJECT, and the fingerprint asks `npx` about the project's native
- * modules - a real process, 60 to 130 ms each, on a scratch folder that has no such modules. In
- * that folder the ask fails and the fingerprint takes its no-modules road, so it fails here at
- * once, with the same answer and none of the wait. Every other command still runs for real.
- */
-vi.mock('../../../helpers/runShellCommand', async (importOriginal) => {
-  const original = await importOriginal<typeof import('../../../helpers/runShellCommand')>();
-
-  return {
-    default: (...args: Parameters<typeof original.default>) =>
-      String(args[0].command).startsWith('npx ')
-        ? Promise.reject(new Error('npx is not run by the pose catalogue'))
-        : original.default(...args),
-  };
-});
+import './support/withoutNpx';
 
 describe('a push with no wait', () => {
   it('a staged push that closed at open, with no wait, ends on Nothing needed capturing and prints no link', async () => {

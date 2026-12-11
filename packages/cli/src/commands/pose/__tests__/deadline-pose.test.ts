@@ -9,15 +9,30 @@ import { POSES_ROOT } from '../catalogue';
 import { runPose } from '../pose';
 import { readPoseDocument } from '../readPose';
 import { EXIT_TIMEOUT } from '../../../helpers/exitCodes';
+import './support/withoutNpx';
 
 function waitRunsOutPose() {
   const posePath = path.join(POSES_ROOT, 'test', 'wait-runs-out.pose.json');
   return readPoseDocument(fs.readFileSync(posePath, 'utf8'));
 }
 
+/** The pose, run once for both cases (each run costs a share of a busy machine's five seconds), with how long it took. */
+let runKept: Promise<{ posed: Awaited<ReturnType<typeof runPose>>; elapsedMs: number }> | undefined;
+
+function waitRunsOutRun() {
+  runKept ??= (async () => {
+    const startedAt = Date.now();
+    const posed = await runPose(waitRunsOutPose());
+    return { posed, elapsedMs: Date.now() - startedAt };
+  })();
+  return runKept;
+}
+
 describe('a wait that runs out is posable', () => {
   it('a wait whose deadline passes before the build finishes prints the deadline closer and exits 3', async () => {
-    const { screen, exitCode, refusals } = await runPose(waitRunsOutPose());
+    const {
+      posed: { screen, exitCode, refusals },
+    } = await waitRunsOutRun();
 
     expect(refusals).toEqual([]);
     // The minutes read `<WAIT_MINUTES>`: a run that reached this closer passed a clock of its own,
@@ -28,9 +43,10 @@ describe('a wait that runs out is posable', () => {
   });
 
   it('a getBuildStatus answer of running is read as many times as the posed clock allows and no more', async () => {
-    const startedAt = Date.now();
-    const { refusals, unusedCalls } = await runPose(waitRunsOutPose());
-    const elapsedMs = Date.now() - startedAt;
+    const {
+      posed: { refusals, unusedCalls },
+      elapsedMs,
+    } = await waitRunsOutRun();
 
     // The pose scripts exactly one `getBuildStatus` answer, after the three calls that open the
     // build. Every scripted call consumed (`unusedCalls` empty) with none refused means the wait
