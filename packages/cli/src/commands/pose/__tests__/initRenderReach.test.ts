@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest';
 import {
   INIT_RENDER_FILES,
   LISTED,
+  MOST_POSES_A_REACH_SHARD,
   REACH_MESSAGE,
   REACH_SHARD_COUNT,
   WITNESSES_PATH,
@@ -18,6 +19,7 @@ import {
   joinReaches,
   measureReach,
   messagesOf,
+  posesOfReachShard,
   reachShardFaults,
   reachShardTitle,
   readWitnesses,
@@ -60,6 +62,19 @@ describe('the init render layer, reach shard 1', () => {
 
     expect(Object.values(witnesses).filter((pose) => !names.has(pose))).toEqual([]);
     expect(Object.keys(witnesses).filter((message) => message in LISTED)).toEqual([]);
+  });
+
+  it('every render reach shard stays well under the time limit', async () => {
+    const { catalogue } = await import('../catalogue');
+    const poses = catalogue();
+    const biggest = Math.max(
+      ...Array.from(
+        { length: REACH_SHARD_COUNT },
+        (_, index) => posesOfReachShard(poses, index + 1).length
+      )
+    );
+
+    expect(biggest).toBeLessThanOrEqual(MOST_POSES_A_REACH_SHARD);
   });
 
   it('each reach shard has its file', () => {

@@ -36,12 +36,25 @@ import fs from 'fs';
 import { Session } from 'inspector';
 import path from 'path';
 import type { CataloguedPose } from '../../catalogue';
+import './withoutNpx';
 
 /**
- * How many test files share the init poses: about 25 poses, two runs each, so that each file stays
- * well under the 5 second limit on a slower machine.
+ * How many test files share the init poses, so that each file stays well under the 5 second limit
+ * on a slower machine. MEASURED: eight files took 3.5 s each, all eight in parallel; importing
+ * ./withoutNpx (a posed `sherlo test` waits on real `npx` starts) took that to 2.5 s. Of a file's
+ * time 1.1 s is fixed (0.8 s importing the catalogue, the rest coverage), so the rest is the
+ * poses: about 25 each at eight files, run for a person and for an agent. Sixteen files hold about
+ * 12 poses each and one alone takes 1.5 s: under a third of the limit.
  */
-export const REACH_SHARD_COUNT = 8;
+export const REACH_SHARD_COUNT = 16;
+
+/**
+ * The most init poses one reach shard may hold (a pose is about 0.03 s of a shard's time on top of
+ * the fixed 1.1 s, so this keeps a shard under a third of the 5 second limit). A render layer that
+ * outgrows it raises
+ * REACH_SHARD_COUNT and adds the shard files.
+ */
+export const MOST_POSES_A_REACH_SHARD = 14;
 
 /** For each message some shard leaves unreached, one pose that reaches it. */
 export const WITNESSES_PATH = path.join(__dirname, '..', 'initRenderReach.witnesses.json');
