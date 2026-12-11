@@ -1,4 +1,4 @@
-[32m✔[39m  [1mfeed--home[22m captured[2m · launched in 1.5s · ready in 2.3s · settled in <SETTLED> · 1 refused[22m
+[32m✔[39m  [1mfeed--home[22m captured[2m · launched in 1.5s · ready in 2.3s · settled in <SETTLE_TIME> · 1 refused[22m
 [33m◦[39m  [1mfeed--live-ticker[22m never settled - still changing: TickerValue, LoadingSpinner[2m · ready in 2.1s[22m
 
   TickerValue, LoadingSpinner kept moving. A playing video or animation never lets a screen rest.

@@ -28,14 +28,15 @@ describe('a posed login reaches no browser and no saved-login file', () => {
     const loginAndLogoutPoses = catalogue().filter(
       ({ name }) => name.startsWith('login/') || name.startsWith('logout/')
     );
-    // Every road both commands take: four ways a login ends, an already-saved login, and the three
-    // ways a logout ends.
+    // Every road both commands take: four ways a login ends, an already-saved login, a login still
+    // waiting on the browser, and the three ways a logout ends.
     expect(loginAndLogoutPoses.map(({ name }) => name)).toEqual([
       'login/already-logged-in',
       'login/cancelled',
       'login/expired',
       'login/logged-in',
       'login/no-browser',
+      'login/waiting',
       'logout/ended',
       'logout/not-logged-in',
       'logout/service-unreachable',

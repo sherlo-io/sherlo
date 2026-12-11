@@ -66,6 +66,7 @@ import {
   type PlayChunk,
 } from './playClock';
 import { maskScreen } from './maskScreen';
+import flagValue from '../shared/flagValue';
 import exitAfterOutput from '../../helpers/exitAfterOutput';
 import resolveConfigPath from '../../helpers/getValidatedCommandParams/getNormalizedConfig/resolveConfigPath';
 
@@ -82,8 +83,11 @@ const POSED_TERMINAL_WIDTH = 80;
 export type PosedScreen = {
   /** Both streams, in the order they were written, with the masks applied. */
   screen: string;
-  /** The exit code the real run would have had. */
-  exitCode: number;
+  /**
+   * The exit code the real run would have had - null for a pose that stops while waiting
+   * (`stopsWhileWaiting`), whose command has not exited.
+   */
+  exitCode: number | null;
   /** Calls the command made that the pose could not answer. */
   refusals: Array<{ call: string; problem: string }>;
   /**
@@ -131,8 +135,23 @@ export async function runPose(
   { terminal, play }: PoseOptions = { terminal: true }
 ): Promise<PosedScreen> {
   const playClock = play !== undefined ? playingTheClock() : undefined;
-  const files = posedProjectFiles(commandPose.files);
-  const api = answeringAfterTheWait(posedServerCalls(commandPose.api), playClock?.clock);
+  const files = posedProjectFiles(commandPose.files, commandPose.workingFolder);
+  // THE RUN STOPS WHILE WAITING at the first call past the script, when the pose says so: the
+  // screen is kept as it stands, and the command is left waiting on an answer that never comes.
+  let markStopped: () => void = () => undefined;
+  const stoppedWhileWaiting = new Promise<void>((resolve) => {
+    markStopped = resolve;
+  });
+  let stopped = false;
+  const stopTheRun = (): Promise<never> => {
+    stopped = true;
+    markStopped();
+    return new Promise<never>(() => undefined);
+  };
+  const api = answeringAfterTheWait(
+    posedServerCalls(commandPose.api, commandPose.stopsWhileWaiting ? stopTheRun : undefined),
+    playClock?.clock
+  );
   const world = posedSurroundings({
     env: commandPose.env,
     git: commandPose.git,
@@ -144,15 +163,19 @@ export async function runPose(
   const builder = posedAppBuilder(commandPose.appBuild);
   const acts = posedWorkstation(commandPose.workstation);
   const app = posedLetterbox(commandPose.letterbox);
-  const socket = posedCaptureSocket(commandPose.capture);
+  const socket = posedCaptureSocket(
+    commandPose.capture,
+    commandPose.stopsWhileWaiting ? stopTheRun : undefined
+  );
   const scan = posedCoverageScan(commandPose.coverage);
   const loginBrowser = posedBrowser(commandPose.browser);
   const pageServer = posedLocalServer(commandPose.localServer);
+  const logins = posedSavedLogins(commandPose.logins);
 
   const uninstall = [
     installBrowser(loginBrowser),
     installLocalServer(pageServer),
-    installSavedLogins(posedSavedLogins(commandPose.logins)),
+    installSavedLogins(logins),
     installProjectFiles(files),
     installSurroundings(world),
     installBundler(posedBundler(commandPose.bundles)),
@@ -180,7 +203,7 @@ export async function runPose(
 
   let threw = false;
   try {
-    await start();
+    await Promise.race([start(), stoppedWhileWaiting]);
   } catch {
     // Every ending comes back through here - the posed `process.exit` throws to unwind the stack
     // - so the code is read off the capture, which recorded the FIRST one.
@@ -193,7 +216,12 @@ export async function runPose(
     for (const undo of [...uninstall].reverse()) undo();
   }
 
-  const mask = (text: string) => applyMasks(text, commandPose, { root: files.root(), configPath });
+  const mask = (text: string) =>
+    applyMasks(text, commandPose, {
+      root: files.layoutRoot(),
+      configPath,
+      signedInAddresses: logins.signedInAddresses(),
+    });
   const screen = mask(capture.screen());
   const chunks = maskedPlayChunks(capture.chunks(), mask);
   files.remove();
@@ -201,7 +229,7 @@ export async function runPose(
   // A run that neither exited nor threw ran to the end of its command, which is an exit of 0.
   return {
     screen,
-    exitCode: capture.exitCode() ?? (threw ? 1 : 0),
+    exitCode: stopped ? null : (capture.exitCode() ?? (threw ? 1 : 0)),
     // A read of the machine, or an act ON it, that the pose could not answer is a refusal exactly
     // as an unscripted call is.
     refusals: [
@@ -244,7 +272,8 @@ export async function pose(documentPath: string, options: PoseOptions): Promise<
     return;
   }
 
-  await exitAfterOutput(exitCode);
+  // A screen taken while the command still waits ends the pose itself with 0: it was printed whole.
+  await exitAfterOutput(exitCode ?? 0);
 }
 
 export default pose;
@@ -505,11 +534,14 @@ function colourOnAPipe(env: Record<string, string>): 0 | 1 {
 export function applyMasks(
   screen: string,
   commandPose: CommandPose,
-  machineOnly: { root: string; configPath: string }
+  machineOnly: { root: string; configPath: string; signedInAddresses?: string[] }
 ): string {
   let masked = maskScreen(screen, {
     projectRoot: machineOnly.root,
     configPath: machineOnly.configPath,
+    sherloVersion: commandPose.workstation?.cli,
+    signedInAddresses: machineOnly.signedInAddresses,
+    teamIds: teamIdsTheRunKnew(commandPose),
   });
 
   for (const [placeholder, literal] of Object.entries(commandPose.masks)) {
@@ -517,6 +549,34 @@ export function applyMasks(
   }
 
   return masked;
+}
+
+/**
+ * The team ids a posed run knew: each one its server answers named or asked about, and each one
+ * its command line typed after `--team` or before the `/` of `--project`. A real run's team is
+ * whatever the server handed out, so the picture says `<TEAM_ID>` for all of them.
+ */
+function teamIdsTheRunKnew(commandPose: CommandPose): string[] {
+  const fromServer = commandPose.api.flatMap((scripted) => {
+    const asked = (scripted.with as { teamId?: string }).teamId;
+    const answer = scripted.answer as {
+      id?: string;
+      team?: { id?: string };
+      teams?: Array<{ id?: string }>;
+    } | null;
+    const created = scripted.call === 'createTeam' ? answer?.id : undefined;
+    return [asked, created, answer?.team?.id, ...(answer?.teams ?? []).map((team) => team.id)];
+  });
+  const fromCommandLine = commandPose.argv.flatMap((arg, at, argv) => {
+    const typed = arg.includes('=') ? arg.slice(arg.indexOf('=') + 1) : argv[at + 1];
+    if (arg === '--team' || arg.startsWith('--team=')) return [typed];
+    if (arg === '--project' || arg.startsWith('--project=')) return [typed?.split('/')[0]];
+    return [];
+  });
+
+  return [...new Set([...fromServer, ...fromCommandLine])].filter(
+    (teamId): teamId is string => typeof teamId === 'string' && teamId !== ''
+  );
 }
 
 /**
@@ -529,18 +589,9 @@ export function applyMasks(
  */
 export function resolvedConfigPath(argv: string[]): string {
   return resolveConfigPath({
-    projectRoot: valueOf(argv, 'projectRoot'),
-    config: valueOf(argv, 'config'),
+    projectRoot: flagValue(argv, 'projectRoot'),
+    config: flagValue(argv, 'config'),
   });
-}
-
-/** The value of `--name value` or `--name=value` on a command line, or undefined. */
-function valueOf(argv: string[], name: string): string | undefined {
-  const index = argv.indexOf(`--${name}`);
-  if (index !== -1) return argv[index + 1];
-
-  const joined = argv.find((word) => word.startsWith(`--${name}=`));
-  return joined?.slice(`--${name}=`.length);
 }
 
 /** Read the whole of stdin, for `sherlo pose -`. */

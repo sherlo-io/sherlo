@@ -20,6 +20,15 @@ function isPackageVersionCompatible({
 
 export default isPackageVersionCompatible;
 
+/**
+ * Whether a version has the major.minor.patch this comparison reads, a pre-release tag or build
+ * metadata aside. The comparison throws on a version without one.
+ */
+export function hasCoreVersion(version: string): boolean {
+  const parts = coreVersionParts(version);
+  return parts.length === 3 && !parts.some(Number.isNaN);
+}
+
 /* ========================================================================== */
 
 /**
@@ -44,12 +53,8 @@ function compareCoreVersions(version: string, minVersion: string): number {
  * Strips pre-release tags (after "-") and build metadata (after "+").
  * @returns Array of [major, minor, patch] numbers
  */
-function parseCoreVersion(version: string): number[] {
-  const separatorRegex = /-|\+/;
-  const coreVersionString = version.split(separatorRegex)[0];
-  const parts = coreVersionString.split('.').map(Number);
-
-  if (parts.length !== 3 || parts.some(isNaN)) {
+export function parseCoreVersion(version: string): number[] {
+  if (!hasCoreVersion(version)) {
     throwError({
       type: 'unexpected',
       error: new Error(
@@ -58,7 +63,12 @@ function parseCoreVersion(version: string): number[] {
     });
   }
 
-  return parts;
+  return coreVersionParts(version);
+}
+
+/** The numbers before a pre-release tag (after "-") or build metadata (after "+"). */
+function coreVersionParts(version: string): number[] {
+  return version.split(/-|\+/)[0].split('.').map(Number);
 }
 
 /**

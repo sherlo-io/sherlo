@@ -9,6 +9,7 @@
  * The answer is kept for the run and handed out through `workstation().scenesFlag()`, so a posed
  * run and a live one are asked the same way.
  */
+import type { TeamFeatureFlags } from '../render/teamList';
 import { savedLogins } from '../seams/savedLogins';
 import { serverCalls } from '../seams/serverCalls';
 import { getEndpointUrl } from './buildStatusRequest';
@@ -16,12 +17,13 @@ import { parseConfigProject } from './getValidatedCommandParams/validateCommandP
 
 /** What the service answered for this run, once something has asked. */
 let answered: boolean | undefined;
+let answeredAgentSkills: 'on' | 'off' | undefined;
 
 /** This run's answer in the words of the workstation seam; undefined while nobody has asked. */
 export function rememberedScenesFlag(): 'on' | 'off' | undefined {
   if (answered === undefined) return undefined;
 
-  return answered ? 'on' : 'off';
+  return flagWord(answered);
 }
 
 /**
@@ -39,17 +41,58 @@ export async function decideScenesForProject(configProject: unknown): Promise<vo
       return;
     }
 
-    const { teamId } = parseConfigProject(configProject);
-    const { teams } = await serverCalls().listTeams({ personalToken: login.token });
+    const flags = await readTeamFlags(configProject, undefined, login.token);
 
-    answered = teams.find((team) => team.id === teamId)?.featureFlags?.scenes === true;
+    answered = flags.scenes === true;
   } catch {
     // A malformed project, a failed call or an error answer are all "not known": off, said nowhere.
     answered = false;
   }
 }
 
+/**
+ * The flags of the team of `configProject`: `listedFlags` when setup listed the teams, so nothing
+ * is asked twice; else the service is asked with `personalToken`. A team the list does not hold has
+ * none on. A FAILED CALL REJECTS: read as off, it would leave a team with scenes on set up without
+ * them, and say nothing.
+ */
+export async function readTeamFlags(
+  configProject: unknown,
+  listedFlags: TeamFeatureFlags | undefined,
+  personalToken: string
+): Promise<TeamFeatureFlags> {
+  if (listedFlags) return listedFlags;
+
+  const { teamId } = parseConfigProject(configProject);
+  const { teams } = await serverCalls().listTeams({ personalToken });
+
+  return teams.find((team) => team.id === teamId)?.featureFlags ?? {};
+}
+
+/** A flag in the words of the workstation seam: off unless the service said `true`. */
+export function flagWord(flag: boolean | undefined): 'on' | 'off' {
+  return flag ? 'on' : 'off';
+}
+
+/** What the service said about agent skills for this run; undefined while nobody has settled. */
+export function rememberedAgentSkillsFlag(): 'on' | 'off' | undefined {
+  return answeredAgentSkills;
+}
+
+/** Settle both flags of the team of `configProject` and remember them for the rest of the run. */
+export async function settleTeamFlags(
+  configProject: string,
+  listedFlags: TeamFeatureFlags | undefined,
+  personalToken: string
+): Promise<void> {
+  const flags = await readTeamFlags(configProject, listedFlags, personalToken);
+
+  answered = flags.scenes === true;
+  answeredAgentSkills = flagWord(flags.agentSkills);
+}
+
 /** Forget the run's answer - for a test that starts from nobody having asked. */
 export function forgetScenesFlag(): void {
   answered = undefined;
+  answeredAgentSkills = undefined;
 }

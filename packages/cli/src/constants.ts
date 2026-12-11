@@ -46,15 +46,39 @@ export const DEFAULT_PROJECT_ROOT = '.';
 export const SHERLO_TEMP_DIRECTORY = '.sherlo';
 export const SHERLO_TEMP_DATA_FILENAME = 'data.json';
 
+/** How long setup waits for one network request, so a hung endpoint cannot leave it waiting. */
+export const SETUP_REQUEST_TIMEOUT_MS = 30_000;
+
 /* PACKAGES */
 
 export const EXPO_PACKAGE_NAME = 'expo';
+export const EXPO_ROUTER_PACKAGE_NAME = 'expo-router';
 export const REACT_NATIVE_PACKAGE_NAME = 'react-native';
 export const SHERLO_REACT_NATIVE_STORYBOOK_PACKAGE_NAME = '@sherlo/react-native-storybook';
 export const STORYBOOK_REACT_NATIVE_PACKAGE_NAME = '@storybook/react-native';
+/** Storybook's packages, each at the version Sherlo tested - never `@latest` at run time. */
+export const STORYBOOK_VERSIONS = {
+  '@storybook/react-native': '11.0.1',
+  '@storybook/react-native-ui-lite': '11.0.1',
+  storybook: '11.0.1',
+};
+/**
+ * Storybook's installer at the version Sherlo tested, with the answers it would ask for: a React
+ * Native project, no install of its own (setup installs once, after the trim), no questions. Each
+ * flag is pinned in the installer's test: read `npx create-storybook@<version> --help` before a
+ * change.
+ */
+export const STORYBOOK_INSTALLER = {
+  spec: 'create-storybook@11.0.1',
+  flags: ['--type', 'react_native', '--skip-install', '--yes', '--disable-telemetry'],
+};
+/** The how-to for writing stories, shipped in the SDK, so its path holds wherever the app is. */
+export const WRITING_STORIES_GUIDE = `node_modules/${SHERLO_REACT_NATIVE_STORYBOOK_PACKAGE_NAME}/guides/writing-stories.md`;
 
-export const MIN_REACT_NATIVE_VERSION = '0.81.0';
-export const MIN_STORYBOOK_REACT_NATIVE_VERSION = '8.0.0';
+/** The first React Native that runs only on the New Architecture; Expo SDK 55 is the first Expo on it. */
+export const MIN_REACT_NATIVE_VERSION = '0.82.0';
+export const MIN_EXPO_SDK = 55;
+export const MIN_STORYBOOK_REACT_NATIVE_VERSION = '9.0.0';
 
 /* COMMANDS */
 

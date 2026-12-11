@@ -2,7 +2,7 @@
   "runStatus": "waiting",
   "buildIndex": 1,
   "commit": {
-    "sha": "<SHA>",
+    "sha": "<COMMIT_SHA>",
     "branch": "main",
     "dirty": false
   },

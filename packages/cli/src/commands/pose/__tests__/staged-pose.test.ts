@@ -4,11 +4,19 @@
  */
 import fs from 'fs';
 import path from 'path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { POSES_ROOT, renderPose } from '../catalogue';
 import { runPose } from '../pose';
 import type { CommandPose } from '../../../seams/commandPose';
 import { readPoseDocument } from '../readPose';
+import './support/withoutNpx';
+
+// Four cases read the same pose, so a run is kept the first time (see posesRunOnce).
+vi.mock('../pose', async (importOriginal) =>
+  (await import('./support/keptRuns')).posesRunOnce(
+    await importOriginal<typeof import('../pose')>()
+  )
+);
 
 /** One catalogued `test/*.pose.json`, read the same way the catalogue itself reads it. */
 function stagedPose(name: string) {

@@ -3,7 +3,10 @@
  *
  * A screen carries values no plan can state and no fixture should pin: a temporary folder, a
  * token, a build's address, a size in megabytes, a duration, the time since a build, a commit id,
- * a fingerprint, the progress lines a wait prints while it waits. Every one of them is folded
+ * a fingerprint, the progress lines a wait prints while it waits, and the versions of Expo, React
+ * Native, Storybook and Sherlo the app happens to stand on (a new release must not change a
+ * reviewed screen; the oldest supported versions and a refusal's version stay, as they are the point
+ * of their screens, and unit tests hold the real values). Every one of them is folded
  * here to a placeholder BY CLASS - recognised by its shape, never by a literal somebody typed -
  * so the same fold lands on a posed screen and on a live screen alike.
  *
@@ -27,6 +30,7 @@
  */
 /* eslint-disable no-control-regex */
 import fs from 'fs';
+import { version as cliVersion } from '../../../package.json';
 import { GITHUB_SESSION_PREFIX } from '../../constants';
 import exitAfterOutput from '../../helpers/exitAfterOutput';
 import { foldAndroidBuild, foldIosBuild } from './foldNativeBuilds';
@@ -45,6 +49,24 @@ export type MaskContext = {
   projectRoot?: string;
   /** The config file path the run resolved, which sits INSIDE the project root. */
   configPath?: string;
+  /**
+   * The CLI version the run was: a pose's `workstation.cli` when it states one. Left out: this CLI's
+   * own version, from package.json.
+   */
+  sherloVersion?: string;
+  /**
+   * The addresses the run was signed in as: the login saved on the machine before it, and one the
+   * run saved itself. A fresh sign-up has a new address on every real run, so each is folded to
+   * `<USER_EMAIL>`. Only these: an address a scenario typed on purpose, or the help footer's contact
+   * address, stays.
+   */
+  signedInAddresses?: string[];
+  /**
+   * The team ids the run knew: the ones its server answers named and the ones its command line
+   * typed. A live run's team is whatever the server handed out, so each is folded to `<TEAM_ID>`
+   * wherever it shows - a team table, an error, a command to run next.
+   */
+  teamIds?: string[];
 };
 
 /**
@@ -59,12 +81,14 @@ export type MaskContext = {
 export function maskScreen(screen: string, context: MaskContext): string {
   let folded = foldMachinePaths(screen, context);
 
+  folded = foldSignedInAddresses(folded, context);
+  folded = foldKnownTeamIds(folded, context);
+  folded = foldSetupLogFile(folded);
   folded = foldTeamInSetupProject(folded);
   folded = foldTokens(folded);
   folded = foldBuildUrl(folded);
   folded = foldAppBundleStep(folded);
   folded = foldLoginLink(folded);
-  folded = foldProjectIndex(folded);
   folded = foldTeamId(folded);
   folded = foldMintedProjectToken(folded);
   folded = foldByteSize(folded);
@@ -76,6 +100,7 @@ export function maskScreen(screen: string, context: MaskContext): string {
   folded = foldTimeoutMinutes(folded);
   folded = foldAuthFailureStatus(folded);
   folded = foldRunError(folded);
+  folded = foldSourceLocation(folded);
   folded = foldCommitSha(folded);
   folded = foldRunNamespace(folded);
   folded = foldAndroidBuild(folded);
@@ -83,7 +108,11 @@ export function maskScreen(screen: string, context: MaskContext): string {
   folded = foldCaptureSettleTime(folded);
   folded = foldCaptureScreenfuls(folded);
   folded = foldCaptureMeasuredSize(folded);
-  folded = foldInstalledSdkVersion(folded);
+  folded = foldInstalledSdkVersion(folded, {
+    sherloVersion: context.sherloVersion ?? cliVersion,
+    // A pose that states its CLI version (a release day, a too-old SDK) shows the range it asks for.
+    foldsRange: context.sherloVersion === undefined,
+  });
   folded = foldFeedbackMachineFacts(folded);
   folded = stripTurboSnapDiagnostic(folded);
 
@@ -113,30 +142,36 @@ export default mask;
  * day the class moves. The catalogue law refuses it (./__tests__/masking.test.ts).
  */
 export const CLASSES_THE_TOOL_FOLDS = [
-  '<PROJECT_ROOT>',
+  '<APP_FOLDER>',
   '<SHERLO_CONFIG_PATH>',
-  '<MASKED>',
-  '<APP_HOST>',
-  '<TEAM>',
-  '<PROJECT>',
-  '<BUILD>',
+  '<LOG_FILE>',
+  '<TOKEN>',
+  '<WEB_APP_HOST>',
+  '<TEAM_ID>',
+  '<BUILD_ID>',
   '<LOGIN_LINK>',
-  '<SIZE>',
+  '<FILE_SIZE>',
+  '<VIEW_SIZE>',
   '<TIME_AGO>',
-  '<DURATION>',
+  '<BUILD_DURATION>',
   '<FINGERPRINT>',
-  '<N>',
-  '<STATUS>',
+  '<WAIT_MINUTES>',
+  '<HTTP_STATUS>',
   '<RUN_ERROR>',
-  '<SHA>',
+  '<SOURCE_LOCATION>',
+  '<COMMIT_SHA>',
   '<SHERLO_ANDROID_BUILD_PATH>',
   '<SHERLO_ANDROID_BUILD_FILE_NAME>',
   '<SHERLO_IOS_BUILD_PATH>',
   '<SHERLO_IOS_BUILD_FILE_NAME>',
-  '<SETTLED>',
-  '<PARTS>',
-  '<VERSION>',
-  '<SYSTEM>',
+  '<SETTLE_TIME>',
+  '<SCREEN_COUNT>',
+  '<EXPO_VERSION>',
+  '<REACT_NATIVE_VERSION>',
+  '<STORYBOOK_VERSION>',
+  '<SHERLO_VERSION>',
+  '<USER_EMAIL>',
+  '<OPERATING_SYSTEM>',
   '<APP_BUNDLE_STEP>',
 ];
 
@@ -152,9 +187,39 @@ export const CLASSES_THE_TOOL_FOLDS = [
  */
 function foldMachinePaths(screen: string, { projectRoot, configPath }: MaskContext): string {
   let folded = configPath ? screen.split(configPath).join('<SHERLO_CONFIG_PATH>') : screen;
-  if (projectRoot) folded = folded.split(projectRoot).join('<PROJECT_ROOT>');
+  if (projectRoot) folded = folded.split(projectRoot).join('<APP_FOLDER>');
 
   return folded;
+}
+
+/**
+ * The addresses the run was signed in as ({@link MaskContext.signedInAddresses}), each to
+ * `<USER_EMAIL>`. Folded by the literal the run knows, as the machine paths are: an address has no
+ * shape that tells the run's own from one a scenario typed on purpose.
+ */
+function foldSignedInAddresses(screen: string, { signedInAddresses = [] }: MaskContext): string {
+  return signedInAddresses
+    .filter((address) => address !== '')
+    .reduce((folded, address) => folded.split(address).join('<USER_EMAIL>'), screen);
+}
+
+/**
+ * The team ids the run knew ({@link MaskContext.teamIds}), each to `<TEAM_ID>`. Folded by the
+ * literal, as the addresses are: a team id has no shape of its own, and an eight-letter word in a
+ * story name must never fold.
+ */
+function foldKnownTeamIds(screen: string, { teamIds = [] }: MaskContext): string {
+  return teamIds
+    .filter((teamId) => teamId !== '')
+    .reduce((folded, teamId) => folded.split(teamId).join('<TEAM_ID>'), screen);
+}
+
+/**
+ * Setup's log of a failed install: it lives in a folder the run made under this machine's temp
+ * folder, with a random suffix (../../seams/workstation), so both move between runs.
+ */
+function foldSetupLogFile(screen: string): string {
+  return screen.replace(/[^\s'"`\u001b]*sherlo-init-[A-Za-z0-9]+[\\/]install\.log/g, '<LOG_FILE>');
 }
 
 /**
@@ -178,36 +243,38 @@ function foldMachinePaths(screen: string, { projectRoot, configPath }: MaskConte
  */
 function foldTokens(screen: string): string {
   return screen
-    .replace(/(--(?:personal-)?token[ =])[^\s"'`\u001b]+/g, '$1<MASKED>')
-    .replace(/((?<!id-)"?[A-Za-z]*[tT]oken"?:[ \t]*"?)(?!<)[^\s",'\u001b]+/g, '$1<MASKED>')
-    .replace(/(Authorization:[ \t]*(?:Basic|Bearer)[ \t]+)[^\s"'\u001b]+/g, '$1<MASKED>')
-    .replace(new RegExp(`${ESCAPE_AWARE_BOUNDARY.before}sht_[A-Za-z0-9]+`, 'g'), '<MASKED>')
+    .replace(/(--(?:personal-)?token[ =])[^\s"'`\u001b]+/g, '$1<TOKEN>')
+    .replace(/((?<!id-)"?[A-Za-z]*[tT]oken"?:[ \t]*"?)(?!<)[^\s",'\u001b]+/g, '$1<TOKEN>')
+    .replace(/(Authorization:[ \t]*(?:Basic|Bearer)[ \t]+)[^\s"'\u001b]+/g, '$1<TOKEN>')
+    .replace(new RegExp(`${ESCAPE_AWARE_BOUNDARY.before}sht_[A-Za-z0-9]+`, 'g'), '<TOKEN>')
     .replace(
       new RegExp(`${ESCAPE_AWARE_BOUNDARY.before}${GITHUB_SESSION_PREFIX}[A-Za-z0-9._-]+`, 'g'),
-      '<MASKED>'
+      '<TOKEN>'
     )
     .replace(
       new RegExp(
         `${ESCAPE_AWARE_BOUNDARY.before}[A-Za-z0-9]{40}\\d{1,6}${ESCAPE_AWARE_BOUNDARY.after}`,
         'g'
       ),
-      '<MASKED>'
+      '<TOKEN>'
     );
 }
 
 /**
  * A build's or project page's address: the host it lives on and the ids that name it.
  *
- * ALL MOVE BETWEEN MACHINES - a test environment is not app.sherlo.io, and the team, project
- * and build a live run made are whatever the server handed out. So the whole address folds to one
+ * THEY MOVE BETWEEN MACHINES - a test environment is not app.sherlo.io, and the team and build a
+ * live run made are whatever the server handed out. So the whole address folds to one
  * canonical address, which keeps the line readable as the link it is. A token that ever reaches
- * the `t=` slot is already `<MASKED>` by now, and folds on into `<TEAM>` with everything else.
+ * the `t=` slot is already `<TOKEN>` by now, and folds on into `<TEAM_ID>` with everything else.
+ * The project's number stays: it is the scenario's own word, and a move to another project shows
+ * as the number that changed.
  */
 function foldBuildUrl(screen: string): string {
   return screen.replace(
-    /https?:\/\/[^/\s\u001b]+\/(build|project)\?t=[^&\s\u001b]*&p=[^&\s\u001b]*(&b=[^&\s\u001b]*)?/g,
-    (_link, page, build) =>
-      `https://<APP_HOST>/${page}?t=<TEAM>&p=<PROJECT>${build ? '&b=<BUILD>' : ''}`
+    /https?:\/\/[^/\s\u001b]+\/(build|project)\?t=[^&\s\u001b]*&p=([^&\s\u001b]*)(&b=[^&\s\u001b]*)?/g,
+    (_link, page, projectIndex, build) =>
+      `https://<WEB_APP_HOST>/${page}?t=<TEAM_ID>&p=${projectIndex}${build ? '&b=<BUILD_ID>' : ''}`
   );
 }
 
@@ -221,19 +288,11 @@ function foldLoginLink(screen: string): string {
   return screen.replace(/https?:\/\/[^/\s\u001b]+\/cli-login\/[^/\s\u001b]+/g, '<LOGIN_LINK>');
 }
 
-/** `projectIndex=1` - the index the server gave a project, printed for a script to read. */
-function foldProjectIndex(screen: string): string {
-  return screen.replace(
-    new RegExp(`${ESCAPE_AWARE_BOUNDARY.before}projectIndex=\\d+`, 'g'),
-    'projectIndex=<PROJECT>'
-  );
-}
-
 /** `teamId=tm000001` - the id the server gave a team. */
 function foldTeamId(screen: string): string {
   return screen.replace(
     new RegExp(`${ESCAPE_AWARE_BOUNDARY.before}teamId=[^\\s,)${ESCAPE}]+`, 'g'),
-    'teamId=<TEAM>'
+    'teamId=<TEAM_ID>'
   );
 }
 
@@ -249,7 +308,7 @@ function foldTeamId(screen: string): string {
 function foldTeamInSetupProject(screen: string): string {
   const linePrefix = `(Using the project from your token: |Added project )((?:${COLOR_ESCAPE})*)`;
 
-  return screen.replace(new RegExp(`${linePrefix}[A-Za-z0-9_-]+(?=/\\d)`, 'g'), '$1$2<TEAM>');
+  return screen.replace(new RegExp(`${linePrefix}[A-Za-z0-9_-]+(?=/\\d)`, 'g'), '$1$2<TEAM_ID>');
 }
 
 /**
@@ -267,7 +326,7 @@ function foldMintedProjectToken(screen: string): string {
   for (let line = warning + 1; line < lines.length; line += 1) {
     if (visible(lines[line]).trim() === '') continue;
 
-    lines[line] = lines[line].replace(/[^\s\u001b]+/, '<MASKED>');
+    lines[line] = lines[line].replace(/[^\s\u001b]+/, '<TOKEN>');
     break;
   }
 
@@ -287,7 +346,7 @@ function foldByteSize(screen: string): string {
       `${ESCAPE_AWARE_BOUNDARY.before}\\d+(?:\\.\\d+)?\\s(?:KB|MB|GB)${ESCAPE_AWARE_BOUNDARY.after}`,
       'g'
     ),
-    '<SIZE> MB'
+    '<FILE_SIZE>'
   );
 }
 
@@ -308,12 +367,13 @@ function foldTimeAgo(screen: string): string {
  * How long an app build or a waited test took - a platform's row's `Built in 1m 28s` and
  * `Build failed after 42s`, `sherlo build`'s `Built the Android app      in 1m 28s`, and the
  * `Finished in 3m 5s` under a test's row. Only after those words, so a duration a scenario declares
- * elsewhere (a wait's timeout) is never folded.
+ * elsewhere (a wait's timeout) is never folded. `sherlo build`'s `in` may follow the dim that opens
+ * its step's detail.
  */
 function foldBuildDuration(screen: string): string {
   return screen.replace(
-    /\b(Built the (?:Android|iOS) app +in|Built in|Finished in|failed after) (?:\d+m )?\d+s\b/g,
-    '$1 <DURATION>'
+    /\b(Built the (?:Android|iOS) app +(?:\u001b\[2m)?in|Built in|Finished in|failed after) (?:\d+m )?\d+s\b/g,
+    '$1 <BUILD_DURATION>'
   );
 }
 
@@ -372,12 +432,12 @@ function foldWaitProgress(screen: string): string {
  * clock actually passed it, and a live run's clock is its own.
  */
 function foldTimeoutMinutes(screen: string): string {
-  return screen.replace(/(! Stopped waiting after )\d+( minutes?\.)/g, '$1<N>$2');
+  return screen.replace(/(! Stopped waiting after )\d+( minutes?\.)/g, '$1<WAIT_MINUTES>$2');
 }
 
 /** The HTTP status behind a credential the server refused mid-poll (`✖ ...`). */
 function foldAuthFailureStatus(screen: string): string {
-  return screen.replace(/(✖[^\n]*?)\b\d{3}\b/g, '$1<STATUS>');
+  return screen.replace(/(✖[^\n]*?)\b\d{3}\b/g, '$1<HTTP_STATUS>');
 }
 
 /**
@@ -390,11 +450,19 @@ function foldRunError(screen: string): string {
   return screen.replace(/(The test ended as[^\n]*\n[^\n]*?Error: )[^\n\u001b]*/g, '$1<RUN_ERROR>');
 }
 
+/**
+ * Where in the CLI's own code an unexpected error was raised - `(in cli/dist/index.js:96393:27)`.
+ * It moves with every build, and the screen's point is the line above it.
+ */
+function foldSourceLocation(screen: string): string {
+  return screen.replace(/\(in [^\s()]+:\d+:\d+\)/g, '(in <SOURCE_LOCATION>)');
+}
+
 /** A commit id: forty hex characters and no more - a longer run is a digest, not a commit. */
 function foldCommitSha(screen: string): string {
   return screen.replace(
     new RegExp(`${ESCAPE_AWARE_BOUNDARY.before}[0-9a-f]{40}${ESCAPE_AWARE_BOUNDARY.after}`, 'g'),
-    '<SHA>'
+    '<COMMIT_SHA>'
   );
 }
 
@@ -414,12 +482,12 @@ function foldRunNamespace(screen: string): string {
 
 /** How long a story took to stop changing - the device's answer, never the scenario's. */
 function foldCaptureSettleTime(screen: string): string {
-  return screen.replace(/(settled in )\d+(?:\.\d+)?s\b/g, '$1<SETTLED>');
+  return screen.replace(/(settled in )\d+(?:\.\d+)?s\b/g, '$1<SETTLE_TIME>');
 }
 
 /** How many screenfuls a story needed - what it scrolled past, measured on the device. */
 function foldCaptureScreenfuls(screen: string): string {
-  return screen.replace(/(captured in )\d+( screenfuls)/g, '$1<PARTS>$2');
+  return screen.replace(/(captured in )\d+( screenfuls)/g, '$1<SCREEN_COUNT>$2');
 }
 
 /**
@@ -430,22 +498,71 @@ function foldCaptureScreenfuls(screen: string): string {
  * about the machine that recorded it rather than about the story.
  */
 function foldCaptureMeasuredSize(screen: string): string {
-  return screen.replace(/\(\d+(?:\.\d+)? x \d+(?:\.\d+)?\)/g, '(<SIZE>)');
+  return screen.replace(/\(\d+(?:\.\d+)? x \d+(?:\.\d+)?\)/g, '(<VIEW_SIZE>)');
 }
 
-/** The SDK version `sherlo init` installs - a published number, a local tarball, whatever it is. */
-function foldInstalledSdkVersion(screen: string): string {
-  return screen.replace(/(@sherlo\/react-native-storybook)@[^\s"'`\u001b]+/g, '$1@<VERSION>');
+/*
+ * NO FOLD FOR THE APP'S STACK ON `sherlo init`'S SCREENS (decision Q81 A, 2026-12-03): a picture
+ * hides only a value that differs between two runs of the same test. The Expo, React Native and
+ * Storybook versions `Checked the app` reads are the test app's own pins, and the Storybook version
+ * setup installs is setup's own pin, so both show as printed: a wrong version is then visible.
+ */
+
+/**
+ * The SDK at the run's own CLI version (or that version built locally, `-local.` and seven hex), or
+ * from a local tarball or folder, after an `@` in a command or a space on the `Installed Sherlo`
+ * line: all move with every release. So does the range on this CLI's major that setup asks for
+ * (`^3`), folded to the same mark. Any other version stays. A pose that states its CLI version is
+ * folded against that, and keeps its range, so its picture holds when the CLI's version moves.
+ */
+function foldInstalledSdkVersion(
+  screen: string,
+  { sherloVersion, foldsRange }: { sherloVersion: string; foldsRange: boolean }
+): string {
+  const majorRange = `^${sherloVersion.split('.')[0]}`;
+  const moves = (spec: string) =>
+    spec === sherloVersion ||
+    (foldsRange && spec === majorRange) ||
+    /^(?:file:|portal:|\/)/.test(spec) ||
+    (spec.startsWith(sherloVersion) &&
+      /^-local\.[0-9a-f]{7}$/.test(spec.slice(sherloVersion.length)));
+  const fold = (whole: string, name: string, separator: string, spec: string, dot: string) =>
+    moves(spec) ? `${name}${separator}<SHERLO_VERSION>${dot}` : whole;
+  // Yarn 4 writes the package as a descriptor ending in a colon: `@sherlo/...@npm:^3: No candidates`.
+  const folded = screen.replace(
+    /(@sherlo\/react-native-storybook)([@ ](?:npm:)?)((?:file:|portal:)?[^\s"'`\u001b:]+?)([.:]?)(?=[\s"'`\u001b]|$)/g,
+    fold
+  );
+  // Bun and Yarn 1 quote the range apart from the package, on the line that names it:
+  // `No version matching "^3" found for specifier "@sherlo/react-native-storybook"` (Bun),
+  // `Couldn't find any versions for "@sherlo/react-native-storybook" that matches "^3"` (Yarn 1).
+  const quotedFolded = folded.replace(/^.*"@sherlo\/react-native-storybook".*$/gm, (line) =>
+    line.replace(/"([^"\s]+)"/g, (whole, spec: string) =>
+      spec === sherloVersion || (foldsRange && spec === majorRange) ? '"<SHERLO_VERSION>"' : whole
+    )
+  );
+  // The `Installed Sherlo` and `Updated Sherlo` lines name the version alone: `3.0.0`.
+  return quotedFolded.replace(/^(.*(?:Installed|Updated) Sherlo.*)$/gm, (line) =>
+    line.replace(
+      /(?<=\s|\u001b\[[0-9;]*m)([^\s\u001b]+)(?=[\s\u001b]|$)/g,
+      (whole, spec: string) => (moves(spec) ? '<SHERLO_VERSION>' : whole)
+    )
+  );
 }
 
 /**
- * The two facts `sherlo feedback --dry-run` reads off the machine: the CLI's own version and the
- * operating system, each on its own `Name: value` line.
+ * The facts `sherlo feedback --dry-run` reads off the machine and the app, each on its own `Name:
+ * value` line: the operating system, the CLI's own version, and each version of the app's stack
+ * that is known ("not known" is a declared answer, and stays).
  */
 function foldFeedbackMachineFacts(screen: string): string {
   return screen
-    .replace(/^( *Sherlo CLI: ).*$/gm, '$1<VERSION>')
-    .replace(/^( *Operating system: ).*$/gm, '$1<SYSTEM>');
+    .replace(/^( *Sherlo CLI: ).*$/gm, '$1<SHERLO_VERSION>')
+    .replace(/^( *Sherlo SDK: )\d.*$/gm, '$1<SHERLO_VERSION>')
+    .replace(/^( *Expo: )\d.*$/gm, '$1<EXPO_VERSION>')
+    .replace(/^( *React Native: )\d.*$/gm, '$1<REACT_NATIVE_VERSION>')
+    .replace(/^( *Storybook: )\d.*$/gm, '$1<STORYBOOK_VERSION>')
+    .replace(/^( *Operating system: ).*$/gm, '$1<OPERATING_SYSTEM>');
 }
 
 /**
@@ -456,11 +573,17 @@ function foldFeedbackMachineFacts(screen: string): string {
  * happened to reach - a fast machine and a loaded one leave different bytes for the same run. The
  * whole span goes, because the line the spinner succeeds into says everything the frames said.
  * The lone show-cursor escape a process leaves on its way out goes with it.
+ *
+ * A SPINNER STILL DRAWING WHEN THE RUN STOPS (a pose that `stopsWhileWaiting`) has no line to
+ * succeed into, so its row stays - as the terminal shows it: each redraw (`ESC[1G ESC[0K`) wipes
+ * the row and writes the next frame over it, so only the text after the row's last redraw is
+ * on the screen, and a row's leading column-one moves go too, as the capture drops them.
  */
 function stripTerminalArtifacts(screen: string): string {
   return screen
     .replace(new RegExp(`${ESCAPE}\\[\\?25l[\\s\\S]*?${ESCAPE}\\[\\?25h`, 'g'), '')
-    .replace(new RegExp(`${ESCAPE}\\[\\?25[lh]`, 'g'), '');
+    .replace(new RegExp(`${ESCAPE}\\[\\?25[lh]`, 'g'), '')
+    .replace(new RegExp(`^(?:${ESCAPE}\\[1G)*(?:[^\\n]*${ESCAPE}\\[1G${ESCAPE}\\[0K)?`, 'gm'), '');
 }
 
 /** The bundler's TurboSnap diagnostic - a whole line, and one this tool never prints itself. */

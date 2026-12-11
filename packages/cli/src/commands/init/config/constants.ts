@@ -1,26 +1,22 @@
 import path from 'path';
 import { getCwd } from '../../../helpers';
+import { CODE_CONFIG_FILES } from '../../../helpers/readAppConfig';
 import { readProjectJson } from '../../../helpers/projectJson';
 import { readIfThere } from '../../../seams/iosConfiguration';
 import { workstation } from '../../../seams/workstation';
 
 export const EVENT = '5_config';
 
-const IPHONE = {
-  id: 'iphone.15.pro',
-  osVersion: '17',
-} as const;
-
+/** One Android phone: the first test needs one build, and an Android build works on any machine. */
 const DEFAULT_DEVICES = [
-  IPHONE,
   {
     id: 'pixel.7.pro',
     osVersion: '13',
   } as const,
 ];
 
+/** The one Android phone for an app whose lowest Android is above 13. */
 const ANDROID_14_DEVICES = [
-  IPHONE,
   {
     id: 'pixel.8',
     osVersion: '14',
@@ -36,9 +32,6 @@ const MIN_SDK_FILES = [
   'android/app/build.gradle',
   'android/gradle.properties',
 ];
-
-/** The files that set an Expo app's config in code; Expo resolves them. */
-const EXPO_CONFIG_FILES = ['app.config.ts', 'app.config.js'];
 
 /** The lowest Android the `expo-build-properties` plugin among `plugins` sets, if any. */
 function minSdkOfPlugins(plugins: unknown): number | undefined {
@@ -75,7 +68,7 @@ async function readMinSdk(root: string): Promise<number | undefined> {
   const fromAppJson = minSdkOfPlugins(readProjectJson(root, 'app.json')?.expo?.plugins);
   if (fromAppJson) return fromAppJson;
 
-  const hasExpoConfigFile = EXPO_CONFIG_FILES.some(
+  const hasExpoConfigFile = CODE_CONFIG_FILES.some(
     (file) => readIfThere(path.join(root, file)) !== undefined
   );
   return hasExpoConfigFile ? readMinSdkFromExpoConfig(root) : undefined;

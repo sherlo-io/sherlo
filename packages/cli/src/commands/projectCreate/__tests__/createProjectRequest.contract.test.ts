@@ -22,6 +22,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import createProjectRequest, {
   CreateProjectAuthError,
+  CreateProjectNameTooLongError,
   type CreateProjectEffects,
 } from '../createProjectRequest';
 
@@ -31,7 +32,6 @@ const PERSONAL_TOKEN = 'sht_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 const CREATED = {
   name: 'Design System',
   index: 12,
-  projectToken: 'p'.repeat(32) + 'team1234' + '12',
 };
 
 function effectsAnswering(
@@ -97,7 +97,7 @@ describe('createProject payload', () => {
 
     const { body } = sentRequest(effects);
 
-    expect(body.query).toContain('projectToken');
+    expect(body.query).not.toContain('projectToken');
     expect(body.query).not.toContain('apiTokenHash');
   });
 
@@ -128,7 +128,7 @@ describe('createProject response', () => {
     );
 
     expect(project).toEqual(CREATED);
-    expect(Object.keys(project)).toEqual(['name', 'index', 'projectToken']);
+    expect(Object.keys(project)).toEqual(['name', 'index']);
   });
 
   it('refuses a response with no project rather than printing an absent token', async () => {
@@ -155,7 +155,7 @@ describe('createProject response', () => {
 
   it("passes a non-auth GraphQL error through in the api's own words", async () => {
     const effects = effectsAnswering({
-      errors: [{ errorType: 'BadRequest', message: 'createProject:tooLongName' }],
+      errors: [{ errorType: 'BadRequest', message: 'createProject:emptyName' }],
     });
 
     await expect(
@@ -163,6 +163,20 @@ describe('createProject response', () => {
         { name: CREATED.name, teamId: 'team1234', personalToken: PERSONAL_TOKEN },
         effects
       )
-    ).rejects.toThrow('createProject:tooLongName');
+    ).rejects.toThrow('createProject:emptyName');
+  });
+
+  it("raises a name over the service's limit as its own kind, by the service's code", async () => {
+    // sherlo-api throws its log label, the error's details after a blank line.
+    const effects = effectsAnswering({
+      errors: [{ message: 'resolvers:mutations:createProject:tooLongName\n\ndetails' }],
+    });
+
+    await expect(
+      createProjectRequest(
+        { name: CREATED.name, teamId: 'team1234', personalToken: PERSONAL_TOKEN },
+        effects
+      )
+    ).rejects.toBeInstanceOf(CreateProjectNameTooLongError);
   });
 });

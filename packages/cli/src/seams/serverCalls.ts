@@ -33,10 +33,17 @@ import {
 import authTokenFor from '../helpers/authTokenFor';
 import { ServiceRefusedTokenError, throwTokenRefusal } from './serviceRefusedToken';
 import liveGitHubTrade from './liveGitHubTrade';
-import createProjectRequest from '../commands/projectCreate/createProjectRequest';
-import createTeamRequest from '../commands/teamCreate/createTeamRequest';
-import listProjectsRequest from '../commands/projectList/listProjectsRequest';
-import listTeamsRequest from '../commands/teamList/listTeamsRequest';
+import createProjectRequest, {
+  CreateProjectAuthError,
+  CreateProjectNameTooLongError,
+} from '../commands/projectCreate/createProjectRequest';
+import createTeamRequest, { CreateTeamAuthError } from '../commands/teamCreate/createTeamRequest';
+import listProjectsRequest, {
+  ListProjectsAuthError,
+  TeamNotFoundError,
+} from '../commands/projectList/listProjectsRequest';
+import whoAmIRequest from '../commands/init/steps/whoAmIRequest';
+import listTeamsRequest, { ListTeamsAuthError } from '../commands/teamList/listTeamsRequest';
 import type { ProjectCreated } from '../render/projectCreated';
 import type { ProjectList } from '../render/projectList';
 import type { TeamCreated } from '../render/teamCreated';
@@ -110,6 +117,12 @@ export type ServerCalls = {
   createTeam(request: { name: string; personalToken: string }): Promise<TeamCreated>;
 
   listTeams(request: { personalToken: string }): Promise<TeamList>;
+
+  /**
+   * Who the personal token belongs to: the name they signed up with, and their email. Setup names
+   * a team it makes for them after them ("Dawid's team").
+   */
+  whoAmI(request: { personalToken: string }): Promise<PersonOfToken>;
 
   listProjects(request: { teamId: string; personalToken: string }): Promise<ProjectList>;
 
@@ -218,6 +231,9 @@ export type FeedbackContext = {
   devices?: Config['devices'];
 };
 
+/** The person a personal token belongs to. `name` is one string, as they signed up with it. */
+export type PersonOfToken = { name: string; email: string };
+
 /** A login the service started for this run: what to open, and what only this run may ask with. */
 export type PendingCliLogin = {
   loginId: string;
@@ -301,6 +317,8 @@ export const liveServerCalls: ServerCalls = {
   createTeam: (request) => createTeamRequest(request),
   listTeams: (request) => listTeamsRequest(request),
   listProjects: (request) => listProjectsRequest(request),
+
+  whoAmI: (request) => whoAmIRequest(request),
 
   openBuild: ({ token, ...request }) => clientFor(token).openBuild(request),
 
@@ -386,7 +404,23 @@ export function installServerCalls(next: ServerCalls): () => void {
 /* ========================================================================== */
 
 /** The error the server sends, as the tool's client surfaces it. */
-export type ApiError = { error: string };
+export type ApiError = {
+  error: string;
+  /**
+   * The client's own error kind, where a command answers it apart: a team the person is not in, or
+   * a refusal of the team list, of a new team, of a team's project list or of a new project, a
+   * project name over the service's limit.
+   */
+  errorName?:
+    | 'TeamNotFoundError'
+    | 'ListTeamsAuthError'
+    | 'CreateTeamAuthError'
+    | 'ListProjectsAuthError'
+    | 'CreateProjectAuthError'
+    | 'CreateProjectNameTooLongError';
+  /** A call that never reached the service: the network's own code, as fetch puts it on the error. */
+  cause?: { code: string };
+};
 
 /**
  * What `getBuildStatus` answers: THE WIRE'S OWN SHAPE (../helpers/buildStatusRequest), named here
@@ -629,7 +663,8 @@ export type ScriptedCall =
   | {
       call: 'createProject';
       with: { teamId: string; name: string };
-      answer: { name: string; index: number; projectToken: string } | ApiError;
+      /** `projectToken` is read and ignored: poses signed before the service stopped making one state it. */
+      answer: { name: string; index: number; projectToken?: string } | ApiError;
     }
   | {
       call: 'createTeam';
@@ -639,10 +674,27 @@ export type ScriptedCall =
   | {
       call: 'listTeams';
       with: Record<string, never>;
-      /** `role` is the caller's membership role, or null when the API does not say. */
+      /**
+       * `role` is the caller's membership role, or null when the API does not say. `featureFlags`
+       * is what the service switched on for the team; a flag left out is off.
+       */
       answer:
-        | { teams: Array<{ id: string; name: string; projectCount: number; role: string | null }> }
+        | {
+            teams: Array<{
+              id: string;
+              name: string;
+              projectCount: number;
+              role: string | null;
+              featureFlags?: { scenes?: boolean; agentSkills?: boolean };
+            }>;
+          }
         | ApiError;
+    }
+  | {
+      /** Who the personal token belongs to: their name as they signed up with it, and their email. */
+      call: 'whoAmI';
+      with: Record<string, never>;
+      answer: { name: string; email: string } | ApiError;
     }
   | {
       call: 'listProjects';
@@ -804,8 +856,15 @@ export type PosedServerCalls = ServerCalls & {
  * the one the command asked for and its `with` has to match the arguments the command asked it
  * with - otherwise the call is refused, because an answer scripted for a different question is
  * not evidence about anything.
+ *
+ * A POSE THAT STOPS WHILE WAITING (`stopsWhileWaiting`) passes `stopTheRun`: a call past the end of
+ * the script is then where the run stops, still waiting - it is answered with what `stopTheRun`
+ * returns, a promise that never settles - and never a refusal.
  */
-export function posedServerCalls(script: ScriptedCall[]): PosedServerCalls {
+export function posedServerCalls(
+  script: ScriptedCall[],
+  stopTheRun?: () => Promise<never>
+): PosedServerCalls {
   const remaining = [...script];
   const refusals: UnscriptedCall[] = [];
 
@@ -814,6 +873,7 @@ export function posedServerCalls(script: ScriptedCall[]): PosedServerCalls {
     const next = remaining.shift();
 
     if (!next) {
+      if (stopTheRun) return stopTheRun();
       throw refuse(call, `the pose scripts no further calls, and the command made a \`${call}\``);
     }
 
@@ -831,6 +891,41 @@ export function posedServerCalls(script: ScriptedCall[]): PosedServerCalls {
     // refusal - its wording, its exit code - is what the screen shows.
     const answer = next.answer as Record<string, unknown> | null;
     if (answer !== null && typeof answer === 'object' && 'error' in answer) {
+      // A team the person is not in is its own kind, as the real client raises it, so setup can
+      // answer it as no access rather than with the service's words.
+      if (answer.errorName === 'TeamNotFoundError') {
+        throw new TeamNotFoundError(String(answer.error));
+      }
+      // A refusal is its own kind too: of the team list, a refused login; of a team's project list,
+      // a dead login or a team out of reach, which setup tells apart.
+      if (answer.errorName === 'ListTeamsAuthError') {
+        throw new ListTeamsAuthError(String(answer.error));
+      }
+      if (answer.errorName === 'CreateTeamAuthError') {
+        throw new CreateTeamAuthError(String(answer.error));
+      }
+      if (answer.errorName === 'ListProjectsAuthError') {
+        throw new ListProjectsAuthError(String(answer.error));
+      }
+      if (answer.errorName === 'CreateProjectAuthError') {
+        throw new CreateProjectAuthError(String(answer.error));
+      }
+      // A name over the service's limit: setup says the limit and how to give a shorter name.
+      if (answer.errorName === 'CreateProjectNameTooLongError') {
+        throw new CreateProjectNameTooLongError(String(answer.error), {
+          name: String(askedWith.name),
+          teamId: String(askedWith.teamId),
+        });
+      }
+      // A call that never reached the service is raised as node-fetch raises it: a FetchError of
+      // type 'system' with the network's code, and no host.
+      const networkCause = answer.cause as ApiError['cause'];
+      if (networkCause) {
+        throw Object.assign(new Error(String(answer.error)), {
+          type: 'system',
+          code: networkCause.code,
+        });
+      }
       throw new Error(String(answer.error));
     }
 
@@ -862,6 +957,8 @@ export function posedServerCalls(script: ScriptedCall[]): PosedServerCalls {
     createTeam: async ({ name }) => answerFor('createTeam', { name }) as TeamCreated,
 
     listTeams: async () => answerFor('listTeams', {}) as TeamList,
+
+    whoAmI: async () => answerFor('whoAmI', {}) as PersonOfToken,
 
     listProjects: async ({ teamId }) => answerFor('listProjects', { teamId }) as ProjectList,
 

@@ -1,18 +1,30 @@
 /**
- * THE CATALOGUE LAW, CUT INTO SHARDS. Running a pose is real work (116 of them take a few seconds
- * of CPU together) and a test file is held to five seconds of its own work, so the catalogue is
- * checked by several test files at once: `catalogue.test.ts` holds shard 1 and the other cases,
- * `catalogueShard2.test.ts` to `catalogueShard4.test.ts` hold the rest. A pose belongs to the
- * shard its place in the sorted catalogue gives it; `catalogue.test.ts` checks that the shards
- * together are the whole catalogue.
+ * THE CATALOGUE LAW, CUT INTO SHARDS. Running a pose is real work and a test file is held to five
+ * seconds of its own work, while every test file of the folder runs at once on the same cores, so
+ * the catalogue is checked by 32 test files: `catalogue.test.ts` holds shard 1 and the other
+ * cases, `catalogueShard2.test.ts` to `catalogueShard32.test.ts` hold the rest. A pose belongs to
+ * the shard its place in the sorted catalogue gives it; `catalogue.test.ts` checks that the shards
+ * together are the whole catalogue, that each shard has its file and that no shard holds more
+ * poses than MOST_POSES_A_SHARD.
  */
 import fs from 'fs';
-import type { CataloguedPose } from '../../catalogue';
+import type { CataloguedPose, PoseReader } from '../../catalogue';
 import { renderPose } from '../../catalogue';
 import { runPose } from '../../pose';
 import { readPoseDocument } from '../../readPose';
+// Importing it makes every `npx` start fail at once: see the file for the measurement.
+import './withoutNpx';
 
-export const SHARD_COUNT = 4;
+export const SHARD_COUNT = 32;
+
+/**
+ * The most poses one shard may hold. MEASURED: 305 poses rendered one after the other took 7.5 s,
+ * 25 ms a pose (an init pose renders twice), once `npx` no longer runs (see ./withoutNpx; before
+ * that it was 41.2 s). Sixteen poses are about 0.4 s of work, a twelfth of the five second limit,
+ * which leaves room for a full run of the folder slowing a file three or four times. A catalogue
+ * that outgrows this raises SHARD_COUNT and adds the shard files.
+ */
+export const MOST_POSES_A_SHARD = 16;
 
 /** The title every shard's committed-bytes case begins with: the one the book pages cite. */
 export const COMMITTED_BYTES_TITLE =
@@ -29,29 +41,39 @@ export function shardTitle(shard: number): string {
 }
 
 /**
- * The poses of `poses` whose rendered bytes are not the committed ones, each with where. Under
- * `MINT_POSES=1` it writes the bytes instead and reports nothing.
+ * The poses of `poses` whose rendered bytes are not the committed ones, each with where: the
+ * person's screen, and an init pose's agent log too. Under `MINT_POSES=1` it writes the bytes
+ * instead and reports nothing.
  */
 export async function posesDivergingFromCommitted(poses: CataloguedPose[]): Promise<string[]> {
   const diverged: string[] = [];
 
-  for (const { name, posePath, screenPath } of poses) {
-    const rendered = await renderPose(posePath);
+  for (const { name, posePath, screenPath, agentLogPath } of poses) {
+    const renders: Array<{ reader: PoseReader; filePath: string; label: string }> = [
+      { reader: 'person', filePath: screenPath, label: name },
+      ...(agentLogPath
+        ? [{ reader: 'agent' as const, filePath: agentLogPath, label: `${name} (agent log)` }]
+        : []),
+    ];
 
-    if (process.env.MINT_POSES === '1') {
-      fs.writeFileSync(screenPath, rendered);
-      continue;
+    for (const { reader, filePath, label } of renders) {
+      const rendered = await renderPose(posePath, reader);
+
+      if (process.env.MINT_POSES === '1') {
+        fs.writeFileSync(filePath, rendered);
+        continue;
+      }
+
+      if (!fs.existsSync(filePath)) {
+        diverged.push(`${label} - no committed screen`);
+        continue;
+      }
+
+      const committed = fs.readFileSync(filePath, 'utf8');
+      if (rendered === committed) continue;
+
+      diverged.push(`${label} - ${describeFirstDivergence(rendered, committed)}`);
     }
-
-    if (!fs.existsSync(screenPath)) {
-      diverged.push(`${name} - no committed screen`);
-      continue;
-    }
-
-    const committed = fs.readFileSync(screenPath, 'utf8');
-    if (rendered === committed) continue;
-
-    diverged.push(`${name} - ${describeFirstDivergence(rendered, committed)}`);
   }
 
   return diverged;
@@ -79,6 +101,31 @@ export async function posesWithLeftoverCalls(poses: CataloguedPose[]): Promise<s
   }
 
   return withLeftovers;
+}
+
+/**
+ * The poses of `poses` whose cast, played, holds a secret the printout hides, each named by its
+ * path in the catalogue. Only a pose that names a secret (a mask or an `sht_` token) can leak one.
+ */
+export async function posesLeakingASecretIntoACast(poses: CataloguedPose[]): Promise<string[]> {
+  const leaking: string[] = [];
+
+  for (const { name, posePath } of poses) {
+    const text = fs.readFileSync(posePath, 'utf8');
+    const document = readPoseDocument(text);
+    const secrets = [...Object.values(document.masks), ...(text.match(/sht_[A-Za-z0-9]+/g) ?? [])];
+    if (secrets.length === 0) continue;
+
+    const played = await runPose(document, { terminal: true, play: 'unused.cast' });
+    const castSeen = played.chunks.map(({ data }) => data).join('');
+    const leaked = secrets.filter(
+      (literal) => !played.screen.includes(literal) && castSeen.includes(literal)
+    );
+
+    if (leaked.length > 0) leaking.push(`${name} - ${leaked.length} secret(s) in the cast`);
+  }
+
+  return leaking;
 }
 
 /**

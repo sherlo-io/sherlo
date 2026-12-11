@@ -21,6 +21,12 @@ import type { GitInfo } from '../helpers/getGitInfo';
 import { degradeGitInfo, readGitInfoFromDisk } from '../helpers/getGitInfo';
 import { LIVE_WEB_APP } from '../helpers/getAppDomain';
 import { emit } from '../helpers/transcriptSink';
+import { workstation } from './workstation';
+
+/** A git read, through the workstation seam. */
+function readGit(params: { command: string; projectRoot: string }): Promise<string> {
+  return workstation().readGit(params);
+}
 
 /** What a command reads from outside its project folder. */
 export type Surroundings = {
@@ -32,6 +38,18 @@ export type Surroundings = {
   /** What the git read answers for a project folder. */
   readGitInfo(projectRoot: string, options?: { branchOverride?: string }): Promise<GitInfo>;
   /**
+   * Where the project's repository is published: the address of EVERY remote it names, whatever
+   * the remote is called (`origin` is only git's default name), empty when it has none yet (or is
+   * no repository at all). Setup reads it to decide whether to add a GitHub workflow.
+   */
+  readGitRemotes(projectRoot: string): Promise<string[]>;
+  /**
+   * What git knows of a folder (relative to the project folder) that is gone from it. Setup reads
+   * it to tell a missing Storybook folder that can be restored - and print the exact command that
+   * restores it - from one git never held, and says nothing of git when git could not answer.
+   */
+  folderHistory(projectRoot: string, folder: string): Promise<FolderHistory>;
+  /**
    * What the clock answers while a command waits, in milliseconds since the epoch - the wait
    * loop's deadline and every "has the deadline passed" read come through here.
    */
@@ -39,6 +57,20 @@ export type Surroundings = {
   /** Let time pass between two polls of the wait loop. A posed run never sleeps: its clock is the pose's. */
   sleep(ms: number): Promise<void>;
 };
+
+/**
+ * What git knows of a folder gone from the project:
+ *
+ *     in-last-commit  - the last commit still holds it: it was deleted and the deletion not committed
+ *     deleted         - a commit deleted it, with that commit's short hash
+ *     never           - git's history never held it
+ *     unknown         - no repository, or the git read failed: nothing is known either way
+ */
+export type FolderHistory =
+  | { held: 'in-last-commit' }
+  | { held: 'deleted'; commit: string }
+  | { held: 'never' }
+  | { held: 'unknown' };
 
 /**
  * More sleeps than any pose scripts polls for: one sleep follows each poll, and a pose scripts its
@@ -52,6 +84,31 @@ export const liveSurroundings: Surroundings = {
   // to undo.
   installSettings: () => () => undefined,
   readGitInfo: readGitInfoFromDisk,
+  readGitRemotes: async (projectRoot) => {
+    // A failed read (no repository, no git) answers like a repository with no remote.
+    const printed = await readGit({ command: 'git remote -v', projectRoot }).catch(() => '');
+    // Each line reads `<name>  <address> (fetch)`; the push lines repeat the same addresses.
+    const fetchAddresses = printed
+      .split('\n')
+      .map((line) => /^\S+\s+(.+?)\s+\(fetch\)$/.exec(line.trim())?.[1])
+      .filter((address): address is string => address !== undefined);
+    return [...new Set(fetchAddresses)];
+  },
+  folderHistory: async (projectRoot, folder) => {
+    const read = (command: string) => readGit({ command, projectRoot });
+    const quotedFolder = `'${folder.replace(/'/g, `'\\''`)}'`;
+    try {
+      // A folder outside a repository, or any git read that failed, is unknown.
+      await read('git rev-parse --git-dir');
+      if ((await read(`git ls-tree HEAD -- ${quotedFolder}`)) !== '') {
+        return { held: 'in-last-commit' };
+      }
+      const commit = await read(`git log -1 --diff-filter=D --format=%h -- ${quotedFolder}`);
+      return commit === '' ? { held: 'never' } : { held: 'deleted', commit };
+    } catch {
+      return { held: 'unknown' };
+    }
+  },
   now: () => Date.now(),
   sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 };
@@ -96,6 +153,14 @@ export type PosedGit =
       dirty: boolean;
       /** Git's own sentence when the tool's fetch of 200 commits of a shallow clone was refused. */
       historyFetchRefused?: string;
+      /** The address of every remote the repository names; left out for a repository that has none yet. */
+      remotes?: string[];
+      /**
+       * Folders git's history held that are gone from the project now, each with the short hash of
+       * the commit that deleted it, or null when the deletion is not committed and the last commit
+       * still holds the folder; left out when there are none.
+       */
+      gone?: Array<{ folder: string; deletedIn: string | null }>;
     }
   | 'none'
   | 'unavailable';
@@ -167,6 +232,17 @@ export function posedSurroundings({
       return () => {
         process.env = previous;
       };
+    },
+
+    readGitRemotes: async () => (typeof git === 'object' ? (git.remotes ?? []) : []),
+
+    // A pose with no repository, or one whose git read fails, knows nothing of any folder.
+    folderHistory: async (_projectRoot: string, folder: string): Promise<FolderHistory> => {
+      if (typeof git !== 'object') return { held: 'unknown' };
+      const gone = git.gone?.find((entry) => entry.folder === folder);
+      if (!gone) return { held: 'never' };
+      if (gone.deletedIn === null) return { held: 'in-last-commit' };
+      return { held: 'deleted', commit: gone.deletedIn };
     },
 
     readGitInfo: async (_projectRoot: string, options?: { branchOverride?: string }) => {

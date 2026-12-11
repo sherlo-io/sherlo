@@ -7,7 +7,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { catalogue, renderPose, POSES_ROOT } from '../catalogue';
+import { renderPose, POSES_ROOT } from '../catalogue';
 import { castText, cutAtTerminators, PLAY_WAIT_MS } from '../playClock';
 import { pose, runPose } from '../pose';
 import { readPoseDocument } from '../readPose';
@@ -186,24 +186,5 @@ describe('a played pose', () => {
       { atMs: 4000, data: '\u001b[1G' },
       { atMs: 4000, data: 'four\u001b[36mfive\u001b[39m' },
     ]);
-  });
-
-  it('no secret the printout hides is in the cast of any pose in the catalogue', async () => {
-    for (const { posePath } of catalogue()) {
-      const text = fs.readFileSync(posePath, 'utf8');
-      const document = readPoseDocument(text);
-      const secrets = [
-        ...Object.values(document.masks),
-        ...(text.match(/sht_[A-Za-z0-9]+/g) ?? []),
-      ];
-      // Only the poses that name a secret can leak one: the rest would only make this test slow.
-      if (secrets.length === 0) continue;
-
-      const played = await runPose(document, { terminal: true, play: 'unused.cast' });
-      const hidden = secrets.filter((literal) => !played.screen.includes(literal));
-
-      const castSeen = played.chunks.map(({ data }) => data).join('');
-      for (const literal of hidden) expect(castSeen, posePath).not.toContain(literal);
-    }
   });
 });

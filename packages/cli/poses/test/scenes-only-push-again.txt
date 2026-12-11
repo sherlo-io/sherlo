@@ -15,13 +15,13 @@ Testing your app...
 🤖 Android  [32m✔[39m Reused from Test 1
 
 Test 2      [32m✔[39m Started: all 5 scenes on 1 device (Pixel 7)
-            [32m✔[39m Finished in <DURATION>
+            [32m✔[39m Finished in <BUILD_DURATION>
 
 
 [1m✅ All scenes passed[22m
 [2m════════════════════[22m
 
-🔗 Review: [36mhttps://<APP_HOST>/build?t=<TEAM>&p=<PROJECT>&b=<BUILD>[39m
+🔗 Review: [36mhttps://<WEB_APP_HOST>/build?t=<TEAM_ID>&p=7&b=<BUILD_ID>[39m
 
 
 [exit 0]

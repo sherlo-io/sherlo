@@ -1,0 +1,49 @@
+/**
+ * WHERE THE APP'S ROOT COMPONENT IS, so the in-app way of the next steps names the file the app has
+ * and the import path to the Storybook folder is true from it.
+ *
+ * An expo-router app's root component is the `_layout` file of the router's folder. The folder is
+ * found the way the Expo CLI finds it (@expo/cli build/src/start/server/metro/router.js,
+ * getRouterDirectoryModuleIdWithManifest): the `root` the app config gives expo-router (its plugin
+ * option, which expo-router's withRouter copies into `extra.router`), else `src/app` when it exists,
+ * else `app`. An app without expo-router keeps it in `App` at its root or under `src/`.
+ */
+import fs from 'fs';
+import path from 'path';
+import { getCwd } from '../../../helpers';
+import readAppConfig from '../../../helpers/readAppConfig';
+import type { RootComponentFile } from '../../../render/initOpenStorybookSteps';
+
+/** In the order tried: the first is the most common, named when none exists. */
+const SCRIPT_EXTENSIONS = ['.tsx', '.ts', '.jsx', '.js'];
+
+/**
+ * The router's folder as the app config gives it (app.json, or an app.config.js or app.config.ts),
+ * else the Expo CLI's default.
+ */
+async function expoRouterFolder(projectRoot: string): Promise<string> {
+  const expoConfig = await readAppConfig(projectRoot);
+  const pluginOptions = (expoConfig?.plugins ?? []).find(
+    (plugin: unknown) => Array.isArray(plugin) && plugin[0] === 'expo-router'
+  )?.[1];
+  const configuredRoot: unknown = pluginOptions?.root ?? expoConfig?.extra?.router?.root;
+  if (typeof configuredRoot === 'string') return path.posix.normalize(configuredRoot);
+
+  return fs.existsSync(path.join(projectRoot, 'src', 'app')) ? 'src/app' : 'app';
+}
+
+async function rootComponentFile(hasExpoRouter: boolean): Promise<RootComponentFile> {
+  const projectRoot = getCwd();
+  const baseNames = hasExpoRouter
+    ? // Joined, never glued: a root written 'app/' or './app' still names app/_layout.
+      [path.posix.join(await expoRouterFolder(projectRoot), '_layout')]
+    : ['App', 'src/App'];
+  const candidates = baseNames.flatMap((baseName) =>
+    SCRIPT_EXTENSIONS.map((extension) => `${baseName}${extension}`)
+  );
+  const foundFile = candidates.find((file) => fs.existsSync(path.join(projectRoot, file)));
+
+  return foundFile ? { file: foundFile, found: true } : { file: candidates[0], found: false };
+}
+
+export default rootComponentFile;

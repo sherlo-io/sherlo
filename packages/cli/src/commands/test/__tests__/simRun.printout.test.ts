@@ -19,6 +19,7 @@ import { describe, expect, it } from 'vitest';
 import { POSES_ROOT } from '../../pose/catalogue';
 import { runPose } from '../../pose/pose';
 import { readPoseDocument } from '../../pose/readPose';
+import '../../pose/__tests__/support/withoutNpx';
 import type { CommandPose } from '../../../seams/commandPose';
 import {
   SIM_MODULE_FILE_SUFFIX,

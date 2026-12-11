@@ -98,6 +98,20 @@ describe('sherlo pose runs one command against a declared world', () => {
     expect(screen).not.toContain('uploading build');
   });
 
+  it('a scene capture that stops while waiting stops at the phone: no ending, no exit code, no refusal', async () => {
+    const { capture: _unstated, ...stillCapturing } = poseFrom(
+      path.join(POSES_ROOT, 'capture', 'scene-captured.pose.json')
+    );
+    const { screen, exitCode, refusals } = await runPose({
+      ...stillCapturing,
+      stopsWhileWaiting: true,
+    });
+
+    expect(refusals).toEqual([]);
+    expect(exitCode).toBeNull();
+    expect(screen).not.toContain('captured');
+  });
+
   it('a call scripted with different arguments than the command made it with is refused too', async () => {
     const { refusals } = await runPose({
       ...poseFrom(path.join(POSES_ROOT, 'view', 'finished-no-changes.pose.json')),
