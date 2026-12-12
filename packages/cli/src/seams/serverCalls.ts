@@ -120,7 +120,7 @@ export type ServerCalls = {
 
   /**
    * Who the personal token belongs to: the name they signed up with, and their email. Setup names
-   * a team it makes for them after them ("Dawid's team").
+   * a team it makes for them after them ("Anna's team").
    */
   whoAmI(request: { personalToken: string }): Promise<PersonOfToken>;
 
@@ -231,8 +231,11 @@ export type FeedbackContext = {
   devices?: Config['devices'];
 };
 
-/** The person a personal token belongs to. `name` is one string, as they signed up with it. */
-export type PersonOfToken = { name: string; email: string };
+/**
+ * The person a personal token belongs to. `name` is one string, as they signed up with it. `email`
+ * is null when the service has none for the account.
+ */
+export type PersonOfToken = { name: string; email: string | null };
 
 /** A login the service started for this run: what to open, and what only this run may ask with. */
 export type PendingCliLogin = {

@@ -103,14 +103,16 @@ async function showProjectInConfig(project: ProjectAddress, person: Person): Pro
   const projectInTeam = teamProjects?.projects.find(({ index }) => index === project.projectIndex);
   if (!teamProjects || !projectInTeam) {
     // The account is named: a person signed in with another account fixes it by signing out.
-    const { email } = await serverCalls()
+    const { name, email } = await serverCalls()
       .whoAmI({ personalToken })
       .catch((error: Error) =>
         refuseFailedServiceCall(error, 'finding-the-project', personalToken)
       );
 
     printLines(renderFailedInitStepLine('finding-the-project'));
-    return throwError(renderNoAccessToProject({ project: asConfigProject(project), email }));
+    return throwError(
+      renderNoAccessToProject({ project: asConfigProject(project), email: email ?? name })
+    );
   }
   const { team } = teamProjects;
 
@@ -185,12 +187,16 @@ async function createProject(
     .createProject({ name: projectName, teamId: team.id, personalToken })
     .catch((error: Error) =>
       refuseFailedServiceCall(error, 'creating-the-project', personalToken, async () => {
-        const { email } = await serverCalls()
+        const { name, email } = await serverCalls()
           .whoAmI({ personalToken })
           .catch((whoAmIError: Error) =>
             refuseFailedServiceCall(whoAmIError, 'creating-the-project', null)
           );
-        return renderNoAccessToCreateProject({ team: team.name, teamId: team.id, email });
+        return renderNoAccessToCreateProject({
+          team: team.name,
+          teamId: team.id,
+          email: email ?? name,
+        });
       })
     );
 
