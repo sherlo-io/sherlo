@@ -17,10 +17,10 @@
  * complete to be worth anything: one missed read and a posed run inherits the machine it ran on.
  * Swapping the environment itself is complete by construction, which is the property that matters.
  */
-import type { GitInfo } from '../helpers/getGitInfo';
-import { degradeGitInfo, readGitInfoFromDisk } from '../helpers/getGitInfo';
-import { LIVE_WEB_APP } from '../helpers/getAppDomain';
-import { emit } from '../helpers/transcriptSink';
+import type { GitInfo } from "../helpers/getGitInfo";
+import { degradeGitInfo, readGitInfoFromDisk } from "../helpers/getGitInfo";
+import { LIVE_WEB_APP } from "../helpers/getAppDomain";
+import { emit } from "../helpers/transcriptSink";
 
 /** What a command reads from outside its project folder. */
 export type Surroundings = {
@@ -63,7 +63,7 @@ export const liveSurroundings: Surroundings = {
  */
 export function getGitInfo(
   projectRoot: string,
-  options?: { branchOverride?: string }
+  options?: { branchOverride?: string },
 ): Promise<GitInfo> {
   return surroundings().readGitInfo(projectRoot, options);
 }
@@ -97,8 +97,8 @@ export type PosedGit =
       /** Git's own sentence when the tool's fetch of 200 commits of a shallow clone was refused. */
       historyFetchRefused?: string;
     }
-  | 'none'
-  | 'unavailable';
+  | "none"
+  | "unavailable";
 
 /**
  * The surroundings a pose declares.
@@ -153,7 +153,7 @@ export function posedSurroundings({
       if (sleepsSoFar > MOST_SLEEPS_IN_A_POSED_RUN) {
         throw new Error(
           `the posed run slept ${MOST_SLEEPS_IN_A_POSED_RUN} times and its wait never ended - ` +
-            "the pose's answers, or its clock, never let the command stop waiting"
+            "the pose's answers, or its clock, never let the command stop waiting",
         );
       }
       await waitForPlay?.();
@@ -175,15 +175,15 @@ export function posedSurroundings({
       // sentence git 2.x has printed for that failure since 1.8.5 (2013): a folder with no `.git`
       // anywhere above it. A posed `git: 'none'` must fail with that same sentence, or a screen
       // built on the pose is proof of nothing about the real failure it stands in for.
-      if (git === 'none') {
+      if (git === "none") {
         return degradeGitInfo(
-          statedError('fatal: not a git repository (or any of the parent directories): .git')
+          statedError("fatal: not a git repository (or any of the parent directories): .git"),
         );
       }
-      if (git === 'unavailable') return degradeGitInfo(statedError('the git read failed'));
+      if (git === "unavailable") return degradeGitInfo(statedError("the git read failed"));
 
       if (git.historyFetchRefused !== undefined) {
-        emit({ kind: 'git-history-fetch-refused', reason: git.historyFetchRefused });
+        emit({ kind: "git-history-fetch-refused", reason: git.historyFetchRefused });
       }
 
       return {
@@ -193,7 +193,7 @@ export function posedSurroundings({
         // The commit's SUBJECT LINE. The contract does not carry one and a pose may not
         // supply a sentence, so it is stated here once: nothing the tool prints reads this
         // field - it is composed into the `openBuild` payload and nowhere else.
-        commitName: 'unknown',
+        commitName: "unknown",
         isDirty: git.dirty,
       };
     },

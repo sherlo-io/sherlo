@@ -3,11 +3,11 @@
  * scene road (liveScene) use to take a list of strings or a list of unanswered requests off the
  * wire. They live apart so the two roads can share them without importing each other.
  */
-import type { RefusedRequest } from '../../../react-native-storybook/src/mocking/refusedRequest';
-import { UNUSED_FAKE_LINE } from '../../../react-native-storybook/src/mocking/unusedFakeLine';
-import type { SceneLeft } from '../render/capturedScene';
-import { readAppError } from './appError';
-import { keepStrings } from './appLog';
+import type { RefusedRequest } from "../../../react-native-storybook/src/mocking/refusedRequest";
+import { UNUSED_FAKE_LINE } from "../../../react-native-storybook/src/mocking/unusedFakeLine";
+import type { SceneLeft } from "../render/capturedScene";
+import { readAppError } from "./appError";
+import { keepStrings } from "./appLog";
 
 /**
  * A request that no mock answered; the app lists it whether the story refused it or let it through.
@@ -23,28 +23,28 @@ export type UnansweredRequest = RefusedRequest & {
 /** What the SDK finds wrong in a faked GraphQL answer, as the app lists it. */
 export type AnswerFinding = {
   kind:
-    | 'field-missing'
-    | 'typename-missing'
-    | 'typename-matches-no-fragment'
-    | 'no-query-text'
-    | 'field-extra'
-    | 'field-wrong-type';
+    | "field-missing"
+    | "typename-missing"
+    | "typename-matches-no-fragment"
+    | "no-query-text"
+    | "field-extra"
+    | "field-wrong-type";
   operation?: string;
   path?: string;
   expected?: string;
 };
 
-const FINDING_KINDS: AnswerFinding['kind'][] = [
-  'field-missing',
-  'typename-missing',
-  'typename-matches-no-fragment',
-  'no-query-text',
-  'field-extra',
-  'field-wrong-type',
+const FINDING_KINDS: AnswerFinding["kind"][] = [
+  "field-missing",
+  "typename-missing",
+  "typename-matches-no-fragment",
+  "no-query-text",
+  "field-extra",
+  "field-wrong-type",
 ];
 
 /** What a never-reached scene's record points to as its likely cause. */
-export type LikelyCause = ('unanswered-requests' | 'logged-errors')[];
+export type LikelyCause = ("unanswered-requests" | "logged-errors")[];
 
 /** The errors the app logged during a scene: distinct messages with counts, and how many more were left out. */
 type ErrorsTheAppLogged = { messages: { message: string; times: number }[]; moreLeftOut: number };
@@ -53,13 +53,13 @@ type ErrorsTheAppLogged = { messages: { message: string; times: number }[]; more
 export function readLoggedErrors(value: unknown): ErrorsTheAppLogged | undefined {
   const { messages, moreLeftOut } = (value ?? {}) as { messages?: unknown; moreLeftOut?: unknown };
   if (!Array.isArray(messages)) return undefined;
-  const read: ErrorsTheAppLogged['messages'] = [];
+  const read: ErrorsTheAppLogged["messages"] = [];
   for (const entry of messages) {
     const { message, times } = (entry ?? {}) as { message?: unknown; times?: unknown };
-    if (typeof message === 'string' && typeof times === 'number') read.push({ message, times });
+    if (typeof message === "string" && typeof times === "number") read.push({ message, times });
   }
   if (read.length === 0) return undefined;
-  return { messages: read, moreLeftOut: typeof moreLeftOut === 'number' ? moreLeftOut : 0 };
+  return { messages: read, moreLeftOut: typeof moreLeftOut === "number" ? moreLeftOut : 0 };
 }
 
 /** A list of strings off the wire, or nothing when the wire sent no list or only empty ones. */
@@ -77,17 +77,17 @@ export function readUnanswered(value: unknown, details = false): UnansweredReque
   const read: UnansweredRequest[] = [];
   for (const entry of value) {
     const { method, url, ...more } = (entry ?? {}) as Record<string, unknown>;
-    if (typeof method !== 'string' || typeof url !== 'string') continue;
+    if (typeof method !== "string" || typeof url !== "string") continue;
     const kept = details
       ? keepStringFields(more, [
-          'contentType',
-          'operation',
-          'bodyExcerpt',
-          'library',
-          'scope',
-          'rule',
-          'fakeAt',
-          'stack',
+          "contentType",
+          "operation",
+          "bodyExcerpt",
+          "library",
+          "scope",
+          "rule",
+          "fakeAt",
+          "stack",
         ])
       : {};
     read.push({ method, url, ...kept });
@@ -100,7 +100,7 @@ function keepStringFields(from: Record<string, unknown>, names: string[]): Recor
   const kept: Record<string, string> = {};
   for (const name of names) {
     const value = from[name];
-    if (typeof value === 'string') kept[name] = value;
+    if (typeof value === "string") kept[name] = value;
   }
   return kept;
 }
@@ -113,7 +113,7 @@ export function readAnswerFindings(value: unknown): AnswerFinding[] | undefined 
     const { kind, ...more } = (entry ?? {}) as Record<string, unknown>;
     const known = FINDING_KINDS.find((one) => one === kind);
     if (!known) continue;
-    read.push({ kind: known, ...keepStringFields(more, ['operation', 'path', 'expected']) });
+    read.push({ kind: known, ...keepStringFields(more, ["operation", "path", "expected"]) });
   }
   return read.length > 0 ? read : undefined;
 }
@@ -121,20 +121,20 @@ export function readAnswerFindings(value: unknown): AnswerFinding[] | undefined 
 /** The step the ready view showed at, of the steps the play has; nothing when the app said none. */
 export function readReadyTooEarly(value: unknown): { atStep: number; of: number } | undefined {
   const { atStep, of } = (value ?? {}) as { atStep?: unknown; of?: unknown };
-  return typeof atStep === 'number' && typeof of === 'number' ? { atStep, of } : undefined;
+  return typeof atStep === "number" && typeof of === "number" ? { atStep, of } : undefined;
 }
 
 /**
  * The declared module fakes the app never used, as the record names them; a malformed entry is
  * dropped, and nothing when none is left.
  */
-export function readMockNotApplied(value: unknown): SceneLeft['mockNotApplied'] {
+export function readMockNotApplied(value: unknown): SceneLeft["mockNotApplied"] {
   if (!Array.isArray(value)) return undefined;
-  const read: NonNullable<SceneLeft['mockNotApplied']> = [];
+  const read: NonNullable<SceneLeft["mockNotApplied"]> = [];
   for (const entry of value) {
     const { module, why } = (entry ?? {}) as { module?: unknown; why?: unknown };
-    if (typeof module !== 'string') continue;
-    read.push(why === 'bundler-had-not-seen-it' ? { module, why } : { module });
+    if (typeof module !== "string") continue;
+    read.push(why === "bundler-had-not-seen-it" ? { module, why } : { module });
   }
   return read.length > 0 ? read : undefined;
 }
@@ -183,7 +183,7 @@ export function readLikelyCause(value: unknown): LikelyCause | undefined {
   if (!Array.isArray(value)) return undefined;
   const read = value.filter(
     (cause): cause is LikelyCause[number] =>
-      cause === 'unanswered-requests' || cause === 'logged-errors'
+      cause === "unanswered-requests" || cause === "logged-errors",
   );
   return read.length > 0 ? read : undefined;
 }

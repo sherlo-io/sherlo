@@ -3,12 +3,12 @@
  * team must be one of theirs, and its number one of that team's projects. One they cannot reach is
  * refused, naming the project as they gave it.
  */
-import { PROJECT_OPTION } from '../../../constants';
-import { throwError } from '../../../helpers';
-import type { SavedLogin } from '../../../seams/savedLogins';
-import { serverCalls } from '../../../seams/serverCalls';
-import type { ProjectAddress } from './projectAddress';
-import refuseFailedServiceCall from './refuseFailedServiceCall';
+import { PROJECT_OPTION } from "../../../constants";
+import { throwError } from "../../../helpers";
+import type { SavedLogin } from "../../../seams/savedLogins";
+import { serverCalls } from "../../../seams/serverCalls";
+import type { ProjectAddress } from "./projectAddress";
+import refuseFailedServiceCall from "./refuseFailedServiceCall";
 
 async function checkGivenProject({
   givenProject,
@@ -42,7 +42,7 @@ function refuseUnreachableProject(projectAsGiven: string): never {
   throwError({
     message:
       `You have no access to the project \`${projectAsGiven}\`.\n` +
-      '  Run `npx sherlo project list --team <id>` to see the projects you can reach.\n' +
+      "  Run `npx sherlo project list --team <id>` to see the projects you can reach.\n" +
       `  Or leave out \`--${PROJECT_OPTION}\` and choose one.`,
   });
 }

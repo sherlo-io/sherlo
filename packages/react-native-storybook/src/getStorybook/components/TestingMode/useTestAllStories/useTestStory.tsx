@@ -1,7 +1,7 @@
-import { useEffect } from 'react';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { MetadataProviderRef } from '../MetadataProvider';
-import { walkTheStoryForTheRunner } from '../../../../runnerWalk';
+import { useEffect } from "react";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { MetadataProviderRef } from "../MetadataProvider";
+import { walkTheStoryForTheRunner } from "../../../../runnerWalk";
 
 /**
  * A launch with a story: the sealed core waits until the story is ready and reports it to the

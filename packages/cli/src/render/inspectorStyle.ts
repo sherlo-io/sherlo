@@ -21,101 +21,101 @@ export type StyleEntry = [key: string, value: unknown];
 /** The inspector's order, from layout to box model to typography to visual to effects. */
 const INSPECTOR_PROPERTY_ORDER: string[] = [
   // Layout and positioning
-  'position',
-  'zIndex',
-  'top',
-  'right',
-  'bottom',
-  'left',
-  'display',
-  'overflow',
+  "position",
+  "zIndex",
+  "top",
+  "right",
+  "bottom",
+  "left",
+  "display",
+  "overflow",
 
   // Flexbox
-  'flex',
-  'flexGrow',
-  'flexShrink',
-  'flexBasis',
-  'flexDirection',
-  'flexWrap',
-  'alignItems',
-  'alignSelf',
-  'alignContent',
-  'justifyContent',
-  'gap',
-  'rowGap',
-  'columnGap',
-  'aspectRatio',
+  "flex",
+  "flexGrow",
+  "flexShrink",
+  "flexBasis",
+  "flexDirection",
+  "flexWrap",
+  "alignItems",
+  "alignSelf",
+  "alignContent",
+  "justifyContent",
+  "gap",
+  "rowGap",
+  "columnGap",
+  "aspectRatio",
 
   // Sizing
-  'width',
-  'minWidth',
-  'maxWidth',
-  'height',
-  'minHeight',
-  'maxHeight',
+  "width",
+  "minWidth",
+  "maxWidth",
+  "height",
+  "minHeight",
+  "maxHeight",
 
   // Margin
-  'margin',
-  'marginVertical',
-  'marginHorizontal',
-  'marginTop',
-  'marginRight',
-  'marginBottom',
-  'marginLeft',
+  "margin",
+  "marginVertical",
+  "marginHorizontal",
+  "marginTop",
+  "marginRight",
+  "marginBottom",
+  "marginLeft",
 
   // Padding
-  'padding',
-  'paddingVertical',
-  'paddingHorizontal',
-  'paddingTop',
-  'paddingRight',
-  'paddingBottom',
-  'paddingLeft',
+  "padding",
+  "paddingVertical",
+  "paddingHorizontal",
+  "paddingTop",
+  "paddingRight",
+  "paddingBottom",
+  "paddingLeft",
 
   // Borders
-  'borderWidth',
-  'borderColor',
-  'borderStyle',
-  'borderRadius',
-  'borderTopLeftRadius',
-  'borderTopRightRadius',
-  'borderBottomRightRadius',
-  'borderBottomLeftRadius',
+  "borderWidth",
+  "borderColor",
+  "borderStyle",
+  "borderRadius",
+  "borderTopLeftRadius",
+  "borderTopRightRadius",
+  "borderBottomRightRadius",
+  "borderBottomLeftRadius",
 
   // Background and opacity
-  'backgroundColor',
-  'opacity',
+  "backgroundColor",
+  "opacity",
 
   // Typography
-  'color',
-  'fontFamily',
-  'fontWeight',
-  'fontSize',
-  'lineHeight',
-  'letterSpacing',
-  'textAlign',
-  'textDecorationLine',
-  'textTransform',
-  'includeFontPadding',
-  'textShadowColor',
-  'textShadowOffset',
-  'textShadowRadius',
+  "color",
+  "fontFamily",
+  "fontWeight",
+  "fontSize",
+  "lineHeight",
+  "letterSpacing",
+  "textAlign",
+  "textDecorationLine",
+  "textTransform",
+  "includeFontPadding",
+  "textShadowColor",
+  "textShadowOffset",
+  "textShadowRadius",
 
   // Shadows and elevation
-  'shadowColor',
-  'shadowOffset',
-  'shadowOpacity',
-  'shadowRadius',
-  'elevation',
+  "shadowColor",
+  "shadowOffset",
+  "shadowOpacity",
+  "shadowRadius",
+  "elevation",
 
   // Transforms
-  'transform',
-  'transformMatrix',
-  'backfaceVisibility',
-  'perspective',
+  "transform",
+  "transformMatrix",
+  "backfaceVisibility",
+  "perspective",
 
   // Images
-  'tintColor',
+  "tintColor",
 ];
 
 const PRIORITY = new Map(INSPECTOR_PROPERTY_ORDER.map((key, index) => [key.toLowerCase(), index]));
@@ -143,10 +143,10 @@ function foldShorthands(style: Record<string, unknown>): Record<string, unknown>
   const out: Record<string, unknown> = { ...style };
 
   const corners = [
-    'borderTopLeftRadius',
-    'borderTopRightRadius',
-    'borderBottomRightRadius',
-    'borderBottomLeftRadius',
+    "borderTopLeftRadius",
+    "borderTopRightRadius",
+    "borderBottomRightRadius",
+    "borderBottomLeftRadius",
   ];
   if (corners.every((key) => out[key] !== undefined)) {
     const values = corners.map((key) => out[key]);
@@ -156,9 +156,9 @@ function foldShorthands(style: Record<string, unknown>): Record<string, unknown>
     }
   }
 
-  for (const base of ['padding', 'margin']) {
-    const [top, right, bottom, left] = ['Top', 'Right', 'Bottom', 'Left'].map(
-      (side) => `${base}${side}`
+  for (const base of ["padding", "margin"]) {
+    const [top, right, bottom, left] = ["Top", "Right", "Bottom", "Left"].map(
+      (side) => `${base}${side}`,
     );
     if ([top, right, bottom, left].some((key) => out[key] === undefined)) continue;
 
@@ -195,7 +195,7 @@ export function inspectorHex(value: string): string {
   const short = /^#([0-9a-f])([0-9a-f])([0-9a-f])([0-9a-f])?$/i.exec(value);
   if (short) {
     const [, r, g, b, a] = short;
-    return `#${r}${r}${g}${g}${b}${b}${a ? `${a}${a}` : ''}`.toUpperCase();
+    return `#${r}${r}${g}${g}${b}${b}${a ? `${a}${a}` : ""}`.toUpperCase();
   }
   if (/^#([0-9a-f]{6}|[0-9a-f]{8})$/i.test(value)) return value.toUpperCase();
   return value;
@@ -203,5 +203,5 @@ export function inspectorHex(value: string): string {
 
 /** Whether a style key holds a colour - the inspector decides it by the key's name. */
 export function isColourKey(key: string): boolean {
-  return key.toLowerCase().includes('color');
+  return key.toLowerCase().includes("color");
 }

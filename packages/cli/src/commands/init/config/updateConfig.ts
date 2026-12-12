@@ -1,9 +1,9 @@
-import { renderConfigWritten } from '../../../render/initConfig';
-import { InvalidatedConfig } from '../../../types';
-import { printLines } from '../helpers';
-import { defaultDevicesFor } from './constants';
-import readConfig from './readConfig';
-import writeConfig from './writeConfig';
+import { renderConfigWritten } from "../../../render/initConfig";
+import { InvalidatedConfig } from "../../../types";
+import { printLines } from "../helpers";
+import { defaultDevicesFor } from "./constants";
+import readConfig from "./readConfig";
+import writeConfig from "./writeConfig";
 
 /**
  * An existing config, written back with its keys and devices, the default devices only when it has
@@ -11,7 +11,7 @@ import writeConfig from './writeConfig';
  * setup never writes one.
  */
 async function updateConfig(
-  project: string
+  project: string,
 ): Promise<{ updatedConfig: InvalidatedConfig; hasAddedDefaultDevices: boolean }> {
   const config = await readConfig();
   const hasDevices = Array.isArray(config.devices) && config.devices.length > 0;
@@ -29,10 +29,10 @@ async function updateConfig(
 
   printLines(
     renderConfigWritten({
-      outcome: 'already-created',
+      outcome: "already-created",
       project,
       addedDevices: hasAddedDefaultDevices ? defaultDevices : [],
-    })
+    }),
   );
 
   return {

@@ -9,7 +9,7 @@
  *
  * The link stands alone on its line, and one line names the person.
  */
-import chalk from 'chalk';
+import chalk from "chalk";
 
 /**
  * The authorize link, alone on its own line, printed BEFORE the browser is asked to open it - so a
@@ -18,11 +18,11 @@ import chalk from 'chalk';
  */
 export function renderLoginLink(authorizeUrl: string): string[] {
   return [
-    'Opening your browser to log in to Sherlo...',
+    "Opening your browser to log in to Sherlo...",
     chalk.dim("If it doesn't open, use this link on any device:"),
-    '',
+    "",
     `  ${chalk.cyan(authorizeUrl)}`,
-    '',
+    "",
   ];
 }
 
@@ -32,7 +32,7 @@ export function renderLoginLink(authorizeUrl: string): string[] {
  * came up, because the link above already says what to do when it did not.
  */
 export function renderLoginWaitingSpinner(): string {
-  return `Waiting for you to click Authorize... ${chalk.dim('(Ctrl+C to stop)')}`;
+  return `Waiting for you to click Authorize... ${chalk.dim("(Ctrl+C to stop)")}`;
 }
 
 /**
@@ -42,9 +42,9 @@ export function renderLoginWaitingSpinner(): string {
  */
 export function renderLoginWaiting(): string[] {
   return [
-    `${chalk.yellow('⏳')} Waiting for you to click Authorize... ${chalk.dim('(Ctrl+C to stop)')}`,
+    `${chalk.yellow("⏳")} Waiting for you to click Authorize... ${chalk.dim("(Ctrl+C to stop)")}`,
     chalk.dim(
-      'An agent may run this in the background while the person clicks. Running it again waits on the same link.'
+      "An agent may run this in the background while the person clicks. Running it again waits on the same link.",
     ),
   ];
 }
@@ -54,38 +54,38 @@ export function renderLoginWaiting(): string[] {
  * inside setup, which is that command already.
  */
 export function renderLoggedIn(email: string, insideSetup?: true): string[] {
-  const loggedInLine = `${chalk.green('✔')}  Logged in as ${chalk.bold(email)}`;
-  if (insideSetup) return [loggedInLine, ''];
+  const loggedInLine = `${chalk.green("✔")}  Logged in as ${chalk.bold(email)}`;
+  if (insideSetup) return [loggedInLine, ""];
 
   return [
     loggedInLine,
-    '',
-    chalk.dim('Next: run `npx sherlo init` in your React Native app to set up Sherlo.'),
-    '',
+    "",
+    chalk.dim("Next: run `npx sherlo init` in your React Native app to set up Sherlo."),
+    "",
   ];
 }
 
 /** A saved login the service still accepts: no new login is started. */
 export function renderAlreadyLoggedIn(email: string): string[] {
   return [
-    `${chalk.green('✔')}  Already logged in as ${chalk.bold(email)}`,
-    '',
-    chalk.dim('Run `npx sherlo logout` to log out.'),
-    '',
+    `${chalk.green("✔")}  Already logged in as ${chalk.bold(email)}`,
+    "",
+    chalk.dim("Run `npx sherlo logout` to log out."),
+    "",
   ];
 }
 
 /** The login is ended on the service and deleted from this computer. */
 export function renderLoggedOut(email: string): string[] {
-  return [`${chalk.green('✔')}  Logged out ${chalk.bold(email)}`, ''];
+  return [`${chalk.green("✔")}  Logged out ${chalk.bold(email)}`, ""];
 }
 
 /** No login is saved for this service address: nothing to end. */
 export function renderNotLoggedIn(): string[] {
   return [
-    `${chalk.yellow('◦')}  Not logged in`,
-    '',
-    chalk.dim('Run `npx sherlo login` to log in.'),
-    '',
+    `${chalk.yellow("◦")}  Not logged in`,
+    "",
+    chalk.dim("Run `npx sherlo login` to log in."),
+    "",
   ];
 }

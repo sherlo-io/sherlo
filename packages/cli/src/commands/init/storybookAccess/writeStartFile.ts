@@ -10,17 +10,17 @@
  * mode, and one on the old setup, which only exports Storybook for the app's own root to render.
  * Tested in ./__tests__/writeStartFile.
  */
-import fs from 'fs';
-import path from 'path';
-import { SHERLO_REACT_NATIVE_STORYBOOK_PACKAGE_NAME } from '../../../constants';
-import { detectEntryFile } from '../../test/detectBundler';
+import fs from "fs";
+import path from "path";
+import { SHERLO_REACT_NATIVE_STORYBOOK_PACKAGE_NAME } from "../../../constants";
+import { detectEntryFile } from "../../test/detectBundler";
 
 // What detectEntryFile answers when package.json names no main.
-const DEFAULT_MAIN = 'index.js';
+const DEFAULT_MAIN = "index.js";
 
 type StorybookSetupReader = {
   findStorybookEntry(projectRoot: string): string | null;
-  detectStorybookSetup(source: string): 'default' | 'old';
+  detectStorybookSetup(source: string): "default" | "old";
   findRootRegistrations(source: string): {
     registrations: { start: number; end: number }[];
     usesImports: boolean;
@@ -30,7 +30,7 @@ type StorybookSetupReader = {
 /** The SDK's reader of the Storybook start file: a plain script, loaded only when asked. */
 function storybookSetupReader(): StorybookSetupReader {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  return require('../../../../../react-native-storybook/metro/detectStorybookSetup');
+  return require("../../../../../react-native-storybook/metro/detectStorybookSetup");
 }
 
 /**
@@ -42,9 +42,9 @@ function writeStartFile(projectRoot: string): string | null {
   const startFile = reader.findStorybookEntry(projectRoot);
   if (!startFile) return null;
 
-  const source = fs.readFileSync(startFile, 'utf8');
+  const source = fs.readFileSync(startFile, "utf8");
   if (/\bisStorybookMode\b/.test(source)) return null;
-  if (reader.detectStorybookSetup(source) !== 'default') return null;
+  if (reader.detectStorybookSetup(source) !== "default") return null;
 
   const found = reader.findRootRegistrations(source);
   // The registration is a statement of its own at the top of the file; anything else is the
@@ -59,17 +59,17 @@ function writeStartFile(projectRoot: string): string | null {
   if (!appRequest) return null;
 
   const branch = [
-    '// Storybook in Storybook mode; the app otherwise, as a scene launch needs it.',
-    'if (isStorybookMode) {',
+    "// Storybook in Storybook mode; the app otherwise, as a scene launch needs it.",
+    "if (isStorybookMode) {",
     `  ${source.slice(registration.start, registration.end)}`,
-    '} else {',
+    "} else {",
     `  require('${appRequest}');`,
-    '}',
-  ].join('\n');
+    "}",
+  ].join("\n");
 
   fs.writeFileSync(
     startFile,
-    modeImport + source.slice(0, registration.start) + branch + source.slice(registration.end)
+    modeImport + source.slice(0, registration.start) + branch + source.slice(registration.end),
   );
   return startFile;
 }
@@ -87,32 +87,32 @@ function appEntryRequest(projectRoot: string, startFile: string): string | null 
   const main = detectEntryFile(projectRoot);
   const mainPath = path.join(fs.realpathSync(projectRoot), main);
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const sourceFiles = require('../../../../../react-native-storybook/metro/sourceFiles');
+  const sourceFiles = require("../../../../../react-native-storybook/metro/sourceFiles");
   const isProjectFile =
     sourceFiles.isExistingFile(mainPath) ||
-    sourceFiles.firstExistingSourceFile(mainPath, 'javascript-first') !== null;
-  const isPackageEntry = !isProjectFile && main !== DEFAULT_MAIN && !main.startsWith('.');
+    sourceFiles.firstExistingSourceFile(mainPath, "javascript-first") !== null;
+  const isPackageEntry = !isProjectFile && main !== DEFAULT_MAIN && !main.startsWith(".");
   if (isPackageEntry) return main;
 
   let entryPath = mainPath;
   if (!isProjectFile) {
     try {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const launchTimeEntry = require('../../../../../react-native-storybook/metro/launchTimeEntry');
+      const launchTimeEntry = require("../../../../../react-native-storybook/metro/launchTimeEntry");
       entryPath = launchTimeEntry.findAppEntry(projectRoot);
     } catch {
       console.log(
-        'Sherlo init found no app entry: "main" in package.json names no file and the project root has no index file, so the Storybook entry file is unchanged. Set "main" to your app\'s entry file and run npx sherlo init again'
+        'Sherlo init found no app entry: "main" in package.json names no file and the project root has no index file, so the Storybook entry file is unchanged. Set "main" to your app\'s entry file and run npx sherlo init again',
       );
       return null;
     }
   }
 
   // Found paths follow symlinks, so the start file's folder is resolved the same way.
-  const withoutExtension = entryPath.replace(/\.[jt]sx?$/, '');
+  const withoutExtension = entryPath.replace(/\.[jt]sx?$/, "");
   const request = path
     .relative(fs.realpathSync(path.dirname(startFile)), withoutExtension)
     .split(path.sep)
-    .join('/');
-  return request.startsWith('.') ? request : `./${request}`;
+    .join("/");
+  return request.startsWith(".") ? request : `./${request}`;
 }

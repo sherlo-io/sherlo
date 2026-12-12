@@ -1,13 +1,13 @@
-import fs from 'fs';
-import path from 'path';
-import { getCwd } from '../../../helpers';
-import { pointerFor, shippedSkillText } from '../../../seams/shippedSkill';
-import { workstation } from '../../../seams/workstation';
+import fs from "fs";
+import path from "path";
+import { getCwd } from "../../../helpers";
+import { pointerFor, shippedSkillText } from "../../../seams/shippedSkill";
+import { workstation } from "../../../seams/workstation";
 
 /** Where the guide is written: `.agents/skills` reaches most coding agents, `.claude/skills` Claude Code. */
-const SKILL_FOLDERS = ['.agents/skills/sherlo-tests', '.claude/skills/sherlo-tests'];
-const SECTION_START = '<!-- sherlo-tests:start -->';
-const SECTION_END = '<!-- sherlo-tests:end -->';
+const SKILL_FOLDERS = [".agents/skills/sherlo-tests", ".claude/skills/sherlo-tests"];
+const SECTION_START = "<!-- sherlo-tests:start -->";
+const SECTION_END = "<!-- sherlo-tests:end -->";
 
 /** The file's text with the marked section put in: replaced when it is there, else added at the end. */
 function withMarkedSection(existing: string, scenesAreOn: boolean): string {
@@ -17,7 +17,7 @@ function withMarkedSection(existing: string, scenesAreOn: boolean): string {
   if (start >= 0 && end > start) {
     return existing.slice(0, start) + section + existing.slice(end + SECTION_END.length);
   }
-  return existing === '' ? `${section}\n` : `${existing.replace(/\n*$/, '\n\n')}${section}\n`;
+  return existing === "" ? `${section}\n` : `${existing.replace(/\n*$/, "\n\n")}${section}\n`;
 }
 
 /**
@@ -28,22 +28,22 @@ function withMarkedSection(existing: string, scenesAreOn: boolean): string {
  */
 async function skill(): Promise<void> {
   const root = getCwd();
-  const scenesAreOn = workstation().scenesFlag() === 'on';
+  const scenesAreOn = workstation().scenesFlag() === "on";
 
   for (const folder of SKILL_FOLDERS) {
-    const file = path.join(root, folder, 'SKILL.md');
+    const file = path.join(root, folder, "SKILL.md");
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, shippedSkillText(scenesAreOn));
   }
 
-  const agentsFile = path.join(root, 'AGENTS.md');
-  const agents = fs.existsSync(agentsFile) ? fs.readFileSync(agentsFile, 'utf8') : '';
+  const agentsFile = path.join(root, "AGENTS.md");
+  const agents = fs.existsSync(agentsFile) ? fs.readFileSync(agentsFile, "utf8") : "";
   fs.writeFileSync(agentsFile, withMarkedSection(agents, scenesAreOn));
 
-  const claudeFile = path.join(root, 'CLAUDE.md');
+  const claudeFile = path.join(root, "CLAUDE.md");
   if (!fs.existsSync(claudeFile)) return;
-  const claude = fs.readFileSync(claudeFile, 'utf8');
-  if (claude.includes('@AGENTS.md')) return;
+  const claude = fs.readFileSync(claudeFile, "utf8");
+  if (claude.includes("@AGENTS.md")) return;
   fs.writeFileSync(claudeFile, withMarkedSection(claude, scenesAreOn));
 }
 

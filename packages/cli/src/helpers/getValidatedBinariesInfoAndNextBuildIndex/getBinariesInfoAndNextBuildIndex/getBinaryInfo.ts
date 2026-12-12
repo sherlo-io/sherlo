@@ -1,8 +1,8 @@
-import { GetNextBuildInfoReturn, Platform } from '@sherlo/api-types';
-import { PLATFORM_LABEL } from '../../../constants';
-import { BinaryInfo, BuildType } from '../../../types';
-import throwError from '../../throwError';
-import type getLocalBinariesInfo from './getLocalBinariesInfo';
+import { GetNextBuildInfoReturn, Platform } from "@sherlo/api-types";
+import { PLATFORM_LABEL } from "../../../constants";
+import { BinaryInfo, BuildType } from "../../../types";
+import throwError from "../../throwError";
+import type getLocalBinariesInfo from "./getLocalBinariesInfo";
 
 function getBinaryInfo({
   localBinariesInfo,
@@ -13,7 +13,7 @@ function getBinaryInfo({
   localBinariesInfo: Awaited<ReturnType<typeof getLocalBinariesInfo>>;
   platform: Platform;
   platforms: Platform[];
-  remoteBinariesInfoOrUploadInfo: GetNextBuildInfoReturn['binariesInfo'];
+  remoteBinariesInfoOrUploadInfo: GetNextBuildInfoReturn["binariesInfo"];
 }): BinaryInfo | undefined {
   if (!platforms.includes(platform)) {
     return;
@@ -21,14 +21,14 @@ function getBinaryInfo({
 
   if (!remoteBinariesInfoOrUploadInfo[platform]) {
     throwError({
-      type: 'unexpected',
+      type: "unexpected",
       error: new Error(`${PLATFORM_LABEL[platform]} remote binary info or upload info is missing`),
     });
   }
 
   if (!localBinariesInfo[platform]) {
     throwError({
-      type: 'unexpected',
+      type: "unexpected",
       error: new Error(`${PLATFORM_LABEL[platform]} local binary info is missing`),
     });
   }
@@ -42,14 +42,14 @@ function getBinaryInfo({
 
   if (checkIfBinaryInfoIsMissingRequiredFields(binaryInfo)) {
     throwError({
-      type: 'unexpected',
+      type: "unexpected",
       error: new Error(`${PLATFORM_LABEL[platform]} binary info is missing required fields`),
     });
   }
 
   if (!isValidBinaryInfo(binaryInfo)) {
     throwError({
-      type: 'unexpected',
+      type: "unexpected",
       error: new Error(`${PLATFORM_LABEL[platform]} binary info is invalid`),
     });
   }
@@ -61,7 +61,7 @@ export default getBinaryInfo;
 
 /* ========================================================================== */
 
-const REQUIRED_BINARY_INFO_FIELDS: (keyof BinaryInfo)[] = ['hash', 'buildType', 's3Key'];
+const REQUIRED_BINARY_INFO_FIELDS: (keyof BinaryInfo)[] = ["hash", "buildType", "s3Key"];
 
 function checkIfBinaryInfoIsMissingRequiredFields(binaryInfo: any): binaryInfo is BinaryInfo {
   return REQUIRED_BINARY_INFO_FIELDS.some((field) => {
@@ -84,6 +84,6 @@ function mapRemoteBinaryInfo(remote: any): Partial<BinaryInfo> | undefined {
 
   return {
     ...rest,
-    ...(isDev != null ? { buildType: (isDev ? 'development' : 'preview') as BuildType } : {}),
+    ...(isDev != null ? { buildType: (isDev ? "development" : "preview") as BuildType } : {}),
   };
 }

@@ -2,11 +2,11 @@
  * THE LINE OF THE SCENE THAT JUST FINISHED, and what a run of every scene remembers after it
  * (./capturedAllScenes). Pure, like everything under ./.
  */
-import type { UnansweredRequest } from '../seams/readAppAnswer';
-import { streakAfter } from '../seams/sceneCause';
-import type { CauseStreak } from '../seams/sceneCause';
-import { explainRefusals } from './refusalExplanation';
-import type { SceneRunLine } from './sceneRunLine';
+import type { UnansweredRequest } from "../seams/readAppAnswer";
+import { streakAfter } from "../seams/sceneCause";
+import type { CauseStreak } from "../seams/sceneCause";
+import { explainRefusals } from "./refusalExplanation";
+import type { SceneRunLine } from "./sceneRunLine";
 
 /** The answer fields a scene's line reads, whichever ending the answer is. */
 type SceneAnswer = {
@@ -32,13 +32,13 @@ export function lineAfterScene(
   cause: string | undefined,
   remaining: number,
   stopOnRepeat: boolean,
-  streak: CauseStreak
+  streak: CauseStreak,
 ): { line: SceneRunLine; streak: CauseStreak; stopping: boolean } {
   const next = streakAfter(streak, cause);
   const refusal =
-    answer.kind === 'never-reached' ? explainRefusals(answer.unanswered)?.causes[0] : undefined;
+    answer.kind === "never-reached" ? explainRefusals(answer.unanswered)?.causes[0] : undefined;
   const stopping = next.repeated && remaining > 0 && stopOnRepeat;
-  const sameCause: SceneRunLine['sameCause'] =
+  const sameCause: SceneRunLine["sameCause"] =
     cause !== undefined && remaining > 0 && (stopping || next.warn)
       ? {
           remaining,
@@ -57,7 +57,7 @@ export function lineAfterScene(
       ...(answer.changing && { changing: answer.changing }),
       ...(answer.ready !== undefined && { ready: answer.ready }),
       refused: answer.unanswered?.length ?? 0,
-      ...(answer.kind === 'never-settled' &&
+      ...(answer.kind === "never-settled" &&
         answer.unanswered && { refusedRequests: answer.unanswered }),
       sameCause,
     },

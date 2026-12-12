@@ -1,1 +1,1 @@
-export const EVENT = '1_requirements';
+export const EVENT = "1_requirements";

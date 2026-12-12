@@ -12,9 +12,9 @@ import type {
   StorybookFacts,
   StorybookIndexEntry,
   StoryFileExports,
-} from '../sealedCore/seam';
+} from "../sealedCore/seam";
 
-type BrokenFiles = NonNullable<StorybookFacts['brokenFiles']>;
+type BrokenFiles = NonNullable<StorybookFacts["brokenFiles"]>;
 
 let recordedFacts: StorybookFacts | null = null;
 
@@ -62,7 +62,7 @@ type PrepareStories = (args: {
 export function recordWhatStartWasHanded(
   handed: StorybookStartArguments,
   prepareStories: PrepareStories | undefined,
-  fileTitles: Record<string, string> = {}
+  fileTitles: Record<string, string> = {},
 ): void {
   const previewAnnotations = (handed.annotations ?? []).map(annotationsOf);
   const { storyFiles, brokenFiles } = loadStoryFiles(handed.storyEntries ?? [], fileTitles);
@@ -85,10 +85,10 @@ function annotationsOf(previewModule: unknown): StorybookAnnotations {
 function storyIndexOf(
   handed: StorybookStartArguments,
   previewAnnotations: StorybookAnnotations[],
-  prepareStories: PrepareStories | undefined
+  prepareStories: PrepareStories | undefined,
 ): Record<string, StorybookIndexEntry> {
-  if (typeof prepareStories !== 'function') {
-    console.warn('@sherlo/react-native-storybook: this Storybook exports no prepareStories.');
+  if (typeof prepareStories !== "function") {
+    console.warn("@sherlo/react-native-storybook: this Storybook exports no prepareStories.");
     return {};
   }
   try {
@@ -104,7 +104,7 @@ function storyIndexOf(
   } catch (error) {
     console.warn(
       "@sherlo/react-native-storybook: Storybook's stories could not be indexed.",
-      error
+      error,
     );
     return {};
   }
@@ -120,12 +120,12 @@ function storyIndexOf(
  */
 function loadStoryFiles(
   storyEntries: StoryEntry[],
-  fileTitles: Record<string, string>
-): { storyFiles: StorybookFacts['storyFiles']; brokenFiles: BrokenFiles } {
+  fileTitles: Record<string, string>,
+): { storyFiles: StorybookFacts["storyFiles"]; brokenFiles: BrokenFiles } {
   const storyFiles: Record<string, StoryFileExports> = {};
   const brokenFiles: BrokenFiles = [];
   for (const entry of storyEntries) {
-    if (typeof entry?.req?.keys !== 'function') continue;
+    if (typeof entry?.req?.keys !== "function") continue;
     for (const filename of entry.req.keys()) {
       const file = `${entry.directory}/${filename.substring(2)}`;
       try {
@@ -134,10 +134,10 @@ function loadStoryFiles(
         const error = thrown as { name?: unknown; message?: unknown } | null;
         brokenFiles.push({
           // Named by its project path, as the still-real list names files (metro/stillReal.js).
-          file: file.startsWith('./') ? file.slice(2) : file,
+          file: file.startsWith("./") ? file.slice(2) : file,
           error: {
-            name: typeof error?.name === 'string' ? error.name : 'Error',
-            message: typeof error?.message === 'string' ? error.message : String(thrown),
+            name: typeof error?.name === "string" ? error.name : "Error",
+            message: typeof error?.message === "string" ? error.message : String(thrown),
           },
           ...(fileTitles[file] === undefined ? {} : { title: fileTitles[file] }),
         });

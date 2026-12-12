@@ -1,1 +1,1 @@
-export { default } from './getBuildData';
+export { default } from "./getBuildData";

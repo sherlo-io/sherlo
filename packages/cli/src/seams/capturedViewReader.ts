@@ -2,7 +2,7 @@
  * THE VIEW TREE OFF THE WIRE - the capture socket's reader for the one nested value an app's answer
  * carries, kept apart so the socket file reads the answer's facts and nothing else.
  */
-import type { CapturedView } from '../render/capturedStory';
+import type { CapturedView } from "../render/capturedStory";
 
 /**
  * One view tree from the wire, read the way the screen needs it: every node's lists filled in, and
@@ -36,11 +36,11 @@ export function readCapturedView(value: unknown): CapturedView {
   const props = readCapturedViewProps(view?.testID, view?.props);
 
   return {
-    primitive: typeof view?.primitive === 'string' ? view.primitive : '',
+    primitive: typeof view?.primitive === "string" ? view.primitive : "",
     components: Array.isArray(view?.components)
-      ? view.components.filter((name): name is string => typeof name === 'string')
+      ? view.components.filter((name): name is string => typeof name === "string")
       : [],
-    ...(typeof view?.text === 'string' && { text: view.text }),
+    ...(typeof view?.text === "string" && { text: view.text }),
     ...(size && { size }),
     ...(style && { style }),
     ...(props && { props }),
@@ -51,13 +51,13 @@ export function readCapturedView(value: unknown): CapturedView {
 /** The view's box in points, or nothing when the wire said nothing readable about it. */
 function readCapturedViewSize(value: unknown): { width: number; height: number } | undefined {
   const size = value as { width?: unknown; height?: unknown } | null | undefined;
-  if (typeof size?.width !== 'number' || typeof size?.height !== 'number') return undefined;
+  if (typeof size?.width !== "number" || typeof size?.height !== "number") return undefined;
   return { width: size.width, height: size.height };
 }
 
 /** The view's merged React style, as the wire already merged it - read through, not re-merged. */
 function readCapturedViewStyle(value: unknown): Record<string, unknown> | undefined {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
   return value as Record<string, unknown>;
 }
 
@@ -67,7 +67,7 @@ function readCapturedViewStyle(value: unknown): Record<string, unknown> | undefi
  */
 function readCapturedViewProps(
   testID: unknown,
-  props: unknown
+  props: unknown,
 ): Record<string, string | number | boolean> | undefined {
   const wireProps = props as
     | { placeholder?: unknown; numberOfLines?: unknown; accessibilityLabel?: unknown }
@@ -75,10 +75,10 @@ function readCapturedViewProps(
     | undefined;
   const read: Record<string, string | number | boolean> = {};
 
-  if (typeof testID === 'string') read.testID = testID;
-  if (typeof wireProps?.placeholder === 'string') read.placeholder = wireProps.placeholder;
-  if (typeof wireProps?.numberOfLines === 'number') read.numberOfLines = wireProps.numberOfLines;
-  if (typeof wireProps?.accessibilityLabel === 'string') {
+  if (typeof testID === "string") read.testID = testID;
+  if (typeof wireProps?.placeholder === "string") read.placeholder = wireProps.placeholder;
+  if (typeof wireProps?.numberOfLines === "number") read.numberOfLines = wireProps.numberOfLines;
+  if (typeof wireProps?.accessibilityLabel === "string") {
     read.accessibilityLabel = wireProps.accessibilityLabel;
   }
 

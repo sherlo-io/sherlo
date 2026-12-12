@@ -1,7 +1,7 @@
-import fs from 'fs';
-import { generateCode, parseModule } from 'magicast';
-import { parse as babelParse } from '@babel/parser';
-import { ALREADY_WRAPPED_TOKEN, NEW_IMPORT_PACKAGE, WITH_STORYBOOK_IMPORT_RE } from './constants';
+import fs from "fs";
+import { generateCode, parseModule } from "magicast";
+import { parse as babelParse } from "@babel/parser";
+import { ALREADY_WRAPPED_TOKEN, NEW_IMPORT_PACKAGE, WITH_STORYBOOK_IMPORT_RE } from "./constants";
 
 async function writeMetroConfigUpdate(state: {
   path: string;
@@ -20,11 +20,11 @@ async function writeMetroConfigUpdate(state: {
     // another plugin around (or inside) withStorybook stays exactly as the developer wrote it.
     const exportsACall = body.some(
       (stmt) =>
-        stmt.type === 'ExpressionStatement' &&
-        stmt.expression.type === 'AssignmentExpression' &&
-        stmt.expression.operator === '=' &&
+        stmt.type === "ExpressionStatement" &&
+        stmt.expression.type === "AssignmentExpression" &&
+        stmt.expression.operator === "=" &&
         isModuleExports(stmt.expression.left) &&
-        stmt.expression.right.type === 'CallExpression'
+        stmt.expression.right.type === "CallExpression",
     );
 
     if (!exportsACall) return { applied: false };
@@ -34,7 +34,7 @@ async function writeMetroConfigUpdate(state: {
     for (let i = 0; i < body.length; i++) {
       const stmt = body[i];
       if (
-        stmt.type === 'VariableDeclaration' &&
+        stmt.type === "VariableDeclaration" &&
         stmt.declarations &&
         stmt.declarations.length === 1
       ) {
@@ -42,18 +42,18 @@ async function writeMetroConfigUpdate(state: {
         if (isStorybookRequireCall(decl.init)) {
           storybookRequireIdx = i;
           // Replace the require string
-          decl.init.arguments[0] = { type: 'StringLiteral', value: NEW_IMPORT_PACKAGE };
+          decl.init.arguments[0] = { type: "StringLiteral", value: NEW_IMPORT_PACKAGE };
           // Handle destructured: const { withStorybook } = require(...) or
           // const { withStorybook: sb } = require(...)
-          if (decl.id && decl.id.type === 'ObjectPattern') {
+          if (decl.id && decl.id.type === "ObjectPattern") {
             // Replace with a simple identifier binding, under the name the developer's calls use
             stmt.declarations[0] = {
-              type: 'VariableDeclarator',
-              id: { type: 'Identifier', name: getDestructuredLocalName(decl.id) },
+              type: "VariableDeclarator",
+              id: { type: "Identifier", name: getDestructuredLocalName(decl.id) },
               init: {
-                type: 'CallExpression',
-                callee: { type: 'Identifier', name: 'require' },
-                arguments: [{ type: 'StringLiteral', value: NEW_IMPORT_PACKAGE }],
+                type: "CallExpression",
+                callee: { type: "Identifier", name: "require" },
+                arguments: [{ type: "StringLiteral", value: NEW_IMPORT_PACKAGE }],
                 optional: false,
               },
             };
@@ -75,55 +75,55 @@ async function writeMetroConfigUpdate(state: {
   // Fallback: if the storybook import line is still present (AST rewrite missed it),
   // remove it via regex so we don't have a duplicate require.
   if (WITH_STORYBOOK_IMPORT_RE.test(modified)) {
-    modified = modified.replace(WITH_STORYBOOK_IMPORT_RE, '').replace(/\n\n+/g, '\n\n').trimStart();
+    modified = modified.replace(WITH_STORYBOOK_IMPORT_RE, "").replace(/\n\n+/g, "\n\n").trimStart();
   }
 
   // Recast's printer drops the file's final newline: the result ends with one exactly when the
   // file it read did.
-  const inputEndsWithNewline = state.content.endsWith('\n');
-  if (inputEndsWithNewline && !modified.endsWith('\n')) modified += '\n';
-  if (!inputEndsWithNewline) modified = modified.replace(/\n+$/, '');
+  const inputEndsWithNewline = state.content.endsWith("\n");
+  if (inputEndsWithNewline && !modified.endsWith("\n")) modified += "\n";
+  if (!inputEndsWithNewline) modified = modified.replace(/\n+$/, "");
 
   try {
-    babelParse(modified, { sourceType: 'unambiguous', plugins: ['typescript', 'jsx'] });
+    babelParse(modified, { sourceType: "unambiguous", plugins: ["typescript", "jsx"] });
   } catch {
     return { applied: false };
   }
 
-  await fs.promises.writeFile(state.path, modified, 'utf-8');
+  await fs.promises.writeFile(state.path, modified, "utf-8");
   return { applied: true };
 }
 
 function isModuleExports(node: any): boolean {
   return (
-    node.type === 'MemberExpression' &&
-    node.object?.type === 'Identifier' &&
-    node.object.name === 'module' &&
-    node.property?.type === 'Identifier' &&
-    node.property.name === 'exports'
+    node.type === "MemberExpression" &&
+    node.object?.type === "Identifier" &&
+    node.object.name === "module" &&
+    node.property?.type === "Identifier" &&
+    node.property.name === "exports"
   );
 }
 
 function isStorybookRequireCall(node: any): boolean {
-  if (!node || node.type !== 'CallExpression') return false;
-  if (node.callee?.type !== 'Identifier' || node.callee.name !== 'require') return false;
+  if (!node || node.type !== "CallExpression") return false;
+  if (node.callee?.type !== "Identifier" || node.callee.name !== "require") return false;
   const arg = node.arguments?.[0];
   return (
     arg &&
-    (arg.type === 'StringLiteral' || arg.type === 'Literal') &&
-    typeof arg.value === 'string' &&
+    (arg.type === "StringLiteral" || arg.type === "Literal") &&
+    typeof arg.value === "string" &&
     /^@storybook\/react-native\/(?:metro\/)?withStorybook$/.test(arg.value)
   );
 }
 
 function getDestructuredLocalName(objectPattern: any): string {
   const withStorybookProperty = objectPattern.properties.find(
-    (property: any) => property.key?.type === 'Identifier' && property.key.name === 'withStorybook'
+    (property: any) => property.key?.type === "Identifier" && property.key.name === "withStorybook",
   );
 
-  return withStorybookProperty?.value?.type === 'Identifier'
+  return withStorybookProperty?.value?.type === "Identifier"
     ? withStorybookProperty.value.name
-    : 'withStorybook';
+    : "withStorybook";
 }
 
 export default writeMetroConfigUpdate;

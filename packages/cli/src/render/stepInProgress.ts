@@ -16,56 +16,56 @@
  *
  * Pure, like everything under ./: state in, words out.
  */
-import type { Platform } from '@sherlo/api-types';
-import type { TranscriptSegment } from './segments';
-import { platformLabelColumn } from './runRows';
+import type { Platform } from "@sherlo/api-types";
+import type { TranscriptSegment } from "./segments";
+import { platformLabelColumn } from "./runRows";
 
 /** Every step that shows while it runs (./segments says what each one is). */
 export type StepInProgress = Extract<
   TranscriptSegment,
   {
     kind:
-      | 'app-build-generating'
-      | 'app-build-compiling'
-      | 'platform-bundle-start'
-      | 'binary-uploading'
-      | 'eas-builds-starting'
-      | 'wait-header'
-      | 'quick-check-waiting';
+      | "app-build-generating"
+      | "app-build-compiling"
+      | "platform-bundle-start"
+      | "binary-uploading"
+      | "eas-builds-starting"
+      | "wait-header"
+      | "quick-check-waiting";
   }
 >;
 
-const BUILD_TOOL: Record<Platform, string> = { android: 'Gradle', ios: 'Xcode' };
+const BUILD_TOOL: Record<Platform, string> = { android: "Gradle", ios: "Xcode" };
 
 /** The words a running step shows: `🤖 Android  Building the app with Gradle...`. */
 export function renderStepInProgress(step: StepInProgress): string {
   switch (step.kind) {
-    case 'app-build-generating':
+    case "app-build-generating":
       return `${platformLabelColumn(
-        step.platform
+        step.platform,
       )}Generating the native folder with expo prebuild...`;
 
-    case 'app-build-compiling':
+    case "app-build-compiling":
       return `${platformLabelColumn(step.platform)}Building the app with ${
         BUILD_TOOL[step.platform]
       }...`;
 
-    case 'platform-bundle-start':
+    case "platform-bundle-start":
       return `${platformLabelColumn(step.platform)}Bundling the JavaScript...`;
 
-    case 'binary-uploading': {
+    case "binary-uploading": {
       const uploading = `Uploading the app build (${step.sizeMb} MB)...`;
       return step.platform ? `${platformLabelColumn(step.platform)}${uploading}` : uploading;
     }
 
-    case 'eas-builds-starting':
-      return step.platforms.length > 1 ? 'Starting EAS builds...' : 'Starting an EAS build...';
+    case "eas-builds-starting":
+      return step.platforms.length > 1 ? "Starting EAS builds..." : "Starting an EAS build...";
 
-    case 'quick-check-waiting':
+    case "quick-check-waiting":
       return step.words;
 
-    case 'wait-header': {
-      const theTest = step.testIndex !== undefined ? `Test ${step.testIndex}` : 'the test';
+    case "wait-header": {
+      const theTest = step.testIndex !== undefined ? `Test ${step.testIndex}` : "the test";
       return `Waiting for ${theTest} to finish (up to ${step.timeoutMinutes} min)...`;
     }
   }

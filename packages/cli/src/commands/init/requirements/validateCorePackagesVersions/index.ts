@@ -1,1 +1,1 @@
-export { default } from './validateCorePackagesVersions';
+export { default } from "./validateCorePackagesVersions";

@@ -8,20 +8,20 @@
  * Every question goes through the workstation seam (../../../seams/workstation). A question left
  * unanswered - Ctrl+C, or a pose that cannot answer - cancels the setup.
  */
-import chalk from 'chalk';
-import { throwError } from '../../../helpers';
-import type { SavedLogin } from '../../../seams/savedLogins';
-import { serverCalls } from '../../../seams/serverCalls';
-import { workstation } from '../../../seams/workstation';
-import type { ProjectAddress } from './projectAddress';
-import refuseFailedServiceCall from './refuseFailedServiceCall';
+import chalk from "chalk";
+import { throwError } from "../../../helpers";
+import type { SavedLogin } from "../../../seams/savedLogins";
+import { serverCalls } from "../../../seams/serverCalls";
+import { workstation } from "../../../seams/workstation";
+import type { ProjectAddress } from "./projectAddress";
+import refuseFailedServiceCall from "./refuseFailedServiceCall";
 
 /** The value of the last choice in the project question, after the team's own projects. */
-const MAKE_A_NEW_PROJECT = 'make-a-new-project';
+const MAKE_A_NEW_PROJECT = "make-a-new-project";
 
 async function askWhichProject(
   login: SavedLogin,
-  beforeAnythingIsMade: (teamId: string | undefined) => Promise<void>
+  beforeAnythingIsMade: (teamId: string | undefined) => Promise<void>,
 ): Promise<ProjectAddress> {
   const teamId = await askWhichTeam(login, beforeAnythingIsMade);
 
@@ -34,7 +34,7 @@ export default askWhichProject;
 
 /** Where a project token goes: setup's one sentence for it, after a project made or a token given. */
 export function printAddTokenToCi(): void {
-  console.log('  Add it to your CI as the SHERLO_TOKEN secret.');
+  console.log("  Add it to your CI as the SHERLO_TOKEN secret.");
 }
 
 /* ========================================================================== */
@@ -42,7 +42,7 @@ export function printAddTokenToCi(): void {
 /** The team the person picks, or the one they make when they are in none. */
 async function askWhichTeam(
   login: SavedLogin,
-  beforeAnythingIsMade: (teamId: string | undefined) => Promise<void>
+  beforeAnythingIsMade: (teamId: string | undefined) => Promise<void>,
 ): Promise<string> {
   const { teams } = await serverCalls()
     .listTeams({ personalToken: login.token })
@@ -51,19 +51,19 @@ async function askWhichTeam(
   if (teams.length > 0) {
     return cancelSetupWhenUnanswered(
       workstation().chooseOne({
-        question: 'Which team is this app for?',
+        question: "Which team is this app for?",
         choices: teams.map((team) => ({ name: team.name, value: team.id })),
-      })
+      }),
     );
   }
 
   const wantsATeam = await cancelSetupWhenUnanswered(
-    workstation().askYesOrNo({ question: 'You are not in a team yet. Make one now?' })
+    workstation().askYesOrNo({ question: "You are not in a team yet. Make one now?" }),
   );
   if (!wantsATeam) cancelSetup();
 
   const teamName = await cancelSetupWhenUnanswered(
-    workstation().askForText({ question: 'What should the team be called?' })
+    workstation().askForText({ question: "What should the team be called?" }),
   );
 
   await beforeAnythingIsMade(undefined);
@@ -78,7 +78,7 @@ async function askWhichTeam(
 /** The project of this team the person picks, or the one they make. */
 async function askWhichProjectOfTheTeam(
   teamId: string,
-  login: SavedLogin
+  login: SavedLogin,
 ): Promise<ProjectAddress> {
   const { projects } = await serverCalls()
     .listProjects({ teamId, personalToken: login.token })
@@ -86,18 +86,18 @@ async function askWhichProjectOfTheTeam(
 
   const chosenProject = await cancelSetupWhenUnanswered(
     workstation().chooseOne<number | typeof MAKE_A_NEW_PROJECT>({
-      question: 'Which project is this app for?',
+      question: "Which project is this app for?",
       choices: [
         ...projects.map((project) => ({ name: project.name, value: project.index })),
-        { name: 'Make a new project', value: MAKE_A_NEW_PROJECT },
+        { name: "Make a new project", value: MAKE_A_NEW_PROJECT },
       ],
-    })
+    }),
   );
 
   if (chosenProject !== MAKE_A_NEW_PROJECT) return { teamId, projectIndex: chosenProject };
 
   const projectName = await cancelSetupWhenUnanswered(
-    workstation().askForText({ question: 'What should the new project be called?' })
+    workstation().askForText({ question: "What should the new project be called?" }),
   );
 
   const newProject = await serverCalls()
@@ -123,5 +123,5 @@ function cancelSetup(): never {
   console.log();
   console.log();
 
-  throwError({ message: 'Setup cancelled' });
+  throwError({ message: "Setup cancelled" });
 }

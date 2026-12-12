@@ -12,20 +12,20 @@
  *
  * This file also holds the only reads of the launch's id and of the bundle's scene entries.
  */
-import SherloModule from './SherloModule';
-import bundledScenes from './bundledScenes';
-import { readStorybookFacts } from './getStorybook/storybookFacts';
-import { isDrivenByRunner } from './runnerWalk';
+import SherloModule from "./SherloModule";
+import bundledScenes from "./bundledScenes";
+import { readStorybookFacts } from "./getStorybook/storybookFacts";
+import { isDrivenByRunner } from "./runnerWalk";
 
 /** The id the launch was handed in testing mode (a scene's or a story's), or undefined. */
 export function idOfTheTestingLaunch(): string | undefined {
-  if (SherloModule.getMode() !== 'testing') return undefined;
+  if (SherloModule.getMode() !== "testing") return undefined;
   return SherloModule.getLastState()?.nextSnapshot.storyId || undefined;
 }
 
 /** Whether the testing launch has the capture discover: requests no rule names are held, listed. */
 export function discoverOfTheTestingLaunch(): boolean {
-  if (SherloModule.getMode() !== 'testing') return false;
+  if (SherloModule.getMode() !== "testing") return false;
   return (SherloModule.getLastState() as { discover?: boolean } | undefined)?.discover === true;
 }
 

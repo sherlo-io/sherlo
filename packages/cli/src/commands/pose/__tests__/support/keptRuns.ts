@@ -10,7 +10,7 @@
 let keepRuns = true;
 
 /** The pose module with its `runPose` answering a pose it already ran from the first run. */
-export function posesRunOnce(original: typeof import('../../pose')): typeof import('../../pose') {
+export function posesRunOnce(original: typeof import("../../pose")): typeof import("../../pose") {
   const runsKept = new Map<string, Promise<unknown>>();
 
   return {

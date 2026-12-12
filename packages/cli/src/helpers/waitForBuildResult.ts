@@ -1,33 +1,33 @@
-import { REJECTED_LOGIN_MESSAGE } from '../commands/shared/refuseRejectedLogin';
-import { printsToATerminal, whileShowing, type SayMore } from '../commands/shared/terminal';
-import { runStatusWord } from '../render/buildView';
-import { formatBuildDuration } from '../render/appBuild';
-import { renderSegment } from '../render/renderSegment';
-import { rowsAbove } from '../commands/test/platformRows';
-import type { PlatformRow } from '../render/runRows';
-import type { TranscriptSegment } from '../render/segments';
-import { screenKindOf, type ScreenKind } from '../render/testSteps';
-import { AuthError, type BuildStatus, type BuildStatusResponse } from './buildStatusRequest';
-import { serverCalls } from '../seams/serverCalls';
-import { surroundings } from '../seams/surroundings';
-import { nothingToCaptureWords } from '../commands/test/waitForQuickCheck';
-import getAppBuildUrl from './getAppBuildUrl';
-import getTokenParts from './getTokenParts';
-import hasNoTokenParts from './hasNoTokenParts';
-import { createSigintSignal } from './sigintSignal';
-import { emit } from './transcriptSink';
+import { REJECTED_LOGIN_MESSAGE } from "../commands/shared/refuseRejectedLogin";
+import { printsToATerminal, whileShowing, type SayMore } from "../commands/shared/terminal";
+import { runStatusWord } from "../render/buildView";
+import { formatBuildDuration } from "../render/appBuild";
+import { renderSegment } from "../render/renderSegment";
+import { rowsAbove } from "../commands/test/platformRows";
+import type { PlatformRow } from "../render/runRows";
+import type { TranscriptSegment } from "../render/segments";
+import { screenKindOf, type ScreenKind } from "../render/testSteps";
+import { AuthError, type BuildStatus, type BuildStatusResponse } from "./buildStatusRequest";
+import { serverCalls } from "../seams/serverCalls";
+import { surroundings } from "../seams/surroundings";
+import { nothingToCaptureWords } from "../commands/test/waitForQuickCheck";
+import getAppBuildUrl from "./getAppBuildUrl";
+import getTokenParts from "./getTokenParts";
+import hasNoTokenParts from "./hasNoTokenParts";
+import { createSigintSignal } from "./sigintSignal";
+import { emit } from "./transcriptSink";
 import {
   EXIT_ERROR,
   EXIT_GREEN,
   EXIT_SIGINT,
   EXIT_TIMEOUT,
   exitCodeForUnfinishedReview,
-} from './exitCodes';
+} from "./exitCodes";
 import {
   countNoPicture,
   decideSparseBuildVerdict,
   routesThroughSparseVerdict,
-} from './sparseBuildVerdict';
+} from "./sparseBuildVerdict";
 
 /*
  * The exit-code contract this loop returns under - including the ONE input on
@@ -59,14 +59,14 @@ const POLL_INTERVAL_MS = 15_000; // fixed interval, no API hammering
 const SETTLE_CONFIRM_MS = 3_000;
 
 /** The run statuses a test ends in - the ones {@link decideTerminalState} can close on. */
-const RUN_STATUSES_THAT_END_A_TEST = new Set(['finished', 'error', 'canceled']);
+const RUN_STATUSES_THAT_END_A_TEST = new Set(["finished", "error", "canceled"]);
 
 /**
  * The `getBuildStatus` wire shape and its one read live in ./buildStatusRequest now - the seam
  * that lets a pose answer these reads has to import them without importing this loop. Re-exported
  * here because everything that types against a poll answer imports it from this module.
  */
-export type { BuildStatus, BuildStatusResponse } from './buildStatusRequest';
+export type { BuildStatus, BuildStatusResponse } from "./buildStatusRequest";
 
 /**
  * Wait for a test to end and say how it went; resolves to the exit code. The wait every command
@@ -172,7 +172,7 @@ export async function waitForTest({
     waitTimeoutMinutes ??
     Math.max(
       DEFAULT_WAIT_TIMEOUT_MINUTES,
-      Math.ceil((picturesPlanned * WAIT_SECONDS_PER_PICTURE) / 60)
+      Math.ceil((picturesPlanned * WAIT_SECONDS_PER_PICTURE) / 60),
     );
   const timeoutMs = timeoutMinutes * 60 * 1000;
   const startTime = now();
@@ -216,7 +216,7 @@ export async function waitForTest({
     });
   const ending = serverBypassed
     ? await pollTheTest(() => {})
-    : await whileShowing({ kind: 'wait-header', timeoutMinutes, testIndex }, pollTheTest, {
+    : await whileShowing({ kind: "wait-header", timeoutMinutes, testIndex }, pollTheTest, {
         forJson: json,
       });
 
@@ -225,29 +225,29 @@ export async function waitForTest({
   const endWith = (exitCode: number): WaitResult => ({ exitCode, lastRead: lastRead.build });
 
   switch (ending.kind) {
-    case 'interrupted':
-      if (!json) emit({ kind: 'wait-interrupted', testIndex });
+    case "interrupted":
+      if (!json) emit({ kind: "wait-interrupted", testIndex });
       return endWith(EXIT_SIGINT);
 
-    case 'timed-out':
-      if (!json) emit({ kind: 'wait-timed-out', timeoutMinutes, testIndex });
+    case "timed-out":
+      if (!json) emit({ kind: "wait-timed-out", timeoutMinutes, testIndex });
       return endWith(EXIT_TIMEOUT);
 
-    case 'login-refused':
+    case "login-refused":
       if (json) {
         // Once, on stderr: stdout stays a record a program can parse, and the refusal is not lost.
-        for (const args of renderSegment({ kind: 'wait-auth-failed', message: ending.message })
+        for (const args of renderSegment({ kind: "wait-auth-failed", message: ending.message })
           .prints) {
           console.warn(...args);
         }
       } else {
-        emit({ kind: 'blank-line' });
-        emit({ kind: 'wait-auth-failed', message: ending.message });
-        emit({ kind: 'blank-line' });
+        emit({ kind: "blank-line" });
+        emit({ kind: "wait-auth-failed", message: ending.message });
+        emit({ kind: "blank-line" });
       }
       return endWith(EXIT_ERROR);
 
-    case 'closed':
+    case "closed":
       // THE ONE PLACE THE CLOSER PRINTS, at most once per build: every earlier read of a finished
       // build still settling its stories[] decided and moved on without printing anything.
       if (!json) {
@@ -258,7 +258,7 @@ export async function waitForTest({
             secondsItRan: sawTheTestStart ? ending.secondsItRan : undefined,
           },
           rowsNotYetShown,
-          getAppBuildUrl({ buildIndex, projectIndex, teamId })
+          getAppBuildUrl({ buildIndex, projectIndex, teamId }),
         );
       }
       return endWith(ending.exitCode);
@@ -301,7 +301,7 @@ async function pollUntilTheWaitEnds({
     if (!inATerminal && !json) emit(segment);
   };
 
-  let lastStatus = '';
+  let lastStatus = "";
   let pollCount = 0;
   // The `stories[]` the previous read of a FINISHED build carried (see
   // SETTLE_CONFIRM_MS); `undefined` until a finished build has been read once.
@@ -317,46 +317,46 @@ async function pollUntilTheWaitEnds({
   // poll interval - and is raced against SIGINT so Ctrl-C never has to wait
   // out a sleep.
   const sleepUnlessInterrupted = async (
-    intervalMs = POLL_INTERVAL_MS
-  ): Promise<'elapsed' | 'sigint'> => {
+    intervalMs = POLL_INTERVAL_MS,
+  ): Promise<"elapsed" | "sigint"> => {
     const remainingMs = Math.max(deadline - now(), 0);
     return Promise.race([
-      sleep(Math.min(intervalMs, remainingMs)).then(() => 'elapsed' as const),
-      sigint.promise.then(() => 'sigint' as const),
+      sleep(Math.min(intervalMs, remainingMs)).then(() => "elapsed" as const),
+      sigint.promise.then(() => "sigint" as const),
     ]);
   };
 
-  const interrupted: WaitEnding = { kind: 'interrupted' };
+  const interrupted: WaitEnding = { kind: "interrupted" };
 
   try {
     while (true) {
       // Check timeout before each poll
       if (now() >= deadline) {
-        return { kind: 'timed-out' };
+        return { kind: "timed-out" };
       }
 
-      let build: NonNullable<BuildStatusResponse['getBuildStatus']> | null = null;
+      let build: NonNullable<BuildStatusResponse["getBuildStatus"]> | null = null;
 
       try {
         // The read is also raced against the deadline, so a read that never answers cannot hold
         // the wait past its timeout.
         let deadlineTimer: ReturnType<typeof setTimeout> | undefined;
         const polled = await Promise.race([
-          poll().then((result) => ({ type: 'result' as const, result })),
-          sigint.promise.then(() => ({ type: 'sigint' as const })),
-          new Promise<{ type: 'deadline' }>((resolve) => {
+          poll().then((result) => ({ type: "result" as const, result })),
+          sigint.promise.then(() => ({ type: "sigint" as const })),
+          new Promise<{ type: "deadline" }>((resolve) => {
             deadlineTimer = setTimeout(
-              () => resolve({ type: 'deadline' }),
-              Math.max(deadline - now(), 0)
+              () => resolve({ type: "deadline" }),
+              Math.max(deadline - now(), 0),
             );
           }),
         ]).finally(() => clearTimeout(deadlineTimer));
 
-        if (polled.type === 'deadline') {
-          return { kind: 'timed-out' };
+        if (polled.type === "deadline") {
+          return { kind: "timed-out" };
         }
 
-        if (polled.type === 'sigint') {
+        if (polled.type === "sigint") {
           return interrupted;
         }
 
@@ -365,7 +365,7 @@ async function pollUntilTheWaitEnds({
         // Auth failures are not retryable - stop immediately
         if (error instanceof AuthError) {
           return {
-            kind: 'login-refused',
+            kind: "login-refused",
             message: fromSavedLogin ? REJECTED_LOGIN_MESSAGE : error.message,
           };
         }
@@ -384,18 +384,18 @@ async function pollUntilTheWaitEnds({
         // (`status`, `showsOnlyBranchChanges`) - it is true of every future
         // field, which is why it is written here at the hazard rather than in
         // the commit that happened to hit it first.
-        printInALog({ kind: 'wait-network-retry', message: (error as Error).message });
-        sayMore('Network error, retrying');
-        if ((await sleepUnlessInterrupted()) === 'sigint') {
+        printInALog({ kind: "wait-network-retry", message: (error as Error).message });
+        sayMore("Network error, retrying");
+        if ((await sleepUnlessInterrupted()) === "sigint") {
           return interrupted;
         }
         continue;
       }
 
       if (!build) {
-        printInALog({ kind: 'wait-build-not-found' });
-        sayMore('Test not found yet, retrying');
-        if ((await sleepUnlessInterrupted()) === 'sigint') {
+        printInALog({ kind: "wait-build-not-found" });
+        sayMore("Test not found yet, retrying");
+        if ((await sleepUnlessInterrupted()) === "sigint") {
           return interrupted;
         }
         continue;
@@ -404,8 +404,8 @@ async function pollUntilTheWaitEnds({
       lastRead.build = build;
       sayMore(
         `${capitalized(runStatusWord(build.runStatus))}, ${formatBuildDuration(
-          Math.round((now() - startTime) / 1000)
-        )}`
+          Math.round((now() - startTime) / 1000),
+        )}`,
       );
 
       // Print progress when status changes. Suppressed for a server-bypassed build
@@ -418,7 +418,7 @@ async function pollUntilTheWaitEnds({
       // closes on says it.
       const endsTheTest = RUN_STATUSES_THAT_END_A_TEST.has(build.runStatus);
       if (!serverBypassed && !endsTheTest && build.runStatus !== lastStatus) {
-        printInALog({ kind: 'wait-progress', runStatus: build.runStatus });
+        printInALog({ kind: "wait-progress", runStatus: build.runStatus });
         lastStatus = build.runStatus;
       }
 
@@ -429,16 +429,16 @@ async function pollUntilTheWaitEnds({
         // (SETTLE_CONFIRM_MS). An errored or canceled build has no comparison to
         // wait for, and a wire that carries no `stories` at all has nothing to
         // settle; both close at once, as before.
-        const storiesNow = build.runStatus === 'finished' ? storiesFingerprint(build) : null;
+        const storiesNow = build.runStatus === "finished" ? storiesFingerprint(build) : null;
         if (storiesNow !== null && storiesNow !== storiesLastRead) {
           storiesLastRead = storiesNow;
-          if ((await sleepUnlessInterrupted(SETTLE_CONFIRM_MS)) === 'sigint') {
+          if ((await sleepUnlessInterrupted(SETTLE_CONFIRM_MS)) === "sigint") {
             return interrupted;
           }
           continue;
         }
         return {
-          kind: 'closed',
+          kind: "closed",
           build,
           exitCode,
           secondsItRan: Math.round((now() - startTime) / 1000),
@@ -449,13 +449,13 @@ async function pollUntilTheWaitEnds({
       pollCount++;
       if (pollCount % 20 === 0) {
         printInALog({
-          kind: 'wait-heartbeat',
-          statusLabel: build.runStatus === 'inProgress' ? 'running' : build.runStatus,
+          kind: "wait-heartbeat",
+          statusLabel: build.runStatus === "inProgress" ? "running" : build.runStatus,
           elapsedMinutes: Math.round((now() - startTime) / 60_000),
         });
       }
 
-      if ((await sleepUnlessInterrupted()) === 'sigint') {
+      if ((await sleepUnlessInterrupted()) === "sigint") {
         return interrupted;
       }
     }
@@ -471,15 +471,15 @@ function capitalized(words: string): string {
 /** How a wait ended, decided by the poll and printed once the wait's spinner has gone. */
 type WaitEnding =
   /** Ctrl-C: the waiting stopped, the test did not. */
-  | { kind: 'interrupted' }
+  | { kind: "interrupted" }
   /** The deadline passed before the test closed. */
-  | { kind: 'timed-out' }
+  | { kind: "timed-out" }
   /** The service refused the credential mid-wait, which no retry fixes. */
-  | { kind: 'login-refused'; message: string }
+  | { kind: "login-refused"; message: string }
   /** The test reached a terminal state: the read it closed on, its exit code, and how long the wait took. */
   | {
-      kind: 'closed';
-      build: NonNullable<BuildStatusResponse['getBuildStatus']>;
+      kind: "closed";
+      build: NonNullable<BuildStatusResponse["getBuildStatus"]>;
       exitCode: number;
       secondsItRan: number;
     };
@@ -497,11 +497,11 @@ function storiesFingerprint(build: BuildStatus): string | null {
   return build.stories
     .map(
       (story) =>
-        `${story.name}|${story.status}|${story.baseline?.buildIndex ?? 'none'}|${
-          story.reason ?? ''
-        }`
+        `${story.name}|${story.status}|${story.baseline?.buildIndex ?? "none"}|${
+          story.reason ?? ""
+        }`,
     )
-    .join('\n');
+    .join("\n");
 }
 
 /**
@@ -512,12 +512,12 @@ function storiesFingerprint(build: BuildStatus): string | null {
  * for the closer this decision earns, which the loop calls at most once.
  */
 function decideTerminalState(
-  build: NonNullable<BuildStatusResponse['getBuildStatus']>
+  build: NonNullable<BuildStatusResponse["getBuildStatus"]>,
 ): number | null {
   const { runStatus, viewStatusesCount } = build;
 
   switch (runStatus) {
-    case 'finished': {
+    case "finished": {
       // `viewStatusesCount` can arrive null/undefined on a just-finished poll
       // (a race with the counts not being written yet). Treat that as
       // not-yet-terminal so the next poll picks it up - defaulting the counts
@@ -540,8 +540,8 @@ function decideTerminalState(
         : exitCodeForUnfinishedReview(reported);
     }
 
-    case 'error':
-    case 'canceled':
+    case "error":
+    case "canceled":
       return EXIT_ERROR;
 
     default:
@@ -560,19 +560,19 @@ function decideTerminalState(
  * the wrong words for the exit code just decided.
  */
 function printTerminalCloser(
-  build: NonNullable<BuildStatusResponse['getBuildStatus']>,
+  build: NonNullable<BuildStatusResponse["getBuildStatus"]>,
   howItRan: HowTheTestRan,
   rowsNotYetShown: PlatformRow[],
-  buildUrl: string
+  buildUrl: string,
 ): void {
   const { runStatus, viewStatusesCount, diffScopeInfo } = build;
   const { testIndex } = howItRan;
 
-  if (runStatus === 'error' || runStatus === 'canceled') {
+  if (runStatus === "error" || runStatus === "canceled") {
     // A failed step, like any other: directly under the steps, the help block closing the run.
     // An app that could not start names its platform, the error's first line and the build page.
     const appFailed =
-      build.runErrorReason === 'appFailedToStart' && build.runErrorPlatform
+      build.runErrorReason === "appFailedToStart" && build.runErrorPlatform
         ? {
             reason: build.runErrorReason,
             platform: build.runErrorPlatform,
@@ -581,13 +581,13 @@ function printTerminalCloser(
           }
         : undefined;
     emit({
-      kind: 'verdict-run-errored',
+      kind: "verdict-run-errored",
       runStatus,
       runError: build.runFailure ? null : build.runError, // a recorded failure says it in words
       testIndex,
       ...(appFailed ? { appFailed } : {}),
     });
-    emit({ kind: 'blank-line' });
+    emit({ kind: "blank-line" });
     return;
   }
 
@@ -609,19 +609,19 @@ function printTerminalCloser(
   }
 
   printTestFinished(howItRan);
-  emit({ kind: 'blank-line' });
+  emit({ kind: "blank-line" });
   const holds = readBuildScreenKind(build);
   if (unreviewed === 0 && reported === 0) {
-    emit({ kind: 'verdict-passed', holds, noPicture: countNoPicture(build) });
+    emit({ kind: "verdict-passed", holds, noPicture: countNoPicture(build) });
   } else {
     emit({
-      kind: 'verdict-review-required',
+      kind: "verdict-review-required",
       screens: build.stories ?? undefined,
       counts: { unreviewed, reported },
       holds,
     });
   }
-  emit({ kind: 'blank-line' });
+  emit({ kind: "blank-line" });
 }
 
 /**
@@ -642,7 +642,7 @@ type HowTheTestRan = { testIndex: number; secondsItRan?: number };
 
 /** The wait's own finished step, printed where its spinner was (../render/segments `test-finished`). */
 function printTestFinished({ testIndex, secondsItRan }: HowTheTestRan): void {
-  emit({ kind: 'test-finished', testIndex, seconds: secondsItRan });
+  emit({ kind: "test-finished", testIndex, seconds: secondsItRan });
 }
 
 /**
@@ -665,9 +665,9 @@ function printTestFinished({ testIndex, secondsItRan }: HowTheTestRan): void {
  * the SAME build terminal off the SAME check; it prints nothing, so no false closer is reachable.
  */
 function printSparseCloser(
-  build: NonNullable<BuildStatusResponse['getBuildStatus']>,
+  build: NonNullable<BuildStatusResponse["getBuildStatus"]>,
   howItRan: HowTheTestRan,
-  rowsNotYetShown: PlatformRow[]
+  rowsNotYetShown: PlatformRow[],
 ): void {
   const verdict = decideSparseBuildVerdict(build);
   if (!verdict) {
@@ -681,23 +681,23 @@ function printSparseCloser(
   }
 
   printTestFinished(howItRan);
-  emit({ kind: 'blank-line' });
+  emit({ kind: "blank-line" });
   const holds = readBuildScreenKind(build);
   for (const segment of verdict.segments) {
     emit(namingTheTest(segment, howItRan.testIndex, holds));
   }
-  emit({ kind: 'blank-line' });
+  emit({ kind: "blank-line" });
 }
 
 /** The sparse verdict's sections name the test they are about and the screens the build holds. */
 function namingTheTest(
   segment: TranscriptSegment,
   testIndex: number,
-  holds: ScreenKind
+  holds: ScreenKind,
 ): TranscriptSegment {
-  if (segment.kind === 'verdict-nothing-recorded') return { ...segment, testIndex };
-  if (segment.kind === 'verdict-passed') return { ...segment, holds };
-  return segment.kind === 'verdict-review-required' ? { ...segment, holds } : segment;
+  if (segment.kind === "verdict-nothing-recorded") return { ...segment, testIndex };
+  if (segment.kind === "verdict-passed") return { ...segment, holds };
+  return segment.kind === "verdict-review-required" ? { ...segment, holds } : segment;
 }
 
 /**
@@ -709,7 +709,7 @@ function namingTheTest(
  * describes the same "nothing changed" verdict - we surface the first one that
  * carries prose and never merge or reformat it.
  */
-const PLATFORM_REASON_ORDER = ['android', 'ios'] as const;
+const PLATFORM_REASON_ORDER = ["android", "ios"] as const;
 
 /**
  * The counts-only signature of a server-bypassed build (SHERLO-1959): zero
@@ -729,7 +729,7 @@ export function isServerBypassed(
   diffScopeInfo:
     | { capturedSnapshotCount?: number; inheritedSnapshotCount?: number }
     | null
-    | undefined
+    | undefined,
 ): boolean {
   return (
     diffScopeInfo?.capturedSnapshotCount === 0 && (diffScopeInfo?.inheritedSnapshotCount ?? 0) > 0
@@ -750,7 +750,7 @@ export function isServerBypassed(
  * `diffScopeInfo` (or no `platforms.<platform>.reason`) yields undefined and degrades gracefully.
  */
 function getServerBypassReason(
-  diffScopeInfo: NonNullable<BuildStatusResponse['getBuildStatus']>['diffScopeInfo']
+  diffScopeInfo: NonNullable<BuildStatusResponse["getBuildStatus"]>["diffScopeInfo"],
 ): string | undefined {
   if (!isServerBypassed(diffScopeInfo)) {
     return undefined;
@@ -776,10 +776,10 @@ export function printServerBypassCloser(
   reason: string,
   testIndex: number,
   rowsNotYetShown: PlatformRow[],
-  build?: BuildStatus
+  build?: BuildStatus,
 ): void {
   emit({
-    kind: 'verdict-server-bypassed',
+    kind: "verdict-server-bypassed",
     reason: (build && nothingToCaptureWords(build)) ?? reason,
     testIndex,
     rowsAbove: rowsAbove(rowsNotYetShown),

@@ -1,11 +1,11 @@
-import { mergeMockSets } from './mergeDefinitions';
+import { mergeMockSets } from "./mergeDefinitions";
 import {
   declarationsOf,
   isModuleDeclaration,
   isNetworkDeclaration,
   StoryMocks,
-} from './mockDeclaration';
-import { partialReadLine } from './unusedFakeLine';
+} from "./mockDeclaration";
+import { partialReadLine } from "./unusedFakeLine";
 
 // A SCENE'S `given` LIST USES THE SAME RULE WITH THE LIST'S ORDER AS THE LEVELS: the fakes of its
 // preconditions merge one after the other (activateSceneMocks, in getStorybook/storyMockActivation),
@@ -32,7 +32,7 @@ import { partialReadLine } from './unusedFakeLine';
 export function mergeStoryMocks(
   global: StoryMocks = {},
   meta: StoryMocks = {},
-  story: StoryMocks = {}
+  story: StoryMocks = {},
 ): StoryMocks {
   if (!Array.isArray(global) && !Array.isArray(meta) && !Array.isArray(story)) {
     return mergeMockSets(global, meta, story);
@@ -57,7 +57,7 @@ const lackedFields = new Set<string>();
 const partials = new WeakMap<object, object>();
 
 // Reads a promise, a JSON writer or a test runner makes of any object: they are not the screen's.
-const PROBES = new Set(['then', 'toJSON', '$$typeof', '__esModule', 'asymmetricMatch', 'nodeType']);
+const PROBES = new Set(["then", "toJSON", "$$typeof", "__esModule", "asymmetricMatch", "nodeType"]);
 
 /**
  * A fake that stands alone - no real part beneath it to read through to - is a partial object: it
@@ -72,7 +72,7 @@ export function partialFake<T extends object>(fake: T): T {
 
   const partial = new Proxy(fake, {
     get(target, field, receiver) {
-      if (typeof field === 'string' && !PROBES.has(field) && !Reflect.has(target, field)) {
+      if (typeof field === "string" && !PROBES.has(field) && !Reflect.has(target, field)) {
         if (!lackedFields.has(field)) {
           lackedFields.add(field);
           console.error(partialReadLine(field));

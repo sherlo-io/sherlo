@@ -7,18 +7,18 @@
  * sent with - which is the whole question here, because a pose's `with` never states the team, the
  * project or the token.
  */
-import fs from 'fs';
-import path from 'path';
-import { describe, expect, it, vi } from 'vitest';
-import type { ScriptedCall, ServerCalls } from '../../../seams/serverCalls';
+import fs from "fs";
+import path from "path";
+import { describe, expect, it, vi } from "vitest";
+import type { ScriptedCall, ServerCalls } from "../../../seams/serverCalls";
 
 /** Every request the posed server was sent, in order: which operation, and its arguments. */
 const { sentRequests } = vi.hoisted(() => ({
   sentRequests: [] as Array<{ operation: string; request: Record<string, unknown> }>,
 }));
 
-vi.mock('../../../seams/serverCalls', async (importActual) => {
-  const actual = await importActual<typeof import('../../../seams/serverCalls')>();
+vi.mock("../../../seams/serverCalls", async (importActual) => {
+  const actual = await importActual<typeof import("../../../seams/serverCalls")>();
 
   return {
     ...actual,
@@ -30,7 +30,7 @@ vi.mock('../../../seams/serverCalls', async (importActual) => {
       for (const operation of Object.keys(actual.liveServerCalls) as Array<keyof ServerCalls>) {
         const answer = posedServer[operation] as (request: Record<string, unknown>) => unknown;
         (recordingServer as Record<string, unknown>)[operation] = (
-          request: Record<string, unknown>
+          request: Record<string, unknown>,
         ) => {
           sentRequests.push({ operation, request });
           return answer(request);
@@ -42,24 +42,24 @@ vi.mock('../../../seams/serverCalls', async (importActual) => {
   };
 });
 
-import { POSES_ROOT } from '../../pose/catalogue';
-import { runPose } from '../../pose/pose';
-import { readPoseDocument } from '../../pose/readPose';
+import { POSES_ROOT } from "../../pose/catalogue";
+import { runPose } from "../../pose/pose";
+import { readPoseDocument } from "../../pose/readPose";
 
-const SERVICE_ADDRESS = 'https://api.sherlo.io/graphql';
-const LOGIN_TOKEN = 'sht_poselogintoken0000000000000000';
+const SERVICE_ADDRESS = "https://api.sherlo.io/graphql";
+const LOGIN_TOKEN = "sht_poselogintoken0000000000000000";
 
 describe("a push on a person's credential", () => {
   it("sends a push on a person's credential to the team and project the config's project names", async () => {
-    const posePath = path.join(POSES_ROOT, 'test', 'staged-borrows-the-base.pose.json');
-    const document = readPoseDocument(fs.readFileSync(posePath, 'utf8'));
+    const posePath = path.join(POSES_ROOT, "test", "staged-borrows-the-base.pose.json");
+    const document = readPoseDocument(fs.readFileSync(posePath, "utf8"));
 
-    const config = { ...(document.files['sherlo.config.json'] as Record<string, unknown>) };
-    config.project = 'k3j9x2ab/4';
-    document.files['sherlo.config.json'] = config;
+    const config = { ...(document.files["sherlo.config.json"] as Record<string, unknown>) };
+    config.project = "k3j9x2ab/4";
+    document.files["sherlo.config.json"] = config;
     const { SHERLO_TOKEN: _projectToken, ...envWithoutProjectToken } = document.env;
     document.env = { ...envWithoutProjectToken, SHERLO_API_URL: SERVICE_ADDRESS };
-    document.logins = { [SERVICE_ADDRESS]: { email: 'anna@example.com', token: LOGIN_TOKEN } };
+    document.logins = { [SERVICE_ADDRESS]: { email: "anna@example.com", token: LOGIN_TOKEN } };
 
     const { refusals, exitCode } = await runPose(document);
 
@@ -69,16 +69,16 @@ describe("a push on a person's credential", () => {
     // The gate twice, the upload slots, the build, and the wait's read - every one of them sent
     // to the config's team and project, on the login's token.
     expect(sentRequests.map(({ operation }) => operation)).toEqual([
-      'checkStagedGate',
-      'checkStagedGate',
-      'getStagedUploadUrls',
-      'openBuild',
-      'getBuildStatus',
+      "checkStagedGate",
+      "checkStagedGate",
+      "getStagedUploadUrls",
+      "openBuild",
+      "getBuildStatus",
     ]);
     for (const { operation, request } of sentRequests) {
       expect(request, operation).toMatchObject({
         token: LOGIN_TOKEN,
-        teamId: 'k3j9x2ab',
+        teamId: "k3j9x2ab",
         projectIndex: 4,
       });
     }

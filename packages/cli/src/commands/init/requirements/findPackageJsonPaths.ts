@@ -1,8 +1,8 @@
-import { findUp } from 'find-up';
-import { existsSync } from 'fs';
-import { readFile } from 'fs/promises';
-import { dirname, join } from 'path';
-import { getCwd, getErrorWithCustomMessage, throwError } from '../../../helpers';
+import { findUp } from "find-up";
+import { existsSync } from "fs";
+import { readFile } from "fs/promises";
+import { dirname, join } from "path";
+import { getCwd, getErrorWithCustomMessage, throwError } from "../../../helpers";
 
 async function findPackageJsonPaths(): Promise<{
   current: string | null;
@@ -20,7 +20,7 @@ async function findPackageJsonPaths(): Promise<{
 
   // If not, look for monorepo root in parent directories
   const parentPath = await findUp(PACKAGE_JSON, {
-    cwd: join(cwd, '..'),
+    cwd: join(cwd, ".."),
   });
 
   const monorepoRoot = parentPath && (await isMonorepoRoot(parentPath)) ? parentPath : null;
@@ -39,7 +39,7 @@ export function findInstalledPackageJsonPath(packageName: string): string | null
   let directory = getCwd();
 
   while (true) {
-    const candidate = join(directory, 'node_modules', packageName, PACKAGE_JSON);
+    const candidate = join(directory, "node_modules", packageName, PACKAGE_JSON);
     if (existsSync(candidate)) return candidate;
 
     const parent = dirname(directory);
@@ -50,16 +50,16 @@ export function findInstalledPackageJsonPath(packageName: string): string | null
 
 /* ========================================================================== */
 
-const PACKAGE_JSON = 'package.json';
+const PACKAGE_JSON = "package.json";
 
 async function isMonorepoRoot(packageJsonPath: string): Promise<boolean> {
   let packageJson;
 
   try {
-    packageJson = JSON.parse(await readFile(packageJsonPath, 'utf-8'));
+    packageJson = JSON.parse(await readFile(packageJsonPath, "utf-8"));
   } catch (error) {
     throwError({
-      type: 'unexpected',
+      type: "unexpected",
       error: getErrorWithCustomMessage(error, `Invalid ${packageJsonPath}`),
     });
   }
@@ -68,7 +68,7 @@ async function isMonorepoRoot(packageJsonPath: string): Promise<boolean> {
   if (packageJson.workspaces) return true;
 
   // Check for pnpm-workspace.yaml
-  const pnpmWorkspacePath = join(dirname(packageJsonPath), 'pnpm-workspace.yaml');
+  const pnpmWorkspacePath = join(dirname(packageJsonPath), "pnpm-workspace.yaml");
 
   return existsSync(pnpmWorkspacePath);
 }

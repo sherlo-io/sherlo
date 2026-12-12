@@ -5,12 +5,12 @@
  * in is the settle rule's to wait for. The wait is the settle limit's own (./storyReady). Where the
  * native side locks focus (iOS driven by the runner) no field can take it, so none is waited for.
  */
-import { TextInput } from 'react-native';
-import SherloModule from './SherloModule';
-import { currentAppFiber } from './componentNames';
-import type { WalkedFiber } from './sealedCore/seam';
-import { hostViewsMatching, publicInstanceOf } from './tapReach';
-import { TEXT_FIELD_HOSTS } from './typeInto';
+import { TextInput } from "react-native";
+import SherloModule from "./SherloModule";
+import { currentAppFiber } from "./componentNames";
+import type { WalkedFiber } from "./sealedCore/seam";
+import { hostViewsMatching, publicInstanceOf } from "./tapReach";
+import { TEXT_FIELD_HOSTS } from "./typeInto";
 
 /**
  * The names of the auto-focused text fields on screen that do not yet hold focus: the testID, else
@@ -21,7 +21,7 @@ export function fieldsStillWaitingForFocus(): string[] {
   if (!root) return [];
   const fields = hostViewsMatching(
     root,
-    (fiber) => TEXT_FIELD_HOSTS.includes(fiber.type) && fiber.memoizedProps?.autoFocus === true
+    (fiber) => TEXT_FIELD_HOSTS.includes(fiber.type) && fiber.memoizedProps?.autoFocus === true,
   );
   if (fields.length === 0 || !SherloModule.fieldsTakeFocus()) return [];
   const focused = TextInput?.State?.currentlyFocusedInput?.();
@@ -32,6 +32,6 @@ export function fieldsStillWaitingForFocus(): string[] {
 
 function nameOfField(field: WalkedFiber): string {
   const { testID, placeholder } = field.memoizedProps ?? {};
-  if (typeof testID === 'string') return testID;
-  return typeof placeholder === 'string' ? placeholder : 'text field';
+  if (typeof testID === "string") return testID;
+  return typeof placeholder === "string" ? placeholder : "text field";
 }

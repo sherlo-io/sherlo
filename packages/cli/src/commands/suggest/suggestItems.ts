@@ -21,7 +21,7 @@
  *     renders is, which also folds a `*.container.tsx` into the screen that renders it;
  *   - an entry outside the routes folder is marked `unsure` with the reason the rules cannot tell.
  */
-import path from 'path';
+import path from "path";
 import {
   NOT_APP_CODE,
   makeExports,
@@ -30,8 +30,8 @@ import {
   hasJsx,
   type ParsedFile,
   type SourceFile,
-} from '../coverage/componentGaps';
-import { isStoryFile } from '../coverage/storyPropValues';
+} from "../coverage/componentGaps";
+import { isStoryFile } from "../coverage/storyPropValues";
 
 /** What git says about one file over the window. */
 export type FileHistory = {
@@ -44,7 +44,7 @@ export type FileHistory = {
 };
 
 export type SuggestItem = {
-  kind: 'scene' | 'story';
+  kind: "scene" | "story";
   /** A route file's route path (`series/[id]`), else the component's name. */
   name: string;
   /** The real screen: behind a thin route file, the one component it renders. */
@@ -53,7 +53,7 @@ export type SuggestItem = {
   routeFile?: string;
   reason: string;
   /** `test`: a story or scene already tells it; `rule`: the rules settled it; `unsure`: they could not. */
-  source: 'test' | 'rule' | 'unsure';
+  source: "test" | "rule" | "unsure";
   /** Why the rules could not settle whether this is a screen; the agent decides. */
   unsure?: string;
   score: number;
@@ -80,23 +80,23 @@ type Facts = {
 };
 
 const SKIPPED_KEYS = new Set([
-  'loc',
-  'extra',
-  'leadingComments',
-  'trailingComments',
-  'typeAnnotation',
-  'typeParameters',
-  'returnType',
-  'typeArguments',
+  "loc",
+  "extra",
+  "leadingComments",
+  "trailingComments",
+  "typeAnnotation",
+  "typeParameters",
+  "returnType",
+  "typeArguments",
 ]);
 
 /** Walks a Babel tree once and reads what a plan needs: tags, values, drawing conditions, children. */
-function readFacts(program: ParsedFile['ast']): Facts {
+function readFacts(program: ParsedFile["ast"]): Facts {
   const facts: Facts = { tags: new Set(), values: new Set(), states: 0, children: 0 };
 
   function tagRoot(name: any): string | undefined {
-    if (name.type === 'JSXIdentifier') return name.name;
-    if (name.type === 'JSXMemberExpression') return tagRoot(name.object);
+    if (name.type === "JSXIdentifier") return name.name;
+    if (name.type === "JSXMemberExpression") return tagRoot(name.object);
     return undefined;
   }
 
@@ -105,44 +105,44 @@ function readFacts(program: ParsedFile['ast']): Facts {
       for (const child of node) visit(child, parent, key);
       return;
     }
-    if (typeof node !== 'object' || node === null || typeof node.type !== 'string') return;
+    if (typeof node !== "object" || node === null || typeof node.type !== "string") return;
 
     switch (node.type) {
-      case 'ImportDeclaration':
+      case "ImportDeclaration":
         return;
-      case 'JSXOpeningElement': {
+      case "JSXOpeningElement": {
         const root = tagRoot(node.name);
         if (root) facts.tags.add(root);
         break;
       }
-      case 'Identifier': {
+      case "Identifier": {
         const isMemberName =
-          parent?.type === 'MemberExpression' && key === 'property' && !parent.computed;
-        const isKey = parent?.type === 'ObjectProperty' && key === 'key' && !parent.computed;
+          parent?.type === "MemberExpression" && key === "property" && !parent.computed;
+        const isKey = parent?.type === "ObjectProperty" && key === "key" && !parent.computed;
         if (!isMemberName && !isKey) facts.values.add(node.name);
         break;
       }
-      case 'ConditionalExpression':
+      case "ConditionalExpression":
         if (hasJsx(node.consequent) || hasJsx(node.alternate)) facts.states += 1;
         break;
-      case 'LogicalExpression':
+      case "LogicalExpression":
         if (hasJsx(node.right)) facts.states += 1;
         break;
-      case 'IfStatement':
+      case "IfStatement":
         if (hasJsx(node.consequent) || hasJsx(node.alternate)) facts.states += 1;
         break;
-      case 'SwitchCase':
+      case "SwitchCase":
         if (hasJsx(node.consequent)) facts.states += 1;
         break;
-      case 'JSXExpressionContainer': {
+      case "JSXExpressionContainer": {
         const expression = node.expression;
         const name =
-          expression.type === 'Identifier'
+          expression.type === "Identifier"
             ? expression.name
-            : expression.type === 'MemberExpression' && !expression.computed
+            : expression.type === "MemberExpression" && !expression.computed
               ? expression.property.name
               : undefined;
-        if (name === 'children') facts.children += 1;
+        if (name === "children") facts.children += 1;
         break;
       }
     }
@@ -157,16 +157,16 @@ function readFacts(program: ParsedFile['ast']): Facts {
 
 /** The route path of an expo-router route file, or nothing when the file is not one. */
 export function routeNameOf(file: string): string | undefined {
-  const parts = file.split('/');
-  const at = parts.indexOf('app');
+  const parts = file.split("/");
+  const at = parts.indexOf("app");
   if (at < 0 || at === parts.length - 1) return undefined;
   const rest = parts.slice(at + 1);
-  rest[rest.length - 1] = rest[rest.length - 1].replace(/\.[jt]sx?$/, '');
-  if (rest[rest.length - 1] === '_layout') return undefined;
+  rest[rest.length - 1] = rest[rest.length - 1].replace(/\.[jt]sx?$/, "");
+  if (rest[rest.length - 1] === "_layout") return undefined;
   const plain = rest.filter((part) => !/^\(.*\)$/.test(part));
-  if (plain[plain.length - 1] === 'index') plain.pop();
+  if (plain[plain.length - 1] === "index") plain.pop();
   const group = [...rest].reverse().find((part) => /^\(.*\)$/.test(part));
-  return plain.join('/') || group?.slice(1, -1) || 'index';
+  return plain.join("/") || group?.slice(1, -1) || "index";
 }
 
 /** The graph of the app's component files that the ranking and the facts both read. */
@@ -187,10 +187,10 @@ export function screenGraph(params: { files: SourceFile[]; tsconfig?: string }) 
   const components = new Set<string>();
   for (const [file, value] of parsed) {
     if (!isApp(file) || NOT_PLANNED.test(file) || LAYOUT_FILE.test(file)) continue;
-    const base = path.basename(file).replace(/\..*$/, '');
+    const base = path.basename(file).replace(/\..*$/, "");
     for (const [name, own] of value.own) {
       const isHook = /^use[A-Z]/.test(own.label) || /^use[A-Z]/.test(base);
-      if (own.isComponent && !isHook && (/^[A-Z]/.test(own.label) || name === 'default')) {
+      if (own.isComponent && !isHook && (/^[A-Z]/.test(own.label) || name === "default")) {
         components.add(file);
       }
     }
@@ -235,15 +235,15 @@ export function screenGraph(params: { files: SourceFile[]; tsconfig?: string }) 
     [...components].filter((file) => {
       const own = facts.get(file)!;
       return own.children > 0 && own.states === 0;
-    })
+    }),
   );
 
   const entries = new Set(
     [...components].filter((file) => {
       if (wrappers.has(file) || rendered.has(file)) return false;
       if (passed.has(file)) return true;
-      return !importers.has(file) && parsed.get(file)!.own.has('default');
-    })
+      return !importers.has(file) && parsed.get(file)!.own.has("default");
+    }),
   );
 
   // Everything an entry draws through JSX tags, stopping at the next entry.
@@ -295,11 +295,11 @@ export function screenGraph(params: { files: SourceFile[]; tsconfig?: string }) 
 
   const labelOf = (file: string): string => {
     const own = [...parsed.get(file)!.own].filter(([, value]) => value.isComponent);
-    const base = path.basename(file).replace(/\..*$/, '');
-    const nameFile = base === 'index' ? path.basename(path.dirname(file)) : base;
+    const base = path.basename(file).replace(/\..*$/, "");
+    const nameFile = base === "index" ? path.basename(path.dirname(file)) : base;
     const pick =
       own.find(([, value]) => value.label === nameFile) ??
-      own.find(([name, value]) => name === 'default' && /^[A-Z]/.test(value.label)) ??
+      own.find(([name, value]) => name === "default" && /^[A-Z]/.test(value.label)) ??
       own.find(([, value]) => /^[A-Z]/.test(value.label));
     return pick ? pick[1].label : nameFile;
   };
@@ -340,7 +340,7 @@ export function suggestItems(params: {
   const { realScreenOf, lazyRouted } = graph;
 
   type Draft = {
-    kind: SuggestItem['kind'];
+    kind: SuggestItem["kind"];
     file: string;
     history: FileHistory;
     states: number;
@@ -365,7 +365,7 @@ export function suggestItems(params: {
         continue;
       }
       drafts.push({
-        kind: 'story',
+        kind: "story",
         file,
         history: historyOf(file),
         states: facts.get(file)!.states,
@@ -374,7 +374,8 @@ export function suggestItems(params: {
       });
     } else if (entries.has(file)) {
       const owned = [...(closure.get(file) ?? [])].filter(
-        (member) => ownersOf.get(member)?.size === 1 && !wrappers.has(member) && !tested.has(member)
+        (member) =>
+          ownersOf.get(member)?.size === 1 && !wrappers.has(member) && !tested.has(member),
       );
       const members = [file, ...owned];
       const total = { changes: 0, rework: 0, reverts: 0, fixes: 0 };
@@ -386,7 +387,7 @@ export function suggestItems(params: {
         total.fixes += value.fixes;
       }
       drafts.push({
-        kind: params.scenes ? 'scene' : 'story',
+        kind: params.scenes ? "scene" : "story",
         file,
         history: total,
         states: members.reduce((sum, member) => sum + facts.get(member)!.states, 0),
@@ -397,12 +398,12 @@ export function suggestItems(params: {
           routeNameOf(file) || lazyRouted.has(file)
             ? undefined
             : passed.has(file)
-              ? 'passed as a value: a screen, or a list part such as a header or a separator?'
-              : 'no file imports it and it is not a route: a lazy screen or home-made navigation?',
+              ? "passed as a value: a screen, or a list part such as a header or a separator?"
+              : "no file imports it and it is not a route: a lazy screen or home-made navigation?",
       });
     } else if (ownersOf.get(file)?.size !== 1) {
       drafts.push({
-        kind: 'story',
+        kind: "story",
         file,
         history: historyOf(file),
         states: facts.get(file)!.states,
@@ -429,11 +430,11 @@ export function suggestItems(params: {
   const rework = signal((d) => d.history.rework);
   const trouble = signal((d) => d.history.reverts + d.history.fixes);
   const states = signal((d) => d.states);
-  const stories = drafts.filter((d) => d.kind === 'story');
+  const stories = drafts.filter((d) => d.kind === "story");
   const storyReach = percentiles(stories.map((d) => d.reach));
 
   const items = drafts.map((draft, index): SuggestItem => {
-    const reachRank = draft.kind === 'story' ? storyReach[stories.indexOf(draft)] : undefined;
+    const reachRank = draft.kind === "story" ? storyReach[stories.indexOf(draft)] : undefined;
     // The geometric mean of (1 + rank) over the signals the item has: a scene has no reach.
     const ranks = [
       changes.ranks[index],
@@ -449,21 +450,21 @@ export function suggestItems(params: {
     const phrases: { text: string; strength: number }[] = [];
     if (changes.values[index] > 0 && changes.ranks[index] >= 0.8) {
       phrases.push({
-        text: changes.values[index] === changes.max ? 'changed most' : 'changed often',
+        text: changes.values[index] === changes.max ? "changed most" : "changed often",
         strength: changes.ranks[index],
       });
     }
     if (rework.values[index] > 0 && rework.ranks[index] >= 0.8) {
-      phrases.push({ text: 'rewritten often', strength: rework.ranks[index] });
+      phrases.push({ text: "rewritten often", strength: rework.ranks[index] });
     }
     const { reverts, fixes } = draft.history;
     if (reverts > 0) {
-      const times = reverts === 1 ? 'once' : reverts === 2 ? 'twice' : `${reverts} times`;
+      const times = reverts === 1 ? "once" : reverts === 2 ? "twice" : `${reverts} times`;
       phrases.push({ text: `reverted ${times}`, strength: 0.95 });
     }
     if (fixes > 0 && trouble.ranks[index] >= 0.8) {
       phrases.push({
-        text: `${fixes} ${fixes === 1 ? 'fix' : 'fixes'}`,
+        text: `${fixes} ${fixes === 1 ? "fix" : "fixes"}`,
         strength: trouble.ranks[index],
       });
     }
@@ -477,14 +478,14 @@ export function suggestItems(params: {
     let reason = phrases
       .slice(0, 2)
       .map((phrase) => phrase.text)
-      .join(', ');
+      .join(", ");
     if (!reason) {
       reason =
         draft.history.changes > 0
           ? `changed ${draft.history.changes} times`
           : draft.states > 0
             ? `${draft.states} states`
-            : 'no history yet';
+            : "no history yet";
     }
     if (draft.variant) reason = `add variant: ${draft.variant}`;
     const screen = draft.screen ?? draft.file;
@@ -494,7 +495,7 @@ export function suggestItems(params: {
       file: screen,
       ...(screen !== draft.file && { routeFile: draft.file }),
       reason,
-      source: draft.unsure ? 'unsure' : draft.variant ? 'test' : 'rule',
+      source: draft.unsure ? "unsure" : draft.variant ? "test" : "rule",
       ...(draft.unsure && { unsure: draft.unsure }),
       score,
     };
@@ -510,11 +511,11 @@ export function suggestItems(params: {
  */
 export function topOfEachKind(items: SuggestItem[], count: number): SuggestItem[] {
   const shown = items.slice(0, count);
-  for (const kind of ['scene', 'story'] as const) {
+  for (const kind of ["scene", "story"] as const) {
     if (shown.length === 0 || shown.some((item) => item.kind === kind)) continue;
     const best = items.find((item) => item.kind === kind);
     if (!best) continue;
-    const otherKind = kind === 'scene' ? 'story' : 'scene';
+    const otherKind = kind === "scene" ? "story" : "scene";
     const last = shown.map((item) => item.kind).lastIndexOf(otherKind);
     shown.splice(last, 1);
     shown.push(best);

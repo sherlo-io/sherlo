@@ -5,7 +5,7 @@
  * never its session id. Setup asks it too: a terminal an agent drives has nobody to press Enter
  * (../../seams/workstation `somebodyIsAtTheKeyboard`).
  */
-import { detectAgent } from 'agent-cli-detector';
+import { detectAgent } from "agent-cli-detector";
 
 export function runningAgent(): string | undefined {
   return detectAgent().agent?.name;

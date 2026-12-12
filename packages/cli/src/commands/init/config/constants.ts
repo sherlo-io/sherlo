@@ -1,29 +1,29 @@
-import path from 'path';
-import { getCwd } from '../../../helpers';
-import { readProjectJson } from '../../../helpers/projectJson';
-import { readIfThere } from '../../../seams/iosConfiguration';
-import { workstation } from '../../../seams/workstation';
+import path from "path";
+import { getCwd } from "../../../helpers";
+import { readProjectJson } from "../../../helpers/projectJson";
+import { readIfThere } from "../../../seams/iosConfiguration";
+import { workstation } from "../../../seams/workstation";
 
-export const EVENT = '5_config';
+export const EVENT = "5_config";
 
 const IPHONE = {
-  id: 'iphone.15.pro',
-  osVersion: '17',
+  id: "iphone.15.pro",
+  osVersion: "17",
 } as const;
 
 const DEFAULT_DEVICES = [
   IPHONE,
   {
-    id: 'pixel.7.pro',
-    osVersion: '13',
+    id: "pixel.7.pro",
+    osVersion: "13",
   } as const,
 ];
 
 const ANDROID_14_DEVICES = [
   IPHONE,
   {
-    id: 'pixel.8',
-    osVersion: '14',
+    id: "pixel.8",
+    osVersion: "14",
   } as const,
 ];
 
@@ -32,19 +32,19 @@ const DEFAULT_PHONE_API_LEVEL = 33;
 
 /** The files a React Native app states its lowest Android in. */
 const MIN_SDK_FILES = [
-  'android/build.gradle',
-  'android/app/build.gradle',
-  'android/gradle.properties',
+  "android/build.gradle",
+  "android/app/build.gradle",
+  "android/gradle.properties",
 ];
 
 /** The files that set an Expo app's config in code; Expo resolves them. */
-const EXPO_CONFIG_FILES = ['app.config.ts', 'app.config.js'];
+const EXPO_CONFIG_FILES = ["app.config.ts", "app.config.js"];
 
 /** The lowest Android the `expo-build-properties` plugin among `plugins` sets, if any. */
 function minSdkOfPlugins(plugins: unknown): number | undefined {
   if (!Array.isArray(plugins)) return undefined;
   for (const plugin of plugins) {
-    if (Array.isArray(plugin) && plugin[0] === 'expo-build-properties') {
+    if (Array.isArray(plugin) && plugin[0] === "expo-build-properties") {
       const level = Number(plugin[1]?.android?.minSdkVersion);
       if (level) return level;
     }
@@ -67,16 +67,16 @@ async function readMinSdkFromExpoConfig(root: string): Promise<number | undefine
 /** The app's lowest Android API level (`minSdkVersion` or `minSdk`), or undefined when no source states a number. */
 async function readMinSdk(root: string): Promise<number | undefined> {
   for (const file of MIN_SDK_FILES) {
-    const text = readIfThere(path.join(root, file)) ?? '';
+    const text = readIfThere(path.join(root, file)) ?? "";
     const found = /\bminSdk(?:Version)?\s*[=\s]\s*(\d+)/.exec(text)?.[1];
     if (found) return Number(found);
   }
 
-  const fromAppJson = minSdkOfPlugins(readProjectJson(root, 'app.json')?.expo?.plugins);
+  const fromAppJson = minSdkOfPlugins(readProjectJson(root, "app.json")?.expo?.plugins);
   if (fromAppJson) return fromAppJson;
 
   const hasExpoConfigFile = EXPO_CONFIG_FILES.some(
-    (file) => readIfThere(path.join(root, file)) !== undefined
+    (file) => readIfThere(path.join(root, file)) !== undefined,
   );
   return hasExpoConfigFile ? readMinSdkFromExpoConfig(root) : undefined;
 }

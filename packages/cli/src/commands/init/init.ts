@@ -1,24 +1,24 @@
-import { printSherloIntro } from '../../helpers';
-import { workstation } from '../../seams/workstation';
-import { Options } from '../../types';
-import builds from './builds';
-import config from './config';
-import { THIS_COMMAND } from './constants';
-import dependencies from './dependencies';
-import { trackProgress } from './helpers';
-import metroConfig from './metroConfig';
-import project from './project';
-import requirements, { settleNoStorybook } from './requirements';
-import scheme from './scheme';
-import skill from './skill';
-import storybookAccess from './storybookAccess';
-import testing from './testing';
+import { printSherloIntro } from "../../helpers";
+import { workstation } from "../../seams/workstation";
+import { Options } from "../../types";
+import builds from "./builds";
+import config from "./config";
+import { THIS_COMMAND } from "./constants";
+import dependencies from "./dependencies";
+import { trackProgress } from "./helpers";
+import metroConfig from "./metroConfig";
+import project from "./project";
+import requirements, { settleNoStorybook } from "./requirements";
+import scheme from "./scheme";
+import skill from "./skill";
+import storybookAccess from "./storybookAccess";
+import testing from "./testing";
 
 async function init(options: Options<THIS_COMMAND>) {
   const { token } = options;
 
   const { sessionId } = await trackProgress({
-    event: '0_init',
+    event: "0_init",
     token,
     sessionId: null,
     hasStarted: true,
@@ -34,7 +34,7 @@ async function init(options: Options<THIS_COMMAND>) {
   // step asks, as soon as it knows the team and before it makes a team or a project, whether to go on.
   const projectToWrite = await project(
     options,
-    appHasStorybook ? undefined : (teamId) => settleNoStorybook({ teamId, sessionId })
+    appHasStorybook ? undefined : (teamId) => settleNoStorybook({ teamId, sessionId }),
   );
 
   // From the project it chose, not the folder it started in: that folder may not name one yet.

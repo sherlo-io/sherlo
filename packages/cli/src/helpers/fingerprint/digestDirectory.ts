@@ -1,8 +1,8 @@
-import crypto from 'crypto';
-import fs from 'fs';
-import path from 'path';
-import { sha256OfBuffer } from '../sha256OfBuffer';
-import { BUILD_WRITTEN_FOLDER_NAMES } from './writtenByABuild';
+import crypto from "crypto";
+import fs from "fs";
+import path from "path";
+import { sha256OfBuffer } from "../sha256OfBuffer";
+import { BUILD_WRITTEN_FOLDER_NAMES } from "./writtenByABuild";
 
 /**
  * Directory names skipped when digesting a native directory - build output and caches that
@@ -11,22 +11,22 @@ import { BUILD_WRITTEN_FOLDER_NAMES } from './writtenByABuild';
  * not, and neither is an input to the fingerprint.
  */
 const SKIPPED_DIRECTORY_NAMES = new Set([
-  'node_modules',
-  '.git',
-  'build',
-  '.cxx',
-  '.gradle',
-  'Pods',
-  'DerivedData',
-  'xcuserdata',
+  "node_modules",
+  ".git",
+  "build",
+  ".cxx",
+  ".gradle",
+  "Pods",
+  "DerivedData",
+  "xcuserdata",
   ...BUILD_WRITTEN_FOLDER_NAMES,
 ]);
 
-const SKIPPED_FILE_NAMES = new Set(['.DS_Store']);
+const SKIPPED_FILE_NAMES = new Set([".DS_Store"]);
 
 /** One digest over every file under `directory` (names and bytes), build output skipped. */
 export function digestDirectory(directory: string): string {
-  const hash = crypto.createHash('sha256');
+  const hash = crypto.createHash("sha256");
 
   function walk(dir: string, relativeDir: string): void {
     const entries = fs
@@ -43,11 +43,11 @@ export function digestDirectory(directory: string): string {
       }
       if (!entry.isFile() || SKIPPED_FILE_NAMES.has(entry.name)) continue;
       hash.update(
-        `${relativePath}:${sha256OfBuffer(fs.readFileSync(path.join(dir, entry.name)))}\n`
+        `${relativePath}:${sha256OfBuffer(fs.readFileSync(path.join(dir, entry.name)))}\n`,
       );
     }
   }
 
-  walk(directory, '');
-  return hash.digest('hex');
+  walk(directory, "");
+  return hash.digest("hex");
 }

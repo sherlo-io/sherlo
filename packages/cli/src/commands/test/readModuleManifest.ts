@@ -15,10 +15,10 @@
  * serializer's exact canonical output - re-serializing here would risk drifting
  * from the byte-canonical stableStringify the serializer produced.
  */
-import { existsSync, readFileSync, rmSync } from 'fs';
-import path from 'path';
-import type { Platform } from '@sherlo/api-types';
-import logWarning from '../../helpers/logWarning';
+import { existsSync, readFileSync, rmSync } from "fs";
+import path from "path";
+import type { Platform } from "@sherlo/api-types";
+import logWarning from "../../helpers/logWarning";
 
 /** Validated shape of the manifest sidecar (SHERLO-1894 §1). */
 export type ModuleManifest = {
@@ -44,10 +44,10 @@ export type ValidatedModuleManifest = {
 };
 
 /** Sidecar location, relative to the project root (matches the serializer's cacheDir). */
-const MANIFEST_RELATIVE_PATH = ['node_modules', '.cache', 'sherlo', 'module-manifest.json'];
+const MANIFEST_RELATIVE_PATH = ["node_modules", ".cache", "sherlo", "module-manifest.json"];
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 /**
@@ -98,7 +98,7 @@ export function readValidatedModuleManifest(projectRoot: string): ValidatedModul
       message:
         `Could not read the module manifest at ${manifestPath} ` +
         `(${error instanceof Error ? error.message : String(error)}); ` +
-        'continuing without it.',
+        "continuing without it.",
     });
     return null;
   }
@@ -108,7 +108,7 @@ export function readValidatedModuleManifest(projectRoot: string): ValidatedModul
     logWarning({
       message:
         `The module manifest at ${manifestPath} is not valid JSON, or has an unexpected shape ` +
-        '(expected version, header, moduleHashes, storyClosures); continuing without it.',
+        "(expected version, header, moduleHashes, storyClosures); continuing without it.",
     });
     return null;
   }
@@ -131,14 +131,14 @@ export function readValidatedModuleManifest(projectRoot: string): ValidatedModul
 export function validateModuleManifestBuffer(raw: Buffer): ValidatedModuleManifest | null {
   let parsed: unknown;
   try {
-    parsed = JSON.parse(raw.toString('utf8'));
+    parsed = JSON.parse(raw.toString("utf8"));
   } catch {
     return null;
   }
 
   if (
     !isPlainObject(parsed) ||
-    typeof parsed.version !== 'number' ||
+    typeof parsed.version !== "number" ||
     !isPlainObject(parsed.header) ||
     !isPlainObject(parsed.moduleHashes) ||
     !isPlainObject(parsed.storyClosures)
@@ -162,7 +162,7 @@ export function validateModuleManifestBuffer(raw: Buffer): ValidatedModuleManife
       ...(isPlainObject(parsed.storyCounts)
         ? { storyCounts: withBareKeys(parsed.storyCounts as Record<string, number>) }
         : {}),
-      ...(Array.isArray(parsed.sceneIds) && parsed.sceneIds.every((id) => typeof id === 'string')
+      ...(Array.isArray(parsed.sceneIds) && parsed.sceneIds.every((id) => typeof id === "string")
         ? { sceneIds: parsed.sceneIds as string[] }
         : {}),
     },
@@ -174,12 +174,12 @@ export function validateModuleManifestBuffer(raw: Buffer): ValidatedModuleManife
  * built by older installed SDKs carry the `./` form too, so the CLI reads both and holds the bare one.
  */
 function bareStoryPath(storyFile: string): string {
-  return storyFile.startsWith('./') ? storyFile.slice(2) : storyFile;
+  return storyFile.startsWith("./") ? storyFile.slice(2) : storyFile;
 }
 
 function withBareKeys<T>(byStoryFile: Record<string, T>): Record<string, T> {
   return Object.fromEntries(
-    Object.entries(byStoryFile).map(([storyFile, value]) => [bareStoryPath(storyFile), value])
+    Object.entries(byStoryFile).map(([storyFile, value]) => [bareStoryPath(storyFile), value]),
   );
 }
 
@@ -203,7 +203,7 @@ export function countBundleStories(manifest: ValidatedModuleManifest): number {
 /** The per-platform module manifests lifted off the bundles of these platforms. */
 export function collectModuleManifests(
   bundles: Partial<Record<Platform, { moduleManifest?: ValidatedModuleManifest }>>,
-  platforms: Platform[]
+  platforms: Platform[],
 ): Partial<Record<Platform, ValidatedModuleManifest>> {
   const moduleManifests: Partial<Record<Platform, ValidatedModuleManifest>> = {};
   for (const platform of platforms) {
@@ -220,11 +220,11 @@ export function collectModuleManifests(
 export function countInBundles(
   bundles: Partial<Record<Platform, { moduleManifest?: ValidatedModuleManifest }>>,
   platforms: Platform[],
-  count: (moduleManifest: ValidatedModuleManifest) => number
+  count: (moduleManifest: ValidatedModuleManifest) => number,
 ): Partial<Record<Platform, number>> {
   const counts: Partial<Record<Platform, number>> = {};
   for (const [platform, moduleManifest] of Object.entries(
-    collectModuleManifests(bundles, platforms)
+    collectModuleManifests(bundles, platforms),
   ) as Array<[Platform, ValidatedModuleManifest]>) {
     counts[platform] = count(moduleManifest);
   }
@@ -264,7 +264,7 @@ export function countScenesIn(manifest: ValidatedModuleManifest, files: string[]
  */
 function isSceneFileOfTheSdk(file: string): boolean {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { isSceneFile } = require('../../../../react-native-storybook/metro/sourceFiles');
+  const { isSceneFile } = require("../../../../react-native-storybook/metro/sourceFiles");
   return isSceneFile(file);
 }
 
@@ -277,7 +277,7 @@ function isStoryFile(file: string): boolean {
  * A file with no recorded title is left out: the row prints its path.
  */
 export function titledStoryFilesIn(
-  manifest: ValidatedModuleManifest
+  manifest: ValidatedModuleManifest,
 ): Array<{ storyFile: string; title?: string; stories?: number }> {
   const { storyTitles = {}, storyCounts = {} } = manifest.parsed;
   const storyFiles = new Set([...Object.keys(storyTitles), ...Object.keys(storyCounts)]);

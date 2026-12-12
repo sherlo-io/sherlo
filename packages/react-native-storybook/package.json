@@ -3,28 +3,56 @@
   "version": "3.0.0-alpha.0",
   "description": "Visual regression testing for React Native - Sherlo Storybook integration SDK",
   "keywords": [
-    "react-native",
-    "storybook",
-    "expo",
-    "eas",
-    "ios",
     "android",
-    "visual-testing",
-    "visual-regression-testing",
+    "eas",
+    "expo",
+    "ios",
+    "react-native",
     "screenshot-testing",
-    "ui-testing"
+    "storybook",
+    "ui-testing",
+    "visual-regression-testing",
+    "visual-testing"
   ],
-  "license": "MIT",
-  "author": "Sherlo",
   "homepage": "https://sherlo.io",
   "bugs": {
     "url": "https://github.com/sherlo-io/sherlo/issues"
   },
+  "license": "MIT",
+  "author": "Sherlo",
   "repository": {
     "type": "git",
     "url": "https://github.com/sherlo-io/sherlo.git",
     "directory": "packages/react-native-storybook"
   },
+  "files": [
+    "src/specs/**/*",
+    "dist/**/*",
+    "android/src/**/*",
+    "!android/src/test",
+    "!android/jvm-tests",
+    "android/CMakeLists.txt",
+    "android/build.gradle",
+    "android/consumer-rules.pro",
+    "android/cpp-autolinking/**/*",
+    "react-native.config.js",
+    "ios/*.h",
+    "ios/*.m",
+    "ios/*.mm",
+    "ios/Resources/**/*",
+    "ios/SherloCore.xcframework/**/*",
+    "sherlo-react-native-storybook.podspec",
+    "dist-metro/withStorybook.js",
+    "dist-metro/detectStorybookSetup.js",
+    "dist-metro/mockSpecifierTransformer.js",
+    "dist-metro/polyfill.js",
+    "dist-metro/sherloBuild.js",
+    "dist-metro/xcodeProject.js",
+    "dist-metro/sherloLine.js",
+    "metro/withStorybook.d.ts",
+    "metro/sherloLine.d.ts",
+    "src/sealedCore/seam.ts"
+  ],
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
@@ -73,41 +101,17 @@
     "./dist/offStandIn.js": "./dist/offStandIn.js",
     "./package.json": "./package.json"
   },
-  "files": [
-    "src/specs/**/*",
-    "dist/**/*",
-    "android/src/**/*",
-    "!android/src/test",
-    "!android/jvm-tests",
-    "android/CMakeLists.txt",
-    "android/build.gradle",
-    "android/consumer-rules.pro",
-    "android/cpp-autolinking/**/*",
-    "react-native.config.js",
-    "ios/*.h",
-    "ios/*.m",
-    "ios/*.mm",
-    "ios/Resources/**/*",
-    "ios/SherloCore.xcframework/**/*",
-    "sherlo-react-native-storybook.podspec",
-    "dist-metro/withStorybook.js",
-    "dist-metro/detectStorybookSetup.js",
-    "dist-metro/mockSpecifierTransformer.js",
-    "dist-metro/polyfill.js",
-    "dist-metro/sherloBuild.js",
-    "dist-metro/xcodeProject.js",
-    "dist-metro/sherloLine.js",
-    "metro/withStorybook.d.ts",
-    "metro/sherloLine.d.ts",
-    "src/sealedCore/seam.ts"
-  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "scripts": {
     "build": "rm -rf dist && tsc -p . && yarn build:metro",
     "build:metro": "bash ./scripts/buildMetroPlugin.sh",
     "prepack": "node scripts/packSealedCore.js && yarn build:metro",
     "core:pin": "node scripts/pinCore.js",
     "dev": "yarn build --watch",
-    "lint": "yarn run -T oxlint -c ../../.oxlintrc.json src && yarn run -T oxfmt --check 'src/**/*.{ts,tsx}'",
+    "lint": "yarn run -T oxlint -c ../../.oxlintrc.json src",
     "test": "../../scripts/require-test-exec-optin.sh && vitest run"
   },
   "dependencies": {
@@ -149,10 +153,6 @@
   },
   "engines": {
     "node": ">=18.0.0"
-  },
-  "publishConfig": {
-    "access": "public",
-    "provenance": true
   },
   "codegenConfig": {
     "name": "sherlo_codegen",

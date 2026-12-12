@@ -1,12 +1,12 @@
-import { renderConfigWritten } from '../../../render/initConfig';
-import { InvalidatedConfig } from '../../../types';
-import { printLines } from '../helpers';
-import { defaultDevicesFor } from './constants';
-import writeConfig from './writeConfig';
+import { renderConfigWritten } from "../../../render/initConfig";
+import { InvalidatedConfig } from "../../../types";
+import { printLines } from "../helpers";
+import { defaultDevicesFor } from "./constants";
+import writeConfig from "./writeConfig";
 
 /** A new config: the project and the default devices. Never a token - the file is committed. */
 async function createConfig(
-  project: string
+  project: string,
 ): Promise<{ createdConfig: InvalidatedConfig; hasAddedDefaultDevices: boolean }> {
   const devices = await defaultDevicesFor();
   const config = {
@@ -18,10 +18,10 @@ async function createConfig(
 
   printLines(
     renderConfigWritten({
-      outcome: 'created',
+      outcome: "created",
       project,
       addedDevices: devices,
-    })
+    }),
   );
 
   return {

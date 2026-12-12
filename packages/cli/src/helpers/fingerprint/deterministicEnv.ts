@@ -2,7 +2,7 @@
  * The one environment every part of the fingerprint runs under, and the lock that keeps the
  * machine's own environment from being read while the fingerprint has it swapped out.
  */
-import { SHERLO_BUILD_FOR_PUSH } from '../../commands/test/constants';
+import { SHERLO_BUILD_FOR_PUSH } from "../../commands/test/constants";
 
 /**
  * Determinism: any subprocess that participates in the fingerprint must see a
@@ -31,24 +31,24 @@ import { SHERLO_BUILD_FOR_PUSH } from '../../commands/test/constants';
  * reads it, and the autolinking answer Expo's fingerprint hashes follows it.
  */
 const DETERMINISTIC_ENV_ALLOWLIST = [
-  'PATH',
-  'HOME',
-  'USER',
-  'LOGNAME',
-  'SHELL',
-  'LANG',
-  'LC_ALL',
-  'LC_CTYPE',
-  'TMPDIR',
-  'TEMP',
-  'TMP',
+  "PATH",
+  "HOME",
+  "USER",
+  "LOGNAME",
+  "SHELL",
+  "LANG",
+  "LC_ALL",
+  "LC_CTYPE",
+  "TMPDIR",
+  "TEMP",
+  "TMP",
   // Windows resolution essentials.
-  'SystemRoot',
-  'PATHEXT',
-  'APPDATA',
-  'ProgramFiles',
-  'ProgramFiles(x86)',
-  'ComSpec',
+  "SystemRoot",
+  "PATHEXT",
+  "APPDATA",
+  "ProgramFiles",
+  "ProgramFiles(x86)",
+  "ComSpec",
 ];
 
 /** Exported for the test that pins what it sets, whatever the shell says. */
@@ -60,7 +60,7 @@ export function buildDeterministicEnv(): NodeJS.ProcessEnv {
   }
   // Pin NODE_ENV so dev-vs-prod resolution branches behave identically
   // regardless of the launching script.
-  env.NODE_ENV = 'production';
+  env.NODE_ENV = "production";
   // Pin SHERLO_BUILD to what Sherlo's builds set, so the fingerprint names the
   // app build Sherlo makes, whatever the developer's shell exports.
   env.SHERLO_BUILD = SHERLO_BUILD_FOR_PUSH;

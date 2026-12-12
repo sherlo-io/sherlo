@@ -10,12 +10,12 @@
  * The words are exported on their own for the one place that cannot throw them: the `--wait` loop
  * (../../helpers/waitForBuildResult), which ends a refused credential with its own exit code.
  */
-import throwError from '../../helpers/throwError';
-import { LOGIN_COMMAND } from '../login/constants';
+import throwError from "../../helpers/throwError";
+import { LOGIN_COMMAND } from "../login/constants";
 
 export const REJECTED_LOGIN_MESSAGE =
-  'Sherlo no longer accepts the login saved on this computer.\n' +
-  '  It expired after 90 days unused, was revoked, or its owner left the team.\n' +
+  "Sherlo no longer accepts the login saved on this computer.\n" +
+  "  It expired after 90 days unused, was revoked, or its owner left the team.\n" +
   `  Run \`npx sherlo ${LOGIN_COMMAND}\` to log in again.`;
 
 function refuseRejectedLogin(): never {
@@ -30,8 +30,8 @@ function refuseRejectedLogin(): never {
 export function refuseWrongProject(): never {
   throwError({
     message:
-      'This project is not in your teams.\n' +
-      '  Your login is still good, but it cannot reach the project the config names.\n' +
+      "This project is not in your teams.\n" +
+      "  Your login is still good, but it cannot reach the project the config names.\n" +
       '  Check the "project" in sherlo.config.json.',
   });
 }

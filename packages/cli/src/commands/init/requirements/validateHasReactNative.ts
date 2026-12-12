@@ -1,8 +1,8 @@
-import chalk from 'chalk';
-import { FULL_INIT_COMMAND, REACT_NATIVE_PACKAGE_NAME } from '../../../constants';
-import { throwError } from '../../../helpers';
-import findPackageJsonPaths from './findPackageJsonPaths';
-import hasDependency from './hasDependency';
+import chalk from "chalk";
+import { FULL_INIT_COMMAND, REACT_NATIVE_PACKAGE_NAME } from "../../../constants";
+import { throwError } from "../../../helpers";
+import findPackageJsonPaths from "./findPackageJsonPaths";
+import hasDependency from "./hasDependency";
 
 async function validateHasReactNative(): Promise<void> {
   const { current, monorepoRoot } = await findPackageJsonPaths();
@@ -15,10 +15,10 @@ async function validateHasReactNative(): Promise<void> {
     throwError({
       message:
         `\`${REACT_NATIVE_PACKAGE_NAME}\` package is not installed\n` +
-        '\n' +
-        chalk.reset('Please install it using your package manager\n') +
-        '\n' +
-        chalk.reset('Then re-run:\n') +
+        "\n" +
+        chalk.reset("Please install it using your package manager\n") +
+        "\n" +
+        chalk.reset("Then re-run:\n") +
         chalk.cyan(`  ${FULL_INIT_COMMAND}`),
     });
   }

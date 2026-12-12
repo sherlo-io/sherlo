@@ -23,19 +23,19 @@
  *
  * Time here is counted in polls, never read off the clock: a scene may freeze `Date.now()`.
  */
-import { Linking } from 'react-native';
-import { logTheLine } from './connection/appLine';
-import SherloModule from './SherloModule';
-import { reachedRoute } from './reachedScreen';
-import { swipeView, tapInPopup, unreachedReason } from './nativeTouch';
-import type { WalkedFiber } from './sealedCore/seam';
-import type { OpenStep, PlayStep, TapTarget } from './scenes';
-import { nativeTagOf, publicInstanceOf, touchEvent, UNDER_BARS_REASON } from './tapReach';
-import type { Frame } from './tapReach';
-import { typeInto } from './typeInto';
-import { isTarget, nameOf, visibleViews } from './visibleViews';
-import type { Found } from './visibleViews';
-import { asRule, awaitReady, mocksInstalled, sceneOf, stepsBeganFor } from './storyReady';
+import { Linking } from "react-native";
+import { logTheLine } from "./connection/appLine";
+import SherloModule from "./SherloModule";
+import { reachedRoute } from "./reachedScreen";
+import { swipeView, tapInPopup, unreachedReason } from "./nativeTouch";
+import type { WalkedFiber } from "./sealedCore/seam";
+import type { OpenStep, PlayStep, TapTarget } from "./scenes";
+import { nativeTagOf, publicInstanceOf, touchEvent, UNDER_BARS_REASON } from "./tapReach";
+import type { Frame } from "./tapReach";
+import { typeInto } from "./typeInto";
+import { isTarget, nameOf, visibleViews } from "./visibleViews";
+import type { Found } from "./visibleViews";
+import { asRule, awaitReady, mocksInstalled, sceneOf, stepsBeganFor } from "./storyReady";
 
 /** How long a link waits for the system to take it. */
 const STEP_TIMEOUT_MS = 10_000;
@@ -62,10 +62,10 @@ export class SherloStepError extends Error {
     /** True when the step was a tap whose view never showed within its limit. */
     readonly viewNeverShowed = false,
     /** The route the app was on when the step failed, outermost first; empty when it cannot say. */
-    readonly route: string[] = []
+    readonly route: string[] = [],
   ) {
     super(`Scene ${sceneId} could not play ${step}: ${reason}`);
-    this.name = 'SherloStepError';
+    this.name = "SherloStepError";
   }
 }
 
@@ -83,7 +83,7 @@ export const TAP_LOOKS_FOR_MS = TAP_WAIT_MS;
 export async function playSteps(
   sceneId: string,
   /** Called before each step after the first, with the count of steps played and of all steps. */
-  beforeStep?: (played: number, of: number) => Promise<void>
+  beforeStep?: (played: number, of: number) => Promise<void>,
 ): Promise<string[]> {
   stepsBeganFor(sceneId);
   await mocksInstalled();
@@ -97,13 +97,13 @@ export async function playSteps(
       reason,
       played,
       viewNeverShowed,
-      reachedRoute()
+      reachedRoute(),
     );
 
   // A link the app routes nowhere changes nothing and gives no signal: only a ready view after it
   // reveals that, so an open step with no ready after it is refused before anything is played.
   const unguarded = steps.findIndex(
-    (step, index) => 'open' in step && !('ready' in (steps[index + 1] ?? {})) && !scene?.ready
+    (step, index) => "open" in step && !("ready" in (steps[index + 1] ?? {})) && !scene?.ready,
   );
   if (unguarded >= 0) {
     throw fail(unguarded, "needs a ready after it (a ready step, or the scene's ready)");
@@ -113,26 +113,26 @@ export async function playSteps(
     if (index > 0) await beforeStep?.(index, steps.length);
     logTheLine(`scene ${sceneId} step ${index + 1} of ${steps.length} started`);
     try {
-      if ('tap' in step) {
+      if ("tap" in step) {
         await tapTarget(
           targetOf(step.tap),
-          `scene ${sceneId} step ${index + 1} of ${steps.length}`
+          `scene ${sceneId} step ${index + 1} of ${steps.length}`,
         );
-      } else if ('longPress' in step) {
+      } else if ("longPress" in step) {
         await tapTarget(
           targetOf(step.longPress),
           `scene ${sceneId} step ${index + 1} of ${steps.length}`,
           LONG_PRESS_HOLD_MS,
-          'long-press'
+          "long-press",
         );
-      } else if ('type' in step) {
+      } else if ("type" in step) {
         typeInto((await waitForTarget({ testID: step.type.testID })).fiber, step.type.text);
-      } else if ('swipe' in step) {
+      } else if ("swipe" in step) {
         const { testID, index: at, direction } = step.swipe;
         await swipeView(await waitForTarget({ testID, index: at }), direction);
-      } else if ('open' in step) {
+      } else if ("open" in step) {
         await openLink(step);
-        if (!('ready' in (steps[index + 1] ?? {}))) await readyOrThrow(scene?.ready);
+        if (!("ready" in (steps[index + 1] ?? {}))) await readyOrThrow(scene?.ready);
       } else {
         await readyOrThrow(step.ready);
       }
@@ -140,7 +140,7 @@ export async function playSteps(
       throw fail(
         index,
         error instanceof Error ? error.message : String(error),
-        error instanceof NoVisibleView
+        error instanceof NoVisibleView,
       );
     }
     played.push(describe(step));
@@ -152,27 +152,27 @@ export async function playSteps(
 /** The ready wait of a step: throws the line that says what was missing, if the limit passes. */
 async function readyOrThrow(ready: Parameters<typeof asRule>[0]): Promise<void> {
   const ended = await awaitReady(asRule(ready) ?? {});
-  if (ended.outcome === 'timed-out') throw new Error(ended.line);
+  if (ended.outcome === "timed-out") throw new Error(ended.line);
 }
 
 /* ========================================================================== */
 
 export function targetOf(tap: string | TapTarget): TapTarget {
-  return typeof tap === 'string' ? { testID: tap } : tap;
+  return typeof tap === "string" ? { testID: tap } : tap;
 }
 
 function describe(step: PlayStep): string {
-  if ('open' in step) return `open ${step.open}`;
-  if ('ready' in step) return 'ready';
+  if ("open" in step) return `open ${step.open}`;
+  if ("ready" in step) return "ready";
   // The typed text is no part of the name: it reaches no record and no log line.
-  if ('type' in step) return `type ${nameOf({ testID: step.type.testID })}`;
-  if ('swipe' in step) {
+  if ("type" in step) return `type ${nameOf({ testID: step.type.testID })}`;
+  if ("swipe" in step) {
     const { testID, index, direction } = step.swipe;
-    return `swipe ${direction} ${nameOf({ testID })}${index ? ` #${index}` : ''}`;
+    return `swipe ${direction} ${nameOf({ testID })}${index ? ` #${index}` : ""}`;
   }
-  const [verb, named] = 'longPress' in step ? ['long-press', step.longPress] : ['tap', step.tap];
+  const [verb, named] = "longPress" in step ? ["long-press", step.longPress] : ["tap", step.tap];
   const target = targetOf(named);
-  return `${verb} ${nameOf(target)}${target.index ? ` #${target.index}` : ''}`;
+  return `${verb} ${nameOf(target)}${target.index ? ` #${target.index}` : ""}`;
 }
 
 /**
@@ -181,14 +181,14 @@ function describe(step: PlayStep): string {
  * line when the system finds no app for the link (a scheme the app does not register).
  */
 async function openLink(step: OpenStep): Promise<void> {
-  if (typeof step.open !== 'string' || !step.open.includes('://')) {
+  if (typeof step.open !== "string" || !step.open.includes("://")) {
     throw new Error(`"${step.open}" is not a link (expected scheme://path)`);
   }
   let timer: ReturnType<typeof setTimeout> | undefined;
   const tooLate = new Promise<never>((_, reject) => {
     timer = setTimeout(
       () => reject(new Error(`the system did not take the link after ${STEP_TIMEOUT_MS / 1000} s`)),
-      STEP_TIMEOUT_MS
+      STEP_TIMEOUT_MS,
     );
   });
   try {
@@ -205,21 +205,21 @@ async function openLink(step: OpenStep): Promise<void> {
 /** Poll until the target is on screen and drawn, and answer it. Throws when it never shows. */
 async function waitForTarget(target: TapTarget): Promise<Found> {
   if (target.testID === undefined && target.text === undefined && target.label === undefined) {
-    throw new Error('a tap names no testID, text or label');
+    throw new Error("a tap names no testID, text or label");
   }
   let waitedMs = 0;
   for (;;) {
     const drawn = await visibleViews((fiber) => isTarget(fiber, target));
-    const visible = drawn.filter((view) => view.reach !== 'offScreen');
+    const visible = drawn.filter((view) => view.reach !== "offScreen");
     const found = visible[target.index ?? 0];
-    if (found?.reach === 'underBars') throw new Error(UNDER_BARS_REASON);
+    if (found?.reach === "underBars") throw new Error(UNDER_BARS_REASON);
     if (found) return found;
     if (waitedMs >= TAP_WAIT_MS) {
       // Views are there and every middle is off screen: a view animating in had its 5 s.
       if (drawn.length > 0 && visible.length === 0) throw new Error(UNDER_BARS_REASON);
-      const wanted = target.index ? ` (wanted #${target.index}, ${visible.length} visible)` : '';
+      const wanted = target.index ? ` (wanted #${target.index}, ${visible.length} visible)` : "";
       throw new NoVisibleView(
-        `no visible view with ${nameOf(target)} after ${TAP_WAIT_MS / 1000} s${wanted}`
+        `no visible view with ${nameOf(target)} after ${TAP_WAIT_MS / 1000} s${wanted}`,
       );
     }
     await new Promise((resolve) => setTimeout(resolve, POLL_MS));
@@ -236,7 +236,7 @@ async function tapTarget(
   target: TapTarget,
   stage: string,
   holdMs = PRESS_HOLD_MS,
-  verb: 'tap' | 'long-press' = 'tap'
+  verb: "tap" | "long-press" = "tap",
 ): Promise<void> {
   let found: Found;
   try {
@@ -256,8 +256,8 @@ async function tapTarget(
 
 /** The testIDs of the views on screen now: unique, in screen order, the first `limit` and the count of the rest. */
 export async function testIDsOnScreen(limit: number): Promise<{ testIDs: string[]; more: number }> {
-  const views = await visibleViews((fiber) => typeof fiber.memoizedProps?.testID === 'string');
-  const onScreen = views.filter((view) => view.reach !== 'offScreen');
+  const views = await visibleViews((fiber) => typeof fiber.memoizedProps?.testID === "string");
+  const onScreen = views.filter((view) => view.reach !== "offScreen");
   const unique = [...new Set(onScreen.map((view) => String(view.fiber.memoizedProps?.testID)))];
   return { testIDs: unique.slice(0, limit), more: Math.max(0, unique.length - limit) };
 }
@@ -274,7 +274,7 @@ async function tapView(
   { fiber, frame }: Found,
   stage: string,
   holdMs = PRESS_HOLD_MS,
-  verb: 'tap' | 'long-press' = 'tap'
+  verb: "tap" | "long-press" = "tap",
 ): Promise<void> {
   const x = frame ? frame.x + frame.width / 2 : 0;
   const y = frame ? frame.y + frame.height / 2 : 0;
@@ -286,17 +286,17 @@ async function tapView(
       `${stage} ${verb} by ${path} at ${x},${y} target ${nativeTagOf(fiber)}` +
         (touched
           ? ` hitClass ${touched.hitClass} hitTag ${touched.hitTag} reachedReact ${touched.reachedReact}`
-          : '')
+          : ""),
     );
   if (!touched) return logTap(await pressView(fiber, frame, holdMs, verb));
   const unreached = unreachedReason(fiber, touched, verb);
   if (unreached) {
-    logTap('native touch');
+    logTap("native touch");
     throw new Error(unreached);
   }
   // The touch landed inside the target and no React recognizer took it (a native control, say):
   // nothing covers the target, so the synthetic press stands in.
-  logTap(touched.reachedReact ? 'native touch' : await pressView(fiber, frame, holdMs, verb));
+  logTap(touched.reachedReact ? "native touch" : await pressView(fiber, frame, holdMs, verb));
 }
 
 /**
@@ -309,12 +309,12 @@ async function pressView(
   fiber: WalkedFiber,
   frame: Frame | undefined,
   holdMs = PRESS_HOLD_MS,
-  verb: 'tap' | 'long-press' = 'tap'
-): Promise<'synthetic press' | 'the nearest onPress' | 'the nearest onLongPress'> {
-  const handler = verb === 'tap' ? 'onPress' : 'onLongPress';
+  verb: "tap" | "long-press" = "tap",
+): Promise<"synthetic press" | "the nearest onPress" | "the nearest onLongPress"> {
+  const handler = verb === "tap" ? "onPress" : "onLongPress";
   const path: WalkedFiber[] = [];
   for (let node: WalkedFiber | null | undefined = fiber; node; node = node.return) {
-    if (typeof node.type === 'string' && node.memoizedProps) path.push(node);
+    if (typeof node.type === "string" && node.memoizedProps) path.push(node);
   }
   const at = frame
     ? { pageX: frame.x + frame.width / 2, pageY: frame.y + frame.height / 2 }
@@ -326,21 +326,21 @@ async function pressView(
 
   const responder = findResponder(path, eventFor);
   if (responder) {
-    responder.memoizedProps.onResponderGrant?.(eventFor(responder, 'onResponderGrant'));
+    responder.memoizedProps.onResponderGrant?.(eventFor(responder, "onResponderGrant"));
     await new Promise((resolve) => setTimeout(resolve, holdMs));
     timestamp += holdMs;
-    responder.memoizedProps.onResponderRelease?.(eventFor(responder, 'onResponderRelease'));
-    return 'synthetic press';
+    responder.memoizedProps.onResponderRelease?.(eventFor(responder, "onResponderRelease"));
+    return "synthetic press";
   }
   for (let above: WalkedFiber | null | undefined = fiber; above; above = above.return) {
     const onHandler = above.memoizedProps?.[handler];
-    if (typeof onHandler === 'function') {
+    if (typeof onHandler === "function") {
       onHandler(eventFor(fiber, handler));
-      return verb === 'tap' ? 'the nearest onPress' : 'the nearest onLongPress';
+      return verb === "tap" ? "the nearest onPress" : "the nearest onLongPress";
     }
   }
   throw new Error(
-    `nothing at the view answers a ${verb} (no responder and no ${handler} above it)`
+    `nothing at the view answers a ${verb} (no responder and no ${handler} above it)`,
   );
 }
 
@@ -351,14 +351,14 @@ async function pressView(
  */
 function findResponder(
   path: WalkedFiber[],
-  eventFor: (responder: WalkedFiber, phase: string) => object
+  eventFor: (responder: WalkedFiber, phase: string) => object,
 ): WalkedFiber | undefined {
   const asks = (fiber: WalkedFiber, handler: string): boolean => {
     const ask = fiber.memoizedProps?.[handler];
-    return typeof ask === 'function' && ask(eventFor(fiber, handler)) === true;
+    return typeof ask === "function" && ask(eventFor(fiber, handler)) === true;
   };
   const capturing = [...path]
     .reverse()
-    .find((fiber) => asks(fiber, 'onStartShouldSetResponderCapture'));
-  return capturing ?? path.find((fiber) => asks(fiber, 'onStartShouldSetResponder'));
+    .find((fiber) => asks(fiber, "onStartShouldSetResponderCapture"));
+  return capturing ?? path.find((fiber) => asks(fiber, "onStartShouldSetResponder"));
 }

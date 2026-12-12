@@ -1,2 +1,2 @@
-export { default } from './preview';
-export type { PreviewOptions } from './preview';
+export { default } from "./preview";
+export type { PreviewOptions } from "./preview";

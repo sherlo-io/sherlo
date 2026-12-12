@@ -13,11 +13,11 @@
  *
  * Only the login of the service address in use is touched.
  */
-import { printSherloIntro, throwError } from '../../helpers';
-import { getEndpointUrl } from '../../helpers/buildStatusRequest';
-import { emit } from '../../helpers/transcriptSink';
-import { savedLogins } from '../../seams/savedLogins';
-import { serverCalls, ServiceRefusedTokenError } from '../../seams/serverCalls';
+import { printSherloIntro, throwError } from "../../helpers";
+import { getEndpointUrl } from "../../helpers/buildStatusRequest";
+import { emit } from "../../helpers/transcriptSink";
+import { savedLogins } from "../../seams/savedLogins";
+import { serverCalls, ServiceRefusedTokenError } from "../../seams/serverCalls";
 
 async function logout(): Promise<void> {
   printSherloIntro();
@@ -26,7 +26,7 @@ async function logout(): Promise<void> {
 
   const savedLogin = savedLogins().read(serviceAddress);
   if (!savedLogin) {
-    emit({ kind: 'not-logged-in' });
+    emit({ kind: "not-logged-in" });
     return;
   }
 
@@ -36,7 +36,7 @@ async function logout(): Promise<void> {
     .logOutCli({ personalToken: savedLogin.token })
     .then(
       () => true,
-      (error: Error) => error instanceof ServiceRefusedTokenError
+      (error: Error) => error instanceof ServiceRefusedTokenError,
     );
 
   const deletedFromThisComputer = savedLogins().remove(serviceAddress);
@@ -51,11 +51,11 @@ async function logout(): Promise<void> {
     throwError({
       message:
         `Deleted the login of ${savedLogin.email} from this computer, but Sherlo could not be reached to end it there.\n` +
-        '  It ends by itself after 90 days unused.',
+        "  It ends by itself after 90 days unused.",
     });
   }
 
-  emit({ kind: 'logged-out', email: savedLogin.email });
+  emit({ kind: "logged-out", email: savedLogin.email });
 }
 
 export default logout;

@@ -11,25 +11,25 @@
  *
  * Pure, like everything under ./. Words a customer does not know are not used here.
  */
-import chalk from 'chalk';
-import type { DiffScopeNumbers } from '../seams/serverCalls';
-import { platformWithEmoji, type PlatformCapture } from './testSteps';
+import chalk from "chalk";
+import type { DiffScopeNumbers } from "../seams/serverCalls";
+import { platformWithEmoji, type PlatformCapture } from "./testSteps";
 
 const QUICK_CHECK_FAILED_WORDS =
-  'the quick check could not finish, so every story the change can reach';
+  "the quick check could not finish, so every story the change can reach";
 
 /** Whether the service sent Diff Scope's numbers for this platform: an answer with only a reason has none. */
 export function hasDiffScopeNumbers<Answer extends DiffScopeNumbers>(
-  diffScope: Answer | undefined
+  diffScope: Answer | undefined,
 ): diffScope is Answer & {
   storiesChecked: number;
   storiesCaptured: number;
   storiesReused: number;
 } {
   return (
-    typeof diffScope?.storiesChecked === 'number' &&
-    typeof diffScope.storiesCaptured === 'number' &&
-    typeof diffScope.storiesReused === 'number'
+    typeof diffScope?.storiesChecked === "number" &&
+    typeof diffScope.storiesCaptured === "number" &&
+    typeof diffScope.storiesReused === "number"
   );
 }
 
@@ -40,7 +40,7 @@ export function hasDiffScopeNumbers<Answer extends DiffScopeNumbers>(
  */
 export function renderDiffScopeLines(capture: PlatformCapture[]): string[] {
   const blocks = [...capture]
-    .sort((a, b) => Number(b.platform === 'android') - Number(a.platform === 'android'))
+    .sort((a, b) => Number(b.platform === "android") - Number(a.platform === "android"))
     .map((platformCapture) => ({
       platform: platformCapture.platform,
       lines: renderPlatformLines(platformCapture),
@@ -49,24 +49,24 @@ export function renderDiffScopeLines(capture: PlatformCapture[]): string[] {
 
   const [first] = blocks;
   if (!first) return [];
-  if (blocks.every(({ lines }) => lines.join('\n') === first.lines.join('\n'))) return first.lines;
+  if (blocks.every(({ lines }) => lines.join("\n") === first.lines.join("\n"))) return first.lines;
 
   return blocks.flatMap(({ platform, lines }) => [platformWithEmoji(platform), ...lines]);
 }
 
 function renderPlatformLines({ full, diffScope }: PlatformCapture): string[] {
-  const quickCheckFailed = diffScope?.quickCheck === 'FAILED' && !full;
+  const quickCheckFailed = diffScope?.quickCheck === "FAILED" && !full;
   if (!hasDiffScopeNumbers(diffScope)) {
-    return quickCheckFailed ? [`${chalk.yellow('!')} ${QUICK_CHECK_FAILED_WORDS} is captured`] : [];
+    return quickCheckFailed ? [`${chalk.yellow("!")} ${QUICK_CHECK_FAILED_WORDS} is captured`] : [];
   }
 
   const whatTheyAre = full
-    ? 'every story'
+    ? "every story"
     : quickCheckFailed
       ? QUICK_CHECK_FAILED_WORDS
       : `${diffScope.storiesLookDifferent ?? 0} look different, ${diffScope.storiesCouldNotBeChecked ?? 0} could not be checked`;
-  const warning = quickCheckFailed ? `${chalk.yellow('!')} ` : '';
-  const after = diffScope.reason ? `, after ${diffScope.reason}` : '';
+  const warning = quickCheckFailed ? `${chalk.yellow("!")} ` : "";
+  const after = diffScope.reason ? `, after ${diffScope.reason}` : "";
 
   return [
     `${diffScope.storiesChecked} checked${after}`,

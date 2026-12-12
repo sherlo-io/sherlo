@@ -6,7 +6,7 @@
  */
 
 /** The names this machine goes by: itself, and the Android emulator's address for its host. */
-export const LOOPBACK_HOSTS = ['localhost', '127.0.0.1', '[::1]', '10.0.2.2'];
+export const LOOPBACK_HOSTS = ["localhost", "127.0.0.1", "[::1]", "10.0.2.2"];
 
 /** The port a debug React Native app opens its React DevTools connection on. */
 export const REACT_DEVTOOLS_PORT = 8097;

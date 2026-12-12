@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
-'use strict';
+"use strict";
 
-const cli = require('./dist').default;
+const cli = require("./dist").default;
 
 cli();

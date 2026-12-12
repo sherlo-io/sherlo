@@ -7,7 +7,7 @@
  * `sherlo test --project`), then the name, then how many builds it has and its
  * main branch, both dimmed because they are context rather than the answer.
  */
-import chalk from 'chalk';
+import chalk from "chalk";
 
 /** One project as the list shows it. */
 export type ProjectListed = {
@@ -26,16 +26,16 @@ export type ProjectList = {
 };
 
 const NEXT_STEP =
-  'Next: `npx sherlo project create --name <name> --team <id>` adds one; `npx sherlo view <build>` opens a build.';
+  "Next: `npx sherlo project create --name <name> --team <id>` adds one; `npx sherlo view <build>` opens a build.";
 
 /** Every line the command prints on success, in order. */
 export function renderProjectList({ team, projects }: ProjectList): string[] {
   if (projects.length === 0) {
     return [
-      `${chalk.yellow('◦')}  No projects yet in team ${chalk.bold(team.name)}`,
-      '',
+      `${chalk.yellow("◦")}  No projects yet in team ${chalk.bold(team.name)}`,
+      "",
       chalk.dim(NEXT_STEP),
-      '',
+      "",
     ];
   }
 
@@ -44,25 +44,25 @@ export function renderProjectList({ team, projects }: ProjectList): string[] {
   const rows = projects.map((project) => {
     const builds =
       project.buildCount === 0
-        ? 'no builds yet'
-        : `${project.buildCount} build${project.buildCount === 1 ? '' : 's'}`;
+        ? "no builds yet"
+        : `${project.buildCount} build${project.buildCount === 1 ? "" : "s"}`;
     const cells = [
       `  ${String(project.index).padStart(indexWidth)}`,
       project.name.padEnd(nameWidth),
       chalk.dim(builds),
     ];
     if (project.mainBranch) cells.push(chalk.dim(project.mainBranch));
-    return cells.join('  ');
+    return cells.join("  ");
   });
 
   return [
-    `${chalk.green('✔')}  ${projects.length} project${
-      projects.length === 1 ? '' : 's'
+    `${chalk.green("✔")}  ${projects.length} project${
+      projects.length === 1 ? "" : "s"
     } in team ${chalk.bold(team.name)}`,
-    '',
+    "",
     ...rows,
-    '',
+    "",
     chalk.dim(NEXT_STEP),
-    '',
+    "",
   ];
 }
