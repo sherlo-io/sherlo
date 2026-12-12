@@ -25,10 +25,10 @@
  * copy and the ground it sits on collide. That spacing is generated and
  * checked, never remembered - see the format header.
  */
-import fs from 'fs';
-import path from 'path';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import deriveSimManifest from '../deriveSimManifest';
+import fs from "fs";
+import path from "path";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import deriveSimManifest from "../deriveSimManifest";
 import {
   formatSimModuleFile,
   formatSimWorldConfig,
@@ -36,8 +36,8 @@ import {
   SIM_WORLD_CONFIG_FILENAME,
   SIM_WORLD_DIRNAME,
   type SimModule,
-} from '../simWorld';
-import { GitFixture } from '../../../helpers/__tests__/support/gitFixture';
+} from "../simWorld";
+import { GitFixture } from "../../../helpers/__tests__/support/gitFixture";
 
 const fixtures: GitFixture[] = [];
 
@@ -45,16 +45,16 @@ afterEach(() => {
   for (const fixture of fixtures.splice(0)) fixture.cleanup();
 });
 
-const BUTTON = 'src/components/Storefront/SharedButton.tsx';
-const CARD = 'src/components/Storefront/ProductCard.tsx';
-const CARD_STORIES = 'src/components/Storefront/ProductCard.stories.tsx';
-const TYPOGRAPHY = 'src/components/Typography/Typography.tsx';
-const TYPOGRAPHY_STORIES = 'src/components/Typography/Typography.stories.tsx';
+const BUTTON = "src/components/Storefront/SharedButton.tsx";
+const CARD = "src/components/Storefront/ProductCard.tsx";
+const CARD_STORIES = "src/components/Storefront/ProductCard.stories.tsx";
+const TYPOGRAPHY = "src/components/Typography/Typography.tsx";
+const TYPOGRAPHY_STORIES = "src/components/Typography/Typography.stories.tsx";
 
 /** The trunk world every branch below forks from - two unrelated components. */
 function trunkModules(): SimModule[] {
   return [
-    { path: BUTTON, content: 'SharedButton v1 - blue #0066cc button', imports: [], stories: [] },
+    { path: BUTTON, content: "SharedButton v1 - blue #0066cc button", imports: [], stories: [] },
     {
       path: CARD,
       content: "ProductCard v1 - 'Sherlo Widget' at $29.99, renders SharedButton",
@@ -63,33 +63,33 @@ function trunkModules(): SimModule[] {
     },
     {
       path: CARD_STORIES,
-      content: 'ProductCard stories v1',
+      content: "ProductCard stories v1",
       imports: [CARD],
       stories: [
         {
-          id: 'storefront-productcard--basic',
-          title: 'Storefront/ProductCard',
-          name: 'Basic',
-          render: { text: 'Sherlo Widget / $29.99', bg: '#ffffff' },
+          id: "storefront-productcard--basic",
+          title: "Storefront/ProductCard",
+          name: "Basic",
+          render: { text: "Sherlo Widget / $29.99", bg: "#ffffff" },
         },
       ],
     },
     {
       path: TYPOGRAPHY,
-      content: 'Typography v1 - FontScales heading',
+      content: "Typography v1 - FontScales heading",
       imports: [],
       stories: [],
     },
     {
       path: TYPOGRAPHY_STORIES,
-      content: 'Typography stories v1',
+      content: "Typography stories v1",
       imports: [TYPOGRAPHY],
       stories: [
         {
-          id: 'typography--scales',
-          title: 'Typography',
-          name: 'Scales',
-          render: { text: 'Font Sizes / The quick brown fox', bg: '#ffffff' },
+          id: "typography--scales",
+          title: "Typography",
+          name: "Scales",
+          render: { text: "Font Sizes / The quick brown fox", bg: "#ffffff" },
         },
       ],
     },
@@ -107,10 +107,10 @@ function writeWorld(fixture: GitFixture, modules: SimModule[]): void {
   const write = (relativePath: string, text: string): void => {
     const absolute = path.join(fixture.dir, SIM_WORLD_DIRNAME, relativePath);
     fs.mkdirSync(path.dirname(absolute), { recursive: true });
-    fs.writeFileSync(absolute, text, 'utf8');
+    fs.writeFileSync(absolute, text, "utf8");
   };
 
-  write(SIM_WORLD_CONFIG_FILENAME, formatSimWorldConfig({ simVersion: 1, run: { outcome: 'ok' } }));
+  write(SIM_WORLD_CONFIG_FILENAME, formatSimWorldConfig({ simVersion: 1, run: { outcome: "ok" } }));
   for (const module of modules) write(`${module.path}.json`, formatSimModuleFile(module));
 }
 
@@ -123,7 +123,7 @@ let trunk: GitFixture;
 beforeAll(() => {
   trunk = GitFixture.create();
   writeWorld(trunk, trunkModules());
-  trunk.commit('the trunk world');
+  trunk.commit("the trunk world");
 });
 
 afterAll(() => {
@@ -141,10 +141,10 @@ function repoOnTrunk(): GitFixture {
 function branchWithEdit(
   fixture: GitFixture,
   name: string,
-  edit: (modules: SimModule[]) => void
+  edit: (modules: SimModule[]) => void,
 ): void {
   // One process for "switch to main, start the branch there".
-  fixture.git(['checkout', '-q', '-b', name, 'main']);
+  fixture.git(["checkout", "-q", "-b", name, "main"]);
   const modules = trunkModules();
   edit(modules);
   writeWorld(fixture, modules);
@@ -166,7 +166,7 @@ function worldInRepo(fixture: GitFixture): ReturnType<typeof readSimWorld> {
   return readSimWorld(path.join(fixture.dir, SIM_WORLD_DIRNAME));
 }
 
-describe('two branches touching different components', () => {
+describe("two branches touching different components", () => {
   /**
    * Both cases below read the same merge - a restyled button merged with retinted typography -
    * so it is made once, by whichever case runs first, and only read after that.
@@ -176,17 +176,17 @@ describe('two branches touching different components', () => {
   function mergeRestyleWithRetint(): { fixture: GitFixture; mergeSucceeded: boolean } {
     if (!restyledAndRetinted) {
       const fixture = trunk.clone();
-      branchWithEdit(fixture, 'restyle-button', (modules) => {
-        moduleAt(modules, BUTTON).content = 'SharedButton v2 - green #1e7a3c button';
+      branchWithEdit(fixture, "restyle-button", (modules) => {
+        moduleAt(modules, BUTTON).content = "SharedButton v2 - green #1e7a3c button";
       });
-      branchWithEdit(fixture, 'retint-typography', (modules) => {
-        moduleAt(modules, TYPOGRAPHY_STORIES).stories[0].render.bg = '#eef2f7';
+      branchWithEdit(fixture, "retint-typography", (modules) => {
+        moduleAt(modules, TYPOGRAPHY_STORIES).stories[0].render.bg = "#eef2f7";
       });
 
-      fixture.checkout('restyle-button');
+      fixture.checkout("restyle-button");
       restyledAndRetinted = {
         fixture,
-        mergeSucceeded: mergeSucceeds(fixture, 'retint-typography'),
+        mergeSucceeded: mergeSucceeds(fixture, "retint-typography"),
       };
     }
     return restyledAndRetinted;
@@ -196,33 +196,33 @@ describe('two branches touching different components', () => {
     restyledAndRetinted?.fixture.cleanup();
   });
 
-  it('merge, and produce the world a single author would have written', () => {
+  it("merge, and produce the world a single author would have written", () => {
     const { fixture, mergeSucceeded } = mergeRestyleWithRetint();
     expect(mergeSucceeded).toBe(true);
 
     // The combined world, written by hand the way a "combined variant" used to
     // have to be. The merge must reproduce it leaf for leaf.
     const combined = trunkModules();
-    moduleAt(combined, BUTTON).content = 'SharedButton v2 - green #1e7a3c button';
-    moduleAt(combined, TYPOGRAPHY_STORIES).stories[0].render.bg = '#eef2f7';
+    moduleAt(combined, BUTTON).content = "SharedButton v2 - green #1e7a3c button";
+    moduleAt(combined, TYPOGRAPHY_STORIES).stories[0].render.bg = "#eef2f7";
 
     expect(worldInRepo(fixture).parsed.modules).toEqual(
-      [...combined].sort((a, b) => (a.path < b.path ? -1 : 1))
+      [...combined].sort((a, b) => (a.path < b.path ? -1 : 1)),
     );
   });
 
-  it('produce the manifest that hand-authored combination would have', () => {
+  it("produce the manifest that hand-authored combination would have", () => {
     const { fixture, mergeSucceeded } = mergeRestyleWithRetint();
     expect(mergeSucceeded).toBe(true);
 
     const combined = trunkModules();
-    moduleAt(combined, BUTTON).content = 'SharedButton v2 - green #1e7a3c button';
-    moduleAt(combined, TYPOGRAPHY_STORIES).stories[0].render.bg = '#eef2f7';
+    moduleAt(combined, BUTTON).content = "SharedButton v2 - green #1e7a3c button";
+    moduleAt(combined, TYPOGRAPHY_STORIES).stories[0].render.bg = "#eef2f7";
 
     const merged = deriveSimManifest(worldInRepo(fixture).parsed);
     const handAuthored = deriveSimManifest({
       simVersion: 1,
-      run: { outcome: 'ok' },
+      run: { outcome: "ok" },
       modules: [...combined].sort((a, b) => (a.path < b.path ? -1 : 1)),
     });
 
@@ -233,28 +233,28 @@ describe('two branches touching different components', () => {
 // The Conflict storyline: two branches approve different images of ONE screen.
 // Its whole thesis is that GIT merges them and only Sherlo notices, so this
 // merge succeeding is a product claim, not a formatting convenience.
-describe('two branches touching different fields of the same story', () => {
-  it('merge, carrying both edits', () => {
+describe("two branches touching different fields of the same story", () => {
+  it("merge, carrying both edits", () => {
     const fixture = repoOnTrunk();
 
-    branchWithEdit(fixture, 'conflict-a', (modules) => {
+    branchWithEdit(fixture, "conflict-a", (modules) => {
       moduleAt(modules, TYPOGRAPHY_STORIES).stories[0].render.text =
-        'Font Sizes on branch A / The quick brown fox';
+        "Font Sizes on branch A / The quick brown fox";
     });
-    branchWithEdit(fixture, 'conflict-b', (modules) => {
-      moduleAt(modules, TYPOGRAPHY_STORIES).stories[0].render.bg = '#e8f0ff';
+    branchWithEdit(fixture, "conflict-b", (modules) => {
+      moduleAt(modules, TYPOGRAPHY_STORIES).stories[0].render.bg = "#e8f0ff";
     });
 
-    fixture.checkout('conflict-a');
-    expect(mergeSucceeds(fixture, 'conflict-b')).toBe(true);
+    fixture.checkout("conflict-a");
+    expect(mergeSucceeds(fixture, "conflict-b")).toBe(true);
 
     const story = worldInRepo(fixture).parsed.modules.find(
-      (module) => module.path === TYPOGRAPHY_STORIES
+      (module) => module.path === TYPOGRAPHY_STORIES,
     )!.stories[0];
 
     expect(story.render).toEqual({
-      text: 'Font Sizes on branch A / The quick brown fox',
-      bg: '#e8f0ff',
+      text: "Font Sizes on branch A / The quick brown fox",
+      bg: "#e8f0ff",
     });
   });
 });
@@ -263,20 +263,20 @@ describe('two branches touching different fields of the same story', () => {
 // Splitting the world is NOT enough on its own: with ordinary pretty-printed
 // JSON the copy and the ground sit on touching lines, and the Conflict
 // storyline's merge - which the test above proves - fails instead.
-describe('the same two edits under ordinary pretty-printed JSON', () => {
-  it('CONFLICT, which is why the canonical form spaces siblings out', () => {
+describe("the same two edits under ordinary pretty-printed JSON", () => {
+  it("CONFLICT, which is why the canonical form spaces siblings out", () => {
     const fixture = repoOnTrunk();
 
     const writeUnspaced = (branch: string, edit: (module: SimModule) => void): void => {
-      fixture.checkout('main');
+      fixture.checkout("main");
       fixture.branch(branch, { checkout: true });
       const modules = trunkModules();
       edit(moduleAt(modules, TYPOGRAPHY_STORIES));
       for (const module of modules) {
         fs.writeFileSync(
           path.join(fixture.dir, SIM_WORLD_DIRNAME, `${module.path}.json`),
-          JSON.stringify(module, null, 2) + '\n',
-          'utf8'
+          JSON.stringify(module, null, 2) + "\n",
+          "utf8",
         );
       }
       fixture.commit(`${branch}'s edit`);
@@ -284,126 +284,126 @@ describe('the same two edits under ordinary pretty-printed JSON', () => {
 
     // Both branches start from the unspaced spelling, so the only difference
     // between this and the merging case above is the blank lines.
-    writeUnspaced('unspaced-base', () => undefined);
-    fixture.checkout('main');
-    fixture.merge('unspaced-base');
+    writeUnspaced("unspaced-base", () => undefined);
+    fixture.checkout("main");
+    fixture.merge("unspaced-base");
 
-    fixture.branch('unspaced-a', { checkout: true });
+    fixture.branch("unspaced-a", { checkout: true });
     const branchA = trunkModules();
-    moduleAt(branchA, TYPOGRAPHY_STORIES).stories[0].render.text = 'Font Sizes on branch A';
+    moduleAt(branchA, TYPOGRAPHY_STORIES).stories[0].render.text = "Font Sizes on branch A";
     fs.writeFileSync(
       path.join(fixture.dir, SIM_WORLD_DIRNAME, `${TYPOGRAPHY_STORIES}.json`),
-      JSON.stringify(moduleAt(branchA, TYPOGRAPHY_STORIES), null, 2) + '\n',
-      'utf8'
+      JSON.stringify(moduleAt(branchA, TYPOGRAPHY_STORIES), null, 2) + "\n",
+      "utf8",
     );
     fixture.commit("branch A's heading");
 
-    fixture.checkout('main');
-    fixture.branch('unspaced-b', { checkout: true });
+    fixture.checkout("main");
+    fixture.branch("unspaced-b", { checkout: true });
     const branchB = trunkModules();
-    moduleAt(branchB, TYPOGRAPHY_STORIES).stories[0].render.bg = '#e8f0ff';
+    moduleAt(branchB, TYPOGRAPHY_STORIES).stories[0].render.bg = "#e8f0ff";
     fs.writeFileSync(
       path.join(fixture.dir, SIM_WORLD_DIRNAME, `${TYPOGRAPHY_STORIES}.json`),
-      JSON.stringify(moduleAt(branchB, TYPOGRAPHY_STORIES), null, 2) + '\n',
-      'utf8'
+      JSON.stringify(moduleAt(branchB, TYPOGRAPHY_STORIES), null, 2) + "\n",
+      "utf8",
     );
     fixture.commit("branch B's ground");
 
-    fixture.checkout('unspaced-a');
-    expect(mergeSucceeds(fixture, 'unspaced-b')).toBe(false);
+    fixture.checkout("unspaced-a");
+    expect(mergeSucceeds(fixture, "unspaced-b")).toBe(false);
   });
 });
 
 // A split that made conflicts disappear would be worse than the blob it
 // replaced: two people cannot both own one value, and git must say so.
-describe('two branches moving the same leaf', () => {
-  it('CONFLICT, and the world does not read until a human resolves it', () => {
+describe("two branches moving the same leaf", () => {
+  it("CONFLICT, and the world does not read until a human resolves it", () => {
     const fixture = repoOnTrunk();
 
-    branchWithEdit(fixture, 'heading-a', (modules) => {
-      moduleAt(modules, TYPOGRAPHY_STORIES).stories[0].render.text = 'Heading A';
+    branchWithEdit(fixture, "heading-a", (modules) => {
+      moduleAt(modules, TYPOGRAPHY_STORIES).stories[0].render.text = "Heading A";
     });
-    branchWithEdit(fixture, 'heading-b', (modules) => {
-      moduleAt(modules, TYPOGRAPHY_STORIES).stories[0].render.text = 'Heading B';
+    branchWithEdit(fixture, "heading-b", (modules) => {
+      moduleAt(modules, TYPOGRAPHY_STORIES).stories[0].render.text = "Heading B";
     });
 
-    fixture.checkout('heading-a');
-    expect(mergeSucceeds(fixture, 'heading-b')).toBe(false);
+    fixture.checkout("heading-a");
+    expect(mergeSucceeds(fixture, "heading-b")).toBe(false);
 
     // Conflict markers are not JSON, so the run refuses rather than picking a
     // side - naming the one file a human has to settle.
     expect(() => worldInRepo(fixture)).toThrow(/Typography\.stories\.tsx\.json is not valid JSON/);
   });
 
-  it('CONFLICT when the same module content is rewritten twice', () => {
+  it("CONFLICT when the same module content is rewritten twice", () => {
     const fixture = repoOnTrunk();
 
-    branchWithEdit(fixture, 'card-a', (modules) => {
-      moduleAt(modules, CARD).content = 'ProductCard v2 - branch A';
+    branchWithEdit(fixture, "card-a", (modules) => {
+      moduleAt(modules, CARD).content = "ProductCard v2 - branch A";
     });
-    branchWithEdit(fixture, 'card-b', (modules) => {
-      moduleAt(modules, CARD).content = 'ProductCard v2 - branch B';
+    branchWithEdit(fixture, "card-b", (modules) => {
+      moduleAt(modules, CARD).content = "ProductCard v2 - branch B";
     });
 
-    fixture.checkout('card-a');
-    expect(mergeSucceeds(fixture, 'card-b')).toBe(false);
+    fixture.checkout("card-a");
+    expect(mergeSucceeds(fixture, "card-b")).toBe(false);
   });
 });
 
 // The other half of change-a-different-file: a branch that ADDS a component and
 // one that EDITS an existing one compose without either knowing about the other.
-describe('adding and deleting modules', () => {
-  it('merges a branch that adds a module with one that edits another', () => {
+describe("adding and deleting modules", () => {
+  it("merges a branch that adds a module with one that edits another", () => {
     const fixture = repoOnTrunk();
 
-    branchWithEdit(fixture, 'adds-a-screen', (modules) => {
+    branchWithEdit(fixture, "adds-a-screen", (modules) => {
       modules.push({
-        path: 'src/screens/Settings.tsx',
-        content: 'Settings v1',
+        path: "src/screens/Settings.tsx",
+        content: "Settings v1",
         imports: [],
         stories: [],
       });
     });
-    branchWithEdit(fixture, 'edits-the-card', (modules) => {
-      moduleAt(modules, CARD).content = 'ProductCard v2';
+    branchWithEdit(fixture, "edits-the-card", (modules) => {
+      moduleAt(modules, CARD).content = "ProductCard v2";
     });
 
-    fixture.checkout('adds-a-screen');
-    expect(mergeSucceeds(fixture, 'edits-the-card')).toBe(true);
+    fixture.checkout("adds-a-screen");
+    expect(mergeSucceeds(fixture, "edits-the-card")).toBe(true);
 
     const world = worldInRepo(fixture).parsed;
-    expect(world.modules.map((module) => module.path)).toContain('src/screens/Settings.tsx');
-    expect(moduleAt(world.modules, CARD).content).toBe('ProductCard v2');
+    expect(world.modules.map((module) => module.path)).toContain("src/screens/Settings.tsx");
+    expect(moduleAt(world.modules, CARD).content).toBe("ProductCard v2");
   });
 
   // Story-set contraction is a DELETED FILE now, which is a shape git already
   // knows how to merge. Under one blob it could only be spelled by rewriting
   // the whole world.
-  it('merges a branch that deletes a story file with one that edits another', () => {
+  it("merges a branch that deletes a story file with one that edits another", () => {
     const fixture = repoOnTrunk();
 
-    fixture.checkout('main');
-    fixture.branch('drops-typography', { checkout: true });
+    fixture.checkout("main");
+    fixture.branch("drops-typography", { checkout: true });
     writeWorld(
       fixture,
       trunkModules().filter(
-        (module) => module.path !== TYPOGRAPHY && module.path !== TYPOGRAPHY_STORIES
-      )
+        (module) => module.path !== TYPOGRAPHY && module.path !== TYPOGRAPHY_STORIES,
+      ),
     );
-    fs.rmSync(path.join(fixture.dir, SIM_WORLD_DIRNAME, 'src/components/Typography'), {
+    fs.rmSync(path.join(fixture.dir, SIM_WORLD_DIRNAME, "src/components/Typography"), {
       recursive: true,
     });
-    fixture.commit('drop the Typography component');
+    fixture.commit("drop the Typography component");
 
-    branchWithEdit(fixture, 'edits-the-card', (modules) => {
-      moduleAt(modules, CARD).content = 'ProductCard v2';
+    branchWithEdit(fixture, "edits-the-card", (modules) => {
+      moduleAt(modules, CARD).content = "ProductCard v2";
     });
 
-    fixture.checkout('drops-typography');
-    expect(mergeSucceeds(fixture, 'edits-the-card')).toBe(true);
+    fixture.checkout("drops-typography");
+    expect(mergeSucceeds(fixture, "edits-the-card")).toBe(true);
 
     const world = worldInRepo(fixture).parsed;
     expect(world.modules.map((module) => module.path)).toEqual([CARD, CARD_STORIES, BUTTON].sort());
-    expect(moduleAt(world.modules, CARD).content).toBe('ProductCard v2');
+    expect(moduleAt(world.modules, CARD).content).toBe("ProductCard v2");
   });
 });

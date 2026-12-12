@@ -1,1 +1,1 @@
-export { default } from './metroConfig';
+export { default } from "./metroConfig";

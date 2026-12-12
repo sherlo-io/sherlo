@@ -1,6 +1,6 @@
-'use strict';
+"use strict";
 
-var path = require('path');
+var path = require("path");
 
 /**
  * The project a Metro config bundles: the config's own projectRoot, or the folder the bundler was
@@ -25,7 +25,7 @@ function projectRootOf(config) {
 function projectTransformerFile(config) {
   // With no transformer named, Metro uses its own default.
   var named =
-    (config.transformer && config.transformer.babelTransformerPath) || 'metro-babel-transformer';
+    (config.transformer && config.transformer.babelTransformerPath) || "metro-babel-transformer";
   try {
     return require.resolve(named, { paths: [projectRootOf(config), __dirname] });
   } catch (_) {
@@ -40,7 +40,7 @@ function projectTransformerFile(config) {
  * @returns {string}
  */
 function sherloCacheFolder(projectRoot) {
-  return path.join(projectRoot, 'node_modules', '.cache', 'sherlo');
+  return path.join(projectRoot, "node_modules", ".cache", "sherlo");
 }
 
 /**
@@ -53,7 +53,7 @@ function sherloCacheFolder(projectRoot) {
  * @returns {string}
  */
 function handOverFilePath(projectRoot) {
-  return path.join(projectRoot, '.sherlo', 'data.json');
+  return path.join(projectRoot, ".sherlo", "data.json");
 }
 
 /**
@@ -63,7 +63,7 @@ function handOverFilePath(projectRoot) {
  * @returns {boolean}
  */
 function leavesTheRoot(rel) {
-  return rel === '..' || rel.indexOf('../') === 0 || path.isAbsolute(rel);
+  return rel === ".." || rel.indexOf("../") === 0 || path.isAbsolute(rel);
 }
 
 /**
@@ -74,7 +74,7 @@ function leavesTheRoot(rel) {
  * @returns {boolean}
  */
 function isVirtualPath(absPath) {
-  return !absPath || absPath.indexOf('?') !== -1 || absPath.indexOf('\0') !== -1;
+  return !absPath || absPath.indexOf("?") !== -1 || absPath.indexOf("\0") !== -1;
 }
 
 /**
@@ -98,7 +98,7 @@ function toRelativePath(absPath, projectRoot) {
   // paths here would mismatch every "./"-keyed ancestor manifest already stored
   // in S3 - making every module look changed and silently degrading partial
   // capture to whole-suite capture for every diff going forward.
-  return './' + rel;
+  return "./" + rel;
 }
 
 /**
@@ -116,7 +116,7 @@ function moduleMapKeyOf(absPath, projectRoot) {
   var inside = toRelativePath(absPath, projectRoot);
   if (inside || isVirtualPath(absPath)) return inside;
   var rel = fromProjectRoot(absPath, projectRoot);
-  if (path.isAbsolute(rel) || rel.split('/').indexOf('node_modules') !== -1) return null;
+  if (path.isAbsolute(rel) || rel.split("/").indexOf("node_modules") !== -1) return null;
   return rel;
 }
 
@@ -130,7 +130,7 @@ function moduleMapKeyOf(absPath, projectRoot) {
  */
 function fromProjectRoot(absPath, projectRoot) {
   if (!projectRoot) return absPath;
-  return path.relative(projectRoot, absPath).split(path.sep).join('/');
+  return path.relative(projectRoot, absPath).split(path.sep).join("/");
 }
 
 module.exports = {

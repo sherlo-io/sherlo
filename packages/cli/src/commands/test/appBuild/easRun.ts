@@ -22,31 +22,31 @@
  * This replaces the separate `test:eas-cloud-build` command, which the Sherlo 3 CLI no longer has;
  * the server still serves older CLIs that call it.
  */
-import path from 'path';
-import type { Platform } from '@sherlo/api-types';
-import { EAS_BUILD_ON_CANCEL_SCRIPT, EAS_BUILD_ON_COMPLETE_COMMAND } from '../../../constants';
+import path from "path";
+import type { Platform } from "@sherlo/api-types";
+import { EAS_BUILD_ON_CANCEL_SCRIPT, EAS_BUILD_ON_COMPLETE_COMMAND } from "../../../constants";
 import {
   getAppBuildUrl,
   getBuildRunConfig,
   getGitInfo,
   handleClientError,
   throwError,
-} from '../../../helpers';
-import type { BaseFingerprints } from '../../../helpers/fingerprint';
-import type { GitInfo } from '../../../helpers/getGitInfo';
-import { readProjectJson } from '../../../helpers/projectJson';
-import { emit } from '../../../helpers/transcriptSink';
-import { serverCalls } from '../../../seams/serverCalls';
-import { appBuilder } from '../../../seams/appBuilder';
-import type { CommandParams } from '../../../types';
-import { whileShowing } from '../../shared/terminal';
-import { closeTheRun } from '../closeTheRun';
-import { SHERLO_BUILD_FOR_PUSH, type THIS_COMMAND } from '../constants';
-import { rowsAbove, printPlatformRowInALog } from '../platformRows';
-import { type BuildSettings, buildSettingsDigestsOf, DEFAULT_EAS_PROFILE } from './buildSettings';
-import createSherloTempDirectory from './createSherloTempDirectory';
-import { refuseWhenEasLeavesTheHandOverOut } from './easHandOver';
-import { pushFactsOf } from './pushFacts';
+} from "../../../helpers";
+import type { BaseFingerprints } from "../../../helpers/fingerprint";
+import type { GitInfo } from "../../../helpers/getGitInfo";
+import { readProjectJson } from "../../../helpers/projectJson";
+import { emit } from "../../../helpers/transcriptSink";
+import { serverCalls } from "../../../seams/serverCalls";
+import { appBuilder } from "../../../seams/appBuilder";
+import type { CommandParams } from "../../../types";
+import { whileShowing } from "../../shared/terminal";
+import { closeTheRun } from "../closeTheRun";
+import { SHERLO_BUILD_FOR_PUSH, type THIS_COMMAND } from "../constants";
+import { rowsAbove, printPlatformRowInALog } from "../platformRows";
+import { type BuildSettings, buildSettingsDigestsOf, DEFAULT_EAS_PROFILE } from "./buildSettings";
+import createSherloTempDirectory from "./createSherloTempDirectory";
+import { refuseWhenEasLeavesTheHandOverOut } from "./easHandOver";
+import { pushFactsOf } from "./pushFacts";
 
 /**
  * The package.json scripts each EAS build reports to Sherlo through, both running the same command:
@@ -56,13 +56,13 @@ const EAS_HOOK_SCRIPTS = [EAS_BUILD_ON_COMPLETE_COMMAND, EAS_BUILD_ON_CANCEL_SCR
 const EAS_HOOK_COMMAND = `sherlo ${EAS_BUILD_ON_COMPLETE_COMMAND}`;
 
 /** The CLI's own package name, which the app must depend on for the hook scripts to find it. */
-const SHERLO_PACKAGE = 'sherlo';
+const SHERLO_PACKAGE = "sherlo";
 
 /**
  * The variable every Sherlo app build is made with, set to `SHERLO_BUILD_FOR_PUSH`: the app opens
  * into Storybook.
  */
-const SHERLO_BUILD_VARIABLE = 'SHERLO_BUILD';
+const SHERLO_BUILD_VARIABLE = "SHERLO_BUILD";
 
 /** Open the run, start an EAS build of every refused platform, and hand back the run's address. */
 export async function easRun({
@@ -108,7 +108,7 @@ export async function easRun({
       message: commandParams.message,
       // Built on Expo's servers; each build's story count comes with its delivery (the EAS hook).
       pushFacts: pushFactsOf({
-        appBuilds: Object.fromEntries(platforms.map((platform) => [platform, { madeBy: 'eas' }])),
+        appBuilds: Object.fromEntries(platforms.map((platform) => [platform, { madeBy: "eas" }])),
         storiesInBundle: {},
         env: process.env,
         runIdFlag,
@@ -122,9 +122,9 @@ export async function easRun({
   // the token this push spent. A service that answered none cannot take the EAS builds' uploads.
   if (!buildTicket) {
     throwError({
-      type: 'unexpected',
+      type: "unexpected",
       error: new Error(
-        `The Sherlo service opened Test ${buildIndex} for EAS builds without a build ticket`
+        `The Sherlo service opened Test ${buildIndex} for EAS builds without a build ticket`,
       ),
     });
   }
@@ -141,7 +141,7 @@ export async function easRun({
     ...(apiUrl ? { apiUrl } : {}),
     // Only the platforms EAS builds: a platform on its stored app build registers no base.
     fingerprints: Object.fromEntries(
-      platforms.map((platform) => [platform, fingerprints[platform]])
+      platforms.map((platform) => [platform, fingerprints[platform]]),
     ),
     // The digest the gate looks a base up by, so the next push finds the base the hook registers.
     buildSettingsDigests: buildSettingsDigestsOf(settings, platforms),
@@ -149,7 +149,7 @@ export async function easRun({
 
   // Starting them is only a wait, so it leaves no line of its own: each platform's row says it is
   // building on EAS, and the test's row that it starts when they finish.
-  await whileShowing({ kind: 'eas-builds-starting', platforms }, async () => {
+  await whileShowing({ kind: "eas-builds-starting", platforms }, async () => {
     for (const platform of platforms) {
       await appBuilder().startEasBuild({
         platform,
@@ -160,10 +160,10 @@ export async function easRun({
   });
 
   const platformRows = platforms.map((platform) =>
-    printPlatformRowInALog({ platform, appBuild: 'building-on-eas' })
+    printPlatformRowInALog({ platform, appBuild: "building-on-eas" }),
   );
   emit({
-    kind: 'run-waits-for-builds',
+    kind: "run-waits-for-builds",
     buildIndex,
     waitingFor: { easBuilds: platforms },
     rowsAbove: rowsAbove(platformRows),
@@ -186,8 +186,8 @@ async function refuseWithoutTheEasProgram(): Promise<void> {
   throwError({
     message:
       "Can't build on EAS: the eas program isn't installed on this machine.\n" +
-      'Sherlo starts each EAS build with it. Install it:\n' +
-      'npm install --global eas-cli',
+      "Sherlo starts each EAS build with it. Install it:\n" +
+      "npm install --global eas-cli",
   });
 }
 
@@ -198,26 +198,26 @@ async function refuseWithoutTheEasProgram(): Promise<void> {
 function refuseWithoutTheHookScripts(projectRoot: string): void {
   // No package.json, or one that cannot be read: the scripts are missing either way.
   const scripts: Record<string, unknown> =
-    readProjectJson(projectRoot, 'package.json')?.scripts ?? {};
+    readProjectJson(projectRoot, "package.json")?.scripts ?? {};
 
   const missingScripts = EAS_HOOK_SCRIPTS.filter((script) => !scripts[script]);
   if (missingScripts.length === 0) {
     // A script that is there but never calls Sherlo (so `npx sherlo ...` and `yarn sherlo ...` pass).
     const script = EAS_HOOK_SCRIPTS.find(
-      (name) => !String(scripts[name]).includes(EAS_HOOK_COMMAND)
+      (name) => !String(scripts[name]).includes(EAS_HOOK_COMMAND),
     );
     if (!script) return;
 
     throwError({
       message:
         `Can't build on EAS: the "${script}" script in package.json doesn't run Sherlo.\n` +
-        'EAS builds report back to Sherlo through this script. Set it to:\n' +
+        "EAS builds report back to Sherlo through this script. Set it to:\n" +
         `"${script}": "${EAS_HOOK_COMMAND}"`,
     });
   }
 
-  const named = missingScripts.map((script) => `"${script}"`).join(' or ');
-  const lines = missingScripts.map((script) => `"${script}": "${EAS_HOOK_COMMAND}"`).join(',\n');
+  const named = missingScripts.map((script) => `"${script}"`).join(" or ");
+  const lines = missingScripts.map((script) => `"${script}": "${EAS_HOOK_COMMAND}"`).join(",\n");
 
   throwError({
     message:
@@ -240,7 +240,7 @@ function refuseWithoutTheDependency(projectRoot: string): void {
 
   let folder = path.resolve(projectRoot);
   while (true) {
-    const packageJson = readProjectJson(folder, 'package.json');
+    const packageJson = readProjectJson(folder, "package.json");
     if (SHERLO_PACKAGE in { ...packageJson?.dependencies, ...packageJson?.devDependencies }) return;
 
     const parent = path.dirname(folder);
@@ -266,7 +266,7 @@ function refuseWithoutTheDependency(projectRoot: string): void {
 function refuseWithoutTheProfile(projectRoot: string, profile: string): void {
   // No eas.json, or one that cannot be read: the profile is missing either way.
   const profiles: Record<string, { env?: Record<string, unknown> } | undefined> =
-    readProjectJson(projectRoot, 'eas.json')?.build ?? {};
+    readProjectJson(projectRoot, "eas.json")?.build ?? {};
 
   const found = profiles[profile];
 
@@ -280,7 +280,7 @@ function refuseWithoutTheProfile(projectRoot: string, profile: string): void {
         `  "env": { "${SHERLO_BUILD_VARIABLE}": "${SHERLO_BUILD_FOR_PUSH}" },\n` +
         '  "android": { "buildType": "apk" },\n' +
         '  "ios": { "simulator": true }\n' +
-        '}',
+        "}",
     });
   }
 

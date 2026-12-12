@@ -6,20 +6,20 @@
  * reachable from outside through a hidden devtool verb so the test repository applies it to a real
  * run's screen.
  */
-import fs from 'fs';
-import path from 'path';
-import { describe, expect, it, vi } from 'vitest';
-import start from '../../../start';
-import { CLASSES_THE_TOOL_FOLDS, maskScreen } from '../maskScreen';
-import { applyMasks } from '../pose';
-import { POSES_ROOT, catalogue } from '../catalogue';
-import { readPoseDocument } from '../readPose';
+import fs from "fs";
+import path from "path";
+import { describe, expect, it, vi } from "vitest";
+import start from "../../../start";
+import { CLASSES_THE_TOOL_FOLDS, maskScreen } from "../maskScreen";
+import { applyMasks } from "../pose";
+import { POSES_ROOT, catalogue } from "../catalogue";
+import { readPoseDocument } from "../readPose";
 
 /** The escape byte a styled screen is full of, named so this file carries none of them raw. */
 const ESC = String.fromCharCode(27);
 
 /** The one pose whose committed screen these cases read, and the pose that rendered it. */
-const WAITED_PUSH = path.join(POSES_ROOT, 'test', 'push-android-wait-names-the-screens');
+const WAITED_PUSH = path.join(POSES_ROOT, "test", "push-android-wait-names-the-screens");
 
 /**
  * ONE RUN, TWICE: the screen a pose rendered for it, and the screen a live run printed.
@@ -32,35 +32,35 @@ const WAITED_PUSH = path.join(POSES_ROOT, 'test', 'push-android-wait-names-the-s
  * leaves behind.
  */
 const POSED_SCREEN = [
-  'Test 4 will run on 1 device (1 Android)',
-  '➜  uploading build... (48.12 MB)',
-  '✔  reusing unchanged build (Test 1, 7 minutes ago)',
-  `base-fingerprint=${'a0'.repeat(32)}`,
-  '🔗 https://app.sherlo.io/build?t=tm000001&p=7&b=4',
-  'Waiting for the test to finish (up to 45 min)...',
-  '   🟢 Finished',
-  '',
-  '✅ All stories passed - no visual changes require review.',
-].join('\n');
+  "Test 4 will run on 1 device (1 Android)",
+  "➜  uploading build... (48.12 MB)",
+  "✔  reusing unchanged build (Test 1, 7 minutes ago)",
+  `base-fingerprint=${"a0".repeat(32)}`,
+  "🔗 https://app.sherlo.io/build?t=tm000001&p=7&b=4",
+  "Waiting for the test to finish (up to 45 min)...",
+  "   🟢 Finished",
+  "",
+  "✅ All stories passed - no visual changes require review.",
+].join("\n");
 
 const LIVE_SCREEN = [
-  'Test 4 will run on 1 device (1 Android)',
-  '➜  uploading build... (51.7 MB)',
-  '✔  reusing unchanged build (Test 1, 3 hours ago)',
-  `base-fingerprint=${'b3'.repeat(32)}`,
-  '🔗 https://app.test.sherlo.io/build?t=tm913377&p=2&b=91',
-  'Waiting for the test to finish (up to 45 min)...',
-  '   🟡 Queued',
-  '   🔵 Running',
-  '   still running... (5m elapsed)',
-  '   🟢 Finished',
-  '',
-  '[Sherlo] TurboSnap: 14 of 61 stories reachable from the changed files',
+  "Test 4 will run on 1 device (1 Android)",
+  "➜  uploading build... (51.7 MB)",
+  "✔  reusing unchanged build (Test 1, 3 hours ago)",
+  `base-fingerprint=${"b3".repeat(32)}`,
+  "🔗 https://app.test.sherlo.io/build?t=tm913377&p=2&b=91",
+  "Waiting for the test to finish (up to 45 min)...",
+  "   🟡 Queued",
+  "   🔵 Running",
+  "   still running... (5m elapsed)",
+  "   🟢 Finished",
+  "",
+  "[Sherlo] TurboSnap: 14 of 61 stories reachable from the changed files",
   `✅ All stories passed - no visual changes require review.${ESC}[?25h`,
-].join('\n');
+].join("\n");
 
-describe('the masker folds every volatile class the tool prints', () => {
-  it('every volatile class the tool prints is folded to one placeholder, by class, on a posed screen and on a live screen alike', () => {
+describe("the masker folds every volatile class the tool prints", () => {
+  it("every volatile class the tool prints is folded to one placeholder, by class, on a posed screen and on a live screen alike", () => {
     // THE WHOLE POINT OF THE MODULE, in one case. A test repository takes the screen a real run
     // printed, folds it here, and compares it against the screen a pose rendered folded by the
     // same rule. If those two ever came out different for one run said twice, every storyline
@@ -69,25 +69,25 @@ describe('the masker folds every volatile class the tool prints', () => {
 
     const folded = maskScreen(POSED_SCREEN, {});
 
-    expect(folded).toContain('<SIZE> MB');
-    expect(folded).toContain('<TIME_AGO>');
-    expect(folded).toContain('base-fingerprint=<FINGERPRINT>');
-    expect(folded).toContain('https://<APP_HOST>/build?t=<TEAM>&p=<PROJECT>&b=<BUILD>');
-    expect(folded).toContain('   <build progress masked>');
+    expect(folded).toContain("<SIZE> MB");
+    expect(folded).toContain("<TIME_AGO>");
+    expect(folded).toContain("base-fingerprint=<FINGERPRINT>");
+    expect(folded).toContain("https://<APP_HOST>/build?t=<TEAM>&p=<PROJECT>&b=<BUILD>");
+    expect(folded).toContain("   <build progress masked>");
 
     // FOLDING A FOLDED SCREEN CHANGES NOTHING, and every committed screen in the catalogue has
     // already been through this once. A class that was not idempotent would rewrite them on
     // every re-mint - a diff nobody made, in the one file a reviewer is meant to read.
     expect(maskScreen(folded, {})).toBe(folded);
-    expect(maskScreen(fs.readFileSync(`${WAITED_PUSH}.txt`, 'utf8'), {})).toBe(
-      fs.readFileSync(`${WAITED_PUSH}.txt`, 'utf8')
+    expect(maskScreen(fs.readFileSync(`${WAITED_PUSH}.txt`, "utf8"), {})).toBe(
+      fs.readFileSync(`${WAITED_PUSH}.txt`, "utf8"),
     );
   });
 
-  it('folds a token wherever it appears - after --token, after token:, in a build url, in an Authorization header', () => {
-    const projectToken = 'posetokenposetokenposetokenpose1tm0000017';
-    const personalToken = 'sht_apersonaltokennobodyshouldeversee';
-    const headerValue = 'YTp2ZXJ5LXNlY3JldC12YWx1ZQ';
+  it("folds a token wherever it appears - after --token, after token:, in a build url, in an Authorization header", () => {
+    const projectToken = "posetokenposetokenposetokenpose1tm0000017";
+    const personalToken = "sht_apersonaltokennobodyshouldeversee";
+    const headerValue = "YTp2ZXJ5LXNlY3JldC12YWx1ZQ";
 
     const folded = maskScreen(
       [
@@ -98,157 +98,157 @@ describe('the masker folds every volatile class the tool prints', () => {
         `  "token": "${projectToken}",`,
         `🔗 https://app.sherlo.io/build?t=${personalToken}&p=7&b=4`,
         `Authorization: Basic ${headerValue}`,
-      ].join('\n'),
-      {}
+      ].join("\n"),
+      {},
     );
 
     expect(folded).not.toContain(projectToken);
     expect(folded).not.toContain(personalToken);
     expect(folded).not.toContain(headerValue);
 
-    expect(folded).toContain('--token <MASKED>');
-    expect(folded).toContain('--personal-token <MASKED>');
+    expect(folded).toContain("--token <MASKED>");
+    expect(folded).toContain("--personal-token <MASKED>");
     expect(folded).toContain('"token": "<MASKED>"');
-    expect(folded).toContain('Authorization: Basic <MASKED>');
+    expect(folded).toContain("Authorization: Basic <MASKED>");
     // A token that reached the team slot of a build address folds away with the address.
-    expect(folded).toContain('https://<APP_HOST>/build?t=<TEAM>&p=<PROJECT>&b=<BUILD>');
+    expect(folded).toContain("https://<APP_HOST>/build?t=<TEAM>&p=<PROJECT>&b=<BUILD>");
   });
 
-  it('folds a GitHub session printed on a line of its own', () => {
-    const session = 'sgh_eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhYmNkZWZnaCJ9.c2lnbmF0dXJlMTIz';
+  it("folds a GitHub session printed on a line of its own", () => {
+    const session = "sgh_eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhYmNkZWZnaCJ9.c2lnbmF0dXJlMTIz";
 
-    expect(maskScreen(`session ${session} opened`, {})).toBe('session <MASKED> opened');
+    expect(maskScreen(`session ${session} opened`, {})).toBe("session <MASKED> opened");
   });
 
-  it('stops folding a --token value at a backtick, keeping the backtick', () => {
-    const folded = maskScreen('run `npx sherlo init --token <token>` or add it', {});
+  it("stops folding a --token value at a backtick, keeping the backtick", () => {
+    const folded = maskScreen("run `npx sherlo init --token <token>` or add it", {});
 
-    expect(folded).toBe('run `npx sherlo init --token <MASKED>` or add it');
+    expect(folded).toBe("run `npx sherlo init --token <MASKED>` or add it");
   });
 
-  it('folds a build url, a size in megabytes, a duration, the time since a build and a base fingerprint', () => {
+  it("folds a build url, a size in megabytes, a duration, the time since a build and a base fingerprint", () => {
     const folded = maskScreen(
       [
-        '🔗 https://app.test.sherlo.io/build?t=tm913377&p=2&b=91',
-        '➜  uploading build... (51.7 MB)',
-        '  ✓ Bundle: bundle.android.js (912.40 KB, plain-js, expo)',
-        '   settled in 2.3s over 4 frames · testing mode',
-        '✔  reusing unchanged build (Test 1, 3 hours ago)',
-        `base-fingerprint=${'b3'.repeat(32)}`,
-      ].join('\n'),
-      {}
+        "🔗 https://app.test.sherlo.io/build?t=tm913377&p=2&b=91",
+        "➜  uploading build... (51.7 MB)",
+        "  ✓ Bundle: bundle.android.js (912.40 KB, plain-js, expo)",
+        "   settled in 2.3s over 4 frames · testing mode",
+        "✔  reusing unchanged build (Test 1, 3 hours ago)",
+        `base-fingerprint=${"b3".repeat(32)}`,
+      ].join("\n"),
+      {},
     );
 
     expect(folded).toBe(
       [
-        '🔗 https://<APP_HOST>/build?t=<TEAM>&p=<PROJECT>&b=<BUILD>',
-        '➜  uploading build... (<SIZE> MB)',
+        "🔗 https://<APP_HOST>/build?t=<TEAM>&p=<PROJECT>&b=<BUILD>",
+        "➜  uploading build... (<SIZE> MB)",
         // THE UNIT FOLDS WITH THE NUMBER: the same bundle reads in kilobytes here and in
         // megabytes on a printer that scaled it differently.
-        '  ✓ Bundle: bundle.android.js (<SIZE> MB, plain-js, expo)',
-        '   settled in <SETTLED> over 4 frames · testing mode',
-        '✔  reusing unchanged build (Test 1, <TIME_AGO>)',
-        'base-fingerprint=<FINGERPRINT>',
-      ].join('\n')
+        "  ✓ Bundle: bundle.android.js (<SIZE> MB, plain-js, expo)",
+        "   settled in <SETTLED> over 4 frames · testing mode",
+        "✔  reusing unchanged build (Test 1, <TIME_AGO>)",
+        "base-fingerprint=<FINGERPRINT>",
+      ].join("\n"),
     );
   });
 
-  it('folds the progress lines a wait prints to one placeholder, however many a run printed', () => {
+  it("folds the progress lines a wait prints to one placeholder, however many a run printed", () => {
     const waited = (progress: string[]): string =>
       [
-        'Waiting for the test to finish (up to 45 min)...',
+        "Waiting for the test to finish (up to 45 min)...",
         ...progress,
-        '',
-        '✅ All stories passed - no visual changes require review.',
-      ].join('\n');
+        "",
+        "✅ All stories passed - no visual changes require review.",
+      ].join("\n");
 
-    const onePoll = maskScreen(waited(['   🟢 Finished']), {});
+    const onePoll = maskScreen(waited(["   🟢 Finished"]), {});
     const manyPolls = maskScreen(
       waited([
-        '   🟡 Queued',
-        '   🔵 Running',
-        '   still running... (5m elapsed)',
-        '   Network error, retrying... (socket hang up)',
-        '   🟢 Finished',
+        "   🟡 Queued",
+        "   🔵 Running",
+        "   still running... (5m elapsed)",
+        "   Network error, retrying... (socket hang up)",
+        "   🟢 Finished",
       ]),
-      {}
+      {},
     );
 
     expect(manyPolls).toBe(onePoll);
-    expect(onePoll.split('\n')).toEqual([
+    expect(onePoll.split("\n")).toEqual([
       // THE DEADLINE IN THE HEADER IS THE SCENARIO'S OWN and survives untouched; so does the
       // closer under the region, because the region ends at the blank line that frames it.
-      'Waiting for the test to finish (up to 45 min)...',
-      '   <build progress masked>',
-      '',
-      '✅ All stories passed - no visual changes require review.',
+      "Waiting for the test to finish (up to 45 min)...",
+      "   <build progress masked>",
+      "",
+      "✅ All stories passed - no visual changes require review.",
     ]);
   });
 
-  it('a wait that printed no progress line folds to the same placeholder as one that printed several', () => {
+  it("a wait that printed no progress line folds to the same placeholder as one that printed several", () => {
     const waited = (progress: string[]): string =>
       [
-        'Waiting for Test 1 to finish (up to 45 min)...',
+        "Waiting for Test 1 to finish (up to 45 min)...",
         ...progress,
-        '            ✔ Finished in 1m 34s',
-      ].join('\n');
+        "            ✔ Finished in 1m 34s",
+      ].join("\n");
 
     const printedNone = maskScreen(waited([]), {});
-    const printedSeveral = maskScreen(waited(['   Queued', '   Running']), {});
+    const printedSeveral = maskScreen(waited(["   Queued", "   Running"]), {});
 
     expect(printedNone).toBe(printedSeveral);
-    expect(printedNone.split('\n')).toEqual([
-      'Waiting for Test 1 to finish (up to 45 min)...',
-      '   <build progress masked>',
-      '            ✔ Finished in <DURATION>',
+    expect(printedNone.split("\n")).toEqual([
+      "Waiting for Test 1 to finish (up to 45 min)...",
+      "   <build progress masked>",
+      "            ✔ Finished in <DURATION>",
     ]);
     expect(maskScreen(printedNone, {})).toBe(printedNone);
   });
 
-  it('the sim-mode opening and the app bundle step fold to the same text', () => {
+  it("the sim-mode opening and the app bundle step fold to the same text", () => {
     const bold = (text: string): string => `${ESC}[1m${text}${ESC}[22m`;
     const cyan = (text: string): string => `${ESC}[36m${text}${ESC}[39m`;
     const green = (text: string): string => `${ESC}[32m${text}${ESC}[39m`;
-    const rows = ['Test 1      Started', 'Sanity/Hello (1 story)'];
-    const context = { projectRoot: '/tmp/project' };
+    const rows = ["Test 1      Started", "Sanity/Hello (1 story)"];
+    const context = { projectRoot: "/tmp/project" };
 
     const simOpening = [
-      'Testing your app...',
-      '',
-      bold(''),
-      bold('🧪 Sim mode: testing the declared world (/tmp/project/sim-world)...'),
-      bold(''),
-      cyan(''),
-      cyan('⬆️  Uploading android sim world + manifest...'),
+      "Testing your app...",
+      "",
+      bold(""),
+      bold("🧪 Sim mode: testing the declared world (/tmp/project/sim-world)..."),
+      bold(""),
+      cyan(""),
+      cyan("⬆️  Uploading android sim world + manifest..."),
       ...rows,
-    ].join('\n');
+    ].join("\n");
 
     const bundleOpening = (result: string): string =>
       [
-        'Testing your app...',
-        '',
-        '🤖 Android  Bundling the JavaScript...',
-        `🤖 Android  ${green('✔')} ${result}`,
-        '',
+        "Testing your app...",
+        "",
+        "🤖 Android  Bundling the JavaScript...",
+        `🤖 Android  ${green("✔")} ${result}`,
+        "",
         ...rows,
-      ].join('\n');
+      ].join("\n");
 
     const folded = maskScreen(simOpening, context);
-    expect(folded.split('\n')).toEqual(['Testing your app...', '', '<APP_BUNDLE_STEP>', ...rows]);
-    for (const result of ['Reused', 'Reused from Test 1', 'Bundled']) {
+    expect(folded.split("\n")).toEqual(["Testing your app...", "", "<APP_BUNDLE_STEP>", ...rows]);
+    for (const result of ["Reused", "Reused from Test 1", "Bundled"]) {
       expect(maskScreen(bundleOpening(result), context)).toBe(folded);
     }
   });
 
-  it('folds a commit id, a run namespace in a branch name, a team id and a project index', () => {
+  it("folds a commit id, a run namespace in a branch name, a team id and a project index", () => {
     const folded = maskScreen(
       [
         '    "sha": "4f3a9c1d2e5b6a7c8d9e0f1a2b3c4d5e6f7a8b9c",',
         '    "branch": "e2e/1758700000000-ab12/dev",',
-        'teamId=tm913377',
-        'projectIndex=12',
-      ].join('\n'),
-      {}
+        "teamId=tm913377",
+        "projectIndex=12",
+      ].join("\n"),
+      {},
     );
 
     expect(folded).toBe(
@@ -256,27 +256,27 @@ describe('the masker folds every volatile class the tool prints', () => {
         '    "sha": "<SHA>",',
         // ONLY THE NAMESPACE. The rest of the branch is the scenario's own word.
         '    "branch": "e2e/<run>/dev",',
-        'teamId=<TEAM>',
-        'projectIndex=<PROJECT>',
-      ].join('\n')
+        "teamId=<TEAM>",
+        "projectIndex=<PROJECT>",
+      ].join("\n"),
     );
   });
 
-  it('folds the team in the project a setup names', () => {
+  it("folds the team in the project a setup names", () => {
     const usingLine = `Using the project from your token: ${ESC}[1mAPiP7Oal/1${ESC}[22m`;
     // A team id may carry `_` and `-`, as server-made ids do.
     const addedLine = `Added project ${ESC}[1moGl_kc-A/1${ESC}[22m to sherlo.config.json`;
 
     expect(maskScreen(usingLine, {})).toBe(
-      `Using the project from your token: ${ESC}[1m<TEAM>/1${ESC}[22m`
+      `Using the project from your token: ${ESC}[1m<TEAM>/1${ESC}[22m`,
     );
     expect(maskScreen(addedLine, {})).toBe(
-      `Added project ${ESC}[1m<TEAM>/1${ESC}[22m to sherlo.config.json`
+      `Added project ${ESC}[1m<TEAM>/1${ESC}[22m to sherlo.config.json`,
     );
 
     // Only those two lines: another `word/number` on a screen is left alone.
-    expect(maskScreen('Compared abc/1 with the last build', {})).toBe(
-      'Compared abc/1 with the last build'
+    expect(maskScreen("Compared abc/1 with the last build", {})).toBe(
+      "Compared abc/1 with the last build",
     );
   });
 
@@ -284,22 +284,22 @@ describe('the masker folds every volatile class the tool prints', () => {
     // A posed login and a live one on a test stage: another host, another login id, the link
     // painted cyan on one of them. All three read the same once folded.
     const posedLink = `  ${ESC}[36mhttps://app.sherlo.io/cli-login/lg7Qm2Xa${ESC}[39m`;
-    const liveLink = '  https://app.test.sherlo.io/cli-login/8f2c1a9e-4b7d-4e0a-9c1f-2d3e4f5a6b7c';
-    const localLink = '  http://localhost:3000/cli-login/abc123';
+    const liveLink = "  https://app.test.sherlo.io/cli-login/8f2c1a9e-4b7d-4e0a-9c1f-2d3e4f5a6b7c";
+    const localLink = "  http://localhost:3000/cli-login/abc123";
 
     expect(maskScreen(posedLink, {})).toBe(`  ${ESC}[36m<LOGIN_LINK>${ESC}[39m`);
-    expect(maskScreen(liveLink, {})).toBe('  <LOGIN_LINK>');
-    expect(maskScreen(localLink, {})).toBe('  <LOGIN_LINK>');
+    expect(maskScreen(liveLink, {})).toBe("  <LOGIN_LINK>");
+    expect(maskScreen(localLink, {})).toBe("  <LOGIN_LINK>");
 
     // Only a login link: a build address beside it keeps its own fold.
-    expect(maskScreen('https://app.sherlo.io/build?t=tm000001&p=7&b=4', {})).toBe(
-      'https://<APP_HOST>/build?t=<TEAM>&p=<PROJECT>&b=<BUILD>'
+    expect(maskScreen("https://app.sherlo.io/build?t=tm000001&p=7&b=4", {})).toBe(
+      "https://<APP_HOST>/build?t=<TEAM>&p=<PROJECT>&b=<BUILD>",
     );
-    expect(CLASSES_THE_TOOL_FOLDS).toContain('<LOGIN_LINK>');
+    expect(CLASSES_THE_TOOL_FOLDS).toContain("<LOGIN_LINK>");
   });
 
-  it('a project page link folds to one canonical address on every stack', () => {
-    const folded = 'https://<APP_HOST>/project?t=<TEAM>&p=<PROJECT>';
+  it("a project page link folds to one canonical address on every stack", () => {
+    const folded = "https://<APP_HOST>/project?t=<TEAM>&p=<PROJECT>";
     const local =
       "Set the main branch in the project's settings: http://localhost:3000/project?t=tm000001&p=7";
     const prod = `  ${ESC}[36mhttps://app.sherlo.io/project?t=tm000001&p=7${ESC}[39m`;
@@ -312,29 +312,29 @@ describe('the masker folds every volatile class the tool prints', () => {
   it("folds a capture record's settle time, screenful count and measured size", () => {
     const folded = maskScreen(
       [
-        '   settled in 1.4s over 6 frames · testing mode',
-        '   captured in 3 screenfuls - the story scrolls past the first',
-        '     <ScrollView> (360 x 800)',
-        '       <Text> (328 x 16)',
-      ].join('\n'),
-      {}
+        "   settled in 1.4s over 6 frames · testing mode",
+        "   captured in 3 screenfuls - the story scrolls past the first",
+        "     <ScrollView> (360 x 800)",
+        "       <Text> (328 x 16)",
+      ].join("\n"),
+      {},
     );
 
     expect(folded).toBe(
       [
-        '   settled in <SETTLED> over 6 frames · testing mode',
-        '   captured in <PARTS> screenfuls - the story scrolls past the first',
+        "   settled in <SETTLED> over 6 frames · testing mode",
+        "   captured in <PARTS> screenfuls - the story scrolls past the first",
         // MEASURED, NOT DECLARED: one story lays out to different points on different devices.
-        '     <ScrollView> (<SIZE>)',
-        '       <Text> (<SIZE>)',
-      ].join('\n')
+        "     <ScrollView> (<SIZE>)",
+        "       <Text> (<SIZE>)",
+      ].join("\n"),
     );
   });
 
-  it('strips the terminal artifacts a live run leaves - spinner redraws and the cursor-show sequence', () => {
+  it("strips the terminal artifacts a live run leaves - spinner redraws and the cursor-show sequence", () => {
     const posedSpinner =
       `${ESC}[?25l${ESC}[1G${ESC}[1G⠋ Installing Sherlo${ESC}[1G${ESC}[0K${ESC}[?25h` +
-      '✔ Installed Sherlo';
+      "✔ Installed Sherlo";
     const liveSpinner =
       `${ESC}[?25l${ESC}[1G⠋ Installing Sherlo${ESC}[1G${ESC}[0K` +
       `${ESC}[1G⠙ Installing Sherlo${ESC}[1G${ESC}[0K` +
@@ -343,11 +343,11 @@ describe('the masker folds every volatile class the tool prints', () => {
 
     // WHICH FRAME A READER ENDS UP WITH IS WHICHEVER THE MACHINE REACHED, so no frame is kept:
     // the line the spinner succeeds into says everything the frames were saying.
-    expect(maskScreen(liveSpinner, {})).toBe('✔ Installed Sherlo');
-    expect(maskScreen(posedSpinner, {})).toBe('✔ Installed Sherlo');
+    expect(maskScreen(liveSpinner, {})).toBe("✔ Installed Sherlo");
+    expect(maskScreen(posedSpinner, {})).toBe("✔ Installed Sherlo");
   });
 
-  it('a class that sits right after a colour escape folds the same as one on plain text', () => {
+  it("a class that sits right after a colour escape folds the same as one on plain text", () => {
     // A COLOUR ESCAPE ENDS IN A LETTER (`ESC[34m`), and a letter next to a digit is not a word
     // boundary - which is exactly where the tool prints its values, right after switching colour.
     // Every class below is put right there, once with the escapes on and once with them stripped,
@@ -356,111 +356,111 @@ describe('the masker folds every volatile class the tool prints', () => {
       `✔  reusing unchanged build (Test 1, ${ESC}[34m1 minute ago${ESC}[39m)`,
       `➜  uploading build... (${ESC}[2m48.12 MB${ESC}[22m)`,
       `${ESC}[32m4f3a9c1d2e5b6a7c8d9e0f1a2b3c4d5e6f7a8b9c${ESC}[39m`,
-      `${ESC}[32mbase-fingerprint=${'a0'.repeat(32)}${ESC}[39m`,
+      `${ESC}[32mbase-fingerprint=${"a0".repeat(32)}${ESC}[39m`,
       `${ESC}[32mteamId=tm913377${ESC}[39m`,
       `${ESC}[32mprojectIndex=12${ESC}[39m`,
-    ].join('\n');
+    ].join("\n");
 
     const withoutEscapes = [
-      '✔  reusing unchanged build (Test 1, 1 minute ago)',
-      '➜  uploading build... (48.12 MB)',
-      '4f3a9c1d2e5b6a7c8d9e0f1a2b3c4d5e6f7a8b9c',
-      `base-fingerprint=${'a0'.repeat(32)}`,
-      'teamId=tm913377',
-      'projectIndex=12',
-    ].join('\n');
+      "✔  reusing unchanged build (Test 1, 1 minute ago)",
+      "➜  uploading build... (48.12 MB)",
+      "4f3a9c1d2e5b6a7c8d9e0f1a2b3c4d5e6f7a8b9c",
+      `base-fingerprint=${"a0".repeat(32)}`,
+      "teamId=tm913377",
+      "projectIndex=12",
+    ].join("\n");
 
     const foldedWithEscapes = maskScreen(withEscapes, {});
     const foldedWithoutEscapes = maskScreen(withoutEscapes, {});
 
-    expect(foldedWithEscapes.replace(new RegExp(`${ESC}\\[[0-9;?]*[A-Za-z]`, 'g'), '')).toBe(
-      foldedWithoutEscapes
+    expect(foldedWithEscapes.replace(new RegExp(`${ESC}\\[[0-9;?]*[A-Za-z]`, "g"), "")).toBe(
+      foldedWithoutEscapes,
     );
-    expect(foldedWithEscapes).toContain('<TIME_AGO>');
-    expect(foldedWithEscapes).toContain('<SIZE> MB');
-    expect(foldedWithEscapes).toContain('<SHA>');
-    expect(foldedWithEscapes).toContain('base-fingerprint=<FINGERPRINT>');
-    expect(foldedWithEscapes).toContain('teamId=<TEAM>');
-    expect(foldedWithEscapes).toContain('projectIndex=<PROJECT>');
+    expect(foldedWithEscapes).toContain("<TIME_AGO>");
+    expect(foldedWithEscapes).toContain("<SIZE> MB");
+    expect(foldedWithEscapes).toContain("<SHA>");
+    expect(foldedWithEscapes).toContain("base-fingerprint=<FINGERPRINT>");
+    expect(foldedWithEscapes).toContain("teamId=<TEAM>");
+    expect(foldedWithEscapes).toContain("projectIndex=<PROJECT>");
   });
 
-  it('never folds a value the pose declares - a story count, a wait deadline, a branch name', () => {
+  it("never folds a value the pose declares - a story count, a wait deadline, a branch name", () => {
     const declared = [
-      'Test 4      ✔ Started: all 5 stories on 1 device (Pixel 7)',
-      'Waiting for the test to finish (up to 45 min)...',
-      '   Finished',
-      '',
-      '⚠️ 1 story needs review',
-      'Storefront/ProductCard - Default   changed',
-      '3 more stories need no review.',
+      "Test 4      ✔ Started: all 5 stories on 1 device (Pixel 7)",
+      "Waiting for the test to finish (up to 45 min)...",
+      "   Finished",
+      "",
+      "⚠️ 1 story needs review",
+      "Storefront/ProductCard - Default   changed",
+      "3 more stories need no review.",
       '    "branch": "feature/checkout",',
-      '[exit 1]',
-    ].join('\n');
+      "[exit 1]",
+    ].join("\n");
 
     const folded = maskScreen(declared, {});
 
     // A story count, a deadline, a screen's name, a branch outside a run namespace, an exit code:
     // every one of them is something the scenario SAID, and the reason its screen exists.
-    expect(folded).toContain('Test 4      ✔ Started: all 5 stories on 1 device (Pixel 7)');
-    expect(folded).toContain('(up to 45 min)');
-    expect(folded).toContain('Storefront/ProductCard - Default   changed');
-    expect(folded).toContain('3 more stories need no review.');
+    expect(folded).toContain("Test 4      ✔ Started: all 5 stories on 1 device (Pixel 7)");
+    expect(folded).toContain("(up to 45 min)");
+    expect(folded).toContain("Storefront/ProductCard - Default   changed");
+    expect(folded).toContain("3 more stories need no review.");
     expect(folded).toContain('"branch": "feature/checkout",');
-    expect(folded).toContain('[exit 1]');
+    expect(folded).toContain("[exit 1]");
   });
 });
 
-describe('sherlo mask - the same folding for a screen the tool did not print itself', () => {
-  const projectRoot = '/tmp/a-live-run-12345';
+describe("sherlo mask - the same folding for a screen the tool did not print itself", () => {
+  const projectRoot = "/tmp/a-live-run-12345";
   const configPath = `${projectRoot}/sherlo.config.json`;
 
-  it('reads a screen on stdin and prints it folded, byte for byte what applyMasks would have produced', async () => {
-    const scenario = readPoseDocument(fs.readFileSync(`${WAITED_PUSH}.pose.json`, 'utf8'));
+  it("reads a screen on stdin and prints it folded, byte for byte what applyMasks would have produced", async () => {
+    const scenario = readPoseDocument(fs.readFileSync(`${WAITED_PUSH}.pose.json`, "utf8"));
 
     // BYTE FOR BYTE, which is the only comparison worth making: the test repository folds a live
     // screen through the verb and holds the result against a screen the pose road folded.
     expect(printedBy(await runMask(LIVE_SCREEN, []))).toBe(
-      applyMasks(LIVE_SCREEN, scenario, { root: '', configPath: '' })
+      applyMasks(LIVE_SCREEN, scenario, { root: "", configPath: "" }),
     );
   });
 
-  it('takes the project root and the config path as flags, because a live run has its own', async () => {
+  it("takes the project root and the config path as flags, because a live run has its own", async () => {
     const folded = printedBy(
       await runMask(
-        [`✔ Created: ${configPath}`, `ERROR: nothing at ${projectRoot}/builds`].join('\n'),
-        ['--project-root', projectRoot, '--config-path', configPath]
-      )
+        [`✔ Created: ${configPath}`, `ERROR: nothing at ${projectRoot}/builds`].join("\n"),
+        ["--project-root", projectRoot, "--config-path", configPath],
+      ),
     );
 
     expect(folded).toBe(
-      ['✔ Created: <SHERLO_CONFIG_PATH>', 'ERROR: nothing at <PROJECT_ROOT>/builds'].join('\n')
+      ["✔ Created: <SHERLO_CONFIG_PATH>", "ERROR: nothing at <PROJECT_ROOT>/builds"].join("\n"),
     );
   });
 
-  it('is hidden unless SHERLO_DEVTOOLS=1, like sherlo pose', async () => {
+  it("is hidden unless SHERLO_DEVTOOLS=1, like sherlo pose", async () => {
     // A user who runs `sherlo --help` has no use for a verb that folds a transcript, so the verb
     // is not there at all for them - the routing never learns it, exactly as `sherlo pose`.
-    const run = await runMask('a screen', [], { devtools: false });
+    const run = await runMask("a screen", [], { devtools: false });
     expect(() => printedBy(run)).toThrow(/unknown command/i);
   });
 });
 
-describe('a pose declares only a scenario literal in masks', () => {
-  it('the catalogue refuses a pose whose masks entry duplicates a class the tool already folds', () => {
+describe("a pose declares only a scenario literal in masks", () => {
+  it("the catalogue refuses a pose whose masks entry duplicates a class the tool already folds", () => {
     const describingTheMasker = catalogue()
       .map(({ name, posePath }) => ({
         name,
-        duplicated: Object.keys(readPoseDocument(fs.readFileSync(posePath, 'utf8')).masks).filter(
-          (placeholder) => CLASSES_THE_TOOL_FOLDS.includes(placeholder)
+        duplicated: Object.keys(readPoseDocument(fs.readFileSync(posePath, "utf8")).masks).filter(
+          (placeholder) => CLASSES_THE_TOOL_FOLDS.includes(placeholder),
         ),
       }))
       .filter(({ duplicated }) => duplicated.length > 0)
-      .map(({ name, duplicated }) => `${name} - ${duplicated.join(', ')}`);
+      .map(({ name, duplicated }) => `${name} - ${duplicated.join(", ")}`);
 
     expect(
       describingTheMasker,
-      'these poses name a placeholder the tool already folds by shape. `masks` is for the one ' +
-        'thing only a scenario knows: a literal the pose itself put on the screen. Drop the entry.'
+      "these poses name a placeholder the tool already folds by shape. `masks` is for the one " +
+        "thing only a scenario knows: a literal the pose itself put on the screen. Drop the entry.",
     ).toEqual([]);
   });
 });
@@ -472,7 +472,7 @@ type MaskRun = { printed: string } | { failure: Error };
 
 /** What a run printed, or its failure thrown - so a case reads a run the way it would read a call. */
 function printedBy(run: MaskRun): string {
-  if ('failure' in run) throw run.failure;
+  if ("failure" in run) throw run.failure;
   return run.printed;
 }
 
@@ -501,7 +501,7 @@ class VerbExited extends Error {
 async function runMask(
   screen: string,
   flags: string[],
-  { devtools = true }: { devtools?: boolean } = {}
+  { devtools = true }: { devtools?: boolean } = {},
 ): Promise<MaskRun> {
   const printed: string[] = [];
   const said: string[] = [];
@@ -511,27 +511,27 @@ async function runMask(
   const realDevtools = process.env.SHERLO_DEVTOOLS;
   const realReadFileSync = fs.readFileSync;
 
-  process.argv = [realArgv[0], 'sherlo', 'mask', ...flags];
-  if (devtools) process.env.SHERLO_DEVTOOLS = '1';
+  process.argv = [realArgv[0], "sherlo", "mask", ...flags];
+  if (devtools) process.env.SHERLO_DEVTOOLS = "1";
   else delete process.env.SHERLO_DEVTOOLS;
 
   const keepUntilExit = (into: string[]) => (chunk: unknown, done?: unknown) => {
     if (exitCode === undefined) into.push(String(chunk));
-    if (typeof done === 'function') done();
+    if (typeof done === "function") done();
     return true;
   };
   const spies = [
     vi
-      .spyOn(fs, 'readFileSync')
+      .spyOn(fs, "readFileSync")
       .mockImplementation(((file: unknown, ...rest: unknown[]) =>
         file === 0
           ? screen
           : Reflect.apply(realReadFileSync, fs, [file, ...rest])) as typeof fs.readFileSync),
-    vi.spyOn(process.stdout, 'write').mockImplementation(keepUntilExit(printed)),
-    vi.spyOn(process.stderr, 'write').mockImplementation(keepUntilExit(said)),
-    vi.spyOn(console, 'log').mockImplementation(keepUntilExit(said)),
-    vi.spyOn(console, 'error').mockImplementation(keepUntilExit(said)),
-    vi.spyOn(process, 'exit').mockImplementation((code) => {
+    vi.spyOn(process.stdout, "write").mockImplementation(keepUntilExit(printed)),
+    vi.spyOn(process.stderr, "write").mockImplementation(keepUntilExit(said)),
+    vi.spyOn(console, "log").mockImplementation(keepUntilExit(said)),
+    vi.spyOn(console, "error").mockImplementation(keepUntilExit(said)),
+    vi.spyOn(process, "exit").mockImplementation((code) => {
       exitCode ??= Number(code ?? 0);
       throw new VerbExited(Number(code ?? 0));
     }),
@@ -549,36 +549,36 @@ async function runMask(
     else process.env.SHERLO_DEVTOOLS = realDevtools;
   }
 
-  if (exitCode === 0) return { printed: printed.join('') };
+  if (exitCode === 0) return { printed: printed.join("") };
   return {
     failure: new Error(
-      `\`sherlo mask ${flags.join(' ')}\` exited ${exitCode ?? '(never)'}: ` +
-        (said.join('') || String(threw))
+      `\`sherlo mask ${flags.join(" ")}\` exited ${exitCode ?? "(never)"}: ` +
+        (said.join("") || String(threw)),
     ),
   };
 }
 
-describe('the machine facts a feedback dry run prints', () => {
-  it('folds the CLI version and the operating system to their placeholders', () => {
-    const dryRun = '  Sherlo CLI: 3.0.0\n  Operating system: Darwin 25.5.0\n  Expo: 53.0.0';
+describe("the machine facts a feedback dry run prints", () => {
+  it("folds the CLI version and the operating system to their placeholders", () => {
+    const dryRun = "  Sherlo CLI: 3.0.0\n  Operating system: Darwin 25.5.0\n  Expo: 53.0.0";
 
     expect(maskScreen(dryRun, {})).toBe(
-      '  Sherlo CLI: <VERSION>\n  Operating system: <SYSTEM>\n  Expo: 53.0.0'
+      "  Sherlo CLI: <VERSION>\n  Operating system: <SYSTEM>\n  Expo: 53.0.0",
     );
   });
 });
 
-describe('a screen with colour and one without fold alike', () => {
-  it('folds a value the same way on a screen with colour and on one without', () => {
+describe("a screen with colour and one without fold alike", () => {
+  it("folds a value the same way on a screen with colour and on one without", () => {
     // The project line `sherlo init` prints names the team in bold. Without colour the word
     // "token:" sits right against the value, which is the shape a token line has - the team must
     // fold as a team there too, not as a token.
     const withColour = `Using the project from your token: ${ESC}[1mtm000001/4${ESC}[22m`;
-    const withoutColour = 'Using the project from your token: tm000001/4';
+    const withoutColour = "Using the project from your token: tm000001/4";
 
-    expect(maskScreen(withoutColour, {})).toBe('Using the project from your token: <TEAM>/4');
+    expect(maskScreen(withoutColour, {})).toBe("Using the project from your token: <TEAM>/4");
     expect(maskScreen(withColour, {})).toBe(
-      `Using the project from your token: ${ESC}[1m<TEAM>/4${ESC}[22m`
+      `Using the project from your token: ${ESC}[1m<TEAM>/4${ESC}[22m`,
     );
   });
 });

@@ -14,10 +14,10 @@
  * exports by that display name. Its mocks are the project's, the file's and its own, merged by the
  * precedence mergeStoryMocks keeps.
  */
-import { readStorybookFacts } from '../getStorybook/storybookFacts';
-import type { StorybookAnnotations } from '../sealedCore/seam';
-import { mergeStoryMocks } from './mergeMocks';
-import type { StoryMocks } from './mockDeclaration';
+import { readStorybookFacts } from "../getStorybook/storybookFacts";
+import type { StorybookAnnotations } from "../sealedCore/seam";
+import { mergeStoryMocks } from "./mergeMocks";
+import type { StoryMocks } from "./mockDeclaration";
 
 type StoryLevelParameters = { parameters?: Record<string, any> };
 
@@ -43,17 +43,17 @@ export function storyMockLevelsOf(storyId: string): { project: StoryMocks; own?:
   const own = mergeStoryMocks(
     {},
     meta.parameters?.sherlo?.mocks ?? {},
-    story.parameters?.sherlo?.mocks ?? {}
+    story.parameters?.sherlo?.mocks ?? {},
   );
   return { project, own };
 }
 
 /** The layer a fake comes from: a scene's own `given` entry, or one a shared file built. */
-export type MockLayer = 'shared setup' | 'scene';
+export type MockLayer = "shared setup" | "scene";
 
 /** The layer that declared the fake of `moduleKey`: the scene when it or its file names it. */
 export function layerOfMock(moduleKey: string, declaredByScene: ReadonlySet<string>): MockLayer {
-  return declaredByScene.has(moduleKey) ? 'scene' : 'shared setup';
+  return declaredByScene.has(moduleKey) ? "scene" : "shared setup";
 }
 
 /* ========================================================================== */
@@ -75,15 +75,15 @@ function projectMocksOf(previewAnnotations: StorybookAnnotations[]): StoryMocks 
  */
 function storyExportNamed(
   fileExports: Record<string, any>,
-  displayName: string
+  displayName: string,
 ): StoryLevelParameters | undefined {
   for (const exportName of Object.keys(fileExports)) {
-    if (exportName === 'default' || exportName.startsWith('_')) continue;
+    if (exportName === "default" || exportName.startsWith("_")) continue;
     const storyExport = fileExports[exportName];
     if (!storyExport) continue;
 
-    const story = typeof storyExport === 'function' ? (storyExport.story ?? {}) : storyExport;
-    const storyName = typeof story.name === 'string' ? story.name : nameOfExport(exportName);
+    const story = typeof storyExport === "function" ? (storyExport.story ?? {}) : storyExport;
+    const storyName = typeof story.name === "string" ? story.name : nameOfExport(exportName);
     if (storyName === displayName) return story;
   }
   return undefined;
@@ -92,9 +92,9 @@ function storyExportNamed(
 /** The display name Storybook gives a story by its export name: `PrimaryButton` -> "Primary Button". */
 function nameOfExport(exportName: string): string {
   return exportName
-    .replace(/([A-Z])([A-Z][a-z])/g, '$1 $2')
-    .replace(/([a-z\d])([A-Z])/g, '$1 $2')
+    .replace(/([A-Z])([A-Z][a-z])/g, "$1 $2")
+    .replace(/([a-z\d])([A-Z])/g, "$1 $2")
     .replace(/^[a-z]/, (letter) => letter.toUpperCase())
-    .replace(/_/g, ' ')
+    .replace(/_/g, " ")
     .trim();
 }

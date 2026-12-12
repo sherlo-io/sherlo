@@ -1,14 +1,14 @@
-'use strict';
+"use strict";
 
-var fs = require('fs');
-var path = require('path');
+var fs = require("fs");
+var path = require("path");
 
 // The extensions of a source file a project writes its app or its Storybook in, TypeScript first:
 // the order a Storybook entry file is looked for in (`index.ts` before `index.tsx`).
-var SOURCE_EXTENSIONS = ['.ts', '.tsx', '.js', '.jsx'];
+var SOURCE_EXTENSIONS = [".ts", ".tsx", ".js", ".jsx"];
 
 function isJavaScriptExtension(extension) {
-  return extension === '.js' || extension === '.jsx';
+  return extension === ".js" || extension === ".jsx";
 }
 
 // The same extensions, JavaScript first: the order Storybook's own entry swap looks for an app
@@ -16,7 +16,7 @@ function isJavaScriptExtension(extension) {
 var SOURCE_EXTENSIONS_JAVASCRIPT_FIRST = SOURCE_EXTENSIONS.filter(isJavaScriptExtension).concat(
   SOURCE_EXTENSIONS.filter(function (extension) {
     return !isJavaScriptExtension(extension);
-  })
+  }),
 );
 
 /**
@@ -26,10 +26,10 @@ var SOURCE_EXTENSIONS_JAVASCRIPT_FIRST = SOURCE_EXTENSIONS.filter(isJavaScriptEx
 function extensionsInOrder(order) {
   if (Array.isArray(order)) {
     return order.map(function (extension) {
-      return '.' + extension;
+      return "." + extension;
     });
   }
-  return order === 'javascript-first' ? SOURCE_EXTENSIONS_JAVASCRIPT_FIRST : SOURCE_EXTENSIONS;
+  return order === "javascript-first" ? SOURCE_EXTENSIONS_JAVASCRIPT_FIRST : SOURCE_EXTENSIONS;
 }
 
 /**
@@ -73,7 +73,7 @@ function basenameWithoutExtension(filePath) {
 
 // `.rnstorybook/preview.ts` - the Storybook preview entry, in any extension
 function isPreviewFile(filePath) {
-  return basenameWithoutExtension(filePath) === 'preview';
+  return basenameWithoutExtension(filePath) === "preview";
 }
 
 // `chat.scenes.tsx` - a file of scenes, in any source extension

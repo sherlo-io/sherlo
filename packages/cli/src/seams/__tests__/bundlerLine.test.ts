@@ -2,18 +2,18 @@
  * THE BUNDLER'S LINE, asked more than once - `bundlerLine.ts` asks the line on a bundler whose HTTP
  * server closes a connection it was kept open on. A question asked after that must still get through.
  */
-import http from 'http';
-import type { AddressInfo } from 'net';
-import { afterEach, describe, expect, it } from 'vitest';
-import WebSocket, { WebSocketServer } from 'ws';
+import http from "http";
+import type { AddressInfo } from "net";
+import { afterEach, describe, expect, it } from "vitest";
+import WebSocket, { WebSocketServer } from "ws";
 import {
   attach,
   BUNDLER_STAMP,
   LINE_PATH,
   PROTOCOL_VERSION,
-} from '../../../../react-native-storybook/metro/sherloLine';
-import type { WebSocketServerClass } from '../../../../react-native-storybook/metro/sherloLine';
-import { askTheBundlerLine } from '../bundlerLine';
+} from "../../../../react-native-storybook/metro/sherloLine";
+import type { WebSocketServerClass } from "../../../../react-native-storybook/metro/sherloLine";
+import { askTheBundlerLine } from "../bundlerLine";
 
 let server: http.Server | undefined;
 
@@ -37,39 +37,39 @@ async function startABundlerThatClosesIdleConnections(): Promise<number> {
       return;
     }
     answered.add(request.socket);
-    response.setHeader('Connection', 'keep-alive');
-    response.setHeader('Keep-Alive', 'timeout=60');
-    response.setHeader('Content-Type', 'application/json');
+    response.setHeader("Connection", "keep-alive");
+    response.setHeader("Keep-Alive", "timeout=60");
+    response.setHeader("Content-Type", "application/json");
     response.end(JSON.stringify({ protocolVersion: PROTOCOL_VERSION }));
   });
   server = bundler;
   const sockets = new WebSocketServer({ server: bundler, path: LINE_PATH });
-  sockets.on('connection', (socket) => {
-    socket.on('message', (data) => {
+  sockets.on("connection", (socket) => {
+    socket.on("message", (data) => {
       const { askId } = JSON.parse(data.toString()) as { askId: string };
-      socket.send(JSON.stringify({ action: 'reply', askId, reply: { kind: 'no-app' } }));
+      socket.send(JSON.stringify({ action: "reply", askId, reply: { kind: "no-app" } }));
     });
   });
   await new Promise<void>((resolve) => bundler.listen(0, resolve));
   return (bundler.address() as AddressInfo).port;
 }
 
-describe('asking the bundler line', () => {
-  it('a question asked after the bundler closed an idle connection still reaches the line', async () => {
+describe("asking the bundler line", () => {
+  it("a question asked after the bundler closed an idle connection still reaches the line", async () => {
     const port = await startABundlerThatClosesIdleConnections();
-    const question = { action: 'whatIsOnScreen' } as const;
+    const question = { action: "whatIsOnScreen" } as const;
 
     const first = await askTheBundlerLine({ port, question, patienceMs: 3000 });
     await new Promise((resolve) => setTimeout(resolve, 100));
     const second = await askTheBundlerLine({ port, question, patienceMs: 3000 });
 
-    expect(first).toEqual({ kind: 'said', reply: { kind: 'no-app' } });
-    expect(second).toEqual({ kind: 'said', reply: { kind: 'no-app' } });
+    expect(first).toEqual({ kind: "said", reply: { kind: "no-app" } });
+    expect(second).toEqual({ kind: "said", reply: { kind: "no-app" } });
   });
 
   it("an app whose stamp is not the running bundler's is answered as running old code", async () => {
     const bundler = http.createServer((_request, response) => {
-      response.setHeader('Content-Type', 'application/json');
+      response.setHeader("Content-Type", "application/json");
       response.end(JSON.stringify({ protocolVersion: PROTOCOL_VERSION }));
     });
     server = bundler;
@@ -79,34 +79,34 @@ describe('asking the bundler line', () => {
 
     // An app of an earlier bundler: it says hello, then waits for a capture with another stamp.
     const app = new WebSocket(`ws://localhost:${port}${LINE_PATH}`);
-    await new Promise((opened) => app.once('open', opened));
+    await new Promise((opened) => app.once("open", opened));
     app.send(
       JSON.stringify({
-        action: 'hello',
+        action: "hello",
         protocolVersion: PROTOCOL_VERSION,
-        nativeVersion: 'test',
+        nativeVersion: "test",
         jsVersion: null,
-      })
+      }),
     );
     app.send(
       JSON.stringify({
-        action: 'waitForACapture',
-        mode: 'testing',
+        action: "waitForACapture",
+        mode: "testing",
         stories: null,
         answer: null,
-        codeStamp: 'an-earlier-bundler',
-      })
+        codeStamp: "an-earlier-bundler",
+      }),
     );
     await new Promise((landed) => setTimeout(landed, 50));
     try {
       const answer = await askTheBundlerLine({
         port,
-        question: { action: 'captureStory', sceneId: 'chat--conversation' },
+        question: { action: "captureStory", sceneId: "chat--conversation" },
         patienceMs: 3000,
       });
 
-      expect(BUNDLER_STAMP).not.toBe('an-earlier-bundler');
-      expect(answer).toEqual({ kind: 'old-code', appStamp: 'an-earlier-bundler' });
+      expect(BUNDLER_STAMP).not.toBe("an-earlier-bundler");
+      expect(answer).toEqual({ kind: "old-code", appStamp: "an-earlier-bundler" });
     } finally {
       app.terminate();
     }

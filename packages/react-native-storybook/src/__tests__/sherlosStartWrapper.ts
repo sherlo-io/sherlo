@@ -3,18 +3,18 @@
  * own generated source, with a `require` that answers for the packages it reaches for. What the
  * wrapper does is decided by the bytes that are written, not by the function that wrote them.
  */
-import * as fs from 'fs';
-import * as os from 'os';
-import * as path from 'path';
+import * as fs from "fs";
+import * as os from "os";
+import * as path from "path";
 
-const applySherloTransforms = require('../../metro/applySherloTransforms');
+const applySherloTransforms = require("../../metro/applySherloTransforms");
 
 /** The wrapper's source, as applySherloTransforms writes it. */
 export function writtenStartWrapper(): string {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sherlo-start-wrapper-'));
-  const wrapperPath = path.join(tmpDir, 'storybook-wrapper.js');
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "sherlo-start-wrapper-"));
+  const wrapperPath = path.join(tmpDir, "storybook-wrapper.js");
   applySherloTransforms.generateWrapper(wrapperPath);
-  const source = fs.readFileSync(wrapperPath, 'utf8');
+  const source = fs.readFileSync(wrapperPath, "utf8");
   fs.rmSync(tmpDir, { recursive: true, force: true });
   return source;
 }
@@ -22,7 +22,7 @@ export function writtenStartWrapper(): string {
 /** Run the wrapper's `source`, answering each module it requires from `modules`, by name. */
 export function loadStartWrapper(
   source: string,
-  modules: Record<string, unknown>
+  modules: Record<string, unknown>,
 ): { exports: any } {
   const wrapper = { exports: {} as any };
   const answerRequire = (name: string): unknown => {
@@ -30,7 +30,7 @@ export function loadStartWrapper(
     throw new Error(`the wrapper asked for an unexpected module: ${name}`);
   };
   // eslint-disable-next-line no-new-func
-  new Function('exports', 'require', 'module', source)(wrapper.exports, answerRequire, wrapper);
+  new Function("exports", "require", "module", source)(wrapper.exports, answerRequire, wrapper);
   return wrapper;
 }
 

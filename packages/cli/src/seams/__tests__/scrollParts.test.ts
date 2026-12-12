@@ -1,7 +1,7 @@
-import { PNG } from 'pngjs';
-import { describe, expect, it } from 'vitest';
-import { shootScrollParts, shootWholeScroll } from '../scrollParts';
-import type { ScrollApp } from '../scrollParts';
+import { PNG } from "pngjs";
+import { describe, expect, it } from "vitest";
+import { shootScrollParts, shootWholeScroll } from "../scrollParts";
+import type { ScrollApp } from "../scrollParts";
 
 const WIDTH = 2;
 const SCREEN = 100;
@@ -47,8 +47,8 @@ function scene(pageHeight: number | undefined, drift = 0) {
   };
 }
 
-describe('a scrolling scene is shot in parts', () => {
-  it('a scrollable scene is shot in steps of half a screen until the end of its scroll', async () => {
+describe("a scrolling scene is shot in parts", () => {
+  it("a scrollable scene is shot in steps of half a screen until the end of its scroll", async () => {
     const page = scene(300);
 
     const take = await shootScrollParts({ app: page.app, shoot: page.shoot, settleMs: 0 });
@@ -60,22 +60,22 @@ describe('a scrolling scene is shot in parts', () => {
       [3, 50],
       [4, 50],
     ]);
-    expect(take.kind === 'parts' && take.parts.map(({ offset }) => offset)).toEqual([
+    expect(take.kind === "parts" && take.parts.map(({ offset }) => offset)).toEqual([
       0, 50, 100, 150, 200,
     ]);
   });
 
-  it('a scene that does not scroll is shot once', async () => {
+  it("a scene that does not scroll is shot once", async () => {
     const page = scene(undefined);
 
     const take = await shootScrollParts({ app: page.app, shoot: page.shoot, settleMs: 0 });
 
     expect(page.shots).toEqual([0]);
     expect(page.asked).toEqual([]);
-    expect(take.kind).toBe('one-screen');
+    expect(take.kind).toBe("one-screen");
   });
 
-  it('a scroll that never moves the view ends after three parts that did not advance it', async () => {
+  it("a scroll that never moves the view ends after three parts that did not advance it", async () => {
     const page = scene(300);
     page.app.scrollTo = async (index, offset, maxIndex) => {
       page.asked.push({ index, offset, maxIndex });
@@ -88,8 +88,8 @@ describe('a scrolling scene is shot in parts', () => {
   });
 });
 
-describe('a scene is shot whole only when two takes agree', () => {
-  it('two takes that join to the same picture give the whole scroll', async () => {
+describe("a scene is shot whole only when two takes agree", () => {
+  it("two takes that join to the same picture give the whole scroll", async () => {
     const page = scene(300);
 
     const whole = await shootWholeScroll({ app: page.app, shoot: page.shoot, settleMs: 0 });
@@ -98,16 +98,16 @@ describe('a scene is shot whole only when two takes agree', () => {
     expect(whole.firstScreenOnly).toBeUndefined();
   });
 
-  it('takes that join to different pictures give the first screen only, and say so', async () => {
+  it("takes that join to different pictures give the first screen only, and say so", async () => {
     const page = scene(300, 7);
 
     const whole = await shootWholeScroll({ app: page.app, shoot: page.shoot, settleMs: 0 });
 
     expect(PNG.sync.read(whole.picture).height).toBe(SCREEN);
-    expect(whole.firstScreenOnly).toBe('takes-differ');
+    expect(whole.firstScreenOnly).toBe("takes-differ");
   });
 
-  it('a scene that does not scroll gives its one screen', async () => {
+  it("a scene that does not scroll gives its one screen", async () => {
     const page = scene(undefined);
 
     const whole = await shootWholeScroll({ app: page.app, shoot: page.shoot, settleMs: 0 });

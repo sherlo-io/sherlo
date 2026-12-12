@@ -12,8 +12,8 @@
  * itself, since this record predates a module added after the bundler started. A stand-in loads only when something imports it, so this is also
  * the one record of which modules the bundler saw that does not wait for the story to use them.
  */
-import { isKeyShimmed } from './registry';
-import { isUnshimmedImportName, specifierInUnshimmedName } from './mockDeclaration';
+import { isKeyShimmed } from "./registry";
+import { isUnshimmedImportName, specifierInUnshimmedName } from "./mockDeclaration";
 
 type DeclaredImport = { specifier: string; moduleKey: string | null };
 type DeclaredImports = {
@@ -44,7 +44,7 @@ export function standInKeyAtBundlerStart(specifier: string, filePath: string): s
     Object.values(storyFiles)
       .flat()
       .filter((declared) => declared.specifier === specifier)
-      .map((declared) => declared.moduleKey)
+      .map((declared) => declared.moduleKey),
   );
   const [onlyKey] = keys;
   return keys.size === 1 && onlyKey ? onlyKey : undefined;
@@ -68,7 +68,7 @@ export function bundlerSawModule(key: string): boolean {
 // import the scan made one for reaches it, so it is another declaration's - or by what it declares.
 export function namesAsWrittenOf(
   storyFilePath: string | undefined,
-  keys: string[]
+  keys: string[],
 ): Map<string, string> {
   const declared = storyFilePath ? declaredImportsOf(storyFilePath) : [];
   const specifiersWithNoStandIn = declared
@@ -82,11 +82,11 @@ export function namesAsWrittenOf(
         if (ownSpecifier !== undefined) return [key, ownSpecifier];
         return [
           key,
-          specifiersWithNoStandIn.length > 0 ? specifiersWithNoStandIn.join(' or ') : key,
+          specifiersWithNoStandIn.length > 0 ? specifiersWithNoStandIn.join(" or ") : key,
         ];
       }
       const written = declared.find(({ moduleKey }) => moduleKey === key);
       return [key, written ? written.specifier : key];
-    })
+    }),
   );
 }

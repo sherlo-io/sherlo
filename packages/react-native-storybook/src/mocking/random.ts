@@ -1,10 +1,10 @@
-import { ModuleMockDeclaration } from './mockDeclaration';
-import { MockDefinition } from './types';
+import { ModuleMockDeclaration } from "./mockDeclaration";
+import { MockDefinition } from "./types";
 
 // No real module is ever imported under this key, so a random declaration can never collide
 // with a module mock - it rides the same declaration channel `mock` uses, then activateStoryMocks
 // reads it back off that channel and installs the random generator instead of a module.
-export const RANDOM_MOCK_KEY = '__sherlo_random__';
+export const RANDOM_MOCK_KEY = "__sherlo_random__";
 
 export interface RandomDefinition {
   seed: number;
@@ -18,7 +18,7 @@ export interface RandomDefinition {
 export function mockRandom(seed: number): ModuleMockDeclaration {
   return {
     // It rides the module-declaration channel, so it is one - see the note on the key above.
-    kind: 'module',
+    kind: "module",
     moduleKey: () => Promise.resolve(RANDOM_MOCK_KEY),
     keyAtDeclaration: RANDOM_MOCK_KEY,
     definition: { seed } as MockDefinition,

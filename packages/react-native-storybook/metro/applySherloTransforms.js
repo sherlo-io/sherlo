@@ -1,37 +1,37 @@
-'use strict';
+"use strict";
 
-var fs = require('fs');
-var path = require('path');
-var crypto = require('crypto');
+var fs = require("fs");
+var path = require("path");
+var crypto = require("crypto");
 
-var getBabelParser = require('./babelParser');
-var mockShims = require('./mockShims');
+var getBabelParser = require("./babelParser");
+var mockShims = require("./mockShims");
 var writeMockSpecifierTransformer =
-  require('./mockSpecifierTransformer').writeMockSpecifierTransformer;
-var sherloLine = require('./sherloLine');
-var watchBuildErrors = require('./bundleBuildFailure').watchBuildErrors;
-var storyTitleReader = require('./storyTitleReader');
-var stillReal = require('./stillReal');
-var stableStringify = require('./stableStringify');
-var readSceneIds = require('./sceneFiles').readSceneIds;
-var findSceneFiles = require('./sceneFiles').findSceneFiles;
-var pathsOfChange = require('./sceneFiles').pathsOfChange;
-var fileWatcherOfMetro = require('./sceneFiles').fileWatcherOfMetro;
-var storybookEntryCandidates = require('./detectStorybookSetup').storybookEntryCandidates;
-var isPreviewFile = require('./sourceFiles').isPreviewFile;
-var isSceneFile = require('./sourceFiles').isSceneFile;
-var sceneIdsOfSource = require('./sceneFiles').sceneIdsOfSource;
-var bundledScenesModulePath = require('./sceneFiles').bundledScenesModulePath;
-var STORYBOOK_REQUIRES_BASENAMES = require('./ensureStorybookRequires').REQUIRES_FILE_BASENAMES;
-var resolveConfigDir = require('./ensureStorybookRequires').resolveConfigDir;
-var projectRootOf = require('./projectPaths').projectRootOf;
-var sherloCacheFolder = require('./projectPaths').sherloCacheFolder;
-var handOverFilePath = require('./projectPaths').handOverFilePath;
+  require("./mockSpecifierTransformer").writeMockSpecifierTransformer;
+var sherloLine = require("./sherloLine");
+var watchBuildErrors = require("./bundleBuildFailure").watchBuildErrors;
+var storyTitleReader = require("./storyTitleReader");
+var stillReal = require("./stillReal");
+var stableStringify = require("./stableStringify");
+var readSceneIds = require("./sceneFiles").readSceneIds;
+var findSceneFiles = require("./sceneFiles").findSceneFiles;
+var pathsOfChange = require("./sceneFiles").pathsOfChange;
+var fileWatcherOfMetro = require("./sceneFiles").fileWatcherOfMetro;
+var storybookEntryCandidates = require("./detectStorybookSetup").storybookEntryCandidates;
+var isPreviewFile = require("./sourceFiles").isPreviewFile;
+var isSceneFile = require("./sourceFiles").isSceneFile;
+var sceneIdsOfSource = require("./sceneFiles").sceneIdsOfSource;
+var bundledScenesModulePath = require("./sceneFiles").bundledScenesModulePath;
+var STORYBOOK_REQUIRES_BASENAMES = require("./ensureStorybookRequires").REQUIRES_FILE_BASENAMES;
+var resolveConfigDir = require("./ensureStorybookRequires").resolveConfigDir;
+var projectRootOf = require("./projectPaths").projectRootOf;
+var sherloCacheFolder = require("./projectPaths").sherloCacheFolder;
+var handOverFilePath = require("./projectPaths").handOverFilePath;
 
-var moduleMapKeyOf = require('./projectPaths').moduleMapKeyOf;
-var importsOf = require('./importsOf').importsOf;
-var importKeysOf = require('./importsOf').importKeysOf;
-var importEdgesOf = require('./importsOf').importEdgesOf;
+var moduleMapKeyOf = require("./projectPaths").moduleMapKeyOf;
+var importsOf = require("./importsOf").importsOf;
+var importKeysOf = require("./importsOf").importKeysOf;
+var importEdgesOf = require("./importsOf").importEdgesOf;
 
 // ---------------------------------------------------------------------------
 // Module manifest sidecar (SHERLO-1890 Diff Scope - Phase A)
@@ -106,7 +106,7 @@ var KEYS_THAT_ARE_NOT_BEHAVIOUR = {
  */
 function behaviourOf(code) {
   try {
-    var syntaxTree = getBabelParser().parse(code, { sourceType: 'unambiguous' });
+    var syntaxTree = getBabelParser().parse(code, { sourceType: "unambiguous" });
     return JSON.stringify(syntaxTree.program, function (key, value) {
       return KEYS_THAT_ARE_NOT_BEHAVIOUR[key] ? undefined : value;
     });
@@ -131,18 +131,18 @@ function behaviourOf(code) {
  */
 function hashModuleOutput(module, projectRoot) {
   if (!module || !Array.isArray(module.output)) return null;
-  var hash = crypto.createHash('sha256');
+  var hash = crypto.createHash("sha256");
   var hashedAnything = false;
   module.output.forEach(function (out) {
     var code = out && out.data && out.data.code;
-    if (typeof code === 'string') {
+    if (typeof code === "string") {
       hash.update(behaviourOf(code));
       hashedAnything = true;
     }
   });
   if (!hashedAnything) return null;
-  hash.update('\0imports\0' + JSON.stringify(importsOf(module, projectRoot)));
-  return hash.digest('hex');
+  hash.update("\0imports\0" + JSON.stringify(importsOf(module, projectRoot)));
+  return hash.digest("hex");
 }
 
 /**
@@ -160,7 +160,7 @@ function moduleOutputLeaksAbsolutePath(module, projectRoot) {
   for (var i = 0; i < module.output.length; i++) {
     var out = module.output[i];
     var code = out && out.data && out.data.code;
-    if (typeof code === 'string' && code.indexOf(projectRoot) !== -1) {
+    if (typeof code === "string" && code.indexOf(projectRoot) !== -1) {
       return true;
     }
   }
@@ -178,7 +178,7 @@ function moduleOutputLeaksAbsolutePath(module, projectRoot) {
  * behind it without titles rather than with invented ones.
  */
 function contextDirectoryOf(contextModuleAbsPath) {
-  var marker = contextModuleAbsPath.indexOf('?ctx=');
+  var marker = contextModuleAbsPath.indexOf("?ctx=");
   return marker === -1 ? null : contextModuleAbsPath.slice(0, marker);
 }
 
@@ -245,7 +245,7 @@ function collectSceneAbsPaths(graph, projectRoot) {
   var sceneAbsPaths = [];
   graph.dependencies.forEach(function (_module, absPath) {
     var rel = moduleMapKeyOf(absPath, projectRoot);
-    if (rel && isSceneFile(absPath) && rel.indexOf('node_modules/') === -1) {
+    if (rel && isSceneFile(absPath) && rel.indexOf("node_modules/") === -1) {
       sceneAbsPaths.push(absPath);
     }
   });
@@ -359,7 +359,7 @@ function collectForwardClosure(graph, storyAbsPath, projectRoot, excludedAbsPath
  * which really is string-inlined into the bundle by babel-preset-expo. Excluded by
  * name, not by pattern, so a real EXPO_PUBLIC_ var still changes the header.
  */
-var EXPO_PROJECT_ROOT_ENV_VAR = 'EXPO_PUBLIC_PROJECT_ROOT';
+var EXPO_PROJECT_ROOT_ENV_VAR = "EXPO_PUBLIC_PROJECT_ROOT";
 
 /**
  * The env vars whose values can inline into a bundle, so a change to any of them
@@ -374,7 +374,7 @@ function selectBundleInliningEnv() {
   var picked = {};
   Object.keys(process.env).forEach(function (name) {
     if (name === EXPO_PROJECT_ROOT_ENV_VAR) return;
-    if (name === 'NODE_ENV' || name === 'BABEL_ENV' || name.indexOf('EXPO_PUBLIC_') === 0) {
+    if (name === "NODE_ENV" || name === "BABEL_ENV" || name.indexOf("EXPO_PUBLIC_") === 0) {
       picked[name] = process.env[name];
     }
   });
@@ -389,7 +389,7 @@ function selectBundleInliningEnv() {
 function buildManifestHeader(projectRoot) {
   var metroVersion = null;
   try {
-    metroVersion = require('metro/package.json').version || null;
+    metroVersion = require("metro/package.json").version || null;
   } catch (_) {
     metroVersion = null;
   }
@@ -397,21 +397,21 @@ function buildManifestHeader(projectRoot) {
   // Transformer/babel config digest: hash the project's babel config source. This
   // is the config that actually shapes every module's transformed output.
   var babelConfigDigest = null;
-  var babelCandidates = ['babel.config.js', 'babel.config.cjs', '.babelrc', '.babelrc.js'];
+  var babelCandidates = ["babel.config.js", "babel.config.cjs", ".babelrc", ".babelrc.js"];
   for (var i = 0; i < babelCandidates.length; i++) {
     var candidate = path.join(projectRoot, babelCandidates[i]);
     if (fs.existsSync(candidate)) {
       babelConfigDigest = crypto
-        .createHash('sha256')
-        .update(fs.readFileSync(candidate, 'utf8'))
-        .digest('hex');
+        .createHash("sha256")
+        .update(fs.readFileSync(candidate, "utf8"))
+        .digest("hex");
       break;
     }
   }
 
   var env = selectBundleInliningEnv();
   var envKeys = Object.keys(env).sort();
-  var envDigest = crypto.createHash('sha256').update(stableStringify(env)).digest('hex');
+  var envDigest = crypto.createHash("sha256").update(stableStringify(env)).digest("hex");
 
   return {
     // How a module's hash is made; a map made another way is never compared with this one. Raise
@@ -480,7 +480,7 @@ function describeGeneratedFiles(graph, projectRoot) {
     }
     inputs.sort();
 
-    generated[rel] = { generatedBy: 'storybook-requires', inputs: inputs };
+    generated[rel] = { generatedBy: "storybook-requires", inputs: inputs };
   });
   return generated;
 }
@@ -499,7 +499,7 @@ function describeGeneratedFiles(graph, projectRoot) {
  */
 function emitModuleManifestSidecar(graph, projectRoot, cacheDir, entryPoint) {
   try {
-    if (!graph || typeof graph !== 'object' || !(graph.dependencies instanceof Map)) {
+    if (!graph || typeof graph !== "object" || !(graph.dependencies instanceof Map)) {
       return;
     }
 
@@ -545,7 +545,7 @@ function emitModuleManifestSidecar(graph, projectRoot, cacheDir, entryPoint) {
       collectForwardClosure(graph, previewAbsPath, projectRoot, sceneListAndSceneFiles).forEach(
         function (rel) {
           globalRelPaths[rel] = true;
-        }
+        },
       );
     });
 
@@ -567,7 +567,7 @@ function emitModuleManifestSidecar(graph, projectRoot, cacheDir, entryPoint) {
       collectForwardClosure(graph, entryAbsPath, projectRoot, notPartOfEntryClosure).forEach(
         function (rel) {
           globalRelPaths[rel] = true;
-        }
+        },
       );
     });
 
@@ -576,7 +576,7 @@ function emitModuleManifestSidecar(graph, projectRoot, cacheDir, entryPoint) {
     // The walk stops where the entry walk above stops.
     /** @type {Record<string, boolean>} */
     var appRelPaths = {};
-    if (typeof entryPoint === 'string' && entryPoint) {
+    if (typeof entryPoint === "string" && entryPoint) {
       var appEntryAbsPath = path.resolve(projectRoot, entryPoint);
       var appEntryRel = moduleMapKeyOf(appEntryAbsPath, projectRoot);
       if (appEntryRel && graph.dependencies.has(appEntryAbsPath)) {
@@ -584,7 +584,7 @@ function emitModuleManifestSidecar(graph, projectRoot, cacheDir, entryPoint) {
         collectForwardClosure(graph, appEntryAbsPath, projectRoot, notPartOfEntryClosure).forEach(
           function (rel) {
             appRelPaths[rel] = true;
-          }
+          },
         );
       }
     }
@@ -610,7 +610,7 @@ function emitModuleManifestSidecar(graph, projectRoot, cacheDir, entryPoint) {
       collectForwardClosure(graph, fileAbsPath, projectRoot, sceneListAndSceneFiles).forEach(
         function (rel) {
           closureSet[rel] = true;
-        }
+        },
       );
       Object.keys(globalRelPaths).forEach(function (rel) {
         closureSet[rel] = true;
@@ -629,7 +629,7 @@ function emitModuleManifestSidecar(graph, projectRoot, cacheDir, entryPoint) {
       if (fs.existsSync(sceneAbsPath)) {
         var sceneIds = sceneIdsOfSource(
           path.basename(sceneAbsPath),
-          fs.readFileSync(sceneAbsPath, 'utf8')
+          fs.readFileSync(sceneAbsPath, "utf8"),
         );
         storyCounts[sceneRel] = sceneIds.length;
       }
@@ -641,7 +641,7 @@ function emitModuleManifestSidecar(graph, projectRoot, cacheDir, entryPoint) {
       storyClosures[storyRel] = closureOf(story.absPath);
 
       var storySource = fs.existsSync(story.absPath)
-        ? fs.readFileSync(story.absPath, 'utf8')
+        ? fs.readFileSync(story.absPath, "utf8")
         : null;
       var storyCount = storySource === null ? null : storyTitleReader.readStoryCount(storySource);
       if (storyCount !== null) storyCounts[storyRel] = storyCount;
@@ -652,7 +652,7 @@ function emitModuleManifestSidecar(graph, projectRoot, cacheDir, entryPoint) {
       }
       var loaderEntry = storyTitleReader.findLoaderEntry(
         loaderEntriesByRequiresFile[story.requiresAbsPath],
-        story.contextDirAbsPath
+        story.contextDirAbsPath,
       );
       if (!loaderEntry) return;
       var title = storyTitleReader.readStoryTitle(story.absPath, loaderEntry);
@@ -671,11 +671,11 @@ function emitModuleManifestSidecar(graph, projectRoot, cacheDir, entryPoint) {
     header.generatedFiles = describeGeneratedFiles(graph, projectRoot);
     if (absolutePathLeaks.length > 0) {
       console.warn(
-        '[Sherlo] Module manifest: ' +
+        "[Sherlo] Module manifest: " +
           absolutePathLeaks.length +
-          ' module(s) inline an absolute path into transformed output; their hashes ' +
-          'are not cross-machine portable: ' +
-          absolutePathLeaks.join(', ')
+          " module(s) inline an absolute path into transformed output; their hashes " +
+          "are not cross-machine portable: " +
+          absolutePathLeaks.join(", "),
       );
     }
 
@@ -699,13 +699,13 @@ function emitModuleManifestSidecar(graph, projectRoot, cacheDir, entryPoint) {
     };
 
     fs.writeFileSync(
-      path.join(cacheDir, 'module-manifest.json'),
+      path.join(cacheDir, "module-manifest.json"),
       stableStringify(manifest),
-      'utf8'
+      "utf8",
     );
   } catch (err) {
     // Non-fatal: if we fail, no manifest is emitted. Never throw into the bundle.
-    console.warn('[Sherlo] Failed to emit module manifest sidecar:', err && err.message);
+    console.warn("[Sherlo] Failed to emit module manifest sidecar:", err && err.message);
   }
 }
 
@@ -734,16 +734,16 @@ function getMetroDefaultSerializer() {
 function requireMetroFiles() {
   try {
     return {
-      baseJSBundle: require('metro/private/DeltaBundler/Serializers/baseJSBundle'),
-      bundleToString: require('metro/private/lib/bundleToString'),
+      baseJSBundle: require("metro/private/DeltaBundler/Serializers/baseJSBundle"),
+      bundleToString: require("metro/private/lib/bundleToString"),
     };
   } catch (_) {
     // An older Metro, without metro/private/.
   }
   try {
     return {
-      baseJSBundle: require('metro/src/DeltaBundler/Serializers/baseJSBundle'),
-      bundleToString: require('metro/src/lib/bundleToString'),
+      baseJSBundle: require("metro/src/DeltaBundler/Serializers/baseJSBundle"),
+      bundleToString: require("metro/src/lib/bundleToString"),
     };
   } catch (_) {
     return null;
@@ -762,13 +762,13 @@ function writeDisabledFlagPolyfill(cacheDir) {
   if (!fs.existsSync(cacheDir)) {
     fs.mkdirSync(cacheDir, { recursive: true });
   }
-  var flagPath = path.join(cacheDir, 'storybook-disabled-flag.js');
+  var flagPath = path.join(cacheDir, "storybook-disabled-flag.js");
   fs.writeFileSync(
     flagPath,
     "'use strict';\n" +
-      'global.__sherloWithStorybookApplied = true;\n' +
-      'global.__sherloStorybookDisabledFlag = true;\n',
-    'utf8'
+      "global.__sherloWithStorybookApplied = true;\n" +
+      "global.__sherloStorybookDisabledFlag = true;\n",
+    "utf8",
   );
   return flagPath;
 }
@@ -834,12 +834,12 @@ function mountTheLineOnTheBundler(projectRoot, opts) {
     var watcher = fileWatcherOfMetro(metroServer);
     if (!watcher || watcher === followedWatcher) return;
     followedWatcher = watcher;
-    watcher.on('change', function (change) {
+    watcher.on("change", function (change) {
       if (line === null) return;
       line.filesChanged(
         pathsOfChange(change).map(function (changed) {
           return path.isAbsolute(changed) ? path.relative(projectRoot, changed) : changed;
-        })
+        }),
       );
     });
   }
@@ -853,9 +853,9 @@ function mountTheLineOnTheBundler(projectRoot, opts) {
       WebSocketServer = webSocketServerOfMetro(projectRoot);
     } catch (error) {
       console.warn(
-        '@sherlo/react-native-storybook: Sherlo could not load the WebSocket server of this ' +
+        "@sherlo/react-native-storybook: Sherlo could not load the WebSocket server of this " +
           "project's Metro, so `sherlo open` and `sherlo capture` cannot reach the app. " +
-          (error && error.message)
+          (error && error.message),
       );
       return;
     }
@@ -865,7 +865,7 @@ function mountTheLineOnTheBundler(projectRoot, opts) {
         return aStoryOrSceneFileChangedSince(projectRoot, opts, time);
       },
       warn: function (message) {
-        console.warn('@sherlo/react-native-storybook: ' + message);
+        console.warn("@sherlo/react-native-storybook: " + message);
       },
     });
     if (latestFailure !== null) line.bundleDoesNotBuild(latestFailure);
@@ -878,8 +878,8 @@ function mountTheLineOnTheBundler(projectRoot, opts) {
 
     var body = JSON.stringify({ protocolVersion: sherloLine.PROTOCOL_VERSION });
     response.writeHead(200, {
-      'Content-Type': 'application/json',
-      'Content-Length': Buffer.byteLength(body),
+      "Content-Type": "application/json",
+      "Content-Length": Buffer.byteLength(body),
     });
     response.end(body);
   }
@@ -906,16 +906,16 @@ function mountTheLineOnTheBundler(projectRoot, opts) {
 
 /** `ws`'s WebSocketServer, as the project's Metro loads it. ws 7 calls it `Server`. */
 function webSocketServerOfMetro(projectRoot) {
-  var requireFromProject = require('module').createRequire(path.join(projectRoot, 'package.json'));
-  var metroManifest = requireFromProject.resolve('metro/package.json');
-  var ws = require('module').createRequire(metroManifest)('ws');
+  var requireFromProject = require("module").createRequire(path.join(projectRoot, "package.json"));
+  var metroManifest = requireFromProject.resolve("metro/package.json");
+  var ws = require("module").createRequire(metroManifest)("ws");
   return ws.WebSocketServer || ws.Server;
 }
 
 /** The path part of a request url, without the query a bundler request may carry. */
 function pathOfRequest(url) {
-  if (typeof url !== 'string') return '';
-  var queryStart = url.indexOf('?');
+  if (typeof url !== "string") return "";
+  var queryStart = url.indexOf("?");
   return queryStart === -1 ? url : url.slice(0, queryStart);
 }
 
@@ -938,7 +938,7 @@ function pathOfRequest(url) {
 function applySherloTransforms(result, opts, incoming) {
   var projectRoot = projectRootOf(result);
   var cacheDir = sherloCacheFolder(projectRoot);
-  var wrapperPath = path.join(cacheDir, 'storybook-wrapper.js');
+  var wrapperPath = path.join(cacheDir, "storybook-wrapper.js");
 
   // Creates cacheDir too.
   generateWrapper(wrapperPath, readFileTitles(projectRoot, opts));
@@ -973,8 +973,8 @@ function applySherloTransforms(result, opts, incoming) {
       return delegateResolve(context, moduleName, platform);
     }
 
-    if (moduleName === '@storybook/react-native') {
-      return { type: 'sourceFile', filePath: wrapperPath };
+    if (moduleName === "@storybook/react-native") {
+      return { type: "sourceFile", filePath: wrapperPath };
     }
 
     var resolution = delegateResolve(context, moduleName, platform);
@@ -985,20 +985,20 @@ function applySherloTransforms(result, opts, incoming) {
     if (
       mockedPathToShim.size > 0 &&
       resolution &&
-      resolution.type === 'sourceFile' &&
+      resolution.type === "sourceFile" &&
       resolution.filePath &&
       !isShimPath(context.originModulePath)
     ) {
       var shimPath = mockShims.shimForRequest(mockSetup, moduleName, resolution.filePath);
       if (shimPath && shimPath !== resolution.filePath) {
-        return { type: 'sourceFile', filePath: shimPath };
+        return { type: "sourceFile", filePath: shimPath };
       }
     }
 
     return resolution;
   }
 
-  var polyfillPath = path.join(__dirname, 'polyfill.js');
+  var polyfillPath = path.join(__dirname, "polyfill.js");
   var sherloPolyfills =
     opts && opts.enabled === false
       ? [writeDisabledFlagPolyfill(cacheDir)] // minimal only
@@ -1010,7 +1010,7 @@ function applySherloTransforms(result, opts, incoming) {
   }
 
   var existingGetPolyfills =
-    result && result.serializer && typeof result.serializer.getPolyfills === 'function'
+    result && result.serializer && typeof result.serializer.getPolyfills === "function"
       ? result.serializer.getPolyfills
       : null;
 
@@ -1027,7 +1027,7 @@ function applySherloTransforms(result, opts, incoming) {
   // hand-over file (written by `sherlo test` in EAS mode, uploaded with the project) switches it
   // on too. INDEPENDENT of opts.enabled.
   var moduleManifestEnabled =
-    process.env.SHERLO_MODULE_MANIFEST === '1' || fs.existsSync(handOverFilePath(projectRoot));
+    process.env.SHERLO_MODULE_MANIFEST === "1" || fs.existsSync(handOverFilePath(projectRoot));
 
   // Off the bundling path the manifest is never emitted, so there is nothing for
   // the serializer wrapper to do. Skip installing it entirely - Sherlo does not
@@ -1047,7 +1047,7 @@ function applySherloTransforms(result, opts, incoming) {
       : stillReal.listForServedBundles(projectRoot, mockSetup.mockedModuleKeys);
   if (moduleManifestEnabled || mockSetup.bareKeyShims.size > 0 || stillRealList) {
     var existingCustomSerializer =
-      result && result.serializer && typeof result.serializer.customSerializer === 'function'
+      result && result.serializer && typeof result.serializer.customSerializer === "function"
         ? result.serializer.customSerializer
         : null;
     var delegateSerializer = existingCustomSerializer || getMetroDefaultSerializer();
@@ -1075,7 +1075,7 @@ function applySherloTransforms(result, opts, incoming) {
   var bundlerLine = mountTheLineOnTheBundler(projectRoot, opts);
 
   var existingEnhanceMiddleware =
-    result && result.server && typeof result.server.enhanceMiddleware === 'function'
+    result && result.server && typeof result.server.enhanceMiddleware === "function"
       ? result.server.enhanceMiddleware
       : null;
 
@@ -1119,7 +1119,7 @@ function applySherloTransforms(result, opts, incoming) {
       babelTransformerPath: writeMockSpecifierTransformer(
         incoming && incoming.transformer && incoming.transformer.babelTransformerPath
           ? incoming
-          : baseResult
+          : baseResult,
       ),
     }),
     resolver: Object.assign({}, baseResult.resolver, {
@@ -1192,105 +1192,105 @@ function generateWrapper(wrapperPath, fileTitles) {
 
   var content =
     "'use strict';\n" +
-    '\n' +
+    "\n" +
     "var real = require('@storybook/react-native');\n" +
-    '\n' +
-    '// Re-export everything from the real module.\n' +
-    '// IMPORTANT: sherlo must NOT be required here at the top level.\n' +
-    '// @sherlo/react-native-storybook transitively re-requires @storybook/react-native\n' +
-    '// (this wrapper); requiring sherlo lazily inside patchedStart breaks the\n' +
-    '// circular-dep partial-init scenario that would otherwise expose empty exports.\n' +
-    'Object.keys(real).forEach(function (key) {\n' +
+    "\n" +
+    "// Re-export everything from the real module.\n" +
+    "// IMPORTANT: sherlo must NOT be required here at the top level.\n" +
+    "// @sherlo/react-native-storybook transitively re-requires @storybook/react-native\n" +
+    "// (this wrapper); requiring sherlo lazily inside patchedStart breaks the\n" +
+    "// circular-dep partial-init scenario that would otherwise expose empty exports.\n" +
+    "Object.keys(real).forEach(function (key) {\n" +
     "  if (key === 'start' || key === 'updateView') return; // overridden below\n" +
-    '  Object.defineProperty(exports, key, {\n' +
-    '    enumerable: true,\n' +
-    '    get: function () { return real[key]; },\n' +
-    '  });\n' +
-    '});\n' +
-    '\n' +
-    '// The version of @storybook/react-native this bundle was built with, for the errors of\n' +
+    "  Object.defineProperty(exports, key, {\n" +
+    "    enumerable: true,\n" +
+    "    get: function () { return real[key]; },\n" +
+    "  });\n" +
+    "});\n" +
+    "\n" +
+    "// The version of @storybook/react-native this bundle was built with, for the errors of\n" +
     "// Sherlo's reads of Storybook's own fields.\n" +
-    'var STORYBOOK_VERSION = ' +
+    "var STORYBOOK_VERSION = " +
     JSON.stringify(installedStorybookVersion(wrapperPath)) +
-    ';\n' +
-    '\n' +
+    ";\n" +
+    "\n" +
     "// Each story file's title by its import path, read when the bundle was built.\n" +
-    'var FILE_TITLES = ' +
+    "var FILE_TITLES = " +
     JSON.stringify(fileTitles || {}) +
-    ';\n' +
-    '\n' +
+    ";\n" +
+    "\n" +
     "// Patched start(): keeps what Storybook is handed, adds Sherlo's annotation last, and\n" +
-    '// wraps view.getStorybookUI to route through sherlo getStorybook\n' +
-    'exports.start = function patchedStart(config) {\n' +
-    '  // Storybook is disabled when withStorybook({ enabled: false }) is set -\n' +
-    '  // in that case real.start is not a function (sb8/sb9 make @storybook/react-native\n' +
-    '  // an empty module; sb10 replaces .rnstorybook/index with a stub instead).\n' +
-    '  // Return a stub view with getStorybookUI so .rnstorybook/index.tsx does not crash\n' +
-    '  // when it calls view.getStorybookUI({...}) at module-evaluation time.\n' +
+    "// wraps view.getStorybookUI to route through sherlo getStorybook\n" +
+    "exports.start = function patchedStart(config) {\n" +
+    "  // Storybook is disabled when withStorybook({ enabled: false }) is set -\n" +
+    "  // in that case real.start is not a function (sb8/sb9 make @storybook/react-native\n" +
+    "  // an empty module; sb10 replaces .rnstorybook/index with a stub instead).\n" +
+    "  // Return a stub view with getStorybookUI so .rnstorybook/index.tsx does not crash\n" +
+    "  // when it calls view.getStorybookUI({...}) at module-evaluation time.\n" +
     "  if (typeof real.start !== 'function') {\n" +
-    '    return { getStorybookUI: function () { return function SherloDisabledUI() { return null; }; } };\n' +
-    '  }\n' +
-    '\n' +
-    '  // Lazy-require sherlo AFTER the re-exports above are already set up.\n' +
-    '  // This breaks the circular dependency (see comment above).\n' +
+    "    return { getStorybookUI: function () { return function SherloDisabledUI() { return null; }; } };\n" +
+    "  }\n" +
+    "\n" +
+    "  // Lazy-require sherlo AFTER the re-exports above are already set up.\n" +
+    "  // This breaks the circular dependency (see comment above).\n" +
     "  var sherlosStorybook = require('@sherlo/react-native-storybook/dist/getStorybook/index.js');\n" +
-    '  var getStorybook = sherlosStorybook.default;\n' +
+    "  var getStorybook = sherlosStorybook.default;\n" +
     "  var addStorybookToDevMenu = require('@sherlo/react-native-storybook/dist/addStorybookToDevMenu.js').default;\n" +
-    '\n' +
-    '  // Keep the story entries and the annotations Storybook is handed, as plain facts for the\n' +
+    "\n" +
+    "  // Keep the story entries and the annotations Storybook is handed, as plain facts for the\n" +
     "  // SDK and its core, and hand Storybook the same, with Sherlo's own annotation last.\n" +
-    '  sherlosStorybook.recordWhatStartWasHanded(config, real.prepareStories, FILE_TITLES);\n' +
-    '  var view = real.start(\n' +
-    '    Object.assign({}, config, {\n' +
-    '      annotations: (config.annotations || []).concat([sherlosStorybook.sherloAnnotation]),\n' +
-    '    })\n' +
-    '  );\n' +
-    '  sherlosStorybook.keepStartedStorybook(view, STORYBOOK_VERSION);\n' +
-    '\n' +
-    '  try {\n' +
-    '    addStorybookToDevMenu();\n' +
-    '  } catch (e) {\n' +
+    "  sherlosStorybook.recordWhatStartWasHanded(config, real.prepareStories, FILE_TITLES);\n" +
+    "  var view = real.start(\n" +
+    "    Object.assign({}, config, {\n" +
+    "      annotations: (config.annotations || []).concat([sherlosStorybook.sherloAnnotation]),\n" +
+    "    })\n" +
+    "  );\n" +
+    "  sherlosStorybook.keepStartedStorybook(view, STORYBOOK_VERSION);\n" +
+    "\n" +
+    "  try {\n" +
+    "    addStorybookToDevMenu();\n" +
+    "  } catch (e) {\n" +
     "    console.error('[sherlo withStorybook] addStorybookToDevMenu failed:', e);\n" +
-    '  }\n' +
-    '\n' +
-    '  view.__sherloOriginalGetStorybookUI = view.getStorybookUI.bind(view);\n' +
-    '  view.getStorybookUI = function (params) {\n' +
-    '    // Pass {} when params is undefined so Storybook always receives an object\n' +
-    '    // and applies its own defaults (theme, etc.) rather than propagating\n' +
-    '    // undefined into getStorybookUI which can strip those defaults.\n' +
-    '    return getStorybook(view, params != null ? params : {});\n' +
-    '  };\n' +
-    '\n' +
-    '  // STORYBOOK_LOADED is intentionally NOT emitted here.\n' +
-    '  // Emitting it synchronously inside patchedStart() fires before any React\n' +
-    '  // render has committed, so the runner would see STORYBOOK_LOADED and then\n' +
-    '  // a crash mid-render, mis-classifying the failure scenario.\n' +
-    '  // The signal is now emitted from a useEffect inside getStorybook.tsx after\n' +
-    '  // the first render commits.\n' +
-    '\n' +
-    '  return view;\n' +
-    '};\n' +
-    '\n' +
-    '// Patched updateView(): what the generated requires file calls instead of start() on a hot\n' +
+    "  }\n" +
+    "\n" +
+    "  view.__sherloOriginalGetStorybookUI = view.getStorybookUI.bind(view);\n" +
+    "  view.getStorybookUI = function (params) {\n" +
+    "    // Pass {} when params is undefined so Storybook always receives an object\n" +
+    "    // and applies its own defaults (theme, etc.) rather than propagating\n" +
+    "    // undefined into getStorybookUI which can strip those defaults.\n" +
+    "    return getStorybook(view, params != null ? params : {});\n" +
+    "  };\n" +
+    "\n" +
+    "  // STORYBOOK_LOADED is intentionally NOT emitted here.\n" +
+    "  // Emitting it synchronously inside patchedStart() fires before any React\n" +
+    "  // render has committed, so the runner would see STORYBOOK_LOADED and then\n" +
+    "  // a crash mid-render, mis-classifying the failure scenario.\n" +
+    "  // The signal is now emitted from a useEffect inside getStorybook.tsx after\n" +
+    "  // the first render commits.\n" +
+    "\n" +
+    "  return view;\n" +
+    "};\n" +
+    "\n" +
+    "// Patched updateView(): what the generated requires file calls instead of start() on a hot\n" +
     "// update. Storybook swaps in the annotations it is handed, so Sherlo's goes last again, and the\n" +
-    '// facts are recorded afresh from the new stories.\n' +
-    'exports.updateView = function patchedUpdateView(view, annotations, storyEntries, options) {\n' +
+    "// facts are recorded afresh from the new stories.\n" +
+    "exports.updateView = function patchedUpdateView(view, annotations, storyEntries, options) {\n" +
     "  if (typeof real.updateView !== 'function') return;\n" +
     "  var sherlosStorybook = require('@sherlo/react-native-storybook/dist/getStorybook/index.js');\n" +
-    '  sherlosStorybook.recordWhatStartWasHanded(\n' +
-    '    { annotations: annotations, storyEntries: storyEntries, options: options },\n' +
-    '    real.prepareStories,\n' +
-    '    FILE_TITLES\n' +
-    '  );\n' +
-    '  return real.updateView(\n' +
-    '    view,\n' +
-    '    (annotations || []).concat([sherlosStorybook.sherloAnnotation]),\n' +
-    '    storyEntries,\n' +
-    '    options\n' +
-    '  );\n' +
-    '};\n';
+    "  sherlosStorybook.recordWhatStartWasHanded(\n" +
+    "    { annotations: annotations, storyEntries: storyEntries, options: options },\n" +
+    "    real.prepareStories,\n" +
+    "    FILE_TITLES\n" +
+    "  );\n" +
+    "  return real.updateView(\n" +
+    "    view,\n" +
+    "    (annotations || []).concat([sherlosStorybook.sherloAnnotation]),\n" +
+    "    storyEntries,\n" +
+    "    options\n" +
+    "  );\n" +
+    "};\n";
 
-  fs.writeFileSync(wrapperPath, content, 'utf8');
+  fs.writeFileSync(wrapperPath, content, "utf8");
 }
 
 /**
@@ -1305,20 +1305,20 @@ function generateWrapper(wrapperPath, fileTitles) {
 function installedStorybookVersion(wrapperPath) {
   try {
     var folder = path.dirname(
-      require('module').createRequire(wrapperPath).resolve('@storybook/react-native')
+      require("module").createRequire(wrapperPath).resolve("@storybook/react-native"),
     );
     while (folder !== path.dirname(folder)) {
-      var manifestPath = path.join(folder, 'package.json');
+      var manifestPath = path.join(folder, "package.json");
       if (fs.existsSync(manifestPath)) {
-        var manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
-        if (manifest.name === '@storybook/react-native') return String(manifest.version);
+        var manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+        if (manifest.name === "@storybook/react-native") return String(manifest.version);
       }
       folder = path.dirname(folder);
     }
   } catch (_) {
     // No Storybook to be found from here: the errors say its version is unknown.
   }
-  return 'unknown';
+  return "unknown";
 }
 
 module.exports = applySherloTransforms;

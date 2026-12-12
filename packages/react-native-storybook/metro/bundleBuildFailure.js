@@ -1,4 +1,4 @@
-'use strict';
+"use strict";
 
 /**
  * THE BUNDLE THAT DOES NOT BUILD - what the bundler says when it cannot build the app's code,
@@ -13,10 +13,10 @@
  * its kind, the bundler's message without its code frame, the file under the project root, the
  * line and column, and the code frame's lines.
  */
-var path = require('path');
+var path = require("path");
 
 /** The code frame in a Metro error message sits after the first blank line, with its caret marks. */
-var CODE_FRAME_SEPARATOR = '\n\n';
+var CODE_FRAME_SEPARATOR = "\n\n";
 
 /**
  * The failure a Metro build error comes to, in the words the CLI reads.
@@ -25,7 +25,7 @@ var CODE_FRAME_SEPARATOR = '\n\n';
  * @param {string} projectRoot
  */
 function readBuildFailure(error, projectRoot) {
-  var text = String((error && error.message) || error || '');
+  var text = String((error && error.message) || error || "");
   var parts = text.split(CODE_FRAME_SEPARATOR);
   var firstPart = parts[0];
 
@@ -33,7 +33,7 @@ function readBuildFailure(error, projectRoot) {
   var isUnresolved =
     unresolved !== null || (error && /UnableToResolve/.test(String(error.type || error.name)));
   var isSyntax =
-    !isUnresolved && !!error && (error.name === 'SyntaxError' || /SyntaxError/.test(firstPart));
+    !isUnresolved && !!error && (error.name === "SyntaxError" || /SyntaxError/.test(firstPart));
 
   var file = (error && (error.filename || error.originModulePath)) || fileOfMessage(firstPart);
   var location = (error && error.loc) || {};
@@ -42,19 +42,19 @@ function readBuildFailure(error, projectRoot) {
   var column = numberOf(error && error.column) || numberOf(location.column);
 
   var frameText =
-    (error && error.codeFrame && error.codeFrame.content) || parts.slice(1).join('\n');
+    (error && error.codeFrame && error.codeFrame.content) || parts.slice(1).join("\n");
   var frame = frameText
     ? String(frameText)
-        .split('\n')
+        .split("\n")
         .filter(function (frameLine) {
-          return frameLine.trim() !== '';
+          return frameLine.trim() !== "";
         })
     : [];
 
-  var importPath = unresolved !== null ? unresolved[1].replace(/^['"`]|['"`]$/g, '') : undefined;
+  var importPath = unresolved !== null ? unresolved[1].replace(/^['"`]|['"`]$/g, "") : undefined;
   var failure = {
-    kind: isUnresolved ? 'unresolved-import' : isSyntax ? 'syntax' : 'other',
-    message: firstPart.replace(/^[^\s:]+\.\w+:\s*/, '').replace(/\s*\(\d+:\d+\)\s*$/, ''),
+    kind: isUnresolved ? "unresolved-import" : isSyntax ? "syntax" : "other",
+    message: firstPart.replace(/^[^\s:]+\.\w+:\s*/, "").replace(/\s*\(\d+:\d+\)\s*$/, ""),
   };
   if (file) failure.file = relativeTo(projectRoot, file);
   if (line) failure.line = line;
@@ -73,19 +73,19 @@ function readBuildFailure(error, projectRoot) {
  * @param {{ failed: (failure: object) => void, built: () => void }} line
  */
 function watchBuildErrors(reporter, projectRoot, line) {
-  if (!reporter || typeof reporter.update !== 'function') return undefined;
+  if (!reporter || typeof reporter.update !== "function") return undefined;
   return {
     update: function (event) {
       reporter.update(event);
       if (!event) return;
-      if (event.type === 'bundling_error') line.failed(readBuildFailure(event.error, projectRoot));
-      if (event.type === 'bundle_build_done') line.built();
+      if (event.type === "bundling_error") line.failed(readBuildFailure(event.error, projectRoot));
+      if (event.type === "bundle_build_done") line.built();
     },
   };
 }
 
 function numberOf(value) {
-  return typeof value === 'number' && isFinite(value) ? value : undefined;
+  return typeof value === "number" && isFinite(value) ? value : undefined;
 }
 
 /** The file a transform error's message starts with: "/abs/src/App.tsx: Unexpected token (12:3)". */
@@ -103,7 +103,7 @@ function lineOfMessage(message) {
 function relativeTo(projectRoot, file) {
   if (!path.isAbsolute(file)) return file;
   var relative = path.relative(projectRoot, file);
-  return relative.startsWith('..') ? file : relative;
+  return relative.startsWith("..") ? file : relative;
 }
 
 module.exports = {

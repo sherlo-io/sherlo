@@ -7,13 +7,13 @@
  *
  * It draws nothing of its own: it hands back exactly the story it was given.
  */
-import { type ReactNode, useEffect, useState } from 'react';
-import { AppRegistry, View } from 'react-native';
-import { useFiber } from 'its-fine';
-import { rememberStoryOfTheApp } from './componentNames';
-import { logTheLine } from './connection/appLine';
-import { idOfTheTestingLaunch, sceneOfTheLaunchOfAnAppWithStorybook } from './captureLaunch';
-import { MetadataProvider } from './getStorybook/components/TestingMode/MetadataProvider';
+import { type ReactNode, useEffect, useState } from "react";
+import { AppRegistry, View } from "react-native";
+import { useFiber } from "its-fine";
+import { rememberStoryOfTheApp } from "./componentNames";
+import { logTheLine } from "./connection/appLine";
+import { idOfTheTestingLaunch, sceneOfTheLaunchOfAnAppWithStorybook } from "./captureLaunch";
+import { MetadataProvider } from "./getStorybook/components/TestingMode/MetadataProvider";
 
 export function StoryOfTheApp({ children }: { children: ReactNode }): ReactNode {
   const fiber = useFiber();

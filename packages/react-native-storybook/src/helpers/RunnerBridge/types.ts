@@ -7,7 +7,7 @@ import type {
   LoadEventMessage,
   RequestSnapshotProtocolItem,
   StartMessage,
-} from '../../sealedCore/seam';
+} from "../../sealedCore/seam";
 
 /**
  * A story's picture request as it goes to the runner: the seam's, which carries what the real phone

@@ -4,44 +4,44 @@
  */
 const { mockGetMode } = vi.hoisted(() => ({ mockGetMode: vi.fn() }));
 
-vi.mock('../SherloModule', () => ({
+vi.mock("../SherloModule", () => ({
   default: { getMode: mockGetMode },
 }));
 
-vi.mock('../helpers/RunnerBridge', () => ({
+vi.mock("../helpers/RunnerBridge", () => ({
   default: { log: vi.fn(), send: vi.fn() },
 }));
 
-import { NativeModules } from 'react-native';
-import { isBundlerAssetUrl } from '../bundlerOrigin';
+import { NativeModules } from "react-native";
+import { isBundlerAssetUrl } from "../bundlerOrigin";
 import {
   causeOfCrash,
   clearStoryError,
   recordStoryError,
   threwOf,
-} from '../getStorybook/storyErrorRegistry';
-import { answerFor, setNetworkMocks } from '../mocking/networkRules';
+} from "../getStorybook/storyErrorRegistry";
+import { answerFor, setNetworkMocks } from "../mocking/networkRules";
 import {
   activateMocks,
   clearMocks,
   newMockLookups,
   rulesInstalledProof,
   rulesNeverMatched,
-} from '../mocking/registry';
+} from "../mocking/registry";
 
-const STORY_ID = 'honesty--default';
+const STORY_ID = "honesty--default";
 
 const twoRules = {
   rules: [
-    { matcher: { method: 'GET' as const, url: 'https://a.invalid/used' }, answer: {} },
-    { matcher: { method: 'GET' as const, url: 'https://a.invalid/spare' }, answer: {} },
+    { matcher: { method: "GET" as const, url: "https://a.invalid/used" }, answer: {} },
+    { matcher: { method: "GET" as const, url: "https://a.invalid/spare" }, answer: {} },
   ],
   passthrough: false,
-  sockets: [{ matcher: { url: 'wss://a.invalid/live' }, answer: 'pending' as const }],
+  sockets: [{ matcher: { url: "wss://a.invalid/live" }, answer: "pending" as const }],
 };
 
 beforeEach(() => {
-  mockGetMode.mockReturnValue('testing');
+  mockGetMode.mockReturnValue("testing");
 });
 
 afterEach(() => {
@@ -53,10 +53,10 @@ afterEach(() => {
 
 function putRulesIn(): void {
   activateMocks({}, newMockLookups(STORY_ID));
-  setNetworkMocks(twoRules, () => {}, 'held');
+  setNetworkMocks(twoRules, () => {}, "held");
 }
 
-describe('the capture record says what happened', () => {
+describe("the capture record says what happened", () => {
   it("the record proves the capture's rules were installed", () => {
     expect(rulesInstalledProof(STORY_ID)).toEqual({
       installed: false,
@@ -73,59 +73,59 @@ describe('the capture record says what happened', () => {
       requests: 2,
       sockets: 1,
     });
-    expect(rulesInstalledProof('another--story').installed).toBe(false);
+    expect(rulesInstalledProof("another--story").installed).toBe(false);
   });
 
-  it('rules never matched are listed', () => {
+  it("rules never matched are listed", () => {
     putRulesIn();
-    answerFor({ method: 'GET', url: 'https://a.invalid/used' });
+    answerFor({ method: "GET", url: "https://a.invalid/used" });
 
-    expect(rulesNeverMatched()).toEqual(['GET https://a.invalid/spare', 'WS wss://a.invalid/live']);
+    expect(rulesNeverMatched()).toEqual(["GET https://a.invalid/spare", "WS wss://a.invalid/live"]);
   });
 
-  it('a crashed record always carries its cause', () => {
-    expect(causeOfCrash(STORY_ID)).toMatchObject({ name: 'AppCrashed' });
-    expect(causeOfCrash(STORY_ID).message).not.toBe('');
+  it("a crashed record always carries its cause", () => {
+    expect(causeOfCrash(STORY_ID)).toMatchObject({ name: "AppCrashed" });
+    expect(causeOfCrash(STORY_ID).message).not.toBe("");
 
     recordStoryError(STORY_ID, {
-      name: 'RangeError',
-      message: 'too deep',
-      stack: '',
-      componentStack: '',
+      name: "RangeError",
+      message: "too deep",
+      stack: "",
+      componentStack: "",
     });
 
-    expect(causeOfCrash(STORY_ID)).toMatchObject({ name: 'RangeError', message: 'too deep' });
+    expect(causeOfCrash(STORY_ID)).toMatchObject({ name: "RangeError", message: "too deep" });
   });
 
-  it('an error that ends the capture also sets threw', () => {
+  it("an error that ends the capture also sets threw", () => {
     expect(threwOf(STORY_ID)).toBeUndefined();
 
     recordStoryError(STORY_ID, {
-      name: 'UnmockedRequestError',
+      name: "UnmockedRequestError",
       message:
-        'no mock rule matches GET https://a.invalid/x. Add a rule for it, or let it through.',
-      stack: 'at somewhere',
-      componentStack: '',
+        "no mock rule matches GET https://a.invalid/x. Add a rule for it, or let it through.",
+      stack: "at somewhere",
+      componentStack: "",
     });
 
     expect(threwOf(STORY_ID)).toEqual({
-      name: 'UnmockedRequestError',
+      name: "UnmockedRequestError",
       message:
-        'no mock rule matches GET https://a.invalid/x. Add a rule for it, or let it through.',
-      topFrames: ['at somewhere'],
+        "no mock rule matches GET https://a.invalid/x. Add a rule for it, or let it through.",
+      topFrames: ["at somewhere"],
     });
   });
 
-  it('a bundler-origin asset URL counts as a local image', () => {
-    NativeModules.SourceCode = { scriptURL: 'http://192.168.1.5:8081/index.bundle?platform=ios' };
+  it("a bundler-origin asset URL counts as a local image", () => {
+    NativeModules.SourceCode = { scriptURL: "http://192.168.1.5:8081/index.bundle?platform=ios" };
 
-    expect(isBundlerAssetUrl('http://192.168.1.5:8081/assets/src/logo.png?platform=ios')).toBe(
-      true
+    expect(isBundlerAssetUrl("http://192.168.1.5:8081/assets/src/logo.png?platform=ios")).toBe(
+      true,
     );
-    expect(isBundlerAssetUrl('https://cdn.example.com/assets/logo.png')).toBe(false);
+    expect(isBundlerAssetUrl("https://cdn.example.com/assets/logo.png")).toBe(false);
 
-    NativeModules.SourceCode = { scriptURL: 'file:///app/main.jsbundle' };
+    NativeModules.SourceCode = { scriptURL: "file:///app/main.jsbundle" };
 
-    expect(isBundlerAssetUrl('http://192.168.1.5:8081/assets/src/logo.png')).toBe(false);
+    expect(isBundlerAssetUrl("http://192.168.1.5:8081/assets/src/logo.png")).toBe(false);
   });
 });

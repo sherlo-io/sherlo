@@ -24,25 +24,25 @@
  * Time here is counted in polls, never read off the clock: a scene that mocks the clock freezes
  * `Date.now()` for the whole app, Sherlo's own code included.
  */
-import RunnerBridge from './helpers/RunnerBridge';
-import SherloModule from './SherloModule';
-import bundledScenes from './bundledScenes';
-import { requestsInFlight } from './mocking/requestsInFlight';
-import { readStoryError, recordStoryError } from './getStorybook/storyErrorRegistry';
-import { markStorySettled } from './mocking/registry';
-import type { NativeCalls } from './sealedCore/seam';
-import { watchForFatalError } from './fatalErrorWatch';
+import RunnerBridge from "./helpers/RunnerBridge";
+import SherloModule from "./SherloModule";
+import bundledScenes from "./bundledScenes";
+import { requestsInFlight } from "./mocking/requestsInFlight";
+import { readStoryError, recordStoryError } from "./getStorybook/storyErrorRegistry";
+import { markStorySettled } from "./mocking/registry";
+import type { NativeCalls } from "./sealedCore/seam";
+import { watchForFatalError } from "./fatalErrorWatch";
 import {
   forgetNeverSettled,
   keepNeverSettled,
   cappedAtTheSceneLimit,
   waitForFocusedField,
-} from './neverSettled';
-import { playSteps } from './playSteps';
-import { reachedRoute } from './reachedScreen';
-import { isDrawn } from './visibleViews';
-import type { Scene, SceneFile } from './scenes';
-import type { ReadyRule, ViewVisibility } from './types/types';
+} from "./neverSettled";
+import { playSteps } from "./playSteps";
+import { reachedRoute } from "./reachedScreen";
+import { isDrawn } from "./visibleViews";
+import type { Scene, SceneFile } from "./scenes";
+import type { ReadyRule, ViewVisibility } from "./types/types";
 
 /** How long a scene that names no time of its own may take to be ready. */
 const DEFAULT_READY_TIMEOUT_MS = 30_000;
@@ -60,9 +60,9 @@ const REQUESTS_QUIET_MS = 500;
  * the app's navigation state can say (empty when it cannot).
  */
 export type ReadyOutcome =
-  | { outcome: 'shown' }
-  | { outcome: 'gone' }
-  | { outcome: 'timed-out'; route: string[]; line: string };
+  | { outcome: "shown" }
+  | { outcome: "gone" }
+  | { outcome: "timed-out"; route: string[]; line: string };
 
 type ReadVisibility = (testIDs: string[]) => Promise<ViewVisibility>;
 
@@ -121,9 +121,9 @@ export async function awaitReady(rule: string | ReadyRule): Promise<ReadyOutcome
   const ended = await waitUntilReady(
     sceneToReady?.sceneId,
     asRule(rule),
-    SherloModule.getViewVisibility
+    SherloModule.getViewVisibility,
   );
-  if (ended === 'errored') throw errorOfTheScene(sceneToReady?.sceneId);
+  if (ended === "errored") throw errorOfTheScene(sceneToReady?.sceneId);
   return ended;
 }
 
@@ -136,18 +136,18 @@ export async function readyShowsNow(rule: ReadyRule): Promise<boolean> {
     sceneToReady?.sceneId,
     { ...rule, timeoutMs: 0, requestsIdle: false },
     SherloModule.getViewVisibility,
-    true
+    true,
   );
-  return ended !== 'errored' && ended.outcome !== 'timed-out';
+  return ended !== "errored" && ended.outcome !== "timed-out";
 }
 
 /** `native`, with its stillness check held back until the scene on screen is ready. */
 export function stabilizeOnceReady<
-  Native extends Pick<NativeCalls, 'stabilize'> & { getViewVisibility?: ReadVisibility },
+  Native extends Pick<NativeCalls, "stabilize"> & { getViewVisibility?: ReadVisibility },
 >(native: Native): Native {
   return {
     ...native,
-    stabilize: (...settings: Parameters<NativeCalls['stabilize']>) => {
+    stabilize: (...settings: Parameters<NativeCalls["stabilize"]>) => {
       const sceneId = sceneToReady?.sceneId;
       const settling = settleOnceReady(native, settings);
       return sceneId && sceneOf(sceneId) ? cappedAtTheSceneLimit(sceneId, settling) : settling;
@@ -156,8 +156,8 @@ export function stabilizeOnceReady<
 }
 
 async function settleOnceReady<
-  Native extends Pick<NativeCalls, 'stabilize'> & { getViewVisibility?: ReadVisibility },
->(native: Native, settings: Parameters<NativeCalls['stabilize']>): Promise<boolean> {
+  Native extends Pick<NativeCalls, "stabilize"> & { getViewVisibility?: ReadVisibility },
+>(native: Native, settings: Parameters<NativeCalls["stabilize"]>): Promise<boolean> {
   // The scene's mocks are in before anything judges its screen (a scene whose mocks were still
   // installing was photographed with its steps skipped).
   await mocksInstalled();
@@ -171,7 +171,7 @@ async function settleOnceReady<
   if (scene && rule) {
     const ended = await waitUntilReady(scene.sceneId, rule, native.getViewVisibility);
     // An error ends the wait and the stillness check runs, so the scene reports its own error.
-    if (ended !== 'errored' && ended.outcome === 'timed-out') throw new Error(ended.line);
+    if (ended !== "errored" && ended.outcome === "timed-out") throw new Error(ended.line);
     scene.proven = true;
   }
   // A field meant to be focused is focused inside the same limit as the settle: the settle
@@ -208,8 +208,8 @@ export function sceneOf(sceneId: string): Scene | undefined {
 export function asRule(ready: string | ReadyRule): ReadyRule;
 export function asRule(ready: string | ReadyRule | undefined): ReadyRule | undefined;
 export function asRule(ready: string | ReadyRule | undefined): ReadyRule | undefined {
-  if (typeof ready === 'string') return { testID: ready };
-  return ready && typeof ready === 'object' ? ready : undefined;
+  if (typeof ready === "string") return { testID: ready };
+  return ready && typeof ready === "object" ? ready : undefined;
 }
 
 /** The scene's `ready`, as a rule; undefined when the scene names none. */
@@ -219,15 +219,15 @@ export function readyRuleOf(sceneId: string): ReadyRule | undefined {
 
 /** A name or a list of names, as a list. */
 function listOf(names: string | string[] | undefined): string[] {
-  return typeof names === 'string' ? [names] : (names ?? []);
+  return typeof names === "string" ? [names] : (names ?? []);
 }
 
 async function waitUntilReady(
   sceneId: string | undefined,
   rule: ReadyRule,
   readVisibility: ReadVisibility | undefined,
-  justLooking = false
-): Promise<ReadyOutcome | 'errored'> {
+  justLooking = false,
+): Promise<ReadyOutcome | "errored"> {
   const testIDs = listOf(rule.testID);
   const goneIDs = listOf(rule.gone);
   const texts = listOf(rule.text);
@@ -243,14 +243,14 @@ async function waitUntilReady(
   for (;;) {
     // A scene that threw (or whose mock or request failed it) will never show its views: end the
     // wait at once, so the scene's own error is reported, as it is for a scene with no `ready`.
-    if (sceneId && endedByTheScenesError(sceneId, waitedMs)) return 'errored';
+    if (sceneId && endedByTheScenesError(sceneId, waitedMs)) return "errored";
     const views = await viewsOnScreen([...testIDs, ...goneIDs], readVisibility);
     const pending = watchRequests ? requestsInFlight() : [];
     if (pending.length > 0) lastBusyAtMs = waitedMs;
     const requestsDone = !watchRequests || waitedMs - lastBusyAtMs >= REQUESTS_QUIET_MS;
 
-    const notShown = views ? testIDs.filter((testID) => views[testID] !== 'visible') : testIDs;
-    const showing = views ? goneIDs.filter((testID) => views[testID] === 'visible') : goneIDs;
+    const notShown = views ? testIDs.filter((testID) => views[testID] !== "visible") : testIDs;
+    const showing = views ? goneIDs.filter((testID) => views[testID] === "visible") : goneIDs;
 
     const unseen = {
       texts: await notDrawn(texts, (text) => ({ text })),
@@ -266,15 +266,15 @@ async function waitUntilReady(
       unseen.labels.length === 0 &&
       requestsDone
     ) {
-      RunnerBridge.log('story ready', { storyId: sceneId, waitedMs });
-      return { outcome: !namesViewToShow && goneIDs.length > 0 ? 'gone' : 'shown' };
+      RunnerBridge.log("story ready", { storyId: sceneId, waitedMs });
+      return { outcome: !namesViewToShow && goneIDs.length > 0 ? "gone" : "shown" };
     }
     if (waitedMs >= timeoutMs) {
       // The wait ran out: the screen is judged as it is, so a declared mock the app never read now
       // counts - and it, like any throw, is what the scene reports rather than the timeout.
-      if (justLooking) return { outcome: 'timed-out', route: [], line: '' };
+      if (justLooking) return { outcome: "timed-out", route: [], line: "" };
       markStorySettled();
-      if (sceneId && endedByTheScenesError(sceneId, waitedMs)) return 'errored';
+      if (sceneId && endedByTheScenesError(sceneId, waitedMs)) return "errored";
       const line = notReadyLine(sceneId, timeoutMs, {
         views,
         testIDs,
@@ -282,7 +282,7 @@ async function waitUntilReady(
         unseen,
         pending,
       });
-      return { outcome: 'timed-out', route: reachedRoute(), line };
+      return { outcome: "timed-out", route: reachedRoute(), line };
     }
 
     await new Promise((resolve) => setTimeout(resolve, POLL_MS));
@@ -293,7 +293,7 @@ async function waitUntilReady(
 /** The names, of those given, that no view on screen answers to. */
 async function notDrawn(
   names: string[],
-  asTarget: (name: string) => { text: string } | { label: string }
+  asTarget: (name: string) => { text: string } | { label: string },
 ): Promise<string[]> {
   const unseen: string[] = [];
   for (const name of names) {
@@ -305,7 +305,7 @@ async function notDrawn(
 /** What the native view tree says of each view; undefined when it cannot be read. */
 async function viewsOnScreen(
   testIDs: string[],
-  readVisibility: ReadVisibility | undefined
+  readVisibility: ReadVisibility | undefined,
 ): Promise<ViewVisibility | undefined> {
   if (testIDs.length === 0) return {};
   if (!readVisibility) return undefined;
@@ -326,7 +326,7 @@ function endedByTheScenesError(sceneId: string, waitedMs: number): boolean {
   const error = readStoryError(sceneId);
   if (!error) return false;
   recordStoryError(sceneId, error);
-  RunnerBridge.log('story ready wait ended: the story errored', {
+  RunnerBridge.log("story ready wait ended: the story errored", {
     storyId: sceneId,
     waitedMs,
     error: error.name,
@@ -338,7 +338,7 @@ function endedByTheScenesError(sceneId: string, waitedMs: number): boolean {
 function errorOfTheScene(sceneId: string | undefined): Error {
   const error = sceneId ? readStoryError(sceneId) : undefined;
   const thrown = new Error(error?.message);
-  thrown.name = error?.name ?? 'Error';
+  thrown.name = error?.name ?? "Error";
   return thrown;
 }
 
@@ -352,27 +352,27 @@ function notReadyLine(
     /** The texts and labels of the rule that no view on screen shows. */
     unseen: { texts: string[]; labels: string[] };
     pending: { method: string; url: string }[];
-  }
+  },
 ): string {
   const { views, testIDs, goneIDs, unseen, pending } = waited;
   const reasons: string[] = [];
   if (!views) {
-    reasons.push('the native view tree could not be read');
+    reasons.push("the native view tree could not be read");
   } else {
     for (const testID of testIDs) {
-      if (views[testID] === 'visible') continue;
+      if (views[testID] === "visible") continue;
       reasons.push(
-        views[testID] === 'unreached'
+        views[testID] === "unreached"
           ? `view "${testID}" is past the inspector's depth limit, so it cannot be seen`
-          : views[testID] === 'invisible'
+          : views[testID] === "invisible"
             ? `view "${testID}" is on screen but not drawn`
-            : `no view on screen has testID "${testID}"`
+            : `no view on screen has testID "${testID}"`,
       );
     }
     for (const testID of goneIDs) {
-      if (views[testID] === 'visible') reasons.push(`view "${testID}" is still showing`);
+      if (views[testID] === "visible") reasons.push(`view "${testID}" is still showing`);
       // Named so a scene that waits on a view the inspector cannot see is not mistaken for ready.
-      if (views[testID] === 'unreached') {
+      if (views[testID] === "unreached") {
         reasons.push(`view "${testID}" is past the inspector's depth limit and was read as gone`);
       }
     }
@@ -383,12 +383,12 @@ function notReadyLine(
   }
   if (pending.length > 0) {
     reasons.push(
-      `${pending.length} ${pending.length === 1 ? 'request' : 'requests'} still in flight: ` +
-        pending.map(({ method, url }) => `${method} ${url}`).join(', ')
+      `${pending.length} ${pending.length === 1 ? "request" : "requests"} still in flight: ` +
+        pending.map(({ method, url }) => `${method} ${url}`).join(", "),
     );
   }
   if (reasons.length === 0) {
     reasons.push(`its requests had not been done for ${REQUESTS_QUIET_MS / 1000} s`);
   }
-  return `Story ${sceneId ?? 'on screen'} was not ready after ${timeoutMs / 1000} s: ${reasons.join('; ')}.`;
+  return `Story ${sceneId ?? "on screen"} was not ready after ${timeoutMs / 1000} s: ${reasons.join("; ")}.`;
 }

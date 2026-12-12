@@ -1,4 +1,4 @@
-'use strict';
+"use strict";
 
 // The bundler's half of "watch every app module while a capture runs".
 //
@@ -16,10 +16,10 @@
 // none. The polyfill watches only in testing mode with the list (polyfill.js `isCapture`), and the
 // SDK reads the same answer (src/mocking/stillReal.ts `isACapture`).
 
-var path = require('path');
-var toRelativePath = require('./projectPaths').toRelativePath;
-var SOURCE_EXTENSIONS = require('./sourceFiles').SOURCE_EXTENSIONS;
-var packageNameOf = require('./mockShims').packageNameOf;
+var path = require("path");
+var toRelativePath = require("./projectPaths").toRelativePath;
+var SOURCE_EXTENSIONS = require("./sourceFiles").SOURCE_EXTENSIONS;
+var packageNameOf = require("./mockShims").packageNameOf;
 
 var NOT_THE_APPS =
   /(^|\/)(node_modules|\.sherlo|\.rnstorybook|\.storybook|sherlo-lib)(\/|$)|\.stories\.[a-z]+$|storybook\.requires\.[a-z]+$/;
@@ -66,10 +66,7 @@ function privateCopiesOf(graphModules, mockedModuleKeys) {
 function privateCopiesByPackage(graphModules) {
   var owners = {};
   graphModules.forEach(function (module, absPath) {
-    var names = absPath
-      .split('/node_modules/')
-      .slice(1)
-      .map(packageNameOf);
+    var names = absPath.split("/node_modules/").slice(1).map(packageNameOf);
     if (names.length < 2) return;
     var owner = names[names.length - 2];
     var copy = names[names.length - 1];
@@ -81,15 +78,12 @@ function privateCopiesByPackage(graphModules) {
 
 /** A Metro pre-module (a script that runs before the modules) that sets the lists. */
 function listPreModule(paths, privateCopies) {
-  var code =
-    'globalThis.__sherloStillRealPaths = ' +
-    JSON.stringify(paths) +
-    ';';
+  var code = "globalThis.__sherloStillRealPaths = " + JSON.stringify(paths) + ";";
   if (privateCopies && Object.keys(privateCopies).length > 0) {
-    code += 'globalThis.__sherloPrivateCopies = ' + JSON.stringify(privateCopies) + ';';
+    code += "globalThis.__sherloPrivateCopies = " + JSON.stringify(privateCopies) + ";";
   }
   return {
-    path: '\0sherlo-still-real-paths',
+    path: "\0sherlo-still-real-paths",
     dependencies: new Map(),
     inverseDependencies: new Set(),
     getSource: function () {
@@ -97,7 +91,7 @@ function listPreModule(paths, privateCopies) {
     },
     output: [
       {
-        type: 'js/script/virtual',
+        type: "js/script/virtual",
         data: { code: code, lineCount: 1, map: [] },
       },
     ],
@@ -116,9 +110,10 @@ function withStillRealList(delegateSerializer, projectRoot, mockedModuleKeys) {
         var paths = appModulePathsOf(
           graph.dependencies,
           options.createModuleId,
-          (options && options.projectRoot) || projectRoot
+          (options && options.projectRoot) || projectRoot,
         );
-        modules = preModules.concat([listPreModule(paths, privateCopiesOf(graph.dependencies, mockedModuleKeys)),
+        modules = preModules.concat([
+          listPreModule(paths, privateCopiesOf(graph.dependencies, mockedModuleKeys)),
         ]);
       }
     } catch (_) {

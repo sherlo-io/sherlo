@@ -1,5 +1,5 @@
-import path from 'path';
-import { symbolicated } from './symbolicateStack';
+import path from "path";
+import { symbolicated } from "./symbolicateStack";
 
 /**
  * An error as the app tells it over the capture socket: its name and message, and - when the app
@@ -33,18 +33,18 @@ export function readAppError(said: unknown): AppError | undefined {
     | { name?: unknown; message?: unknown; componentStack?: unknown; stack?: unknown }
     | null
     | undefined;
-  if (typeof error?.name !== 'string' || typeof error?.message !== 'string') return undefined;
+  if (typeof error?.name !== "string" || typeof error?.message !== "string") return undefined;
 
   const componentStack =
-    typeof error.componentStack === 'string' && error.componentStack.trim()
+    typeof error.componentStack === "string" && error.componentStack.trim()
       ? error.componentStack
       : undefined;
   const topFrames =
-    typeof error.stack === 'string'
+    typeof error.stack === "string"
       ? error.stack
-          .split('\n')
+          .split("\n")
           .map((line) => line.trim())
-          .filter((line) => line.startsWith('at '))
+          .filter((line) => line.startsWith("at "))
           .slice(0, TOP_FRAME_COUNT)
       : [];
 
@@ -60,7 +60,7 @@ export function readAppError(said: unknown): AppError | undefined {
 export function dataPathOf(message: string): string | undefined {
   // JavaScriptCore: "undefined is not an object (evaluating 'user.profile.name')".
   const evaluating = /\(evaluating '([^']+)'\)/.exec(message);
-  if (evaluating) return evaluating[1].replace(/^_?this\./, '');
+  if (evaluating) return evaluating[1].replace(/^_?this\./, "");
   // V8 and Hermes: "Cannot read properties of undefined (reading 'name')" and "Cannot read property 'name' of undefined".
   const reading =
     /\(reading '([^']+)'\)/.exec(message) ??
@@ -80,15 +80,15 @@ const MAPPED_FRAME = /\((\/[^()]+):(\d+):\d+\)\s*$/;
 export async function nameWhereItCrashed(
   error: AppError,
   port: number,
-  root: string
+  root: string,
 ): Promise<AppError> {
   const { topFrames, ...rest } = error;
   const mapped = topFrames?.length
-    ? (await symbolicated(topFrames.join('\n'), port)).split('\n')
+    ? (await symbolicated(topFrames.join("\n"), port)).split("\n")
     : [];
   const inTheApp = mapped
     .map((frame) => MAPPED_FRAME.exec(frame))
-    .find((found) => found && !found[1].includes('/node_modules/'));
+    .find((found) => found && !found[1].includes("/node_modules/"));
   const dataPath = dataPathOf(error.message);
   return {
     ...rest,

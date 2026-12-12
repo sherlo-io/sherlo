@@ -1,1 +1,1 @@
-export const EVENT = '4_storybook_access';
+export const EVENT = "4_storybook_access";

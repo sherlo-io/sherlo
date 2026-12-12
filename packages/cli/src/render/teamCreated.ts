@@ -8,8 +8,8 @@
  * renderOutputKeys) so a script that just created a team can pick its id up and
  * hand it to `sherlo project create --team`.
  */
-import chalk from 'chalk';
-import { renderOutputKeys } from './pushSpine';
+import chalk from "chalk";
+import { renderOutputKeys } from "./pushSpine";
 
 /** The two facts about a created team the CLI prints. */
 export type TeamCreated = {
@@ -19,16 +19,16 @@ export type TeamCreated = {
 };
 
 const NEXT_STEP =
-  'Next: invite members from the web app, or create its first project with `npx sherlo project create --name <name> --team <id>`.';
+  "Next: invite members from the web app, or create its first project with `npx sherlo project create --name <name> --team <id>`.";
 
 /** Every line the command prints on success, in order. */
 export function renderTeamCreated({ name, id }: TeamCreated): string[] {
   return [
-    `${chalk.green('✔')}  Created team ${chalk.bold(name)}`,
-    '',
+    `${chalk.green("✔")}  Created team ${chalk.bold(name)}`,
+    "",
     ...renderOutputKeys({ teamId: id, teamName: name }),
-    '',
+    "",
     chalk.dim(NEXT_STEP),
-    '',
+    "",
   ];
 }

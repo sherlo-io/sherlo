@@ -1,5 +1,5 @@
-import SherloModule from '../../../SherloModule';
-import hideErrorOverlay from '../../../helpers/hideErrorOverlay';
+import SherloModule from "../../../SherloModule";
+import hideErrorOverlay from "../../../helpers/hideErrorOverlay";
 
 /**
  * Silences RN's default error/warning UI in testing mode so YellowBox/RedBox
@@ -7,7 +7,7 @@ import hideErrorOverlay from '../../../helpers/hideErrorOverlay';
  * metro polyfill's ErrorUtils.setGlobalHandler, not via console.error.
  */
 function setupErrorSilencing(): void {
-  if (SherloModule.getMode() !== 'testing') return;
+  if (SherloModule.getMode() !== "testing") return;
 
   hideErrorOverlay(); // hide LogBox UI overlay
   console.warn = () => null; // hide YellowBox-style warnings

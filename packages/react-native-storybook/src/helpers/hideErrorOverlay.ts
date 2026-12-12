@@ -1,4 +1,4 @@
-import { LogBox } from 'react-native';
+import { LogBox } from "react-native";
 
 /**
  * Hides React Native's LogBox overlay so an app's console errors never cover the screen a test

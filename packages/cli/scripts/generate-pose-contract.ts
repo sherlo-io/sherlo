@@ -22,10 +22,10 @@
  * which act on the machine, which platform names a map may use, and what counts as an instant.
  * Those are meanings, not shapes, and a type says nothing about them.
  */
-import { spawnSync } from 'child_process';
-import fs from 'fs';
-import os from 'os';
-import path from 'path';
+import { spawnSync } from "child_process";
+import fs from "fs";
+import os from "os";
+import path from "path";
 import {
   SyntaxKind,
   type LiteralTypeNode,
@@ -33,7 +33,7 @@ import {
   type NumericLiteral,
   type StringLiteral,
   type UnionTypeNode,
-} from 'typescript/unstable/ast';
+} from "typescript/unstable/ast";
 import {
   API,
   SymbolFlags,
@@ -43,35 +43,35 @@ import {
   type Symbol as TypeSymbol,
   type Type,
   type TypeReference,
-} from 'typescript/unstable/sync';
+} from "typescript/unstable/sync";
 
-const CLI_ROOT = path.resolve(__dirname, '..');
-const REPO_ROOT = path.resolve(CLI_ROOT, '..', '..');
-const SEAMS_DIR = path.join(CLI_ROOT, 'src', 'seams');
-const CONTRACT_FILE = path.join(REPO_ROOT, 'contracts', 'pose.contract.ts');
-const READER_FILE = path.join(CLI_ROOT, 'src', 'commands', 'pose', 'readPose.generated.ts');
+const CLI_ROOT = path.resolve(__dirname, "..");
+const REPO_ROOT = path.resolve(CLI_ROOT, "..", "..");
+const SEAMS_DIR = path.join(CLI_ROOT, "src", "seams");
+const CONTRACT_FILE = path.join(REPO_ROOT, "contracts", "pose.contract.ts");
+const READER_FILE = path.join(CLI_ROOT, "src", "commands", "pose", "readPose.generated.ts");
 
 /** The seam module that composes the root type, and the root type it composes. */
-const COMPOSING_MODULE = 'commandPose.ts';
-const ROOT_TYPE = 'CommandPose';
+const COMPOSING_MODULE = "commandPose.ts";
+const ROOT_TYPE = "CommandPose";
 
 /* ========================================================================== */
 /* The shape a posed type has, once the checker has been asked what it is.    */
 /* ========================================================================== */
 
 type Shape =
-  | { kind: 'string' }
-  | { kind: 'number' }
-  | { kind: 'boolean' }
-  | { kind: 'unknown' }
-  | { kind: 'never' }
-  | { kind: 'null' }
-  | { kind: 'literal'; value: string | number | boolean }
-  | { kind: 'array'; of: Shape }
-  | { kind: 'map'; of: Shape }
-  | { kind: 'object'; fields: Field[] }
-  | { kind: 'named'; name: string }
-  | { kind: 'union'; of: Shape[] };
+  | { kind: "string" }
+  | { kind: "number" }
+  | { kind: "boolean" }
+  | { kind: "unknown" }
+  | { kind: "never" }
+  | { kind: "null" }
+  | { kind: "literal"; value: string | number | boolean }
+  | { kind: "array"; of: Shape }
+  | { kind: "map"; of: Shape }
+  | { kind: "object"; fields: Field[] }
+  | { kind: "named"; name: string }
+  | { kind: "union"; of: Shape[] };
 
 type Field = { name: string; optional: boolean; doc: string; shape: Shape };
 
@@ -93,7 +93,7 @@ export type StaleFile = { file: string; name: string; fresh: string };
  * what a changed seam would generate without writing the seam.
  */
 export function generatePoseContract(
-  seamSources: Record<string, string> = {}
+  seamSources: Record<string, string> = {},
 ): GeneratedPoseContract {
   publishedBodies.clear();
   const published = readSeamTypes(seamSources);
@@ -105,7 +105,7 @@ export function generatePoseContract(
 /** Each generated file whose copy on disk differs from `generated` - what the check refuses, by name. */
 export function staleFiles(
   generated: GeneratedPoseContract,
-  readOnDisk: (file: string) => string = readOrEmpty
+  readOnDisk: (file: string) => string = readOrEmpty,
 ): StaleFile[] {
   return [
     { file: CONTRACT_FILE, fresh: generated.contract },
@@ -116,7 +116,7 @@ export function staleFiles(
 }
 
 function main(): void {
-  const checking = process.argv.includes('--check');
+  const checking = process.argv.includes("--check");
   const generated = generatePoseContract();
 
   if (!checking) {
@@ -128,11 +128,11 @@ function main(): void {
 
   const stale = staleFiles(generated);
   if (stale.length === 0) {
-    console.log('the pose contract and its reader are what the seam types say they are');
+    console.log("the pose contract and its reader are what the seam types say they are");
     return;
   }
 
-  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'pose-contract-'));
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "pose-contract-"));
   const staleLines = stale.map(({ file, name, fresh }) => {
     const freshCopy = path.join(scratch, path.basename(file));
     fs.writeFileSync(freshCopy, fresh);
@@ -140,11 +140,11 @@ function main(): void {
   });
 
   console.error(
-    'The pose contract and its reader are GENERATED from the seam types, and these no longer ' +
-      'match what `src/seams/commandPose.ts` says:\n' +
-      staleLines.join('\n') +
-      '\n\nA hand edit to either is the usual cause. Change the seam type instead, then run ' +
-      '`yarn generate:pose-contract` from packages/cli and commit both files.'
+    "The pose contract and its reader are GENERATED from the seam types, and these no longer " +
+      "match what `src/seams/commandPose.ts` says:\n" +
+      staleLines.join("\n") +
+      "\n\nA hand edit to either is the usual cause. Change the seam type instead, then run " +
+      "`yarn generate:pose-contract` from packages/cli and commit both files.",
   );
   process.exitCode = 1;
 }
@@ -154,7 +154,7 @@ function relative(file: string): string {
 }
 
 function readOrEmpty(file: string): string {
-  return fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
+  return fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
 }
 
 /* ========================================================================== */
@@ -175,7 +175,7 @@ function readSeamTypes(seamSources: Record<string, string>): NamedShape[] {
     fs: { readFile: (file) => seamSources[path.resolve(file)] },
   });
   try {
-    const configFile = path.join(CLI_ROOT, 'tsconfig.json');
+    const configFile = path.join(CLI_ROOT, "tsconfig.json");
     const project = api.updateSnapshot({ openProjects: [configFile] }).getProject(configFile);
     if (!project) throw new Error(`the compiler opened no project for ${configFile}`);
     return publishedTypes(project.program, project.checker);
@@ -226,7 +226,7 @@ function publishedTypes(program: Program, checker: Checker): NamedShape[] {
       queue.push(reference);
     });
 
-    published.push({ name, doc: docOfName.get(name) ?? '', shape });
+    published.push({ name, doc: docOfName.get(name) ?? "", shape });
   }
 
   return published;
@@ -236,7 +236,7 @@ function publishedTypes(program: Program, checker: Checker): NamedShape[] {
 function seamModulesInOrder(): string[] {
   const seams = fs
     .readdirSync(SEAMS_DIR)
-    .filter((file) => file.endsWith('.ts') && file !== COMPOSING_MODULE)
+    .filter((file) => file.endsWith(".ts") && file !== COMPOSING_MODULE)
     .sort();
 
   return [COMPOSING_MODULE, ...seams];
@@ -257,7 +257,7 @@ function shapeOf(
   checker: Checker,
   nameOfType: Map<number, string>,
   atRootOfNamedType: boolean,
-  publish: (name: string) => void
+  publish: (name: string) => void,
 ): Shape {
   const recur = (next: Type) => shapeOf(next, checker, nameOfType, false, publish);
 
@@ -265,21 +265,21 @@ function shapeOf(
     const name = nameOfType.get(type.id);
     if (name) {
       publish(name);
-      return { kind: 'named', name };
+      return { kind: "named", name };
     }
   }
 
-  if (type.flags & (TypeFlags.Any | TypeFlags.Unknown)) return { kind: 'unknown' };
-  if (type.flags & TypeFlags.Never) return { kind: 'never' };
-  if (type.flags & TypeFlags.Null) return { kind: 'null' };
-  if (type.flags & TypeFlags.Boolean) return { kind: 'boolean' };
+  if (type.flags & (TypeFlags.Any | TypeFlags.Unknown)) return { kind: "unknown" };
+  if (type.flags & TypeFlags.Never) return { kind: "never" };
+  if (type.flags & TypeFlags.Null) return { kind: "null" };
+  if (type.flags & TypeFlags.Boolean) return { kind: "boolean" };
   if (type.flags & TypeFlags.BooleanLiteral) {
-    return { kind: 'literal', value: checker.typeToString(type) === 'true' };
+    return { kind: "literal", value: checker.typeToString(type) === "true" };
   }
-  if (type.isStringLiteralType()) return { kind: 'literal', value: type.value };
-  if (type.isNumberLiteralType()) return { kind: 'literal', value: type.value };
-  if (type.flags & TypeFlags.String) return { kind: 'string' };
-  if (type.flags & TypeFlags.Number) return { kind: 'number' };
+  if (type.isStringLiteralType()) return { kind: "literal", value: type.value };
+  if (type.isNumberLiteralType()) return { kind: "literal", value: type.value };
+  if (type.flags & TypeFlags.String) return { kind: "string" };
+  if (type.flags & TypeFlags.Number) return { kind: "number" };
 
   if (type.isUnionType()) {
     const members = settledOrder(
@@ -287,27 +287,27 @@ function shapeOf(
         inWrittenOrder(
           (type.getTypes() ?? [])
             .filter((member) => (member.flags & TypeFlags.Undefined) === 0)
-            .map(recur)
-        )
-      )
+            .map(recur),
+        ),
+      ),
     );
 
-    return members.length === 1 ? members[0] : { kind: 'union', of: members };
+    return members.length === 1 ? members[0] : { kind: "union", of: members };
   }
 
   if (checker.isArrayType(type)) {
     const element = checker.getTypeArguments(type as TypeReference)[0];
-    return { kind: 'array', of: recur(element) };
+    return { kind: "array", of: recur(element) };
   }
 
   const properties = checker.getPropertiesOfType(type);
   const entryType = checker
     .getIndexInfosOfType(type)
     .find((index) => index.keyType.flags & TypeFlags.String)?.valueType;
-  if (properties.length === 0 && entryType) return { kind: 'map', of: recur(entryType) };
+  if (properties.length === 0 && entryType) return { kind: "map", of: recur(entryType) };
 
   return {
-    kind: 'object',
+    kind: "object",
     fields: properties.map((property) => fieldOf(property, checker, recur)),
   };
 }
@@ -321,16 +321,14 @@ function shapeOf(
  */
 function collapseBooleans(members: Shape[]): Shape[] {
   const isLiteral = (member: Shape, value: boolean) =>
-    member.kind === 'literal' && member.value === value;
+    member.kind === "literal" && member.value === value;
 
   if (!members.some((member) => isLiteral(member, true))) return members;
   if (!members.some((member) => isLiteral(member, false))) return members;
 
-  const rest = members.filter(
-    (member) => !isLiteral(member, true) && !isLiteral(member, false)
-  );
+  const rest = members.filter((member) => !isLiteral(member, true) && !isLiteral(member, false));
 
-  return [...rest, { kind: 'boolean' }];
+  return [...rest, { kind: "boolean" }];
 }
 
 /**
@@ -342,14 +340,15 @@ function collapseBooleans(members: Shape[]): Shape[] {
  */
 function settledOrder(members: Shape[]): Shape[] {
   const rank = (member: Shape) => {
-    if (member.kind === 'literal') return 0;
-    if (member.kind === 'null') return 2;
+    if (member.kind === "literal") return 0;
+    if (member.kind === "null") return 2;
     return 1;
   };
 
-  return members.map((member, index) => ({ member, index })).sort(
-    (one, other) => rank(one.member) - rank(other.member) || one.index - other.index
-  ).map((one) => one.member);
+  return members
+    .map((member, index) => ({ member, index }))
+    .sort((one, other) => rank(one.member) - rank(other.member) || one.index - other.index)
+    .map((one) => one.member);
 }
 
 /**
@@ -361,12 +360,12 @@ function settledOrder(members: Shape[]): Shape[] {
  * they are; a union with no written match keeps the checker's order.
  */
 function inWrittenOrder(members: Shape[]): Shape[] {
-  const words = members.flatMap((member) => (member.kind === 'literal' ? [member.value] : []));
+  const words = members.flatMap((member) => (member.kind === "literal" ? [member.value] : []));
   const written = wordsAsWritten.get(keyOfWords(words));
   if (!written) return members;
 
-  const rest = members.filter((member) => member.kind !== 'literal');
-  return [...written.map((value): Shape => ({ kind: 'literal', value })), ...rest];
+  const rest = members.filter((member) => member.kind !== "literal");
+  return [...written.map((value): Shape => ({ kind: "literal", value })), ...rest];
 }
 
 /** Every union of words a seam writes, keyed by which words they are, in the order written. */
@@ -396,11 +395,7 @@ function keyOfWords(words: Array<string | number | boolean>): string {
   return JSON.stringify(words.map((word) => JSON.stringify(word)).sort());
 }
 
-function fieldOf(
-  property: TypeSymbol,
-  checker: Checker,
-  recur: (type: Type) => Shape
-): Field {
+function fieldOf(property: TypeSymbol, checker: Checker, recur: (type: Type) => Shape): Field {
   const declaration = property.declarations[0]?.resolve();
   if (!declaration) throw new Error(`\`${property.name}\` has no declaration to read`);
 
@@ -468,63 +463,63 @@ function writePoseContract(published: NamedShape[]): string {
 `;
 
   const types = published.map(
-    (type) => `${docBlock(type.doc, 0)}export type ${type.name} = ${typeText(type.shape, 0)};`
+    (type) => `${docBlock(type.doc, 0)}export type ${type.name} = ${typeText(type.shape, 0)};`,
   );
 
-  return format(`${header}\n${types.join('\n\n')}\n`, CONTRACT_FILE);
+  return format(`${header}\n${types.join("\n\n")}\n`, CONTRACT_FILE);
 }
 
 /** One type as TypeScript source, with the prose each field carries. */
 function typeText(shape: Shape, depth: number): string {
   switch (shape.kind) {
-    case 'string':
-    case 'number':
-    case 'boolean':
-    case 'unknown':
-    case 'never':
+    case "string":
+    case "number":
+    case "boolean":
+    case "unknown":
+    case "never":
       return shape.kind;
-    case 'null':
-      return 'null';
-    case 'literal':
+    case "null":
+      return "null";
+    case "literal":
       return literalText(shape.value);
-    case 'named':
+    case "named":
       return shape.name;
-    case 'map':
+    case "map":
       return `Record<string, ${typeText(shape.of, depth)}>`;
-    case 'array':
-      return shape.of.kind === 'object' || shape.of.kind === 'union'
+    case "array":
+      return shape.of.kind === "object" || shape.of.kind === "union"
         ? `Array<${typeText(shape.of, depth)}>`
         : `${typeText(shape.of, depth)}[]`;
-    case 'union':
-      return shape.of.map((member) => typeText(member, depth)).join(' | ');
-    case 'object': {
+    case "union":
+      return shape.of.map((member) => typeText(member, depth)).join(" | ");
+    case "object": {
       const fields = shape.fields.map(
         (field) =>
-          `${docBlock(field.doc, depth + 1)}${field.name}${field.optional ? '?' : ''}: ` +
-          `${typeText(field.shape, depth + 1)};`
+          `${docBlock(field.doc, depth + 1)}${field.name}${field.optional ? "?" : ""}: ` +
+          `${typeText(field.shape, depth + 1)};`,
       );
-      return `{\n${fields.join('\n')}\n}`;
+      return `{\n${fields.join("\n")}\n}`;
     }
   }
 }
 
 function literalText(value: string | number | boolean): string {
-  return typeof value === 'string' ? `'${value}'` : String(value);
+  return typeof value === "string" ? `'${value}'` : String(value);
 }
 
 /** A field's prose, wrapped to the width it will have once prettier has indented it. */
 function docBlock(doc: string, depth: number): string {
-  if (doc === '') return '';
+  if (doc === "") return "";
 
   const width = Math.max(40, 96 - depth * 2);
   const lines = paragraphsOf(doc).flatMap((paragraph, index) => [
-    ...(index === 0 ? [] : ['']),
-    ...(paragraph.laidOut ? paragraph.lines : wrap(paragraph.lines.join(' '), width)),
+    ...(index === 0 ? [] : [""]),
+    ...(paragraph.laidOut ? paragraph.lines : wrap(paragraph.lines.join(" "), width)),
   ]);
 
   if (lines.length === 1) return `/** ${lines[0]} */\n`;
 
-  return `/**\n${lines.map((line) => (line === '' ? ' *' : ` * ${line}`)).join('\n')}\n */\n`;
+  return `/**\n${lines.map((line) => (line === "" ? " *" : ` * ${line}`)).join("\n")}\n */\n`;
 }
 
 /**
@@ -534,20 +529,20 @@ function docBlock(doc: string, depth: number): string {
  */
 function paragraphsOf(doc: string): Array<{ laidOut: boolean; lines: string[] }> {
   return doc.split(/\n\s*\n/).map((block) => {
-    const lines = block.split('\n');
+    const lines = block.split("\n");
     return { laidOut: lines.some((line) => /^\s+\S/.test(line)), lines };
   });
 }
 
 function wrap(paragraph: string, width: number): string[] {
   const words = paragraph.trim().split(/\s+/).filter(Boolean);
-  if (words.length === 0) return [''];
+  if (words.length === 0) return [""];
 
   const lines: string[] = [];
-  let line = '';
+  let line = "";
 
   for (const word of words) {
-    if (line === '') line = word;
+    if (line === "") line = word;
     else if (`${line} ${word}`.length <= width) line = `${line} ${word}`;
     else {
       lines.push(line);
@@ -565,7 +560,7 @@ function wrap(paragraph: string, width: number): string[] {
 
 /** The shape half of the reader: one function per posed type, refusing in one pass. */
 function writeReadPoseGenerated(published: NamedShape[]): string {
-  const readers = published.map((type) => readerFunction(type)).join('\n\n');
+  const readers = published.map((type) => readerFunction(type)).join("\n\n");
 
   const file = `// GENERATED from the seam types in packages/cli/src/seams by \`yarn generate:pose-contract\` - do not edit.
 /**
@@ -580,7 +575,7 @@ function writeReadPoseGenerated(published: NamedShape[]): string {
  * Nothing here throws: a check appends its sentence and the walk carries on, so a hand-written
  * pose with four mistakes in it is refused once, naming all four.
  */
-import { ${helpersUsedIn(readers).join(', ')} } from './poseProblems';
+import { ${helpersUsedIn(readers).join(", ")} } from './poseProblems';
 
 /** Read the shape of a whole pose, appending one sentence per problem found. */
 export function readPoseShape(document: unknown, problems: string[]): void {
@@ -602,33 +597,33 @@ ${readers}
  */
 function helpersUsedIn(readers: string): string[] {
   const helpers = [
-    'asArray',
-    'asObject',
-    'at',
-    'atIndex',
-    'atKey',
-    'expectBoolean',
-    'expectLiteral',
-    'expectNumber',
-    'expectOneOf',
-    'expectString',
-    'expectStringArray',
-    'isPlainObject',
-    'reportUnknownFields',
-    'reportUnknownName',
-    'reportWrongShape',
+    "asArray",
+    "asObject",
+    "at",
+    "atIndex",
+    "atKey",
+    "expectBoolean",
+    "expectLiteral",
+    "expectNumber",
+    "expectOneOf",
+    "expectString",
+    "expectStringArray",
+    "isPlainObject",
+    "reportUnknownFields",
+    "reportUnknownName",
+    "reportWrongShape",
   ];
 
   return helpers.filter((helper) => new RegExp(`\\b${helper}\\(`).test(readers));
 }
 
 function readerFunction(type: NamedShape): string {
-  const body = emitCheck(type.shape, 'value', 'path', freshNames());
+  const body = emitCheck(type.shape, "value", "path", freshNames());
 
   return (
     `/** The shape of a \`${type.name}\`, as \`contracts/pose.contract.ts\` publishes it. */\n` +
     `function read${type.name}(value: unknown, path: string, problems: string[]): void {\n` +
-    `${body.join('\n')}\n}`
+    `${body.join("\n")}\n}`
   );
 }
 
@@ -649,35 +644,35 @@ function emitCheck(
   shape: Shape,
   value: string,
   path: string,
-  fresh: (stem: string) => string
+  fresh: (stem: string) => string,
 ): string[] {
   switch (shape.kind) {
-    case 'unknown':
-    case 'never':
+    case "unknown":
+    case "never":
       return [];
-    case 'string':
+    case "string":
       return [`expectString(${value}, ${path}, problems);`];
-    case 'number':
+    case "number":
       return [`expectNumber(${value}, ${path}, problems);`];
-    case 'boolean':
+    case "boolean":
       return [`expectBoolean(${value}, ${path}, problems);`];
-    case 'null':
+    case "null":
       return [
         `if (${value} !== null) {`,
         `reportWrongShape(${value}, '\`null\`', ${path}, problems);`,
-        '}',
+        "}",
       ];
-    case 'literal':
+    case "literal":
       return [`expectLiteral(${value}, ${literalText(shape.value)}, ${path}, problems);`];
-    case 'named':
+    case "named":
       return [`read${shape.name}(${value}, ${path}, problems);`];
-    case 'array':
+    case "array":
       return emitArrayCheck(shape.of, value, path, fresh);
-    case 'map':
+    case "map":
       return emitMapCheck(shape.of, value, path, fresh);
-    case 'object':
+    case "object":
       return emitObjectCheck(shape.fields, value, path, fresh);
-    case 'union':
+    case "union":
       return emitUnionCheck(shape.of, value, path, fresh);
   }
 }
@@ -691,11 +686,11 @@ function emitCheck(
  */
 function bindPath(
   path: string,
-  fresh: (stem: string) => string
+  fresh: (stem: string) => string,
 ): { where: string; lines: string[] } {
   if (/^[A-Za-z_$][\w$]*$/.test(path)) return { where: path, lines: [] };
 
-  const where = fresh('where');
+  const where = fresh("where");
   return { where, lines: [`const ${where} = ${path};`] };
 }
 
@@ -703,14 +698,14 @@ function emitArrayCheck(
   element: Shape,
   value: string,
   path: string,
-  fresh: (stem: string) => string
+  fresh: (stem: string) => string,
 ): string[] {
-  if (element.kind === 'string') return [`expectStringArray(${value}, ${path}, problems);`];
+  if (element.kind === "string") return [`expectStringArray(${value}, ${path}, problems);`];
 
   const { where, lines: bound } = bindPath(path, fresh);
-  const list = fresh('list');
-  const entry = fresh('entry');
-  const index = fresh('index');
+  const list = fresh("list");
+  const entry = fresh("entry");
+  const index = fresh("index");
 
   return [
     ...bound,
@@ -718,8 +713,8 @@ function emitArrayCheck(
     `if (${list}) {`,
     `${list}.forEach((${entry}, ${index}) => {`,
     ...emitCheck(element, entry, `atIndex(${where}, ${index})`, fresh),
-    '});',
-    '}',
+    "});",
+    "}",
   ];
 }
 
@@ -727,26 +722,30 @@ function emitMapCheck(
   entryShape: Shape,
   value: string,
   path: string,
-  fresh: (stem: string) => string
+  fresh: (stem: string) => string,
 ): string[] {
-  if (entryShape.kind === 'unknown') return [`asObject(${value}, ${path}, problems);`];
+  if (entryShape.kind === "unknown") return [`asObject(${value}, ${path}, problems);`];
 
   const { where, lines: bound } = bindPath(path, fresh);
-  const map = fresh('map');
-  const lines = [...bound, `const ${map} = asObject(${value}, ${where}, problems);`, `if (${map}) {`];
+  const map = fresh("map");
+  const lines = [
+    ...bound,
+    `const ${map} = asObject(${value}, ${where}, problems);`,
+    `if (${map}) {`,
+  ];
 
-  if (entryShape.kind === 'never') {
+  if (entryShape.kind === "never") {
     lines.push(`reportUnknownFields(${map}, [], ${where}, problems);`);
   } else {
-    const key = fresh('key');
+    const key = fresh("key");
     lines.push(
       `for (const ${key} of Object.keys(${map})) {`,
       ...emitCheck(entryShape, `${map}[${key}]`, `atKey(${where}, ${key})`, fresh),
-      '}'
+      "}",
     );
   }
 
-  lines.push('}');
+  lines.push("}");
   return lines;
 }
 
@@ -754,10 +753,10 @@ function emitObjectCheck(
   fields: Field[],
   value: string,
   path: string,
-  fresh: (stem: string) => string
+  fresh: (stem: string) => string,
 ): string[] {
   const { where, lines: bound } = bindPath(path, fresh);
-  const object = fresh('object');
+  const object = fresh("object");
   const lines = [
     ...bound,
     `const ${object} = asObject(${value}, ${where}, problems);`,
@@ -769,17 +768,17 @@ function emitObjectCheck(
       field.shape,
       `${object}.${field.name}`,
       `at(${where}, '${field.name}')`,
-      fresh
+      fresh,
     );
 
     if (checks.length === 0) continue;
 
-    if (field.optional) lines.push(`if ('${field.name}' in ${object}) {`, ...checks, '}');
+    if (field.optional) lines.push(`if ('${field.name}' in ${object}) {`, ...checks, "}");
     else lines.push(...checks);
   }
 
-  const known = fields.map((field) => `'${field.name}'`).join(', ');
-  lines.push(`reportUnknownFields(${object}, [${known}], ${where}, problems);`, '}');
+  const known = fields.map((field) => `'${field.name}'`).join(", ");
+  lines.push(`reportUnknownFields(${object}, [${known}], ${where}, problems);`, "}");
 
   return lines;
 }
@@ -793,47 +792,49 @@ function emitUnionCheck(
   members: Shape[],
   expression: string,
   path: string,
-  fresh: (stem: string) => string
+  fresh: (stem: string) => string,
 ): string[] {
-  if (members.some((member) => member.kind === 'unknown')) return [];
+  if (members.some((member) => member.kind === "unknown")) return [];
 
-  if (members.every((member) => member.kind === 'literal' && typeof member.value === 'string')) {
-    const allowed = members.map((member) => `'${(member as { value: string }).value}'`).join(', ');
+  if (members.every((member) => member.kind === "literal" && typeof member.value === "string")) {
+    const allowed = members.map((member) => `'${(member as { value: string }).value}'`).join(", ");
     return [`expectOneOf(${expression}, [${allowed}], ${path}, problems);`];
   }
 
   // Bound to a name of its own: `isPlainObject(someObject.answer)` tells TypeScript nothing about
   // `someObject.answer`, and every branch below reads the value as the shape its test proved.
-  const value = fresh('oneOf');
+  const value = fresh("oneOf");
   const bound = bindPath(path, fresh);
   const where = bound.where;
   const branches: Array<{ test: string; body: string[] }> = [];
   const straightThrough: string[] = [];
 
   for (const member of members) {
-    if (member.kind === 'null') straightThrough.push(`${value} === null`);
-    if (member.kind === 'literal') straightThrough.push(`${value} === ${literalText(member.value)}`);
-    if (member.kind === 'string') straightThrough.push(`typeof ${value} === 'string'`);
-    if (member.kind === 'number') straightThrough.push(`typeof ${value} === 'number'`);
-    if (member.kind === 'boolean') straightThrough.push(`typeof ${value} === 'boolean'`);
+    if (member.kind === "null") straightThrough.push(`${value} === null`);
+    if (member.kind === "literal") {
+      straightThrough.push(`${value} === ${literalText(member.value)}`);
+    }
+    if (member.kind === "string") straightThrough.push(`typeof ${value} === 'string'`);
+    if (member.kind === "number") straightThrough.push(`typeof ${value} === 'number'`);
+    if (member.kind === "boolean") straightThrough.push(`typeof ${value} === 'boolean'`);
   }
 
   if (straightThrough.length > 0) {
-    branches.push({ test: straightThrough.join(' || '), body: ['// the value is one of these'] });
+    branches.push({ test: straightThrough.join(" || "), body: ["// the value is one of these"] });
   }
 
-  const arrays = members.filter((member) => member.kind === 'array');
+  const arrays = members.filter((member) => member.kind === "array");
   if (arrays.length === 1) {
     branches.push({
       test: `Array.isArray(${value})`,
       body: emitCheck(arrays[0], value, where, fresh),
     });
   } else if (arrays.length > 1) {
-    throw new Error('a union with two list branches has no rule for telling them apart');
+    throw new Error("a union with two list branches has no rule for telling them apart");
   }
 
   const objects = members.filter(
-    (member) => member.kind === 'object' || member.kind === 'map' || member.kind === 'named'
+    (member) => member.kind === "object" || member.kind === "map" || member.kind === "named",
   );
   if (objects.length === 1) {
     branches.push({
@@ -853,12 +854,12 @@ function emitUnionCheck(
     `const ${value} = ${expression};`,
     ...bound.lines,
     ...branches.flatMap((branch, index) => [
-      `${index === 0 ? 'if' : '} else if'} (${branch.test}) {`,
+      `${index === 0 ? "if" : "} else if"} (${branch.test}) {`,
       ...branch.body,
     ]),
-    '} else {',
+    "} else {",
     refusal,
-    '}',
+    "}",
   ];
 }
 
@@ -874,24 +875,24 @@ function emitDiscrimination(
   branches: Shape[],
   value: string,
   path: string,
-  fresh: (stem: string) => string
+  fresh: (stem: string) => string,
 ): string[] {
   const discriminant = discriminantOf(branches);
 
   if (discriminant) {
-    const names = discriminant.values.map((one) => `'${one}'`).join(', ');
+    const names = discriminant.values.map((one) => `'${one}'`).join(", ");
     const lines = branches.flatMap((branch, index) => [
-      `${index === 0 ? 'if' : '} else if'} (${value}.${discriminant.field} === ` +
+      `${index === 0 ? "if" : "} else if"} (${value}.${discriminant.field} === ` +
         `'${discriminant.values[index]}') {`,
       ...emitCheck(branch, value, path, fresh),
     ]);
 
     return [
       ...lines,
-      '} else {',
+      "} else {",
       `reportUnknownName(${value}.${discriminant.field}, [${names}], ` +
         `at(${path}, '${discriminant.field}'), problems);`,
-      '}',
+      "}",
     ];
   }
 
@@ -900,23 +901,23 @@ function emitDiscrimination(
   const rest = told.filter((one) => one.only === undefined);
 
   if (rest.length > 1) {
-    throw new Error('a union has two object branches with no field that tells them apart');
+    throw new Error("a union has two object branches with no field that tells them apart");
   }
 
   if (named.length === 0) return emitCheck(rest[0].branch, value, path, fresh);
 
   const lines = named.flatMap((one, index) => [
-    `${index === 0 ? 'if' : '} else if'} ('${one.only}' in ${value}) {`,
+    `${index === 0 ? "if" : "} else if"} ('${one.only}' in ${value}) {`,
     ...emitCheck(one.branch, value, path, fresh),
   ]);
 
   return [
     ...lines,
-    '} else {',
+    "} else {",
     ...(rest.length === 1
       ? emitCheck(rest[0].branch, value, path, fresh)
       : [`reportWrongShape(${value}, ${quote(prose(branches))}, ${path}, problems);`]),
-    '}',
+    "}",
   ];
 }
 
@@ -925,13 +926,13 @@ function discriminantOf(branches: Shape[]): { field: string; values: string[] } 
   const first = fieldsOf(branches[0]);
 
   for (const candidate of first) {
-    if (candidate.optional || candidate.shape.kind !== 'literal') continue;
-    if (typeof candidate.shape.value !== 'string') continue;
+    if (candidate.optional || candidate.shape.kind !== "literal") continue;
+    if (typeof candidate.shape.value !== "string") continue;
 
     const values = branches.map((branch) => {
       const field = fieldsOf(branch).find((one) => one.name === candidate.name);
-      if (!field || field.optional || field.shape.kind !== 'literal') return undefined;
-      return typeof field.shape.value === 'string' ? field.shape.value : undefined;
+      if (!field || field.optional || field.shape.kind !== "literal") return undefined;
+      return typeof field.shape.value === "string" ? field.shape.value : undefined;
     });
 
     if (values.some((one) => one === undefined)) continue;
@@ -949,14 +950,14 @@ function onlyFieldOf(branch: Shape, branches: Shape[]): string | undefined {
 
   return fieldsOf(branch).find(
     (field) =>
-      !field.optional && others.every((other) => !other.some((one) => one.name === field.name))
+      !field.optional && others.every((other) => !other.some((one) => one.name === field.name)),
   )?.name;
 }
 
 /** The fields a branch has - a named branch's are the fields of the type it names. */
 function fieldsOf(shape: Shape): Field[] {
-  if (shape.kind === 'object') return shape.fields;
-  if (shape.kind === 'named') return fieldsOf(publishedBodies.get(shape.name) as Shape);
+  if (shape.kind === "object") return shape.fields;
+  if (shape.kind === "named") return fieldsOf(publishedBodies.get(shape.name) as Shape);
   return [];
 }
 
@@ -970,52 +971,52 @@ function prose(shapes: Shape[]): string {
   const said = shapes.map(proseOf);
   if (said.length === 1) return said[0];
 
-  return `${said.slice(0, -1).join(', ')} or ${said[said.length - 1]}`;
+  return `${said.slice(0, -1).join(", ")} or ${said[said.length - 1]}`;
 }
 
 function proseOf(shape: Shape): string {
   switch (shape.kind) {
-    case 'string':
-      return 'a string';
-    case 'number':
-      return 'a number';
-    case 'boolean':
-      return 'true/false';
-    case 'unknown':
-      return 'anything';
-    case 'never':
-      return 'nothing';
-    case 'null':
-      return '`null`';
-    case 'literal':
+    case "string":
+      return "a string";
+    case "number":
+      return "a number";
+    case "boolean":
+      return "true/false";
+    case "unknown":
+      return "anything";
+    case "never":
+      return "nothing";
+    case "null":
+      return "`null`";
+    case "literal":
       return `\`${JSON.stringify(shape.value)}\``;
-    case 'map':
-      return 'an object';
-    case 'array':
-      return shape.of.kind === 'string' ? 'an array of strings' : `\`${inlineText(shape)}\``;
-    case 'union':
+    case "map":
+      return "an object";
+    case "array":
+      return shape.of.kind === "string" ? "an array of strings" : `\`${inlineText(shape)}\``;
+    case "union":
       return prose(shape.of);
-    case 'named':
-    case 'object':
+    case "named":
+    case "object":
       return `\`${inlineText(shape)}\``;
   }
 }
 
 /** One type on one line, for a sentence rather than for a file. */
 function inlineText(shape: Shape): string {
-  if (shape.kind === 'object') {
+  if (shape.kind === "object") {
     const fields = shape.fields.map(
-      (field) => `${field.name}${field.optional ? '?' : ''}: ${inlineText(field.shape)}`
+      (field) => `${field.name}${field.optional ? "?" : ""}: ${inlineText(field.shape)}`,
     );
-    return `{ ${fields.join('; ')} }`;
+    return `{ ${fields.join("; ")} }`;
   }
-  if (shape.kind === 'array') {
-    return shape.of.kind === 'object' || shape.of.kind === 'union'
+  if (shape.kind === "array") {
+    return shape.of.kind === "object" || shape.of.kind === "union"
       ? `Array<${inlineText(shape.of)}>`
       : `${inlineText(shape.of)}[]`;
   }
-  if (shape.kind === 'map') return `Record<string, ${inlineText(shape.of)}>`;
-  if (shape.kind === 'union') return shape.of.map(inlineText).join(' | ');
+  if (shape.kind === "map") return `Record<string, ${inlineText(shape.of)}>`;
+  if (shape.kind === "union") return shape.of.map(inlineText).join(" | ");
 
   return typeText(shape, 0);
 }
@@ -1025,10 +1026,10 @@ function quote(text: string): string {
 }
 
 function format(source: string, file: string): string {
-  const oxfmt = path.resolve(CLI_ROOT, '../../node_modules/.bin/oxfmt');
+  const oxfmt = path.resolve(CLI_ROOT, "../../node_modules/.bin/oxfmt");
   const result = spawnSync(oxfmt, [`--stdin-filepath=${file}`], {
     input: source,
-    encoding: 'utf8',
+    encoding: "utf8",
     cwd: path.dirname(file),
   });
   if (result.status !== 0) throw new Error(`oxfmt failed on ${file}: ${result.stderr}`);

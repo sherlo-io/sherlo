@@ -1,6 +1,6 @@
-import path from 'path';
-import throwError from '../../../throwError';
-import runShellCommand from '../../../runShellCommand';
+import path from "path";
+import throwError from "../../../throwError";
+import runShellCommand from "../../../runShellCommand";
 
 async function compressDirectoryToTarGzip({
   directoryPath,
@@ -29,9 +29,9 @@ async function compressDirectoryToTarGzip({
 
   let output;
   try {
-    output = await runShellCommand({ command, encoding: 'buffer', projectRoot });
+    output = await runShellCommand({ command, encoding: "buffer", projectRoot });
   } catch (error) {
-    throwError({ type: 'unexpected', error });
+    throwError({ type: "unexpected", error });
   }
 
   return output;

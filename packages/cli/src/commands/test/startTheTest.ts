@@ -6,32 +6,32 @@
  * (./closeTheRun). Only what comes before - bundling the app, or reading a sim world - is a road's
  * own.
  */
-import type { Platform } from '@sherlo/api-types';
-import { getAppBuildUrl, handleClientError, reporting } from '../../helpers';
-import type { BuildStatus } from '../../helpers/buildStatusRequest';
-import { emit } from '../../helpers/transcriptSink';
-import { isServerBypassed } from '../../helpers/waitForBuildResult';
-import type { PlatformRow } from '../../render/runRows';
-import type { PlatformCapture, SherloProject } from '../../render/testSteps';
-import { serverCalls, type OpenBuildAnswer, type OpenBuildRequest } from '../../seams/serverCalls';
-import type { CommandParams, Config, Options } from '../../types';
-import type { BuildFlags } from './appBuild/buildSettings';
-import { joinTheRun } from './appBuild/joinTheRun';
-import { pushFactsOf } from './appBuild/pushFacts';
-import { capturePerPlatform, picturesInPlan } from './capturePerPlatform';
-import { closeTheRun } from './closeTheRun';
-import type { THIS_COMMAND } from './constants';
-import { rowsAbove } from './platformRows';
+import type { Platform } from "@sherlo/api-types";
+import { getAppBuildUrl, handleClientError, reporting } from "../../helpers";
+import type { BuildStatus } from "../../helpers/buildStatusRequest";
+import { emit } from "../../helpers/transcriptSink";
+import { isServerBypassed } from "../../helpers/waitForBuildResult";
+import type { PlatformRow } from "../../render/runRows";
+import type { PlatformCapture, SherloProject } from "../../render/testSteps";
+import { serverCalls, type OpenBuildAnswer, type OpenBuildRequest } from "../../seams/serverCalls";
+import type { CommandParams, Config, Options } from "../../types";
+import type { BuildFlags } from "./appBuild/buildSettings";
+import { joinTheRun } from "./appBuild/joinTheRun";
+import { pushFactsOf } from "./appBuild/pushFacts";
+import { capturePerPlatform, picturesInPlan } from "./capturePerPlatform";
+import { closeTheRun } from "./closeTheRun";
+import type { THIS_COMMAND } from "./constants";
+import { rowsAbove } from "./platformRows";
 import {
   captureWithTheAnswer,
   quickCheckClearedEveryStory,
   waitForQuickCheck,
-} from './waitForQuickCheck';
+} from "./waitForQuickCheck";
 import {
   countBundleScenes,
   countBundleStories,
   type ValidatedModuleManifest,
-} from './readModuleManifest';
+} from "./readModuleManifest";
 
 /**
  * Open the test (or, for one job of a split CI run, join the run its CI run shares), print its
@@ -54,7 +54,7 @@ export async function openAndEndTheTest({
   /** The run this job joins, for one job of a split CI run; none, and the test is opened alone. */
   joinKey: string | null | undefined;
   /** Everything the open is sent, but the push facts, which are composed here. */
-  request: Omit<OpenBuildRequest, 'pushFacts'>;
+  request: Omit<OpenBuildRequest, "pushFacts">;
   /** Each platform's module map: what the test's Started row counts and names the stories by. */
   moduleManifests: Partial<Record<Platform, ValidatedModuleManifest>>;
   /** What became of each platform's app build: the rows above the test's row. */
@@ -105,8 +105,8 @@ export async function openAndEndTheTest({
 
   const buildIndex = openBuildReturn.build.index;
   // Sentry tags must be strings; buildIndex is a number from the API response.
-  reporting.setTag('build_index', String(buildIndex));
-  reporting.setTag('platform', platformsToTest.length === 2 ? 'both' : platformsToTest[0]);
+  reporting.setTag("build_index", String(buildIndex));
+  reporting.setTag("platform", platformsToTest.length === 2 ? "both" : platformsToTest[0]);
 
   const url = getAppBuildUrl({ buildIndex, projectIndex, teamId });
 
@@ -164,18 +164,18 @@ export async function openAndEndTheTest({
  */
 export function serverClosedTheTest(
   openBuildReturn: OpenBuildAnswer,
-  quickCheckAnswer: BuildStatus | undefined
+  quickCheckAnswer: BuildStatus | undefined,
 ): boolean {
   return (
     isServerBypassed(openBuildReturn.build.diffScopeInfo) ||
-    (quickCheckClearedEveryStory(quickCheckAnswer) && quickCheckAnswer?.runStatus === 'finished')
+    (quickCheckClearedEveryStory(quickCheckAnswer) && quickCheckAnswer?.runStatus === "finished")
   );
 }
 
 /** How many stories (`countBundleStories`) or scenes (`countBundleScenes`) each platform's bundle holds, counted off its module map. */
 function countInBundleOf(
   moduleManifests: Partial<Record<Platform, ValidatedModuleManifest>>,
-  count: (moduleManifest: ValidatedModuleManifest) => number
+  count: (moduleManifest: ValidatedModuleManifest) => number,
 ): Partial<Record<Platform, number>> {
   const counts: Partial<Record<Platform, number>> = {};
   for (const [platform, moduleManifest] of Object.entries(moduleManifests) as Array<
@@ -218,7 +218,7 @@ export function printTestStarted({
   quickCheckAnswer?: BuildStatus;
   moduleManifests: Partial<Record<Platform, ValidatedModuleManifest>>;
   platformsToTest: Platform[];
-  devices: Config['devices'];
+  devices: Config["devices"];
   serverBypassed: boolean;
   /** What became of each platform's app build: the rows above the test's row. The sim road has none. */
   platformRows: PlatformRow[];
@@ -230,7 +230,7 @@ export function printTestStarted({
   const capture = captureWithTheAnswer(
     capturePerPlatform({ openBuildReturn, moduleManifests, platformsToTest }),
     quickCheckAnswer,
-    moduleManifests
+    moduleManifests,
   );
 
   // Branching is off when the server captured every story and said why: the project has no main
@@ -238,7 +238,7 @@ export function printTestStarted({
   const showBranchingOff = !!project && hasNoMainBranch(capture);
 
   emit({
-    kind: 'test-started',
+    kind: "test-started",
     buildIndex: openBuildReturn.build.index,
     devices,
     capture: showBranchingOff ? capture.map((c) => ({ ...c, reason: undefined })) : capture,
@@ -246,13 +246,13 @@ export function printTestStarted({
   });
 
   if (showBranchingOff) {
-    emit({ kind: 'branching-off', project });
+    emit({ kind: "branching-off", project });
   }
   return picturesInPlan(capture, devices);
 }
 
 /** The server's own words for a full capture that has no main branch to measure against. */
-const NO_MAIN_BRANCH_REASON = 'no main branch is set';
+const NO_MAIN_BRANCH_REASON = "no main branch is set";
 
 /** Every platform was captured in full for want of a main branch. */
 function hasNoMainBranch(capture: PlatformCapture[]): boolean {

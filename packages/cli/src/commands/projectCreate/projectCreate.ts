@@ -28,13 +28,13 @@
  * still run first, so the flag stays required rather than becoming optional
  * now that the lookup exists.
  */
-import { MAX_PROJECT_NAME_LENGTH, NAME_OPTION, TEAM_OPTION } from '../../constants';
-import { printSherloIntro, reporting, throwError } from '../../helpers';
-import { emit } from '../../helpers/transcriptSink';
-import { refuseRejectedLogin, resolveLogin, resolveTeamId } from '../shared';
-import { CreateProjectAuthError } from './createProjectRequest';
-import { serverCalls } from '../../seams/serverCalls';
-import { THIS_COMMAND } from './constants';
+import { MAX_PROJECT_NAME_LENGTH, NAME_OPTION, TEAM_OPTION } from "../../constants";
+import { printSherloIntro, reporting, throwError } from "../../helpers";
+import { emit } from "../../helpers/transcriptSink";
+import { refuseRejectedLogin, resolveLogin, resolveTeamId } from "../shared";
+import { CreateProjectAuthError } from "./createProjectRequest";
+import { serverCalls } from "../../seams/serverCalls";
+import { THIS_COMMAND } from "./constants";
 
 export type ProjectCreateOptions = {
   [NAME_OPTION]?: string;
@@ -47,13 +47,13 @@ async function projectCreate(passedOptions: ProjectCreateOptions): Promise<void>
   const name = resolveName(passedOptions[NAME_OPTION]);
   const teamId = resolveTeamId(passedOptions[TEAM_OPTION], {
     thisCommand: THIS_COMMAND,
-    purpose: 'the team the project belongs to',
+    purpose: "the team the project belongs to",
   });
   const login = resolveLogin(THIS_COMMAND);
 
   // The team is the one fact here worth having on a crash report. The token is
   // not, in any form: no hash, no prefix, no length.
-  reporting.setTag('team_id', teamId);
+  reporting.setTag("team_id", teamId);
 
   const project = await serverCalls()
     .createProject({ name, teamId, personalToken: login.token })
@@ -65,7 +65,7 @@ async function projectCreate(passedOptions: ProjectCreateOptions): Promise<void>
 
   // ONE segment, carrying three named fields - never the response. See
   // ../../render/projectCreated for why that distinction is the point.
-  emit({ kind: 'project-created', project });
+  emit({ kind: "project-created", project });
 }
 
 export default projectCreate;

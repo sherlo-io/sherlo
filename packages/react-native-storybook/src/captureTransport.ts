@@ -12,15 +12,15 @@
  * With no core installed there is no capture: `startCaptureTransport` starts nothing, and
  * `sherlo capture` finds no app waiting.
  */
-import { isDrivenByRunner } from './runnerWalk';
-import { codeStampOfThisApp } from './appMetadata';
-import bundledScenes from './bundledScenes';
-import { logTheLine, sendAndAwaitAnswer } from './connection/appLine';
-import { readStorybookChannel } from './getStorybook/storybookReads';
-import { startLocalScroll, stopLocalScroll } from './localScroll';
-import { startReloadingAfterAnEdit, stopReloadingAfterAnEdit } from './reloadAfterEdit';
-import { getSealedCore } from './sealedCore/loadSealedCore';
-import type { CaptureTransport, StorybookChannel } from './sealedCore/seam';
+import { isDrivenByRunner } from "./runnerWalk";
+import { codeStampOfThisApp } from "./appMetadata";
+import bundledScenes from "./bundledScenes";
+import { logTheLine, sendAndAwaitAnswer } from "./connection/appLine";
+import { readStorybookChannel } from "./getStorybook/storybookReads";
+import { startLocalScroll, stopLocalScroll } from "./localScroll";
+import { startReloadingAfterAnEdit, stopReloadingAfterAnEdit } from "./reloadAfterEdit";
+import { getSealedCore } from "./sealedCore/loadSealedCore";
+import type { CaptureTransport, StorybookChannel } from "./sealedCore/seam";
 
 /**
  * How long the app waits for the capture relay's answer before it gives up on it. Longer than the
@@ -74,7 +74,7 @@ export function startCaptureOfTheLaunch(): void {
     logTheLine(`could not start waiting for a capture: ${String(error)}`);
     return;
   }
-  logTheLine('could not start waiting for a capture: no Storybook channel or no sealed core');
+  logTheLine("could not start waiting for a capture: no Storybook channel or no sealed core");
 }
 
 /** Stop waiting. The wait already sent is left to be answered, and its answer dropped. */
@@ -99,13 +99,13 @@ export function bundlerCapture(): CaptureTransport | null {
     waitForACapture: (saying) =>
       sendAndAwaitAnswer(
         {
-          action: 'waitForACapture',
+          action: "waitForACapture",
           scenes: Object.keys(bundledScenes),
           codeStamp: codeStampOfThisApp(),
           ...saying,
         },
-        'captureInstruction',
-        ANSWER_TIMEOUT_MS
+        "captureInstruction",
+        ANSWER_TIMEOUT_MS,
       ),
   };
 }

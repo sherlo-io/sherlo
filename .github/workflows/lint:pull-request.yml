@@ -1,4 +1,4 @@
-name: 'lint:pull-request'
+name: "lint:pull-request"
 on:
   pull_request:
     types: [opened, edited, synchronize, reopened]

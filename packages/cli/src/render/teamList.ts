@@ -6,7 +6,7 @@
  * id first because the id is what `--team` takes everywhere else, then the name,
  * then how many projects it holds and the caller's role, dimmed as context.
  */
-import chalk from 'chalk';
+import chalk from "chalk";
 
 /** One team as the list shows it. */
 export type TeamListed = {
@@ -27,16 +27,16 @@ export type TeamList = {
 
 const NEXT_STEP =
   "Next: `npx sherlo project list --team <id>` shows a team's projects; `npx sherlo team create --name <name>` adds a team.";
-const EMPTY_NEXT_STEP = 'Next: `npx sherlo team create --name <name>` makes your first team.';
+const EMPTY_NEXT_STEP = "Next: `npx sherlo team create --name <name>` makes your first team.";
 
 /** Every line the command prints on success, in order. */
 export function renderTeamList({ teams }: TeamList): string[] {
   if (teams.length === 0) {
     return [
-      `${chalk.yellow('◦')}  You are not in any team yet`,
-      '',
+      `${chalk.yellow("◦")}  You are not in any team yet`,
+      "",
       chalk.dim(EMPTY_NEXT_STEP),
-      '',
+      "",
     ];
   }
 
@@ -45,23 +45,23 @@ export function renderTeamList({ teams }: TeamList): string[] {
   const rows = teams.map((team) => {
     const projects =
       team.projectCount === 0
-        ? 'no projects yet'
-        : `${team.projectCount} project${team.projectCount === 1 ? '' : 's'}`;
+        ? "no projects yet"
+        : `${team.projectCount} project${team.projectCount === 1 ? "" : "s"}`;
     const cells = [
       `  ${team.id.padEnd(idWidth)}`,
       team.name.padEnd(nameWidth),
       chalk.dim(projects),
     ];
     if (team.role) cells.push(chalk.dim(team.role));
-    return cells.join('  ');
+    return cells.join("  ");
   });
 
   return [
-    `${chalk.green('✔')}  ${teams.length} team${teams.length === 1 ? '' : 's'}`,
-    '',
+    `${chalk.green("✔")}  ${teams.length} team${teams.length === 1 ? "" : "s"}`,
+    "",
     ...rows,
-    '',
+    "",
     chalk.dim(NEXT_STEP),
-    '',
+    "",
   ];
 }

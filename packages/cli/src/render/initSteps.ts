@@ -8,16 +8,16 @@
  *
  * Pure, like everything under ./: state in, print-call arguments out.
  */
-import chalk from 'chalk';
-import { renderSectionTitle } from './initLines';
-import { GITHUB_WORKFLOW_PATH } from './initWorkflow';
+import chalk from "chalk";
+import { renderSectionTitle } from "./initLines";
+import { GITHUB_WORKFLOW_PATH } from "./initWorkflow";
 
 /** How wide the step names are padded, so every step's detail starts in the same column. */
 const STEP_NAME_WIDTH = 22;
 
 /** The line that opens the setup, before the first step. */
 export function renderSetupIntro(): string[] {
-  return ['Setting up Sherlo...', ''];
+  return ["Setting up Sherlo...", ""];
 }
 
 /**
@@ -26,7 +26,7 @@ export function renderSetupIntro(): string[] {
  *     done     - the step did its work in this run
  *     already  - the project already had it, so this run did nothing
  */
-export type StepOutcome = 'done' | 'already';
+export type StepOutcome = "done" | "already";
 
 /** The one line a finished step prints: a green tick, its name, and what it did. */
 export function renderStepLine({
@@ -41,15 +41,15 @@ export function renderStepLine({
   detail: string;
 }): string {
   // A step with nothing to add but that it was already done reads `(already done)` alone.
-  const alreadyDoneMark = outcome === 'already' ? chalk.dim('(already done)') : '';
-  const shownDetail = [detail, alreadyDoneMark].filter((part) => part !== '').join(' ');
+  const alreadyDoneMark = outcome === "already" ? chalk.dim("(already done)") : "";
+  const shownDetail = [detail, alreadyDoneMark].filter((part) => part !== "").join(" ");
 
-  return `${chalk.green('✔')} ${name.padEnd(STEP_NAME_WIDTH)} ${shownDetail}`;
+  return `${chalk.green("✔")} ${name.padEnd(STEP_NAME_WIDTH)} ${shownDetail}`;
 }
 
 /** The line a step that failed prints, above the error that says why. */
 export function renderFailedStepLine(name: string): string[] {
-  return [`${chalk.red('✖')} ${name}`, ''];
+  return [`${chalk.red("✖")} ${name}`, ""];
 }
 
 /**
@@ -82,7 +82,7 @@ export function renderNextSteps({
   addedGithubWorkflow,
   projectPageUrl,
 }: {
-  storybook: 'installed' | 'default-setup' | 'old-setup';
+  storybook: "installed" | "default-setup" | "old-setup";
   /** The installed `@storybook/react-native` version, which says whether the default setup needs an upgrade first. */
   storybookVersion: string | undefined;
   /** Whether the project has the GitHub workflow setup adds, so the CI section can name it. */
@@ -99,7 +99,7 @@ export function renderNextSteps({
   const storybookSteps: Record<typeof storybook, Array<{ title: string; content: string[] }>> = {
     installed: [
       {
-        title: 'Replace the example stories',
+        title: "Replace the example stories",
         // A FEW SIMPLE COMPONENTS FIRST, AND WHERE STORYBOOK LOOKS: an agent told to write "your
         // components' stories" writes them where Storybook never loads them. The how is Sherlo's own
         // guide, inside the SDK package setup installs, so any agent reads it with no network and no
@@ -112,20 +112,20 @@ export function renderNextSteps({
           // folder is named as Storybook's examples, so nobody takes it for where stories belong.
           "Sherlo tests what your stories show, so write them for your app's components",
           "and delete Storybook's examples in .rnstorybook/stories.",
-          'Storybook loads only the folders listed in .rnstorybook/main.ts, so add yours there.',
+          "Storybook loads only the folders listed in .rnstorybook/main.ts, so add yours there.",
           `Guide: ${chalk.cyan(STORIES_GUIDE_PATH)}`,
         ],
       },
     ],
-    'default-setup': [],
-    'old-setup': [
+    "default-setup": [],
+    "old-setup": [
       {
-        title: 'Give Sherlo access to Storybook - pick one:',
+        title: "Give Sherlo access to Storybook - pick one:",
         content: [
           defaultSetupChoice,
-          `   ${chalk.cyan('https://sherlo.io/docs/setup#storybook-access')}`,
-          'b) Or keep your setup and follow our guide for it:',
-          `   ${chalk.cyan('https://sherlo.io/docs/setup?storybook=integrated#storybook-access')}`,
+          `   ${chalk.cyan("https://sherlo.io/docs/setup#storybook-access")}`,
+          "b) Or keep your setup and follow our guide for it:",
+          `   ${chalk.cyan("https://sherlo.io/docs/setup?storybook=integrated#storybook-access")}`,
         ],
       },
     ],
@@ -133,18 +133,18 @@ export function renderNextSteps({
 
   const steps = [
     ...storybookSteps[storybook],
-    { title: 'Run your first visual test', content: [chalk.cyan('npx sherlo test')] },
+    { title: "Run your first visual test", content: [chalk.cyan("npx sherlo test")] },
   ];
 
   // ONE STEP IS NOT A LIST: it gets a singular title and no number. Content lines start in one
   // column everywhere in this section, the CI link's included.
   const stepLines =
     steps.length === 1
-      ? [chalk.bold(steps[0].title), ...steps[0].content.map((line) => `   ${line}`), '']
+      ? [chalk.bold(steps[0].title), ...steps[0].content.map((line) => `   ${line}`), ""]
       : steps.flatMap(({ title, content }, index) => [
           chalk.bold(`${index + 1}. ${title}`),
-          ...content.map((line) => (line === '' ? '' : `   ${line}`)),
-          '',
+          ...content.map((line) => (line === "" ? "" : `   ${line}`)),
+          "",
         ]);
 
   // Short, and its own section, so the link needs no indent. The token is
@@ -156,36 +156,36 @@ export function renderNextSteps({
     ? [
         `${chalk.bold(GITHUB_WORKFLOW_PATH)} tests every pull request once it has a CI token.`,
         `Create one in the Sherlo web app and save it as the ${chalk.bold(
-          'SHERLO_TOKEN'
+          "SHERLO_TOKEN",
         )} repository secret:`,
         chalk.cyan(projectPageUrl),
       ]
     : [
-        'Create a CI token in the Sherlo web app and save it as a secret in your CI:',
+        "Create a CI token in the Sherlo web app and save it as a secret in your CI:",
         chalk.cyan(projectPageUrl),
-        `Then run on every pull request: ${chalk.cyan('npx sherlo test --token <your secret>')}`,
+        `Then run on every pull request: ${chalk.cyan("npx sherlo test --token <your secret>")}`,
       ];
 
   return [
     // The underline is one longer than the title: the emoji is counted as one character and drawn as two.
     ...(steps.length === 1
-      ? renderSectionTitle('👉 Next step', 12)
-      : renderSectionTitle('👉 Next steps', 13)),
+      ? renderSectionTitle("👉 Next step", 12)
+      : renderSectionTitle("👉 Next steps", 13)),
     // The last step's blank line goes: the section title brings its own two.
     ...stepLines.slice(0, -1),
-    ...renderSectionTitle('🔁 Test every pull request', 26),
+    ...renderSectionTitle("🔁 Test every pull request", 26),
     ...ciLines,
   ];
 }
 
 /** Sherlo's guide to writing stories, inside the SDK package setup installs. */
-const STORIES_GUIDE_PATH = 'node_modules/@sherlo/react-native-storybook/guides/writing-stories.md';
+const STORIES_GUIDE_PATH = "node_modules/@sherlo/react-native-storybook/guides/writing-stories.md";
 
 /** The first `@storybook/react-native` with the default setup, whose own entry starts the app. */
-const DEFAULT_SETUP_SINCE = '10.4';
+const DEFAULT_SETUP_SINCE = "10.4";
 
 function hasDefaultSetup(storybookVersion: string | undefined): boolean {
-  const [major = 0, minor = 0] = (storybookVersion ?? '').split('.').map(Number);
+  const [major = 0, minor = 0] = (storybookVersion ?? "").split(".").map(Number);
   return major > 10 || (major === 10 && minor >= 4);
 }
 
@@ -199,9 +199,9 @@ function hasDefaultSetup(storybookVersion: string | undefined): boolean {
  * They point at `npx sherlo feedback --help`, which explains how a report is written. They are
  * init's own: the feedback command invites from no other command.
  */
-export type FeedbackReader = 'person' | 'agent';
+export type FeedbackReader = "person" | "agent";
 
-const FEEDBACK_HELP = 'npx sherlo feedback --help';
+const FEEDBACK_HELP = "npx sherlo feedback --help";
 
 /**
  * One separator for every side note at the end of a run, finished or failed.
@@ -209,7 +209,7 @@ const FEEDBACK_HELP = 'npx sherlo feedback --help';
  */
 // A THIN LINE, NOT THE SECTION TITLES' DOUBLE ONE, so a side note never
 // reads as a section of its own.
-const sideNoteSeparator = (): string[] => [chalk.dim('─'.repeat(10)), ''];
+const sideNoteSeparator = (): string[] => [chalk.dim("─".repeat(10)), ""];
 
 const agentFeedbackLine = (): string =>
   `AI agents: report anything unclear or broken to the Sherlo team: ${chalk.cyan(FEEDBACK_HELP)}`;
@@ -219,9 +219,9 @@ const agentFeedbackLine = (): string =>
  * finished setting up has nothing to report, and the last line they read should be the next step.
  */
 export function renderFeedbackLine({ reader }: { reader: FeedbackReader }): string[] {
-  if (reader === 'person') return [];
+  if (reader === "person") return [];
 
-  return ['', ...sideNoteSeparator(), agentFeedbackLine()];
+  return ["", ...sideNoteSeparator(), agentFeedbackLine()];
 }
 
 /**
@@ -243,23 +243,23 @@ export function renderStuckBlock({
   // AN AGENT CAN FIX IT ITSELF: the person should only have to ask for
   // setup. Said as what is possible, not as an order, for the reason above.
   const agentLines =
-    reader === 'agent'
+    reader === "agent"
       ? [
           `AI agents: this error can usually be fixed without the person, and ${chalk.cyan(
-            'npx sherlo init'
+            "npx sherlo init",
           )} run again picks up where it stopped.`,
-          'Only a fix that is a real choice between options needs the person.',
-          '',
+          "Only a fix that is a real choice between options needs the person.",
+          "",
         ]
       : [];
   // THE FEEDBACK COMMAND IS FOR AGENTS ONLY: a person is offered Discord and
   // email, under the help block's usual "Need help?".
-  const showsFeedbackLine = reader === 'agent' && isLoggedIn;
+  const showsFeedbackLine = reader === "agent" && isLoggedIn;
 
   return [
     ...agentLines,
     ...sideNoteSeparator(),
-    'Need help?',
+    "Need help?",
     ...(showsFeedbackLine ? [`➜ ${agentFeedbackLine()}`] : []),
     `➜ Discord: ${chalk.cyan(discordUrl)}`,
     `➜ Email: ${chalk.cyan(contactEmail)}`,

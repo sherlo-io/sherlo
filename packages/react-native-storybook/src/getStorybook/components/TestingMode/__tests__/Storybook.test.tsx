@@ -46,30 +46,30 @@ const { mockGetStorybookComponent, mockGetLastState, mockSend, mockReadStorybook
     mockReadStorybookFacts: vi.fn(),
   }));
 
-vi.mock('react', () => ({ useRef: useRefMock, default: { useRef: useRefMock } }));
-vi.mock('react/jsx-dev-runtime', () => ({ jsxDEV: () => null, Fragment: Symbol('Fragment') }));
-vi.mock('react/jsx-runtime', () => ({
+vi.mock("react", () => ({ useRef: useRefMock, default: { useRef: useRefMock } }));
+vi.mock("react/jsx-dev-runtime", () => ({ jsxDEV: () => null, Fragment: Symbol("Fragment") }));
+vi.mock("react/jsx-runtime", () => ({
   jsx: () => null,
   jsxs: () => null,
-  Fragment: Symbol('Fragment'),
+  Fragment: Symbol("Fragment"),
 }));
-vi.mock('react-native', () => ({ View: 'View' }));
-vi.mock('react-native-safe-area-context', () => ({
+vi.mock("react-native", () => ({ View: "View" }));
+vi.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
-vi.mock('../../../helpers', () => ({ getStorybookComponent: mockGetStorybookComponent }));
-vi.mock('../../../../helpers', () => ({ RunnerBridge: { log: vi.fn() } }));
-vi.mock('../../../../SherloModule', () => ({
+vi.mock("../../../helpers", () => ({ getStorybookComponent: mockGetStorybookComponent }));
+vi.mock("../../../../helpers", () => ({ RunnerBridge: { log: vi.fn() } }));
+vi.mock("../../../../SherloModule", () => ({
   default: { getLastState: mockGetLastState, notifyGetStorybookCalled: vi.fn() },
 }));
-vi.mock('../../../storybookFacts', () => ({ readStorybookFacts: mockReadStorybookFacts }));
-vi.mock('../../../../connection/appLine', () => ({ send: mockSend }));
+vi.mock("../../../storybookFacts", () => ({ readStorybookFacts: mockReadStorybookFacts }));
+vi.mock("../../../../connection/appLine", () => ({ send: mockSend }));
 
-import Storybook from '../Storybook';
+import Storybook from "../Storybook";
 
 const VIEW = {} as never;
 const UI_SETTINGS = {
-  theme: { background: { content: '#fff' } },
+  theme: { background: { content: "#fff" } },
   shouldAddSafeArea: false,
 } as never;
 
@@ -80,8 +80,8 @@ beforeEach(() => {
   mockReadStorybookFacts.mockReturnValue(null);
 });
 
-describe('Storybook.tsx with an empty story index', () => {
-  it('when the story index is empty the Storybook component is not built and nothing throws', () => {
+describe("Storybook.tsx with an empty story index", () => {
+  it("when the story index is empty the Storybook component is not built and nothing throws", () => {
     mockReadStorybookFacts.mockReturnValue({ storyIndex: {} });
     startReactRender();
 
@@ -89,15 +89,15 @@ describe('Storybook.tsx with an empty story index', () => {
     expect(mockGetStorybookComponent).not.toHaveBeenCalled();
   });
 
-  it('when the story index has stories the Storybook component renders as before', () => {
-    mockReadStorybookFacts.mockReturnValue({ storyIndex: { 'a--b': {} } });
+  it("when the story index has stories the Storybook component renders as before", () => {
+    mockReadStorybookFacts.mockReturnValue({ storyIndex: { "a--b": {} } });
     startReactRender();
     Storybook({ view: VIEW, uiSettings: UI_SETTINGS });
 
     expect(mockGetStorybookComponent).toHaveBeenCalledTimes(1);
   });
 
-  it('when no facts were read yet the Storybook component renders as before', () => {
+  it("when no facts were read yet the Storybook component renders as before", () => {
     mockReadStorybookFacts.mockReturnValue(null);
     startReactRender();
     Storybook({ view: VIEW, uiSettings: UI_SETTINGS });
@@ -106,8 +106,8 @@ describe('Storybook.tsx with an empty story index', () => {
   });
 });
 
-describe('Storybook.tsx builds one StorybookComponent per boot', () => {
-  it('does not call getStorybookComponent again on a later render of the same instance', () => {
+describe("Storybook.tsx builds one StorybookComponent per boot", () => {
+  it("does not call getStorybookComponent again on a later render of the same instance", () => {
     startReactRender();
     Storybook({ view: VIEW, uiSettings: UI_SETTINGS });
 
@@ -121,7 +121,7 @@ describe('Storybook.tsx builds one StorybookComponent per boot', () => {
     expect(mockGetStorybookComponent).toHaveBeenCalledTimes(1);
   });
 
-  it('still builds a fresh StorybookComponent for a genuinely different component instance', () => {
+  it("still builds a fresh StorybookComponent for a genuinely different component instance", () => {
     // A brand new instance (a real unmount/remount, not merely a re-render) gets its own ref slots
     // - so it is not this test's job to prove it never rebuilds, only that a RE-RENDER of the SAME
     // instance does not.

@@ -28,9 +28,9 @@
  * `listTeams` are ROUTING KEYS, not labels. Renaming either, or putting
  * another field before it, silently routes the request to deny-by-default.
  */
-import fetch from 'node-fetch';
-import type { ProjectList } from '../../render/projectList';
-import listTeamsRequest, { ListTeamsAuthError } from '../teamList/listTeamsRequest';
+import fetch from "node-fetch";
+import type { ProjectList } from "../../render/projectList";
+import listTeamsRequest, { ListTeamsAuthError } from "../teamList/listTeamsRequest";
 
 /** Bounded so a hung endpoint cannot leave the command waiting forever. */
 const REQUEST_TIMEOUT_MS = 30_000;
@@ -50,7 +50,7 @@ const LIST_PROJECTS_QUERY = `
 export class ListProjectsAuthError extends Error {
   constructor(message: string) {
     super(message);
-    this.name = 'ListProjectsAuthError';
+    this.name = "ListProjectsAuthError";
   }
 }
 
@@ -68,7 +68,7 @@ export type ListProjectsEffects = {
 export const REAL_LIST_PROJECTS_EFFECTS: ListProjectsEffects = {
   fetch,
   endpointUrl: () => {
-    const sdkEnv = require('@sherlo/sdk-client/dist/env.json');
+    const sdkEnv = require("@sherlo/sdk-client/dist/env.json");
     return process.env.SHERLO_API_URL ?? sdkEnv.endpoints.url;
   },
 };
@@ -89,7 +89,7 @@ type ApiProjectSummary = {
  */
 async function listProjectsRequest(
   { teamId, personalToken }: { teamId: string; personalToken: string },
-  effects: ListProjectsEffects = REAL_LIST_PROJECTS_EFFECTS
+  effects: ListProjectsEffects = REAL_LIST_PROJECTS_EFFECTS,
 ): Promise<ProjectList> {
   const { teams } = await listTeamsRequest({ personalToken }, effects).catch((error: Error) => {
     if (error instanceof ListTeamsAuthError) throw new ListProjectsAuthError(error.message);
@@ -102,15 +102,15 @@ async function listProjectsRequest(
   if (!team) {
     throw new Error(
       `Team \`${teamId}\` was not found among the teams this token's owner belongs to. ` +
-        'Check the id, or list your teams with `npx sherlo team list`.'
+        "Check the id, or list your teams with `npx sherlo team list`.",
     );
   }
 
   const response = await effects.fetch(effects.endpointUrl(), {
-    method: 'POST',
+    method: "POST",
     timeout: REQUEST_TIMEOUT_MS,
     headers: {
-      'Content-Type': 'application/json',
+      "Content-Type": "application/json",
       Authorization: JSON.stringify({ authToken: personalToken }),
     },
     body: JSON.stringify({
@@ -134,12 +134,12 @@ async function listProjectsRequest(
 
   if (json.errors?.length) {
     const isAuthError = json.errors.some((error) =>
-      /unauthorized|forbidden|auth/i.test(error.errorType ?? '')
+      /unauthorized|forbidden|auth/i.test(error.errorType ?? ""),
     );
 
-    if (isAuthError) throw new ListProjectsAuthError('GraphQL authorization error');
+    if (isAuthError) throw new ListProjectsAuthError("GraphQL authorization error");
 
-    throw new Error(json.errors.map((error) => error.message ?? 'unknown error').join('; '));
+    throw new Error(json.errors.map((error) => error.message ?? "unknown error").join("; "));
   }
 
   const projects = json.data?.listProjects ?? [];

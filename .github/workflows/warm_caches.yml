@@ -1,4 +1,4 @@
-name: 'warm_caches'
+name: "warm_caches"
 
 # A push to a base branch only warms the caches: GitHub lets a pull request read only its own
 # branch's caches and its base branch's, so caches saved by pull requests alone are missed by
@@ -27,7 +27,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '24'
+          node-version: "24"
 
       - name: Install with the sherlo libraries
         uses: ./.github/actions/install-with-libs

@@ -1,6 +1,6 @@
-import { isPlainObject } from './mergeDefinitions';
-import { hasOwn, isObjectOrFunction, writeUndoably } from './overlay';
-import { DeepPartial, ModuleExports } from './types';
+import { isPlainObject } from "./mergeDefinitions";
+import { hasOwn, isObjectOrFunction, writeUndoably } from "./overlay";
+import { DeepPartial, ModuleExports } from "./types";
 
 /**
  * What a scene lists to start a real library object already holding the state it needs, such as a
