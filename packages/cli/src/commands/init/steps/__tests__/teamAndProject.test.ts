@@ -91,7 +91,7 @@ describe('which team and project setup uses', () => {
 
     it('setup uses the project the config names', async () => {
       const run = await runTeamAndProject({
-        files: { 'sherlo.config.json': { project: `${ACME.id}/3` } },
+        files: { 'sherlo.config.json': { projectId: `${ACME.id}/3` } },
         // Looked up by name, never made again: no team list and no createProject is scripted.
         api: () => [
           {
@@ -135,7 +135,7 @@ describe('which team and project setup uses', () => {
 
     it('a project the account cannot reach is refused naming the account by its name, never as null', async () => {
       const run = await runTeamAndProject({
-        files: { 'sherlo.config.json': { project: `${ACME.id}/3` } },
+        files: { 'sherlo.config.json': { projectId: `${ACME.id}/3` } },
         api: () => [
           {
             call: 'listProjects',

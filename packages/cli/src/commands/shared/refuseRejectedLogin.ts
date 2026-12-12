@@ -36,7 +36,7 @@ export function refuseWrongProject(): never {
     message:
       'This project is not in your teams.\n' +
       '  Your login is still good, but it cannot reach the project the config names.\n' +
-      '  Check the "project" in sherlo.config.json.',
+      '  Check the "projectId" in sherlo.config.json.',
   });
 }
 

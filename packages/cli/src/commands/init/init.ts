@@ -57,7 +57,7 @@ async function init(options: Options<THIS_COMMAND>) {
     });
     // Written as soon as the project exists, so a run that fails at any later step leaves the
     // project in the config, and a rerun uses it rather than making a second one.
-    await config({ sessionId, project: projectId });
+    await config({ sessionId, projectId });
     // The team's flags decide two steps below: scenes' start file and the agent skill. A rerun
     // looked its project up by name and listed no team, so the service is asked for them here,
     // with the login that found the project. A failed call stops setup: read as off, it would set

@@ -7,8 +7,8 @@
  *
  *     1. SHERLO_TOKEN      - a project token: the project is the one the token names
  *     2. GitHub's ID token - on GitHub Actions only, traded for a session: the project is the
- *                            config's `project`
- *     3. the saved login   - a person's credential: the project is the config's `project`
+ *                            config's `projectId`
+ *     3. the saved login   - a person's credential: the project is the config's `projectId`
  *
  * The project token always beats the rest, so a CI job never depends on who is logged in on its
  * machine. An empty SHERLO_TOKEN counts as unset, because GitHub turns a missing secret into an
@@ -75,9 +75,9 @@ async function resolvePushCredential(
 
   if (command === TEST_EAS_CLOUD_BUILD_COMMAND) refuseOnEas();
 
-  if (config.project === undefined) refuseNoProject();
+  if (config.projectId === undefined) refuseNoProject();
 
-  const { teamId, projectIndex } = parseConfigProject(config.project);
+  const { teamId, projectIndex } = parseConfigProject(config.projectId);
 
   return { kind: 'person', token: savedLogin.token, teamId, projectIndex };
 }
@@ -95,8 +95,8 @@ async function spendGitHubIdToken(config: InvalidatedConfig): Promise<PushCreden
     throwError(renderNoGitHubIdToken());
   }
 
-  if (config.project === undefined) refuseNoProject();
-  const { teamId, projectIndex } = parseConfigProject(config.project);
+  if (config.projectId === undefined) refuseNoProject();
+  const { teamId, projectIndex } = parseConfigProject(config.projectId);
 
   const trade = await serverCalls().tradeGitHubIdToken({ repository, teamId });
 
@@ -120,7 +120,7 @@ async function spendGitHubIdToken(config: InvalidatedConfig): Promise<PushCreden
 /* A project token                                                            */
 /* ========================================================================== */
 
-/** The project token's three parts, after its kind, its layout and the config's `project` are checked. */
+/** The project token's three parts, after its kind, its layout and the config's `projectId` are checked. */
 function spendProjectToken(projectToken: string, config: InvalidatedConfig): PushCredential {
   if (isPersonalToken(projectToken)) refusePersonalTokenInProjectTokenVariable();
 
@@ -135,8 +135,8 @@ function spendProjectToken(projectToken: string, config: InvalidatedConfig): Pus
 
   // A push on a project token goes to the project the token names. A config that names another
   // one is refused rather than resolved: the push would land in a project the config does not name.
-  if (config.project !== undefined) {
-    const configProject = parseConfigProject(config.project);
+  if (config.projectId !== undefined) {
+    const configProject = parseConfigProject(config.projectId);
 
     if (configProject.teamId !== teamId || configProject.projectIndex !== projectIndex) {
       refuseTokenProjectMismatch();
@@ -147,15 +147,15 @@ function spendProjectToken(projectToken: string, config: InvalidatedConfig): Pus
 }
 
 /* ========================================================================== */
-/* The config's `project`                                                     */
+/* The config's `projectId`                                                   */
 /* ========================================================================== */
 
 /** The team id, a slash and the project's number, such as `k3j9x2ab/4`. */
 const CONFIG_PROJECT_SHAPE = new RegExp(`^([^/\\s]{${TEAM_ID_LENGTH}})/([1-9][0-9]*)$`);
 
 /**
- * The team and project the config's `project` names. The config file is JSON a person wrote, so
- * its `project` may be anything at all.
+ * The team and project the config's `projectId` names. The config file is JSON a person wrote, so
+ * its `projectId` may be anything at all.
  */
 export function parseConfigProject(configProject: unknown): {
   teamId: string;
@@ -195,7 +195,7 @@ function refuseNoProject(): never {
   throwError({
     message:
       'sherlo.config.json names no project, so your login has no project to test against.\n' +
-      '  Run `npx sherlo init` to choose one. It writes `project` into the config.',
+      '  Run `npx sherlo init` to choose one. It writes `projectId` into the config.',
   });
 }
 
@@ -205,7 +205,7 @@ function refuseMalformedProject(configProject: unknown): never {
 
   throwError({
     message:
-      `The \`project\` in sherlo.config.json is \`${shownValue}\`, which is not a team id, a slash and a project number.\n` +
+      `The \`projectId\` in sherlo.config.json is \`${shownValue}\`, which is not a team id, a slash and a project number.\n` +
       '  It looks like `k3j9x2ab/4`. Run `npx sherlo init` to write it.',
   });
 }
@@ -214,9 +214,9 @@ function refuseMalformedProject(configProject: unknown): never {
 function refuseTokenProjectMismatch(): never {
   throwError({
     message:
-      `${PROJECT_TOKEN_ENV_VAR} names a different project than \`project\` in sherlo.config.json.\n` +
+      `${PROJECT_TOKEN_ENV_VAR} names a different project than \`projectId\` in sherlo.config.json.\n` +
       '  This push would land in a project the config does not name.\n' +
-      "  Make them agree: use that project's token, or change `project` in the config.",
+      "  Make them agree: use that project's token, or change `projectId` in the config.",
   });
 }
 

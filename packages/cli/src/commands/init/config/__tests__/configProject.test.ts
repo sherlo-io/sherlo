@@ -25,7 +25,7 @@ describe('what the config step writes', () => {
   it('setup writes the project into the config and never a token', async () => {
     const created = await runConfigStep({ files: {}, projectToWrite: `${TEAM_ID}/4` });
     expect(created.config).toEqual({
-      project: `${TEAM_ID}/4`,
+      projectId: `${TEAM_ID}/4`,
       devices: [{ id: 'pixel.7.pro', osVersion: '13' }],
     });
     expect(plain(created.printed)).toContain('Created config');
@@ -37,7 +37,7 @@ describe('what the config step writes', () => {
       files: {
         'sherlo.config.json': {
           token: olderToken,
-          project: `${TEAM_ID}/2`,
+          projectId: `${TEAM_ID}/2`,
           devices: [{ id: 'pixel.7.pro', osVersion: '13' }],
         },
       },
@@ -45,9 +45,15 @@ describe('what the config step writes', () => {
     });
     expect(updated.config).toEqual({
       token: olderToken,
-      project: `${TEAM_ID}/4`,
+      projectId: `${TEAM_ID}/4`,
       devices: [{ id: 'pixel.7.pro', osVersion: '13' }],
     });
+  });
+
+  it('setup writes the project as projectId and no key called project', async () => {
+    const created = await runConfigStep({ files: {}, projectToWrite: `${TEAM_ID}/4` });
+    expect(created.config.projectId).toBe(`${TEAM_ID}/4`);
+    expect(Object.keys(created.config)).not.toContain('project');
   });
 
   it('an app whose lowest Android is 14 gets an Android 14 phone in its config', async () => {
@@ -140,7 +146,7 @@ async function runConfigStep({
 
   try {
     const { printed, refusal } = await capturePrinted(() =>
-      config({ sessionId: null, project: projectToWrite })
+      config({ sessionId: null, projectId: projectToWrite })
     );
     expect(refusal).toBeUndefined();
 

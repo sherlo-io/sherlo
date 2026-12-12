@@ -5,8 +5,6 @@
  * One Android phone, so the first test needs one build, on any machine: an iPhone needs a Mac.
  * An app whose lowest Android is above 13 gets an Android 14 phone instead.
  * A file that already names this project and has devices is left as it is.
- *
- * Still to do: the field becomes `projectId`, in every reader of the config.
  */
 import { DEFAULT_CONFIG_FILENAME } from '../../../constants';
 import { renderConfigLine } from '../../../render/initSteps';
@@ -20,17 +18,17 @@ import writeConfig from './writeConfig';
 
 async function config({
   sessionId,
-  project,
+  projectId,
 }: {
   sessionId: string | null;
   /** The team id, a slash and the project's number. */
-  project: string;
+  projectId: string;
 }): Promise<void> {
   try {
     const existingConfig: InvalidatedConfig | null = hasConfigFile() ? await readConfig() : null;
     const hasDevices = Array.isArray(existingConfig?.devices) && existingConfig!.devices.length > 0;
 
-    if (existingConfig && existingConfig.project === project && hasDevices) {
+    if (existingConfig && existingConfig.projectId === projectId && hasDevices) {
       // No project id: the team and project lines above already name them.
       printLines([
         renderConfigLine({
@@ -46,7 +44,7 @@ async function config({
     const defaultDevices = hasDevices ? [] : await defaultDevicesFor();
     const newConfig = {
       ...existingConfig,
-      project,
+      projectId,
       devices: hasDevices ? existingConfig!.devices : defaultDevices,
     };
     await writeConfig(newConfig).catch((error: unknown) =>

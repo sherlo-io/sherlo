@@ -25,7 +25,7 @@ afterEach(() => {
   fs.rmSync(projectDir, { recursive: true, force: true });
 });
 
-async function runConfigStep(project: string): Promise<string> {
+async function runConfigStep(projectId: string): Promise<string> {
   const printedLines: string[] = [];
   const recordLine = (...args: unknown[]) => {
     printedLines.push(args.map(String).join(' '));
@@ -33,14 +33,14 @@ async function runConfigStep(project: string): Promise<string> {
   vi.spyOn(console, 'log').mockImplementation(recordLine);
   vi.spyOn(console, 'warn').mockImplementation(recordLine);
 
-  await config({ sessionId: null, project });
+  await config({ sessionId: null, projectId });
 
   vi.restoreAllMocks();
 
   return printedLines.join('\n');
 }
 
-function readWrittenConfig(): { project?: string; token?: string } {
+function readWrittenConfig(): { projectId?: string; token?: string } {
   return JSON.parse(fs.readFileSync(path.join(projectDir, 'sherlo.config.json'), 'utf-8'));
 }
 
@@ -48,7 +48,7 @@ describe('the config step of setup', () => {
   it('writes a new config file with the project and no token, and names only the file', async () => {
     const printed = await runConfigStep(PROJECT);
 
-    expect(readWrittenConfig()).toMatchObject({ project: PROJECT });
+    expect(readWrittenConfig()).toMatchObject({ projectId: PROJECT });
     expect(readWrittenConfig().token).toBeUndefined();
 
     expect(printed).toContain('Created config');
@@ -62,7 +62,18 @@ describe('the config step of setup', () => {
 
     const printed = await runConfigStep(OTHER_PROJECT);
 
-    expect(readWrittenConfig().project).toBe(OTHER_PROJECT);
+    expect(readWrittenConfig().projectId).toBe(OTHER_PROJECT);
     expect(printed).toContain('Updated config');
+  });
+
+  it('writes nothing again when the file already names this project and holds devices', async () => {
+    await runConfigStep(PROJECT);
+    const before = fs.readFileSync(path.join(projectDir, 'sherlo.config.json'), 'utf-8');
+
+    const printed = await runConfigStep(PROJECT);
+
+    expect(printed).not.toContain('Updated config');
+    expect(printed).toContain('(already done)');
+    expect(fs.readFileSync(path.join(projectDir, 'sherlo.config.json'), 'utf-8')).toBe(before);
   });
 });

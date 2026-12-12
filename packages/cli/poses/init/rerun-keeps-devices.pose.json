@@ -36,7 +36,7 @@
     ".rnstorybook/main.ts": "import type { StorybookConfig } from '@storybook/react-native';\n\nconst main: StorybookConfig = {\n  stories: ['../src/**/*.stories.?(ts|tsx|js|jsx)'],\n};\n\nexport default main;\n",
     "src/Button.stories.tsx": "import { Button } from './Button';\n\nexport default { component: Button };\n\nexport const Default = { args: { title: 'Default' } };\n",
     "sherlo.config.json": {
-      "project": "k7m2p9qx/1",
+      "projectId": "k7m2p9qx/1",
       "devices": [
         { "id": "iphone.15.pro", "osVersion": "17" },
         { "id": "pixel.7", "osVersion": "13" }

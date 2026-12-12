@@ -3,7 +3,7 @@
  *
  * Scenes are a per-team feature: the service answers `featureFlags { scenes }` on each team of
  * `listTeams`. The CLI reads the row of the PROJECT's team (the team half of sherlo.config.json's
- * `project`) with the login saved on this computer, through the server seam. No saved login, no
+ * `projectId`) with the login saved on this computer, through the server seam. No saved login, no
  * project, no such team, a failed call or no field: scenes are OFF, and nothing is said about it.
  *
  * The answer is kept for the run and handed out through `workstation().scenesFlag()`, so a posed
