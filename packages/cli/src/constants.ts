@@ -186,7 +186,7 @@ export const TOKEN_OPTION = 'token';
 export const TEAM_OPTION = 'team';
 /**
  * `sherlo init --project <teamId>/<projectIndex>`: the project the app belongs to, the same line
- * setup writes into the config's `project`.
+ * setup writes into the config's `projectId`.
  */
 export const PROJECT_OPTION = 'project';
 /**

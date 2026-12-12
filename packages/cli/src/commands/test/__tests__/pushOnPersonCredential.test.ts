@@ -55,7 +55,7 @@ describe("a push on a person's credential", () => {
     const document = readPoseDocument(fs.readFileSync(posePath, 'utf8'));
 
     const config = { ...(document.files['sherlo.config.json'] as Record<string, unknown>) };
-    config.project = 'k3j9x2ab/4';
+    config.projectId = 'k3j9x2ab/4';
     document.files['sherlo.config.json'] = config;
     const { SHERLO_TOKEN: _projectToken, ...envWithoutProjectToken } = document.env;
     document.env = { ...envWithoutProjectToken, SHERLO_API_URL: SERVICE_ADDRESS };

@@ -6,11 +6,11 @@ import writeConfig from './writeConfig';
 
 /** A new config: the project and the default devices. Never a token - the file is committed. */
 async function createConfig(
-  project: string
+  projectId: string
 ): Promise<{ createdConfig: InvalidatedConfig; hasAddedDefaultDevices: boolean }> {
   const devices = await defaultDevicesFor();
   const config = {
-    project,
+    projectId,
     devices,
   };
 
@@ -19,7 +19,7 @@ async function createConfig(
   printLines(
     renderConfigWritten({
       outcome: 'created',
-      project,
+      project: projectId,
       addedDevices: devices,
     })
   );

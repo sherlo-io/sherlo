@@ -3,7 +3,7 @@
   "argv": ["test"],
   "files": {
     "sherlo.config.json": {
-      "project": "k3j9x2ab/4",
+      "projectId": "k3j9x2ab/4",
       "devices": [
         {
           "id": "pixel.7",

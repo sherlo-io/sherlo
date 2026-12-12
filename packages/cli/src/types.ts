@@ -55,7 +55,7 @@ export type Config = {
    * number, such as `k3j9x2ab/4`. Not a secret. Its shape is checked where the credential is
    * resolved (helpers/getValidatedCommandParams/validateCommandParams/resolvePushCredential).
    */
-  project?: string;
+  projectId?: string;
   android?: string;
   ios?: string;
   include?: string[];
@@ -184,7 +184,7 @@ export type ProjectTokenCredential = {
   projectIndex: number;
 };
 
-/** The saved login, and the team and project the config's `project` names. */
+/** The saved login, and the team and project the config's `projectId` names. */
 export type PersonCredential = {
   kind: 'person';
   token: string;
