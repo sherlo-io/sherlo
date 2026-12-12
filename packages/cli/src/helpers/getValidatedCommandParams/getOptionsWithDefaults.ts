@@ -1,7 +1,7 @@
-import path from 'path';
-import { DEFAULT_CONFIG_FILENAME, DEFAULT_PROJECT_ROOT } from '../../constants';
-import { projectFiles } from '../../seams/projectFiles';
-import { Options, Command } from '../../types';
+import path from "path";
+import { DEFAULT_CONFIG_FILENAME, DEFAULT_PROJECT_ROOT } from "../../constants";
+import { projectFiles } from "../../seams/projectFiles";
+import { Options, Command } from "../../types";
 
 /**
  * THE PROJECT ROOT IS RESOLVED FROM THE PROJECT-FOLDER SEAM, not from the process's own working
@@ -13,8 +13,8 @@ import { Options, Command } from '../../types';
  * were laid out in. One resolution, one place, and no command below it knows which it got.
  */
 function getOptionsWithDefaults<C extends Command>(
-  options: Options<C>
-): Options<C, 'withDefaults'> {
+  options: Options<C>,
+): Options<C, "withDefaults"> {
   return {
     ...options,
     config: options.config || DEFAULT_CONFIG_FILENAME,

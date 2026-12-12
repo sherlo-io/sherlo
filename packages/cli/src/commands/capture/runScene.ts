@@ -4,17 +4,17 @@
  * The screen is the caller's: this runs the clean device, asks the app through the capture socket,
  * saves the pictures and keeps the record, and hands the answer back for the caller to print.
  */
-import * as fs from 'fs';
-import path from 'path';
-import { DISCOVER_OPTION, PNG_OPTION, PORT_OPTION } from '../../constants';
-import { throwError } from '../../helpers';
-import getCwd from '../../helpers/getCwd';
-import { readPort } from '../../helpers/readPort';
-import { applySceneDevice, deviceOfScene } from '../../seams/sceneDevice';
-import type { PhoneNotApplied, SceneDeviceField } from '../../seams/sceneDevice';
-import { declaredPermissions } from '../../seams/declaredPermissions';
-import { STABILIZATION_SETTINGS } from '../../seams/bundlerLine';
-import { captureSocket } from '../../seams/captureSocket';
+import * as fs from "fs";
+import path from "path";
+import { DISCOVER_OPTION, PNG_OPTION, PORT_OPTION } from "../../constants";
+import { throwError } from "../../helpers";
+import getCwd from "../../helpers/getCwd";
+import { readPort } from "../../helpers/readPort";
+import { applySceneDevice, deviceOfScene } from "../../seams/sceneDevice";
+import type { PhoneNotApplied, SceneDeviceField } from "../../seams/sceneDevice";
+import { declaredPermissions } from "../../seams/declaredPermissions";
+import { STABILIZATION_SETTINGS } from "../../seams/bundlerLine";
+import { captureSocket } from "../../seams/captureSocket";
 import {
   appIsInstalled,
   deviceState,
@@ -22,8 +22,8 @@ import {
   isTarget,
   prepareCleanDevice,
   saveScreenPicture,
-} from '../../seams/deviceState';
-import type { NoTarget, SceneDevice, SceneTarget } from '../../seams/deviceState';
+} from "../../seams/deviceState";
+import type { NoTarget, SceneDevice, SceneTarget } from "../../seams/deviceState";
 import {
   changeSinceLastKeptRun,
   dropCapture,
@@ -33,43 +33,43 @@ import {
   newCapture,
   pictureKeptFor,
   sceneCameUp,
-} from '../../seams/localCaptures';
-import type { NewCapture } from '../../seams/localCaptures';
-import { readLocalDevice } from '../../seams/localDevice';
-import { nameWhereItCrashed } from '../../seams/appError';
-import { refusedByTheProxy } from '../../seams/refusingProxy';
-import { hostOf } from '../../seams/requestSender';
-import { nameSendersByCode } from '../../seams/senderByCode';
-import { symbolicateStacks } from '../../seams/symbolicateStack';
-import { incompleteIfRefused } from '../../seams/liveScene';
-import type { SceneCaptureResult } from '../../seams/liveScene';
-import { relaunchWithNoScene } from '../../seams/launchScene';
-import type { WholeScroll } from '../../seams/scrollParts';
-import type { ScenePicture } from '../../render/capturedScene';
-import type { CaptureOptions } from './captureOptions';
+} from "../../seams/localCaptures";
+import type { NewCapture } from "../../seams/localCaptures";
+import { readLocalDevice } from "../../seams/localDevice";
+import { nameWhereItCrashed } from "../../seams/appError";
+import { refusedByTheProxy } from "../../seams/refusingProxy";
+import { hostOf } from "../../seams/requestSender";
+import { nameSendersByCode } from "../../seams/senderByCode";
+import { symbolicateStacks } from "../../seams/symbolicateStack";
+import { incompleteIfRefused } from "../../seams/liveScene";
+import type { SceneCaptureResult } from "../../seams/liveScene";
+import { relaunchWithNoScene } from "../../seams/launchScene";
+import type { WholeScroll } from "../../seams/scrollParts";
+import type { ScenePicture } from "../../render/capturedScene";
+import type { CaptureOptions } from "./captureOptions";
 
 /**
  * Which endings carry what the scene left behind (render/capturedScene SceneLeft), read off the type:
  * the compiler refuses this table the day an ending gains or loses SceneLeft.
  */
 const ENDING_CARRIES_SCENE_LEFT: {
-  [Kind in SceneCaptureResult['kind']]: 'phoneNotApplied' extends keyof Extract<
+  [Kind in SceneCaptureResult["kind"]]: "phoneNotApplied" extends keyof Extract<
     SceneCaptureResult,
     { kind: Kind }
   >
     ? true
     : false;
 } = {
-  'no-bundler': false,
-  'no-app': false,
-  'no-such-scene': false,
-  'bundle-does-not-build': false,
-  'crashed-at-boot': false,
-  'crashed-mid-capture': true,
-  'never-reached': true,
-  'play-target-missing': true,
-  'never-settled': true,
-  'restarted-mid-capture': false,
+  "no-bundler": false,
+  "no-app": false,
+  "no-such-scene": false,
+  "bundle-does-not-build": false,
+  "crashed-at-boot": false,
+  "crashed-mid-capture": true,
+  "never-reached": true,
+  "play-target-missing": true,
+  "never-settled": true,
+  "restarted-mid-capture": false,
   scene: true,
   incomplete: true,
 };
@@ -83,7 +83,7 @@ export function runScene(sceneId: string, passedOptions: CaptureOptions) {
 async function runOpenScene(
   sceneId: string,
   passedOptions: CaptureOptions,
-  keptFolder: NewCapture | undefined
+  keptFolder: NewCapture | undefined,
 ) {
   const port = readPort(passedOptions[PORT_OPTION]);
 
@@ -121,25 +121,25 @@ async function runOpenScene(
           // A discover capture takes no picture, so it has no scroll to shoot.
           wholeScroll: !discover,
         })
-      : { kind: 'no-app', why: 'not-installed' };
+      : { kind: "no-app", why: "not-installed" };
     // The picture of the whole scroll is saved below; the record keeps only whether it is the first screen alone.
     ({ scroll, ...answer } = answer);
     // What an emulator's proxy refused is listed with what the app itself refused.
     // A tunnel to a host the app already named is that same request seen twice, so it is left out.
     const hostsTheAppNamed = new Set(
-      (('unanswered' in answer && answer.unanswered) || []).map((request) => hostOf(request.url))
+      (("unanswered" in answer && answer.unanswered) || []).map((request) => hostOf(request.url)),
     );
     const refusedByProxy = refusedByTheProxy().filter(
-      (request) => request.method !== 'CONNECT' || !hostsTheAppNamed.has(hostOf(request.url))
+      (request) => request.method !== "CONNECT" || !hostsTheAppNamed.has(hostOf(request.url)),
     );
-    if ((sceneCameUp(answer) || answer.kind === 'never-reached') && refusedByProxy.length > 0) {
+    if ((sceneCameUp(answer) || answer.kind === "never-reached") && refusedByProxy.length > 0) {
       answer = { ...answer, unanswered: [...(answer.unanswered ?? []), ...refusedByProxy] };
     }
     // A scene is incomplete once every refusal is merged, the proxy's included.
     if (!discover) answer = incompleteIfRefused(answer);
     // Each refusal's stack is read through the bundler; a request still named by no package is
     // named by the project's dependency whose code holds its host.
-    if (sceneCameUp(answer) || answer.kind === 'never-reached') {
+    if (sceneCameUp(answer) || answer.kind === "never-reached") {
       answer = nameSendersByCode(await symbolicateStacks(answer, port), getCwd());
     }
     // The screen as the app left it: the clean device's put-back below would show the home screen.
@@ -159,11 +159,11 @@ async function runOpenScene(
     if (keptFolder && !keptPicture.saves && isTarget(target) && installed) {
       await savePicture(target.device, keptFolder.endedPath);
     }
-    if (answer.kind === 'crashed-mid-capture' && answer.error) {
+    if (answer.kind === "crashed-mid-capture" && answer.error) {
       answer = { ...answer, error: await nameWhereItCrashed(answer.error, port, getCwd()) };
     }
     // What the scene threw is placed the same way: its file, line and the data it was reading.
-    if ('threw' in answer && answer.threw) {
+    if ("threw" in answer && answer.threw) {
       const threw = await nameWhereItCrashed(answer.threw, port, getCwd());
       answer = { ...answer, threw } as SceneCaptureResult;
     }
@@ -194,7 +194,7 @@ async function runOpenScene(
   };
   // An app that was never on the device ran on nothing, so no device is named for it.
   // The time a scene waited before giving up is kept beside its record, not printed: `--json` stays as it is.
-  const waited = answer.kind === 'never-reached' ? { waitedMs: Date.now() - startedAt } : {};
+  const waited = answer.kind === "never-reached" ? { waitedMs: Date.now() - startedAt } : {};
   // Likewise kept, not printed: no picture was saved, and where the scene's last captured one is.
   const noPicture =
     keptPicture && !keptPicture.saves
@@ -210,7 +210,7 @@ async function runOpenScene(
   const kept = await keepTheCapture(
     keptFolder,
     { ...record, ...waited, ...noPicture },
-    installed ? target : undefined
+    installed ? target : undefined,
   );
   return { answer, record, picture, port, discover, kept };
 }
@@ -234,7 +234,7 @@ export function openCapture(id: string): NewCapture | undefined {
 export async function keepTheCapture(
   keptFolder: NewCapture | undefined,
   record: unknown,
-  target: SceneTarget | NoTarget | undefined
+  target: SceneTarget | NoTarget | undefined,
 ): Promise<boolean> {
   if (!keptFolder) return false;
   try {
@@ -264,7 +264,7 @@ function sceneDeviceField(sceneId: string): SceneDeviceField | undefined {
 export async function savePicture(
   device: SceneDevice,
   path: string,
-  whole?: WholeScroll
+  whole?: WholeScroll,
 ): Promise<ScenePicture> {
   try {
     if (whole) fs.writeFileSync(path, whole.picture);

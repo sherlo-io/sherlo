@@ -14,24 +14,24 @@
  * installed, and no test in it mounts a component. The sibling seam for the app's component names
  * (./componentNames.test.ts) is held the same way, and for the same reason.
  */
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from "vitest";
 import {
   __resetProviderFirstRenderedAtForTests,
   codeStampOfThisApp,
   collectAppMetadata,
   providerFirstRenderedAt,
   rememberAppMetadataCollector,
-} from '../appMetadata';
-import type { Metadata } from '../sealedCore/seam';
+} from "../appMetadata";
+import type { Metadata } from "../sealedCore/seam";
 
 /** What the app published about itself, as the provider builds it: views by tag, and the words. */
 const THE_APPS_VIEWS: Metadata = {
-  viewProps: { 5: { className: 'RCTText', testID: 'components-button--primary' } },
-  texts: ['Primary'],
+  viewProps: { 5: { className: "RCTText", testID: "components-button--primary" } },
+  texts: ["Primary"],
 };
 
 const OTHER_VIEWS: Metadata = {
-  viewProps: { 7: { className: 'RCTView' } },
+  viewProps: { 7: { className: "RCTView" } },
   texts: [],
 };
 
@@ -42,29 +42,29 @@ afterEach(() => {
   __resetProviderFirstRenderedAtForTests();
 });
 
-describe('the app says which code it runs', () => {
-  it('the app reports the stamp of the code it runs, and none for code built into it', () => {
+describe("the app says which code it runs", () => {
+  it("the app reports the stamp of the code it runs, and none for code built into it", () => {
     const globals = globalThis as { __SHERLO_CODE_STAMP__?: unknown };
     try {
       expect(codeStampOfThisApp()).toBeUndefined();
 
-      globals.__SHERLO_CODE_STAMP__ = 'a1b2c3d4';
-      expect(codeStampOfThisApp()).toBe('a1b2c3d4');
+      globals.__SHERLO_CODE_STAMP__ = "a1b2c3d4";
+      expect(codeStampOfThisApp()).toBe("a1b2c3d4");
     } finally {
       delete globals.__SHERLO_CODE_STAMP__;
     }
   });
 });
 
-describe('the app publishes its own views where a capture can read them', () => {
-  it('reads the app back for as long as it is rendered', () => {
+describe("the app publishes its own views where a capture can read them", () => {
+  it("reads the app back for as long as it is rendered", () => {
     rememberAppMetadataCollector(() => THE_APPS_VIEWS);
 
     // A capture reads the same reading the provider would have answered its own renderer with.
     expect(collectAppMetadata()).toEqual(THE_APPS_VIEWS);
   });
 
-  it('reads nothing once the app is gone', () => {
+  it("reads nothing once the app is gone", () => {
     rememberAppMetadataCollector(() => THE_APPS_VIEWS);
     expect(collectAppMetadata()).toEqual(THE_APPS_VIEWS);
 
@@ -74,7 +74,7 @@ describe('the app publishes its own views where a capture can read them', () => 
     expect(collectAppMetadata()).toBeUndefined();
   });
 
-  it('reads the app that is on screen now, not the one before it', () => {
+  it("reads the app that is on screen now, not the one before it", () => {
     rememberAppMetadataCollector(() => THE_APPS_VIEWS);
 
     // The provider's fiber changes as the app re-renders, which publishes a fresh reading.
@@ -84,12 +84,12 @@ describe('the app publishes its own views where a capture can read them', () => 
   });
 });
 
-describe('when the provider that publishes here first rendered in this boot', () => {
-  it('has no answer before the provider has ever rendered', () => {
+describe("when the provider that publishes here first rendered in this boot", () => {
+  it("has no answer before the provider has ever rendered", () => {
     expect(providerFirstRenderedAt()).toBeUndefined();
   });
 
-  it('is the moment of the first render, not of every render after it', () => {
+  it("is the moment of the first render, not of every render after it", () => {
     rememberAppMetadataCollector(() => THE_APPS_VIEWS);
     const firstRender = providerFirstRenderedAt();
     expect(firstRender).toEqual(expect.any(Number));
@@ -101,7 +101,7 @@ describe('when the provider that publishes here first rendered in this boot', ()
     expect(providerFirstRenderedAt()).toBe(firstRender);
   });
 
-  it('is not forgotten when the provider unmounts, unlike the reading itself', () => {
+  it("is not forgotten when the provider unmounts, unlike the reading itself", () => {
     rememberAppMetadataCollector(() => THE_APPS_VIEWS);
     const firstRender = providerFirstRenderedAt();
 

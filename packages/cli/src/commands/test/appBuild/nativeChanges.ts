@@ -16,29 +16,29 @@
  * alone - the base fingerprint and the rebuild decision never read them. A folder an older CLI
  * stored without its files is compared as one entry, as before.
  */
-import type { BaseFingerprintPreimage } from '../../../helpers/fingerprint/baseFingerprint';
-import type { ChangesSinceStoredBuild, NativeChange } from '../../../render/appBuild';
-import { appBuilder } from '../../../seams/appBuilder';
-import type { NativeFolderFile, StoredBaseSources } from '../../../seams/serverCalls';
+import type { BaseFingerprintPreimage } from "../../../helpers/fingerprint/baseFingerprint";
+import type { ChangesSinceStoredBuild, NativeChange } from "../../../render/appBuild";
+import { appBuilder } from "../../../seams/appBuilder";
+import type { NativeFolderFile, StoredBaseSources } from "../../../seams/serverCalls";
 import {
   autolinkedAsPackages,
   diffFiles,
   diffPackages,
   type DeltaEntry,
-} from '../../fingerprint/diffFingerprintDocuments';
+} from "../../fingerprint/diffFingerprintDocuments";
 
 /**
  * A `contents` source has no path a developer would know - it is a resolved setting - so the
  * ones a developer edits are named by the file they edit. Any other is printed by its id.
  */
 const CONTENTS_SOURCE_NAMES: Record<string, string> = {
-  expoConfig: 'app.json (Expo config)',
-  expoConfigPlugins: 'app.json (Expo plugins)',
-  'packageJson:scripts': 'package.json (scripts)',
+  expoConfig: "app.json (Expo config)",
+  expoConfigPlugins: "app.json (Expo plugins)",
+  "packageJson:scripts": "package.json (scripts)",
 };
 
 /** `package:react-native` is the installed version of that package. */
-const INSTALLED_PACKAGE_PREFIX = 'package:';
+const INSTALLED_PACKAGE_PREFIX = "package:";
 
 function settingName(id: string): string {
   if (CONTENTS_SOURCE_NAMES[id]) return CONTENTS_SOURCE_NAMES[id];
@@ -58,7 +58,7 @@ function isInsideFolder(filePath: string, folder: string): boolean {
  */
 function foldersStoredFileByFile(storedBase: StoredBaseSources): string[] {
   return storedBase.sources
-    .filter((source) => source.kind === 'dir' && source.files !== undefined)
+    .filter((source) => source.kind === "dir" && source.files !== undefined)
     .map((source) => source.path);
 }
 
@@ -70,25 +70,25 @@ function foldersStoredFileByFile(storedBase: StoredBaseSources): string[] {
 export function nativeChangesSince(
   storedBase: StoredBaseSources,
   thisRun: BaseFingerprintPreimage,
-  thisRunFolderFiles: NativeFolderFile[]
+  thisRunFolderFiles: NativeFolderFile[],
 ): NativeChange[] {
   // A folder is compared file by file only when BOTH sides hashed its files; otherwise it stays
   // one entry, so a folder that is gone this run reads `- android`, not every file it held.
   const foldersByFile = foldersStoredFileByFile(storedBase).filter((folder) =>
-    thisRunFolderFiles.some((file) => isInsideFolder(file.path, folder))
+    thisRunFolderFiles.some((file) => isInsideFolder(file.path, folder)),
   );
 
   const storedFiles = storedBase.sources
-    .filter((source) => source.kind !== 'contents')
+    .filter((source) => source.kind !== "contents")
     .flatMap((source) =>
       foldersByFile.includes(source.path)
         ? (source.files ?? []).map((file) => ({ path: file.path, digest: file.hash }))
-        : [{ path: source.path, digest: source.hash ?? 'excluded' }]
+        : [{ path: source.path, digest: source.hash ?? "excluded" }],
     );
   const thisRunFiles = [
     ...thisRun.nativeSources
-      .filter((source) => source.type !== 'contents' && !foldersByFile.includes(source.id))
-      .map((source) => ({ path: source.id, digest: source.hash ?? 'excluded' })),
+      .filter((source) => source.type !== "contents" && !foldersByFile.includes(source.id))
+      .map((source) => ({ path: source.id, digest: source.hash ?? "excluded" })),
     ...thisRunFolderFiles
       .filter((file) => foldersByFile.some((folder) => isInsideFolder(file.path, folder)))
       .map((file) => ({ path: file.path, digest: file.hash })),
@@ -96,11 +96,11 @@ export function nativeChangesSince(
   ];
 
   const storedSettings = storedBase.sources
-    .filter((source) => source.kind === 'contents')
-    .map((source) => ({ path: source.path, digest: source.hash ?? 'excluded' }));
+    .filter((source) => source.kind === "contents")
+    .map((source) => ({ path: source.path, digest: source.hash ?? "excluded" }));
   const thisRunSettings = thisRun.nativeSources
-    .filter((source) => source.type === 'contents')
-    .map((source) => ({ path: source.id, digest: source.hash ?? 'excluded' }));
+    .filter((source) => source.type === "contents")
+    .map((source) => ({ path: source.id, digest: source.hash ?? "excluded" }));
 
   const storedModules = storedBase.modules.map(({ name, version }) => ({
     name,
@@ -112,7 +112,7 @@ export function nativeChangesSince(
     ...diffFiles(storedFiles, thisRunFiles).map(fileChange),
     ...diffPackages(storedModules, thisRunModules).map(moduleChange),
     ...diffFiles(storedSettings, thisRunSettings).map((entry) =>
-      fileChange({ ...entry, name: settingName(entry.name) })
+      fileChange({ ...entry, name: settingName(entry.name) }),
     ),
   ];
 }
@@ -151,17 +151,17 @@ function fileChange(entry: DeltaEntry): NativeChange {
 }
 
 function moduleChange(entry: DeltaEntry): NativeChange {
-  if (entry.kind === 'changed') {
+  if (entry.kind === "changed") {
     return {
-      change: 'changed',
+      change: "changed",
       module: entry.name,
-      from: entry.before ?? '',
-      to: entry.after ?? '',
+      from: entry.before ?? "",
+      to: entry.after ?? "",
     };
   }
   return {
     change: entry.kind,
     module: entry.name,
-    version: (entry.kind === 'added' ? entry.after : entry.before) ?? '',
+    version: (entry.kind === "added" ? entry.after : entry.before) ?? "",
   };
 }

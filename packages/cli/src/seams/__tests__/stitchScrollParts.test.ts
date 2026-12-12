@@ -1,6 +1,6 @@
-import { PNG } from 'pngjs';
-import { describe, expect, it } from 'vitest';
-import { stitchScrollParts } from '../stitchScrollParts';
+import { PNG } from "pngjs";
+import { describe, expect, it } from "vitest";
+import { stitchScrollParts } from "../stitchScrollParts";
 
 const WIDTH = 4;
 
@@ -31,7 +31,7 @@ const range = (from: number, to: number) => Array.from({ length: to - from }, (_
 /** The screen of a page 300 rows tall, seen after the view moved `offset` rows. */
 const screenAt = (offset: number) => pictureOfRows(range(offset, offset + 100));
 
-describe('scroll parts are stitched into one picture', () => {
+describe("scroll parts are stitched into one picture", () => {
   it("overlapping parts are joined without repeated rows, as the runner's dedupe does", () => {
     const joined = stitchScrollParts([
       { png: screenAt(0), offset: 0, index: 0 },
@@ -46,7 +46,7 @@ describe('scroll parts are stitched into one picture', () => {
     expect(rowsOf(joined)).toEqual(range(0, 300));
   });
 
-  it('a scrolling area keeps the rows above it from the first part and below it from the last', () => {
+  it("a scrolling area keeps the rows above it from the first part and below it from the last", () => {
     // Rows 1000+ are a pinned header, 2000+ a pinned footer, and the area between them scrolls.
     const screen = (offset: number) =>
       pictureOfRows([
@@ -61,13 +61,13 @@ describe('scroll parts are stitched into one picture', () => {
         { png: screen(30), offset: 30, index: 1 },
         { png: screen(60), offset: 60, index: 2 },
       ],
-      { x: 0, y: 20, width: WIDTH, height: 60 }
+      { x: 0, y: 20, width: WIDTH, height: 60 },
     );
 
     expect(rowsOf(joined)).toEqual([...range(1000, 1020), ...range(20, 140), ...range(2000, 2020)]);
   });
 
-  it('one part is the picture as it was shot', () => {
+  it("one part is the picture as it was shot", () => {
     const only = screenAt(0);
 
     expect(stitchScrollParts([{ png: only, offset: 0, index: 0 }])).toBe(only);

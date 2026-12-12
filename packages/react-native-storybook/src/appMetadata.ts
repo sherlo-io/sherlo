@@ -15,7 +15,7 @@
  *
  * This file keeps no React: it is the seam, not a reader.
  */
-import type { Metadata } from './sealedCore/seam';
+import type { Metadata } from "./sealedCore/seam";
 
 /** How the app's views are read while the component that renders them is mounted. */
 type CollectAppMetadata = () => Metadata;
@@ -66,7 +66,7 @@ export function providerFirstRenderedAt(): number | undefined {
  */
 export function codeStampOfThisApp(): string | undefined {
   const stamp = (globalThis as { __SHERLO_CODE_STAMP__?: unknown }).__SHERLO_CODE_STAMP__;
-  return typeof stamp === 'string' ? stamp : undefined;
+  return typeof stamp === "string" ? stamp : undefined;
 }
 
 /** Test-only: forget the first-render timestamp, the way a fresh boot's module would never have set it. */

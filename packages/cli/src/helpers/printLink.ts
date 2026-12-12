@@ -3,4 +3,4 @@
  * it always deserved, since it has never printed anything. Re-exported here so
  * the existing call sites resolve to the one implementation.
  */
-export { formatLink as default } from '../render/pushSpine';
+export { formatLink as default } from "../render/pushSpine";

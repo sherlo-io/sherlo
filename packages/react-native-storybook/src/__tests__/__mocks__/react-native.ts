@@ -12,24 +12,24 @@
  * module resets (__getSentMessages, __getDialedAddresses). __emitMessageFromTheConnection plays a
  * message the connection brings, to whoever listens through NativeEventEmitter.
  */
-import { createElement, type ReactNode } from 'react';
-import { fakeSealedCoreSource, seamThisSdkSpeaks } from './fakeSealedCore';
+import { createElement, type ReactNode } from "react";
+import { fakeSealedCoreSource, seamThisSdkSpeaks } from "./fakeSealedCore";
 
 /** A View that draws as a host element named View, keeping its props for a test to read. */
 export function View(props: { children?: ReactNode } & Record<string, unknown>) {
-  return createElement('View', props);
+  return createElement("View", props);
 }
 
 export { fakeSealedCoreSource };
 
 function getMode(): string {
-  return (globalThis as any).__sherloTestNativeMode || 'default';
+  return (globalThis as any).__sherloTestNativeMode || "default";
 }
 
 /** Every message the JavaScript sent over the connection, as sent (parsed from its JSON). */
 export function __getSentMessages(): Array<Record<string, any>> {
   return ((globalThis as any).__sherloTestSentMessages ?? []).map((json: string) =>
-    JSON.parse(json)
+    JSON.parse(json),
   );
 }
 
@@ -52,7 +52,7 @@ type EventListening = { eventName: string; listener: (messageJson: string) => vo
  */
 export function __emitMessageFromTheConnection(
   message: Record<string, unknown>,
-  eventName = 'SherloMessage'
+  eventName = "SherloMessage",
 ): void {
   const listenings: EventListening[] = (globalThis as any).__sherloTestMessageListeners ?? [];
   // A copy, as a real emitter has: a listener that stops itself must not skip the next one.
@@ -87,7 +87,7 @@ export function __setNativeMode(mode: string): void {
 }
 
 export function __resetNativeMode(): void {
-  (globalThis as any).__sherloTestNativeMode = 'default';
+  (globalThis as any).__sherloTestNativeMode = "default";
 }
 
 export function __getAppendFileCalls(): Array<[string, string]> {
@@ -115,15 +115,15 @@ const _config = JSON.stringify({
  */
 export function nativePickOf(
   source: string | null,
-  origin: 'shipped' | 'override' = 'shipped',
-  version: string | null = null
+  origin: "shipped" | "override" = "shipped",
+  version: string | null = null,
 ): string {
   if (source === null) {
     return JSON.stringify({
       source: null,
-      origin: 'none',
+      origin: "none",
       version: null,
-      reason: 'no shipped core in the SDK',
+      reason: "no shipped core in the SDK",
     });
   }
   return JSON.stringify({ source, origin, version, reason: null });
@@ -174,8 +174,8 @@ export const NativeModules: Record<string, any> = {
     getConstants: () => ({
       mode: getMode(),
       config: _config,
-      lastState: '',
-      nativeVersion: (globalThis as any).__sherloTestNativeVersion ?? '2.0.0',
+      lastState: "",
+      nativeVersion: (globalThis as any).__sherloTestNativeVersion ?? "2.0.0",
       compiledCoreVersion: (globalThis as any).__sherloTestNativeCompiledCoreVersion ?? null,
     }),
     sendMessage: (messageJson: string) => {
@@ -203,7 +203,7 @@ export const NativeModules: Record<string, any> = {
         contentPx: 0,
       }),
     stabilize: () => Promise.resolve(true),
-    getInspectorData: () => Promise.resolve('{}'),
+    getInspectorData: () => Promise.resolve("{}"),
     notifyGetStorybookCalled: () => {},
   },
 };
@@ -238,7 +238,7 @@ export function __resetWrapperComponentProvider(): void {
 }
 
 /** The phone: iOS, at the version its `Version` names, as React Native reads it from UIDevice. */
-export const Platform = { OS: 'ios', Version: '26.2' };
+export const Platform = { OS: "ios", Version: "26.2" };
 
 /** Linking.openURL: what a test makes of the link (reject for one no app takes). */
 let openURLImplementation: (url: string) => Promise<void> = async () => {};

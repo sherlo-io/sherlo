@@ -1,4 +1,4 @@
-'use strict';
+"use strict";
 
 // ---------------------------------------------------------------------------
 // Module Mocking - config-time scan (SHERLO-1734 Phase 2, MK-09)
@@ -21,11 +21,11 @@
 // runtime. Tolerant of TypeScript `as`/`satisfies` annotations wrapped around
 // the parameters object (or any node on the way down).
 
-var fs = require('fs');
-var path = require('path');
+var fs = require("fs");
+var path = require("path");
 
-var getBabelParser = require('./babelParser');
-var sourceFiles = require('./sourceFiles');
+var getBabelParser = require("./babelParser");
+var sourceFiles = require("./sourceFiles");
 var SOURCE_EXTENSIONS = sourceFiles.SOURCE_EXTENSIONS;
 var basenameWithoutExtension = sourceFiles.basenameWithoutExtension;
 var isPreviewFile = sourceFiles.isPreviewFile;
@@ -34,24 +34,24 @@ var isPreviewFile = sourceFiles.isPreviewFile;
 // them keeps the scan fast and avoids descending into installed packages.
 var IGNORED_DIRS = {
   node_modules: true,
-  '.git': true,
-  '.cache': true,
+  ".git": true,
+  ".cache": true,
   dist: true,
   build: true,
   ios: true,
   android: true,
-  '.expo': true,
+  ".expo": true,
 };
 
 // The package a file imports `mock` from.
-var SDK_PACKAGE = '@sherlo/react-native-storybook';
+var SDK_PACKAGE = "@sherlo/react-native-storybook";
 
 // A file is a scan target when it is a Storybook story (`*.stories.<ext>`) or a
 // Storybook preview entry (`preview.<ext>`, e.g. .storybook/preview.tsx).
 function isScanTarget(fileName) {
   var ext = path.extname(fileName);
   if (SOURCE_EXTENSIONS.indexOf(ext) === -1) return false;
-  return isPreviewFile(fileName) || basenameWithoutExtension(fileName).slice(-8) === '.stories';
+  return isPreviewFile(fileName) || basenameWithoutExtension(fileName).slice(-8) === ".stories";
 }
 
 // Whether the file at `filePath`, whose text is `source`, may declare mocks: a story or preview
@@ -72,10 +72,10 @@ function mayDeclareMocks(filePath, source) {
 // Whether the source file at `filePath` may declare mocks; an unreadable file declares none.
 function fileMayDeclareMocks(filePath) {
   // A story or preview file's name decides alone, so it is not read twice.
-  if (isScanTarget(path.basename(filePath))) return mayDeclareMocks(filePath, '');
+  if (isScanTarget(path.basename(filePath))) return mayDeclareMocks(filePath, "");
   if (SOURCE_EXTENSIONS.indexOf(path.extname(filePath)) === -1) return false;
   try {
-    return mayDeclareMocks(filePath, fs.readFileSync(filePath, 'utf8'));
+    return mayDeclareMocks(filePath, fs.readFileSync(filePath, "utf8"));
   } catch (_) {
     return false;
   }
@@ -122,11 +122,11 @@ function findScanFiles(projectRoot) {
 function unwrapExpression(node) {
   while (
     node &&
-    (node.type === 'TSAsExpression' ||
-      node.type === 'TSSatisfiesExpression' ||
-      node.type === 'TSNonNullExpression' ||
-      node.type === 'TSTypeAssertion' ||
-      node.type === 'ParenthesizedExpression')
+    (node.type === "TSAsExpression" ||
+      node.type === "TSSatisfiesExpression" ||
+      node.type === "TSNonNullExpression" ||
+      node.type === "TSTypeAssertion" ||
+      node.type === "ParenthesizedExpression")
   ) {
     node = node.expression;
   }
@@ -137,8 +137,8 @@ function unwrapExpression(node) {
 // keys only. Computed / numeric keys return null.
 function propertyName(prop) {
   if (!prop.key) return null;
-  if (prop.key.type === 'Identifier' && !prop.computed) return prop.key.name;
-  if (prop.key.type === 'StringLiteral') return prop.key.value;
+  if (prop.key.type === "Identifier" && !prop.computed) return prop.key.name;
+  if (prop.key.type === "StringLiteral") return prop.key.value;
   return null;
 }
 
@@ -150,9 +150,9 @@ function collectKeysFromMocksObject(mocksObject, addMockKey) {
   for (var i = 0; i < props.length; i++) {
     var prop = props[i];
     if (
-      (prop.type === 'ObjectProperty' || prop.type === 'ObjectMethod') &&
+      (prop.type === "ObjectProperty" || prop.type === "ObjectMethod") &&
       prop.key &&
-      prop.key.type === 'StringLiteral' &&
+      prop.key.type === "StringLiteral" &&
       !prop.computed
     ) {
       addMockKey(prop.key.value, false);
@@ -173,14 +173,14 @@ var METADATA_FIELDS = {
 
 // Call `visit` on every node in the tree, in no particular order.
 function walkNodes(node, visit) {
-  if (!node || typeof node !== 'object') return;
+  if (!node || typeof node !== "object") return;
 
   if (Array.isArray(node)) {
     for (var i = 0; i < node.length; i++) walkNodes(node[i], visit);
     return;
   }
 
-  if (typeof node.type !== 'string') return;
+  if (typeof node.type !== "string") return;
 
   visit(node);
 
@@ -195,12 +195,12 @@ function walkNodes(node, visit) {
 // `ImportExpression`; both spellings are read here.
 function importedSpecifier(node) {
   var specifier = null;
-  if (node.type === 'CallExpression' && node.callee && node.callee.type === 'Import') {
+  if (node.type === "CallExpression" && node.callee && node.callee.type === "Import") {
     specifier = (node.arguments || [])[0];
-  } else if (node.type === 'ImportExpression') {
+  } else if (node.type === "ImportExpression") {
     specifier = node.source;
   }
-  return specifier && specifier.type === 'StringLiteral' ? specifier.value : null;
+  return specifier && specifier.type === "StringLiteral" ? specifier.value : null;
 }
 
 // Collect the module each declaration in a `mocks: [ ... ]` list names. A declaration names
@@ -218,13 +218,13 @@ function collectKeysFromMockDeclarations(declarationList, addMockKey) {
 // Whether `callee` is the SDK's `mock`, called by name or off a namespace (`Sherlo.mock`).
 function isMockCallee(callee) {
   if (!callee) return false;
-  if (callee.type === 'Identifier') return callee.name === 'mock';
+  if (callee.type === "Identifier") return callee.name === "mock";
   return (
-    callee.type === 'MemberExpression' &&
+    callee.type === "MemberExpression" &&
     !callee.computed &&
     callee.property &&
-    callee.property.type === 'Identifier' &&
-    callee.property.name === 'mock'
+    callee.property.type === "Identifier" &&
+    callee.property.name === "mock"
   );
 }
 
@@ -232,7 +232,7 @@ function isMockCallee(callee) {
 function soleImportedSpecifier(importModule) {
   if (
     !importModule ||
-    (importModule.type !== 'ArrowFunctionExpression' && importModule.type !== 'FunctionExpression')
+    (importModule.type !== "ArrowFunctionExpression" && importModule.type !== "FunctionExpression")
   ) {
     return null;
   }
@@ -249,7 +249,7 @@ function soleImportedSpecifier(importModule) {
 // where no `sherlo: { mocks: [...] }` surrounds the calls.
 function collectKeysFromMockCalls(ast, addMockKey) {
   walkNodes(ast, function (node) {
-    if (node.type !== 'CallExpression' || !isMockCallee(node.callee)) return;
+    if (node.type !== "CallExpression" || !isMockCallee(node.callee)) return;
     var specifier = soleImportedSpecifier((node.arguments || [])[0]);
     if (specifier !== null) addMockKey(specifier, true);
   });
@@ -260,25 +260,25 @@ function collectKeysFromMockCalls(ast, addMockKey) {
 // tree; TS wrappers on any value are unwrapped on the way down.
 function walkForMockKeys(ast, addMockKey) {
   walkNodes(ast, function (node) {
-    if (node.type !== 'ObjectExpression') return;
+    if (node.type !== "ObjectExpression") return;
 
     var props = node.properties || [];
     for (var p = 0; p < props.length; p++) {
       var prop = props[p];
-      if (prop.type !== 'ObjectProperty' || propertyName(prop) !== 'sherlo') continue;
+      if (prop.type !== "ObjectProperty" || propertyName(prop) !== "sherlo") continue;
 
       var sherloObject = unwrapExpression(prop.value);
-      if (!sherloObject || sherloObject.type !== 'ObjectExpression') continue;
+      if (!sherloObject || sherloObject.type !== "ObjectExpression") continue;
 
       var sherloProps = sherloObject.properties || [];
       for (var s = 0; s < sherloProps.length; s++) {
         var sherloProp = sherloProps[s];
-        if (sherloProp.type !== 'ObjectProperty' || propertyName(sherloProp) !== 'mocks') continue;
+        if (sherloProp.type !== "ObjectProperty" || propertyName(sherloProp) !== "mocks") continue;
 
         var mocks = unwrapExpression(sherloProp.value);
         if (!mocks) continue;
-        if (mocks.type === 'ObjectExpression') collectKeysFromMocksObject(mocks, addMockKey);
-        if (mocks.type === 'ArrayExpression') collectKeysFromMockDeclarations(mocks, addMockKey);
+        if (mocks.type === "ObjectExpression") collectKeysFromMocksObject(mocks, addMockKey);
+        if (mocks.type === "ArrayExpression") collectKeysFromMockDeclarations(mocks, addMockKey);
       }
     }
   });
@@ -289,9 +289,9 @@ function walkForMockKeys(ast, addMockKey) {
 function parseScanTarget(source) {
   try {
     return getBabelParser().parse(source, {
-      sourceType: 'unambiguous',
+      sourceType: "unambiguous",
       errorRecovery: true,
-      plugins: ['typescript', 'jsx'],
+      plugins: ["typescript", "jsx"],
     });
   } catch (_) {
     return null;
@@ -342,7 +342,7 @@ function scanProjectForMocks(projectRoot) {
 function scanFileForMocks(file) {
   var source;
   try {
-    source = fs.readFileSync(file, 'utf8');
+    source = fs.readFileSync(file, "utf8");
   } catch (_) {
     return [];
   }

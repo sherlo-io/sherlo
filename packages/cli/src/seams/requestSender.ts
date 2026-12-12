@@ -10,7 +10,7 @@
  */
 
 /** What kind of address a known host is. */
-export type HostKind = 'online-check' | 'vendor-sdk' | 'utility';
+export type HostKind = "online-check" | "vendor-sdk" | "utility";
 
 type KnownHost = {
   /** The host, or the end of one: `adapty.io` is every `*.adapty.io`. */
@@ -24,38 +24,38 @@ type KnownHost = {
 
 /** Public knowledge: the endpoints these SDKs document or are known to use. */
 const KNOWN_HOSTS: KnownHost[] = [
-  { suffix: 'adapty.io', kind: 'vendor-sdk', library: 'react-native-adapty', vendor: 'Adapty' },
+  { suffix: "adapty.io", kind: "vendor-sdk", library: "react-native-adapty", vendor: "Adapty" },
   {
-    suffix: 'appsflyersdk.com',
-    kind: 'vendor-sdk',
-    library: 'react-native-appsflyer',
-    vendor: 'AppsFlyer',
+    suffix: "appsflyersdk.com",
+    kind: "vendor-sdk",
+    library: "react-native-appsflyer",
+    vendor: "AppsFlyer",
   },
   {
-    suffix: 'amplitude.com',
-    kind: 'vendor-sdk',
-    library: '@amplitude/analytics-react-native',
-    vendor: 'Amplitude',
+    suffix: "amplitude.com",
+    kind: "vendor-sdk",
+    library: "@amplitude/analytics-react-native",
+    vendor: "Amplitude",
   },
   {
-    suffix: 'facebook.com',
-    kind: 'vendor-sdk',
-    library: 'react-native-fbsdk-next',
-    vendor: 'the Facebook SDK',
+    suffix: "facebook.com",
+    kind: "vendor-sdk",
+    library: "react-native-fbsdk-next",
+    vendor: "the Facebook SDK",
   },
-  { suffix: 'braze.eu', kind: 'vendor-sdk', library: '@braze/react-native-sdk', vendor: 'Braze' },
-  { suffix: 'braze.com', kind: 'vendor-sdk', library: '@braze/react-native-sdk', vendor: 'Braze' },
+  { suffix: "braze.eu", kind: "vendor-sdk", library: "@braze/react-native-sdk", vendor: "Braze" },
+  { suffix: "braze.com", kind: "vendor-sdk", library: "@braze/react-native-sdk", vendor: "Braze" },
   {
-    suffix: 'firebaseinstallations.googleapis.com',
-    kind: 'vendor-sdk',
-    library: '@react-native-firebase/app',
-    vendor: 'Firebase',
+    suffix: "firebaseinstallations.googleapis.com",
+    kind: "vendor-sdk",
+    library: "@react-native-firebase/app",
+    vendor: "Firebase",
   },
-  { suffix: 'api.segment.io', kind: 'vendor-sdk', library: '@segment/analytics-react-native' },
-  { suffix: 'ingest.sentry.io', kind: 'vendor-sdk', library: '@sentry/react-native' },
-  { suffix: 'api.ipify.org', kind: 'utility' },
-  { suffix: 'connectivitycheck.gstatic.com', kind: 'online-check' },
-  { suffix: 'captive.apple.com', kind: 'online-check' },
+  { suffix: "api.segment.io", kind: "vendor-sdk", library: "@segment/analytics-react-native" },
+  { suffix: "ingest.sentry.io", kind: "vendor-sdk", library: "@sentry/react-native" },
+  { suffix: "api.ipify.org", kind: "utility" },
+  { suffix: "connectivitycheck.gstatic.com", kind: "online-check" },
+  { suffix: "captive.apple.com", kind: "online-check" },
 ];
 
 /** An address a NetInfo-style reachability check asks: it answers 204 and says nothing else. */
@@ -74,29 +74,29 @@ function knownHostOf(url: string): KnownHost | undefined {
 
 /** What kind of address this is, when Sherlo knows it. */
 export function kindOfAddress(url: string): HostKind | undefined {
-  if (ONLINE_CHECK_PATH.test(url.split(/[?#]/)[0])) return 'online-check';
+  if (ONLINE_CHECK_PATH.test(url.split(/[?#]/)[0])) return "online-check";
   return knownHostOf(url)?.kind;
 }
 
 /** The SDK's name for a known vendor host, for the explanation's words. */
 export function vendorOf(url: string): string | undefined {
   const known = knownHostOf(url);
-  return known?.kind === 'vendor-sdk' ? (known.vendor ?? known.library) : undefined;
+  return known?.kind === "vendor-sdk" ? (known.vendor ?? known.library) : undefined;
 }
 
 /** Records made before the SDK skipped compiler helpers name one of these; it made no request. */
-const COMPILER_HELPERS = new Set(['@babel/runtime', 'tslib', '@swc/helpers', 'core-js']);
+const COMPILER_HELPERS = new Set(["@babel/runtime", "tslib", "@swc/helpers", "core-js"]);
 
 /**
  * Whether the library came off the call stack (sure), off a package whose code holds the host
  * (see ./senderByCode; a guess), or off the host table (a guess).
  */
-export type Sender = { library: string; how: 'stack' | 'code' | 'host' };
+export type Sender = { library: string; how: "stack" | "code" | "host" };
 
 /** A sender in words: the package, and how it was found when that was a guess. */
 export function senderWords({ library, how }: Sender): string {
-  if (how === 'code') return `${library} (its code names the host)`;
-  return how === 'host' ? `${library} (by its host)` : library;
+  if (how === "code") return `${library} (its code names the host)`;
+  return how === "host" ? `${library} (by its host)` : library;
 }
 
 /** Packages whose frames sit between any request and its sender: Sherlo's wrappers and React Native's own fetch. */
@@ -128,9 +128,9 @@ export function senderOf(request: {
 }): Sender | undefined {
   const named = request.library ?? (request.stack ? packageOnStack(request.stack) : undefined);
   if (named !== undefined && !COMPILER_HELPERS.has(named)) {
-    return { library: named, how: 'stack' };
+    return { library: named, how: "stack" };
   }
-  if (request.codeNames !== undefined) return { library: request.codeNames, how: 'code' };
+  if (request.codeNames !== undefined) return { library: request.codeNames, how: "code" };
   const library = knownHostOf(request.url)?.library;
-  return library === undefined ? undefined : { library, how: 'host' };
+  return library === undefined ? undefined : { library, how: "host" };
 }

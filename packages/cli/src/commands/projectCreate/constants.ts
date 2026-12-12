@@ -1,4 +1,4 @@
-import { PROJECT_COMMAND, PROJECT_CREATE_SUBCOMMAND } from '../../constants';
+import { PROJECT_COMMAND, PROJECT_CREATE_SUBCOMMAND } from "../../constants";
 
 /** `project create` - what the user typed, for reporting and for error prose. */
 export const THIS_COMMAND = `${PROJECT_COMMAND} ${PROJECT_CREATE_SUBCOMMAND}`;

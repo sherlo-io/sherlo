@@ -1,4 +1,4 @@
-import SherloModule from '../SherloModule';
+import SherloModule from "../SherloModule";
 
 /**
  * Tells both watchdogs that the app is up and showing what it tests: the JavaScript timer of

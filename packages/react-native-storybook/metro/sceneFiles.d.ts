@@ -7,7 +7,7 @@ import type {
   SceneMember,
   ScenePermission,
   ScenePhone,
-} from '../src/sceneDeviceTypes';
+} from "../src/sceneDeviceTypes";
 
 export type { SceneDevice, SceneMember, ScenePermission, ScenePhone };
 

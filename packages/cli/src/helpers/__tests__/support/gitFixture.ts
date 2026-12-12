@@ -1,7 +1,7 @@
-import { execFileSync } from 'child_process';
-import fs from 'fs';
-import os from 'os';
-import path from 'path';
+import { execFileSync } from "child_process";
+import fs from "fs";
+import os from "os";
+import path from "path";
 
 /**
  * Deterministic git-fixture harness for real-git tests.
@@ -23,8 +23,8 @@ import path from 'path';
  */
 
 const FIXTURE_IDENTITY = {
-  name: 'Sherlo Fixture',
-  email: 'fixture@sherlo.io',
+  name: "Sherlo Fixture",
+  email: "fixture@sherlo.io",
 } as const;
 
 // Fixed epoch base (2021-01-01T00:00:00Z). Each commit advances by a fixed step
@@ -57,7 +57,7 @@ export type HistoryStep = {
 
 /** A "Merge feature" commit on `main` for {@link GitFixture.buildHistory}, with no file of its own. */
 export function mergeStep(mark: string, parents: string[]): HistoryStep {
-  return { mark, branch: 'main', message: 'Merge feature', parents, file: null };
+  return { mark, branch: "main", message: "Merge feature", parents, file: null };
 }
 
 export class GitFixture {
@@ -70,24 +70,24 @@ export class GitFixture {
 
   /** Creates an isolated temp dir and runs `git init` on the `main` branch. */
   static create(): GitFixture {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sherlo-git-fixture-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sherlo-git-fixture-"));
     const fixture = new GitFixture(dir);
-    fixture.git(['init', '-q', '--initial-branch=main']);
+    fixture.git(["init", "-q", "--initial-branch=main"]);
     return fixture;
   }
 
   /** Runs a raw git command in the fixture repo and returns trimmed stdout. */
   git(args: string[], extraEnv: NodeJS.ProcessEnv = {}): string {
-    return execFileSync('git', args, {
+    return execFileSync("git", args, {
       cwd: this.dir,
-      encoding: 'utf8',
+      encoding: "utf8",
       env: this.env(extraEnv),
     }).trim();
   }
 
   /** Writes (or overwrites) a tracked file with deterministic content. */
   writeFile(file: string, content: string): void {
-    fs.writeFileSync(path.join(this.dir, file), content, 'utf8');
+    fs.writeFileSync(path.join(this.dir, file), content, "utf8");
   }
 
   /**
@@ -95,15 +95,15 @@ export class GitFixture {
    * @returns the full SHA of the new commit.
    */
   commit(message: string, opts: { allowEmpty?: boolean } = {}): string {
-    this.git(['add', '-A']);
-    const args = ['commit', '-q', '-m', message];
-    if (opts.allowEmpty) args.push('--allow-empty');
+    this.git(["add", "-A"]);
+    const args = ["commit", "-q", "-m", message];
+    if (opts.allowEmpty) args.push("--allow-empty");
     this.git(args, this.commitDateEnv());
     return this.head();
   }
 
   /** Convenience: writes a file derived from `message`, then commits. */
-  commitFile(message: string, file = 'file.txt'): string {
+  commitFile(message: string, file = "file.txt"): string {
     this.writeFile(file, contentFor(message));
     return this.commit(message);
   }
@@ -114,11 +114,11 @@ export class GitFixture {
    * processes per commit; this costs three in all.
    * @returns the full SHA of the last commit.
    */
-  commitMany(messages: string[], file = 'file.txt'): string {
-    const branchRef = this.git(['symbolic-ref', 'HEAD']);
+  commitMany(messages: string[], file = "file.txt"): string {
+    const branchRef = this.git(["symbolic-ref", "HEAD"]);
     let parent: string | undefined;
     try {
-      parent = this.git(['rev-parse', '--verify', '--quiet', 'HEAD']);
+      parent = this.git(["rev-parse", "--verify", "--quiet", "HEAD"]);
     } catch {
       parent = undefined; // an empty repository: the first commit has no parent
     }
@@ -127,15 +127,15 @@ export class GitFixture {
       .map((message, index) => {
         // Only the first commit names its parent: fast-import chains each later commit onto the
         // branch tip it just wrote.
-        const parentLine = index === 0 && parent ? `from ${parent}\n` : '';
+        const parentLine = index === 0 && parent ? `from ${parent}\n` : "";
         return this.commitBlock(
           branchRef,
-          '',
+          "",
           message,
-          parentLine + fileEntry(file, contentFor(message))
+          parentLine + fileEntry(file, contentFor(message)),
         );
       })
-      .join('');
+      .join("");
 
     this.importStream(stream);
     return this.head();
@@ -156,7 +156,7 @@ export class GitFixture {
         markNumbers.set(step.mark, index + 1);
         const parentFiles = step.parents.map((parent) => filesOfStep.get(parent)!);
         const ownFile =
-          step.file === null ? {} : { [step.file ?? 'file.txt']: contentFor(step.message) };
+          step.file === null ? {} : { [step.file ?? "file.txt"]: contentFor(step.message) };
         // As `git merge` keeps the first parent's change, the first parent's files win.
         const files = Object.assign({}, ...parentFiles.reverse(), ownFile) as Record<
           string,
@@ -168,48 +168,48 @@ export class GitFixture {
           `refs/heads/${step.branch}`,
           `mark :${index + 1}\n`,
           step.message,
-          (firstParent ? `from :${markNumbers.get(firstParent)}\n` : '') +
-            mergedParents.map((parent) => `merge :${markNumbers.get(parent)}\n`).join('') +
-            'deleteall\n' +
+          (firstParent ? `from :${markNumbers.get(firstParent)}\n` : "") +
+            mergedParents.map((parent) => `merge :${markNumbers.get(parent)}\n`).join("") +
+            "deleteall\n" +
             Object.entries(files)
               .map(([file, content]) => fileEntry(file, content))
-              .join('')
+              .join(""),
         );
       })
-      .join('');
+      .join("");
 
-    const marksFile = path.join(this.dir, '.git', 'history-marks');
+    const marksFile = path.join(this.dir, ".git", "history-marks");
     this.importStream(stream, [`--export-marks=${marksFile}`]);
 
     const shaOfMarkNumber = new Map(
       fs
-        .readFileSync(marksFile, 'utf8')
+        .readFileSync(marksFile, "utf8")
         .trim()
-        .split('\n')
-        .map((line) => line.slice(1).split(' ') as [string, string])
+        .split("\n")
+        .map((line) => line.slice(1).split(" ") as [string, string]),
     );
     return Object.fromEntries(
-      steps.map((step) => [step.mark, shaOfMarkNumber.get(String(markNumbers.get(step.mark)))!])
+      steps.map((step) => [step.mark, shaOfMarkNumber.get(String(markNumbers.get(step.mark)))!]),
     );
   }
 
   /** Creates a branch (without switching to it by default). */
   branch(name: string, opts: { checkout?: boolean } = {}): void {
     if (opts.checkout) {
-      this.git(['checkout', '-q', '-b', name]);
+      this.git(["checkout", "-q", "-b", name]);
     } else {
-      this.git(['branch', name]);
+      this.git(["branch", name]);
     }
   }
 
   /** Switches to an existing branch, tag, or commit. */
   checkout(ref: string): void {
-    this.git(['checkout', '-q', ref]);
+    this.git(["checkout", "-q", ref]);
   }
 
   /** Detaches HEAD at the given ref. */
   detach(ref: string): void {
-    this.git(['checkout', '-q', '--detach', ref]);
+    this.git(["checkout", "-q", "--detach", ref]);
   }
 
   /**
@@ -218,7 +218,7 @@ export class GitFixture {
    * @returns the merge commit SHA.
    */
   merge(ref: string, message = `Merge ${ref}`): string {
-    this.git(['merge', '-q', '--no-ff', '--no-edit', '-m', message, ref], this.commitDateEnv());
+    this.git(["merge", "-q", "--no-ff", "--no-edit", "-m", message, ref], this.commitDateEnv());
     return this.head();
   }
 
@@ -228,28 +228,28 @@ export class GitFixture {
    * @returns the squash commit SHA.
    */
   squashMerge(ref: string, message = `Squash ${ref}`): string {
-    this.git(['merge', '-q', '--squash', ref]);
+    this.git(["merge", "-q", "--squash", ref]);
     return this.commit(message);
   }
 
   /** Rebases the current branch onto `ref`. */
   rebase(ref: string): void {
-    this.git(['rebase', '-q', ref], this.commitDateEnv());
+    this.git(["rebase", "-q", ref], this.commitDateEnv());
   }
 
   /**
    * Produces a shallow (`--depth`) clone of this repo and returns a fixture
    * pointing at the clone. The clone shares the same isolated git env.
    */
-  shallowClone(depth = 1, ref = 'main'): GitFixture {
+  shallowClone(depth = 1, ref = "main"): GitFixture {
     // mkdtemp creates an empty dir; git clone is happy to populate an empty dir.
-    const cloneDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sherlo-git-shallow-'));
+    const cloneDir = fs.mkdtempSync(path.join(os.tmpdir(), "sherlo-git-shallow-"));
     // Run the clone from a known-existing cwd (the target dir is the argument).
     // file:// is required for git to honour --depth against a local path.
     execFileSync(
-      'git',
-      ['clone', '-q', `--depth=${depth}`, '--branch', ref, `file://${this.dir}`, cloneDir],
-      { cwd: os.tmpdir(), encoding: 'utf8', env: this.env({}) }
+      "git",
+      ["clone", "-q", `--depth=${depth}`, "--branch", ref, `file://${this.dir}`, cloneDir],
+      { cwd: os.tmpdir(), encoding: "utf8", env: this.env({}) },
     );
     return new GitFixture(cloneDir);
   }
@@ -259,10 +259,10 @@ export class GitFixture {
    * history again costs several per commit. The clone shares the same isolated git env.
    */
   clone(): GitFixture {
-    const cloneDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sherlo-git-clone-'));
-    execFileSync('git', ['clone', '-q', this.dir, cloneDir], {
+    const cloneDir = fs.mkdtempSync(path.join(os.tmpdir(), "sherlo-git-clone-"));
+    execFileSync("git", ["clone", "-q", this.dir, cloneDir], {
       cwd: os.tmpdir(),
-      encoding: 'utf8',
+      encoding: "utf8",
       env: this.env({}),
     });
     return new GitFixture(cloneDir);
@@ -270,28 +270,28 @@ export class GitFixture {
 
   /** A bare copy of this repo, as a fixture of its own: what a git host holds. */
   bareClone(): GitFixture {
-    const bareDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sherlo-git-bare-'));
-    execFileSync('git', ['clone', '-q', '--bare', this.dir, bareDir], {
+    const bareDir = fs.mkdtempSync(path.join(os.tmpdir(), "sherlo-git-bare-"));
+    execFileSync("git", ["clone", "-q", "--bare", this.dir, bareDir], {
       cwd: os.tmpdir(),
-      encoding: 'utf8',
+      encoding: "utf8",
       env: this.env({}),
     });
     return new GitFixture(bareDir);
   }
 
   /** Introduces an uncommitted change so the working tree is dirty. */
-  makeDirty(file = 'dirty.txt'): void {
+  makeDirty(file = "dirty.txt"): void {
     this.writeFile(file, `uncommitted-${this.commitCount}\n`);
   }
 
   /** Full SHA of HEAD. */
   head(): string {
-    return this.git(['rev-parse', 'HEAD']);
+    return this.git(["rev-parse", "HEAD"]);
   }
 
   /** Full SHA of an arbitrary ref. */
   revParse(ref: string): string {
-    return this.git(['rev-parse', ref]);
+    return this.git(["rev-parse", ref]);
   }
 
   /** Removes the temp directory. */
@@ -305,9 +305,9 @@ export class GitFixture {
     return {
       ...process.env,
       // Config isolation - the host gitconfig must not influence hashes.
-      GIT_CONFIG_GLOBAL: '/dev/null',
-      GIT_CONFIG_SYSTEM: '/dev/null',
-      GIT_CONFIG_NOSYSTEM: '1',
+      GIT_CONFIG_GLOBAL: "/dev/null",
+      GIT_CONFIG_SYSTEM: "/dev/null",
+      GIT_CONFIG_NOSYSTEM: "1",
       // Identity pinning.
       GIT_AUTHOR_NAME: FIXTURE_IDENTITY.name,
       GIT_AUTHOR_EMAIL: FIXTURE_IDENTITY.email,
@@ -339,12 +339,12 @@ export class GitFixture {
    * branch it moved, so the repository reads clean, exactly as after a run of commits.
    */
   private importStream(stream: string, extraArgs: string[] = []): void {
-    execFileSync('git', ['fast-import', '--quiet', ...extraArgs], {
+    execFileSync("git", ["fast-import", "--quiet", ...extraArgs], {
       cwd: this.dir,
       input: stream,
       env: this.env({}),
     });
-    this.git(['reset', '-q', '--hard']);
+    this.git(["reset", "-q", "--hard"]);
   }
 
   /** Dual-date pinning for the next commit; advances the deterministic clock. */

@@ -4,14 +4,14 @@
  * the screen still showed: the views changing and the fields still waiting for focus (the picture
  * is the one taken at the limit). Time here is counted in polls, as in ./storyReady.
  */
-import { currentAppFiber } from './componentNames';
-import { fieldsStillWaitingForFocus } from './focusedField';
-import { readStoryError } from './getStorybook/storyErrorRegistry';
-import RunnerBridge from './helpers/RunnerBridge';
-import { isOnFocusedRoute, reachedRoute } from './reachedScreen';
-import type { SceneNeverSettled } from './sealedCore/seam';
-import { hostViewsMatching } from './tapReach';
-import { lookAtViews, viewsThatChanged } from './visibleViews';
+import { currentAppFiber } from "./componentNames";
+import { fieldsStillWaitingForFocus } from "./focusedField";
+import { readStoryError } from "./getStorybook/storyErrorRegistry";
+import RunnerBridge from "./helpers/RunnerBridge";
+import { isOnFocusedRoute, reachedRoute } from "./reachedScreen";
+import type { SceneNeverSettled } from "./sealedCore/seam";
+import { hostViewsMatching } from "./tapReach";
+import { lookAtViews, viewsThatChanged } from "./visibleViews";
 
 const POLL_MS = 100;
 /** How long the two looks that name the changing views are apart. */
@@ -35,7 +35,7 @@ export function forgetNeverSettled(sceneId: string): void {
  * the settle that follows has only the rest of the limit.
  */
 export async function waitForFocusedField(
-  limitMs: number
+  limitMs: number,
 ): Promise<{ unfocused: string[]; waitedMs: number }> {
   let waitedMs = 0;
   for (;;) {
@@ -81,8 +81,8 @@ const BUILD_NUMBER_SUFFIX = /_\d+$/;
 
 /** The package that registers a video view class, by the class or by the Expo module it adapts. */
 const PACKAGE_OF_VIDEO_CLASS: Record<string, string> = {
-  RCTVideo: 'react-native-video',
-  ExpoVideo: 'expo-video',
+  RCTVideo: "react-native-video",
+  ExpoVideo: "expo-video",
 };
 
 /**
@@ -94,17 +94,17 @@ function videoViewsOnScreen(): string[] {
   if (!root) return [];
   const videos = hostViewsMatching(
     root,
-    (fiber) => VIDEO_CLASS.test(String(fiber.type)) && isOnFocusedRoute(fiber)
+    (fiber) => VIDEO_CLASS.test(String(fiber.type)) && isOnFocusedRoute(fiber),
   );
   return [
     ...new Set(
       videos.map((fiber) => {
-        const nativeClass = String(fiber.type).replace(BUILD_NUMBER_SUFFIX, '');
+        const nativeClass = String(fiber.type).replace(BUILD_NUMBER_SUFFIX, "");
         const owner =
           PACKAGE_OF_VIDEO_CLASS[nativeClass] ??
-          PACKAGE_OF_VIDEO_CLASS[EXPO_ADAPTER.exec(nativeClass)?.[1] ?? ''];
+          PACKAGE_OF_VIDEO_CLASS[EXPO_ADAPTER.exec(nativeClass)?.[1] ?? ""];
         return owner ? `${nativeClass} from ${owner}` : nativeClass;
-      })
+      }),
     ),
   ];
 }
@@ -122,12 +122,12 @@ const SCENE_STILLNESS_CAP_MS = 35_000;
  */
 export function cappedAtTheSceneLimit(
   sceneId: string,
-  settling: Promise<boolean>
+  settling: Promise<boolean>,
 ): Promise<boolean> {
   return new Promise<boolean>((resolve, reject) => {
     const cap = setTimeout(() => {
       if (!readStoryError(sceneId)) keepNeverSettledUnlooked(sceneId);
-      RunnerBridge.log('scene stillness check capped', { storyId: sceneId });
+      RunnerBridge.log("scene stillness check capped", { storyId: sceneId });
       resolve(false);
     }, SCENE_STILLNESS_CAP_MS);
     settling.then(
@@ -138,7 +138,7 @@ export function cappedAtTheSceneLimit(
       (error) => {
         clearTimeout(cap);
         reject(error);
-      }
+      },
     );
   });
 }

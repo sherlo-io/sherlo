@@ -1,17 +1,17 @@
-import path from 'path';
-import chalk from 'chalk';
-import { getCwd, throwError } from '../../../helpers';
-import { renderStorybookAccess } from '../../../render/initStorybookAccess';
-import { printLines, trackProgress, waitForEnterPress } from '../helpers';
-import { EVENT } from './constants';
-import writeStartFile from './writeStartFile';
+import path from "path";
+import chalk from "chalk";
+import { getCwd, throwError } from "../../../helpers";
+import { renderStorybookAccess } from "../../../render/initStorybookAccess";
+import { printLines, trackProgress, waitForEnterPress } from "../helpers";
+import { EVENT } from "./constants";
+import writeStartFile from "./writeStartFile";
 
 async function storybookAccess(sessionId: string | null): Promise<void> {
   const projectRoot = getCwd();
   const startFile = writeStartFile(projectRoot);
   if (startFile) {
     console.log(
-      `${chalk.green('✔')} ${path.relative(projectRoot, startFile)} opens Storybook in Storybook mode and your app otherwise`
+      `${chalk.green("✔")} ${path.relative(projectRoot, startFile)} opens Storybook in Storybook mode and your app otherwise`,
     );
   }
 
@@ -29,7 +29,7 @@ async function storybookAccess(sessionId: string | null): Promise<void> {
     console.log();
     console.log();
 
-    throwError({ message: 'Setup cancelled' });
+    throwError({ message: "Setup cancelled" });
   }
 }
 

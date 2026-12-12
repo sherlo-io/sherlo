@@ -6,52 +6,52 @@
  * setup's questions the way a person would and records every question it was asked. A pose cannot
  * answer a question, so these cases are the only place a chosen team or project is seen.
  */
-import fs from 'fs';
-import path from 'path';
-import { format } from 'util';
-import { describe, expect, it, vi } from 'vitest';
-import { installBrowser, posedBrowser } from '../../../seams/browser';
+import fs from "fs";
+import path from "path";
+import { format } from "util";
+import { describe, expect, it, vi } from "vitest";
+import { installBrowser, posedBrowser } from "../../../seams/browser";
 import {
   installProjectFiles,
   posedProjectFiles,
   type PosedFiles,
-} from '../../../seams/projectFiles';
-import { installSavedLogins, posedSavedLogins, type PosedLogins } from '../../../seams/savedLogins';
+} from "../../../seams/projectFiles";
+import { installSavedLogins, posedSavedLogins, type PosedLogins } from "../../../seams/savedLogins";
 import {
   installServerCalls,
   posedServerCalls,
   type ScriptedCall,
   type ServerCalls,
-} from '../../../seams/serverCalls';
-import { installSurroundings, posedSurroundings } from '../../../seams/surroundings';
-import { installWorkstation, posedWorkstation, type Workstation } from '../../../seams/workstation';
-import config from '../config';
-import project from '../project';
+} from "../../../seams/serverCalls";
+import { installSurroundings, posedSurroundings } from "../../../seams/surroundings";
+import { installWorkstation, posedWorkstation, type Workstation } from "../../../seams/workstation";
+import config from "../config";
+import project from "../project";
 
-const SERVICE_ADDRESS = 'https://api.sherlo.io/graphql';
+const SERVICE_ADDRESS = "https://api.sherlo.io/graphql";
 
-const TEAM_ID = 'k3j9x2ab';
-const OTHER_TEAM_ID = 'zz99yy88';
+const TEAM_ID = "k3j9x2ab";
+const OTHER_TEAM_ID = "zz99yy88";
 
 /** A project token for project 4 of TEAM_ID: 32 characters of api token, the team id, the number. */
-const PROJECT_TOKEN = `${'a'.repeat(32)}${TEAM_ID}4`;
+const PROJECT_TOKEN = `${"a".repeat(32)}${TEAM_ID}4`;
 
-const ENV_TOKEN = 'sht_envtoken00000000000000000000000';
-const SAVED_TOKEN = 'sht_savedtoken000000000000000000000';
-const LOGIN_TOKEN = 'sht_logintoken000000000000000000000';
+const ENV_TOKEN = "sht_envtoken00000000000000000000000";
+const SAVED_TOKEN = "sht_savedtoken000000000000000000000";
+const LOGIN_TOKEN = "sht_logintoken000000000000000000000";
 
 const SAVED_LOGIN: PosedLogins = {
-  [SERVICE_ADDRESS]: { email: 'saved@example.com', token: SAVED_TOKEN },
+  [SERVICE_ADDRESS]: { email: "saved@example.com", token: SAVED_TOKEN },
 };
 
-const LOGIN_ID = 'lg7Qm2Xa';
-const LOGIN_EXPIRES_AT = '2026-10-01T12:10:00.000Z';
+const LOGIN_ID = "lg7Qm2Xa";
+const LOGIN_EXPIRES_AT = "2026-10-01T12:10:00.000Z";
 /** A moment inside the pending login's ten minutes. */
-const BEFORE_LOGIN_EXPIRY = '2026-10-01T12:00:05.000Z';
+const BEFORE_LOGIN_EXPIRY = "2026-10-01T12:00:05.000Z";
 
 const THE_BROWSER_LOGIN: ScriptedCall[] = [
   {
-    call: 'startCliLogin',
+    call: "startCliLogin",
     with: {},
     answer: {
       loginId: LOGIN_ID,
@@ -60,31 +60,31 @@ const THE_BROWSER_LOGIN: ScriptedCall[] = [
     },
   },
   {
-    call: 'pollCliLogin',
+    call: "pollCliLogin",
     with: { loginId: LOGIN_ID },
-    answer: { status: 'approved', email: 'new@example.com', token: LOGIN_TOKEN },
+    answer: { status: "approved", email: "new@example.com", token: LOGIN_TOKEN },
   },
 ];
 
 const LIST_TEAMS: ScriptedCall = {
-  call: 'listTeams',
+  call: "listTeams",
   with: {},
   answer: {
     teams: [
-      { id: TEAM_ID, name: 'Acme', projectCount: 2, role: 'owner' },
-      { id: OTHER_TEAM_ID, name: 'Side Gig', projectCount: 0, role: 'member' },
+      { id: TEAM_ID, name: "Acme", projectCount: 2, role: "owner" },
+      { id: OTHER_TEAM_ID, name: "Side Gig", projectCount: 0, role: "member" },
     ],
   },
 };
 
 const LIST_PROJECTS: ScriptedCall = {
-  call: 'listProjects',
+  call: "listProjects",
   with: { teamId: TEAM_ID },
   answer: {
-    team: { id: TEAM_ID, name: 'Acme' },
+    team: { id: TEAM_ID, name: "Acme" },
     projects: [
-      { index: 4, name: 'Design System', buildCount: 12, mainBranch: 'main' },
-      { index: 7, name: 'Mobile App', buildCount: 0, mainBranch: null },
+      { index: 4, name: "Design System", buildCount: 12, mainBranch: "main" },
+      { index: 7, name: "Mobile App", buildCount: 0, mainBranch: null },
     ],
   },
 };
@@ -92,8 +92,8 @@ const LIST_PROJECTS: ScriptedCall = {
 /** The two calls that check a `--project` the person can reach. */
 const CHECK_PROJECT: ScriptedCall[] = [LIST_TEAMS, LIST_PROJECTS];
 
-describe('setup names the project', () => {
-  it('setup spends the saved login, and runs the login only when there is none', async () => {
+describe("setup names the project", () => {
+  it("setup spends the saved login, and runs the login only when there is none", async () => {
     const givenProject = { project: `${TEAM_ID}/4` };
 
     // A personal token in the environment is not a credential setup takes: the login is spent.
@@ -109,7 +109,7 @@ describe('setup names the project', () => {
     expect(withLogin.refusal).toBeUndefined();
     expect(withLogin.unansweredCalls).toEqual([]);
     expect(withLogin.unusedCalls).toEqual([]);
-    expect(withLogin.printed).not.toContain('Opening your browser to log in to Sherlo...');
+    expect(withLogin.printed).not.toContain("Opening your browser to log in to Sherlo...");
 
     // No saved login: the SHERLO_PERSONAL_TOKEN set here is ignored, as the browser login it runs
     // shows.
@@ -120,14 +120,14 @@ describe('setup names the project', () => {
     });
     expect(withNothing.refusal).toBeUndefined();
     expect(withNothing.unusedCalls).toEqual([]);
-    expect(withNothing.printed).toContain('Opening your browser to log in to Sherlo...');
-    expect(withNothing.printed).toContain('Logged in as new@example.com');
+    expect(withNothing.printed).toContain("Opening your browser to log in to Sherlo...");
+    expect(withNothing.printed).toContain("Logged in as new@example.com");
     // The login it ran is the one it spends.
     expect(withNothing.tokensSpent).toEqual([LOGIN_TOKEN, LOGIN_TOKEN]);
     expect(withNothing.project).toBe(`${TEAM_ID}/4`);
   });
 
-  it('setup with --token writes the project read from the token and says the token belongs in CI as SHERLO_TOKEN', async () => {
+  it("setup with --token writes the project read from the token and says the token belongs in CI as SHERLO_TOKEN", async () => {
     // No login and no call at all: the token names the project.
     const run = await runProjectStep({ options: { token: PROJECT_TOKEN }, api: [] });
 
@@ -135,8 +135,8 @@ describe('setup names the project', () => {
     expect(run.unansweredCalls).toEqual([]);
     expect(run.project).toBe(`${TEAM_ID}/4`);
     expect(plain(run.printed)).toContain(`Using the project from your token: ${TEAM_ID}/4`);
-    expect(run.printed).toContain('  The token is not written to sherlo.config.json.');
-    expect(run.printed).toContain('  Add it to your CI as the SHERLO_TOKEN secret.');
+    expect(run.printed).toContain("  The token is not written to sherlo.config.json.");
+    expect(run.printed).toContain("  Add it to your CI as the SHERLO_TOKEN secret.");
     expect(run.printed).not.toContain(PROJECT_TOKEN);
 
     const written = await runConfigStep({
@@ -144,19 +144,19 @@ describe('setup names the project', () => {
       projectToWrite: run.project as string,
     });
     expect(written.config).toEqual(expect.objectContaining({ project: `${TEAM_ID}/4` }));
-    expect(written.config).not.toHaveProperty('token');
+    expect(written.config).not.toHaveProperty("token");
   });
 
-  it('setup refuses a --project the logged-in person cannot reach', async () => {
+  it("setup refuses a --project the logged-in person cannot reach", async () => {
     const notTheirTeam = await runProjectStep({
-      options: { project: 'nothers1/4' },
+      options: { project: "nothers1/4" },
       logins: SAVED_LOGIN,
       api: [LIST_TEAMS],
     });
     expect(notTheirTeam.refusal).toBe(
-      'You have no access to the project `nothers1/4`.\n' +
-        '  Run `npx sherlo project list --team <id>` to see the projects you can reach.\n' +
-        '  Or leave out `--project` and choose one.'
+      "You have no access to the project `nothers1/4`.\n" +
+        "  Run `npx sherlo project list --team <id>` to see the projects you can reach.\n" +
+        "  Or leave out `--project` and choose one.",
     );
 
     const notTheirProject = await runProjectStep({
@@ -165,7 +165,7 @@ describe('setup names the project', () => {
       api: CHECK_PROJECT,
     });
     expect(notTheirProject.refusal).toContain(
-      `You have no access to the project \`${TEAM_ID}/9\`.`
+      `You have no access to the project \`${TEAM_ID}/9\`.`,
     );
 
     for (const run of [notTheirTeam, notTheirProject]) {
@@ -174,7 +174,7 @@ describe('setup names the project', () => {
     }
   });
 
-  it('setup asks which team and project when no --project is given, and offers to make a project', async () => {
+  it("setup asks which team and project when no --project is given, and offers to make a project", async () => {
     const run = await runProjectStep({
       options: {},
       logins: SAVED_LOGIN,
@@ -188,13 +188,13 @@ describe('setup names the project', () => {
 
     const [teamQuestion, projectQuestion] = run.questions;
     expect(teamQuestion).toEqual({
-      question: 'Which team is this app for?',
-      choices: ['Acme', 'Side Gig'],
+      question: "Which team is this app for?",
+      choices: ["Acme", "Side Gig"],
     });
     // The team's projects, then the choice to make a new one, last.
     expect(projectQuestion).toEqual({
-      question: 'Which project is this app for?',
-      choices: ['Design System', 'Mobile App', 'Make a new project'],
+      question: "Which project is this app for?",
+      choices: ["Design System", "Mobile App", "Make a new project"],
     });
 
     // A person in no team is offered to make one first, and asked its name.
@@ -202,24 +202,24 @@ describe('setup names the project', () => {
       options: {},
       logins: SAVED_LOGIN,
       api: [
-        { call: 'listTeams', with: {}, answer: { teams: [] } },
-        { call: 'createTeam', with: { name: 'Acme' }, answer: { id: TEAM_ID, name: 'Acme' } },
+        { call: "listTeams", with: {}, answer: { teams: [] } },
+        { call: "createTeam", with: { name: "Acme" }, answer: { id: TEAM_ID, name: "Acme" } },
         LIST_PROJECTS,
       ],
-      answers: [true, 'Acme', 4],
+      answers: [true, "Acme", 4],
     });
     expect(inNoTeam.refusal).toBeUndefined();
     expect(inNoTeam.unusedCalls).toEqual([]);
     expect(inNoTeam.questions.map(({ question }) => question)).toEqual([
-      'You are not in a team yet. Make one now?',
-      'What should the team be called?',
-      'Which project is this app for?',
+      "You are not in a team yet. Make one now?",
+      "What should the team be called?",
+      "Which project is this app for?",
     ]);
     expect(inNoTeam.project).toBe(`${TEAM_ID}/4`);
   });
 
   it("setup that makes a project prints no token and says to copy it from the project's settings as SHERLO_TOKEN", async () => {
-    const newProjectToken = `${'b'.repeat(32)}${TEAM_ID}8`;
+    const newProjectToken = `${"b".repeat(32)}${TEAM_ID}8`;
 
     const run = await runProjectStep({
       options: {},
@@ -228,47 +228,47 @@ describe('setup names the project', () => {
         LIST_TEAMS,
         LIST_PROJECTS,
         {
-          call: 'createProject',
-          with: { teamId: TEAM_ID, name: 'Storefront' },
-          answer: { name: 'Storefront', index: 8, projectToken: newProjectToken },
+          call: "createProject",
+          with: { teamId: TEAM_ID, name: "Storefront" },
+          answer: { name: "Storefront", index: 8, projectToken: newProjectToken },
         },
       ],
-      answers: [TEAM_ID, 'make-a-new-project', 'Storefront'],
+      answers: [TEAM_ID, "make-a-new-project", "Storefront"],
     });
 
     expect(run.refusal).toBeUndefined();
     expect(run.unusedCalls).toEqual([]);
     expect(run.questions[run.questions.length - 1].question).toBe(
-      'What should the new project be called?'
+      "What should the new project be called?",
     );
     expect(run.project).toBe(`${TEAM_ID}/8`);
 
     const printed = plain(run.printed);
     expect(printed).not.toContain(newProjectToken);
-    expect(printed).not.toContain('shown once');
-    expect(printed).toContain('Made the project Storefront.');
+    expect(printed).not.toContain("shown once");
+    expect(printed).toContain("Made the project Storefront.");
     expect(printed).toContain("Copy its token from the project's settings");
-    expect(printed).toContain('Add it to your CI as the SHERLO_TOKEN secret.');
+    expect(printed).toContain("Add it to your CI as the SHERLO_TOKEN secret.");
   });
 
-  it('setup given a token never prints it back', async () => {
+  it("setup given a token never prints it back", async () => {
     const run = await runProjectStep({ options: { token: PROJECT_TOKEN }, api: [] });
 
     expect(run.refusal).toBeUndefined();
     expect(plain(run.printed)).not.toContain(PROJECT_TOKEN);
   });
 
-  it('a hook that refuses stops the project step on every path before a team or a project is made', async () => {
+  it("a hook that refuses stops the project step on every path before a team or a project is made", async () => {
     const runStopped = async (world: Parameters<typeof runProjectStep>[0]) => {
       const teamsAsked: Array<string | undefined> = [];
       const run = await runProjectStep({
         ...world,
         beforeAnythingIsMade: async (teamId) => {
           teamsAsked.push(teamId);
-          throw new Error('stopped by the hook');
+          throw new Error("stopped by the hook");
         },
       });
-      expect(run.refusal).toBe('stopped by the hook');
+      expect(run.refusal).toBe("stopped by the hook");
       expect(run.project).toBeUndefined();
       // createTeam and createProject are in no script: a call to either would have been refused.
       expect(run.unansweredCalls).toEqual([]);
@@ -279,7 +279,7 @@ describe('setup names the project', () => {
     expect(await runStopped({ options: { token: PROJECT_TOKEN }, api: [] })).toEqual([TEAM_ID]);
     // --project: after the login, before the project is checked.
     expect(
-      await runStopped({ options: { project: `${TEAM_ID}/4` }, logins: SAVED_LOGIN, api: [] })
+      await runStopped({ options: { project: `${TEAM_ID}/4` }, logins: SAVED_LOGIN, api: [] }),
     ).toEqual([TEAM_ID]);
     // A project the config names.
     expect(
@@ -288,42 +288,42 @@ describe('setup names the project', () => {
         logins: SAVED_LOGIN,
         api: [],
         configFile: { project: `${TEAM_ID}/4` },
-      })
+      }),
     ).toEqual([TEAM_ID]);
     // A team the person picks: before the projects are listed and before a project is made.
     expect(
-      await runStopped({ options: {}, logins: SAVED_LOGIN, api: [LIST_TEAMS], answers: [TEAM_ID] })
+      await runStopped({ options: {}, logins: SAVED_LOGIN, api: [LIST_TEAMS], answers: [TEAM_ID] }),
     ).toEqual([TEAM_ID]);
     // A person in no team: asked with no team, before createTeam.
     expect(
       await runStopped({
         options: {},
         logins: SAVED_LOGIN,
-        api: [{ call: 'listTeams', with: {}, answer: { teams: [] } }],
-        answers: [true, 'Acme'],
-      })
+        api: [{ call: "listTeams", with: {}, answer: { teams: [] } }],
+        answers: [true, "Acme"],
+      }),
     ).toEqual([undefined]);
   });
 
-  it('setup writes the project into the config and never a token', async () => {
+  it("setup writes the project into the config and never a token", async () => {
     const created = await runConfigStep({ files: {}, projectToWrite: `${TEAM_ID}/4` });
     expect(created.config).toEqual({
       project: `${TEAM_ID}/4`,
       devices: [
-        { id: 'iphone.15.pro', osVersion: '17' },
-        { id: 'pixel.7.pro', osVersion: '13' },
+        { id: "iphone.15.pro", osVersion: "17" },
+        { id: "pixel.7.pro", osVersion: "13" },
       ],
     });
     expect(plain(created.printed)).toContain(`Added project ${TEAM_ID}/4 to sherlo.config.json`);
 
     // An older setup's token stays where it was, untouched; the project replaces the old one.
-    const olderToken = `${'c'.repeat(32)}${TEAM_ID}2`;
+    const olderToken = `${"c".repeat(32)}${TEAM_ID}2`;
     const updated = await runConfigStep({
       files: {
-        'sherlo.config.json': {
+        "sherlo.config.json": {
           token: olderToken,
           project: `${TEAM_ID}/2`,
-          devices: [{ id: 'pixel.7.pro', osVersion: '13' }],
+          devices: [{ id: "pixel.7.pro", osVersion: "13" }],
         },
       },
       projectToWrite: `${TEAM_ID}/4`,
@@ -331,72 +331,72 @@ describe('setup names the project', () => {
     expect(updated.config).toEqual({
       token: olderToken,
       project: `${TEAM_ID}/4`,
-      devices: [{ id: 'pixel.7.pro', osVersion: '13' }],
+      devices: [{ id: "pixel.7.pro", osVersion: "13" }],
     });
   });
 
-  it('an app whose lowest Android is 14 gets an Android 14 phone in its config', async () => {
+  it("an app whose lowest Android is 14 gets an Android 14 phone in its config", async () => {
     const fromGradle = await runConfigStep({
-      files: { 'android/build.gradle': 'buildscript {\n  ext {\n    minSdkVersion = 34\n  }\n}\n' },
+      files: { "android/build.gradle": "buildscript {\n  ext {\n    minSdkVersion = 34\n  }\n}\n" },
       projectToWrite: `${TEAM_ID}/4`,
     });
     expect(fromGradle.config.devices).toEqual([
-      { id: 'iphone.15.pro', osVersion: '17' },
-      { id: 'pixel.8', osVersion: '14' },
+      { id: "iphone.15.pro", osVersion: "17" },
+      { id: "pixel.8", osVersion: "14" },
     ]);
 
     const fromProperties = await runConfigStep({
-      files: { 'android/gradle.properties': 'org.gradle.jvmargs=-Xmx2g\nminSdkVersion=34\n' },
+      files: { "android/gradle.properties": "org.gradle.jvmargs=-Xmx2g\nminSdkVersion=34\n" },
       projectToWrite: `${TEAM_ID}/4`,
     });
-    expect(fromProperties.config.devices).toContainEqual({ id: 'pixel.8', osVersion: '14' });
+    expect(fromProperties.config.devices).toContainEqual({ id: "pixel.8", osVersion: "14" });
 
     const expoApp = await runConfigStep({
       files: {
-        'app.json': {
-          expo: { plugins: [['expo-build-properties', { android: { minSdkVersion: 34 } }]] },
+        "app.json": {
+          expo: { plugins: [["expo-build-properties", { android: { minSdkVersion: 34 } }]] },
         },
       },
       projectToWrite: `${TEAM_ID}/4`,
     });
-    expect(expoApp.config.devices).toContainEqual({ id: 'pixel.8', osVersion: '14' });
+    expect(expoApp.config.devices).toContainEqual({ id: "pixel.8", osVersion: "14" });
   });
 
-  it('an Expo app whose app.config sets its lowest Android to 14 gets an Android 14 phone in its config', async () => {
+  it("an Expo app whose app.config sets its lowest Android to 14 gets an Android 14 phone in its config", async () => {
     const resolved = JSON.stringify({
-      plugins: ['expo-router', ['expo-build-properties', { android: { minSdkVersion: 34 } }]],
+      plugins: ["expo-router", ["expo-build-properties", { android: { minSdkVersion: 34 } }]],
     });
-    for (const configFile of ['app.config.ts', 'app.config.js']) {
+    for (const configFile of ["app.config.ts", "app.config.js"]) {
       const run = await runConfigStep({
-        files: { [configFile]: 'export default {};\n' },
+        files: { [configFile]: "export default {};\n" },
         projectToWrite: `${TEAM_ID}/4`,
         expoConfig: resolved,
       });
       expect(run.config.devices).toEqual([
-        { id: 'iphone.15.pro', osVersion: '17' },
-        { id: 'pixel.8', osVersion: '14' },
+        { id: "iphone.15.pro", osVersion: "17" },
+        { id: "pixel.8", osVersion: "14" },
       ]);
     }
 
     // An Expo command that fails never stops setup: the devices are today's.
     const failed = await runConfigStep({
-      files: { 'app.config.ts': 'export default {};\n' },
+      files: { "app.config.ts": "export default {};\n" },
       projectToWrite: `${TEAM_ID}/4`,
-      expoConfig: new Error('expo is not installed'),
+      expoConfig: new Error("expo is not installed"),
     });
-    expect(failed.config.devices).toContainEqual({ id: 'pixel.7.pro', osVersion: '13' });
+    expect(failed.config.devices).toContainEqual({ id: "pixel.7.pro", osVersion: "13" });
   });
 
-  it('an app whose lowest Android is 13 or below keeps the Pixel 7 Pro on Android 13', async () => {
+  it("an app whose lowest Android is 13 or below keeps the Pixel 7 Pro on Android 13", async () => {
     const keptDevices = [
-      { id: 'iphone.15.pro', osVersion: '17' },
-      { id: 'pixel.7.pro', osVersion: '13' },
+      { id: "iphone.15.pro", osVersion: "17" },
+      { id: "pixel.7.pro", osVersion: "13" },
     ];
 
     const apps: PosedFiles[] = [
-      { 'android/build.gradle': 'ext {\n  minSdkVersion = 33\n}\n' },
-      { 'android/app/build.gradle': 'defaultConfig {\n  minSdk 24\n}\n' },
-      { 'android/build.gradle': 'ext {\n  minSdkVersion = rootProject.ext.min\n}\n' },
+      { "android/build.gradle": "ext {\n  minSdkVersion = 33\n}\n" },
+      { "android/app/build.gradle": "defaultConfig {\n  minSdk 24\n}\n" },
+      { "android/build.gradle": "ext {\n  minSdkVersion = rootProject.ext.min\n}\n" },
       {},
     ];
     for (const files of apps) {
@@ -445,14 +445,14 @@ async function runProjectStep(world: {
   const questions: AskedQuestion[] = [];
   const answers = [...(world.answers ?? [])];
   const nextAnswer = <Value>(): Value => {
-    if (answers.length === 0) throw new Error('the test gives no further answers');
+    if (answers.length === 0) throw new Error("the test gives no further answers");
     return answers.shift() as Value;
   };
   const person: Workstation = {
-    addPackage: () => Promise.reject(new Error('the project step installs nothing')),
-    installPods: () => Promise.reject(new Error('the project step installs nothing')),
-    readGit: () => Promise.reject(new Error('the project step reads no git')),
-    readExpoConfig: () => Promise.reject(new Error('the project step runs no Expo command')),
+    addPackage: () => Promise.reject(new Error("the project step installs nothing")),
+    installPods: () => Promise.reject(new Error("the project step installs nothing")),
+    readGit: () => Promise.reject(new Error("the project step reads no git")),
+    readExpoConfig: () => Promise.reject(new Error("the project step runs no Expo command")),
     podsAreCurrent: () => false,
     scenesFlag: () => undefined,
     askScenesFlag: async () => {},
@@ -473,11 +473,11 @@ async function runProjectStep(world: {
   };
 
   const files = posedProjectFiles(
-    world.configFile ? { 'sherlo.config.json': world.configFile } : {}
+    world.configFile ? { "sherlo.config.json": world.configFile } : {},
   );
   const surroundings = posedSurroundings({
-    env: { SKIP_INTRO: 'true', SHERLO_API_URL: SERVICE_ADDRESS, ...world.env },
-    git: 'none',
+    env: { SKIP_INTRO: "true", SHERLO_API_URL: SERVICE_ADDRESS, ...world.env },
+    git: "none",
     clock: [BEFORE_LOGIN_EXPIRY],
   });
 
@@ -493,7 +493,7 @@ async function runProjectStep(world: {
 
   try {
     const { printed, result, refusal } = await capturePrinted(() =>
-      project(world.options, world.beforeAnythingIsMade)
+      project(world.options, world.beforeAnythingIsMade),
     );
 
     return {
@@ -515,7 +515,7 @@ async function runProjectStep(world: {
 async function runConfigStep({
   files,
   projectToWrite,
-  expoConfig = new Error('no Expo command in this test'),
+  expoConfig = new Error("no Expo command in this test"),
 }: {
   files: PosedFiles;
   projectToWrite: string;
@@ -524,12 +524,12 @@ async function runConfigStep({
 }) {
   const folder = posedProjectFiles(files);
   const api = posedServerCalls([
-    { call: 'trackCliInit', with: { event: '5_config' }, answer: { sessionId: 'init-session-1' } },
+    { call: "trackCliInit", with: { event: "5_config" }, answer: { sessionId: "init-session-1" } },
   ]);
   const standIn: Workstation = {
     ...posedWorkstation(undefined),
     readExpoConfig: () =>
-      typeof expoConfig === 'string' ? Promise.resolve(expoConfig) : Promise.reject(expoConfig),
+      typeof expoConfig === "string" ? Promise.resolve(expoConfig) : Promise.reject(expoConfig),
   };
   const uninstall = [
     installProjectFiles(folder),
@@ -539,11 +539,11 @@ async function runConfigStep({
 
   try {
     const { printed, refusal } = await capturePrinted(() =>
-      config({ sessionId: null, project: projectToWrite })
+      config({ sessionId: null, project: projectToWrite }),
     );
     expect(refusal).toBeUndefined();
 
-    const written = fs.readFileSync(path.join(folder.root(), 'sherlo.config.json'), 'utf8');
+    const written = fs.readFileSync(path.join(folder.root(), "sherlo.config.json"), "utf8");
 
     return { printed, config: JSON.parse(written) as Record<string, unknown> };
   } finally {
@@ -554,12 +554,12 @@ async function runConfigStep({
 
 /** Run `body`, and answer everything it printed through the console, and how it ended. */
 async function capturePrinted<Result>(body: () => Promise<Result>) {
-  let printed = '';
+  let printed = "";
   const record = (...args: unknown[]) => {
     printed += `${format(...args)}\n`;
   };
-  const logSpy = vi.spyOn(console, 'log').mockImplementation(record);
-  const warnSpy = vi.spyOn(console, 'warn').mockImplementation(record);
+  const logSpy = vi.spyOn(console, "log").mockImplementation(record);
+  const warnSpy = vi.spyOn(console, "warn").mockImplementation(record);
 
   let result: Result | undefined;
   let refusal: string | undefined;
@@ -567,7 +567,7 @@ async function capturePrinted<Result>(body: () => Promise<Result>) {
     result = await body();
   } catch (error) {
     refusal = plain((error as Error).message)
-      .replace(/^(AUTH )?ERROR: /, '')
+      .replace(/^(AUTH )?ERROR: /, "")
       .trimEnd();
   } finally {
     logSpy.mockRestore();
@@ -580,5 +580,5 @@ async function capturePrinted<Result>(body: () => Promise<Result>) {
 /** Text with its colour taken off, for a case about words rather than styling. */
 function plain(text: string): string {
   // eslint-disable-next-line no-control-regex
-  return text.replace(/\x1b\[[0-9;]*[A-Za-z]/g, '');
+  return text.replace(/\x1b\[[0-9;]*[A-Za-z]/g, "");
 }

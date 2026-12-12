@@ -4,31 +4,31 @@
 
 const { mockGetMode } = vi.hoisted(() => ({ mockGetMode: vi.fn() }));
 
-vi.mock('../../SherloModule', () => ({
+vi.mock("../../SherloModule", () => ({
   default: { getMode: mockGetMode, getConfigOrDefault: () => ({}) },
 }));
 
-vi.mock('../../helpers/RunnerBridge', () => ({
+vi.mock("../../helpers/RunnerBridge", () => ({
   default: { log: vi.fn(), send: vi.fn() },
 }));
 
-import { createLazyMockable } from '../../mocking/createMockable';
-import { mock } from '../../mocking/mockDeclaration';
-import { clearMocks, markStorySettled, __resetShimmedKeysForTests } from '../../mocking/registry';
-import { logUnusedFakes, unreachedMocksOf } from '../../mocking/activateStoryMocks';
-import { unusedFakeLine } from '../../mocking/unusedFakeLine';
-import { activateMocksForStory, activateSceneMocks } from '../../getStorybook/storyMockActivation';
-import { __resetStorybookFactsForTests } from '../../getStorybook/storybookFacts';
-import { clearStoryError, readStoryError } from '../../getStorybook/storyErrorRegistry';
-import { startStorybookHolding } from './storybookHolding';
+import { createLazyMockable } from "../../mocking/createMockable";
+import { mock } from "../../mocking/mockDeclaration";
+import { clearMocks, markStorySettled, __resetShimmedKeysForTests } from "../../mocking/registry";
+import { logUnusedFakes, unreachedMocksOf } from "../../mocking/activateStoryMocks";
+import { unusedFakeLine } from "../../mocking/unusedFakeLine";
+import { activateMocksForStory, activateSceneMocks } from "../../getStorybook/storyMockActivation";
+import { __resetStorybookFactsForTests } from "../../getStorybook/storybookFacts";
+import { clearStoryError, readStoryError } from "../../getStorybook/storyErrorRegistry";
+import { startStorybookHolding } from "./storybookHolding";
 
-const STORY_FILE = './src/Chat.stories.tsx';
-const STORY_ID = 'chat--default';
+const STORY_FILE = "./src/Chat.stories.tsx";
+const STORY_ID = "chat--default";
 
 // What the bundler's scan saw when it started (metro/mockShims.js, writeDeclaredImportsPolyfill).
 function bundlerStartedHaving(
   mockedModules: string[],
-  storyFileImports: { specifier: string; moduleKey: string | null }[] = []
+  storyFileImports: { specifier: string; moduleKey: string | null }[] = [],
 ): void {
   (globalThis as { __sherloDeclaredImports?: unknown }).__sherloDeclaredImports = {
     storyFiles: { [STORY_FILE]: storyFileImports },
@@ -39,10 +39,10 @@ function bundlerStartedHaving(
 // What the other stories in the same file mock: the bundler made each a stand-in when it started.
 // Each stand-in is installed under the module's path in the app.
 const OTHER_STORIES_IMPORTS = [
-  'components/provider/Chat/directory',
-  'components/provider/Chat/client',
-  '../store/inbox.state',
-  'components/provider/Chat/push',
+  "components/provider/Chat/directory",
+  "components/provider/Chat/client",
+  "../store/inbox.state",
+  "components/provider/Chat/push",
 ].map((specifier) => ({ specifier, moduleKey: `/app/src/${specifier}.ts` }));
 const OTHER_STORIES_STAND_INS = OTHER_STORIES_IMPORTS.map(({ moduleKey }) => moduleKey);
 
@@ -52,13 +52,13 @@ const OTHER_STORIES_STAND_INS = OTHER_STORIES_IMPORTS.map(({ moduleKey }) => mod
 const mockAsTheBundlerMarksIt = mock as (
   importModule: () => Promise<unknown>,
   definition: Record<string, unknown>,
-  specifierAsWritten: string
+  specifierAsWritten: string,
 ) => ReturnType<typeof mock>;
 
 // A shim as inlineRequires leaves it: the stand-in is made by the first thing that requires it.
 function inlineRequiredShim<T extends Record<string, unknown>>(
   key: string,
-  loadReal: () => T
+  loadReal: () => T,
 ): () => T {
   let standIn: T | undefined;
   return () => (standIn ??= createLazyMockable(key, loadReal));
@@ -70,21 +70,21 @@ function storyWith(mocks: unknown, projectMocks?: unknown): string {
     [
       {
         importPath: STORY_FILE,
-        title: 'Chat',
+        title: "Chat",
         fileExports: {
-          default: { title: 'Chat' },
+          default: { title: "Chat" },
           Default: { parameters: { sherlo: { mocks } } },
         },
-        stories: [{ id: STORY_ID, name: 'Default' }],
+        stories: [{ id: STORY_ID, name: "Default" }],
       },
     ],
-    projectMocks
+    projectMocks,
   );
   return STORY_ID;
 }
 
 beforeEach(() => {
-  mockGetMode.mockReturnValue('testing');
+  mockGetMode.mockReturnValue("testing");
 });
 
 afterEach(() => {
@@ -98,40 +98,40 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe('a mock that reached nothing', () => {
-  it('a mock that reached nothing fails its story with MockedModuleError naming the module', () => {
-    bundlerStartedHaving(['pkg/never-used']);
-    inlineRequiredShim('pkg/never-used', () => ({ label: 'real' }));
-    const storyId = storyWith({ 'pkg/never-used': { label: 'mocked' } });
+describe("a mock that reached nothing", () => {
+  it("a mock that reached nothing fails its story with MockedModuleError naming the module", () => {
+    bundlerStartedHaving(["pkg/never-used"]);
+    inlineRequiredShim("pkg/never-used", () => ({ label: "real" }));
+    const storyId = storyWith({ "pkg/never-used": { label: "mocked" } });
 
     activateMocksForStory(storyId);
     markStorySettled();
 
     expect(readStoryError(storyId)).toEqual({
-      name: 'MockedModuleError',
-      message: 'the mock of pkg/never-used did not apply: nothing in the story imported it',
-      stack: '',
-      componentStack: '',
+      name: "MockedModuleError",
+      message: "the mock of pkg/never-used did not apply: nothing in the story imported it",
+      stack: "",
+      componentStack: "",
     });
   });
 
-  it('a mock the bundler never saw says to restart the bundler', async () => {
-    bundlerStartedHaving([], [{ specifier: 'components/provider/Chat/receipts', moduleKey: null }]);
+  it("a mock the bundler never saw says to restart the bundler", async () => {
+    bundlerStartedHaving([], [{ specifier: "components/provider/Chat/receipts", moduleKey: null }]);
     // The module was added after the bundler started: its import reaches the real module.
     const storyId = storyWith([
-      mock(() => Promise.resolve({ markRead: () => 'real' }), { markRead: () => 'mocked' }),
+      mock(() => Promise.resolve({ markRead: () => "real" }), { markRead: () => "mocked" }),
     ]);
 
     await activateMocksForStory(storyId);
 
     expect(readStoryError(storyId)).toMatchObject({
-      name: 'MockedModuleError',
+      name: "MockedModuleError",
       message:
-        'the mock of components/provider/Chat/receipts did not apply: the bundler had not seen this module when it started - restart the bundler',
+        "the mock of components/provider/Chat/receipts did not apply: the bundler had not seen this module when it started - restart the bundler",
     });
   });
 
-  it('a mock of a module added after the bundler started names that module alone', async () => {
+  it("a mock of a module added after the bundler started names that module alone", async () => {
     bundlerStartedHaving(OTHER_STORIES_STAND_INS, OTHER_STORIES_IMPORTS);
     // Both the module and its mock were added after the bundler started: the bundler's record of
     // the story file is older than the import, and the import reaches the real module.
@@ -139,16 +139,16 @@ describe('a mock that reached nothing', () => {
       mockAsTheBundlerMarksIt(
         () => Promise.resolve({ receiptCount: () => 0 }),
         { receiptCount: () => 5 },
-        'components/provider/Chat/receipts'
+        "components/provider/Chat/receipts",
       ),
     ]);
 
     await activateMocksForStory(storyId);
 
     expect(readStoryError(storyId)).toMatchObject({
-      name: 'MockedModuleError',
+      name: "MockedModuleError",
       message:
-        'the mock of components/provider/Chat/receipts did not apply: the bundler had not seen this module when it started - restart the bundler',
+        "the mock of components/provider/Chat/receipts did not apply: the bundler had not seen this module when it started - restart the bundler",
     });
   });
 
@@ -161,20 +161,20 @@ describe('a mock that reached nothing', () => {
 
     await activateMocksForStory(storyId);
 
-    const { message } = readStoryError(storyId) ?? { message: '' };
+    const { message } = readStoryError(storyId) ?? { message: "" };
     expect(message).toContain(
-      'did not apply: the bundler had not seen this module when it started - restart the bundler'
+      "did not apply: the bundler had not seen this module when it started - restart the bundler",
     );
     for (const { specifier } of OTHER_STORIES_IMPORTS) expect(message).not.toContain(specifier);
   });
 
-  it('a mocked module whose real import threw fails the story with MockedModuleError naming the module and the error it threw', () => {
-    const pushModule = 'components/provider/Chat/push';
+  it("a mocked module whose real import threw fails the story with MockedModuleError naming the module and the error it threw", () => {
+    const pushModule = "components/provider/Chat/push";
     bundlerStartedHaving([pushModule]);
     const push = inlineRequiredShim<Record<string, unknown>>(pushModule, () => {
-      throw new Error('push native module is not linked');
+      throw new Error("push native module is not linked");
     });
-    const storyId = storyWith({ [pushModule]: { send: () => 'mocked' } });
+    const storyId = storyWith({ [pushModule]: { send: () => "mocked" } });
     const expectedMessage = `${pushModule} could not be mocked: its real import threw "push native module is not linked"`;
 
     activateMocksForStory(storyId);
@@ -187,18 +187,18 @@ describe('a mock that reached nothing', () => {
       thrown = error;
     }
 
-    expect(thrown).toMatchObject({ name: 'MockedModuleError', message: expectedMessage });
+    expect(thrown).toMatchObject({ name: "MockedModuleError", message: expectedMessage });
     expect(readStoryError(storyId)).toMatchObject({
-      name: 'MockedModuleError',
+      name: "MockedModuleError",
       message: expectedMessage,
     });
   });
 
-  it('a mock that applies under inlineRequires never fails its story', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    bundlerStartedHaving(['pkg/chat']);
-    const chat = inlineRequiredShim('pkg/chat', () => ({ label: 'real' }));
-    const storyId = storyWith({ 'pkg/chat': { label: 'mocked' } });
+  it("a mock that applies under inlineRequires never fails its story", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    bundlerStartedHaving(["pkg/chat"]);
+    const chat = inlineRequiredShim("pkg/chat", () => ({ label: "real" }));
+    const storyId = storyWith({ "pkg/chat": { label: "mocked" } });
 
     activateMocksForStory(storyId);
     // The stand-in is not made yet, and nothing says the mock will not apply.
@@ -206,18 +206,18 @@ describe('a mock that reached nothing', () => {
     // The story renders: its component requires the module for the first time, and reads it.
     const labelSeenWhenRendered = chat().label;
 
-    expect(labelSeenWhenRendered).toBe('mocked');
+    expect(labelSeenWhenRendered).toBe("mocked");
     expect(readStoryError(storyId)).toBeUndefined();
   });
 
-  it('capturing the same story twice in a row fails neither time when its mock applies', () => {
-    bundlerStartedHaving(['pkg/chat']);
-    const chat = inlineRequiredShim('pkg/chat', () => ({ label: 'real' }));
-    const storyId = storyWith({ 'pkg/chat': { label: 'mocked' } });
+  it("capturing the same story twice in a row fails neither time when its mock applies", () => {
+    bundlerStartedHaving(["pkg/chat"]);
+    const chat = inlineRequiredShim("pkg/chat", () => ({ label: "real" }));
+    const storyId = storyWith({ "pkg/chat": { label: "mocked" } });
 
     // The first capture: the story renders and reads its mock; the capture ends its mocks.
     activateMocksForStory(storyId);
-    expect(chat().label).toBe('mocked');
+    expect(chat().label).toBe("mocked");
     expect(readStoryError(storyId)).toBeUndefined();
     clearMocks();
 
@@ -230,22 +230,22 @@ describe('a mock that reached nothing', () => {
 });
 
 describe("a project's mock that reached nothing", () => {
-  it('a project mock the story never reads leaves the story passing', () => {
-    bundlerStartedHaving(['pkg/analytics']);
-    inlineRequiredShim('pkg/analytics', () => ({ track: () => 'real' }));
-    const storyId = storyWith({}, { 'pkg/analytics': { track: () => 'mocked' } });
+  it("a project mock the story never reads leaves the story passing", () => {
+    bundlerStartedHaving(["pkg/analytics"]);
+    inlineRequiredShim("pkg/analytics", () => ({ track: () => "real" }));
+    const storyId = storyWith({}, { "pkg/analytics": { track: () => "mocked" } });
 
     activateMocksForStory(storyId);
 
     expect(readStoryError(storyId)).toBeUndefined();
   });
 
-  it('a project mock declared as a list that the story never reads leaves the story passing', async () => {
-    bundlerStartedHaving(['pkg/analytics']);
-    const analytics = inlineRequiredShim('pkg/analytics', () => ({ track: () => 'real' }));
+  it("a project mock declared as a list that the story never reads leaves the story passing", async () => {
+    bundlerStartedHaving(["pkg/analytics"]);
+    const analytics = inlineRequiredShim("pkg/analytics", () => ({ track: () => "real" }));
     const storyId = storyWith(
       [],
-      [mock(() => Promise.resolve(analytics()), { track: () => 'mocked' })]
+      [mock(() => Promise.resolve(analytics()), { track: () => "mocked" })],
     );
 
     await activateMocksForStory(storyId);
@@ -253,119 +253,119 @@ describe("a project's mock that reached nothing", () => {
     expect(readStoryError(storyId)).toBeUndefined();
   });
 
-  it('the same mock declared by the story fails it when nothing in the story imports it', () => {
-    bundlerStartedHaving(['pkg/analytics']);
-    inlineRequiredShim('pkg/analytics', () => ({ track: () => 'real' }));
+  it("the same mock declared by the story fails it when nothing in the story imports it", () => {
+    bundlerStartedHaving(["pkg/analytics"]);
+    inlineRequiredShim("pkg/analytics", () => ({ track: () => "real" }));
     const storyId = storyWith(
-      { 'pkg/analytics': { track: () => 'story' } },
-      { 'pkg/analytics': { track: () => 'project' } }
+      { "pkg/analytics": { track: () => "story" } },
+      { "pkg/analytics": { track: () => "project" } },
     );
 
     activateMocksForStory(storyId);
     markStorySettled();
 
     expect(readStoryError(storyId)).toMatchObject({
-      name: 'MockedModuleError',
-      message: 'the mock of pkg/analytics did not apply: nothing in the story imported it',
+      name: "MockedModuleError",
+      message: "the mock of pkg/analytics did not apply: nothing in the story imported it",
     });
   });
 
-  it('a project mock the bundler never saw still fails the story saying to restart the bundler', () => {
+  it("a project mock the bundler never saw still fails the story saying to restart the bundler", () => {
     bundlerStartedHaving([]);
-    const storyId = storyWith({}, { 'pkg/analytics': { track: () => 'mocked' } });
+    const storyId = storyWith({}, { "pkg/analytics": { track: () => "mocked" } });
 
     activateMocksForStory(storyId);
 
     expect(readStoryError(storyId)).toMatchObject({
-      name: 'MockedModuleError',
+      name: "MockedModuleError",
       message:
-        'the mock of pkg/analytics did not apply: the bundler had not seen this module when it started - restart the bundler',
+        "the mock of pkg/analytics did not apply: the bundler had not seen this module when it started - restart the bundler",
     });
   });
 });
 
-describe('why a mock that reached nothing says it did', () => {
-  it('a mock that missed an instance built at module load says so', () => {
-    bundlerStartedHaving(['pkg/storage']);
+describe("why a mock that reached nothing says it did", () => {
+  it("a mock that missed an instance built at module load says so", () => {
+    bundlerStartedHaving(["pkg/storage"]);
     // The app's storage module made its instance as it loaded, before any story's mocks were on,
     // and the story's render reads that instance, never the module again.
-    expect(inlineRequiredShim('pkg/storage', () => ({ label: 'real' }))().label).toBe('real');
-    const storyId = storyWith({ 'pkg/storage': { label: 'mocked' } });
+    expect(inlineRequiredShim("pkg/storage", () => ({ label: "real" }))().label).toBe("real");
+    const storyId = storyWith({ "pkg/storage": { label: "mocked" } });
 
     activateMocksForStory(storyId);
     markStorySettled();
 
     expect(readStoryError(storyId)).toMatchObject({
-      name: 'MockedModuleError',
+      name: "MockedModuleError",
       message:
-        'the mock of pkg/storage did not apply: the module was built before the mock was on - an instance made as the module loads keeps the real one',
+        "the mock of pkg/storage did not apply: the module was built before the mock was on - an instance made as the module loads keeps the real one",
     });
   });
 
   it("a library's private copy of a mocked package is named", () => {
-    bundlerStartedHaving(['pkg/analytics']);
-    inlineRequiredShim('pkg/analytics', () => ({ track: () => 'real' }));
+    bundlerStartedHaving(["pkg/analytics"]);
+    inlineRequiredShim("pkg/analytics", () => ({ track: () => "real" }));
     // The bundler's list: amp-lib holds node_modules/amp-lib/node_modules/pkg.
     (globalThis as { __sherloPrivateCopies?: unknown }).__sherloPrivateCopies = {
-      'pkg/analytics': ['amp-lib'],
+      "pkg/analytics": ["amp-lib"],
     };
-    const storyId = storyWith({ 'pkg/analytics': { track: () => 'mocked' } });
+    const storyId = storyWith({ "pkg/analytics": { track: () => "mocked" } });
 
     activateMocksForStory(storyId);
     markStorySettled();
 
     expect(readStoryError(storyId)).toMatchObject({
-      name: 'MockedModuleError',
+      name: "MockedModuleError",
       message:
         "the mock of pkg/analytics did not apply: amp-lib has its own copy of it in its node_modules, and a mock reaches only the app's copy",
     });
   });
 });
 
-describe('the fakes a scene never reached are listed by the layer that declared them', () => {
-  it('a fake the scene never reached is listed under shared setup or the scene, whichever declared it', () => {
-    bundlerStartedHaving(['pkg/read', 'pkg/shared-idle', 'pkg/scene-idle']);
-    const read = inlineRequiredShim('pkg/read', () => ({ label: 'real' }));
-    inlineRequiredShim('pkg/shared-idle', () => ({ label: 'real' }));
-    inlineRequiredShim('pkg/scene-idle', () => ({ label: 'real' }));
+describe("the fakes a scene never reached are listed by the layer that declared them", () => {
+  it("a fake the scene never reached is listed under shared setup or the scene, whichever declared it", () => {
+    bundlerStartedHaving(["pkg/read", "pkg/shared-idle", "pkg/scene-idle"]);
+    const read = inlineRequiredShim("pkg/read", () => ({ label: "real" }));
+    inlineRequiredShim("pkg/shared-idle", () => ({ label: "real" }));
+    inlineRequiredShim("pkg/scene-idle", () => ({ label: "real" }));
 
     activateSceneMocks(
-      'chat--conversation',
+      "chat--conversation",
       [
         {
-          mocks: { 'pkg/read': { label: 'shared' }, 'pkg/shared-idle': { label: 'shared' } },
-          origin: 'shared',
+          mocks: { "pkg/read": { label: "shared" }, "pkg/shared-idle": { label: "shared" } },
+          origin: "shared",
         },
         {
-          mocks: { 'pkg/scene-idle': { label: 'scene' } },
-          origin: 'scene file',
+          mocks: { "pkg/scene-idle": { label: "scene" } },
+          origin: "scene file",
         },
       ],
-      STORY_FILE
+      STORY_FILE,
     );
-    expect(read().label).toBe('shared');
+    expect(read().label).toBe("shared");
     markStorySettled();
 
-    expect(unreachedMocksOf('chat--conversation')).toEqual([
-      { module: 'pkg/shared-idle', layer: 'shared setup' },
-      { module: 'pkg/scene-idle', layer: 'scene' },
+    expect(unreachedMocksOf("chat--conversation")).toEqual([
+      { module: "pkg/shared-idle", layer: "shared setup" },
+      { module: "pkg/scene-idle", layer: "scene" },
     ]);
   });
 
-  it('the end of a scene logs one line for each fake it never reached', () => {
-    bundlerStartedHaving(['pkg/idle']);
-    inlineRequiredShim('pkg/idle', () => ({ label: 'real' }));
+  it("the end of a scene logs one line for each fake it never reached", () => {
+    bundlerStartedHaving(["pkg/idle"]);
+    inlineRequiredShim("pkg/idle", () => ({ label: "real" }));
     activateSceneMocks(
-      'chat--conversation',
-      [{ mocks: { 'pkg/idle': { label: 'shared' } }, origin: 'shared' }],
-      STORY_FILE
+      "chat--conversation",
+      [{ mocks: { "pkg/idle": { label: "shared" } }, origin: "shared" }],
+      STORY_FILE,
     );
     markStorySettled();
-    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
 
     logUnusedFakes();
 
-    expect(logged.mock.calls).toEqual([[unusedFakeLine('pkg/idle', 'shared setup')]]);
+    expect(logged.mock.calls).toEqual([[unusedFakeLine("pkg/idle", "shared setup")]]);
     logged.mockRestore();
   });
 });

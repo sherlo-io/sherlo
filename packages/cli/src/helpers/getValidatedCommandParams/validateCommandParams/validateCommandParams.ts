@@ -3,9 +3,9 @@ import {
   CommandParams,
   InvalidatedCommandParams,
   InvalidatedConfig,
-} from '../../../types';
-import validateConfigProperties from './validateConfigProperties';
-import validateDevices, { DevicesSource } from './validateDevices';
+} from "../../../types";
+import validateConfigProperties from "./validateConfigProperties";
+import validateDevices, { DevicesSource } from "./validateDevices";
 
 /**
  * The checks after the credential: the config's properties and the devices. The credential comes
@@ -16,7 +16,7 @@ import validateDevices, { DevicesSource } from './validateDevices';
 function validateCommandParams<C extends Command>(
   commandParams: InvalidatedCommandParams<C>,
   config: InvalidatedConfig,
-  devicesFrom: DevicesSource
+  devicesFrom: DevicesSource,
 ): asserts commandParams is CommandParams<C> {
   validateConfigProperties(config);
 

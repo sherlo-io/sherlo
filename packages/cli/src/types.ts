@@ -1,5 +1,5 @@
-import { DeviceID, DeviceTheme } from '@sherlo/api-types';
-import { PartialDeep } from 'type-fest';
+import { DeviceID, DeviceTheme } from "@sherlo/api-types";
+import { PartialDeep } from "type-fest";
 import {
   ANDROID_OPTION,
   CONFIG_OPTION,
@@ -27,7 +27,7 @@ import {
   WAIT_FOR_EAS_BUILD_OPTION,
   WAIT_OPTION,
   WAIT_TIMEOUT_OPTION,
-} from './constants';
+} from "./constants";
 
 /* === GENERAL === */
 
@@ -74,25 +74,25 @@ export type InvalidatedConfig = PartialDeep<Config, { recurseIntoArrays: true }>
 /* === OPTIONS === */
 
 export type Options<
-  C extends Command | 'any',
-  M extends OptionsMode = 'withoutDefaults',
-  F extends OptionsFormat = 'raw',
+  C extends Command | "any",
+  M extends OptionsMode = "withoutDefaults",
+  F extends OptionsFormat = "raw",
 > = CommonOptions<M, F> & CommandOptions[C];
 
-type OptionsMode = 'withoutDefaults' | 'withDefaults';
-type OptionsFormat = 'raw' | 'normalized';
+type OptionsMode = "withoutDefaults" | "withDefaults";
+type OptionsFormat = "raw" | "normalized";
 
 type CommonOptions<M extends OptionsMode, F extends OptionsFormat> = {
   [MESSAGE_OPTION]?: string;
   [GIT_BRANCH_OPTION]?: string;
-  [INCLUDE_OPTION]?: F extends 'raw' ? string : string[];
-  [EXCLUDE_OPTION]?: F extends 'raw' ? string : string[];
+  [INCLUDE_OPTION]?: F extends "raw" ? string : string[];
+  [EXCLUDE_OPTION]?: F extends "raw" ? string : string[];
   /** The config's `devices` JSON as typed; parsed, but checked only where the config's devices are. */
-  [DEVICES_OPTION]?: F extends 'raw' ? string : InvalidatedConfig['devices'];
-  [DIAGNOSTICS_OPTION]?: F extends 'raw' ? string : string[];
+  [DEVICES_OPTION]?: F extends "raw" ? string : InvalidatedConfig["devices"];
+  [DIAGNOSTICS_OPTION]?: F extends "raw" ? string : string[];
   [WAIT_OPTION]?: boolean;
-  [WAIT_TIMEOUT_OPTION]?: F extends 'raw' ? string : string;
-} & (M extends 'withDefaults'
+  [WAIT_TIMEOUT_OPTION]?: F extends "raw" ? string : string;
+} & (M extends "withDefaults"
   ? { [CONFIG_OPTION]: string; [PROJECT_ROOT_OPTION]: string }
   : { [CONFIG_OPTION]?: string; [PROJECT_ROOT_OPTION]?: string });
 
@@ -153,14 +153,14 @@ type CommandOptions = {
 
 /* === COMMAND PARAMS === */
 
-export type CommandParams<C extends Command | 'any' = 'any'> = Config &
-  Options<C, 'withDefaults', 'normalized'> & {
+export type CommandParams<C extends Command | "any" = "any"> = Config &
+  Options<C, "withDefaults", "normalized"> & {
     credential: PushCredential;
     /**
      * The config's whole device list. `devices` is cut to a `--platform` job's own platform, while
      * the test's row names every device of the test, whichever job started it.
      */
-    testDevices?: Config['devices'];
+    testDevices?: Config["devices"];
   };
 
 /**
@@ -177,7 +177,7 @@ export type PushCredential = ProjectTokenCredential | PersonCredential | GitHubS
 
 /** A project token: the token whole, and the three parts `getTokenParts` slices from it. */
 export type ProjectTokenCredential = {
-  kind: 'projectToken';
+  kind: "projectToken";
   token: string;
   apiToken: string;
   teamId: string;
@@ -186,7 +186,7 @@ export type ProjectTokenCredential = {
 
 /** The saved login, and the team and project the config's `project` names. */
 export type PersonCredential = {
-  kind: 'person';
+  kind: "person";
   token: string;
   teamId: string;
   projectIndex: number;
@@ -194,21 +194,21 @@ export type PersonCredential = {
 
 /** A GitHub Actions job's session, traded for its ID token: good for one repository and team. */
 export type GitHubSessionCredential = {
-  kind: 'github-session';
+  kind: "github-session";
   token: string;
   teamId: string;
   projectIndex: number;
   repository: string;
 };
 
-export type InvalidatedCommandParams<C extends Command | 'any' = 'any'> = InvalidatedConfig &
-  Options<C, 'withDefaults', 'normalized'>;
+export type InvalidatedCommandParams<C extends Command | "any" = "any"> = InvalidatedConfig &
+  Options<C, "withDefaults", "normalized">;
 
 /* === OTHERS === */
 
-export type DiagnosticType = 'androidWindowDump' | 'stabilizationFrames';
+export type DiagnosticType = "androidWindowDump" | "stabilizationFrames";
 
-export type BuildType = 'preview' | 'development';
+export type BuildType = "preview" | "development";
 
 export type BinariesInfo = {
   android?: BinaryInfo;

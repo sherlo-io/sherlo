@@ -1,9 +1,26 @@
 {
-  "$schema": "./node_modules/oxfmt/configuration_schema.json",
-  "printWidth": 100,
-  "tabWidth": 2,
-  "bracketSpacing": true,
-  "trailingComma": "es5",
-  "singleQuote": true,
-  "sortPackageJson": false
+  "ignorePatterns": [
+    "**/*.md",
+    "**/*.mdx",
+    "**/.yarn/**",
+    "yarn.lock",
+    "package-lock.json",
+    "pnpm-lock.yaml",
+    "**/dist/**",
+    "**/build/**",
+    "**/.next/**",
+    "**/coverage/**",
+    "**/.serverless/**",
+    "**/.dynamodb/**",
+    "**/.expo/**",
+    "**/node_modules/**",
+    "packages/cli/poses/**",
+    "packages/cli/src/commands/pose/readPose.generated.ts",
+    "testing/**",
+    "examples/**",
+    "reproductions/**",
+    "sherlo-lib/**",
+    "packages/react-native-storybook/android/src/main/assets/sherlo.json",
+    "packages/react-native-storybook/ios/Resources/assets/sherlo.json"
+  ]
 }

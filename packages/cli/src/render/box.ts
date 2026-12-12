@@ -6,11 +6,11 @@
  * terminal - how wide it is, so a long line wraps inside the frame - is a declared input, read by
  * the caller (`../helpers/wrapInBox` reads `process.stdout.columns`), never here.
  */
-import chalk from 'chalk';
-import wrapAnsi from 'wrap-ansi';
-import stripAnsi from '../helpers/stripAnsi';
+import chalk from "chalk";
+import wrapAnsi from "wrap-ansi";
+import stripAnsi from "../helpers/stripAnsi";
 
-export type BoxType = 'default' | 'warning' | 'command';
+export type BoxType = "default" | "warning" | "command";
 
 export function renderBox({
   text,
@@ -27,7 +27,7 @@ export function renderBox({
   terminalColumns: number | undefined;
 }): string {
   const wrappedLines = getWrappedLines(text, terminalColumns, type);
-  const hasMultipleLines = type === 'command' && wrappedLines.length > 1;
+  const hasMultipleLines = type === "command" && wrappedLines.length > 1;
 
   let exactTextLength = Math.max(...wrappedLines.map((line) => getVisibleLength(line)));
 
@@ -38,14 +38,14 @@ export function renderBox({
 
   const topLine = renderTopLine(title, exactTextLength, type);
   const contentLines = wrappedLines.map((line, index, array) =>
-    renderContentLine(line, exactTextLength, type, index, array.length)
+    renderContentLine(line, exactTextLength, type, index, array.length),
   );
   const bottomLine = renderBottomLine(exactTextLength, type);
 
-  const indentString = indent > 0 ? ' '.repeat(indent) : '';
+  const indentString = indent > 0 ? " ".repeat(indent) : "";
   const allLines = [topLine, ...contentLines, bottomLine];
 
-  return allLines.map((line) => `${indentString}${line}`).join('\n');
+  return allLines.map((line) => `${indentString}${line}`).join("\n");
 }
 
 /* ========================================================================== */
@@ -53,18 +53,18 @@ export function renderBox({
 const PADDING = 1;
 
 const BOX = {
-  HORIZONTAL: '─',
-  VERTICAL: '│',
-  TOP_RIGHT: '╮',
-  BOTTOM_RIGHT: '╯',
-  BOTTOM_LEFT: '╰',
-  TOP_LEFT: '╭',
+  HORIZONTAL: "─",
+  VERTICAL: "│",
+  TOP_RIGHT: "╮",
+  BOTTOM_RIGHT: "╯",
+  BOTTOM_LEFT: "╰",
+  TOP_LEFT: "╭",
 };
 
 function getWrappedLines(
   text: string,
   terminalColumns: number | undefined,
-  type?: BoxType
+  type?: BoxType,
 ): string[] {
   // `||`, NOT `??`. A pty whose window size was never set reports columns as 0, not undefined, so
   // `?? 80` let a 0 through and every box wrapped at a negative maxBoxWidth - one token per line,
@@ -75,7 +75,7 @@ function getWrappedLines(
   const maxBoxWidth = terminalWidth - 2 * (PADDING + BOX.VERTICAL.length);
 
   // Special handling for command type - split on -- flags only if needed
-  if (type === 'command') {
+  if (type === "command") {
     const styledText = chalk.cyan(text);
     const fullCommandLength = getVisibleLength(styledText);
 
@@ -94,25 +94,25 @@ function getWrappedLines(
   }
 
   return wrapAnsi(text, maxBoxWidth, { trim: false })
-    .split('\n')
+    .split("\n")
     .map((line) => line.trimEnd());
 }
 
 function renderTopLine(title: string | undefined, maxLength: number, type?: BoxType): string {
-  let titlePart = title ? ` ${title} ` : '';
-  if (type === 'warning') titlePart = chalk.yellow(titlePart);
+  let titlePart = title ? ` ${title} ` : "";
+  if (type === "warning") titlePart = chalk.yellow(titlePart);
   else titlePart = chalk.blue(titlePart);
 
   return (
-    borderColor([BOX.TOP_LEFT, BOX.HORIZONTAL.repeat(PADDING)].join(''), type) +
+    borderColor([BOX.TOP_LEFT, BOX.HORIZONTAL.repeat(PADDING)].join(""), type) +
     titlePart +
     borderColor(
       [
         BOX.HORIZONTAL.repeat(maxLength - getVisibleLength(titlePart)),
         BOX.HORIZONTAL.repeat(PADDING),
         BOX.TOP_RIGHT,
-      ].join(''),
-      type
+      ].join(""),
+      type,
     )
   );
 }
@@ -125,8 +125,8 @@ function renderBottomLine(maxLength: number, type?: BoxType): string {
       BOX.HORIZONTAL.repeat(maxLength),
       BOX.HORIZONTAL.repeat(PADDING),
       BOX.BOTTOM_RIGHT,
-    ].join(''),
-    type
+    ].join(""),
+    type,
   );
 }
 
@@ -135,47 +135,47 @@ function renderContentLine(
   maxLength: number,
   type?: BoxType,
   lineIndex?: number,
-  totalLines?: number
+  totalLines?: number,
 ): string {
   const lineLength = getVisibleLength(line);
-  const remainingSpace = ' '.repeat(maxLength - lineLength);
+  const remainingSpace = " ".repeat(maxLength - lineLength);
 
   // Special handling for command type
-  if (type === 'command' && totalLines && totalLines > 1) {
+  if (type === "command" && totalLines && totalLines > 1) {
     const isLastLine = lineIndex === totalLines - 1;
     const isFirstLine = lineIndex === 0;
-    const backslash = !isLastLine ? chalk.cyan.dim(' \\') : '';
-    const indent = !isFirstLine ? '  ' : '';
+    const backslash = !isLastLine ? chalk.cyan.dim(" \\") : "";
+    const indent = !isFirstLine ? "  " : "";
 
     // First line has left border, subsequent lines don't
     const leftBorder = isFirstLine
-      ? [borderColor(BOX.VERTICAL, type), ' '.repeat(PADDING)].join('')
-      : '';
+      ? [borderColor(BOX.VERTICAL, type), " ".repeat(PADDING)].join("")
+      : "";
 
     // Lines with backslash don't have right border
     const rightBorder = !backslash
-      ? [' '.repeat(PADDING), borderColor(BOX.VERTICAL, type)].join('')
-      : '';
+      ? [" ".repeat(PADDING), borderColor(BOX.VERTICAL, type)].join("")
+      : "";
 
     // Don't add remainingSpace when there's a backslash
     return [leftBorder, indent, line, !isLastLine ? backslash : remainingSpace, rightBorder].join(
-      ''
+      "",
     );
   }
 
   // Default rendering for other types
   return [
     borderColor(BOX.VERTICAL, type),
-    ' '.repeat(PADDING),
+    " ".repeat(PADDING),
     line,
     remainingSpace,
-    ' '.repeat(PADDING),
+    " ".repeat(PADDING),
     borderColor(BOX.VERTICAL, type),
-  ].join('');
+  ].join("");
 }
 
 function borderColor(char: string, type?: BoxType) {
-  if (type === 'warning') return chalk.yellow(char);
+  if (type === "warning") return chalk.yellow(char);
   return chalk.blue.dim(char);
 }
 

@@ -6,18 +6,18 @@
  * (./capturedScene) that carries this news prints it by the same function, so no ending words it
  * its own way.
  */
-import chalk from 'chalk';
-import { stillRealLines, unansweredLines } from './capturedStory';
-import { ruleOf } from './mockRuleLine';
-import { refusalLines } from './refusalLines';
-import { answerFindingLines } from './answerFindingLines';
-import { findingLine } from './findingLine';
-import { letThroughLines } from './letThroughLines';
-import { loggedErrorLines } from './loggedErrorLines';
-import { mockNotAppliedLines } from './mockNotAppliedLines';
-import { partialFieldLines } from './partialFieldLines';
-import type { SceneLeft } from './capturedScene';
-import type { UnansweredRequest } from '../seams/readAppAnswer';
+import chalk from "chalk";
+import { stillRealLines, unansweredLines } from "./capturedStory";
+import { ruleOf } from "./mockRuleLine";
+import { refusalLines } from "./refusalLines";
+import { answerFindingLines } from "./answerFindingLines";
+import { findingLine } from "./findingLine";
+import { letThroughLines } from "./letThroughLines";
+import { loggedErrorLines } from "./loggedErrorLines";
+import { mockNotAppliedLines } from "./mockNotAppliedLines";
+import { partialFieldLines } from "./partialFieldLines";
+import type { SceneLeft } from "./capturedScene";
+import type { UnansweredRequest } from "../seams/readAppAnswer";
 
 /** A discover capture's picture: its unanswered requests are the result, so no refusal and no findings of their own. */
 export function discoverLeftLines(left: SceneLeft): string[] {
@@ -41,8 +41,8 @@ export function neverSettledLeftLines(left: SceneLeft & { changing?: string[] })
 
 /** What a scene that never settled leaves for its requests: the rules to paste, then what kept the screen moving. */
 export function neverSettledLines(
-  unanswered: SceneLeft['unanswered'],
-  changing: string[] | undefined
+  unanswered: SceneLeft["unanswered"],
+  changing: string[] | undefined,
 ): string[] {
   return [...pasteableRuleLines(unanswered), ...movingPartHint(changing)];
 }
@@ -75,12 +75,12 @@ function loggedErrorsLines({ loggedErrors }: SceneLeft): string[] {
  * asked, never as a count: the lines under a scene that never settled, whose answers may be what
  * keeps its screen changing. Nothing when no request went without a mock.
  */
-function pasteableRuleLines(unanswered: SceneLeft['unanswered']): string[] {
+function pasteableRuleLines(unanswered: SceneLeft["unanswered"]): string[] {
   const rules = ruleMap(unanswered);
   if (rules.size === 0) return [];
   return [
-    '',
-    `${chalk.yellow('◦')}  These requests had no mock. Paste the rules into the scene file and fill in each body:`,
+    "",
+    `${chalk.yellow("◦")}  These requests had no mock. Paste the rules into the scene file and fill in each body:`,
     ...[...rules].map(([rule, request]) => `     ${rule}${requestNote(request)}`),
   ];
 }
@@ -89,9 +89,9 @@ function pasteableRuleLines(unanswered: SceneLeft['unanswered']): string[] {
 function movingPartHint(changing: string[] | undefined): string[] {
   if (!changing || changing.length === 0) return [];
   return [
-    '',
-    `  ${changing.join(', ')} kept moving. A playing video or animation never lets a screen rest.`,
-    '  Fake the module that draws it in the mocks of the scene, and a still frame stands in.',
+    "",
+    `  ${changing.join(", ")} kept moving. A playing video or animation never lets a screen rest.`,
+    "  Fake the module that draws it in the mocks of the scene, and a still frame stands in.",
   ];
 }
 
@@ -103,28 +103,28 @@ function discoverLines({ unanswered, readyTooEarly, answerFindings }: SceneLeft)
   const rules = ruleMap(unanswered);
   return [
     ...(rules.size === 0
-      ? ['', 'No request went without a mock.']
+      ? ["", "No request went without a mock."]
       : [
-          '',
-          `${chalk.yellow('◦')}  ${rules.size} ${rules.size === 1 ? 'request' : 'requests'} had no mock. Paste ${rules.size === 1 ? 'this rule' : 'these rules'} into the scene file:`,
+          "",
+          `${chalk.yellow("◦")}  ${rules.size} ${rules.size === 1 ? "request" : "requests"} had no mock. Paste ${rules.size === 1 ? "this rule" : "these rules"} into the scene file:`,
           ...[...rules].map(([rule, request]) => `     ${rule}${requestNote(request)}`),
-          '',
-          '  Paste the rules, fill in each body, then capture again without --discover.',
+          "",
+          "  Paste the rules, fill in each body, then capture again without --discover.",
         ]),
     ...(readyTooEarly
       ? [
-          '',
+          "",
           `  The ready view showed after step ${readyTooEarly.atStep} of ${readyTooEarly.of}, before the last step of the play ran.`,
         ]
       : []),
     ...(answerFindings && answerFindings.length > 0
-      ? ['', 'Mock answers the app could not use:', ...answerFindings.map(findingLine)]
+      ? ["", "Mock answers the app could not use:", ...answerFindings.map(findingLine)]
       : []),
   ];
 }
 
 /** Each rule that would answer a request, once, with the first request that needs it. */
-function ruleMap(unanswered: SceneLeft['unanswered']): Map<string, UnansweredRequest> {
+function ruleMap(unanswered: SceneLeft["unanswered"]): Map<string, UnansweredRequest> {
   const rules = new Map<string, UnansweredRequest>();
   for (const request of unanswered ?? []) {
     const rule = ruleOf(request);
@@ -137,7 +137,7 @@ function ruleMap(unanswered: SceneLeft['unanswered']): Map<string, UnansweredReq
 function requestNote({ contentType, bodyExcerpt }: UnansweredRequest): string {
   const parts = [
     ...(contentType ? [contentType] : []),
-    ...(bodyExcerpt ? [`body ${bodyExcerpt.replace(/\s+/g, ' ')}`] : []),
+    ...(bodyExcerpt ? [`body ${bodyExcerpt.replace(/\s+/g, " ")}`] : []),
   ];
-  return parts.length > 0 ? chalk.dim(`  // ${parts.join(', ')}`) : '';
+  return parts.length > 0 ? chalk.dim(`  // ${parts.join(", ")}`) : "";
 }

@@ -7,27 +7,27 @@
  * This module produces the canonical per-platform `GateMetadataInput` shape
  * that matches the sherlo-api #261 contract field-for-field.
  */
-import fs from 'fs';
-import path from 'path';
-import { GateDerivation, Platform } from '@sherlo/api-types';
+import fs from "fs";
+import path from "path";
+import { GateDerivation, Platform } from "@sherlo/api-types";
 import accessFileInArchive, {
   detectTarVersion,
-} from '../getValidatedBinariesInfoAndNextBuildIndex/getBinariesInfoAndNextBuildIndex/getLocalBinariesInfo/accessFileInArchive';
-import accessFileInDirectory from '../getValidatedBinariesInfoAndNextBuildIndex/getBinariesInfoAndNextBuildIndex/getLocalBinariesInfo/accessFileInDirectory';
-import readBuiltAppSherloJson, { IOS_TAR_BUNDLE_PREFIX } from '../readBuiltAppSherloJson';
-import runShellCommand from '../runShellCommand';
-import getPackageVersion from '../../commands/init/requirements/getPackageVersion';
-import { toBaseSemver } from '../../commands/test/readBundledSdkProtocolVersion';
+} from "../getValidatedBinariesInfoAndNextBuildIndex/getBinariesInfoAndNextBuildIndex/getLocalBinariesInfo/accessFileInArchive";
+import accessFileInDirectory from "../getValidatedBinariesInfoAndNextBuildIndex/getBinariesInfoAndNextBuildIndex/getLocalBinariesInfo/accessFileInDirectory";
+import readBuiltAppSherloJson, { IOS_TAR_BUNDLE_PREFIX } from "../readBuiltAppSherloJson";
+import runShellCommand from "../runShellCommand";
+import getPackageVersion from "../../commands/init/requirements/getPackageVersion";
+import { toBaseSemver } from "../../commands/test/readBundledSdkProtocolVersion";
 
 // ---------------------------------------------------------------------------
 // Types - canonical per-platform GateMetadataInput (matches sherlo-api #261)
 // ---------------------------------------------------------------------------
 
 /** Runtime JS engine class, derived from PROJECT CONFIG per platform. */
-export type EngineClass = 'hermes' | 'jsc';
+export type EngineClass = "hermes" | "jsc";
 
 /** Bundle format detected from the embedded bundle bytes. */
-export type BundleFormat = 'hbc' | 'plain-js' | 'ram';
+export type BundleFormat = "hbc" | "plain-js" | "ram";
 
 /**
  * How a probe's gate metadata was derived (SHERLO-1761). Re-exported from the
@@ -73,7 +73,7 @@ export type GateMetadataInput = {
 export type BuildMetadata = {
   reactNativeVersion?: string;
   expoSdkVersion?: string;
-  buildMode: 'debug' | 'release';
+  buildMode: "debug" | "release";
 };
 
 // ---------------------------------------------------------------------------
@@ -91,11 +91,11 @@ export const HBC_MAGIC = Buffer.from([0xc6, 0x1f, 0xbc, 0x03, 0xc1, 0x03, 0x19, 
 const BUNDLE_SNIFF_BYTES = 16;
 
 // iOS binary plist marker - expo-updates stores config in Expo.plist
-const EXPO_PLIST_IOS_PATH = 'EXUpdates.bundle/Expo.plist';
-const EXPO_PLIST_IOS_APP_PATH = 'Expo.plist';
+const EXPO_PLIST_IOS_PATH = "EXUpdates.bundle/Expo.plist";
+const EXPO_PLIST_IOS_APP_PATH = "Expo.plist";
 
 // The Android expo-updates metadata key in AndroidManifest.xml (binary XML) that decides
-const EXPO_UPDATES_ENABLED_ANDROID = 'expo.modules.updates.ENABLED';
+const EXPO_UPDATES_ENABLED_ANDROID = "expo.modules.updates.ENABLED";
 
 // AXML chunk type constants
 const AXML_CHUNK_STRING_POOL = 0x0001;
@@ -109,7 +109,7 @@ const AXML_TYPE_INT_BOOLEAN = 18;
 const AXML_NO_INDEX = 0xffffffff;
 
 // RN version threshold at which Hermes became the default engine
-const RN_HERMES_DEFAULT_VERSION = '0.70.0';
+const RN_HERMES_DEFAULT_VERSION = "0.70.0";
 
 // ---------------------------------------------------------------------------
 // Public API
@@ -178,7 +178,7 @@ export async function extractGateMetadata({
     // Read out of a compiled APK/IPA - the genuine binary identity the stored
     // base is compared against. Behavior-preserving vs. the legacy unmarked CLI:
     // SHERLO-1761 diffs binary-marked and absent-marker metadata identically.
-    derivedFrom: 'binary',
+    derivedFrom: "binary",
     engineClass,
     bundleFormat,
     hasEmbeddedBundle,
@@ -210,11 +210,11 @@ export async function deriveEngineClass({
 }): Promise<EngineClass> {
   const workflow = detectWorkflow(projectRoot);
 
-  if (workflow === 'managed') {
+  if (workflow === "managed") {
     return await deriveManagedEngineClass(projectRoot);
   }
 
-  if (platform === 'android') {
+  if (platform === "android") {
     return await deriveBareAndroidEngineClass(projectRoot);
   }
   return await deriveBareIosEngineClass(projectRoot);
@@ -226,10 +226,10 @@ async function deriveManagedEngineClass(projectRoot: string): Promise<EngineClas
     if (config) {
       const expo = (config as Record<string, unknown>).expo as Record<string, unknown> | undefined;
       const jsEngine: unknown = expo?.jsEngine ?? (config as Record<string, unknown>).jsEngine;
-      if (jsEngine === 'jsc') return 'jsc';
+      if (jsEngine === "jsc") return "jsc";
     }
     // 'hermes' or any other value defaults to hermes
-    return 'hermes';
+    return "hermes";
   } catch {
     // Can't read config - fall through to RN-version default.
   }
@@ -238,11 +238,11 @@ async function deriveManagedEngineClass(projectRoot: string): Promise<EngineClas
 
 async function deriveBareAndroidEngineClass(projectRoot: string): Promise<EngineClass> {
   try {
-    const gradlePropsPath = path.join(projectRoot, 'android', 'gradle.properties');
-    const content = await fs.promises.readFile(gradlePropsPath, 'utf8');
+    const gradlePropsPath = path.join(projectRoot, "android", "gradle.properties");
+    const content = await fs.promises.readFile(gradlePropsPath, "utf8");
     // Match `hermesEnabled=true` (ignoring whitespace).
     if (/^\s*hermesEnabled\s*=\s*true\s*$/m.test(content)) {
-      return 'hermes';
+      return "hermes";
     }
     // Explicitly disabled or absent - fall through.
   } catch {
@@ -253,11 +253,11 @@ async function deriveBareAndroidEngineClass(projectRoot: string): Promise<Engine
 
 async function deriveBareIosEngineClass(projectRoot: string): Promise<EngineClass> {
   try {
-    const podfilePath = path.join(projectRoot, 'ios', 'Podfile');
-    const content = await fs.promises.readFile(podfilePath, 'utf8');
+    const podfilePath = path.join(projectRoot, "ios", "Podfile");
+    const content = await fs.promises.readFile(podfilePath, "utf8");
     // Match `:hermes_enabled => true` (Ruby symbol, optional parens, fat arrow).
     if (/:hermes_enabled\s*=>\s*true/.test(content)) {
-      return 'hermes';
+      return "hermes";
     }
     // Explicitly disabled or absent - fall through.
   } catch {
@@ -271,35 +271,35 @@ async function deriveBareIosEngineClass(projectRoot: string): Promise<EngineClas
  */
 async function defaultEngineClass(_projectRoot: string): Promise<EngineClass> {
   try {
-    const rnVersion = getPackageVersion('react-native');
+    const rnVersion = getPackageVersion("react-native");
     if (rnVersion && isVersionGte(rnVersion, RN_HERMES_DEFAULT_VERSION)) {
-      return 'hermes';
+      return "hermes";
     }
   } catch {
     // Can't determine RN version - assume modern.
-    return 'hermes';
+    return "hermes";
   }
-  return 'jsc';
+  return "jsc";
 }
 
 // ---------------------------------------------------------------------------
 // Workflow detection (shared logic with baseFingerprint.ts)
 // ---------------------------------------------------------------------------
 
-type Workflow = 'managed' | 'bare';
+type Workflow = "managed" | "bare";
 
 function detectWorkflow(projectRoot: string): Workflow {
   const bareIndicators = [
-    path.join(projectRoot, 'android', 'app', 'build.gradle'),
-    path.join(projectRoot, 'android', 'app', 'build.gradle.kts'),
-    path.join(projectRoot, 'ios'),
+    path.join(projectRoot, "android", "app", "build.gradle"),
+    path.join(projectRoot, "android", "app", "build.gradle.kts"),
+    path.join(projectRoot, "ios"),
   ];
 
   for (const indicator of bareIndicators) {
-    if (fs.existsSync(indicator)) return 'bare';
+    if (fs.existsSync(indicator)) return "bare";
   }
 
-  return 'managed';
+  return "managed";
 }
 
 // ---------------------------------------------------------------------------
@@ -308,9 +308,9 @@ function detectWorkflow(projectRoot: string): Workflow {
 
 async function readAppConfig(projectRoot: string): Promise<Record<string, unknown> | null> {
   // Try static app.json first.
-  const appJsonPath = path.join(projectRoot, 'app.json');
+  const appJsonPath = path.join(projectRoot, "app.json");
   try {
-    const raw = await fs.promises.readFile(appJsonPath, 'utf8');
+    const raw = await fs.promises.readFile(appJsonPath, "utf8");
     return JSON.parse(raw);
   } catch {
     // No static config - may be app.config.js/ts.
@@ -319,7 +319,7 @@ async function readAppConfig(projectRoot: string): Promise<Record<string, unknow
   // Try dynamic config via `npx expo config --json`.
   try {
     const output = await runShellCommand({
-      command: 'npx expo config --json',
+      command: "npx expo config --json",
       projectRoot,
     });
     return JSON.parse(output);
@@ -347,33 +347,33 @@ async function sniffBundleFormat({
 }): Promise<BundleFormat> {
   // Check for RAM/indexed bundle indicators first.
   const isRam = await checkRamBundle({ binaryPath, bundlePath, fileName, projectRoot });
-  if (isRam) return 'ram';
+  if (isRam) return "ram";
 
   // Sniff the bundle header for HBC magic.
   try {
     let headerBytes: Buffer;
 
-    if (fileName.endsWith('.apk')) {
+    if (fileName.endsWith(".apk")) {
       // APK: extract first bytes from the bundle entry inside the zip.
       headerBytes = (await runShellCommand({
         command: `unzip -p "${binaryPath}" "${bundlePath}" | head -c ${BUNDLE_SNIFF_BYTES}`,
         projectRoot,
-        encoding: 'buffer',
+        encoding: "buffer",
       })) as Buffer;
-    } else if (fileName.endsWith('.tar') || fileName.endsWith('.tar.gz')) {
+    } else if (fileName.endsWith(".tar") || fileName.endsWith(".tar.gz")) {
       // tar archive (iOS from EAS): the bundle path is nested under <AppName>.app/
       const tarVersion = await detectTarVersion(projectRoot);
-      const useWildcards = tarVersion === 'GNU' ? '--wildcards ' : '';
+      const useWildcards = tarVersion === "GNU" ? "--wildcards " : "";
       const tarBundlePath = IOS_TAR_BUNDLE_PREFIX + bundlePath;
       headerBytes = (await runShellCommand({
         command: `tar ${useWildcards}-xOf "${binaryPath}" "${tarBundlePath}" 2>/dev/null | head -c ${BUNDLE_SNIFF_BYTES}`,
         projectRoot,
-        encoding: 'buffer',
+        encoding: "buffer",
       })) as Buffer;
-    } else if (fileName.endsWith('.app')) {
+    } else if (fileName.endsWith(".app")) {
       // .app directory
       const bundleFullPath = path.join(binaryPath, bundlePath);
-      const fd = await fs.promises.open(bundleFullPath, 'r');
+      const fd = await fs.promises.open(bundleFullPath, "r");
       try {
         const buf = Buffer.alloc(BUNDLE_SNIFF_BYTES);
         await fd.read(buf, 0, BUNDLE_SNIFF_BYTES, 0);
@@ -382,16 +382,16 @@ async function sniffBundleFormat({
         await fd.close();
       }
     } else {
-      return 'plain-js';
+      return "plain-js";
     }
 
     // Check for HBC magic
     if (headerBytes.length >= 8 && headerBytes.subarray(0, 8).equals(HBC_MAGIC)) {
-      return 'hbc';
+      return "hbc";
     }
-    return 'plain-js';
+    return "plain-js";
   } catch {
-    return 'plain-js';
+    return "plain-js";
   }
 }
 
@@ -419,40 +419,40 @@ export async function checkRamBundle({
   try {
     let content: string | undefined;
 
-    if (fileName.endsWith('.apk')) {
+    if (fileName.endsWith(".apk")) {
       // For APK, check if there are sibling entries indicating RAM bundle format
       // (e.g. "assets/index.android.bundle/js-modules/...").
-      const ramIndicator = bundlePath.replace(/\.bundle$/, '') + '/';
+      const ramIndicator = bundlePath.replace(/\.bundle$/, "") + "/";
       const exists = (await accessFileInArchive({
-        operation: 'exists',
+        operation: "exists",
         file: ramIndicator,
         archive: binaryPath,
-        type: 'unzip',
+        type: "unzip",
         projectRoot,
       })) as boolean;
       if (exists) return true;
 
       // Also read the first bytes of the bundle for RAM/indexed magic
       content = (await accessFileInArchive({
-        operation: 'read',
+        operation: "read",
         file: bundlePath,
         archive: binaryPath,
-        type: 'unzip',
+        type: "unzip",
         projectRoot,
       })) as string | undefined;
-    } else if (fileName.endsWith('.app')) {
+    } else if (fileName.endsWith(".app")) {
       content = (await accessFileInDirectory({
-        operation: 'read',
+        operation: "read",
         file: bundlePath,
         directory: binaryPath,
       })) as string | undefined;
     } else {
       // tar - try reading the bundle
       content = (await accessFileInArchive({
-        operation: 'read',
-        file: '*.app/' + bundlePath,
+        operation: "read",
+        file: "*.app/" + bundlePath,
         archive: binaryPath,
-        type: 'tar',
+        type: "tar",
         projectRoot,
       })) as string | undefined;
     }
@@ -464,9 +464,9 @@ export async function checkRamBundle({
       // - Source map containing `magicMapping` (indexed RAM)
       // - First line references `require.unbundle` (RAM format)
       if (
-        content.startsWith('__jac_') ||
+        content.startsWith("__jac_") ||
         content.includes('"magicMapping"') ||
-        content.includes('require.unbundle')
+        content.includes("require.unbundle")
       ) {
         return true;
       }
@@ -499,28 +499,28 @@ export async function checkHasEmbeddedBundle({
   projectRoot: string;
 }): Promise<boolean> {
   try {
-    if (fileName.endsWith('.apk')) {
+    if (fileName.endsWith(".apk")) {
       return (await accessFileInArchive({
-        operation: 'exists',
+        operation: "exists",
         file: bundlePath,
         archive: binaryPath,
-        type: 'unzip',
+        type: "unzip",
         projectRoot,
       })) as boolean;
     }
-    if (fileName.endsWith('.app')) {
+    if (fileName.endsWith(".app")) {
       return (await accessFileInDirectory({
-        operation: 'exists',
+        operation: "exists",
         file: bundlePath,
         directory: binaryPath,
       })) as boolean;
     }
     // tar
     return (await accessFileInArchive({
-      operation: 'exists',
-      file: '*.app/' + bundlePath,
+      operation: "exists",
+      file: "*.app/" + bundlePath,
       archive: binaryPath,
-      type: 'tar',
+      type: "tar",
       projectRoot,
     })) as boolean;
   } catch {
@@ -544,7 +544,7 @@ async function listAssetInventory({
   projectRoot: string;
 }): Promise<string[]> {
   try {
-    if (platform === 'android') {
+    if (platform === "android") {
       return await listAndroidAssets({ binaryPath, fileName, projectRoot });
     }
     return await listIosAssets({ binaryPath, fileName, projectRoot });
@@ -562,7 +562,7 @@ async function listAndroidAssets({
   fileName: string;
   projectRoot: string;
 }): Promise<string[]> {
-  if (!fileName.endsWith('.apk')) return [];
+  if (!fileName.endsWith(".apk")) return [];
 
   try {
     // List entries under res/ and resources.arsc (resource table).
@@ -572,15 +572,15 @@ async function listAndroidAssets({
     });
 
     const entries: string[] = [];
-    for (const line of output.split('\n')) {
+    for (const line of output.split("\n")) {
       // Match entries in unzip -l output format
       const resMatch = line.match(/\s+(res\/.*)$/);
       if (resMatch) {
         entries.push(resMatch[1]);
         continue;
       }
-      if (line.includes('resources.arsc')) {
-        entries.push('resources.arsc');
+      if (line.includes("resources.arsc")) {
+        entries.push("resources.arsc");
       }
     }
     return entries.sort();
@@ -600,13 +600,13 @@ async function listIosAssets({
   fileName: string;
   projectRoot: string;
 }): Promise<string[]> {
-  const assetsPath = 'assets/';
+  const assetsPath = "assets/";
 
-  if (fileName.endsWith('.app')) {
+  if (fileName.endsWith(".app")) {
     // .app directory - list files under .app/assets/
     const fullAssetsPath = path.join(binaryPath, assetsPath);
     try {
-      const { readdir, stat } = await import('fs').then((fs) => fs.promises);
+      const { readdir, stat } = await import("fs").then((fs) => fs.promises);
       const entries = await readdir(fullAssetsPath);
       const result: string[] = [];
       for (const entry of entries) {
@@ -627,15 +627,15 @@ async function listIosAssets({
   // tar archive
   try {
     const tarVersion = await detectTarVersion(projectRoot);
-    const useWildcards = tarVersion === 'GNU' ? '--wildcards ' : '';
+    const useWildcards = tarVersion === "GNU" ? "--wildcards " : "";
     const output = await runShellCommand({
       command: `tar ${useWildcards}-tf "${binaryPath}" "${IOS_TAR_BUNDLE_PREFIX}${assetsPath}*" 2>/dev/null`,
       projectRoot,
     });
     return output
-      .split('\n')
+      .split("\n")
       .filter(Boolean)
-      .map((line) => line.replace(new RegExp(`^${IOS_TAR_BUNDLE_PREFIX.replace('*', '')}`), ''))
+      .map((line) => line.replace(new RegExp(`^${IOS_TAR_BUNDLE_PREFIX.replace("*", "")}`), ""))
       .sort();
   } catch {
     return [];
@@ -669,7 +669,7 @@ export function parseExpoUpdatesEnabledFromPlist(content: string): boolean {
   if (/<false\s*\/?>/.test(valueTag)) return false;
   // Handle <string>YES/NO</string>
   const stringMatch = valueTag.match(/<string>(YES|NO)<\/string>/i);
-  if (stringMatch) return stringMatch[1].toUpperCase() === 'YES';
+  if (stringMatch) return stringMatch[1].toUpperCase() === "YES";
   return false;
 }
 
@@ -685,7 +685,7 @@ async function detectExpoUpdates({
   projectRoot: string;
 }): Promise<boolean> {
   try {
-    if (platform === 'ios') {
+    if (platform === "ios") {
       return await detectExpoUpdatesIos({ binaryPath, fileName, projectRoot });
     }
     return await detectExpoUpdatesAndroid({ binaryPath, fileName, projectRoot });
@@ -704,10 +704,10 @@ async function detectExpoUpdatesIos({
   projectRoot: string;
 }): Promise<boolean> {
   // Check for EXUpdatesEnabled in Expo.plist
-  if (fileName.endsWith('.app')) {
+  if (fileName.endsWith(".app")) {
     try {
       const content = await accessFileInDirectory({
-        operation: 'read',
+        operation: "read",
         file: EXPO_PLIST_IOS_PATH,
         directory: binaryPath,
       });
@@ -718,7 +718,7 @@ async function detectExpoUpdatesIos({
 
     try {
       const content = await accessFileInDirectory({
-        operation: 'read',
+        operation: "read",
         file: EXPO_PLIST_IOS_APP_PATH,
         directory: binaryPath,
       });
@@ -733,10 +733,10 @@ async function detectExpoUpdatesIos({
   // tar archive
   try {
     const content = (await accessFileInArchive({
-      operation: 'read',
+      operation: "read",
       file: IOS_TAR_BUNDLE_PREFIX + EXPO_PLIST_IOS_PATH,
       archive: binaryPath,
-      type: 'tar',
+      type: "tar",
       projectRoot,
     })) as string | undefined;
     if (content) return parseExpoUpdatesEnabledFromPlist(content);
@@ -746,10 +746,10 @@ async function detectExpoUpdatesIos({
 
   try {
     const content = (await accessFileInArchive({
-      operation: 'read',
+      operation: "read",
       file: IOS_TAR_BUNDLE_PREFIX + EXPO_PLIST_IOS_APP_PATH,
       archive: binaryPath,
-      type: 'tar',
+      type: "tar",
       projectRoot,
     })) as string | undefined;
     if (content) return parseExpoUpdatesEnabledFromPlist(content);
@@ -772,7 +772,7 @@ async function detectExpoUpdatesIos({
  */
 function parseAxmlStringPool(
   buffer: Buffer,
-  chunkStart: number
+  chunkStart: number,
 ): { strings: string[]; endOffset: number } | null {
   try {
     const chunkSize = buffer.readUInt32LE(chunkStart + 4);
@@ -803,12 +803,12 @@ function parseAxmlStringPool(
           charCount = b0;
           pos += 1;
         }
-        str = buffer.toString('utf8', pos, pos + charCount);
+        str = buffer.toString("utf8", pos, pos + charCount);
       } else {
         let pos = strDataPos;
         const charCount = buffer.readUInt16LE(pos);
         pos += 2;
-        str = buffer.toString('utf16le', pos, pos + charCount * 2);
+        str = buffer.toString("utf16le", pos, pos + charCount * 2);
       }
       strings.push(str);
     }
@@ -870,7 +870,7 @@ export function parseAxmlExpoUpdatesEnabled(buffer: Buffer): boolean | null {
         if (!parsed) return null;
         stringPool = parsed.strings;
         // Find the android namespace URI index
-        androidNsIndex = stringPool.indexOf('http://schemas.android.com/apk/res/android');
+        androidNsIndex = stringPool.indexOf("http://schemas.android.com/apk/res/android");
         offset = parsed.endOffset;
         continue;
       }
@@ -883,9 +883,9 @@ export function parseAxmlExpoUpdatesEnabled(buffer: Buffer): boolean | null {
 
       if (chunkType === AXML_CHUNK_START_TAG) {
         const tagNameIndex = buffer.readUInt32LE(offset + 20);
-        const tagName = tagNameIndex < stringPool.length ? stringPool[tagNameIndex] : '';
+        const tagName = tagNameIndex < stringPool.length ? stringPool[tagNameIndex] : "";
 
-        if (tagName === 'meta-data') {
+        if (tagName === "meta-data") {
           const attrCount = buffer.readUInt32LE(offset + 28) & 0xffff;
 
           let nameValue: string | null = null;
@@ -901,7 +901,7 @@ export function parseAxmlExpoUpdatesEnabled(buffer: Buffer): boolean | null {
             const attrData = buffer.readUInt32LE(attrBase + 16);
 
             const dataType = (attrTypedValue >> 24) & 0xff;
-            const attrName = attrNameIdx < stringPool.length ? stringPool[attrNameIdx] : '';
+            const attrName = attrNameIdx < stringPool.length ? stringPool[attrNameIdx] : "";
 
             // Check if this attribute is in the android namespace (or no namespace)
             const isAndroidNs =
@@ -918,16 +918,16 @@ export function parseAxmlExpoUpdatesEnabled(buffer: Buffer): boolean | null {
               return null;
             }
 
-            if (attrName === 'name') {
+            if (attrName === "name") {
               nameValue = attrValueString();
-            } else if (attrName === 'value') {
+            } else if (attrName === "value") {
               if (dataType === AXML_TYPE_INT_BOOLEAN) {
                 // TYPE_INT_BOOLEAN: -1 (0xFFFFFFFF) = true, 0 = false
                 valueResult = attrData === 0xffffffff;
               } else {
                 const strVal = attrValueString();
                 if (strVal !== null) {
-                  valueResult = strVal.toLowerCase() === 'true';
+                  valueResult = strVal.toLowerCase() === "true";
                 }
               }
             }
@@ -968,7 +968,7 @@ async function detectExpoUpdatesAndroid({
   fileName: string;
   projectRoot: string;
 }): Promise<boolean> {
-  if (!fileName.endsWith('.apk')) return false;
+  if (!fileName.endsWith(".apk")) return false;
 
   // 1. Extract AndroidManifest.xml from the APK
   let manifestBuffer: Buffer;
@@ -976,7 +976,7 @@ async function detectExpoUpdatesAndroid({
     manifestBuffer = (await runShellCommand({
       command: `unzip -p "${binaryPath}" AndroidManifest.xml`,
       projectRoot,
-      encoding: 'buffer',
+      encoding: "buffer",
     })) as Buffer;
   } catch {
     return false;
@@ -989,7 +989,7 @@ async function detectExpoUpdatesAndroid({
   // 3. Fallback: try aapt/aapt2 if available
   try {
     // Try aapt2 first (newer build tools), then aapt (older)
-    for (const tool of ['aapt2', 'aapt']) {
+    for (const tool of ["aapt2", "aapt"]) {
       try {
         const output = await runShellCommand({
           command: `${tool} dump xmltree "${binaryPath}" AndroidManifest.xml 2>/dev/null`,
@@ -1003,16 +1003,16 @@ async function detectExpoUpdatesAndroid({
           // aapt output format: A: android:name(…)=\"expo.modules.updates.ENABLED\"
           // followed by A: android:value(…)=(type 0x12)0xffffffff or 0x0
           const enabledMatch = output.match(
-            /E: meta-data[\s\S]*?A: android:name[^=]*?="expo\.modules\.updates\.ENABLED"[\s\S]*?A: android:value[^=]*?(?:\(type 0x12\)(0x[0-9a-fA-F]+)|="(true|false)")/
+            /E: meta-data[\s\S]*?A: android:name[^=]*?="expo\.modules\.updates\.ENABLED"[\s\S]*?A: android:value[^=]*?(?:\(type 0x12\)(0x[0-9a-fA-F]+)|="(true|false)")/,
           );
           if (enabledMatch) {
             if (enabledMatch[1]) {
               // Typed value: 0xffffffff = true, 0x0 = false
-              return enabledMatch[1].toLowerCase() !== '0x0';
+              return enabledMatch[1].toLowerCase() !== "0x0";
             }
             if (enabledMatch[2]) {
               // String value
-              return enabledMatch[2].toLowerCase() === 'true';
+              return enabledMatch[2].toLowerCase() === "true";
             }
           }
           return false;
@@ -1047,7 +1047,7 @@ export async function getBuildMetadata({
   platform: Platform;
   projectRoot: string;
 }): Promise<{ sdkProtocolVersion?: string; buildMetadata: BuildMetadata }> {
-  const buildMetadata: BuildMetadata = { buildMode: 'release' };
+  const buildMetadata: BuildMetadata = { buildMode: "release" };
   let sdkProtocolVersion: string | undefined;
 
   // Try to read sherlo.json for SDK protocol version (promoted from buildMetadata.sdkVersion).
@@ -1060,7 +1060,7 @@ export async function getBuildMetadata({
       // with a prerelease SDK (`3.0.0-alpha.0`) matches the push that installed it (`3.0.0`).
       const bakedVersion: unknown = parsed.version;
       sdkProtocolVersion =
-        typeof bakedVersion === 'string' ? (toBaseSemver(bakedVersion) ?? bakedVersion) : undefined;
+        typeof bakedVersion === "string" ? (toBaseSemver(bakedVersion) ?? bakedVersion) : undefined;
     }
   } catch {
     // No sherlo.json - that's fine.
@@ -1068,32 +1068,32 @@ export async function getBuildMetadata({
 
   // Try to read expo app.config for expo SDK version
   const expoAppConfigPath =
-    platform === 'android' ? 'assets/app.config' : 'EXConstants.bundle/app.config';
+    platform === "android" ? "assets/app.config" : "EXConstants.bundle/app.config";
 
   try {
     let configContent: string | undefined;
 
-    if (fileName.endsWith('.app')) {
+    if (fileName.endsWith(".app")) {
       configContent = (await accessFileInDirectory({
-        operation: 'read',
+        operation: "read",
         file: expoAppConfigPath,
         directory: binaryPath,
       })) as string | undefined;
-    } else if (fileName.endsWith('.apk')) {
+    } else if (fileName.endsWith(".apk")) {
       configContent = (await accessFileInArchive({
-        operation: 'read',
+        operation: "read",
         file: expoAppConfigPath,
         archive: binaryPath,
-        type: 'unzip',
+        type: "unzip",
         projectRoot,
       })) as string | undefined;
     } else {
       const tarConfigPath = IOS_TAR_BUNDLE_PREFIX + expoAppConfigPath;
       configContent = (await accessFileInArchive({
-        operation: 'read',
+        operation: "read",
         file: tarConfigPath,
         archive: binaryPath,
-        type: 'tar',
+        type: "tar",
         projectRoot,
       })) as string | undefined;
     }
@@ -1129,8 +1129,8 @@ function isVersionGte(version: string, minVersion: string): boolean {
 
 function parseSemver(version: string): [number, number, number] {
   const parts = version
-    .replace(/[^0-9.]/g, '')
-    .split('.')
+    .replace(/[^0-9.]/g, "")
+    .split(".")
     .map(Number);
   return [parts[0] || 0, parts[1] || 0, parts[2] || 0];
 }

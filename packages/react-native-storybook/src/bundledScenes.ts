@@ -1,5 +1,5 @@
-import type { SharedMark } from './preconditions';
-import type { ScenePhone } from './sceneDeviceTypes';
+import type { SharedMark } from "./preconditions";
+import type { ScenePhone } from "./sceneDeviceTypes";
 
 /**
  * EVERY SCENE THE BUNDLE HOLDS, by its id (`chat--conversation`): the file that declares it, from

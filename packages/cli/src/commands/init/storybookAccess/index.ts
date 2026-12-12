@@ -1,1 +1,1 @@
-export { default } from './storybookAccess';
+export { default } from "./storybookAccess";

@@ -3,12 +3,12 @@
  * scenes and no Storybook (./sceneBoot): the one place that says when a runner drives a boot and
  * how the story is handed to the sealed core and answered.
  */
-import { bundlerOrigin } from './bundlerOrigin';
-import { clearMocks } from './mocking';
-import { reachedRoute } from './reachedScreen';
-import { getSealedCore } from './sealedCore/loadSealedCore';
-import type { Metadata, SafeAreaInsets } from './sealedCore/seam';
-import { monotonicNow } from './settleClock';
+import { bundlerOrigin } from "./bundlerOrigin";
+import { clearMocks } from "./mocking";
+import { reachedRoute } from "./reachedScreen";
+import { getSealedCore } from "./sealedCore/loadSealedCore";
+import type { Metadata, SafeAreaInsets } from "./sealedCore/seam";
+import { monotonicNow } from "./settleClock";
 
 /** One change of the screen the app is on: the route it moved to, and when (ms since the app started). */
 export type RouteChange = { route: string[]; atMs: number };
@@ -27,7 +27,7 @@ export function routeChangesSoFar(): RouteChange[] {
 export function lookAtTheRoute(): void {
   const route = reachedRoute();
   const last = routeChanges[routeChanges.length - 1];
-  if (route.length === 0 || last?.route.join('/') === route.join('/')) return;
+  if (route.length === 0 || last?.route.join("/") === route.join("/")) return;
   routeChanges.push({ route, atMs: monotonicNow() });
 }
 

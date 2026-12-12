@@ -11,8 +11,8 @@
  * `team:write` for exactly that reason - the same shape `team:read` gets for
  * `listTeams` (../teamList/listTeamsRequest).
  */
-import fetch from 'node-fetch';
-import type { TeamCreated } from '../../render/teamCreated';
+import fetch from "node-fetch";
+import type { TeamCreated } from "../../render/teamCreated";
 
 /** Bounded so a hung endpoint cannot leave the command waiting forever. */
 const REQUEST_TIMEOUT_MS = 30_000;
@@ -36,7 +36,7 @@ const CREATE_TEAM_MUTATION = `
 export class CreateTeamAuthError extends Error {
   constructor(message: string) {
     super(message);
-    this.name = 'CreateTeamAuthError';
+    this.name = "CreateTeamAuthError";
   }
 }
 
@@ -52,7 +52,7 @@ export type CreateTeamEffects = {
 export const REAL_CREATE_TEAM_EFFECTS: CreateTeamEffects = {
   fetch,
   endpointUrl: () => {
-    const sdkEnv = require('@sherlo/sdk-client/dist/env.json');
+    const sdkEnv = require("@sherlo/sdk-client/dist/env.json");
     return process.env.SHERLO_API_URL ?? sdkEnv.endpoints.url;
   },
 };
@@ -65,13 +65,13 @@ export const REAL_CREATE_TEAM_EFFECTS: CreateTeamEffects = {
  */
 async function createTeamRequest(
   { name, personalToken }: { name: string; personalToken: string },
-  effects: CreateTeamEffects = REAL_CREATE_TEAM_EFFECTS
+  effects: CreateTeamEffects = REAL_CREATE_TEAM_EFFECTS,
 ): Promise<TeamCreated> {
   const response = await effects.fetch(effects.endpointUrl(), {
-    method: 'POST',
+    method: "POST",
     timeout: REQUEST_TIMEOUT_MS,
     headers: {
-      'Content-Type': 'application/json',
+      "Content-Type": "application/json",
       Authorization: JSON.stringify({ authToken: personalToken }),
     },
     body: JSON.stringify({
@@ -95,20 +95,20 @@ async function createTeamRequest(
 
   if (json.errors?.length) {
     const isAuthError = json.errors.some((error) =>
-      /unauthorized|forbidden|auth/i.test(error.errorType ?? '')
+      /unauthorized|forbidden|auth/i.test(error.errorType ?? ""),
     );
 
-    if (isAuthError) throw new CreateTeamAuthError('GraphQL authorization error');
+    if (isAuthError) throw new CreateTeamAuthError("GraphQL authorization error");
 
-    throw new Error(json.errors.map((error) => error.message ?? 'unknown error').join('; '));
+    throw new Error(json.errors.map((error) => error.message ?? "unknown error").join("; "));
   }
 
   const team = json.data?.createTeam;
 
   if (!team?.name || !team.id) {
     throw new Error(
-      'The API answered without the team it created. Check the Sherlo web app before ' +
-        'retrying - a team may exist whose id was never shown.'
+      "The API answered without the team it created. Check the Sherlo web app before " +
+        "retrying - a team may exist whose id was never shown.",
     );
   }
 

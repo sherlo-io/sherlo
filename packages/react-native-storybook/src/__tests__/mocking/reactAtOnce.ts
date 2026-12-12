@@ -53,7 +53,7 @@ function callComponent(type: Component, props: Record<string, unknown>): unknown
 }
 
 export function renderAtOnce(type: unknown, props: Record<string, unknown>): unknown {
-  return typeof type === 'function' ? callComponent(type as Component, props) : null;
+  return typeof type === "function" ? callComponent(type as Component, props) : null;
 }
 
 function useState<Value>(initial: Value): [Value, (next: Value) => void] {
@@ -82,12 +82,12 @@ function useEffect(effect: () => void | (() => void), dependencies?: unknown[]):
   instance.effectDependencies[slot] = dependencies;
   instance.queuedEffects.push(() => {
     const cleanup = instance.effectCleanups[slot];
-    if (typeof cleanup === 'function') cleanup();
+    if (typeof cleanup === "function") cleanup();
     instance.effectCleanups[slot] = effect();
   });
 }
 
-const Fragment = Symbol('Fragment');
+const Fragment = Symbol("Fragment");
 
 export const reactModule = {
   default: { useState, useEffect, Fragment },

@@ -1,4 +1,4 @@
-import SherloModule from './SherloModule';
+import SherloModule from "./SherloModule";
 
 /**
  * `true` when Sherlo is running automated visual tests on a simulator.
@@ -10,6 +10,6 @@ import SherloModule from './SherloModule';
  * react to runtime mode changes during the same session - reload the bundle
  * to refresh.
  */
-const isRunningVisualTests = SherloModule.getMode() === 'testing';
+const isRunningVisualTests = SherloModule.getMode() === "testing";
 
 export default isRunningVisualTests;

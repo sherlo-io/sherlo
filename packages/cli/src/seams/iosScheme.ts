@@ -1,5 +1,5 @@
-import fs from 'fs';
-import path from 'path';
+import fs from "fs";
+import path from "path";
 
 /**
  * The schemes an `xcodebuild -list -json` answer lists, for a workspace or a project. xcodebuild
@@ -10,25 +10,25 @@ export function schemesInXcodeList(output: string): string[] {
   const jsonStart = output.search(/^\{\s*("|$)/m);
   if (jsonStart === -1) return [];
   const list: { workspace?: { schemes?: string[] }; project?: { schemes?: string[] } } = JSON.parse(
-    output.slice(jsonStart, output.lastIndexOf('}') + 1)
+    output.slice(jsonStart, output.lastIndexOf("}") + 1),
   );
   return (list.workspace ?? list.project)?.schemes ?? [];
 }
 
 /** The scheme names an Xcode project holds as files, shared and per user, without running xcodebuild. */
 export function schemeNamesInProject(projectFolder: string): string[] {
-  const schemeFolders = [path.join(projectFolder, 'xcshareddata/xcschemes')];
-  const userdata = path.join(projectFolder, 'xcuserdata');
+  const schemeFolders = [path.join(projectFolder, "xcshareddata/xcschemes")];
+  const userdata = path.join(projectFolder, "xcuserdata");
   if (fs.existsSync(userdata)) {
     for (const user of fs.readdirSync(userdata)) {
-      schemeFolders.push(path.join(userdata, user, 'xcschemes'));
+      schemeFolders.push(path.join(userdata, user, "xcschemes"));
     }
   }
   return schemeFolders
     .filter((folder) => fs.existsSync(folder))
     .flatMap((folder) => fs.readdirSync(folder))
-    .filter((name) => name.endsWith('.xcscheme'))
-    .map((name) => name.slice(0, -'.xcscheme'.length));
+    .filter((name) => name.endsWith(".xcscheme"))
+    .map((name) => name.slice(0, -".xcscheme".length));
 }
 
 /**

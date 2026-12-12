@@ -4,12 +4,12 @@ import React, {
   useCallback,
   useImperativeHandle,
   useLayoutEffect,
-} from 'react';
-import { FiberProvider, useFiber, type Fiber } from 'its-fine';
-import { RunnerBridge } from '../../../helpers';
-import { rememberAppMetadataCollector } from '../../../appMetadata';
-import { getSealedCore } from '../../../sealedCore/loadSealedCore';
-import type { Metadata } from '../../../sealedCore/seam';
+} from "react";
+import { FiberProvider, useFiber, type Fiber } from "its-fine";
+import { RunnerBridge } from "../../../helpers";
+import { rememberAppMetadataCollector } from "../../../appMetadata";
+import { getSealedCore } from "../../../sealedCore/loadSealedCore";
+import type { Metadata } from "../../../sealedCore/seam";
 
 export interface MetadataProviderRef {
   collectMetadata: () => Metadata;
@@ -21,7 +21,7 @@ const MetadataCollector = forwardRef<MetadataProviderRef, { children: ReactNode 
 
     const collectMetadata = useCallback((): Metadata => {
       if (!fiber) {
-        RunnerBridge.log('No fiber node available.');
+        RunnerBridge.log("No fiber node available.");
         return { viewProps: {}, texts: [], generations: [] };
       }
 
@@ -79,7 +79,7 @@ const MetadataCollector = forwardRef<MetadataProviderRef, { children: ReactNode 
     useLayoutEffect(() => () => rememberAppMetadataCollector(undefined), []);
 
     return children;
-  }
+  },
 );
 
 export const MetadataProvider = forwardRef<MetadataProviderRef, { children: ReactNode }>(
@@ -89,5 +89,5 @@ export const MetadataProvider = forwardRef<MetadataProviderRef, { children: Reac
         <MetadataCollector ref={ref}>{children}</MetadataCollector>
       </FiberProvider>
     );
-  }
+  },
 );

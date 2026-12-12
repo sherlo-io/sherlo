@@ -1,6 +1,6 @@
-import fs from 'fs';
-import { ALREADY_WRAPPED_TOKEN, WITH_STORYBOOK_TOKEN } from './constants';
-import getMetroConfigPath from './getMetroConfigPath';
+import fs from "fs";
+import { ALREADY_WRAPPED_TOKEN, WITH_STORYBOOK_TOKEN } from "./constants";
+import getMetroConfigPath from "./getMetroConfigPath";
 
 interface MetroConfigState {
   path: string | null;
@@ -16,7 +16,7 @@ async function readMetroConfigState(): Promise<MetroConfigState> {
     return { path: null, content: null, alreadyWrapped: false, hasWithStorybook: false };
   }
 
-  const content = await fs.promises.readFile(configPath, 'utf-8');
+  const content = await fs.promises.readFile(configPath, "utf-8");
   const alreadyWrapped = content.includes(ALREADY_WRAPPED_TOKEN);
   const hasWithStorybook = content.includes(WITH_STORYBOOK_TOKEN);
 

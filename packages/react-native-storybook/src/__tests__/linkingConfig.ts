@@ -2,7 +2,7 @@
  * The SDK's native linking config (react-native.config.js) as autolinking reads it, for the tests
  * of that linking.
  */
-const CONFIG_PATH = '../../react-native.config.js';
+const CONFIG_PATH = "../../react-native.config.js";
 
 export type PlatformConfig = {
   configurations?: string[];
@@ -18,7 +18,7 @@ export type PlatformConfig = {
  */
 export function loadPlatformsWith(
   value: string | undefined,
-  workingFolder?: string
+  workingFolder?: string,
 ): {
   ios: PlatformConfig | null;
   android: PlatformConfig;

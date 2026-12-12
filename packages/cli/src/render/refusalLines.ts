@@ -3,10 +3,10 @@
  *
  * Pure: the record's refused requests in, the lines out.
  */
-import chalk from 'chalk';
-import { senderWords } from '../seams/requestSender';
-import { explainRefusals } from './refusalExplanation';
-import type { AddressCount } from './refusalExplanation';
+import chalk from "chalk";
+import { senderWords } from "../seams/requestSender";
+import { explainRefusals } from "./refusalExplanation";
+import type { AddressCount } from "./refusalExplanation";
 
 /** Fewer refused requests than this are listed one by one, as ever. */
 const MANY_REQUESTS = 10;
@@ -14,8 +14,8 @@ const MANY_REQUESTS = 10;
 const TOP_ADDRESSES = 5;
 
 function addressLine({ address, methods, times, sender }: AddressCount): string {
-  const from = sender ? ` from ${senderWords(sender)}` : '';
-  return `     ${String(times).padStart(4)}  ${methods.join('/')} ${address}${from}`;
+  const from = sender ? ` from ${senderWords(sender)}` : "";
+  return `     ${String(times).padStart(4)}  ${methods.join("/")} ${address}${from}`;
 }
 
 /**
@@ -31,16 +31,16 @@ export function refusalLines(refused: Parameters<typeof explainRefusals>[0]): st
   const rest = addresses.slice(TOP_ADDRESSES);
   const restTimes = rest.reduce((sum, { times }) => sum + times, 0);
   return [
-    '',
-    `${chalk.yellow('◦')}  ${total} requests had no mock, to ${addresses.length} ${addresses.length === 1 ? 'address' : 'addresses'} (asks to one address counted together):`,
+    "",
+    `${chalk.yellow("◦")}  ${total} requests had no mock, to ${addresses.length} ${addresses.length === 1 ? "address" : "addresses"} (asks to one address counted together):`,
     ...top.map(addressLine),
     ...(rest.length > 0
       ? [
-          `     ${String(restTimes).padStart(4)}  more, to ${rest.length} other ${rest.length === 1 ? 'address' : 'addresses'}`,
+          `     ${String(restTimes).padStart(4)}  more, to ${rest.length} other ${rest.length === 1 ? "address" : "addresses"}`,
         ]
       : []),
     ...causes.flatMap(({ words, fakes, moreFakes }) => [
-      '',
+      "",
       `  ${words}`,
       ...fakes.map((fake) => `     ${fake}`),
       ...(moreFakes > 0 ? [`     ... and ${moreFakes} more like these`] : []),

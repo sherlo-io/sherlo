@@ -8,17 +8,17 @@
  * Finding 4: iOS expo-updates detection must parse the VALUE of
  * EXUpdatesEnabled, not just check for key presence.
  */
-import fs from 'fs';
-import os from 'os';
-import path from 'path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import fs from "fs";
+import os from "os";
+import path from "path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   AXML_NO_INDEX,
   AXML_TYPE_INT_BOOLEAN,
   AXML_TYPE_STRING,
   buildAxmlWithMetaData,
   type MetaData,
-} from './support/axmlManifest';
+} from "./support/axmlManifest";
 
 // ---------------------------------------------------------------------------
 // Test helpers
@@ -37,22 +37,22 @@ function headerWith(prefix: number[], totalLen = 16): Buffer {
 // HBC_MAGIC byte order (Finding 2)
 // ---------------------------------------------------------------------------
 
-describe('HBC_MAGIC', () => {
+describe("HBC_MAGIC", () => {
   let HBC_MAGIC: Buffer;
 
   beforeAll(async () => {
-    const mod = await import('../gateMetadata');
+    const mod = await import("../gateMetadata");
     HBC_MAGIC = mod.HBC_MAGIC;
   });
 
-  it('has the correct little-endian byte order for Hermes bytecode', () => {
+  it("has the correct little-endian byte order for Hermes bytecode", () => {
     // Hermes writes 0x1F1903C103BC1FC6 in LITTLE-endian.
     // On-disk bytes: c6 1f bc 03 c1 03 19 1f
     const expected = Buffer.from([0xc6, 0x1f, 0xbc, 0x03, 0xc1, 0x03, 0x19, 0x1f]);
     expect(HBC_MAGIC).toEqual(expected);
   });
 
-  it('is exactly 8 bytes (the Hermes magic length)', () => {
+  it("is exactly 8 bytes (the Hermes magic length)", () => {
     expect(HBC_MAGIC.length).toBe(8);
   });
 });
@@ -61,35 +61,35 @@ describe('HBC_MAGIC', () => {
 // Bundle format sniff via HBC magic comparison (Finding 2 + renamed to bundleFormat)
 // ---------------------------------------------------------------------------
 
-describe('bundle format sniff (HBC magic detection)', () => {
+describe("bundle format sniff (HBC magic detection)", () => {
   let HBC_MAGIC: Buffer;
 
   beforeAll(async () => {
-    const mod = await import('../gateMetadata');
+    const mod = await import("../gateMetadata");
     HBC_MAGIC = mod.HBC_MAGIC;
   });
 
-  it('detects hbc when header starts with HBC magic bytes', () => {
+  it("detects hbc when header starts with HBC magic bytes", () => {
     const hermesHeader = headerWith(Array.from(HBC_MAGIC)); // c6 1f bc 03 c1 03 19 1f ...
     const isHbc = hermesHeader.length >= 8 && hermesHeader.subarray(0, 8).equals(HBC_MAGIC);
     expect(isHbc).toBe(true);
   });
 
-  it('detects plain-js when header starts with plain JS text', () => {
+  it("detects plain-js when header starts with plain JS text", () => {
     // A typical RN bundle starts with `var __BUNDLE_START_TIME__=...`
-    const jsHeader = Buffer.from('var __BUNDLE_START_TIME__=Date.now()', 'utf8');
+    const jsHeader = Buffer.from("var __BUNDLE_START_TIME__=Date.now()", "utf8");
     const isHbc = jsHeader.length >= 8 && jsHeader.subarray(0, 8).equals(HBC_MAGIC);
     expect(isHbc).toBe(false);
   });
 
   it('detects plain-js when header starts with "__d(" (metro module fn)', () => {
     // Another common RN bundle start pattern
-    const jsHeader = Buffer.from('__d(function(', 'utf8');
+    const jsHeader = Buffer.from("__d(function(", "utf8");
     const isHbc = jsHeader.length >= 8 && jsHeader.subarray(0, 8).equals(HBC_MAGIC);
     expect(isHbc).toBe(false);
   });
 
-  it('returns false for an empty buffer (too short)', () => {
+  it("returns false for an empty buffer (too short)", () => {
     const short = Buffer.alloc(4);
     const isHbc = short.length >= 8 && short.subarray(0, 8).equals(HBC_MAGIC);
     expect(isHbc).toBe(false);
@@ -100,7 +100,7 @@ describe('bundle format sniff (HBC magic detection)', () => {
 // RAM bundle content detection
 // ---------------------------------------------------------------------------
 
-describe('checkRamBundle', () => {
+describe("checkRamBundle", () => {
   let checkRamBundle: (params: {
     binaryPath: string;
     bundlePath: string;
@@ -109,20 +109,20 @@ describe('checkRamBundle', () => {
   }) => Promise<boolean>;
 
   beforeAll(async () => {
-    const mod = await import('../gateMetadata');
+    const mod = await import("../gateMetadata");
     checkRamBundle = mod.checkRamBundle;
   });
 
-  it('is exported as a named function', () => {
-    expect(typeof checkRamBundle).toBe('function');
+  it("is exported as a named function", () => {
+    expect(typeof checkRamBundle).toBe("function");
   });
 
-  it('does not throw for a nonexistent binary (fail-soft)', async () => {
+  it("does not throw for a nonexistent binary (fail-soft)", async () => {
     const result = await checkRamBundle({
-      binaryPath: '/tmp/nonexistent.apk',
-      bundlePath: 'assets/index.android.bundle',
-      fileName: 'nonexistent.apk',
-      projectRoot: '/tmp',
+      binaryPath: "/tmp/nonexistent.apk",
+      bundlePath: "assets/index.android.bundle",
+      fileName: "nonexistent.apk",
+      projectRoot: "/tmp",
     });
     // Should return false (not RAM) rather than throwing.
     expect(result).toBe(false);
@@ -133,7 +133,7 @@ describe('checkRamBundle', () => {
 // Embedded bundle existence check
 // ---------------------------------------------------------------------------
 
-describe('checkHasEmbeddedBundle', () => {
+describe("checkHasEmbeddedBundle", () => {
   let checkHasEmbeddedBundle: (params: {
     binaryPath: string;
     bundlePath: string;
@@ -142,20 +142,20 @@ describe('checkHasEmbeddedBundle', () => {
   }) => Promise<boolean>;
 
   beforeAll(async () => {
-    const mod = await import('../gateMetadata');
+    const mod = await import("../gateMetadata");
     checkHasEmbeddedBundle = mod.checkHasEmbeddedBundle;
   });
 
-  it('is exported as a named function', () => {
-    expect(typeof checkHasEmbeddedBundle).toBe('function');
+  it("is exported as a named function", () => {
+    expect(typeof checkHasEmbeddedBundle).toBe("function");
   });
 
-  it('returns false for a nonexistent binary (fail-soft)', async () => {
+  it("returns false for a nonexistent binary (fail-soft)", async () => {
     const result = await checkHasEmbeddedBundle({
-      binaryPath: '/tmp/nonexistent.apk',
-      bundlePath: 'assets/index.android.bundle',
-      fileName: 'nonexistent.apk',
-      projectRoot: '/tmp',
+      binaryPath: "/tmp/nonexistent.apk",
+      bundlePath: "assets/index.android.bundle",
+      fileName: "nonexistent.apk",
+      projectRoot: "/tmp",
     });
     expect(result).toBe(false);
   });
@@ -165,36 +165,36 @@ describe('checkHasEmbeddedBundle', () => {
 // Engine class derivation from config
 // ---------------------------------------------------------------------------
 
-describe('deriveEngineClass', () => {
+describe("deriveEngineClass", () => {
   let deriveEngineClass: (params: {
-    platform: 'android' | 'ios';
+    platform: "android" | "ios";
     projectRoot: string;
-  }) => Promise<'hermes' | 'jsc'>;
+  }) => Promise<"hermes" | "jsc">;
 
   beforeAll(async () => {
-    const mod = await import('../gateMetadata');
+    const mod = await import("../gateMetadata");
     deriveEngineClass = mod.deriveEngineClass;
   });
 
-  it('is exported as a function', () => {
-    expect(typeof deriveEngineClass).toBe('function');
+  it("is exported as a function", () => {
+    expect(typeof deriveEngineClass).toBe("function");
   });
 
-  it('does not throw on a nonexistent project root (fail-soft)', async () => {
+  it("does not throw on a nonexistent project root (fail-soft)", async () => {
     const result = await deriveEngineClass({
-      platform: 'android',
-      projectRoot: '/tmp/nonexistent-project',
+      platform: "android",
+      projectRoot: "/tmp/nonexistent-project",
     });
     // Should return a valid engine class, not throw.
-    expect(['hermes', 'jsc']).toContain(result);
+    expect(["hermes", "jsc"]).toContain(result);
   });
 
-  it('returns a valid engine class for ios platform', async () => {
+  it("returns a valid engine class for ios platform", async () => {
     const result = await deriveEngineClass({
-      platform: 'ios',
-      projectRoot: '/tmp/nonexistent-project',
+      platform: "ios",
+      projectRoot: "/tmp/nonexistent-project",
     });
-    expect(['hermes', 'jsc']).toContain(result);
+    expect(["hermes", "jsc"]).toContain(result);
   });
 });
 
@@ -202,17 +202,17 @@ describe('deriveEngineClass', () => {
 // Expo-updates iOS plist parsing (Finding 4)
 // ---------------------------------------------------------------------------
 
-describe('parseExpoUpdatesEnabledFromPlist', () => {
+describe("parseExpoUpdatesEnabledFromPlist", () => {
   let parseExpoUpdatesEnabledFromPlist: (content: string) => boolean;
 
   beforeAll(async () => {
-    const mod = await import('../gateMetadata');
+    const mod = await import("../gateMetadata");
     parseExpoUpdatesEnabledFromPlist = mod.parseExpoUpdatesEnabledFromPlist;
   });
 
   // --- True cases ---
 
-  it('returns true for <true/> (self-closing)', () => {
+  it("returns true for <true/> (self-closing)", () => {
     const plist = `<?xml version="1.0">
 <plist version="1.0">
 <dict>
@@ -223,13 +223,13 @@ describe('parseExpoUpdatesEnabledFromPlist', () => {
     expect(parseExpoUpdatesEnabledFromPlist(plist)).toBe(true);
   });
 
-  it('returns true for <true /> (with space)', () => {
+  it("returns true for <true /> (with space)", () => {
     const plist = `<key>EXUpdatesEnabled</key>
   <true />`;
     expect(parseExpoUpdatesEnabledFromPlist(plist)).toBe(true);
   });
 
-  it('returns true for <string>YES</string>', () => {
+  it("returns true for <string>YES</string>", () => {
     const plist = `<key>EXUpdatesEnabled</key>
   <string>YES</string>`;
     expect(parseExpoUpdatesEnabledFromPlist(plist)).toBe(true);
@@ -237,7 +237,7 @@ describe('parseExpoUpdatesEnabledFromPlist', () => {
 
   // --- False cases ---
 
-  it('returns false for <false/> (EXUpdatesEnabled explicitly disabled)', () => {
+  it("returns false for <false/> (EXUpdatesEnabled explicitly disabled)", () => {
     const plist = `<?xml version="1.0">
 <plist version="1.0">
 <dict>
@@ -248,19 +248,19 @@ describe('parseExpoUpdatesEnabledFromPlist', () => {
     expect(parseExpoUpdatesEnabledFromPlist(plist)).toBe(false);
   });
 
-  it('returns false for <false /> (with space, explicitly disabled)', () => {
+  it("returns false for <false /> (with space, explicitly disabled)", () => {
     const plist = `<key>EXUpdatesEnabled</key>
   <false />`;
     expect(parseExpoUpdatesEnabledFromPlist(plist)).toBe(false);
   });
 
-  it('returns false for <string>NO</string>', () => {
+  it("returns false for <string>NO</string>", () => {
     const plist = `<key>EXUpdatesEnabled</key>
   <string>NO</string>`;
     expect(parseExpoUpdatesEnabledFromPlist(plist)).toBe(false);
   });
 
-  it('returns true when EXUpdatesEnabled key is absent (default enabled per Expo convention)', () => {
+  it("returns true when EXUpdatesEnabled key is absent (default enabled per Expo convention)", () => {
     // When the plist exists but the EXUpdatesEnabled key is absent,
     // expo-updates is default-ENABLED. The stored metadata should be accurate
     // even though the runner patches the plist at splice time.
@@ -274,11 +274,11 @@ describe('parseExpoUpdatesEnabledFromPlist', () => {
     expect(parseExpoUpdatesEnabledFromPlist(plist)).toBe(true);
   });
 
-  it('returns true for an empty string (no key → default enabled)', () => {
-    expect(parseExpoUpdatesEnabledFromPlist('')).toBe(true);
+  it("returns true for an empty string (no key → default enabled)", () => {
+    expect(parseExpoUpdatesEnabledFromPlist("")).toBe(true);
   });
 
-  it('returns false when the key exists but has an unrecognised value', () => {
+  it("returns false when the key exists but has an unrecognised value", () => {
     const plist = `<key>EXUpdatesEnabled</key>
   <integer>1</integer>`;
     expect(parseExpoUpdatesEnabledFromPlist(plist)).toBe(false);
@@ -306,22 +306,22 @@ function buildMinimalAxml(
     name: string;
     valueBoolean?: boolean;
     valueString?: string;
-  } | null
+  } | null,
 ): Buffer {
   // ------------------------------------------------------------------
   // 1. Collect strings and assign indices
   // ------------------------------------------------------------------
   const strings: string[] = [
-    'android', // 0
-    'http://schemas.android.com/apk/res/android', // 1
-    'manifest', // 2
+    "android", // 0
+    "http://schemas.android.com/apk/res/android", // 1
+    "manifest", // 2
   ];
 
   if (metaData) {
-    strings.push('meta-data'); // 3
-    strings.push('name'); // 4
+    strings.push("meta-data"); // 3
+    strings.push("name"); // 4
     strings.push(metaData.name); // 5
-    strings.push('value'); // 6
+    strings.push("value"); // 6
     if (metaData.valueString !== undefined) {
       strings.push(metaData.valueString); // 7
     }
@@ -345,7 +345,7 @@ function buildMinimalAxml(
 
   for (const s of strings) {
     stringOffsets.push(dataCursor);
-    const utf8 = Buffer.from(s, 'utf8');
+    const utf8 = Buffer.from(s, "utf8");
     const len = utf8.length;
     // Length prefix: varint-like (1 byte for len < 128, 2 bytes for len >= 128)
     if (len < 0x80) {
@@ -544,31 +544,31 @@ function buildMinimalAxml(
   return buf;
 }
 
-describe('parseAxmlExpoUpdatesEnabled', () => {
+describe("parseAxmlExpoUpdatesEnabled", () => {
   let parseAxmlExpoUpdatesEnabled: (buffer: Buffer) => boolean | null;
 
   beforeAll(async () => {
-    const mod = await import('../gateMetadata');
+    const mod = await import("../gateMetadata");
     parseAxmlExpoUpdatesEnabled = mod.parseAxmlExpoUpdatesEnabled;
   });
 
-  it('is exported as a named function', () => {
-    expect(typeof parseAxmlExpoUpdatesEnabled).toBe('function');
+  it("is exported as a named function", () => {
+    expect(typeof parseAxmlExpoUpdatesEnabled).toBe("function");
   });
 
   // --- TYPE_INT_BOOLEAN value tests ---
 
-  it('returns true for ENABLED=true (TYPE_INT_BOOLEAN)', () => {
+  it("returns true for ENABLED=true (TYPE_INT_BOOLEAN)", () => {
     const buf = buildMinimalAxml({
-      name: 'expo.modules.updates.ENABLED',
+      name: "expo.modules.updates.ENABLED",
       valueBoolean: true,
     });
     expect(parseAxmlExpoUpdatesEnabled(buf)).toBe(true);
   });
 
-  it('returns false for ENABLED=false (TYPE_INT_BOOLEAN)', () => {
+  it("returns false for ENABLED=false (TYPE_INT_BOOLEAN)", () => {
     const buf = buildMinimalAxml({
-      name: 'expo.modules.updates.ENABLED',
+      name: "expo.modules.updates.ENABLED",
       valueBoolean: false,
     });
     expect(parseAxmlExpoUpdatesEnabled(buf)).toBe(false);
@@ -578,23 +578,23 @@ describe('parseAxmlExpoUpdatesEnabled', () => {
 
   it('returns true for ENABLED="true" (TYPE_STRING)', () => {
     const buf = buildMinimalAxml({
-      name: 'expo.modules.updates.ENABLED',
-      valueString: 'true',
+      name: "expo.modules.updates.ENABLED",
+      valueString: "true",
     });
     expect(parseAxmlExpoUpdatesEnabled(buf)).toBe(true);
   });
 
   it('returns false for ENABLED="false" (TYPE_STRING)', () => {
     const buf = buildMinimalAxml({
-      name: 'expo.modules.updates.ENABLED',
-      valueString: 'false',
+      name: "expo.modules.updates.ENABLED",
+      valueString: "false",
     });
     expect(parseAxmlExpoUpdatesEnabled(buf)).toBe(false);
   });
 
   // --- No expo-updates metadata ---
 
-  it('returns false when no expo-updates meta-data exists', () => {
+  it("returns false when no expo-updates meta-data exists", () => {
     // Build AXML with no meta-data element at all
     const buf = buildMinimalAxml(null);
     expect(parseAxmlExpoUpdatesEnabled(buf)).toBe(false);
@@ -602,47 +602,47 @@ describe('parseAxmlExpoUpdatesEnabled', () => {
 
   // --- Other expo-updates key: the ENABLED key alone decides ---
 
-  it('returns false when expo-updates is configured but ENABLED key is absent', () => {
+  it("returns false when expo-updates is configured but ENABLED key is absent", () => {
     // EXPO_RUNTIME_VERSION present but no ENABLED key: the other entries say nothing
     // (spike newest-versions-build, 2026-10-11 - they stay in an app Sherlo built).
     const buf = buildMinimalAxml({
-      name: 'expo.modules.updates.EXPO_RUNTIME_VERSION',
-      valueString: '1.0.0',
+      name: "expo.modules.updates.EXPO_RUNTIME_VERSION",
+      valueString: "1.0.0",
     });
     expect(parseAxmlExpoUpdatesEnabled(buf)).toBe(false);
   });
 
   // --- Edge cases ---
 
-  it('returns null for a non-AXML buffer (corrupted/empty)', () => {
+  it("returns null for a non-AXML buffer (corrupted/empty)", () => {
     const buf = Buffer.alloc(4, 0);
     // Not an AXML resource type (must start with 0x0003)
     expect(parseAxmlExpoUpdatesEnabled(buf)).toBe(null);
   });
 
-  it('returns false for ENABLED with unrecognised string value', () => {
+  it("returns false for ENABLED with unrecognised string value", () => {
     // A TYPE_STRING value that is not "true" is treated as false.
     // This covers the edge case where the value attribute exists but
     // doesn't match any recognised truthy form.
     const buf = buildMinimalAxml({
-      name: 'expo.modules.updates.ENABLED',
-      valueString: 'some-unexpected-value',
+      name: "expo.modules.updates.ENABLED",
+      valueString: "some-unexpected-value",
     });
     expect(parseAxmlExpoUpdatesEnabled(buf)).toBe(false);
   });
 });
 
-describe('parseAxmlExpoUpdatesEnabled - meta-data ORDERING (SHERLO-1744 AC5)', () => {
+describe("parseAxmlExpoUpdatesEnabled - meta-data ORDERING (SHERLO-1744 AC5)", () => {
   let parseAxmlExpoUpdatesEnabled: (buffer: Buffer) => boolean | null;
 
   beforeAll(async () => {
-    const mod = await import('../gateMetadata');
+    const mod = await import("../gateMetadata");
     parseAxmlExpoUpdatesEnabled = mod.parseAxmlExpoUpdatesEnabled;
   });
 
-  const RUNTIME_VERSION = 'expo.modules.updates.EXPO_RUNTIME_VERSION';
-  const CHECK_ON_LAUNCH = 'expo.modules.updates.EXPO_UPDATES_CHECK_ON_LAUNCH';
-  const ENABLED = 'expo.modules.updates.ENABLED';
+  const RUNTIME_VERSION = "expo.modules.updates.EXPO_RUNTIME_VERSION";
+  const CHECK_ON_LAUNCH = "expo.modules.updates.EXPO_UPDATES_CHECK_ON_LAUNCH";
+  const ENABLED = "expo.modules.updates.ENABLED";
 
   // Each row is an ORDERED list of meta-data as the build tool might emit them.
   // The parser MUST walk the whole manifest so the ENABLED key is authoritative
@@ -652,34 +652,34 @@ describe('parseAxmlExpoUpdatesEnabled - meta-data ORDERING (SHERLO-1744 AC5)', (
       // THE REGRESSION CASE: a non-ENABLED expo-updates key BEFORE ENABLED=false.
       // The old parser returned true on EXPO_RUNTIME_VERSION and never reached
       // ENABLED=false, misclassifying a disabled app as enabled.
-      name: 'non-ENABLED key BEFORE ENABLED=false -> false',
+      name: "non-ENABLED key BEFORE ENABLED=false -> false",
       metaData: [
-        { name: RUNTIME_VERSION, valueString: '1.0.0' },
+        { name: RUNTIME_VERSION, valueString: "1.0.0" },
         { name: ENABLED, valueBoolean: false },
       ],
       expected: false,
     },
     {
-      name: 'two non-ENABLED keys BEFORE ENABLED=false -> false',
+      name: "two non-ENABLED keys BEFORE ENABLED=false -> false",
       metaData: [
-        { name: RUNTIME_VERSION, valueString: '1.0.0' },
-        { name: CHECK_ON_LAUNCH, valueString: 'ALWAYS' },
+        { name: RUNTIME_VERSION, valueString: "1.0.0" },
+        { name: CHECK_ON_LAUNCH, valueString: "ALWAYS" },
         { name: ENABLED, valueBoolean: false },
       ],
       expected: false,
     },
     {
-      name: 'ENABLED=false BEFORE a non-ENABLED key -> false',
+      name: "ENABLED=false BEFORE a non-ENABLED key -> false",
       metaData: [
         { name: ENABLED, valueBoolean: false },
-        { name: RUNTIME_VERSION, valueString: '1.0.0' },
+        { name: RUNTIME_VERSION, valueString: "1.0.0" },
       ],
       expected: false,
     },
     {
-      name: 'non-ENABLED key BEFORE ENABLED=true -> true',
+      name: "non-ENABLED key BEFORE ENABLED=true -> true",
       metaData: [
-        { name: RUNTIME_VERSION, valueString: '1.0.0' },
+        { name: RUNTIME_VERSION, valueString: "1.0.0" },
         { name: ENABLED, valueBoolean: true },
       ],
       expected: true,
@@ -687,25 +687,25 @@ describe('parseAxmlExpoUpdatesEnabled - meta-data ORDERING (SHERLO-1744 AC5)', (
     {
       name: 'ENABLED="false" string BEFORE a non-ENABLED key -> false',
       metaData: [
-        { name: ENABLED, valueString: 'false' },
-        { name: CHECK_ON_LAUNCH, valueString: 'ALWAYS' },
+        { name: ENABLED, valueString: "false" },
+        { name: CHECK_ON_LAUNCH, valueString: "ALWAYS" },
       ],
       expected: false,
     },
     {
-      name: 'only non-ENABLED keys (no ENABLED anywhere) -> false (ENABLED alone decides)',
+      name: "only non-ENABLED keys (no ENABLED anywhere) -> false (ENABLED alone decides)",
       metaData: [
-        { name: RUNTIME_VERSION, valueString: '1.0.0' },
-        { name: CHECK_ON_LAUNCH, valueString: 'ALWAYS' },
+        { name: RUNTIME_VERSION, valueString: "1.0.0" },
+        { name: CHECK_ON_LAUNCH, valueString: "ALWAYS" },
       ],
       expected: false,
     },
     {
-      name: 'unrelated meta-data interleaved with ENABLED=false -> false',
+      name: "unrelated meta-data interleaved with ENABLED=false -> false",
       metaData: [
-        { name: 'com.other.SOMETHING', valueString: 'x' },
-        { name: RUNTIME_VERSION, valueString: '1.0.0' },
-        { name: 'com.another.KEY', valueBoolean: true },
+        { name: "com.other.SOMETHING", valueString: "x" },
+        { name: RUNTIME_VERSION, valueString: "1.0.0" },
+        { name: "com.another.KEY", valueBoolean: true },
         { name: ENABLED, valueBoolean: false },
       ],
       expected: false,
@@ -724,17 +724,17 @@ describe('parseAxmlExpoUpdatesEnabled - meta-data ORDERING (SHERLO-1744 AC5)', (
 // SDK protocol version baked into the binary
 // ---------------------------------------------------------------------------
 
-describe('getBuildMetadata - SDK protocol version', () => {
+describe("getBuildMetadata - SDK protocol version", () => {
   // A built .app is a plain folder, so the binary's `assets/sherlo.json` is a real file here and
   // the read takes no unzip. The APK and the iOS tar share the same line that records the version.
-  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gate-metadata-sdk-version-'));
-  const appPath = path.join(tempDir, 'Demo.app');
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "gate-metadata-sdk-version-"));
+  const appPath = path.join(tempDir, "Demo.app");
 
   beforeAll(() => {
-    fs.mkdirSync(path.join(appPath, 'assets'), { recursive: true });
+    fs.mkdirSync(path.join(appPath, "assets"), { recursive: true });
     fs.writeFileSync(
-      path.join(appPath, 'assets/sherlo.json'),
-      JSON.stringify({ version: '3.0.0-alpha.0' })
+      path.join(appPath, "assets/sherlo.json"),
+      JSON.stringify({ version: "3.0.0-alpha.0" }),
     );
   });
 
@@ -742,17 +742,17 @@ describe('getBuildMetadata - SDK protocol version', () => {
     fs.rmSync(tempDir, { recursive: true, force: true });
   });
 
-  it('an app built with a prerelease SDK records the version without its prerelease suffix', async () => {
-    const { getBuildMetadata } = await import('../gateMetadata');
+  it("an app built with a prerelease SDK records the version without its prerelease suffix", async () => {
+    const { getBuildMetadata } = await import("../gateMetadata");
 
     const { sdkProtocolVersion } = await getBuildMetadata({
       binaryPath: appPath,
-      fileName: 'Demo.app',
-      platform: 'ios',
+      fileName: "Demo.app",
+      platform: "ios",
       projectRoot: tempDir,
     });
 
     // A code-only push sends the installed SDK's major.minor.patch, so the base must record the same.
-    expect(sdkProtocolVersion).toBe('3.0.0');
+    expect(sdkProtocolVersion).toBe("3.0.0");
   });
 });

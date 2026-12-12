@@ -16,13 +16,13 @@ import {
   TIMEOUT_OPTION,
   WAIT_OPTION,
   sceneWithStoryRefusal,
-} from '../../constants';
-import { throwError } from '../../helpers';
-import { readPort } from '../../helpers/readPort';
-import { emit } from '../../helpers/transcriptSink';
-import { EXIT_BLOCK } from '../../helpers/exitCodes';
-import exitAfterOutput from '../../helpers/exitAfterOutput';
-import { letterbox } from '../../seams/letterbox';
+} from "../../constants";
+import { throwError } from "../../helpers";
+import { readPort } from "../../helpers/readPort";
+import { emit } from "../../helpers/transcriptSink";
+import { EXIT_BLOCK } from "../../helpers/exitCodes";
+import exitAfterOutput from "../../helpers/exitAfterOutput";
+import { letterbox } from "../../seams/letterbox";
 import {
   appIsInstalled,
   deviceState,
@@ -30,11 +30,11 @@ import {
   endOnNotDebuggable,
   isTarget,
   prepareCleanDevice,
-} from '../../seams/deviceState';
-import type { OpenStoryResult } from '../../seams/letterbox';
-import type { OpenedStory } from '../../render/openedStory';
-import type { OpenedScene } from '../../render/openedScene';
-import type { OpenSceneResult } from '../../seams/letterbox';
+} from "../../seams/deviceState";
+import type { OpenStoryResult } from "../../seams/letterbox";
+import type { OpenedStory } from "../../render/openedStory";
+import type { OpenedScene } from "../../render/openedScene";
+import type { OpenSceneResult } from "../../seams/letterbox";
 
 export type OpenOptions = {
   [STORY_OPTION]?: string;
@@ -52,7 +52,7 @@ async function open(passedOptions: OpenOptions): Promise<void> {
   const sceneId = passedOptions[SCENE_OPTION];
 
   if (sceneId && storyId) {
-    throwError({ message: sceneWithStoryRefusal('open') });
+    throwError({ message: sceneWithStoryRefusal("open") });
   }
   if (sceneId) return openScene(sceneId, passedOptions);
 
@@ -60,8 +60,8 @@ async function open(passedOptions: OpenOptions): Promise<void> {
     throwError({
       message:
         `\`npx sherlo open\` needs the story to open: \`--${STORY_OPTION} <id>\`.\n` +
-        '\n' +
-        '  A story id is what Storybook calls it, e.g. `foundation-typography--scales`.',
+        "\n" +
+        "  A story id is what Storybook calls it, e.g. `foundation-typography--scales`.",
     });
   }
 
@@ -72,7 +72,7 @@ async function open(passedOptions: OpenOptions): Promise<void> {
   const answer = await letterbox().openStory({ storyId, wait, port, timeoutSeconds: seconds });
   const state = endingFor(answer, { storyId, port, wait, seconds });
 
-  emit({ kind: 'opened-story', state });
+  emit({ kind: "opened-story", state });
 
   // A story that is not on screen is the one failure a caller has to be able to branch on, and it
   // is not an error in the tool - the screen above already said what happened, in its own words.
@@ -103,29 +103,29 @@ async function openScene(sceneId: string, passedOptions: OpenOptions): Promise<v
   try {
     answer = installed
       ? await letterbox().openScene({ sceneId, port, target })
-      : { kind: 'no-app' };
-    emit({ kind: 'opened-scene', state: openedSceneEnding(answer, { sceneId, port }) });
-    if (restore && answer.kind === 'scene-opened') await holdTheCleanDevice();
+      : { kind: "no-app" };
+    emit({ kind: "opened-scene", state: openedSceneEnding(answer, { sceneId, port }) });
+    if (restore && answer.kind === "scene-opened") await holdTheCleanDevice();
   } finally {
     await restore?.();
   }
 
-  if (answer.kind !== 'scene-opened') await exitAfterOutput(EXIT_BLOCK);
+  if (answer.kind !== "scene-opened") await exitAfterOutput(EXIT_BLOCK);
 }
 
 /** What the screen shows for what the letterbox answered about a scene. */
 export function openedSceneEnding(
   answer: OpenSceneResult,
-  run: { sceneId: string; port: number }
+  run: { sceneId: string; port: number },
 ): OpenedScene {
   switch (answer.kind) {
-    case 'no-bundler':
-    case 'no-app':
+    case "no-bundler":
+    case "no-app":
       return { kind: answer.kind, port: run.port };
-    case 'no-such-scene':
-      return { kind: 'no-such-scene', sceneId: run.sceneId, known: answer.known };
-    case 'scene-opened':
-      return { kind: 'opened-scene', sceneId: answer.sceneId, route: answer.route };
+    case "no-such-scene":
+      return { kind: "no-such-scene", sceneId: run.sceneId, known: answer.known };
+    case "scene-opened":
+      return { kind: "opened-scene", sceneId: answer.sceneId, route: answer.route };
     default:
       return answer;
   }
@@ -139,25 +139,25 @@ export function openedSceneEnding(
  */
 export function endingFor(
   answer: OpenStoryResult,
-  run: { storyId: string; port: number; wait: boolean; seconds: number }
+  run: { storyId: string; port: number; wait: boolean; seconds: number },
 ): OpenedStory {
   switch (answer.kind) {
-    case 'no-bundler':
-      return { kind: 'no-bundler', port: run.port };
-    case 'no-app':
-      return { kind: 'no-app', port: run.port };
-    case 'no-such-story':
-      return { kind: 'no-such-story', storyId: run.storyId, known: answer.known };
-    case 'handed-over':
-      if (answer.rendered === 'timed-out') {
-        return { kind: 'timed-out', storyId: answer.storyId, seconds: run.seconds };
+    case "no-bundler":
+      return { kind: "no-bundler", port: run.port };
+    case "no-app":
+      return { kind: "no-app", port: run.port };
+    case "no-such-story":
+      return { kind: "no-such-story", storyId: run.storyId, known: answer.known };
+    case "handed-over":
+      if (answer.rendered === "timed-out") {
+        return { kind: "timed-out", storyId: answer.storyId, seconds: run.seconds };
       }
       // The app painted it and said it threw doing so. That is the developer's news, not the
       // tool's failure - the story IS on screen, showing what it threw.
       if (answer.threw) {
-        return { kind: 'painted-and-threw', storyId: answer.storyId, threw: answer.threw };
+        return { kind: "painted-and-threw", storyId: answer.storyId, threw: answer.threw };
       }
-      return { kind: 'opened', storyId: answer.storyId, waited: run.wait };
+      return { kind: "opened", storyId: answer.storyId, waited: run.wait };
   }
 }
 
@@ -169,7 +169,7 @@ export function endingFor(
  * caller `sherlo open` failed, when what failed is the story.
  */
 export function storyIsOnScreen(state: OpenedStory): boolean {
-  return state.kind === 'opened' || state.kind === 'painted-and-threw';
+  return state.kind === "opened" || state.kind === "painted-and-threw";
 }
 
 function readTimeout(passed: string | undefined): number {

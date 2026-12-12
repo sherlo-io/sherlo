@@ -5,15 +5,15 @@
  * over the target (a modal's backdrop, a toast, a native sheet) takes a real touch in its place:
  * `coverOf` reads what the native touch hit against the target.
  */
-import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
-import type { NativeTapAnswer } from './SherloModule';
-import type { WalkedFiber } from './sealedCore/seam';
+import { SafeAreaInsetsContext } from "react-native-safe-area-context";
+import type { NativeTapAnswer } from "./SherloModule";
+import type { WalkedFiber } from "./sealedCore/seam";
 
 /** Where a view sits in the window, in points. */
 export type Frame = { x: number; y: number; width: number; height: number };
 export type Insets = { top: number; right: number; bottom: number; left: number };
 /** Where the middle of a view lies: where a tap lands. */
-export type Reach = 'inside' | 'underBars' | 'offScreen';
+export type Reach = "inside" | "underBars" | "offScreen";
 
 /** The reason a tap gives when its view is there but a finger cannot reach it. */
 export const UNDER_BARS_REASON =
@@ -28,9 +28,9 @@ function providesInsets(fiber: WalkedFiber): boolean {
   return (
     type === SafeAreaInsetsContext ||
     type === SafeAreaInsetsContext.Provider ||
-    (typeof type === 'object' &&
+    (typeof type === "object" &&
       type !== null &&
-      type.displayName === 'SafeAreaInsetsContext' &&
+      type.displayName === "SafeAreaInsetsContext" &&
       type.Provider !== undefined)
   );
 }
@@ -47,26 +47,26 @@ export function safeAreaInsetsAbove(fiber: WalkedFiber): Insets | undefined {
 export function reachOf(frame: Frame, window: Frame, insets: Insets | undefined): Reach {
   const x = frame.x + frame.width / 2;
   const y = frame.y + frame.height / 2;
-  if (x < window.x || x >= window.x + window.width) return 'offScreen';
-  if (y < window.y || y >= window.y + window.height) return 'offScreen';
-  if (!insets) return 'inside';
+  if (x < window.x || x >= window.x + window.width) return "offScreen";
+  if (y < window.y || y >= window.y + window.height) return "offScreen";
+  if (!insets) return "inside";
   const under =
     y < window.y + insets.top ||
     y >= window.y + window.height - insets.bottom ||
     x < window.x + insets.left ||
     x >= window.x + window.width - insets.right;
-  return under ? 'underBars' : 'inside';
+  return under ? "underBars" : "inside";
 }
 
 /** The host views under `root` that `matching` accepts, in render order. */
 export function hostViewsMatching(
   root: WalkedFiber,
-  matching: (f: WalkedFiber) => boolean
+  matching: (f: WalkedFiber) => boolean,
 ): WalkedFiber[] {
   const found: WalkedFiber[] = [];
   const pending: WalkedFiber[] = [root];
   for (let fiber = pending.pop(); fiber; fiber = pending.pop()) {
-    if (typeof fiber.type === 'string' && matching(fiber)) found.push(fiber);
+    if (typeof fiber.type === "string" && matching(fiber)) found.push(fiber);
     // Children are pushed last-first so the walk visits them in render order.
     const children: WalkedFiber[] = [];
     for (let child = fiber.child; child; child = child.sibling) children.push(child);
@@ -78,7 +78,7 @@ export function hostViewsMatching(
 /** A host view's native tag, as the new renderer keeps it (the old renderer's are not read). */
 export function nativeTagOf(fiber: WalkedFiber): number | undefined {
   const tag = fiber.stateNode?.canonical?.nativeTag;
-  return typeof tag === 'number' ? tag : undefined;
+  return typeof tag === "number" ? tag : undefined;
 }
 
 /**
@@ -90,7 +90,7 @@ export function nativeTagOf(fiber: WalkedFiber): number | undefined {
 export function coverOf(
   root: WalkedFiber | undefined,
   targetTag: number | undefined,
-  touched: NativeTapAnswer
+  touched: NativeTapAnswer,
 ): { testID?: string; className: string } | undefined {
   const className = touched.hitClass;
   if (!root || touched.hitTag < 0) return { className };
@@ -99,7 +99,7 @@ export function coverOf(
     if (targetTag !== undefined && nativeTagOf(node) === targetTag) return undefined;
   }
   const testID = hit?.memoizedProps?.testID;
-  return typeof testID === 'string' ? { testID, className } : { className };
+  return typeof testID === "string" ? { testID, className } : { className };
 }
 
 /**
@@ -111,7 +111,7 @@ export type WindowViews = { name: string; views: { label: string; frame: Frame }
 /** The view labeled `label` in the topmost of `windows` (given topmost first) that shows one. */
 export function findInWindows(
   windows: WindowViews[],
-  label: string
+  label: string,
 ): { window: string; frame: Frame } | undefined {
   for (const window of windows) {
     const view = window.views.find((candidate) => candidate.label === label);
@@ -122,7 +122,7 @@ export function findInWindows(
 
 /** The windows a search went through, named so a missing target says where it was not. */
 export function windowsLookedIn(windowNames: string[]): string {
-  return `Windows looked in, topmost first: ${windowNames.join(', ')}`;
+  return `Windows looked in, topmost first: ${windowNames.join(", ")}`;
 }
 
 /** The reason a view labeled `label` was not found, naming the windows (topmost first) searched. */
@@ -144,7 +144,7 @@ export function touchEvent(
   currentTarget: unknown,
   at: { pageX: number; pageY: number },
   timestamp: number,
-  phase: string
+  phase: string,
 ): object {
   const touch = { identifier: 0, ...at, locationX: 0, locationY: 0, timestamp, target };
   return {

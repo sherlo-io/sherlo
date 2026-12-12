@@ -14,108 +14,108 @@
  * bytes. Every previous road in this repository compared a renderer against its own output; this
  * one compares it against a terminal.
  */
-import { execFileSync } from 'child_process';
-import fs from 'fs';
-import os from 'os';
-import path from 'path';
-import { buildSync } from 'esbuild';
-import { describe, expect, it } from 'vitest';
-import { applyMasks, resolvedConfigPath, runPose } from '../pose';
-import type { CommandPose } from '../../../seams/commandPose';
-import { readPoseDocument } from '../readPose';
-import { installProjectFiles, posedProjectFiles } from '../../../seams/projectFiles';
-import { POSES_ROOT } from '../catalogue';
+import { execFileSync } from "child_process";
+import fs from "fs";
+import os from "os";
+import path from "path";
+import { buildSync } from "esbuild";
+import { describe, expect, it } from "vitest";
+import { applyMasks, resolvedConfigPath, runPose } from "../pose";
+import type { CommandPose } from "../../../seams/commandPose";
+import { readPoseDocument } from "../readPose";
+import { installProjectFiles, posedProjectFiles } from "../../../seams/projectFiles";
+import { POSES_ROOT } from "../catalogue";
 
 /** The one scenario the pty ratchet drives - a refusal that reaches no seam but the project folder. */
-const PTY_SCENARIO = path.join(POSES_ROOT, 'test', 'refusal-token-malformed.pose.json');
+const PTY_SCENARIO = path.join(POSES_ROOT, "test", "refusal-token-malformed.pose.json");
 
 function poseFrom(posePath: string): CommandPose {
-  return readPoseDocument(fs.readFileSync(posePath, 'utf8'));
+  return readPoseDocument(fs.readFileSync(posePath, "utf8"));
 }
 
-describe('sherlo pose runs one command against a declared world', () => {
-  it('a call the command makes that the pose did not script is refused, and the screen so far is printed with it', async () => {
+describe("sherlo pose runs one command against a declared world", () => {
+  it("a call the command makes that the pose did not script is refused, and the screen so far is printed with it", async () => {
     // `sherlo view 7` reads one build. This pose scripts NOTHING, so that read is the call it
     // cannot answer - and the intro the command already printed is the screen so far.
     const { screen, exitCode, refusals } = await runPose({
       pose: 1,
-      argv: ['view', '7'],
+      argv: ["view", "7"],
       files: {
-        'sherlo.config.json': {
-          devices: [{ id: 'pixel.7', osVersion: '13' }],
+        "sherlo.config.json": {
+          devices: [{ id: "pixel.7", osVersion: "13" }],
         },
       },
-      env: { SHERLO_TOKEN: 'posetokenposetokenposetokenpose1tm0000017' },
-      git: 'none',
+      env: { SHERLO_TOKEN: "posetokenposetokenposetokenpose1tm0000017" },
+      git: "none",
       bundles: {},
       api: [],
       masks: {},
     });
 
     expect(refusals).toHaveLength(1);
-    expect(refusals[0].call).toBe('getBuildStatus');
-    expect(refusals[0].problem).toContain('scripts no further calls');
+    expect(refusals[0].call).toBe("getBuildStatus");
+    expect(refusals[0].problem).toContain("scripts no further calls");
 
     // THE SCREEN SO FAR. The command printed its wordmark before it asked, and that is what a
     // person would have been looking at when the run stopped.
-    expect(screen).toContain('Make sure your mobile app looks perfect on every device');
+    expect(screen).toContain("Make sure your mobile app looks perfect on every device");
     // And nothing the command prints AFTER the read it never got.
-    expect(screen).not.toContain('Test 7');
+    expect(screen).not.toContain("Test 7");
     expect(exitCode).toBe(1);
   });
 
-  it('a posed wait the pose stops answering ends, instead of retrying forever on a clock that stands still', async () => {
+  it("a posed wait the pose stops answering ends, instead of retrying forever on a clock that stands still", async () => {
     // The wait retries every error but a refused login, and a posed sleep passes no time. Before,
     // a `--wait` whose script ran out retried on promises alone: the clock never reached the
     // deadline and no timer could fire, so the run - and the whole suite with it - hung for hours.
     const { refusals, exitCode } = await runPose({
       pose: 1,
-      argv: ['view', '7', '--wait'],
-      files: { 'sherlo.config.json': { devices: [{ id: 'pixel.7', osVersion: '13' }] } },
-      env: { SHERLO_TOKEN: 'posetokenposetokenposetokenpose1tm0000017' },
-      git: 'none',
+      argv: ["view", "7", "--wait"],
+      files: { "sherlo.config.json": { devices: [{ id: "pixel.7", osVersion: "13" }] } },
+      env: { SHERLO_TOKEN: "posetokenposetokenposetokenpose1tm0000017" },
+      git: "none",
       bundles: {},
       // One read is answered: the test is running. The next is not.
       api: [
-        { call: 'getBuildStatus', with: { buildIndex: 7 }, answer: { runStatus: 'inProgress' } },
+        { call: "getBuildStatus", with: { buildIndex: 7 }, answer: { runStatus: "inProgress" } },
       ],
       masks: {},
     });
 
-    expect(refusals[0].call).toBe('getBuildStatus');
+    expect(refusals[0].call).toBe("getBuildStatus");
     expect(exitCode).not.toBe(0);
   });
 
-  it('a push that reaches the machine with no `push` is refused before any binary on this machine is read', async () => {
+  it("a push that reaches the machine with no `push` is refused before any binary on this machine is read", async () => {
     const { push: _unstated, ...withoutPush } = poseFrom(
-      path.join(POSES_ROOT, 'test', 'push-android-first-build-review-required.pose.json')
+      path.join(POSES_ROOT, "test", "push-android-first-build-review-required.pose.json"),
     );
     const { refusals, screen } = await runPose(withoutPush);
 
-    expect(refusals.map((refusal) => refusal.call)).toEqual(['readBinary']);
-    expect(refusals[0].problem).toContain('states no `push`');
+    expect(refusals.map((refusal) => refusal.call)).toEqual(["readBinary"]);
+    expect(refusals[0].problem).toContain("states no `push`");
     // The run stopped at its first read of the machine: no upload line, no build address.
-    expect(screen).not.toContain('uploading build');
+    expect(screen).not.toContain("uploading build");
   });
 
-  it('a call scripted with different arguments than the command made it with is refused too', async () => {
+  it("a call scripted with different arguments than the command made it with is refused too", async () => {
     const { refusals } = await runPose({
-      ...poseFrom(path.join(POSES_ROOT, 'view', 'finished-no-changes.pose.json')),
+      ...poseFrom(path.join(POSES_ROOT, "view", "finished-no-changes.pose.json")),
       // The command line says build 7; the script answers for build 8.
       api: [
         {
-          call: 'getBuildStatus',
+          call: "getBuildStatus",
           with: { buildIndex: 8 },
-          answer: { runStatus: 'finished' },
+          answer: { runStatus: "finished" },
         },
       ],
     });
 
     expect(refusals).toHaveLength(1);
-    expect(refusals[0].problem).toContain('`buildIndex` = 8');
+    expect(refusals[0].problem).toContain("`buildIndex` = 8");
   });
 
-  it('leaves this process exactly as it found it', async () => {
+  it("leaves this process exactly as it found it", async () => {
     // The run swaps the environment, the streams, the console and six seams. A run that left any
     // of them swapped would make the NEXT thing in this process - another pose, another test -
     // read the world through a pose it never asked for.
@@ -130,17 +130,17 @@ describe('sherlo pose runs one command against a declared world', () => {
     expect(process.stdout.write).toBe(writeBefore);
   });
 
-  it('is hidden unless SHERLO_DEVTOOLS=1', async () => {
+  it("is hidden unless SHERLO_DEVTOOLS=1", async () => {
     // The same gate `--diagnostics` sits behind. A user running `sherlo --help` has no use for a
     // verb that takes a JSON document describing a run they are not making, and a verb that is
     // only ALMOST hidden is one somebody finds by accident and files a bug about.
     const helpFor = async (devtools: string | undefined): Promise<string> => {
       const { screen } = await runPose({
         pose: 1,
-        argv: ['--help'],
+        argv: ["--help"],
         files: {},
         env: devtools === undefined ? {} : { SHERLO_DEVTOOLS: devtools },
-        git: 'none',
+        git: "none",
         bundles: {},
         api: [],
         masks: {},
@@ -149,8 +149,8 @@ describe('sherlo pose runs one command against a declared world', () => {
       return screen;
     };
 
-    expect(await helpFor(undefined)).not.toContain('pose');
-    expect(await helpFor('1')).toContain('pose');
+    expect(await helpFor(undefined)).not.toContain("pose");
+    expect(await helpFor("1")).toContain("pose");
   });
 
   /* ------------------------------------------------------------------------ *
@@ -159,15 +159,15 @@ describe('sherlo pose runs one command against a declared world', () => {
    * exercises one of the two shapes; these hold both.                        *
    * ------------------------------------------------------------------------ */
 
-  it('undoes the two things the recorder typed, on either platform, and nothing else', () => {
-    const screen = 'ERROR: something\r\n\r\nNeed Help?\r\n';
+  it("undoes the two things the recorder typed, on either platform, and nothing else", () => {
+    const screen = "ERROR: something\r\n\r\nNeed Help?\r\n";
 
     // BSD `script` hands the pty an end-of-input, and the terminal echoes it before the child has
     // printed anything.
-    expect(stripRecorderKeystrokes(`^D\x08\x08${screen}`)).toBe('ERROR: something\n\nNeed Help?\n');
+    expect(stripRecorderKeystrokes(`^D\x08\x08${screen}`)).toBe("ERROR: something\n\nNeed Help?\n");
 
     // util-linux echoes nothing; the same screen comes back the same way.
-    expect(stripRecorderKeystrokes(screen)).toBe('ERROR: something\n\nNeed Help?\n');
+    expect(stripRecorderKeystrokes(screen)).toBe("ERROR: something\n\nNeed Help?\n");
   });
 
   it("does NOT strip the recorder's framing prose - the recording must never carry any", () => {
@@ -182,10 +182,10 @@ describe('sherlo pose runs one command against a declared world', () => {
     // ever reaches the recording, the byte comparison says so instead of quietly absorbing it.
     const framed = 'Script started on 2026-09-15 10:01:03+00:00 [COMMAND="x"]\r\nERROR: x\r\n';
 
-    expect(stripRecorderKeystrokes(framed)).toContain('Script started on');
+    expect(stripRecorderKeystrokes(framed)).toContain("Script started on");
   });
 
-  it('the bytes sherlo pose prints for a scenario equal the bytes a real terminal records for the same scenario', () => {
+  it("the bytes sherlo pose prints for a scenario equal the bytes a real terminal records for the same scenario", () => {
     const pose = poseFrom(PTY_SCENARIO);
 
     // The SAME pose, laid out as a real project on disk, with a real process run inside it.
@@ -198,11 +198,11 @@ describe('sherlo pose runs one command against a declared world', () => {
       const recorded = recordThroughAPty(pose.argv, scratch.root(), pose.env);
 
       const fromTheTerminal = applyMasks(recorded, pose, { root: scratch.root(), configPath });
-      const fromThePose = fs.readFileSync(PTY_SCENARIO.replace(/\.pose\.json$/, '.txt'), 'utf8');
+      const fromThePose = fs.readFileSync(PTY_SCENARIO.replace(/\.pose\.json$/, ".txt"), "utf8");
 
       // The committed screen carries the exit code on a line of its own; a terminal recording
       // carries only the bytes, so it is compared against the bytes.
-      expect(fromTheTerminal).toBe(fromThePose.replace(/\n\[exit \d+\]\n$/, ''));
+      expect(fromTheTerminal).toBe(fromThePose.replace(/\n\[exit \d+\]\n$/, ""));
     } finally {
       scratch.remove();
     }
@@ -235,22 +235,22 @@ describe('sherlo pose runs one command against a declared world', () => {
 function recordThroughAPty(
   argv: string[],
   projectRoot: string,
-  scenarioEnv: Record<string, string>
+  scenarioEnv: Record<string, string>,
 ): string {
-  const bundleFolder = fs.mkdtempSync(path.join(os.tmpdir(), 'sherlo-cli-bundle-'));
+  const bundleFolder = fs.mkdtempSync(path.join(os.tmpdir(), "sherlo-cli-bundle-"));
   const command = [process.execPath, bundleCliEntry(bundleFolder), ...argv];
 
   const [scriptCommand, scriptArgs] =
-    process.platform === 'darwin'
-      ? ['script', ['-q', '/dev/null', ...command]]
-      : ['script', ['-q', '-c', command.map(shellQuote).join(' '), '/dev/null']];
+    process.platform === "darwin"
+      ? ["script", ["-q", "/dev/null", ...command]]
+      : ["script", ["-q", "-c", command.map(shellQuote).join(" "), "/dev/null"]];
 
   let recorded: string;
   try {
     recorded = execFileSync(scriptCommand, scriptArgs, {
       cwd: projectRoot,
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'inherit'],
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "inherit"],
       env: {
         // The settings the scenario states, such as its SHERLO_TOKEN - the same ones the pose run reads.
         ...scenarioEnv,
@@ -260,10 +260,10 @@ function recordThroughAPty(
         HOME: process.env.HOME,
         // A terminal of the width the posed screen is drawn at, and colour at the one level the
         // posed screen forces. Everything else this run reads, it reads from the project folder.
-        TERM: 'xterm',
-        COLUMNS: '80',
-        LINES: '24',
-        FORCE_COLOR: '1',
+        TERM: "xterm",
+        COLUMNS: "80",
+        LINES: "24",
+        FORCE_COLOR: "1",
         // The packages the bundle leaves out (see bundleCliEntry) are found here.
         NODE_PATH: CLI_NODE_MODULES,
       },
@@ -279,31 +279,31 @@ function recordThroughAPty(
 
     if (failure.status === undefined) {
       throw new Error(
-        `\`${scriptCommand} ${scriptArgs.join(' ')}\` could not be run, so no terminal ` +
-          `recording was made: ${failure.message}`
+        `\`${scriptCommand} ${scriptArgs.join(" ")}\` could not be run, so no terminal ` +
+          `recording was made: ${failure.message}`,
       );
     }
 
-    recorded = failure.stdout ?? '';
+    recorded = failure.stdout ?? "";
   } finally {
     fs.rmSync(bundleFolder, { recursive: true, force: true });
   }
 
-  if (recorded.trim() === '') {
+  if (recorded.trim() === "") {
     throw new Error(
-      `the terminal recording is empty - \`${scriptCommand} ${scriptArgs.join(' ')}\` produced ` +
-        'no output at all, so the CLI it was asked to start never printed. Run that command by ' +
-        'hand in the scratch project to see why.'
+      `the terminal recording is empty - \`${scriptCommand} ${scriptArgs.join(" ")}\` produced ` +
+        "no output at all, so the CLI it was asked to start never printed. Run that command by " +
+        "hand in the scratch project to see why.",
     );
   }
 
   return stripRecorderKeystrokes(recorded);
 }
 
-const CLI_ROOT = path.resolve(__dirname, '..', '..', '..', '..');
+const CLI_ROOT = path.resolve(__dirname, "..", "..", "..", "..");
 const CLI_NODE_MODULES = [
-  path.join(CLI_ROOT, 'node_modules'),
-  path.join(CLI_ROOT, '..', '..', 'node_modules'),
+  path.join(CLI_ROOT, "node_modules"),
+  path.join(CLI_ROOT, "..", "..", "node_modules"),
 ].join(path.delimiter);
 
 /**
@@ -313,16 +313,16 @@ const CLI_NODE_MODULES = [
  * is one file of plain JavaScript that node reads straight.
  */
 function bundleCliEntry(folder: string): string {
-  const outfile = path.join(folder, 'cli.js');
+  const outfile = path.join(folder, "cli.js");
 
   buildSync({
-    entryPoints: [path.join(__dirname, 'support', 'cliEntry.ts')],
+    entryPoints: [path.join(__dirname, "support", "cliEntry.ts")],
     bundle: true,
-    platform: 'node',
-    format: 'cjs',
-    target: 'node18',
-    packages: 'external',
-    logLevel: 'silent',
+    platform: "node",
+    format: "cjs",
+    target: "node18",
+    packages: "external",
+    logLevel: "silent",
     outfile,
   });
 
@@ -347,7 +347,7 @@ export function stripRecorderKeystrokes(recorded: string): string {
   // eslint-disable-next-line no-control-regex
   const endOfInputEcho = /^\^D\x08\x08/;
 
-  return recorded.replace(endOfInputEcho, '').replace(/\r\n/g, '\n');
+  return recorded.replace(endOfInputEcho, "").replace(/\r\n/g, "\n");
 }
 
 /** One word of a shell command line, quoted so a path with a space in it survives. */

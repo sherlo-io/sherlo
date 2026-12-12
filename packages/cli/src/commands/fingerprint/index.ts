@@ -1,1 +1,1 @@
-export { default } from './fingerprint';
+export { default } from "./fingerprint";

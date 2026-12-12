@@ -27,18 +27,18 @@
  * instead of bundling) works on it, with the checks that the directory
  * belongs to this project and is not stale.
  */
-import { throwError } from '../../helpers';
-import { Options } from '../../types';
-import { endsAsPlatformNotInConfig } from './platformNotInConfig';
-import simRun from './simRun';
-import { resolveSimulationWorldPath, SIMULATION_CONFIG_FIELD } from './simWorld';
-import stagedRun from './stagedRun';
-import { THIS_COMMAND } from './constants';
+import { throwError } from "../../helpers";
+import { Options } from "../../types";
+import { endsAsPlatformNotInConfig } from "./platformNotInConfig";
+import simRun from "./simRun";
+import { resolveSimulationWorldPath, SIMULATION_CONFIG_FIELD } from "./simWorld";
+import stagedRun from "./stagedRun";
+import { THIS_COMMAND } from "./constants";
 
 async function test(passedOptions: Options<THIS_COMMAND>): Promise<{ url: string }> {
   // A `--platform` job whose config tests nothing on that platform ends here, green, before any
   // road: it joins no run, so the other job's run never waits for it (./platformNotInConfig).
-  if (endsAsPlatformNotInConfig(passedOptions)) return { url: '' };
+  if (endsAsPlatformNotInConfig(passedOptions)) return { url: "" };
 
   const simWorldDirPath = resolveSimulationWorldPath(passedOptions);
   if (simWorldDirPath === undefined) return stagedRun(passedOptions);
@@ -46,15 +46,15 @@ async function test(passedOptions: Options<THIS_COMMAND>): Promise<{ url: string
   // The bundler-road modes produce or consume a real bundle; a sim run has no bundler for them
   // to speak about.
   const bundlerRoadFlag = [
-    passedOptions.bundleDir !== undefined ? '--bundle-dir' : undefined,
-    passedOptions.emitBundleDir !== undefined ? '--emit-bundle-dir' : undefined,
+    passedOptions.bundleDir !== undefined ? "--bundle-dir" : undefined,
+    passedOptions.emitBundleDir !== undefined ? "--emit-bundle-dir" : undefined,
   ].find((flag) => flag !== undefined);
 
   if (bundlerRoadFlag !== undefined) {
     throwError({
       message:
         `\`${bundlerRoadFlag}\` belongs to the bundling roads, and \`${SIMULATION_CONFIG_FIELD}\` ` +
-        'in the config file runs no bundler. Drop one of the two.',
+        "in the config file runs no bundler. Drop one of the two.",
     });
   }
 

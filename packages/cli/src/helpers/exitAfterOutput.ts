@@ -13,7 +13,7 @@ export const OUTPUT_WAIT_LIMIT_MS = 5000;
 
 function settled(stream: NodeJS.WriteStream): Promise<void> {
   return new Promise((resolve) => {
-    stream.write('', () => resolve());
+    stream.write("", () => resolve());
   });
 }
 

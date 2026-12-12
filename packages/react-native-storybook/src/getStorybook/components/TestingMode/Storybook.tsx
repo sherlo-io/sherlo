@@ -1,15 +1,15 @@
-import type { Theme } from '@storybook/react-native-theming';
-import { View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { VERIFICATION_TEST_ID } from '../../../constants';
-import { send } from '../../../connection/appLine';
-import { StorybookParams, StorybookView } from '../../../types';
-import { getStorybookComponent } from '../../helpers';
-import { readStorybookFacts } from '../../storybookFacts';
-import { RunnerBridge } from '../../../helpers';
-import { useRef } from 'react';
-import SherloModule from '../../../SherloModule';
-import announceAppShowsWhatItTests from '../../../helpers/announceAppShowsWhatItTests';
+import type { Theme } from "@storybook/react-native-theming";
+import { View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { VERIFICATION_TEST_ID } from "../../../constants";
+import { send } from "../../../connection/appLine";
+import { StorybookParams, StorybookView } from "../../../types";
+import { getStorybookComponent } from "../../helpers";
+import { readStorybookFacts } from "../../storybookFacts";
+import { RunnerBridge } from "../../../helpers";
+import { useRef } from "react";
+import SherloModule from "../../../SherloModule";
+import announceAppShowsWhatItTests from "../../../helpers/announceAppShowsWhatItTests";
 
 /**
  * We applied styles based on how they are defined in the link below to ensure that user's stories
@@ -103,16 +103,16 @@ function Storybook({
     reportedSherloJSLoaded.current = true;
     announceAppShowsWhatItTests();
     send({
-      action: 'STORYBOOK_RENDERED',
+      action: "STORYBOOK_RENDERED",
       ...(lastState?.requestId && { requestId: lastState.requestId }),
     });
   }
 
-  RunnerBridge.log('storybook style', { style });
+  RunnerBridge.log("storybook style", { style });
 
   return (
     <View testID={VERIFICATION_TEST_ID} style={style}>
-      <View style={{ flex: 1, overflow: 'hidden' }}>
+      <View style={{ flex: 1, overflow: "hidden" }}>
         {StorybookComponent && <StorybookComponent />}
       </View>
     </View>

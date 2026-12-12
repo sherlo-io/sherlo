@@ -11,29 +11,29 @@
  *
  * Pure, like everything under ./: state in, print-call arguments out.
  */
-import chalk from 'chalk';
-import { DEVICES } from '@sherlo/shared';
-import type { Platform } from '@sherlo/api-types';
-import { CONTACT_EMAIL, DISCORD_URL, PLATFORM_LABEL } from '../constants';
-import getAppDomain from '../helpers/getAppDomain';
-import type { PlatformDiffScope } from '../seams/serverCalls';
-import type { Config } from '../types';
-import { hasDiffScopeNumbers } from './diffScopeLines';
-import { renderSectionTitle } from './initLines';
-import { renderFailedStepLine, renderStepLine, renderStuckBlock } from './initSteps';
+import chalk from "chalk";
+import { DEVICES } from "@sherlo/shared";
+import type { Platform } from "@sherlo/api-types";
+import { CONTACT_EMAIL, DISCORD_URL, PLATFORM_LABEL } from "../constants";
+import getAppDomain from "../helpers/getAppDomain";
+import type { PlatformDiffScope } from "../seams/serverCalls";
+import type { Config } from "../types";
+import { hasDiffScopeNumbers } from "./diffScopeLines";
+import { renderSectionTitle } from "./initLines";
+import { renderFailedStepLine, renderStepLine, renderStuckBlock } from "./initSteps";
 
 /** The command a run's opening line names. */
-export type IntroducedCommand = 'test' | 'build' | 'eas-build-on-complete';
+export type IntroducedCommand = "test" | "build" | "eas-build-on-complete";
 
 const INTRO_LINE: Record<IntroducedCommand, string> = {
-  test: 'Testing your app...',
-  build: 'Building your app...',
-  'eas-build-on-complete': 'Sending your EAS build to Sherlo...',
+  test: "Testing your app...",
+  build: "Building your app...",
+  "eas-build-on-complete": "Sending your EAS build to Sherlo...",
 };
 
 /** The line under the logo that says what the command is doing, then a blank line. */
 export function renderCommandIntro(command: IntroducedCommand): string[] {
-  return [INTRO_LINE[command], ''];
+  return [INTRO_LINE[command], ""];
 }
 
 /** `🤖 Android` / `🍎 iOS` - the one way a test names a platform beside a value. */
@@ -41,7 +41,7 @@ export function platformWithEmoji(platform: Platform): string {
   return `${PLATFORM_EMOJI[platform]} ${PLATFORM_LABEL[platform]}`;
 }
 
-const PLATFORM_EMOJI: Record<Platform, string> = { android: '🤖', ios: '🍎' };
+const PLATFORM_EMOJI: Record<Platform, string> = { android: "🤖", ios: "🍎" };
 
 /**
  * One finished step: init's step line. A step with nothing to add after its name ends at its
@@ -49,7 +49,7 @@ const PLATFORM_EMOJI: Record<Platform, string> = { android: '🤖', ios: '🍎' 
  */
 export function renderTestStep({
   name,
-  detail = '',
+  detail = "",
   alreadyDone = false,
 }: {
   /** What the step did, past tense: "Built the Android app". */
@@ -57,7 +57,7 @@ export function renderTestStep({
   detail?: string;
   alreadyDone?: boolean;
 }): string {
-  return renderStepLine({ outcome: alreadyDone ? 'already' : 'done', name, detail }).trimEnd();
+  return renderStepLine({ outcome: alreadyDone ? "already" : "done", name, detail }).trimEnd();
 }
 
 /** `✖ Building the Android app failed`, then the blank line init puts above the error. */
@@ -69,13 +69,13 @@ export function renderFailedTestStep(doing: string): string[] {
  * `on 2 devices (Pixel 7, iPhone 15)` - the devices a test runs on, by the names the web app
  * shows. A device this CLI does not know is left out of the names, never the count.
  */
-export function describeDevices(devices: Config['devices']): string {
-  const count = devices.length === 1 ? '1 device' : `${devices.length} devices`;
+export function describeDevices(devices: Config["devices"]): string {
+  const count = devices.length === 1 ? "1 device" : `${devices.length} devices`;
   const names = devices
     .map(({ id }) => DEVICES[id as keyof typeof DEVICES]?.displayName)
     .filter((name): name is string => Boolean(name));
 
-  return names.length > 0 ? `on ${count} (${names.join(', ')})` : `on ${count}`;
+  return names.length > 0 ? `on ${count} (${names.join(", ")})` : `on ${count}`;
 }
 
 /**
@@ -132,15 +132,15 @@ export function describeWhatRuns({
   devices,
   capture = [],
 }: {
-  devices?: Config['devices'];
+  devices?: Config["devices"];
   capture?: PlatformCapture[];
 }): string {
   const storiesOfEachPlatform = describeStoriesOfEachPlatform(capture);
-  const stories = storiesOfEachPlatform.join(', ');
-  const onDevices = devices ? describeDevices(devices) : '';
+  const stories = storiesOfEachPlatform.join(", ");
+  const onDevices = devices ? describeDevices(devices) : "";
   // `3 of 24 stories on 1 device`, but `🤖 Android 3 of 24 stories, 🍎 iOS all 24 stories, on 2 devices`.
-  const beforeDevices = storiesOfEachPlatform.length > 1 ? ', ' : ' ';
-  const whatRuns = [stories, onDevices].filter((part) => part !== '').join(beforeDevices);
+  const beforeDevices = storiesOfEachPlatform.length > 1 ? ", " : " ";
+  const whatRuns = [stories, onDevices].filter((part) => part !== "").join(beforeDevices);
   const reason = reasonEveryStoryIsCaptured(capture);
 
   return reason ? `${whatRuns}, ${reason}` : whatRuns;
@@ -158,7 +158,7 @@ function describeStoriesOfEachPlatform(capture: PlatformCapture[]): string[] {
     stories: describeCapturedStories(platformCapture),
   }));
   const everyPlatformTheSame = perPlatform.every(
-    ({ stories }) => stories === perPlatform[0].stories
+    ({ stories }) => stories === perPlatform[0].stories,
   );
   if (everyPlatformTheSame) return [perPlatform[0].stories];
 
@@ -192,19 +192,19 @@ function describeCapturedStories({
   const stories = storiesInBundle ?? 0;
   const scenes = scenesInBundle ?? 0;
   const holds = screenKindOf({ stories, scenes });
-  if (full && holds === 'scenes') return `all ${countScenes(scenes)}`;
-  if (full && holds === 'stories and scenes') {
+  if (full && holds === "scenes") return `all ${countScenes(scenes)}`;
+  if (full && holds === "stories and scenes") {
     return `all ${countStories(stories)} and ${countScenes(scenes)}`;
   }
 
   if (full) {
-    if (storiesInBundle == null) return 'all stories';
-    return storiesInBundle === 1 ? '1 story' : `all ${countStories(storiesInBundle)}`;
+    if (storiesInBundle == null) return "all stories";
+    return storiesInBundle === 1 ? "1 story" : `all ${countStories(storiesInBundle)}`;
   }
 
   // A partial capture of an app of scenes says its scenes in the words a full capture uses.
-  if (holds === 'scenes') return `${capturedScenes} of ${countScenes(scenes)}`;
-  if (holds === 'stories and scenes') {
+  if (holds === "scenes") return `${capturedScenes} of ${countScenes(scenes)}`;
+  if (holds === "stories and scenes") {
     return `${capturedStories} of ${countStories(stories)} and ${capturedScenes} of ${countScenes(scenes)}`;
   }
 
@@ -260,18 +260,18 @@ export function renderTestNextStep({
   if (!projectWithNoCiToken) {
     return [
       // The underline is one longer than the title: the emoji is counted as one character and drawn as two.
-      ...renderSectionTitle('👉 Next step', 12),
+      ...renderSectionTitle("👉 Next step", 12),
       chalk.bold(reviewTitle),
       ...reviewLines,
     ];
   }
 
   return [
-    ...renderSectionTitle('👉 Next steps', 13),
+    ...renderSectionTitle("👉 Next steps", 13),
     chalk.bold(`1. ${reviewTitle}`),
     ...reviewLines,
-    '',
-    chalk.bold('2. Run Sherlo on every pull request'),
+    "",
+    chalk.bold("2. Run Sherlo on every pull request"),
     `   ${chalk.cyan(projectPageUrl(projectWithNoCiToken))}`,
   ];
 }
@@ -288,7 +288,7 @@ export function renderTestNextStep({
 export function renderVerdictSection(
   title: string,
   body: string[],
-  underlineLength?: number
+  underlineLength?: number,
 ): string[] {
   const [, ...titleLines] = renderSectionTitle(title, underlineLength);
   return body.length > 0 ? [...titleLines, ...body] : titleLines.slice(0, -1);
@@ -303,7 +303,7 @@ export function renderVerdictSection(
 export function renderHelpBlock(): string[] {
   return [
     ...renderStuckBlock({
-      reader: 'person',
+      reader: "person",
       isLoggedIn: false,
       discordUrl: DISCORD_URL,
       contactEmail: CONTACT_EMAIL,
@@ -313,24 +313,24 @@ export function renderHelpBlock(): string[] {
 
 /** `1 scene`, `5 scenes` - every count of scenes a test prints. */
 export function countScenes(count: number): string {
-  return count === 1 ? '1 scene' : `${count} scenes`;
+  return count === 1 ? "1 scene" : `${count} scenes`;
 }
 
 /** `1 story`, `3 stories` - every count of stories a test prints. */
 export function countStories(count: number): string {
-  return count === 1 ? '1 story' : `${count} stories`;
+  return count === 1 ? "1 story" : `${count} stories`;
 }
 
 /** What a build holds: stories alone, scenes alone, or both. */
-export type ScreenKind = 'stories' | 'scenes' | 'stories and scenes';
+export type ScreenKind = "stories" | "scenes" | "stories and scenes";
 
 /**
  * THE ONE RULE that picks the word for a build's screens, for the started line and every verdict:
  * scenes with no stories are `scenes`, both are `stories and scenes`, and anything else is `stories`.
  */
 export function screenKindOf({ stories, scenes }: { stories: number; scenes: number }): ScreenKind {
-  if (scenes === 0) return 'stories';
-  return stories === 0 ? 'scenes' : 'stories and scenes';
+  if (scenes === 0) return "stories";
+  return stories === 0 ? "scenes" : "stories and scenes";
 }
 
 /** `1 story`, `3 scenes`, `3 stories and scenes` - a count of the build's screens, worded by what it holds. */
@@ -340,7 +340,7 @@ export function countScreens(count: number, holds: ScreenKind): string {
 
 /** `story`, `scenes`, `story or scene` - the word for the build's screens without the number. */
 export function nameScreens(count: number, holds: ScreenKind): string {
-  if (holds === 'scenes') return count === 1 ? 'scene' : 'scenes';
-  if (holds === 'stories and scenes') return count === 1 ? 'story or scene' : 'stories and scenes';
-  return count === 1 ? 'story' : 'stories';
+  if (holds === "scenes") return count === 1 ? "scene" : "scenes";
+  if (holds === "stories and scenes") return count === 1 ? "story or scene" : "stories and scenes";
+  return count === 1 ? "story" : "stories";
 }

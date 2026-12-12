@@ -1,9 +1,9 @@
-import fs from 'fs';
-import path from 'path';
+import fs from "fs";
+import path from "path";
 
 /** The Gradle wrapper script inside an android folder. */
 export function gradleWrapperIn(androidFolder: string): string {
-  return path.join(androidFolder, process.platform === 'win32' ? 'gradlew.bat' : 'gradlew');
+  return path.join(androidFolder, process.platform === "win32" ? "gradlew.bat" : "gradlew");
 }
 
 /**
@@ -16,13 +16,13 @@ export async function listAndroidFlavorTasks(
     command: string;
     args: string[];
     cwd: string;
-  }) => Promise<{ exitCode: number; output: string }>
+  }) => Promise<{ exitCode: number; output: string }>,
 ): Promise<string[]> {
   if (!declaresProductFlavors(projectRoot)) return [];
-  const androidFolder = path.join(projectRoot, 'android');
+  const androidFolder = path.join(projectRoot, "android");
   const { exitCode, output } = await askProgram({
     command: gradleWrapperIn(androidFolder),
-    args: [':app:tasks', '--all'],
+    args: [":app:tasks", "--all"],
     cwd: androidFolder,
   });
   if (exitCode !== 0) {
@@ -32,14 +32,14 @@ export async function listAndroidFlavorTasks(
 }
 
 /** The app module's build files, either of which may declare product flavors. */
-const APP_BUILD_FILES = ['build.gradle', 'build.gradle.kts'];
+const APP_BUILD_FILES = ["build.gradle", "build.gradle.kts"];
 
 /** Whether the app module's build file mentions `productFlavors`; an app without pays no Gradle run. */
 export function declaresProductFlavors(projectRoot: string): boolean {
   return APP_BUILD_FILES.some((file) => {
-    const buildFile = path.join(projectRoot, 'android', 'app', file);
+    const buildFile = path.join(projectRoot, "android", "app", file);
     return (
-      fs.existsSync(buildFile) && fs.readFileSync(buildFile, 'utf8').includes('productFlavors')
+      fs.existsSync(buildFile) && fs.readFileSync(buildFile, "utf8").includes("productFlavors")
     );
   });
 }
@@ -50,7 +50,7 @@ export function declaresProductFlavors(projectRoot: string): boolean {
  */
 export function flavorReleaseTasksIn(tasksOutput: string): string[] {
   const tasks = new Set<string>();
-  for (const line of tasksOutput.split('\n')) {
+  for (const line of tasksOutput.split("\n")) {
     const flavor = /^assemble([A-Z]\w*)Release\b/.exec(line)?.[1];
     if (flavor) tasks.add(`:app:assemble${flavor}Release`);
   }
@@ -63,12 +63,12 @@ export function flavorReleaseTasksIn(tasksOutput: string): string[] {
  * relative folder is read from the `android` folder, as Gradle reads it.
  */
 export function sdkDirOfLocalProperties(projectRoot: string): string | undefined {
-  const androidFolder = path.join(projectRoot, 'android');
-  const propertiesPath = path.join(androidFolder, 'local.properties');
-  const properties = fs.existsSync(propertiesPath) ? fs.readFileSync(propertiesPath, 'utf8') : '';
+  const androidFolder = path.join(projectRoot, "android");
+  const propertiesPath = path.join(androidFolder, "local.properties");
+  const properties = fs.existsSync(propertiesPath) ? fs.readFileSync(propertiesPath, "utf8") : "";
   const sdkDirLine = /^\s*sdk\.dir\s*[=:]\s*(.*?)\s*$/m.exec(properties);
   if (!sdkDirLine) return undefined;
-  const sdkDir = sdkDirLine[1].replace(/\\(.)/g, '$1');
+  const sdkDir = sdkDirLine[1].replace(/\\(.)/g, "$1");
   return path.resolve(androidFolder, sdkDir);
 }
 
@@ -80,5 +80,5 @@ export function javaMajorVersionIn(output: string): number | null {
   const version = /version "(\d+)(?:\.(\d+))?/.exec(output);
   if (!version) return null;
   const [, first, second] = version;
-  return Number(first === '1' && second ? second : first);
+  return Number(first === "1" && second ? second : first);
 }

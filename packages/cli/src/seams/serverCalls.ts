@@ -16,37 +16,37 @@
  * ignores the rest: a pose cannot script an answer to a question the command did not ask, and it
  * is not asked to restate a payload it did not compose.
  */
-import os from 'os';
-import sdkClient from '@sherlo/sdk-client';
-import { Platform } from '@sherlo/api-types';
+import os from "os";
+import sdkClient from "@sherlo/sdk-client";
+import { Platform } from "@sherlo/api-types";
 import {
   fetchBuildStatus,
   getEndpointUrl,
   SINGLE_READ_TIMEOUT_MS,
   type BuildStatus,
-} from '../helpers/buildStatusRequest';
+} from "../helpers/buildStatusRequest";
 import {
   fetchStoriesDiffScopePage,
   type StoriesDiffScopePage,
   type StoriesDiffScopeVariables,
-} from '../helpers/storiesDiffScopeRequest';
-import authTokenFor from '../helpers/authTokenFor';
-import { ServiceRefusedTokenError, throwTokenRefusal } from './serviceRefusedToken';
-import liveGitHubTrade from './liveGitHubTrade';
-import createProjectRequest from '../commands/projectCreate/createProjectRequest';
-import createTeamRequest from '../commands/teamCreate/createTeamRequest';
-import listProjectsRequest from '../commands/projectList/listProjectsRequest';
-import listTeamsRequest from '../commands/teamList/listTeamsRequest';
-import type { ProjectCreated } from '../render/projectCreated';
-import type { ProjectList } from '../render/projectList';
-import type { TeamCreated } from '../render/teamCreated';
-import type { TeamList } from '../render/teamList';
-import type { PlatformCapture } from '../render/testSteps';
-import type { Config } from '../types';
+} from "../helpers/storiesDiffScopeRequest";
+import authTokenFor from "../helpers/authTokenFor";
+import { ServiceRefusedTokenError, throwTokenRefusal } from "./serviceRefusedToken";
+import liveGitHubTrade from "./liveGitHubTrade";
+import createProjectRequest from "../commands/projectCreate/createProjectRequest";
+import createTeamRequest from "../commands/teamCreate/createTeamRequest";
+import listProjectsRequest from "../commands/projectList/listProjectsRequest";
+import listTeamsRequest from "../commands/teamList/listTeamsRequest";
+import type { ProjectCreated } from "../render/projectCreated";
+import type { ProjectList } from "../render/projectList";
+import type { TeamCreated } from "../render/teamCreated";
+import type { TeamList } from "../render/teamList";
+import type { PlatformCapture } from "../render/testSteps";
+import type { Config } from "../types";
 
 /** What `openBuild` is sent, and what it answers - the sdk client's own shapes. */
 type SdkClient = ReturnType<typeof sdkClient>;
-export type OpenBuildRequest = Parameters<SdkClient['openBuild']>[0];
+export type OpenBuildRequest = Parameters<SdkClient["openBuild"]>[0];
 /**
  * What the service says about one platform's quick check, beside the platform's reason: how many
  * stories it checked, how many look different, how many it could not check, how many are captured
@@ -61,13 +61,13 @@ export type DiffScopeNumbers = {
   storiesReused?: number | null;
   /** The paths of the files the change touched. */
   changedFiles?: string[];
-  quickCheck?: 'NOT_NEEDED' | 'RUNNING' | 'FINISHED' | 'FAILED';
+  quickCheck?: "NOT_NEEDED" | "RUNNING" | "FINISHED" | "FAILED";
   /** Why the quick check failed, when it did. */
   quickCheckFault?: string;
 };
 /** One platform's entry in the answer's `build.diffScopeInfo.platforms`. */
 export type PlatformDiffScope = DiffScopeNumbers & { reason?: string };
-export type OpenBuildAnswer = Awaited<ReturnType<SdkClient['openBuild']>> & {
+export type OpenBuildAnswer = Awaited<ReturnType<SdkClient["openBuild"]>> & {
   build: { diffScopeInfo?: { platforms?: Partial<Record<Platform, PlatformDiffScope>> } };
   /**
    * Whether the project has a CI token, so a person's run can suggest running Sherlo on every pull
@@ -77,13 +77,13 @@ export type OpenBuildAnswer = Awaited<ReturnType<SdkClient['openBuild']>> & {
   hasCiToken?: boolean;
 };
 /** The two questions a real push asks before it opens a build - the sdk client's own shapes. */
-export type NextBuildInfoRequest = Parameters<SdkClient['getNextBuildInfo']>[0];
-export type SdkNextBuildInfoAnswer = Awaited<ReturnType<SdkClient['getNextBuildInfo']>>;
-export type StagedUploadUrlsRequest = Parameters<SdkClient['getStagedUploadUrls']>[0];
-export type StagedUploadUrlsAnswer = Awaited<ReturnType<SdkClient['getStagedUploadUrls']>>;
+export type NextBuildInfoRequest = Parameters<SdkClient["getNextBuildInfo"]>[0];
+export type SdkNextBuildInfoAnswer = Awaited<ReturnType<SdkClient["getNextBuildInfo"]>>;
+export type StagedUploadUrlsRequest = Parameters<SdkClient["getStagedUploadUrls"]>[0];
+export type StagedUploadUrlsAnswer = Awaited<ReturnType<SdkClient["getStagedUploadUrls"]>>;
 /** What one of `sherlo init`'s progress reports is sent with, and what it answers back. */
-export type TrackCliInitRequest = Parameters<SdkClient['trackCliInit']>[0];
-export type TrackCliInitAnswer = Awaited<ReturnType<SdkClient['trackCliInit']>>;
+export type TrackCliInitRequest = Parameters<SdkClient["trackCliInit"]>[0];
+export type TrackCliInitAnswer = Awaited<ReturnType<SdkClient["trackCliInit"]>>;
 
 /** Every operation a command asks the backend, and nothing else. */
 export type ServerCalls = {
@@ -98,7 +98,7 @@ export type ServerCalls = {
 
   /** One page of a test's stories on one platform; `null` when the team has no Diff Scope viewer. */
   getStoriesDiffScope(
-    request: StoriesDiffScopeVariables & { token: string }
+    request: StoriesDiffScopeVariables & { token: string },
   ): Promise<StoriesDiffScopePage | null>;
 
   createProject(request: {
@@ -115,7 +115,7 @@ export type ServerCalls = {
 
   /** `pushFacts`: what only the push knows ({@link PushFacts}), sent with the call. */
   openBuild(
-    request: OpenBuildRequest & { token: string; pushFacts?: PushFacts }
+    request: OpenBuildRequest & { token: string; pushFacts?: PushFacts },
   ): Promise<OpenBuildAnswer>;
 
   /**
@@ -130,7 +130,7 @@ export type ServerCalls = {
    * server fills the slot and starts the run when the last platform is in.
    */
   asyncUpload(
-    request: AsyncUploadRequest & { token: string; pushFacts?: PushFactsPlatform }
+    request: AsyncUploadRequest & { token: string; pushFacts?: PushFactsPlatform },
   ): Promise<AsyncUploadAnswer>;
 
   /** End a run that can never start - an EAS build that failed on Expo's servers. */
@@ -138,17 +138,17 @@ export type ServerCalls = {
 
   /** Has the server seen these binaries, and which build comes next - the push's first question. */
   getNextBuildInfo(
-    request: NextBuildInfoRequest & { token: string }
+    request: NextBuildInfoRequest & { token: string },
   ): Promise<SdkNextBuildInfoAnswer>;
 
   /** The staged slots a fresh bundle is PUT into - asked by every road that uploads one. */
   getStagedUploadUrls(
-    request: StagedUploadUrlsRequest & { token: string }
+    request: StagedUploadUrlsRequest & { token: string },
   ): Promise<StagedUploadUrlsAnswer>;
 
   /** The staged road's gate: can this commit reuse the base registered under this fingerprint? Asked per platform. */
   checkStagedGate(
-    request: CheckStagedGateRequest & { token: string }
+    request: CheckStagedGateRequest & { token: string },
   ): Promise<CheckStagedGateAnswer & StoredAppBuildFacts>;
 
   /**
@@ -182,7 +182,7 @@ export type ServerCalls = {
    */
   sendFeedback(request: {
     personalToken: string;
-    kind: 'bug' | 'missing' | 'unclear' | 'other';
+    kind: "bug" | "missing" | "unclear" | "other";
     report: string;
     context: FeedbackContext;
   }): Promise<{ reference: string }>;
@@ -197,8 +197,8 @@ export type ServerCalls = {
 
 /** The service's answer to {@link ServerCalls.tradeGitHubIdToken}. */
 export type GitHubIdTokenTrade =
-  | { status: 'signed-in'; token: string }
-  | { status: 'not-connected'; teamName: string };
+  | { status: "signed-in"; token: string }
+  | { status: "not-connected"; teamName: string };
 
 /** What `sherlo feedback` sends beside the report. Never a token, a saved login or an environment value. */
 export type FeedbackContext = {
@@ -215,7 +215,7 @@ export type FeedbackContext = {
   operatingSystem: string;
   /** The team and project number the config's token names; the service picks the sender's team from it. */
   project?: { teamId: string; projectIndex: number };
-  devices?: Config['devices'];
+  devices?: Config["devices"];
 };
 
 /** A login the service started for this run: what to open, and what only this run may ask with. */
@@ -234,16 +234,16 @@ export type PendingCliLogin = {
  * later poll of the same login answers `used`.
  */
 export type CliLoginAnswer =
-  | { status: 'pending' | 'cancelled' | 'expired' | 'used' }
-  | { status: 'approved'; email: string; token: string };
+  | { status: "pending" | "cancelled" | "expired" | "used" }
+  | { status: "approved"; email: string; token: string };
 
 /**
  * What `joinBuild` is sent, and what it answers - the sdk client's own shapes. The answer's
  * `startedRun` is set for the job whose upload brought the run's last platform in: the devices of
  * the whole test and what each platform captures.
  */
-export type JoinBuildRequest = Parameters<SdkClient['joinBuild']>[0];
-export type JoinBuildAnswer = Awaited<ReturnType<SdkClient['joinBuild']>>;
+export type JoinBuildRequest = Parameters<SdkClient["joinBuild"]>[0];
+export type JoinBuildAnswer = Awaited<ReturnType<SdkClient["joinBuild"]>>;
 
 /**
  * The run that just started, as the service tells the EAS upload that brought its last platform
@@ -251,27 +251,27 @@ export type JoinBuildAnswer = Awaited<ReturnType<SdkClient['joinBuild']>>;
  * each EAS build staged with its delivery. A field the service has no value for arrives as null,
  * as GraphQL answers it.
  */
-export type StartedRun = { devices: Config['devices']; capture: PlatformCapture[] };
+export type StartedRun = { devices: Config["devices"]; capture: PlatformCapture[] };
 
 /** What an EAS build's delivery and a run's closing are sent and answer - the sdk client's own shapes. */
-export type AsyncUploadRequest = Parameters<SdkClient['asyncUpload']>[0];
+export type AsyncUploadRequest = Parameters<SdkClient["asyncUpload"]>[0];
 /** The client's answer, and the started run when this EAS build was the last one in ({@link StartedRun}). */
-export type AsyncUploadAnswer = Awaited<ReturnType<SdkClient['asyncUpload']>> & {
+export type AsyncUploadAnswer = Awaited<ReturnType<SdkClient["asyncUpload"]>> & {
   startedRun?: StartedRun;
 };
-export type CloseBuildRequest = Parameters<SdkClient['closeBuild']>[0];
-export type CloseBuildAnswer = Awaited<ReturnType<SdkClient['closeBuild']>>;
+export type CloseBuildRequest = Parameters<SdkClient["closeBuild"]>[0];
+export type CloseBuildAnswer = Awaited<ReturnType<SdkClient["closeBuild"]>>;
 
 /** What the staged gate is asked and what it answers - the sdk client's own shapes. */
-export type CheckStagedGateRequest = Parameters<SdkClient['checkStagedGate']>[0];
-export type CheckStagedGateAnswer = Awaited<ReturnType<SdkClient['checkStagedGate']>>;
+export type CheckStagedGateRequest = Parameters<SdkClient["checkStagedGate"]>[0];
+export type CheckStagedGateAnswer = Awaited<ReturnType<SdkClient["checkStagedGate"]>>;
 
 /**
  * What the gate says about the platform's stored app build on top of the client's answer: its
  * source list and the test it was built in. The service does not send the test yet (build work:
  * the gate's every answer carries it), so a live run reads it as absent.
  */
-export type StoredAppBuildFacts = Pick<StagedGateAnswer, 'storedBase' | 'storedBuildIndex'>;
+export type StoredAppBuildFacts = Pick<StagedGateAnswer, "storedBase" | "storedBuildIndex">;
 
 /** The one place a push's token becomes a real sdk client - every live operation below goes through it. */
 function clientFor(token: string): SdkClient {
@@ -285,7 +285,7 @@ export const liveServerCalls: ServerCalls = {
       getEndpointUrl(),
       authTokenFor(token),
       { index: buildIndex, projectIndex, teamId },
-      boundedRead ? SINGLE_READ_TIMEOUT_MS : undefined
+      boundedRead ? SINGLE_READ_TIMEOUT_MS : undefined,
     );
   },
 
@@ -294,7 +294,7 @@ export const liveServerCalls: ServerCalls = {
       getEndpointUrl(),
       authTokenFor(token),
       variables,
-      SINGLE_READ_TIMEOUT_MS
+      SINGLE_READ_TIMEOUT_MS,
     ),
 
   createProject: (request) => createProjectRequest(request),
@@ -330,13 +330,13 @@ export const liveServerCalls: ServerCalls = {
   pollCliLogin: async ({ loginId, pollSecret }) => {
     const answer = await clientWithNoCredential().pollCliLogin({ loginId, pollSecret });
 
-    if (answer.status !== 'approved') return { status: answer.status };
+    if (answer.status !== "approved") return { status: answer.status };
 
     if (!answer.token || !answer.email) {
-      throw new Error('Sherlo approved the login but sent no token with it.');
+      throw new Error("Sherlo approved the login but sent no token with it.");
     }
 
-    return { status: 'approved', token: answer.token, email: answer.email };
+    return { status: "approved", token: answer.token, email: answer.email };
   },
 
   // A login's token is a personal token, sent whole: it has no parts the way a project token has.
@@ -358,7 +358,7 @@ export const liveServerCalls: ServerCalls = {
 export { ServiceRefusedTokenError };
 
 // Never empty: AppSync refuses an empty Authorization before the service's request gate sees it.
-const NO_CREDENTIAL_PLACEHOLDER = 'no-credential';
+const NO_CREDENTIAL_PLACEHOLDER = "no-credential";
 
 /** An sdk client that sends no credential - for the login's own two questions. */
 function clientWithNoCredential(): SdkClient {
@@ -423,13 +423,13 @@ export type BuildStatusPlatform = {
   /** Where the app build came from. `null` before the platform arrived. */
   appBuild?: {
     /** `uploaded`: this run sent an app build. `stored`: it took one Sherlo already held. */
-    from: 'uploaded' | 'stored';
+    from: "uploaded" | "stored";
     /** The test the stored app build was first uploaded in. Only with `from: stored`. */
     storedFromTest?: number | null;
     /** How the push made the app build it uploaded, as the push reported it. Only with `from: uploaded`. */
-    madeBy?: PushFactsPlatform['madeBy'] | null;
+    madeBy?: PushFactsPlatform["madeBy"] | null;
     /** Why a new app build was made, as the push reported it. */
-    why?: PushFactsPlatform['why'] | null;
+    why?: PushFactsPlatform["why"] | null;
     /** What changed natively since the stored app build, as the push reported it, with `why: native-changed`. */
     nativeChanges?: string[] | null;
   } | null;
@@ -455,9 +455,9 @@ export type PushFactsPlatform = {
    * made by the project's own build `command`, or by `eas`. Absent when the push sent no app build
    * (it took a stored one).
    */
-  madeBy?: 'compiled' | 'build-cache' | 'command' | 'eas';
+  madeBy?: "compiled" | "build-cache" | "command" | "eas";
   /** Why a new app build was made: `nothing-stored` for this platform yet, or `native-changed` since the stored one. */
-  why?: 'nothing-stored' | 'native-changed';
+  why?: "nothing-stored" | "native-changed";
   /** The native files and modules that changed since the stored app build, with `why: native-changed`. */
   nativeChanges?: string[];
   /** How many stories the pushed bundle holds. */
@@ -487,15 +487,15 @@ export type NextBuildInfoAnswer = {
 
 /** What the staged gate answers, exactly as the tool's client surfaces it. */
 export type StagedGateAnswer = {
-  outcome: 'fast' | 'full-build-needed' | 'not-stageable';
+  outcome: "fast" | "full-build-needed" | "not-stageable";
   /** The layers of the bundle's identity that moved - named on a refusal, empty otherwise. */
   diff: Array<
-    | 'engineClass'
-    | 'assetInventory'
-    | 'expoUpdatesEnabled'
-    | 'sdkProtocolVersion'
-    | 'buildMetadata'
-    | 'bundleFormat'
+    | "engineClass"
+    | "assetInventory"
+    | "expoUpdatesEnabled"
+    | "sdkProtocolVersion"
+    | "buildMetadata"
+    | "bundleFormat"
   >;
   /**
    * What the platform's stored app build was built from - handed back with `full-build-needed`
@@ -515,9 +515,9 @@ export type StagedGateAnswer = {
    */
   sameCodeBuildIndex?: number;
   /** Why a refused platform needs a new app build - the service's own words, absent on a fast answer. */
-  buildReason?: 'nothing-stored' | 'native-changed';
+  buildReason?: "nothing-stored" | "native-changed";
   /** The structured detail of a refusal, in the service's own shape - absent unless the gate refused. */
-  refusalReasons?: CheckStagedGateAnswer['refusalReasons'];
+  refusalReasons?: CheckStagedGateAnswer["refusalReasons"];
 };
 
 /**
@@ -588,7 +588,7 @@ export type PosedCaptureDecision = {
 
 /** One platform's capture scope, as `openBuild` answers it - the sdk client's own shape. */
 type OpenBuildCaptureScope = NonNullable<
-  NonNullable<OpenBuildAnswer['buildRun']['config'][Platform]>['captureScope']
+  NonNullable<OpenBuildAnswer["buildRun"]["config"][Platform]>["captureScope"]
 >;
 
 /**
@@ -597,7 +597,7 @@ type OpenBuildCaptureScope = NonNullable<
  */
 export type PosedPlatformCaptureDecision = Pick<
   OpenBuildCaptureScope,
-  'newStoryFilePaths' | 'changedStoryFilePaths'
+  "newStoryFilePaths" | "changedStoryFilePaths"
 > & {
   /** `true` prints "capturing all N stories in this bundle"; `false` prints the partial closure-diff. */
   full: boolean;
@@ -617,27 +617,27 @@ export type PosedPlatformCaptureDecision = Pick<
  */
 export type ScriptedCall =
   | {
-      call: 'getBuildStatus';
+      call: "getBuildStatus";
       with: { buildIndex: number };
       answer: BuildStatusAnswer | null | ApiError;
     }
   | {
-      call: 'getStoriesDiffScope';
-      with: { buildIndex: number; platform: 'android' | 'ios'; after?: string };
+      call: "getStoriesDiffScope";
+      with: { buildIndex: number; platform: "android" | "ios"; after?: string };
       answer: StoriesDiffScopePage | null | ApiError;
     }
   | {
-      call: 'createProject';
+      call: "createProject";
       with: { teamId: string; name: string };
       answer: { name: string; index: number; projectToken: string } | ApiError;
     }
   | {
-      call: 'createTeam';
+      call: "createTeam";
       with: { name: string };
       answer: { id: string; name: string } | ApiError;
     }
   | {
-      call: 'listTeams';
+      call: "listTeams";
       with: Record<string, never>;
       /** `role` is the caller's membership role, or null when the API does not say. */
       answer:
@@ -645,7 +645,7 @@ export type ScriptedCall =
         | ApiError;
     }
   | {
-      call: 'listProjects';
+      call: "listProjects";
       with: { teamId: string };
       /** `mainBranch` is null while the project has never chosen one. */
       answer:
@@ -661,7 +661,7 @@ export type ScriptedCall =
         | ApiError;
     }
   | {
-      call: 'openBuild';
+      call: "openBuild";
       /** `pushFacts`: what the push reports about itself; a pose that states it is checked against it. */
       with: { platforms: string[]; pushFacts?: PushFacts };
       answer:
@@ -681,7 +681,7 @@ export type ScriptedCall =
        * names the key the jobs share and this job's platform; the answer is the run and the
        * platforms it still waits for - none, and the run is starting, with `startedRun`.
        */
-      call: 'joinBuild';
+      call: "joinBuild";
       with: { joinKey: string; platform: string; pushFacts?: PushFactsPlatform };
       answer: { buildIndex: number; waitingFor: string[]; startedRun?: StartedRun } | ApiError;
     }
@@ -691,19 +691,19 @@ export type ScriptedCall =
        * the platform; the answer says whether that was the last platform the run waited for, and
        * then the started run.
        */
-      call: 'asyncUpload';
+      call: "asyncUpload";
       with: { buildIndex: number; platform: string; pushFacts?: PushFactsPlatform };
       answer: { couldRunThisBuildRightNow: boolean; startedRun?: StartedRun } | ApiError;
     }
   | {
       /** A run closed before it started, and why (`user_easCloudBuild`: the EAS build failed). */
-      call: 'closeBuild';
+      call: "closeBuild";
       with: { buildIndex: number; runError: string };
       answer: Record<string, never> | ApiError;
     }
   | {
       /** A real push's first question: has the server seen these binaries, and which build is next. */
-      call: 'getNextBuildInfo';
+      call: "getNextBuildInfo";
       with: { platforms: string[] };
       answer: NextBuildInfoAnswer | ApiError;
     }
@@ -712,7 +712,7 @@ export type ScriptedCall =
        * The staged slots a fresh bundle is uploaded into. Scripted so the pose says the call was
        * made; the answer holds nothing a pose could state, because nothing the tool prints reads it.
        */
-      call: 'getStagedUploadUrls';
+      call: "getStagedUploadUrls";
       with: { platforms: string[] };
       answer: Record<string, never> | ApiError;
     }
@@ -726,7 +726,7 @@ export type ScriptedCall =
        * question again with the bundle's real identity, so a bare push scripts it TWICE per
        * platform when the first answer is `fast`.
        */
-      call: 'checkStagedGate';
+      call: "checkStagedGate";
       with: { platform: string; baseFingerprint: string };
       answer: StagedGateAnswer | ApiError;
     }
@@ -737,7 +737,7 @@ export type ScriptedCall =
        * under, which the command carries into the next report - so a pose of an `init` scripts one
        * of these per step, in order, and a step the pose did not script is refused.
        */
-      call: 'trackCliInit';
+      call: "trackCliInit";
       with: { event: string };
       answer: { sessionId: string } | ApiError;
     }
@@ -746,7 +746,7 @@ export type ScriptedCall =
        * `sherlo login` starts a pending login. The answer is the login's id, the page to open and
        * when the login expires; the poll secret is the run's own and never posed.
        */
-      call: 'startCliLogin';
+      call: "startCliLogin";
       with: Record<string, never>;
       answer: { loginId: string; authorizeUrl: string; expiresAt: string } | ApiError;
     }
@@ -756,28 +756,28 @@ export type ScriptedCall =
        * the token and the person's email, or `cancelled`, `expired` or `used`. A login that waited
        * scripts one `pending` per poll before its answer.
        */
-      call: 'pollCliLogin';
+      call: "pollCliLogin";
       with: { loginId: string };
       answer:
-        | { status: 'pending' | 'cancelled' | 'expired' | 'used' }
-        | { status: 'approved'; email: string; token: string }
+        | { status: "pending" | "cancelled" | "expired" | "used" }
+        | { status: "approved"; email: string; token: string }
         | ApiError;
     }
   | {
       /** `sherlo logout` ends the saved login on the service. An error is a service it could not reach. */
-      call: 'logOutCli';
+      call: "logOutCli";
       with: Record<string, never>;
       answer: Record<string, never> | ApiError;
     }
   | {
       /** `sherlo feedback` stores the report; the context is composed by the command, not posed. */
-      call: 'sendFeedback';
-      with: { kind: 'bug' | 'missing' | 'unclear' | 'other'; report: string };
+      call: "sendFeedback";
+      with: { kind: "bug" | "missing" | "unclear" | "other"; report: string };
       answer: { reference: string } | ApiError;
     }
   | {
       /** GitHub Actions: the job's ID token traded for a credential, or the repository is not connected. */
-      call: 'tradeGitHubIdToken';
+      call: "tradeGitHubIdToken";
       with: { repository: string; teamId: string };
       answer: GitHubIdTokenTrade | ApiError;
     };
@@ -820,7 +820,7 @@ export function posedServerCalls(script: ScriptedCall[]): PosedServerCalls {
     if (next.call !== call) {
       throw refuse(
         call,
-        `the pose's next scripted call is \`${next.call}\`, and the command made a \`${call}\``
+        `the pose's next scripted call is \`${next.call}\`, and the command made a \`${call}\``,
       );
     }
 
@@ -830,7 +830,7 @@ export function posedServerCalls(script: ScriptedCall[]): PosedServerCalls {
     // An error the server sent is raised the way the real client raises one, so the command's own
     // refusal - its wording, its exit code - is what the screen shows.
     const answer = next.answer as Record<string, unknown> | null;
-    if (answer !== null && typeof answer === 'object' && 'error' in answer) {
+    if (answer !== null && typeof answer === "object" && "error" in answer) {
       throw new Error(String(answer.error));
     }
 
@@ -847,23 +847,23 @@ export function posedServerCalls(script: ScriptedCall[]): PosedServerCalls {
     unusedCalls: () => remaining,
 
     getBuildStatus: async ({ buildIndex }) =>
-      answerFor('getBuildStatus', { buildIndex }) as BuildStatusAnswer | null,
+      answerFor("getBuildStatus", { buildIndex }) as BuildStatusAnswer | null,
 
     getStoriesDiffScope: async ({ buildIndex, platform, after }) =>
-      answerFor('getStoriesDiffScope', {
+      answerFor("getStoriesDiffScope", {
         buildIndex,
         platform,
         after,
       }) as StoriesDiffScopePage | null,
 
     createProject: async ({ name, teamId }) =>
-      answerFor('createProject', { teamId, name }) as ProjectCreated,
+      answerFor("createProject", { teamId, name }) as ProjectCreated,
 
-    createTeam: async ({ name }) => answerFor('createTeam', { name }) as TeamCreated,
+    createTeam: async ({ name }) => answerFor("createTeam", { name }) as TeamCreated,
 
-    listTeams: async () => answerFor('listTeams', {}) as TeamList,
+    listTeams: async () => answerFor("listTeams", {}) as TeamList,
 
-    listProjects: async ({ teamId }) => answerFor('listProjects', { teamId }) as ProjectList,
+    listProjects: async ({ teamId }) => answerFor("listProjects", { teamId }) as ProjectList,
 
     // The platforms this run opened a build for are the ones its build-run config carries - the
     // command composed that, so it is read off the payload rather than restated by the pose.
@@ -872,8 +872,8 @@ export function posedServerCalls(script: ScriptedCall[]): PosedServerCalls {
       // a platform key it has no binary for as undefined - so the platforms are the two keys
       // that hold a config, never every key.
       const config = (request.buildRunConfig ?? {}) as Record<string, unknown>;
-      const platforms = ['android', 'ios'].filter((platform) => config[platform] !== undefined);
-      const answer = answerFor('openBuild', { platforms, pushFacts: request.pushFacts }) as {
+      const platforms = ["android", "ios"].filter((platform) => config[platform] !== undefined);
+      const answer = answerFor("openBuild", { platforms, pushFacts: request.pushFacts }) as {
         buildIndex: number;
         url: string;
         captureDecision?: PosedCaptureDecision;
@@ -889,7 +889,7 @@ export function posedServerCalls(script: ScriptedCall[]): PosedServerCalls {
     },
 
     joinBuild: async ({ joinKey, platform, pushFacts }) => {
-      const answer = answerFor('joinBuild', { joinKey, platform, pushFacts }) as {
+      const answer = answerFor("joinBuild", { joinKey, platform, pushFacts }) as {
         buildIndex: number;
         waitingFor: Platform[];
         startedRun?: StartedRun;
@@ -904,20 +904,20 @@ export function posedServerCalls(script: ScriptedCall[]): PosedServerCalls {
 
     // The platform is the one whose storage key the delivery carries - the request names no other.
     asyncUpload: async (request) =>
-      answerFor('asyncUpload', {
+      answerFor("asyncUpload", {
         buildIndex: request.buildIndex,
-        platform: request.androidS3Key ? 'android' : 'ios',
+        platform: request.androidS3Key ? "android" : "ios",
         pushFacts: request.pushFacts,
       }) as AsyncUploadAnswer,
 
     closeBuild: async (request) =>
-      answerFor('closeBuild', {
+      answerFor("closeBuild", {
         buildIndex: request.buildIndex,
         runError: request.runError,
       }) as CloseBuildAnswer,
 
     getNextBuildInfo: async (request) => {
-      const answer = answerFor('getNextBuildInfo', {
+      const answer = answerFor("getNextBuildInfo", {
         platforms: request.platforms,
       }) as NextBuildInfoAnswer;
 
@@ -925,7 +925,7 @@ export function posedServerCalls(script: ScriptedCall[]): PosedServerCalls {
     },
 
     getStagedUploadUrls: async (request) => {
-      answerFor('getStagedUploadUrls', { platforms: request.platforms });
+      answerFor("getStagedUploadUrls", { platforms: request.platforms });
 
       return stagedUploadUrlsAnswerOf(request.platforms);
     },
@@ -933,7 +933,7 @@ export function posedServerCalls(script: ScriptedCall[]): PosedServerCalls {
     // The gate is asked per platform with the base fingerprint the tool computed; the pose states
     // both, so a pose cannot answer a question about a base the run never measured.
     checkStagedGate: async (request) =>
-      answerFor('checkStagedGate', {
+      answerFor("checkStagedGate", {
         platform: request.platform,
         baseFingerprint: request.baseFingerprint,
       }) as CheckStagedGateAnswer & StoredAppBuildFacts,
@@ -941,26 +941,26 @@ export function posedServerCalls(script: ScriptedCall[]): PosedServerCalls {
     // The step that sent the report is the one thing a pose can meaningfully state about it: the
     // params carry whatever that step measured, which the command composed rather than the pose.
     trackCliInit: async (request) =>
-      answerFor('trackCliInit', { event: request.event }) as TrackCliInitAnswer,
+      answerFor("trackCliInit", { event: request.event }) as TrackCliInitAnswer,
 
     // The poll secret is this run's own and never printed, so a pose does not state one: the
     // posed login carries a stand-in, and the poll is checked by its login id alone.
     startCliLogin: async () => {
-      const answer = answerFor('startCliLogin', {}) as Omit<PendingCliLogin, 'pollSecret'>;
-      return { ...answer, pollSecret: 'posed-poll-secret' };
+      const answer = answerFor("startCliLogin", {}) as Omit<PendingCliLogin, "pollSecret">;
+      return { ...answer, pollSecret: "posed-poll-secret" };
     },
 
-    pollCliLogin: async ({ loginId }) => answerFor('pollCliLogin', { loginId }) as CliLoginAnswer,
+    pollCliLogin: async ({ loginId }) => answerFor("pollCliLogin", { loginId }) as CliLoginAnswer,
 
     logOutCli: async () => {
-      answerFor('logOutCli', {});
+      answerFor("logOutCli", {});
     },
 
     sendFeedback: async ({ kind, report }) =>
-      answerFor('sendFeedback', { kind, report }) as { reference: string },
+      answerFor("sendFeedback", { kind, report }) as { reference: string },
 
     tradeGitHubIdToken: async ({ repository, teamId }) =>
-      answerFor('tradeGitHubIdToken', { repository, teamId }) as GitHubIdTokenTrade,
+      answerFor("tradeGitHubIdToken", { repository, teamId }) as GitHubIdTokenTrade,
   };
 }
 
@@ -978,13 +978,13 @@ export function posedServerCalls(script: ScriptedCall[]): PosedServerCalls {
 function openBuildAnswerOf(
   buildIndex: number,
   platforms: Platform[],
-  captureDecision: PosedCaptureDecision | undefined
+  captureDecision: PosedCaptureDecision | undefined,
 ): OpenBuildAnswer {
   return {
     build: { index: buildIndex, diffScopeInfo: diffScopeInfoOf(captureDecision) },
     buildRun: {
       config: Object.fromEntries(
-        platforms.map((platform) => [platform, platformConfigOf(captureDecision, platform)])
+        platforms.map((platform) => [platform, platformConfigOf(captureDecision, platform)]),
       ),
     },
   } as unknown as OpenBuildAnswer;
@@ -993,7 +993,7 @@ function openBuildAnswerOf(
 /** One platform's `buildRun.config` entry - its capture scope, when the pose states a decision for it. */
 function platformConfigOf(
   captureDecision: PosedCaptureDecision | undefined,
-  platform: string
+  platform: string,
 ): Record<string, unknown> {
   const decision = captureDecision?.platforms[platform];
   if (!decision) return {};
@@ -1010,7 +1010,7 @@ function platformConfigOf(
 
 /** `build.diffScopeInfo`, from the pose's capture decision - undefined when the pose states none. */
 function diffScopeInfoOf(
-  captureDecision: PosedCaptureDecision | undefined
+  captureDecision: PosedCaptureDecision | undefined,
 ): Record<string, unknown> | undefined {
   if (!captureDecision) return undefined;
 
@@ -1020,8 +1020,8 @@ function diffScopeInfoOf(
     capturedSnapshotCount: captureDecision.capturedSnapshotCount,
     inheritedSnapshotCount: captureDecision.inheritedSnapshotCount,
     platforms: {
-      android: platformReasonOf(captureDecision, 'android'),
-      ios: platformReasonOf(captureDecision, 'ios'),
+      android: platformReasonOf(captureDecision, "android"),
+      ios: platformReasonOf(captureDecision, "ios"),
     },
   };
 }
@@ -1029,7 +1029,7 @@ function diffScopeInfoOf(
 /** One platform's `diffScopeInfo.platforms[platform]` entry - its reason and its Diff Scope numbers, when the pose states them. */
 function platformReasonOf(
   captureDecision: PosedCaptureDecision,
-  platform: string
+  platform: string,
 ): PlatformDiffScope | undefined {
   const { reason, diffScope } = captureDecision.platforms[platform] ?? {};
   if (reason === undefined && diffScope === undefined) return undefined;
@@ -1046,7 +1046,7 @@ function platformReasonOf(
  */
 function nextBuildInfoAnswerOf(
   posed: NextBuildInfoAnswer,
-  platforms: NextBuildInfoRequest['platforms']
+  platforms: NextBuildInfoRequest["platforms"],
 ): SdkNextBuildInfoAnswer {
   const binariesInfo: Record<string, unknown> = {};
 
@@ -1055,7 +1055,7 @@ function nextBuildInfoAnswerOf(
     if (!scripted) continue;
 
     binariesInfo[platform] =
-      'upload' in scripted
+      "upload" in scripted
         ? { s3Key: `posed/${platform}/binary`, url: `https://posed.upload/${platform}` }
         : {
             s3Key: `posed/${platform}/build-${scripted.reuse.buildIndex}`,
@@ -1076,7 +1076,7 @@ function nextBuildInfoAnswerOf(
  * carry reach the build config the tool composes, never the screen.
  */
 function stagedUploadUrlsAnswerOf(
-  platforms: StagedUploadUrlsRequest['platforms']
+  platforms: StagedUploadUrlsRequest["platforms"],
 ): StagedUploadUrlsAnswer {
   const slot = (platform: string, artifact: string) => ({
     url: `https://posed.upload/${platform}/${artifact}`,
@@ -1088,11 +1088,11 @@ function stagedUploadUrlsAnswerOf(
       platforms.map((platform: string) => [
         platform,
         {
-          jsBundle: slot(platform, 'bundle'),
-          assets: slot(platform, 'assets'),
-          manifest: slot(platform, 'manifest'),
+          jsBundle: slot(platform, "bundle"),
+          assets: slot(platform, "assets"),
+          manifest: slot(platform, "manifest"),
         },
-      ])
+      ]),
     ),
   } as unknown as StagedUploadUrlsAnswer;
 }
@@ -1115,10 +1115,10 @@ function stagedUploadUrlsAnswerOf(
  */
 function firstMismatch(
   scripted: Record<string, unknown>,
-  asked: Record<string, unknown>
+  asked: Record<string, unknown>,
 ): string | undefined {
   for (const field of Object.keys(scripted)) {
-    if (field === 'platforms' && sameSetOfPlatforms(scripted[field], asked[field])) continue;
+    if (field === "platforms" && sameSetOfPlatforms(scripted[field], asked[field])) continue;
 
     const expected = JSON.stringify(scripted[field]);
     const actual = JSON.stringify(asked[field]);

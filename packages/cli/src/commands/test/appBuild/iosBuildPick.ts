@@ -2,17 +2,17 @@
  * THE STEP BEFORE AN iOS BUILD STARTS (./buildApps): the scheme and the app target's configuration
  * the build uses, or a refusal naming what to set. Tested in ./__tests__/iosBuildPick.
  */
-import { throwError } from '../../../helpers';
+import { throwError } from "../../../helpers";
 import {
   renderRunOnCi,
   renderUnknownIosConfiguration,
   type IosConfigurationSource,
-} from '../../../render/appBuild';
-import type { SherloProject } from '../../../render/testSteps';
-import { appBuilder } from '../../../seams/appBuilder';
-import { pickIosConfiguration } from '../../../seams/iosConfiguration';
-import { pickIosScheme } from '../../../seams/iosScheme';
-import type { BuildSettings } from './buildSettings';
+} from "../../../render/appBuild";
+import type { SherloProject } from "../../../render/testSteps";
+import { appBuilder } from "../../../seams/appBuilder";
+import { pickIosConfiguration } from "../../../seams/iosConfiguration";
+import { pickIosScheme } from "../../../seams/iosScheme";
+import type { BuildSettings } from "./buildSettings";
 
 /**
  * Refuse to build on this machine: the refusal's own words, and under them the line that points to
@@ -31,7 +31,7 @@ export function refuseToBuildHere(message: string, project: SherloProject | unde
 export async function pickIosBuild(
   projectRoot: string,
   settings: BuildSettings,
-  project: SherloProject | undefined
+  project: SherloProject | undefined,
 ): Promise<{
   scheme: string;
   passedOverSchemes: string[];
@@ -42,13 +42,13 @@ export async function pickIosBuild(
     return refuseToBuildHere(
       `Can't pick an iOS scheme: the workspace has ${namesInAList(schemes)}.\n` +
         nameIosSchemeLine(schemes, target?.appSchemes ?? []),
-      project
+      project,
     );
   }
   if (!target) return { scheme: pick.scheme, passedOverSchemes: [], configuration: null };
 
   // Null only for a configuration the config names and the app target lacks.
-  const namedConfiguration = settings.ios?.configuration ?? '';
+  const namedConfiguration = settings.ios?.configuration ?? "";
   const configuration = pickIosConfiguration(target, namedConfiguration);
   if (!configuration) {
     return refuseToBuildHere(
@@ -56,7 +56,7 @@ export async function pickIosBuild(
         configuration: namedConfiguration,
         configurations: target.configurations,
       }),
-      project
+      project,
     );
   }
   return { scheme: pick.scheme, passedOverSchemes: pick.skippedSchemes, configuration };
@@ -71,7 +71,7 @@ export async function listAndPickIosScheme(projectRoot: string, named: string | 
   const schemes = named ? [] : await appBuilder().listIosSchemes(projectRoot);
   const target = await appBuilder().readIosAppTarget(
     projectRoot,
-    named ?? (schemes.length === 1 ? schemes[0] : undefined)
+    named ?? (schemes.length === 1 ? schemes[0] : undefined),
   );
   const pick = pickIosScheme({ named, schemes, appSchemes: target?.appSchemes ?? [] });
   return { schemes, target, pick };
@@ -79,12 +79,12 @@ export async function listAndPickIosScheme(projectRoot: string, named: string | 
 
 /** The line naming the config field to set when no scheme is picked, the first app scheme listed as its example. */
 export function nameIosSchemeLine(schemes: string[], appSchemes: string[]): string {
-  const example = appSchemes.find((name) => schemes.includes(name)) ?? schemes[0] ?? 'MyApp';
+  const example = appSchemes.find((name) => schemes.includes(name)) ?? schemes[0] ?? "MyApp";
   return `Name one in sherlo.config.json: "build": { "ios": { "scheme": "${example}" } }`;
 }
 
 /** `A and B`, `A, B and C`: the schemes the test build and setup name when neither can pick one. */
 export function namesInAList(names: string[]): string {
-  if (names.length <= 1) return names.join('');
-  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+  if (names.length <= 1) return names.join("");
+  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }

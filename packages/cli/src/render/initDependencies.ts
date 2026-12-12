@@ -5,8 +5,8 @@
  *
  * Pure, like everything under ./: state in, print-call arguments out.
  */
-import { renderSectionTitle } from './initLines';
+import { renderSectionTitle } from "./initLines";
 
 export function renderDependenciesTitle(): string[] {
-  return renderSectionTitle('💾 Dependencies');
+  return renderSectionTitle("💾 Dependencies");
 }

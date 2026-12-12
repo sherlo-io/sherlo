@@ -7,9 +7,9 @@
  * Once the device is back, the app is started again with no scene named (relaunchWithNoScene): the
  * put-back closes the app, and a story capture asks the app running on the bundler's line.
  */
-import { drainAppLog } from './appLog';
-import { deviceState } from './deviceState';
-import type { SceneTarget } from './deviceState';
+import { drainAppLog } from "./appLog";
+import { deviceState } from "./deviceState";
+import type { SceneTarget } from "./deviceState";
 import {
   androidDevelopmentLauncherLink,
   pointAndroidAppAtBundler,
@@ -17,7 +17,7 @@ import {
   iosDevelopmentLauncherLink,
   prepareAndroidDevMenuForCapture,
   prepareIosDevMenuForCapture,
-} from './developmentLauncher';
+} from "./developmentLauncher";
 
 /**
  * Empty the log feed of what an earlier scene left. Called once the old app is stopped and before
@@ -37,13 +37,13 @@ export async function launchFresh(
   target: SceneTarget,
   sceneId: string,
   port: number,
-  discover = false
+  discover = false,
 ): Promise<number> {
   const { device, app } = target;
   const run = deviceState().run;
 
-  if (device.platform === 'ios') {
-    await run('xcrun', ['simctl', 'terminate', device.udid, app.id]).catch(() => '');
+  if (device.platform === "ios") {
+    await run("xcrun", ["simctl", "terminate", device.udid, app.id]).catch(() => "");
     const link = await iosDevelopmentLauncherLink(run, device.udid, app.id, port);
     if (link) {
       await prepareIosDevMenuForCapture(run, device.udid, app.id);
@@ -53,17 +53,17 @@ export async function launchFresh(
     await dropStaleLines(port);
     const launchedAt = Date.now();
     await launchIosApp(device.udid, app.id, link, [
-      '-sherloCapture',
+      "-sherloCapture",
       sceneId,
-      ...(discover ? ['-sherloDiscover', 'YES'] : []),
+      ...(discover ? ["-sherloDiscover", "YES"] : []),
     ]);
     return launchedAt;
   }
 
-  const adb = (...args: string[]) => run('adb', ['-s', device.serial, 'shell', ...args]);
+  const adb = (...args: string[]) => run("adb", ["-s", device.serial, "shell", ...args]);
 
   const component = await launcherActivity(adb, app.id);
-  await adb('am', 'force-stop', app.id).catch(() => '');
+  await adb("am", "force-stop", app.id).catch(() => "");
   const link = await androidDevelopmentLauncherLink(adb, app.id, port);
   if (link) {
     await prepareAndroidDevMenuForCapture(adb, app.id);
@@ -72,14 +72,14 @@ export async function launchFresh(
   }
   // A clean phone has no last bundle for Expo's development launcher to reopen (the data is wiped
   // before each scene), and a plain app asks localhost: either way the phone's port must reach the bundler.
-  await run('adb', ['-s', device.serial, 'reverse', `tcp:${port}`, `tcp:${port}`]);
+  await run("adb", ["-s", device.serial, "reverse", `tcp:${port}`, `tcp:${port}`]);
   await dropStaleLines(port);
   const launchedAt = Date.now();
   await startAndroidApp(adb, component, link, [
-    '--es',
-    'sherloCapture',
+    "--es",
+    "sherloCapture",
     sceneId,
-    ...(discover ? ['--ez', 'sherloDiscover', 'true'] : []),
+    ...(discover ? ["--ez", "sherloDiscover", "true"] : []),
   ]);
   return launchedAt;
 }
@@ -97,13 +97,13 @@ export async function relaunchWithNoScene(target: SceneTarget, port: number): Pr
   const { device, app } = target;
   const run = deviceState().run;
   try {
-    if (device.platform === 'ios') {
+    if (device.platform === "ios") {
       const link = await iosDevelopmentLauncherLink(run, device.udid, app.id, port);
       if (link) await prepareIosDevMenuForCapture(run, device.udid, app.id);
       await launchIosApp(device.udid, app.id, link, []);
       return;
     }
-    const adb = (...args: string[]) => run('adb', ['-s', device.serial, 'shell', ...args]);
+    const adb = (...args: string[]) => run("adb", ["-s", device.serial, "shell", ...args]);
     const component = await launcherActivity(adb, app.id);
     const link = await androidDevelopmentLauncherLink(adb, app.id, port);
     if (link) await prepareAndroidDevMenuForCapture(adb, app.id);
@@ -113,8 +113,8 @@ export async function relaunchWithNoScene(target: SceneTarget, port: number): Pr
     // developer is told the app is closed, since a story capture needs it running.
     const why = error instanceof Error ? error.message : String(error);
     process.stderr.write(
-      `Sherlo could not start the app again after the scene${why ? ` (${why})` : ''}. ` +
-        'Start it by hand before you capture a story.\n'
+      `Sherlo could not start the app again after the scene${why ? ` (${why})` : ""}. ` +
+        "Start it by hand before you capture a story.\n",
     );
   }
 }
@@ -129,14 +129,14 @@ async function launchIosApp(
   udid: string,
   appId: string,
   link: string | undefined,
-  launchArguments: string[]
+  launchArguments: string[],
 ): Promise<void> {
-  await deviceState().run('xcrun', [
-    'simctl',
-    'launch',
+  await deviceState().run("xcrun", [
+    "simctl",
+    "launch",
     udid,
     appId,
-    ...(link ? ['--initialUrl', link] : []),
+    ...(link ? ["--initialUrl", link] : []),
     ...launchArguments,
   ]);
 }
@@ -144,21 +144,21 @@ async function launchIosApp(
 /** The app's launcher activity: an app names its own, so the phone is asked which one it is. */
 async function launcherActivity(
   adb: (...args: string[]) => Promise<string>,
-  appId: string
+  appId: string,
 ): Promise<string> {
   const resolved = await adb(
-    'cmd',
-    'package',
-    'resolve-activity',
-    '--brief',
-    '-a',
-    'android.intent.action.MAIN',
-    '-c',
-    'android.intent.category.LAUNCHER',
-    appId
+    "cmd",
+    "package",
+    "resolve-activity",
+    "--brief",
+    "-a",
+    "android.intent.action.MAIN",
+    "-c",
+    "android.intent.category.LAUNCHER",
+    appId,
   );
   const component = resolved
-    .split('\n')
+    .split("\n")
     .map((line) => line.trim())
     .reverse()
     .find((line) => /^\S+\/\S+$/.test(line));
@@ -171,17 +171,17 @@ async function startAndroidApp(
   adb: (...args: string[]) => Promise<string>,
   component: string,
   link: string | undefined,
-  extras: string[]
+  extras: string[],
 ): Promise<void> {
   const started = await adb(
-    'am',
-    'start',
-    '-n',
+    "am",
+    "start",
+    "-n",
     component,
     ...(link
-      ? ['-a', 'android.intent.action.VIEW', '-d', `'${link}'`]
-      : ['-a', 'android.intent.action.MAIN', '-c', 'android.intent.category.LAUNCHER']),
-    ...extras
+      ? ["-a", "android.intent.action.VIEW", "-d", `'${link}'`]
+      : ["-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER"]),
+    ...extras,
   );
   // `adb shell am start` exits 0 even when the phone refuses, so its words are read here.
   if (/^Error:/m.test(started)) throw new Error(started.trim());
