@@ -67,6 +67,17 @@ describe('whoAmI response', () => {
     });
   });
 
+  it('an account with no email is read as no email, never as the word null', async () => {
+    for (const email of [null, undefined, '']) {
+      const effects = effectsAnswering({ data: { whoAmI: { name: 'Anna', email } } });
+
+      expect(await whoAmIRequest({ personalToken: PERSONAL_TOKEN }, effects)).toEqual({
+        name: 'Anna',
+        email: null,
+      });
+    }
+  });
+
   it('reads a refused login, by status or by GraphQL error, as the same auth error the team list raises', async () => {
     await expect(
       whoAmIRequest({ personalToken: PERSONAL_TOKEN }, effectsAnswering({}, 401))

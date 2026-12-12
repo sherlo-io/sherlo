@@ -69,7 +69,7 @@ async function whoAmIRequest(
 
   if (!account) throw new Error('whoAmI: the service named no account.');
 
-  return { name: account.name, email: account.email };
+  return { name: account.name, email: account.email || null };
 }
 
 export default whoAmIRequest;

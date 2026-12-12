@@ -129,6 +129,47 @@ describe('which team and project setup uses', () => {
       expect(fromFolder.refusal).toBeUndefined();
     });
   });
+
+  describe('an account with no email', () => {
+    const NO_EMAIL = { call: 'whoAmI', with: {}, answer: { name: 'Anna', email: null } };
+
+    it('a project the account cannot reach is refused naming the account by its name, never as null', async () => {
+      const run = await runTeamAndProject({
+        files: { 'sherlo.config.json': { project: `${ACME.id}/3` } },
+        api: () => [
+          {
+            call: 'listProjects',
+            with: { teamId: ACME.id },
+            answer: { error: 'no such team', errorName: 'TeamNotFoundError' },
+          },
+          NO_EMAIL as unknown as ScriptedCall,
+        ],
+      });
+
+      expect(run.refusal).toContain(`Anna has no access to project ${ACME.id}/3`);
+      expect(run.refusal).toContain('Open it signed in as Anna.');
+      expect(run.refusal).not.toMatch(/null|undefined/);
+    });
+
+    it('a project the role cannot create is refused naming the account by its name, never as null', async () => {
+      const run = await runTeamAndProject({
+        files: { 'package.json': { name: 'storefront' } },
+        api: () => [
+          listTeams(ACME),
+          {
+            call: 'createProject',
+            with: { teamId: ACME.id, name: 'storefront' },
+            answer: { error: 'refused', errorName: 'CreateProjectAuthError' },
+          },
+          listTeams(ACME),
+          NO_EMAIL as unknown as ScriptedCall,
+        ],
+      });
+
+      expect(run.refusal).toContain("Anna can't create projects in Acme");
+      expect(run.refusal).not.toMatch(/null|undefined/);
+    });
+  });
 });
 
 /** Run the step as the saved login, and answer what it settled, printed and refused with. */

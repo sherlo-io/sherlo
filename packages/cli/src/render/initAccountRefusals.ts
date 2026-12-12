@@ -19,17 +19,17 @@ import { commandLine, plainWords, choiceName, rerunLines, makeRefusal } from './
  */
 export function renderNoAccessToProject({
   project,
-  email,
+  account,
 }: {
   /** `teamId/projectIndex`. */
   project: string;
-  /** The account this computer is signed in with. */
-  email: string;
+  /** The account this computer is signed in with: its email, or its name when it has no email. */
+  account: string;
 }): InitRefusal {
-  return makeRefusal(`${email} has no access to project ${project}`, [
+  return makeRefusal(`${account} has no access to project ${project}`, [
     choiceName('a) Ask your team for access'),
     plainWords('   They copy an invitation link in the web app (Users, "Copy invitation link").'),
-    plainWords(`   Open it signed in as ${email}.`),
+    plainWords(`   Open it signed in as ${account}.`),
     '',
     choiceName('b) Use another account'),
     plainWords('   Log out, and log in with it when setup asks:'),
@@ -49,16 +49,16 @@ export function renderNoAccessToProject({
 export function renderNoAccessToCreateProject({
   team,
   teamId,
-  email,
+  account,
 }: {
   /** The team's name, as the Using team line printed it. */
   team: string;
   /** The team's id, the first half of the `--project` the new project takes. */
   teamId: string;
-  /** The account this computer is signed in with. */
-  email: string;
+  /** The account this computer is signed in with: its email, or its name when it has no email. */
+  account: string;
 }): InitRefusal {
-  return makeRefusal(`${email} can't create projects in ${team}`, [
+  return makeRefusal(`${account} can't create projects in ${team}`, [
     choiceName('a) Ask your team to create the project'),
     plainWords('   Someone who can creates it in the web app.'),
     plainWords('   Then run setup with its projectIndex. It picks up where it stopped:'),

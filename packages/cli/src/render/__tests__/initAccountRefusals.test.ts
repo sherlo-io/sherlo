@@ -18,7 +18,7 @@ describe('the setup stops the account causes', () => {
     const { below } = renderNoAccessToCreateProject({
       team: 'Acme',
       teamId: 'k3j9x2ab',
-      email: 'ana@acme.dev',
+      account: 'ana@acme.dev',
     });
 
     expect(lines(below).slice(-2)).toEqual(['npx sherlo logout', 'npx sherlo init']);

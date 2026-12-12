@@ -20,7 +20,7 @@ import {
 } from '../../../render/initAccountRefusals';
 import { renderFailedInitStepLine, renderInitStepLine } from '../../../render/initSteps';
 import type { TeamFeatureFlags } from '../../../render/teamList';
-import { serverCalls } from '../../../seams/serverCalls';
+import { serverCalls, type PersonOfToken } from '../../../seams/serverCalls';
 import type { SavedLogin } from '../../../seams/savedLogins';
 import hasConfigFile from '../config/hasConfigFile';
 import readConfig from '../config/readConfig';
@@ -103,14 +103,16 @@ async function showProjectInConfig(project: ProjectAddress, person: Person): Pro
   const projectInTeam = teamProjects?.projects.find(({ index }) => index === project.projectIndex);
   if (!teamProjects || !projectInTeam) {
     // The account is named: a person signed in with another account fixes it by signing out.
-    const { email } = await serverCalls()
+    const person = await serverCalls()
       .whoAmI({ personalToken })
       .catch((error: Error) =>
         refuseFailedServiceCall(error, 'finding-the-project', personalToken)
       );
 
     printLines(renderFailedInitStepLine('finding-the-project'));
-    return throwError(renderNoAccessToProject({ project: asConfigProject(project), email }));
+    return throwError(
+      renderNoAccessToProject({ project: asConfigProject(project), account: accountLabel(person) })
+    );
   }
   const { team } = teamProjects;
 
@@ -185,12 +187,16 @@ async function createProject(
     .createProject({ name: projectName, teamId: team.id, personalToken })
     .catch((error: Error) =>
       refuseFailedServiceCall(error, 'creating-the-project', personalToken, async () => {
-        const { email } = await serverCalls()
+        const person = await serverCalls()
           .whoAmI({ personalToken })
           .catch((whoAmIError: Error) =>
             refuseFailedServiceCall(whoAmIError, 'creating-the-project', null)
           );
-        return renderNoAccessToCreateProject({ team: team.name, teamId: team.id, email });
+        return renderNoAccessToCreateProject({
+          team: team.name,
+          teamId: team.id,
+          account: accountLabel(person),
+        });
       })
     );
 
@@ -212,6 +218,11 @@ async function readProjectFromConfig(): Promise<ProjectAddress | undefined> {
 
   const { project } = await readConfig();
   return project === undefined ? undefined : parseConfigProject(project);
+}
+
+/** How a refusal names the account: its email, or its name when the service has no email for it. */
+function accountLabel({ name, email }: PersonOfToken): string {
+  return email ?? name;
 }
 
 function settled(project: ProjectAddress): Omit<SettledProject, 'personalToken'> {
