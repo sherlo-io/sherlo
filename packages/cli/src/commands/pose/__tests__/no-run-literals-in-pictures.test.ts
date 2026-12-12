@@ -1,7 +1,7 @@
 /**
  * A PICTURE STATES NOTHING ONE RUN PICKS.
  *
- * Asked for 30 Nov, narrowed by Q81 (3 Dec): a picture hides only a value that differs between two
+ * A picture hides only a value that differs between two
  * runs of the same test. The address the run is signed in as differs, so the masker folds it on both
  * sides: a picture states <USER_EMAIL>, never the literal. What a scenario chose on purpose - the
  * team, the project, the device, the Storybook version it installs - stays literal.

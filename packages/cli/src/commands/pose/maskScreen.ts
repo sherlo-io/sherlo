@@ -502,7 +502,7 @@ function foldCaptureMeasuredSize(screen: string): string {
 }
 
 /*
- * NO FOLD FOR THE APP'S STACK ON `sherlo init`'S SCREENS (decision Q81 A, 2026-12-03): a picture
+ * NO FOLD FOR THE APP'S STACK ON `sherlo init`'S SCREENS: a picture
  * hides only a value that differs between two runs of the same test. The Expo, React Native and
  * Storybook versions `Checked the app` reads are the test app's own pins, and the Storybook version
  * setup installs is setup's own pin, so both show as printed: a wrong version is then visible.

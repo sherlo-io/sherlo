@@ -2,7 +2,7 @@
  * THE INIT SCREENS NO COMMITTED POSE DRAWS, PINNED BYTE FOR BYTE.
  *
  * `sherlo init` prints through the `init*.ts` renderers beside ../. The committed init poses
- * (packages/cli/poses/init/) and the setup storylines already hold every line a setup prints, colour
+ * (packages/cli/poses/init/) already hold every line a setup prints, colour
  * and all, so they are not repeated here. What none reaches is a config file whose token was
  * replaced - so that block is written out below, every escape spelled, the way
  * ./renderLayerLiterals.test.ts pins segments.

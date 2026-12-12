@@ -133,8 +133,7 @@ describe('the workflow sherlo init writes', () => {
     expect(renderSherloWorkflow({ packageManager: 'npm' })).toMatch(/node-version: 22\n/);
   });
 
-  // Setup storyline redundancy, 28 Nov 2026 (D10): the Yarn 1 and Bun monorepo storylines were cut;
-  // the npm monorepo storyline stands for their path, and this holds the words each manager writes.
+  // No committed pose walks a Yarn 1 or Bun monorepo end to end, so this holds the words each manager writes.
   it("installs a monorepo app from the workspace's root and runs Sherlo in the app's folder, on Yarn 1 and on Bun", () => {
     const yarnOne = renderSherloWorkflow({
       packageManager: 'yarn',
