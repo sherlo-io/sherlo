@@ -26,8 +26,8 @@
  *   pnpm v5        `packages:` then `  /name/1.2.3:` (peer suffix after `_`)
  *   pnpm v6+       `packages:` then `  /name@1.2.3:` or `  name@1.2.3:` (peers in `(...)`)
  */
-import fs from 'fs';
-import path from 'path';
+import fs from "fs";
+import path from "path";
 
 /** One package name and every version of it the closure found, sorted. */
 export type PackageVersions = {
@@ -35,13 +35,13 @@ export type PackageVersions = {
   versions: string[];
 };
 
-export type LockfileName = 'yarn.lock' | 'package-lock.json' | 'pnpm-lock.yaml';
+export type LockfileName = "yarn.lock" | "package-lock.json" | "pnpm-lock.yaml";
 
 /**
  * The lockfiles a project can carry, in the order they are looked for. A project
  * has at most one in practice; the order only decides a tie.
  */
-const LOCKFILE_NAMES: LockfileName[] = ['yarn.lock', 'package-lock.json', 'pnpm-lock.yaml'];
+const LOCKFILE_NAMES: LockfileName[] = ["yarn.lock", "package-lock.json", "pnpm-lock.yaml"];
 
 /**
  * The nearest lockfile at or above `projectRoot`.
@@ -75,12 +75,12 @@ export function findLockfile(projectRoot: string): { name: LockfileName; filePat
  * lookup by the name a package.json declares works the same way everywhere.
  */
 export function readLockfilePackages(lockfilePath: string, name: LockfileName): PackageVersions[] {
-  const text = fs.readFileSync(lockfilePath, 'utf8');
+  const text = fs.readFileSync(lockfilePath, "utf8");
 
   const versionsByName =
-    name === 'yarn.lock'
+    name === "yarn.lock"
       ? parseYarnLock(text)
-      : name === 'package-lock.json'
+      : name === "package-lock.json"
         ? parsePackageLock(text)
         : parsePnpmLock(text);
 
@@ -106,13 +106,13 @@ function parseYarnLock(text: string): Map<string, Set<string>> {
 
   let blockNames: string[] = [];
 
-  for (const line of text.split('\n')) {
-    if (line.length === 0 || line.startsWith('#')) continue;
+  for (const line of text.split("\n")) {
+    if (line.length === 0 || line.startsWith("#")) continue;
 
-    const isKeyLine = !/^\s/.test(line) && line.trimEnd().endsWith(':');
+    const isKeyLine = !/^\s/.test(line) && line.trimEnd().endsWith(":");
     if (isKeyLine) {
       const key = line.trimEnd().slice(0, -1);
-      blockNames = key === '__metadata' ? [] : key.split(',').map(packageNameOfSpecifier);
+      blockNames = key === "__metadata" ? [] : key.split(",").map(packageNameOfSpecifier);
       continue;
     }
 
@@ -132,8 +132,8 @@ function parseYarnLock(text: string): Map<string, Set<string>> {
  * holds its own leading `@`, so the separator is the first `@` AFTER position 0.
  */
 export function packageNameOfSpecifier(specifier: string): string {
-  const unquoted = specifier.trim().replace(/^"|"$/g, '');
-  const separator = unquoted.indexOf('@', unquoted.startsWith('@') ? 1 : 0);
+  const unquoted = specifier.trim().replace(/^"|"$/g, "");
+  const separator = unquoted.indexOf("@", unquoted.startsWith("@") ? 1 : 0);
   return separator === -1 ? unquoted : unquoted.slice(0, separator);
 }
 
@@ -148,21 +148,21 @@ function parsePackageLock(text: string): Map<string, Set<string>> {
   // v2 and v3: a flat map keyed by install path. The name is the last path
   // segment after `node_modules/`; entries without one are workspace packages
   // (the project's own code), not dependencies.
-  if (lock?.packages && typeof lock.packages === 'object') {
+  if (lock?.packages && typeof lock.packages === "object") {
     for (const [installPath, entry] of Object.entries<any>(lock.packages)) {
-      const marker = installPath.lastIndexOf('node_modules/');
+      const marker = installPath.lastIndexOf("node_modules/");
       if (marker === -1) continue;
-      if (typeof entry?.version !== 'string') continue;
-      record(versionsByName, installPath.slice(marker + 'node_modules/'.length), entry.version);
+      if (typeof entry?.version !== "string") continue;
+      record(versionsByName, installPath.slice(marker + "node_modules/".length), entry.version);
     }
     return versionsByName;
   }
 
   // v1: a tree keyed by name, nested under `dependencies`.
   function walk(dependencies: unknown): void {
-    if (!dependencies || typeof dependencies !== 'object') return;
+    if (!dependencies || typeof dependencies !== "object") return;
     for (const [packageName, entry] of Object.entries<any>(dependencies)) {
-      if (typeof entry?.version === 'string') record(versionsByName, packageName, entry.version);
+      if (typeof entry?.version === "string") record(versionsByName, packageName, entry.version);
       walk(entry?.dependencies);
     }
   }
@@ -185,20 +185,20 @@ function parsePnpmLock(text: string): Map<string, Set<string>> {
 
   let inPackagesSection = false;
 
-  for (const line of text.split('\n')) {
+  for (const line of text.split("\n")) {
     if (/^\S/.test(line)) {
-      inPackagesSection = line.startsWith('packages:');
+      inPackagesSection = line.startsWith("packages:");
       continue;
     }
     if (!inPackagesSection) continue;
 
-    const isPackageKey = /^ {2}\S/.test(line) && line.trimEnd().endsWith(':');
+    const isPackageKey = /^ {2}\S/.test(line) && line.trimEnd().endsWith(":");
     if (!isPackageKey) continue;
 
     const key = line
       .trim()
       .slice(0, -1)
-      .replace(/^['"]|['"]$/g, '');
+      .replace(/^['"]|['"]$/g, "");
     const parsed = parsePnpmPackageKey(key);
     if (parsed) record(versionsByName, parsed.name, parsed.version);
   }
@@ -212,10 +212,10 @@ function parsePnpmLock(text: string): Map<string, Set<string>> {
  * a copy was resolved against, not which version it is.
  */
 function parsePnpmPackageKey(key: string): { name: string; version: string } | null {
-  const withoutLeadingSlash = key.startsWith('/') ? key.slice(1) : key;
-  const withoutPeers = withoutLeadingSlash.replace(/[(_].*$/, '');
+  const withoutLeadingSlash = key.startsWith("/") ? key.slice(1) : key;
+  const withoutPeers = withoutLeadingSlash.replace(/[(_].*$/, "");
 
-  const atSeparator = withoutPeers.indexOf('@', withoutPeers.startsWith('@') ? 1 : 0);
+  const atSeparator = withoutPeers.indexOf("@", withoutPeers.startsWith("@") ? 1 : 0);
   if (atSeparator !== -1) {
     return {
       name: withoutPeers.slice(0, atSeparator),
@@ -223,7 +223,7 @@ function parsePnpmPackageKey(key: string): { name: string; version: string } | n
     };
   }
 
-  const slashSeparator = withoutPeers.lastIndexOf('/');
+  const slashSeparator = withoutPeers.lastIndexOf("/");
   if (slashSeparator === -1) return null;
   return {
     name: withoutPeers.slice(0, slashSeparator),

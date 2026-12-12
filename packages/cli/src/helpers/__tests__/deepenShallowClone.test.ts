@@ -1,12 +1,12 @@
-import fs from 'fs';
-import path from 'path';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import deepenShallowClone from '../deepenShallowClone';
-import { ANCESTOR_LIMIT } from '../getGitInfo';
-import runShellCommand from '../runShellCommand';
-import fakeGit from './support/fakeGit';
-import GitFixture from './support/gitFixture';
-import { refusingHostConfig } from './support/gitInfoRepositories';
+import fs from "fs";
+import path from "path";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import deepenShallowClone from "../deepenShallowClone";
+import { ANCESTOR_LIMIT } from "../getGitInfo";
+import runShellCommand from "../runShellCommand";
+import fakeGit from "./support/fakeGit";
+import GitFixture from "./support/gitFixture";
+import { refusingHostConfig } from "./support/gitInfoRepositories";
 
 /**
  * A bare origin with more commits than the tool transmits, and a depth 1 file:// clone of it. A
@@ -31,10 +31,10 @@ beforeAll(() => {
   source.buildHistory(
     Array.from({ length: ORIGIN_COMMITS }, (_, index) => ({
       mark: `c${index}`,
-      branch: 'main',
+      branch: "main",
       message: `commit ${index}`,
       parents: index === 0 ? [] : [`c${index - 1}`],
-    }))
+    })),
   );
   origin = source.bareClone();
   source.cleanup();
@@ -43,23 +43,23 @@ beforeAll(() => {
 afterAll(() => origin.cleanup());
 
 function shallowCloneOfDeepOrigin(): GitFixture {
-  const clone = origin.shallowClone(1, 'main');
+  const clone = origin.shallowClone(1, "main");
   cleanups.push(() => clone.cleanup());
   return clone;
 }
 
 function commitsReachable(clone: GitFixture): number {
-  return Number(clone.git(['rev-list', '--count', 'HEAD']));
+  return Number(clone.git(["rev-list", "--count", "HEAD"]));
 }
 
-describe('the tool deepens a shallow clone itself', () => {
-  it('deepens a shallow clone by the number of commits the CLI actually transmits', async () => {
+describe("the tool deepens a shallow clone itself", () => {
+  it("deepens a shallow clone by the number of commits the CLI actually transmits", async () => {
     const clone = shallowCloneOfDeepOrigin();
     expect(commitsReachable(clone)).toBe(1);
 
     const result = await deepenShallowClone(runShellCommand, clone.dir, ANCESTOR_LIMIT);
 
-    expect(result).toEqual({ kind: 'deepened' });
+    expect(result).toEqual({ kind: "deepened" });
     expect(commitsReachable(clone)).toBe(1 + ANCESTOR_LIMIT);
   });
 
@@ -71,30 +71,30 @@ describe('the tool deepens a shallow clone itself', () => {
 
     const result = await deepenShallowClone(runShellCommand, clone.dir, ANCESTOR_LIMIT);
 
-    expect(result.kind).toBe('refused');
+    expect(result.kind).toBe("refused");
     // Git prints its refusal over several lines; the reason is folded onto one.
-    expect(result.kind === 'refused' && result.reason.length).toBeGreaterThan(0);
-    expect(result.kind === 'refused' && result.reason).not.toMatch(/\n/);
+    expect(result.kind === "refused" && result.reason.length).toBeGreaterThan(0);
+    expect(result.kind === "refused" && result.reason).not.toMatch(/\n/);
     expect(commitsReachable(clone)).toBe(1);
   });
 
-  it('fetches with terminal prompts off', async () => {
+  it("fetches with terminal prompts off", async () => {
     const clone = shallowCloneOfDeepOrigin();
-    const { envLog, remove } = fakeGit('fetch');
+    const { envLog, remove } = fakeGit("fetch");
     cleanups.push(remove);
 
     await deepenShallowClone(runShellCommand, clone.dir, ANCESTOR_LIMIT);
 
-    expect(fs.readFileSync(envLog, 'utf8').trim()).toBe('0|false');
+    expect(fs.readFileSync(envLog, "utf8").trim()).toBe("0|false");
   });
 
-  it('leaves a full clone untouched', async () => {
+  it("leaves a full clone untouched", async () => {
     const source = GitFixture.create();
-    source.commitMany(['one', 'two']);
+    source.commitMany(["one", "two"]);
     cleanups.push(() => source.cleanup());
 
     expect(await deepenShallowClone(runShellCommand, source.dir, ANCESTOR_LIMIT)).toEqual({
-      kind: 'untouched',
+      kind: "untouched",
     });
   });
 });

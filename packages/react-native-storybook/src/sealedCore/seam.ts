@@ -30,12 +30,12 @@ export type UnansweredRequest = {
 /** What the SDK finds wrong in a faked GraphQL answer. */
 export type AnswerFinding = {
   kind:
-    | 'field-missing'
-    | 'typename-missing'
-    | 'typename-matches-no-fragment'
-    | 'no-query-text'
-    | 'field-extra'
-    | 'field-wrong-type';
+    | "field-missing"
+    | "typename-missing"
+    | "typename-matches-no-fragment"
+    | "no-query-text"
+    | "field-extra"
+    | "field-wrong-type";
   operation?: string;
   path?: string;
   expected?: string;
@@ -80,7 +80,7 @@ export type SealedCoreHost = {
   mergeStoryMocks: (
     global?: OpaqueStoryMocks,
     meta?: OpaqueStoryMocks,
-    story?: OpaqueStoryMocks
+    story?: OpaqueStoryMocks,
   ) => OpaqueStoryMocks;
   /** The app's views as its renderer reads them, or nothing before the app has rendered. */
   collectAppMetadata: () => Metadata | undefined;
@@ -180,7 +180,7 @@ export type RecordedNativeCall = {
   /** The arguments as the call passed them, written as plain JSON values. */
   args: unknown[];
   /** Whether the call returned at once (`sync`) or answered later (`async`: a promise or a callback). */
-  kind: 'async' | 'sync';
+  kind: "async" | "sync";
   /** The module's method that was called. */
   method: string;
   /** The native module's name as the app asked for it. */
@@ -212,7 +212,7 @@ export type RecordedViewEvent = {
 /** A road native code can be reached by that the recorder cannot write down. */
 export type RecordedBlindRoad = {
   /** What kind of road it was: a worklet runtime, a global a library installed, an Expo call that skipped the usual lookup, or an Expo native event. */
-  kind: 'expoNativeEvent' | 'expoSkippedLookup' | 'jsiGlobal' | 'workletRuntime';
+  kind: "expoNativeEvent" | "expoSkippedLookup" | "jsiGlobal" | "workletRuntime";
   /** This road's place in the recording's one order. */
   order: number;
   /** The global's or the module's name, when there is one. */
@@ -239,7 +239,7 @@ export type ScenePlayStep =
   | { tap: string }
   | { longPress: string }
   | { type: string }
-  | { swipe: string; direction: 'left' | 'right' | 'up' | 'down' }
+  | { swipe: string; direction: "left" | "right" | "up" | "down" }
   | { open: string };
 
 /** The step whose view never showed: any kind of step but a link. */
@@ -265,10 +265,10 @@ export type ScenePlayOutcome =
  * limit ran out with the ready view absent - and then the route the app stayed on.
  */
 export type SceneReadyOutcome =
-  | { outcome: 'shown'; ready: string }
-  | { outcome: 'gone'; gone: string[] }
+  | { outcome: "shown"; ready: string }
+  | { outcome: "gone"; gone: string[] }
   | {
-      outcome: 'timed-out';
+      outcome: "timed-out";
       ready: string;
       stayedOn: string[];
       seen?: { testIDs: string[]; more: number };
@@ -338,7 +338,7 @@ declare global {
 
 /** The calls of Sherlo's native module the core makes, as the SDK wraps them. */
 export interface NativeCalls {
-  getMode: () => 'default' | 'storybook' | 'testing';
+  getMode: () => "default" | "storybook" | "testing";
   /** Throws when there is no config.sherlo on disk - use getConfigOrDefault where that is normal. */
   getConfig: () => Config;
   /** The app's own config, or the SDK's defaults when there is none. Never throws. */
@@ -365,7 +365,7 @@ export interface NativeCalls {
     timeoutMs: number,
     saveScreenshots: boolean,
     threshold: number,
-    includeAA: boolean
+    includeAA: boolean,
   ) => Promise<boolean>;
   /** Resolve on the next real frame commit, or false once timeoutMs passed first. */
   awaitFrameCommit: (timeoutMs: number) => Promise<boolean>;
@@ -376,7 +376,7 @@ export interface NativeCalls {
   scrollToCheckpoint: (
     index: number,
     offset: number,
-    maxIndex: number
+    maxIndex: number,
   ) => Promise<{
     reachedBottom: boolean;
     appliedIndex: number;
@@ -480,18 +480,18 @@ export type LogFn = (key: string, parameters?: Record<string, any>) => void;
  * JavaScript, so a core rarely lives to read one.
  */
 export type SendFn = (
-  message: StartProtocolItem | RequestSnapshotProtocolItem
+  message: StartProtocolItem | RequestSnapshotProtocolItem,
 ) => Promise<ScrollMessage | StoryMessage>;
 
 /** A run's first launch: every story the run takes, one entry per screen mode. */
 export type StartProtocolItem = {
-  action: 'START';
+  action: "START";
   snapshots: Snapshot[];
 };
 
 /** One story, ready for its picture, or one further part of a tall one. */
 export type RequestSnapshotProtocolItem = {
-  action: 'REQUEST_SNAPSHOT';
+  action: "REQUEST_SNAPSHOT";
   storyId: string;
   /**
    * The memory the app's process uses, in MB, as native code measured it. The runner restarts an
@@ -525,19 +525,19 @@ export type RequestSnapshotProtocolItem = {
 /* The runner's answers on the file road, where it writes them into the app's protocol file. */
 
 export type AckStartProtocolItem = {
-  action: 'ACK_START';
+  action: "ACK_START";
   nextSnapshot: Snapshot;
   requestId: string;
 };
 
 export type AckRequestSnapshotProtocolItem = {
-  action: 'ACK_REQUEST_SNAPSHOT';
+  action: "ACK_REQUEST_SNAPSHOT";
   nextSnapshot: Snapshot;
   requestId: string;
 };
 
 export type AckScrollRequestProtocolItem = {
-  action: 'ACK_SCROLL_REQUEST';
+  action: "ACK_SCROLL_REQUEST";
   requestId: string;
   scrollIndex: number;
   offsetPx: number;
@@ -558,7 +558,7 @@ export const SHERLO_PROTOCOL_VERSION = 1;
 
 /** The app's first message on every connection, said by its native code. */
 export type HelloMessage = {
-  action: 'hello';
+  action: "hello";
   protocolVersion: number;
   /** The version of the SDK's native code. */
   nativeVersion: string;
@@ -571,21 +571,21 @@ export type HelloMessage = {
 
 /** How far the app got as it started, each said once as it gets there. */
 export type LoadEventMessage =
-  | { action: 'NATIVE_INIT_STARTED' }
-  | { action: 'NATIVE_LOADED'; requestId?: string }
+  | { action: "NATIVE_INIT_STARTED" }
+  | { action: "NATIVE_LOADED"; requestId?: string }
   /** `jsVersion` on the connection, for a `hello` said before the JavaScript existed. */
-  | { action: 'JS_EVAL_COMPLETE'; jsVersion?: string }
-  | { action: 'WITHSTORYBOOK_APPLIED' }
-  | { action: 'WITHSTORYBOOK_DISABLED' }
-  | { action: 'STORYBOOK_LOADED' }
-  | { action: 'STORYBOOK_RENDERED'; requestId?: string };
+  | { action: "JS_EVAL_COMPLETE"; jsVersion?: string }
+  | { action: "WITHSTORYBOOK_APPLIED" }
+  | { action: "WITHSTORYBOOK_DISABLED" }
+  | { action: "STORYBOOK_LOADED" }
+  | { action: "STORYBOOK_RENDERED"; requestId?: string };
 
 /**
  * Which sealed core ran in this launch, as START reports it to the runner in testing mode: where
  * the JS core came from (`none` when no core ran), the JS core's version, and the C core's.
  */
 export type CoreReport = {
-  origin: 'shipped' | 'override' | 'none';
+  origin: "shipped" | "override" | "none";
   version: string | null;
   cVersion: string | null;
 };
@@ -595,7 +595,7 @@ export type StartMessage = StartProtocolItem & { core?: CoreReport };
 
 /** An error native code caught. */
 export type NativeErrorMessage = {
-  action: 'NATIVE_ERROR';
+  action: "NATIVE_ERROR";
   errorCode: string;
   message: string;
   data?: Record<string, unknown>;
@@ -603,13 +603,13 @@ export type NativeErrorMessage = {
 
 /** The first uncaught error of the app's JavaScript. */
 export type JsErrorMessage = {
-  action: 'JS_ERROR';
+  action: "JS_ERROR";
   data: StoryError;
 };
 
 /** One log line, for people. */
 export type LogMessage = {
-  action: 'log';
+  action: "log";
   line: string;
 };
 
@@ -625,7 +625,7 @@ export type MessageFromTheApp =
 
 /** The answer to `hello`: the run's settings and, in a run that swaps it, the JS core. */
 export type ConfigMessage = {
-  action: 'config';
+  action: "config";
   /** The run's stillness settings, and the EAS update deeplink when the run sets one. */
   settings: Config;
   /** The JS core to run in place of the one shipped in the SDK, and Sherlo's signature of it. */
@@ -641,7 +641,7 @@ export type ConfigMessage = {
  * its last-state call as `{ nextSnapshot: { storyId, parameters }, requestId }`.
  */
 export type StoryMessage = {
-  action: 'story';
+  action: "story";
   storyId: StoryId;
   /** The id the story's REQUEST_SNAPSHOT answers with. */
   requestId: string;
@@ -651,7 +651,7 @@ export type StoryMessage = {
 
 /** Scroll a tall story to its next part, and report that part. */
 export type ScrollMessage = {
-  action: 'scroll';
+  action: "scroll";
   /** The story's own requestId: every part of a story answers with it. */
   requestId: string;
   scrollIndex: number;
@@ -663,17 +663,17 @@ export type MessageToTheApp = ConfigMessage | StoryMessage | ScrollMessage;
 
 export type StoryId = `${string}--${string}`;
 
-export type SnapshotMode = 'deviceHeight' | 'fullHeight';
+export type SnapshotMode = "deviceHeight" | "fullHeight";
 
 /** A phone permission a scene can grant or deny; the set the runner can set on both platforms. */
 export type ScenePermission =
-  | 'camera'
-  | 'microphone'
-  | 'photos'
-  | 'contacts'
-  | 'location'
-  | 'notifications'
-  | 'calendar';
+  | "camera"
+  | "microphone"
+  | "photos"
+  | "contacts"
+  | "location"
+  | "notifications"
+  | "calendar";
 
 /**
  * The phone-settings part of a precondition: which permissions are granted or denied, and where the
@@ -681,12 +681,12 @@ export type ScenePermission =
  * (metro/givenReader.js) from plain values and the team's own functions that return them.
  */
 export type SceneDevice = {
-  permissions?: Partial<Record<ScenePermission, 'granted' | 'denied'>>;
+  permissions?: Partial<Record<ScenePermission, "granted" | "denied">>;
   location?: { latitude: number; longitude: number };
 };
 
 /** Who the app starts for when no one is signed in: signed out, or on a fresh install. */
-export type SceneMember = 'signed-out' | 'fresh-install';
+export type SceneMember = "signed-out" | "fresh-install";
 
 /** What Sherlo reads of a scene's phone before it launches: its settings and its member. */
 export type ScenePhone = SceneDevice & { member?: SceneMember };
@@ -821,10 +821,10 @@ export type SafeAreaInsets = { top: number; bottom: number };
 
 /** How a wait for Storybook's rendered event ended. */
 export type ReadinessPath =
-  | 'story-rendered' // the event arrived while it waited
-  | 'story-rendered-buffered' // the event had already arrived before it waited
-  | 'timeout' // a channel was there, but the event never came in time
-  | 'no-channel'; // no Storybook channel was reachable
+  | "story-rendered" // the event arrived while it waited
+  | "story-rendered-buffered" // the event had already arrived before it waited
+  | "timeout" // a channel was there, but the event never came in time
+  | "no-channel"; // no Storybook channel was reachable
 
 export type ReadinessResult = {
   path: ReadinessPath;
@@ -923,7 +923,7 @@ export type StoryThrew = {
  * terminal, instead of only a tree that happens to be wrong.
  */
 export type WaitOutcome = {
-  outcome: 'first-check' | 'polled' | 'timed-out';
+  outcome: "first-check" | "polled" | "timed-out";
   /** How long the wait took, start to finish, in ms. */
   ms: number;
 };
@@ -951,7 +951,7 @@ export type WindowReason =
    * that DID exist never grew this story's testID.
    */
   | {
-      cause: 'nothing-published';
+      cause: "nothing-published";
       providerRenderedRelativeToPollMs?: number;
     }
   /**
@@ -962,7 +962,7 @@ export type WindowReason =
    * the SAME published-but-wrong reading, not off its absence.
    */
   | {
-      cause: 'story-unnamed';
+      cause: "story-unnamed";
       /** Whether `collectAppMetadata()` already answered with something when the poll began. */
       publishedAtPollStart: boolean;
       /**
@@ -985,14 +985,14 @@ export type WindowReason =
       testIdsAtGiveUp: string[];
     }
   /** The story on screen is broken, by the registry Sherlo's own boundary fills. */
-  | { cause: 'story-broken'; source: 'error-registry' }
+  | { cause: "story-broken"; source: "error-registry" }
   /**
    * The story on screen is broken, by the fallback words being on screen - and which fiber
    * generation the live-tag check read them off.
    */
-  | { cause: 'story-broken'; source: 'fallback-text'; generation: 'live' | 'merged' }
+  | { cause: "story-broken"; source: "fallback-text"; generation: "live" | "merged" }
   /** Metadata named the story and it was not broken, but the inspector's own tree never grew it. */
-  | { cause: 'story-not-in-tree' };
+  | { cause: "story-not-in-tree" };
 
 /**
  * One view in the tree a capture records - everything the inspector read for it, plus what the
@@ -1030,10 +1030,10 @@ export type CapturedViewTree = {
 /** What the app answers about the story it was handed. */
 export type CapturedAnswer =
   | {
-      kind: 'captured';
+      kind: "captured";
       storyId: string;
       /** How the stabilization ended: settled after so long over so many frames, or gave up. */
-      settled: { ms: number; frames: number } | 'timed-out';
+      settled: { ms: number; frames: number } | "timed-out";
       /**
        * Only when the story never settled: the views whose text, style or size differ between two
        * reads of its tree, each named by its innermost app component, else its primitive.
@@ -1069,10 +1069,10 @@ export type CapturedAnswer =
        * many nodes it holds, and, for a window, WHY (see WindowReason) - absent for a story root,
        * which is never asked why.
        */
-      root: { at: 'story' | 'window'; nodeCount: number; reason?: WindowReason };
+      root: { at: "story" | "window"; nodeCount: number; reason?: WindowReason };
     }
   | {
-      kind: 'crashed';
+      kind: "crashed";
       storyId: string;
       error?: StoryThrew;
     }
@@ -1085,14 +1085,14 @@ export type CapturedAnswer =
  */
 export type CapturedScene =
   | (SceneFacts & {
-      kind: 'scene';
+      kind: "scene";
       /** How long the app took from its JavaScript's start to the scene's capture starting, in ms. */
       bootMs: number;
       /** The route the app reached, and how long from the capture's start until the scene was ready. */
       reached: { route: string[]; ms: number };
       play: ScenePlayStep[];
       /** How the stabilization ended: settled after so long over so many reads, or gave up. */
-      settled: { ms: number; frames: number } | 'timed-out';
+      settled: { ms: number; frames: number } | "timed-out";
       /** Only when the scene never settled: the views that differ between two reads of its tree. */
       changing?: string[];
       density: number;
@@ -1102,16 +1102,16 @@ export type CapturedScene =
     })
   /** The ready view never showed; `stayedOn` is the route the app was on, `seen` the test ids on screen (first ones, and the count of the rest). */
   | (SceneFacts & {
-      kind: 'never-reached';
+      kind: "never-reached";
       ready: string;
       stayedOn: string[];
       seen?: { testIDs: string[]; more: number };
       /** What the record points to as the likely cause. Left out when both lists are empty. */
-      likelyCause?: ('unanswered-requests' | 'logged-errors')[];
+      likelyCause?: ("unanswered-requests" | "logged-errors")[];
     })
   /** A play step found no view with its testID within its limit; `route` is where the app stood. */
   | (SceneFacts & {
-      kind: 'play-target-missing';
+      kind: "play-target-missing";
       route: string[];
       /** The steps played before the one that found nothing. */
       done: ScenePlayStep[];
@@ -1119,16 +1119,16 @@ export type CapturedScene =
       limitMs: number;
     })
   /** The scene's walk itself failed: the app stops and says why. */
-  | { kind: 'crashed'; sceneId: string; error?: StoryThrew }
+  | { kind: "crashed"; sceneId: string; error?: StoryThrew }
   /**
    * The ready rule matched, but the screen did not settle within the limit, or a field meant to be
    * focused never took focus. The picture is the one the stabilization took at the limit.
    */
   | (SceneFacts &
       SceneNeverSettled & {
-        kind: 'never-settled';
+        kind: "never-settled";
         bootMs: number;
-        picture: 'taken-at-the-limit';
+        picture: "taken-at-the-limit";
       });
 
 /** What the screen still did when its settle gave up. */
@@ -1249,21 +1249,21 @@ export type BundlerLetterbox = {
  * builds must answer to exactly these.
  */
 export const COMPILED_CORE_NATIVE_METHODS = [
-  'nativeAbi',
-  'nativeVersion',
-  'nativeStillBegin',
-  'nativeStillStep',
-  'nativeStillEnd',
-  'nativeScrollCandidateIsEligible',
-  'nativeScrollCandidateFits',
-  'nativeScrollIsScrollable',
-  'nativeScrollNudgeTarget',
-  'nativeScrollNudgeMoved',
-  'nativeCheckpointTarget',
-  'nativeCheckpointReadBack',
-  'nativeInspectorHasRoom',
-  'nativeInspectorIsOnScreen',
-  'nativeInspectorJson',
+  "nativeAbi",
+  "nativeVersion",
+  "nativeStillBegin",
+  "nativeStillStep",
+  "nativeStillEnd",
+  "nativeScrollCandidateIsEligible",
+  "nativeScrollCandidateFits",
+  "nativeScrollIsScrollable",
+  "nativeScrollNudgeTarget",
+  "nativeScrollNudgeMoved",
+  "nativeCheckpointTarget",
+  "nativeCheckpointReadBack",
+  "nativeInspectorHasRoom",
+  "nativeInspectorIsOnScreen",
+  "nativeInspectorJson",
 ] as const;
 
 /**
@@ -1271,7 +1271,7 @@ export const COMPILED_CORE_NATIVE_METHODS = [
  * as they are in a customer's minified release build, so the C core's names still link.
  */
 export const COMPILED_CORE_R8_KEEP_RULE = [
-  '-keepclasseswithmembernames class io.sherlo.storybookreactnative.CompiledCore {',
-  '    native <methods>;',
-  '}',
-].join('\n');
+  "-keepclasseswithmembernames class io.sherlo.storybookreactnative.CompiledCore {",
+  "    native <methods>;",
+  "}",
+].join("\n");

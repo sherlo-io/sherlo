@@ -47,10 +47,10 @@
  * - Paths are normalized `./`-free posix (done at world validation), matching
  *   what the server's normalizeManifestPath would produce anyway.
  */
-import crypto from 'crypto';
-import stableStringify from '../../helpers/stableStringify';
-import type { ValidatedModuleManifest } from './readModuleManifest';
-import type { SimModule, SimWorld } from './simWorld';
+import crypto from "crypto";
+import stableStringify from "../../helpers/stableStringify";
+import type { ValidatedModuleManifest } from "./readModuleManifest";
+import type { SimModule, SimWorld } from "./simWorld";
 
 /**
  * The constant sim manifest header. The `'sim'` sentinels replace toolchain
@@ -58,9 +58,9 @@ import type { SimModule, SimWorld } from './simWorld';
  * emits the SAME header bytes, so two sim manifests are always comparable.
  */
 export const SIM_MANIFEST_HEADER = {
-  metroVersion: 'sim',
-  babelConfigDigest: 'sim',
-  envDigest: 'sim',
+  metroVersion: "sim",
+  babelConfigDigest: "sim",
+  envDigest: "sim",
   envKeys: [] as string[],
 };
 
@@ -119,7 +119,7 @@ function deriveSimManifest(world: SimWorld): SimModuleManifest {
     storyCounts,
   };
 
-  return { raw: Buffer.from(stableStringify(parsed), 'utf8'), parsed };
+  return { raw: Buffer.from(stableStringify(parsed), "utf8"), parsed };
 }
 
 export default deriveSimManifest;
@@ -149,7 +149,7 @@ function hashModule(module: SimModule): string {
     stories: module.stories,
   });
 
-  return crypto.createHash('sha256').update(preimage, 'utf8').digest('hex');
+  return crypto.createHash("sha256").update(preimage, "utf8").digest("hex");
 }
 
 /**
@@ -159,7 +159,7 @@ function hashModule(module: SimModule): string {
  */
 function collectTransitiveImports(
   storyFile: string,
-  importsByModule: ReadonlyMap<string, string[]>
+  importsByModule: ReadonlyMap<string, string[]>,
 ): string[] {
   const reached = new Set<string>();
   const followed = new Set<string>();

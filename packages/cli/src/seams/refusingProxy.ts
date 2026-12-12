@@ -15,10 +15,10 @@
  * It sees a secure connection (CONNECT) only as the host it is asked to reach, so that is all it
  * lists of one; a plain request is listed with its whole address, as the app's own refusals are.
  */
-import http from 'http';
-import net from 'net';
-import { isReactDevToolsAddress } from '../../../react-native-storybook/src/developmentTraffic';
-import type { RefusedRequest } from '../../../react-native-storybook/src/mocking/refusedRequest';
+import http from "http";
+import net from "net";
+import { isReactDevToolsAddress } from "../../../react-native-storybook/src/developmentTraffic";
+import type { RefusedRequest } from "../../../react-native-storybook/src/mocking/refusedRequest";
 
 export type RefusingProxy = {
   /** The loopback port it listens on. */
@@ -37,7 +37,7 @@ export function refusedByTheProxy(): RefusedRequest[] {
 }
 
 /** What the emulator calls this computer, and the names this computer is known by. */
-const THIS_COMPUTER = ['10.0.2.2', 'localhost', '127.0.0.1'];
+const THIS_COMPUTER = ["10.0.2.2", "localhost", "127.0.0.1"];
 
 /** Listen on a free loopback port, answering only for the bundler on `bundlerPort`. */
 export async function startRefusingProxy(bundlerPort: number): Promise<RefusingProxy> {
@@ -45,11 +45,11 @@ export async function startRefusingProxy(bundlerPort: number): Promise<RefusingP
   const sockets = new Set<net.Socket>();
 
   const refuse = (method: string, url: string): void => {
-    refused.push({ method, url, rule: 'emulator-proxy', scope: 'background' });
+    refused.push({ method, url, rule: "emulator-proxy", scope: "background" });
   };
   const addressOf = (target: string | undefined): URL | undefined => {
     try {
-      return new URL(target ?? '');
+      return new URL(target ?? "");
     } catch {
       // A request that names no address (not sent through a proxy) is not the bundler's.
       return undefined;
@@ -65,14 +65,14 @@ export async function startRefusingProxy(bundlerPort: number): Promise<RefusingP
   const server = http.createServer((request, response) => {
     const address = addressOf(request.url);
     if (!isOwnTraffic(address)) {
-      refuse(request.method ?? 'GET', request.url ?? '');
-      response.writeHead(403, { 'content-type': 'text/plain' });
-      response.end('Sherlo refused this request: no real request leaves the phone during a scene.');
+      refuse(request.method ?? "GET", request.url ?? "");
+      response.writeHead(403, { "content-type": "text/plain" });
+      response.end("Sherlo refused this request: no real request leaves the phone during a scene.");
       return;
     }
     const forwarded = http.request(
       {
-        host: '127.0.0.1',
+        host: "127.0.0.1",
         port: Number(address.port),
         path: address.pathname + address.search,
         method: request.method,
@@ -83,57 +83,57 @@ export async function startRefusingProxy(bundlerPort: number): Promise<RefusingP
       (answer) => {
         response.writeHead(answer.statusCode ?? 502, answer.headers);
         answer.pipe(response);
-      }
+      },
     );
-    forwarded.on('error', () => {
+    forwarded.on("error", () => {
       response.writeHead(502).end();
     });
     request.pipe(forwarded);
   });
 
   // A secure connection is never the bundler's (the bundler speaks plain HTTP).
-  server.on('connect', (request, socket) => {
-    refuse('CONNECT', `https://${(request.url ?? '').replace(/:\d+$/, '')}`);
-    socket.end('HTTP/1.1 403 Forbidden\r\n\r\n');
+  server.on("connect", (request, socket) => {
+    refuse("CONNECT", `https://${(request.url ?? "").replace(/:\d+$/, "")}`);
+    socket.end("HTTP/1.1 403 Forbidden\r\n\r\n");
   });
 
   // The bundler's live sockets (hot reload) arrive as upgrades: tunnel them to the bundler.
-  server.on('upgrade', (request, socket, head) => {
+  server.on("upgrade", (request, socket, head) => {
     const address = addressOf(request.url);
     if (!isOwnTraffic(address)) {
-      refuse(request.method ?? 'GET', request.url ?? '');
-      socket.end('HTTP/1.1 403 Forbidden\r\n\r\n');
+      refuse(request.method ?? "GET", request.url ?? "");
+      socket.end("HTTP/1.1 403 Forbidden\r\n\r\n");
       return;
     }
-    const upstream = net.connect(Number(address.port), '127.0.0.1', () => {
+    const upstream = net.connect(Number(address.port), "127.0.0.1", () => {
       const headers = request.rawHeaders.reduce(
         (lines, word, index) =>
           index % 2 === 0 ? [...lines, word] : [...lines.slice(0, -1), `${lines.at(-1)}: ${word}`],
-        [] as string[]
+        [] as string[],
       );
       upstream.write(
         [
           `${request.method} ${address.pathname}${address.search} HTTP/1.1`,
           ...headers,
-          '',
-          '',
-        ].join('\r\n')
+          "",
+          "",
+        ].join("\r\n"),
       );
       upstream.write(head);
       socket.pipe(upstream).pipe(socket);
     });
-    upstream.on('error', () => socket.destroy());
-    socket.on('error', () => upstream.destroy());
+    upstream.on("error", () => socket.destroy());
+    socket.on("error", () => upstream.destroy());
   });
 
-  server.on('connection', (socket) => {
+  server.on("connection", (socket) => {
     sockets.add(socket);
-    socket.on('close', () => sockets.delete(socket));
+    socket.on("close", () => sockets.delete(socket));
   });
 
   await new Promise<void>((resolve, reject) => {
-    server.once('error', reject);
-    server.listen(0, '127.0.0.1', resolve);
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
   });
 
   const proxy: RefusingProxy = {

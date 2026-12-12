@@ -1,10 +1,10 @@
-import refuseRejectedLogin, { refuseWrongProject } from '../commands/shared/refuseRejectedLogin';
-import { printLink } from '../helpers';
-import { savedLogins } from '../seams/savedLogins';
-import { serverCalls } from '../seams/serverCalls';
-import { getEndpointUrl } from './buildStatusRequest';
-import getAppDomain from './getAppDomain';
-import throwError from './throwError';
+import refuseRejectedLogin, { refuseWrongProject } from "../commands/shared/refuseRejectedLogin";
+import { printLink } from "../helpers";
+import { savedLogins } from "../seams/savedLogins";
+import { serverCalls } from "../seams/serverCalls";
+import { getEndpointUrl } from "./buildStatusRequest";
+import getAppDomain from "./getAppDomain";
+import throwError from "./throwError";
 
 /**
  * `token` is the one the failed request was sent with. When it is the login saved on this
@@ -20,7 +20,7 @@ async function handleClientError(error: any, token?: string): Promise<never> {
         .listTeams({ personalToken: token })
         .then(
           () => true,
-          () => false
+          () => false,
         );
       if (loginStillWorks) refuseWrongProject();
       refuseRejectedLogin();
@@ -28,28 +28,28 @@ async function handleClientError(error: any, token?: string): Promise<never> {
 
     throwError({
       message:
-        'Invalid token\n\n' +
-        'Please:\n' +
-        '- Make sure you copied it correctly, or\n' +
+        "Invalid token\n\n" +
+        "Please:\n" +
+        "- Make sure you copied it correctly, or\n" +
         `- Generate a new one at ${printLink(getAppDomain())}\n`,
     });
   }
 
-  if (error.message === 'snapshotsLimitIsExceeded') {
+  if (error.message === "snapshotsLimitIsExceeded") {
     throwError({
-      type: 'default',
-      message: 'Snapshots limit is exceeded. Contact the team owner to upgrade the plan.',
+      type: "default",
+      message: "Snapshots limit is exceeded. Contact the team owner to upgrade the plan.",
     });
   }
 
-  if (error.message === 'planIsInactive') {
+  if (error.message === "planIsInactive") {
     throwError({
-      type: 'default',
-      message: 'Your plan is inactive. Contact the team owner to update the payment.',
+      type: "default",
+      message: "Your plan is inactive. Contact the team owner to update the payment.",
     });
   }
 
-  throwError({ type: 'unexpected', error });
+  throwError({ type: "unexpected", error });
 }
 
 export default handleClientError;

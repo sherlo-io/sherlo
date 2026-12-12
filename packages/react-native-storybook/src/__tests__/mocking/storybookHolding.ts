@@ -2,7 +2,7 @@
  * A Storybook that has started, as the mocking tests need one: the facts Sherlo's start wrapper
  * records of what Storybook's start() was handed (../../getStorybook/storybookFacts).
  */
-import { recordStorybookFacts } from '../../getStorybook/storybookFacts';
+import { recordStorybookFacts } from "../../getStorybook/storybookFacts";
 
 /** One story file of the Storybook, at `importPath`, with its exports and the stories it shows. */
 export type StoryFileOfTheStorybook = {
@@ -21,17 +21,17 @@ export type StoryFileOfTheStorybook = {
  */
 export function startStorybookHolding(
   files: StoryFileOfTheStorybook[],
-  projectMocks?: unknown
+  projectMocks?: unknown,
 ): void {
   const storyIndex = Object.fromEntries(
-    files.flatMap(({ importPath, stories, title = '' }) =>
-      stories.map(({ id, name }) => [id, { id, name, title, importPath }])
-    )
+    files.flatMap(({ importPath, stories, title = "" }) =>
+      stories.map(({ id, name }) => [id, { id, name, title, importPath }]),
+    ),
   );
   const storyFiles = Object.fromEntries(
     files
       .filter(({ fileExports }) => fileExports !== undefined)
-      .map(({ importPath, fileExports }) => [importPath, fileExports])
+      .map(({ importPath, fileExports }) => [importPath, fileExports]),
   );
   recordStorybookFacts({
     storyIndex,

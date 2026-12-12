@@ -1,10 +1,10 @@
 /**
  * The fold for the app bundle step: the lines a run prints before its test opens.
  */
-import { visible } from './maskPatterns';
+import { visible } from "./maskPatterns";
 
 /** The one text both roads fold to. */
-const APP_BUNDLE_STEP = '<APP_BUNDLE_STEP>';
+const APP_BUNDLE_STEP = "<APP_BUNDLE_STEP>";
 
 /** A platform's own line of the push road: `🤖 Android  Bundling the JavaScript...`, then its `✔ Reused` row. */
 const PUSH_ROAD_LINE =
@@ -25,7 +25,7 @@ const SIM_UPLOAD = /^⬆️ +Uploading \S+ sim world \+ manifest\.\.\.$/;
  * `<APP_BUNDLE_STEP>`, and the blank line that spaces the push road's block goes with it.
  */
 export function foldAppBundleStep(screen: string): string {
-  const lines = screen.split('\n');
+  const lines = screen.split("\n");
   const folded: string[] = [];
 
   let at = 0;
@@ -40,16 +40,16 @@ export function foldAppBundleStep(screen: string): string {
         at = end;
         continue;
       }
-      if (end < lines.length && visible(lines[end]) === '') end += 1;
+      if (end < lines.length && visible(lines[end]) === "") end += 1;
       folded.push(APP_BUNDLE_STEP);
       at = end;
     } else if (SIM_HEADER.test(visible(lines[at]))) {
       // The blank bold line the header's own newline prints belongs to the block.
-      if (folded.length > 0 && visible(folded[folded.length - 1]) === '') folded.pop();
+      if (folded.length > 0 && visible(folded[folded.length - 1]) === "") folded.pop();
       let end = at + 1;
       while (
         end < lines.length &&
-        (visible(lines[end]) === '' || SIM_UPLOAD.test(visible(lines[end])))
+        (visible(lines[end]) === "" || SIM_UPLOAD.test(visible(lines[end])))
       ) {
         end += 1;
       }
@@ -61,7 +61,7 @@ export function foldAppBundleStep(screen: string): string {
     }
   }
 
-  return dropBlankAfterStepWarning(folded).join('\n');
+  return dropBlankAfterStepWarning(folded).join("\n");
 }
 
 /** The first line of the history warning, which a run prints right after the step. */
@@ -74,13 +74,13 @@ const HISTORY_WARNING = /^! Couldn't fetch the git history: /;
 function dropBlankAfterStepWarning(lines: string[]): string[] {
   const at = lines.findIndex(
     (line, index) =>
-      index > 0 && lines[index - 1] === APP_BUNDLE_STEP && HISTORY_WARNING.test(visible(line))
+      index > 0 && lines[index - 1] === APP_BUNDLE_STEP && HISTORY_WARNING.test(visible(line)),
   );
   if (at === -1) return lines;
 
   let end = at + 1;
   while (end < lines.length && /^ {2}\S/.test(visible(lines[end]))) end += 1;
-  if (end < lines.length && visible(lines[end]) === '') {
+  if (end < lines.length && visible(lines[end]) === "") {
     return [...lines.slice(0, end), ...lines.slice(end + 1)];
   }
   return lines;

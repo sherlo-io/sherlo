@@ -1,2 +1,2 @@
-export { default } from './getNormalizedConfig';
-export { default as resolveConfigPath } from './resolveConfigPath';
+export { default } from "./getNormalizedConfig";
+export { default as resolveConfigPath } from "./resolveConfigPath";

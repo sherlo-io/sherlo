@@ -40,27 +40,27 @@ import {
   reporting,
   throwError,
   waitForBuildResult,
-} from '../../helpers';
-import { JSON_OPTION } from '../../constants';
-import type { BuildStatusAnswer } from '../../seams/serverCalls';
-import { AuthError } from '../../helpers/buildStatusRequest';
-import isSavedLoginCredential from '../../helpers/isSavedLoginCredential';
-import parseWaitTimeout from '../../helpers/parseWaitTimeout';
-import { EXIT_ERROR, EXIT_GREEN } from '../../helpers/exitCodes';
-import exitAfterOutput from '../../helpers/exitAfterOutput';
-import { isAnyListIncomplete, readStoriesDiffScope } from '../../helpers/readStoriesDiffScope';
-import { emit } from '../../helpers/transcriptSink';
-import { readBuildStatus, waitForTest } from '../../helpers/waitForBuildResult';
-import { Options } from '../../types';
-import { refuseRejectedLogin } from '../shared';
-import { printTheLogoInATerminal } from '../shared/terminal';
-import { endAfterTheWait } from '../test/closeTheRun';
-import { THIS_COMMAND } from './constants';
-import { printBuildView, refuseBuildNotFound } from './printBuildView';
+} from "../../helpers";
+import { JSON_OPTION } from "../../constants";
+import type { BuildStatusAnswer } from "../../seams/serverCalls";
+import { AuthError } from "../../helpers/buildStatusRequest";
+import isSavedLoginCredential from "../../helpers/isSavedLoginCredential";
+import parseWaitTimeout from "../../helpers/parseWaitTimeout";
+import { EXIT_ERROR, EXIT_GREEN } from "../../helpers/exitCodes";
+import exitAfterOutput from "../../helpers/exitAfterOutput";
+import { isAnyListIncomplete, readStoriesDiffScope } from "../../helpers/readStoriesDiffScope";
+import { emit } from "../../helpers/transcriptSink";
+import { readBuildStatus, waitForTest } from "../../helpers/waitForBuildResult";
+import { Options } from "../../types";
+import { refuseRejectedLogin } from "../shared";
+import { printTheLogoInATerminal } from "../shared/terminal";
+import { endAfterTheWait } from "../test/closeTheRun";
+import { THIS_COMMAND } from "./constants";
+import { printBuildView, refuseBuildNotFound } from "./printBuildView";
 
 async function view(
   buildArgument: string | undefined,
-  passedOptions: Options<THIS_COMMAND>
+  passedOptions: Options<THIS_COMMAND>,
 ): Promise<void> {
   // `--json` prints the record and nothing else, so no logo even in a terminal.
   if (passedOptions[JSON_OPTION] !== true) printTheLogoInATerminal();
@@ -74,7 +74,7 @@ async function view(
   const { token, projectIndex, teamId } = commandParams.credential;
   const fromSavedLogin = isSavedLoginCredential(commandParams.credential);
 
-  reporting.setTag('build_index', String(buildIndex));
+  reporting.setTag("build_index", String(buildIndex));
 
   // ONE read before anything is printed - but its miss means two different
   // things depending on whether `--wait` was asked for, so only ONE of them
@@ -142,8 +142,10 @@ async function view(
       .flush()
       .finally(() =>
         exitAfterOutput(
-          exitCode === EXIT_GREEN && isAnyListIncomplete(storiesOfDiffScope) ? EXIT_ERROR : exitCode
-        )
+          exitCode === EXIT_GREEN && isAnyListIncomplete(storiesOfDiffScope)
+            ? EXIT_ERROR
+            : exitCode,
+        ),
       );
 
     return;
@@ -158,7 +160,7 @@ async function view(
     // is none to name yet. The loop's own "build not found, retrying..." line
     // says exactly that until the build appears.
     if (build) {
-      emit({ kind: 'build-view-header', buildIndex, runStatus: build.runStatus });
+      emit({ kind: "build-view-header", buildIndex, runStatus: build.runStatus });
     }
 
     const exitCode = await waitForBuildResult({
@@ -215,8 +217,8 @@ async function printWhatEndedWithoutAPicture(test: {
 }): Promise<void> {
   const ended: BuildStatusAnswer | null = await readBuildStatus(test).catch(() => null);
   const { noPicture, runFailure } = ended ?? {};
-  if (noPicture && noPicture.length > 0) emit({ kind: 'no-picture-list', entries: noPicture });
-  if (runFailure) emit({ kind: 'run-failure', failure: runFailure });
+  if (noPicture && noPicture.length > 0) emit({ kind: "no-picture-list", entries: noPicture });
+  if (runFailure) emit({ kind: "run-failure", failure: runFailure });
 }
 
 /**
@@ -227,10 +229,10 @@ function resolveBuildIndex(buildArgument: string | undefined): number {
   if (buildArgument === undefined) {
     throwError({
       message:
-        '`npx sherlo view` needs the build to look at, e.g. `npx sherlo view 7`.\n' +
-        '  A build index is the `b=` value of its URL, which `npx sherlo test` prints when it\n' +
+        "`npx sherlo view` needs the build to look at, e.g. `npx sherlo view 7`.\n" +
+        "  A build index is the `b=` value of its URL, which `npx sherlo test` prints when it\n" +
         '  opens a build. Looking one up by "latest" or by branch is not something this\n' +
-        '  command can do yet.',
+        "  command can do yet.",
     });
   }
 

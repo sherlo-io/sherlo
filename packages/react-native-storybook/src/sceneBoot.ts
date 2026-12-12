@@ -21,12 +21,12 @@
  * that sets its own provider later wins.
  */
 // First, so the clock's start is taken before the app's first module (./settleClock).
-import './settleClock';
-import SherloModule from './SherloModule';
-import hideErrorOverlay from './helpers/hideErrorOverlay';
-import { startKeepingLoggedErrors } from './loggedErrors';
-import announceAppShowsWhatItTests from './helpers/announceAppShowsWhatItTests';
-import reportStorybookLoaded from './helpers/reportStorybookLoaded';
+import "./settleClock";
+import SherloModule from "./SherloModule";
+import hideErrorOverlay from "./helpers/hideErrorOverlay";
+import { startKeepingLoggedErrors } from "./loggedErrors";
+import announceAppShowsWhatItTests from "./helpers/announceAppShowsWhatItTests";
+import reportStorybookLoaded from "./helpers/reportStorybookLoaded";
 import {
   bundleHoldsScenes,
   bundledSceneOfId,
@@ -34,23 +34,23 @@ import {
   idOfTheTestingLaunch,
   sceneOfTheCaptureOfAnAppWithStorybook,
   sceneOfTheLaunchOfAnAppWithStorybook,
-} from './captureLaunch';
-import { startCaptureOfTheLaunch } from './captureTransport';
-import { logTheLine } from './connection/appLine';
-import { activateSceneMocks } from './getStorybook/storyMockActivation';
-import { setDiscover } from './mocking/networkRules';
-import { readStorybookFacts } from './getStorybook/storybookFacts';
-import { getSealedCore } from './sealedCore/loadSealedCore';
-import { initialWindowMetrics } from 'react-native-safe-area-context';
-import { collectAppMetadata } from './appMetadata';
-import { isDrivenByRunner, walkTheStoryForTheRunner } from './runnerWalk';
-import { installTheWrapperThatWrapsWhenSherlosStorybookIsAbsent } from './storyOfTheApp';
-import { partsOf } from './preconditions';
-import type { SceneFile } from './scenes';
+} from "./captureLaunch";
+import { startCaptureOfTheLaunch } from "./captureTransport";
+import { logTheLine } from "./connection/appLine";
+import { activateSceneMocks } from "./getStorybook/storyMockActivation";
+import { setDiscover } from "./mocking/networkRules";
+import { readStorybookFacts } from "./getStorybook/storybookFacts";
+import { getSealedCore } from "./sealedCore/loadSealedCore";
+import { initialWindowMetrics } from "react-native-safe-area-context";
+import { collectAppMetadata } from "./appMetadata";
+import { isDrivenByRunner, walkTheStoryForTheRunner } from "./runnerWalk";
+import { installTheWrapperThatWrapsWhenSherlosStorybookIsAbsent } from "./storyOfTheApp";
+import { partsOf } from "./preconditions";
+import type { SceneFile } from "./scenes";
 
 // Set once a copy of this module has run: an app that holds two copies of the SDK switches the
 // scene on once.
-const SWITCHED_ON_FLAG = '__sherloLaunchedSceneSwitchedOn';
+const SWITCHED_ON_FLAG = "__sherloLaunchedSceneSwitchedOn";
 
 /**
  * The story batch launch of an app that holds scenes and no Storybook: no component of the SDK is
@@ -104,7 +104,7 @@ function switchOnTheLaunchedScene(): void {
   if (host[SWITCHED_ON_FLAG]) return;
   host[SWITCHED_ON_FLAG] = true;
 
-  if (SherloModule.getMode() !== 'testing') return;
+  if (SherloModule.getMode() !== "testing") return;
   // Before the app's first module runs, so no console error of the boot opens the overlay.
   hideErrorOverlay();
   startKeepingLoggedErrors();
@@ -121,7 +121,7 @@ function switchOnTheLaunchedScene(): void {
   setDiscover(discoverOfTheTestingLaunch());
   const file = (scene.loadFile() as { default?: SceneFile } | undefined)?.default;
   const given = file?.scenes[scene.sceneName]?.given ?? [];
-  activateSceneMocks(sceneId, partsOf(given, 'scene file', scene.shared), scene.filePath);
+  activateSceneMocks(sceneId, partsOf(given, "scene file", scene.shared), scene.filePath);
   logTheLine(`scene ${sceneId} mocks applied`);
 }
 

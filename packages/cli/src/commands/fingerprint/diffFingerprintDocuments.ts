@@ -17,16 +17,16 @@
  *   - a `contents`-type native source: `~ <id>` and nothing finer, by design -
  *     its value is never retained anywhere.
  */
-import { PLATFORMS } from '../../constants';
+import { PLATFORMS } from "../../constants";
 import type {
   FingerprintSourceDigest,
   LockfileDigest,
-} from '../../helpers/fingerprint/baseFingerprint';
-import type { AppSourceFileDigest, PackageVersions } from '../test/bundleSidecar';
-import type { FingerprintDocument } from './fingerprintDocument';
+} from "../../helpers/fingerprint/baseFingerprint";
+import type { AppSourceFileDigest, PackageVersions } from "../test/bundleSidecar";
+import type { FingerprintDocument } from "./fingerprintDocument";
 
 export type DeltaEntry = {
-  kind: 'added' | 'removed' | 'changed';
+  kind: "added" | "removed" | "changed";
   /** A package name, a path, or a `contents` source id. */
   name: string;
   /** A version or a digest; absent for `added`, and for a `contents` source. */
@@ -51,13 +51,13 @@ export type FingerprintDelta = {
 
 export function diffFingerprintDocuments(
   baseline: FingerprintDocument,
-  current: FingerprintDocument
+  current: FingerprintDocument,
 ): FingerprintDelta {
   const layers: LayerDelta[] = [
-    layerDelta('native', baseline.native.hash, current.native.hash, [
+    layerDelta("native", baseline.native.hash, current.native.hash, [
       ...diffNativeSources(baseline.native.sources, current.native.sources),
     ]),
-    layerDelta('dependencies', baseline.dependencies.hash, current.dependencies.hash, [
+    layerDelta("dependencies", baseline.dependencies.hash, current.dependencies.hash, [
       ...diffDependencySource(baseline, current),
       ...diffPackages(baseline.dependencies.packages ?? [], current.dependencies.packages ?? []),
     ]),
@@ -69,7 +69,7 @@ export function diffFingerprintDocuments(
         ...diffFiles(lockfilesAsFiles(before.lockfiles), lockfilesAsFiles(after.lockfiles)),
         ...diffPackages(
           autolinkedAsPackages(before.autolinkedModules),
-          autolinkedAsPackages(after.autolinkedModules)
+          autolinkedAsPackages(after.autolinkedModules),
         ),
       ]);
     }),
@@ -85,7 +85,7 @@ function layerDelta(
   layer: string,
   before: string | null,
   after: string | null,
-  entries: DeltaEntry[]
+  entries: DeltaEntry[],
 ): LayerDelta {
   return { layer, before, after, changed: before !== after, entries };
 }
@@ -103,7 +103,7 @@ function lockfilesAsFiles(lockfiles: LockfileDigest[]): AppSourceFileDigest[] {
 export function autolinkedAsPackages(entries: string[]): PackageVersions[] {
   return entries.map((entry) => {
     // A scoped name holds its own `@`, so the version starts at the LAST one.
-    const separator = entry.lastIndexOf('@');
+    const separator = entry.lastIndexOf("@");
     if (separator <= 0) return { name: entry, versions: [] };
     return { name: entry.slice(0, separator), versions: [entry.slice(separator + 1)] };
   });
@@ -116,19 +116,19 @@ export function autolinkedAsPackages(entries: string[]): PackageVersions[] {
  */
 function diffDependencySource(
   baseline: FingerprintDocument,
-  current: FingerprintDocument
+  current: FingerprintDocument,
 ): DeltaEntry[] {
   const before = baseline.dependencies;
   const after = current.dependencies;
 
   if (before.source !== after.source) {
-    return [{ kind: 'changed', name: 'source', before: before.source, after: after.source }];
+    return [{ kind: "changed", name: "source", before: before.source, after: after.source }];
   }
 
   // Without a per-package pre-image on both sides the digest is all there is.
   const perPackageOnBothSides = before.packages && after.packages;
   if (!perPackageOnBothSides && before.hash !== after.hash) {
-    return [{ kind: 'changed', name: before.source, before: before.hash, after: after.hash }];
+    return [{ kind: "changed", name: before.source, before: before.hash, after: after.hash }];
   }
 
   return [];
@@ -144,21 +144,21 @@ function diffJsLayers(baseline: FingerprintDocument, current: FingerprintDocumen
       `js ${platform}`,
       before?.hash ?? null,
       after?.hash ?? null,
-      diffFiles(before?.files ?? [], after?.files ?? [])
+      diffFiles(before?.files ?? [], after?.files ?? []),
     );
   });
 }
 
 export function diffPackages(before: PackageVersions[], after: PackageVersions[]): DeltaEntry[] {
-  const beforeByName = new Map(before.map((pkg) => [pkg.name, pkg.versions.join(', ')]));
-  const afterByName = new Map(after.map((pkg) => [pkg.name, pkg.versions.join(', ')]));
+  const beforeByName = new Map(before.map((pkg) => [pkg.name, pkg.versions.join(", ")]));
+  const afterByName = new Map(after.map((pkg) => [pkg.name, pkg.versions.join(", ")]));
 
   return diffByName(beforeByName, afterByName);
 }
 
 export function diffFiles(
   before: AppSourceFileDigest[],
-  after: AppSourceFileDigest[]
+  after: AppSourceFileDigest[],
 ): DeltaEntry[] {
   const beforeByPath = new Map(before.map((file) => [file.path, file.digest]));
   const afterByPath = new Map(after.map((file) => [file.path, file.digest]));
@@ -173,25 +173,25 @@ export function diffFiles(
  */
 export function diffNativeSources(
   before: FingerprintSourceDigest[],
-  after: FingerprintSourceDigest[]
+  after: FingerprintSourceDigest[],
 ): DeltaEntry[] {
-  const isContents = (source: FingerprintSourceDigest) => source.type === 'contents';
+  const isContents = (source: FingerprintSourceDigest) => source.type === "contents";
 
   const fileEntries = diffByName(
     sourceDigestsByPath(before.filter((source) => !isContents(source))),
-    sourceDigestsByPath(after.filter((source) => !isContents(source)))
+    sourceDigestsByPath(after.filter((source) => !isContents(source))),
   );
 
   const contentsEntries = diffByName(
     sourceDigestsByPath(before.filter(isContents)),
-    sourceDigestsByPath(after.filter(isContents))
+    sourceDigestsByPath(after.filter(isContents)),
   ).map(({ kind, name }) => ({ kind, name }));
 
   return [...fileEntries, ...contentsEntries];
 }
 
 function sourceDigestsByPath(sources: FingerprintSourceDigest[]): Map<string, string> {
-  return new Map(sources.map((source) => [source.id, source.hash ?? 'excluded']));
+  return new Map(sources.map((source) => [source.id, source.hash ?? "excluded"]));
 }
 
 /** The one comparison every pre-image list reduces to: name -> value, both sides. */
@@ -204,11 +204,11 @@ function diffByName(before: Map<string, string>, after: Map<string, string>): De
     const valueAfter = after.get(name);
 
     if (valueBefore === undefined) {
-      entries.push({ kind: 'added', name, after: valueAfter });
+      entries.push({ kind: "added", name, after: valueAfter });
     } else if (valueAfter === undefined) {
-      entries.push({ kind: 'removed', name, before: valueBefore });
+      entries.push({ kind: "removed", name, before: valueBefore });
     } else if (valueBefore !== valueAfter) {
-      entries.push({ kind: 'changed', name, before: valueBefore, after: valueAfter });
+      entries.push({ kind: "changed", name, before: valueBefore, after: valueAfter });
     }
   }
 

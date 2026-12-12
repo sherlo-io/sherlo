@@ -6,17 +6,17 @@
  * shard its place in the sorted catalogue gives it; `catalogue.test.ts` checks that the shards
  * together are the whole catalogue.
  */
-import fs from 'fs';
-import type { CataloguedPose } from '../../catalogue';
-import { renderPose } from '../../catalogue';
-import { runPose } from '../../pose';
-import { readPoseDocument } from '../../readPose';
+import fs from "fs";
+import type { CataloguedPose } from "../../catalogue";
+import { renderPose } from "../../catalogue";
+import { runPose } from "../../pose";
+import { readPoseDocument } from "../../readPose";
 
 export const SHARD_COUNT = 4;
 
 /** The title every shard's committed-bytes case begins with: the one the book pages cite. */
 export const COMMITTED_BYTES_TITLE =
-  'every catalog pose renders and its rendered bytes are committed beside it';
+  "every catalog pose renders and its rendered bytes are committed beside it";
 
 /** The poses shard `shard` (1 to SHARD_COUNT) checks: every SHARD_COUNT-th pose of the catalogue. */
 export function posesOfShard(poses: CataloguedPose[], shard: number): CataloguedPose[] {
@@ -38,7 +38,7 @@ export async function posesDivergingFromCommitted(poses: CataloguedPose[]): Prom
   for (const { name, posePath, screenPath } of poses) {
     const rendered = await renderPose(posePath);
 
-    if (process.env.MINT_POSES === '1') {
+    if (process.env.MINT_POSES === "1") {
       fs.writeFileSync(screenPath, rendered);
       continue;
     }
@@ -48,7 +48,7 @@ export async function posesDivergingFromCommitted(poses: CataloguedPose[]): Prom
       continue;
     }
 
-    const committed = fs.readFileSync(screenPath, 'utf8');
+    const committed = fs.readFileSync(screenPath, "utf8");
     if (rendered === committed) continue;
 
     diverged.push(`${name} - ${describeFirstDivergence(rendered, committed)}`);
@@ -59,22 +59,22 @@ export async function posesDivergingFromCommitted(poses: CataloguedPose[]): Prom
 
 /** What a failing committed-bytes case says. */
 export const DIVERGED_MESSAGE =
-  'THE TOOL NO LONGER PRINTS WHAT THESE SCREENS COMMITTED. A committed screen is the ' +
+  "THE TOOL NO LONGER PRINTS WHAT THESE SCREENS COMMITTED. A committed screen is the " +
   "tool's own output for that pose, reviewed into git by a person; a divergence means the " +
-  'screen a real user reads has changed - its wording, its colour, its blank lines, its ' +
-  'box or its exit code. That is a product change to argue for, not a file to re-record: ' +
+  "screen a real user reads has changed - its wording, its colour, its blank lines, its " +
+  "box or its exit code. That is a product change to argue for, not a file to re-record: " +
   "if the new screen is intended, re-mint it in the same PR (see catalogue.test.ts's header) " +
-  'and say so.';
+  "and say so.";
 
 /** The poses of `poses` that script an answer to a call their command never makes, with which. */
 export async function posesWithLeftoverCalls(poses: CataloguedPose[]): Promise<string[]> {
   const withLeftovers: string[] = [];
 
   for (const { name, posePath } of poses) {
-    const { unusedCalls } = await runPose(readPoseDocument(fs.readFileSync(posePath, 'utf8')));
+    const { unusedCalls } = await runPose(readPoseDocument(fs.readFileSync(posePath, "utf8")));
 
     if (unusedCalls.length > 0) {
-      withLeftovers.push(`${name} - ${unusedCalls.map(({ call }) => call).join(', ')}`);
+      withLeftovers.push(`${name} - ${unusedCalls.map(({ call }) => call).join(", ")}`);
     }
   }
 
@@ -87,8 +87,8 @@ export async function posesWithLeftoverCalls(poses: CataloguedPose[]): Promise<s
  * this catalogue exists to catch and it is invisible otherwise.
  */
 function describeFirstDivergence(rendered: string, committed: string): string {
-  const renderedLines = rendered.split('\n');
-  const committedLines = committed.split('\n');
+  const renderedLines = rendered.split("\n");
+  const committedLines = committed.split("\n");
 
   for (let line = 0; line < Math.max(renderedLines.length, committedLines.length); line += 1) {
     if (renderedLines[line] === committedLines[line]) continue;
@@ -99,5 +99,5 @@ function describeFirstDivergence(rendered: string, committed: string): string {
     );
   }
 
-  return 'the screens differ in a way a line-by-line read cannot see';
+  return "the screens differ in a way a line-by-line read cannot see";
 }

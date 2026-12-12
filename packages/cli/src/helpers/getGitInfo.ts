@@ -1,12 +1,12 @@
-import fs from 'fs';
-import { Build } from '@sherlo/api-types';
-import deepenShallowClone from './deepenShallowClone';
-import getDefaultBranch from './getDefaultBranch';
-import gitFailureReason from './gitFailureReason';
-import parseRepoSlug from './parseRepoSlug';
-import { readMergedParents, readParentWindows } from './readMergeHistory';
-import runShellCommand from './runShellCommand';
-import { emit } from './transcriptSink';
+import fs from "fs";
+import { Build } from "@sherlo/api-types";
+import deepenShallowClone from "./deepenShallowClone";
+import getDefaultBranch from "./getDefaultBranch";
+import gitFailureReason from "./gitFailureReason";
+import parseRepoSlug from "./parseRepoSlug";
+import { readMergedParents, readParentWindows } from "./readMergeHistory";
+import runShellCommand from "./runShellCommand";
+import { emit } from "./transcriptSink";
 
 /**
  * Git metadata captured for a build.
@@ -19,7 +19,7 @@ import { emit } from './transcriptSink';
  * old CLI sending only the three base fields (or the `'unknown'` sentinel)
  * remains a valid `GitInfo`/`Build['gitInfo']`.
  */
-export type GitInfo = Build['gitInfo'] & {
+export type GitInfo = Build["gitInfo"] & {
   /**
    * On a pull-request *merge ref* checkout (e.g. GitHub Actions' synthetic
    * `refs/pull/N/merge` commit or a GitHub merge-queue ref) `commitHash` is
@@ -90,7 +90,7 @@ export const ANCESTOR_LIMIT = 200;
 function isPullRequestMergeRef(): boolean {
   const refName = process.env.GITHUB_REF_NAME;
   if (!refName) return false;
-  return /^\d+\/merge$/.test(refName) || refName.startsWith('gh-readonly-queue/');
+  return /^\d+\/merge$/.test(refName) || refName.startsWith("gh-readonly-queue/");
 }
 
 /**
@@ -110,9 +110,9 @@ function getPrHeadShaFromGitHubEvent(): string | undefined {
   const eventPath = process.env.GITHUB_EVENT_PATH;
   if (!eventPath) return undefined;
   try {
-    const payload = JSON.parse(fs.readFileSync(eventPath, 'utf8'));
+    const payload = JSON.parse(fs.readFileSync(eventPath, "utf8"));
     const sha = payload?.pull_request?.head?.sha;
-    return typeof sha === 'string' && sha.length > 0 ? sha : undefined;
+    return typeof sha === "string" && sha.length > 0 ? sha : undefined;
   } catch {
     return undefined;
   }
@@ -132,7 +132,7 @@ function getMergeGroupBaseBranch(refName: string): string | undefined {
  * branch-absent (e.g. a CI placeholder like "merge").
  */
 function isBranchAbsent(value: string | undefined): boolean {
-  return !value || value === 'merge';
+  return !value || value === "merge";
 }
 
 /**
@@ -175,12 +175,12 @@ async function resolveBranchName(projectRoot: string, branchOverride?: string): 
   // must be stripped to get a bare branch name.
   const azurePrBranch = process.env.SYSTEM_PULLREQUEST_SOURCEBRANCH;
   if (azurePrBranch) {
-    const stripped = azurePrBranch.replace(/^refs\/heads\//, '');
+    const stripped = azurePrBranch.replace(/^refs\/heads\//, "");
     if (!isBranchAbsent(stripped)) return stripped;
   }
   const azureBranch = process.env.BUILD_SOURCEBRANCH;
   if (azureBranch) {
-    const stripped = azureBranch.replace(/^refs\/heads\//, '');
+    const stripped = azureBranch.replace(/^refs\/heads\//, "");
     if (!isBranchAbsent(stripped)) return stripped;
   }
 
@@ -197,11 +197,11 @@ async function resolveBranchName(projectRoot: string, branchOverride?: string): 
   if (githubHeadRef) return githubHeadRef;
 
   // 6. GITHUB_REF_NAME (skip PR merge refs like "123/merge")
-  if (githubRefName && !githubRefName.includes('/merge')) return githubRefName;
+  if (githubRefName && !githubRefName.includes("/merge")) return githubRefName;
 
   // 7. git fallback (detached HEAD yields "HEAD")
   return await runShellCommand({
-    command: 'git rev-parse --abbrev-ref HEAD',
+    command: "git rev-parse --abbrev-ref HEAD",
     projectRoot,
   });
 }
@@ -218,7 +218,7 @@ async function resolveBranchName(projectRoot: string, branchOverride?: string): 
  * merge commit that CI creates.
  */
 async function getAdditionalGitInfo(
-  projectRoot: string
+  projectRoot: string,
 ): Promise<{ additional: Partial<GitInfo>; canonicalSha?: string }> {
   const additional: Partial<GitInfo> = {};
 
@@ -264,7 +264,7 @@ async function getAdditionalGitInfo(
   // instead of failing on a grafted-away object.
   let canonicalSha: string | undefined;
   if (onMergeRef) {
-    const localPrHead = await safeRevParse('HEAD^2');
+    const localPrHead = await safeRevParse("HEAD^2");
     const prHead = localPrHead ?? getPrHeadShaFromGitHubEvent();
     if (prHead) additional.prHeadCommitHash = prHead;
     canonicalSha = localPrHead;
@@ -272,12 +272,12 @@ async function getAdditionalGitInfo(
 
   // Parent SHAs of the canonical commit.
   await safe(async () => {
-    const target = canonicalSha ?? 'HEAD';
+    const target = canonicalSha ?? "HEAD";
     const parents = await runShellCommand({
       command: `git log -1 --pretty=format:%P ${target}`,
       projectRoot,
     });
-    const parentCommitHashes = parents.split(' ').filter(Boolean);
+    const parentCommitHashes = parents.split(" ").filter(Boolean);
     if (parentCommitHashes.length > 0) {
       additional.parentCommitHashes = parentCommitHashes;
     }
@@ -285,12 +285,12 @@ async function getAdditionalGitInfo(
 
   // First-parent ancestor chain of the canonical commit.
   await safe(async () => {
-    const target = canonicalSha ?? 'HEAD';
+    const target = canonicalSha ?? "HEAD";
     const ancestors = await runShellCommand({
       command: `git rev-list --first-parent --skip=1 --max-count=${ANCESTOR_LIMIT} ${target}`,
       projectRoot,
     });
-    const ancestorCommitHashes = ancestors.split('\n').filter(Boolean);
+    const ancestorCommitHashes = ancestors.split("\n").filter(Boolean);
     if (ancestorCommitHashes.length > 0) {
       additional.ancestorCommitHashes = ancestorCommitHashes;
     }
@@ -306,7 +306,7 @@ async function getAdditionalGitInfo(
   });
 
   await safe(async () => {
-    const tips = [canonicalSha ?? 'HEAD', ...(additional.parentCommitHashes ?? []).slice(1)];
+    const tips = [canonicalSha ?? "HEAD", ...(additional.parentCommitHashes ?? []).slice(1)];
     const merges = await readMergedParents(runShellCommand, projectRoot, tips, ANCESTOR_LIMIT);
     if (merges.length > 0) additional.mergedParentCommitHashes = merges;
   });
@@ -318,7 +318,7 @@ async function getAdditionalGitInfo(
   await safe(async () => {
     if (onMergeRef) {
       additional.mergeBaseSha = await runShellCommand({
-        command: 'git merge-base HEAD^1 HEAD^2',
+        command: "git merge-base HEAD^1 HEAD^2",
         projectRoot,
       });
     }
@@ -327,7 +327,7 @@ async function getAdditionalGitInfo(
   // repoSlug: normalised "owner/repo" from the origin remote URL.
   await safe(async () => {
     const remoteUrl = await runShellCommand({
-      command: 'git remote get-url origin',
+      command: "git remote get-url origin",
       projectRoot,
     });
     const slug = parseRepoSlug(remoteUrl);
@@ -336,10 +336,10 @@ async function getAdditionalGitInfo(
 
   await safe(async () => {
     const isShallow = await runShellCommand({
-      command: 'git rev-parse --is-shallow-repository',
+      command: "git rev-parse --is-shallow-repository",
       projectRoot,
     });
-    additional.isShallow = isShallow.trim() === 'true';
+    additional.isShallow = isShallow.trim() === "true";
   });
 
   // defaultBranch: the repository's main line (NOT the branch being built).
@@ -350,7 +350,7 @@ async function getAdditionalGitInfo(
 
   await safe(async () => {
     const status = await runShellCommand({
-      command: 'git status --porcelain',
+      command: "git status --porcelain",
       projectRoot,
     });
     additional.isDirty = status.trim().length > 0;
@@ -368,12 +368,12 @@ async function getAdditionalGitInfo(
  */
 export async function readGitInfoFromDisk(
   projectRoot: string,
-  opts?: { branchOverride?: string }
+  opts?: { branchOverride?: string },
 ): Promise<GitInfo> {
   try {
     const deepened = await deepenShallowClone(runShellCommand, projectRoot, ANCESTOR_LIMIT);
-    if (deepened.kind === 'refused') {
-      emit({ kind: 'git-history-fetch-refused', reason: deepened.reason });
+    if (deepened.kind === "refused") {
+      emit({ kind: "git-history-fetch-refused", reason: deepened.reason });
     }
     const { additional, canonicalSha } = await getAdditionalGitInfo(projectRoot);
 
@@ -382,10 +382,10 @@ export async function readGitInfoFromDisk(
     // deepened. Never the merge commit: its parents are grafted away on a shallow checkout only.
     const commitHash =
       additional.prHeadCommitHash ??
-      (await runShellCommand({ command: 'git rev-parse HEAD', projectRoot }));
+      (await runShellCommand({ command: "git rev-parse HEAD", projectRoot }));
 
     const commitName = await runShellCommand({
-      command: 'git log -1 --pretty=format:%s ' + (canonicalSha ?? 'HEAD'),
+      command: "git log -1 --pretty=format:%s " + (canonicalSha ?? "HEAD"),
       projectRoot,
     });
 
@@ -398,7 +398,7 @@ export async function readGitInfoFromDisk(
 }
 
 /** What every field of {@link GitInfo} reads when the git read failed. */
-const GIT_INFO_UNKNOWN = 'unknown';
+const GIT_INFO_UNKNOWN = "unknown";
 
 /**
  * Rebuilds `error` as one line: a message and nothing else - no frames, no `code`/`killed`/
@@ -424,7 +424,7 @@ function oneLineError(error: unknown): Error {
  * second author's idea of them.
  */
 export function degradeGitInfo(error: unknown): GitInfo {
-  emit({ kind: 'git-info-unavailable', error: oneLineError(error) });
+  emit({ kind: "git-info-unavailable", error: oneLineError(error) });
 
   return {
     commitName: GIT_INFO_UNKNOWN,

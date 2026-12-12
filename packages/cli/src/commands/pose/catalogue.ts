@@ -13,14 +13,14 @@
  * ONE PLACE FINDS THE POSES AND ONE PLACE RENDERS THEM, so the law and the re-mint can never
  * disagree about which files are in the catalogue or about how a screen is produced.
  */
-import fs from 'fs';
-import path from 'path';
-import { runPose } from './pose';
-import { formatRefusals } from './poseProblems';
-import { readPoseDocument } from './readPose';
+import fs from "fs";
+import path from "path";
+import { runPose } from "./pose";
+import { formatRefusals } from "./poseProblems";
+import { readPoseDocument } from "./readPose";
 
 /** The catalogue's root, relative to this file's home in `src/commands/pose`. */
-export const POSES_ROOT = path.join(__dirname, '..', '..', '..', 'poses');
+export const POSES_ROOT = path.join(__dirname, "..", "..", "..", "poses");
 
 /** One pose in the catalogue: where it lives, and where its committed screen lives. */
 export type CataloguedPose = {
@@ -35,9 +35,9 @@ export function catalogue(root: string = POSES_ROOT): CataloguedPose[] {
   return findPoseFiles(root)
     .sort()
     .map((posePath) => ({
-      name: path.relative(root, posePath).replace(/\.pose\.json$/, ''),
+      name: path.relative(root, posePath).replace(/\.pose\.json$/, ""),
       posePath,
-      screenPath: posePath.replace(/\.pose\.json$/, '.txt'),
+      screenPath: posePath.replace(/\.pose\.json$/, ".txt"),
     }));
 }
 
@@ -50,10 +50,10 @@ export function catalogue(root: string = POSES_ROOT): CataloguedPose[] {
  */
 export async function renderPose(posePath: string): Promise<string> {
   const { screen, exitCode, refusals } = await runPose(
-    readPoseDocument(fs.readFileSync(posePath, 'utf8'))
+    readPoseDocument(fs.readFileSync(posePath, "utf8")),
   );
 
-  const refusalBlock = refusals.length > 0 ? formatRefusals(refusals) : '';
+  const refusalBlock = refusals.length > 0 ? formatRefusals(refusals) : "";
 
   return `${screen}${refusalBlock}\n[exit ${refusals.length > 0 ? 1 : exitCode}]\n`;
 }
@@ -64,6 +64,6 @@ function findPoseFiles(directory: string): string[] {
   return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     const entryPath = path.join(directory, entry.name);
     if (entry.isDirectory()) return findPoseFiles(entryPath);
-    return entry.name.endsWith('.pose.json') ? [entryPath] : [];
+    return entry.name.endsWith(".pose.json") ? [entryPath] : [];
   });
 }

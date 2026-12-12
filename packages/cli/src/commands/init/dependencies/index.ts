@@ -1,1 +1,1 @@
-export { default } from './dependencies';
+export { default } from "./dependencies";

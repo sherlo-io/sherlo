@@ -31,19 +31,19 @@
  * The carried copy is installed into `actions/carried-cli/node_modules/sherlo`, i.e.
  * the SAME shape, which is why both places are found by one function.
  */
-import fs from 'node:fs';
-import path from 'node:path';
-import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
+import fs from "node:fs";
+import path from "node:path";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
 
 /** The directory name inside node_modules, which every install shape shares. */
-const CLI_PACKAGE_DIR = 'sherlo';
+const CLI_PACKAGE_DIR = "sherlo";
 
 /** Where a release ref commits the built CLI, relative to this file. */
 export const CARRIED_CLI_ROOT = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
-  '..',
-  'carried-cli'
+  "..",
+  "carried-cli",
 );
 
 /**
@@ -60,17 +60,17 @@ export const CARRIED_CLI_ROOT = path.join(
  */
 export function resolveCliEntry(workingDirectory, carriedCliRoot = CARRIED_CLI_ROOT) {
   const projectCli = describeCli(findProjectCliManifest(workingDirectory));
-  if (projectCli) return { ...projectCli, source: 'project' };
+  if (projectCli) return { ...projectCli, source: "project" };
 
   const carriedCli = describeCli(findCarriedCliManifest(carriedCliRoot));
-  if (carriedCli) return { ...carriedCli, source: 'carried' };
+  if (carriedCli) return { ...carriedCli, source: "carried" };
 
   throw new Error(
     `No Sherlo CLI found. Looked in your project (${path.resolve(workingDirectory)}) and in ` +
       `the copy this action carries (${path.resolve(carriedCliRoot)}). Install the CLI in ` +
-      'your project (`npm install --save-dev sherlo`) and run the action after your install ' +
+      "your project (`npm install --save-dev sherlo`) and run the action after your install " +
       "step, point `working-directory` at the project's root, or pin the action at a release " +
-      'ref, which carries a CLI of its own.'
+      "ref, which carries a CLI of its own.",
   );
 }
 
@@ -84,7 +84,7 @@ export function resolveCliEntry(workingDirectory, carriedCliRoot = CARRIED_CLI_R
  */
 function findProjectCliManifest(workingDirectory) {
   const requireFromProject = createRequire(
-    path.join(path.resolve(workingDirectory), 'resolve-from-here.js')
+    path.join(path.resolve(workingDirectory), "resolve-from-here.js"),
   );
 
   try {
@@ -105,9 +105,9 @@ function findProjectCliManifest(workingDirectory) {
 function findCarriedCliManifest(carriedCliRoot) {
   const manifestPath = path.join(
     path.resolve(carriedCliRoot),
-    'node_modules',
+    "node_modules",
     CLI_PACKAGE_DIR,
-    'package.json'
+    "package.json",
   );
 
   return fs.existsSync(manifestPath) ? manifestPath : null;
@@ -117,13 +117,13 @@ function findCarriedCliManifest(carriedCliRoot) {
 function describeCli(manifestPath) {
   if (!manifestPath) return null;
 
-  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
   const binField = readBinPath(manifest);
 
   if (!binField) {
     throw new Error(
       `The package installed as node_modules/${CLI_PACKAGE_DIR} (${manifest.name}@${manifest.version}) ` +
-        'declares no `bin`, so it is not the Sherlo CLI.'
+        "declares no `bin`, so it is not the Sherlo CLI.",
     );
   }
 
@@ -132,7 +132,7 @@ function describeCli(manifestPath) {
   if (!fs.existsSync(entry)) {
     throw new Error(
       `The Sherlo CLI (${manifest.name}@${manifest.version}) points its \`bin\` at ${binField}, ` +
-        `which is missing from ${path.dirname(manifestPath)}. Reinstall your dependencies.`
+        `which is missing from ${path.dirname(manifestPath)}. Reinstall your dependencies.`,
     );
   }
 
@@ -148,9 +148,9 @@ function describeCli(manifestPath) {
  * executable.
  */
 function readBinPath(manifest) {
-  if (typeof manifest.bin === 'string') return manifest.bin;
+  if (typeof manifest.bin === "string") return manifest.bin;
 
-  if (manifest.bin && typeof manifest.bin === 'object') {
+  if (manifest.bin && typeof manifest.bin === "object") {
     return Object.values(manifest.bin)[0] ?? null;
   }
 

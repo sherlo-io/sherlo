@@ -18,9 +18,9 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '24'
-          registry-url: 'https://npm.pkg.github.com'
-          scope: '@sherlo-io'
+          node-version: "24"
+          registry-url: "https://npm.pkg.github.com"
+          scope: "@sherlo-io"
 
       - name: Download Sherlo packages
         run: ./scripts/init-env.sh

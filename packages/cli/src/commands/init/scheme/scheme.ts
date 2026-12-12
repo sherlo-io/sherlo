@@ -6,30 +6,30 @@
  * (../../../seams/iosScheme `pickIosScheme`). Several are asked of a person; with nobody at the
  * keyboard, setup names them and the field to set. Tested in ./__tests__/scheme.
  */
-import fs from 'fs';
-import path from 'path';
-import chalk from 'chalk';
-import { getCwd } from '../../../helpers';
-import { workstation } from '../../../seams/workstation';
+import fs from "fs";
+import path from "path";
+import chalk from "chalk";
+import { getCwd } from "../../../helpers";
+import { workstation } from "../../../seams/workstation";
 import {
   listAndPickIosScheme,
   nameIosSchemeLine,
   namesInAList,
-} from '../../test/appBuild/iosBuildPick';
-import type { InvalidatedConfig } from '../../../types';
-import readConfig from '../config/readConfig';
-import writeConfig from '../config/writeConfig';
+} from "../../test/appBuild/iosBuildPick";
+import type { InvalidatedConfig } from "../../../types";
+import readConfig from "../config/readConfig";
+import writeConfig from "../config/writeConfig";
 
 /** The config as setup reads it, with the `build` block the test build reads (../../test/appBuild/buildSettings). */
 type ConfigWithBuild = InvalidatedConfig & { build?: { ios?: { scheme?: string } } };
 
 async function scheme(): Promise<void> {
   const projectRoot = getCwd();
-  const iosFolder = path.join(projectRoot, 'ios');
+  const iosFolder = path.join(projectRoot, "ios");
   // Only a workspace lists the schemes of the pods beside the app's; a project alone has its own.
   const hasWorkspace =
     fs.existsSync(iosFolder) &&
-    fs.readdirSync(iosFolder).some((name) => name.endsWith('.xcworkspace'));
+    fs.readdirSync(iosFolder).some((name) => name.endsWith(".xcworkspace"));
   if (!hasWorkspace) return;
 
   const config: ConfigWithBuild = await readConfig();
@@ -61,7 +61,7 @@ async function scheme(): Promise<void> {
   }
 
   const chosen = await workstation().chooseOne({
-    question: 'Which iOS scheme builds your app?',
+    question: "Which iOS scheme builds your app?",
     choices: offered.map((name) => ({ name, value: name })),
   });
   await writeScheme(config, chosen);
@@ -76,5 +76,5 @@ async function writeScheme(config: ConfigWithBuild, schemeName: string): Promise
     build: { ...config.build, ios: { ...config.build?.ios, scheme: schemeName } },
   };
   await writeConfig(written);
-  console.log(`${chalk.green('✔')} iOS scheme "${schemeName}" written to sherlo.config.json`);
+  console.log(`${chalk.green("✔")} iOS scheme "${schemeName}" written to sherlo.config.json`);
 }

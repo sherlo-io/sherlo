@@ -22,31 +22,31 @@
  * - a credential ignored in silence would push somewhere its author
  * did not mean.
  */
-import { TEAM_ID_LENGTH } from '@sherlo/shared';
-import { DOCS_LINK, TEST_EAS_CLOUD_BUILD_COMMAND } from '../../../constants';
-import { LOGIN_COMMAND } from '../../../commands/login/constants';
+import { TEAM_ID_LENGTH } from "@sherlo/shared";
+import { DOCS_LINK, TEST_EAS_CLOUD_BUILD_COMMAND } from "../../../constants";
+import { LOGIN_COMMAND } from "../../../commands/login/constants";
 import {
   renderNoGitHubIdToken,
   renderRepositoryNotConnected,
   renderTokenGone,
-} from '../../../render/pushCredential';
-import { emit } from '../../transcriptSink';
-import { serverCalls } from '../../../seams/serverCalls';
-import { savedLogins } from '../../../seams/savedLogins';
-import { InvalidatedConfig, PushCredential } from '../../../types';
-import { getEndpointUrl } from '../../buildStatusRequest';
-import getTokenParts from '../../getTokenParts';
-import isPersonalToken from '../../isPersonalToken';
-import isValidToken from '../../isValidToken';
-import throwError from '../../throwError';
+} from "../../../render/pushCredential";
+import { emit } from "../../transcriptSink";
+import { serverCalls } from "../../../seams/serverCalls";
+import { savedLogins } from "../../../seams/savedLogins";
+import { InvalidatedConfig, PushCredential } from "../../../types";
+import { getEndpointUrl } from "../../buildStatusRequest";
+import getTokenParts from "../../getTokenParts";
+import isPersonalToken from "../../isPersonalToken";
+import isValidToken from "../../isValidToken";
+import throwError from "../../throwError";
 
 /** The variable CI keeps the project token in. */
-const PROJECT_TOKEN_ENV_VAR = 'SHERLO_TOKEN';
+const PROJECT_TOKEN_ENV_VAR = "SHERLO_TOKEN";
 
 async function resolvePushCredential(
   command: string,
   config: InvalidatedConfig,
-  passedOptions: object = {}
+  passedOptions: object = {},
 ): Promise<PushCredential> {
   // `--token` and the config's `token` are both refused, never read. The option and the config key
   // are in no type, and the config file is JSON a person wrote, so its `token` may be anything.
@@ -64,7 +64,7 @@ async function resolvePushCredential(
 
   // The second credential: GitHub's ID token, only inside GitHub Actions. A job that was not
   // granted `id-token: write` has no ACTIONS_ID_TOKEN_REQUEST_URL and is refused there.
-  if (process.env.GITHUB_ACTIONS === 'true') {
+  if (process.env.GITHUB_ACTIONS === "true") {
     return spendGitHubIdToken(config);
   }
 
@@ -78,7 +78,7 @@ async function resolvePushCredential(
 
   const { teamId, projectIndex } = parseConfigProject(config.project);
 
-  return { kind: 'person', token: savedLogin.token, teamId, projectIndex };
+  return { kind: "person", token: savedLogin.token, teamId, projectIndex };
 }
 
 export default resolvePushCredential;
@@ -88,7 +88,7 @@ export default resolvePushCredential;
  * session is the credential for every call the run makes.
  */
 async function spendGitHubIdToken(config: InvalidatedConfig): Promise<PushCredential> {
-  const repository = process.env.GITHUB_REPOSITORY ?? '';
+  const repository = process.env.GITHUB_REPOSITORY ?? "";
 
   if (!process.env.ACTIONS_ID_TOKEN_REQUEST_URL) {
     throwError(renderNoGitHubIdToken());
@@ -99,13 +99,13 @@ async function spendGitHubIdToken(config: InvalidatedConfig): Promise<PushCreden
 
   const trade = await serverCalls().tradeGitHubIdToken({ repository, teamId });
 
-  if (trade.status === 'not-connected') {
+  if (trade.status === "not-connected") {
     throwError(renderRepositoryNotConnected(repository, trade.teamName));
   }
 
-  emit({ kind: 'signed-in-through-github', repository });
+  emit({ kind: "signed-in-through-github", repository });
 
-  return { kind: 'github-session', token: trade.token, teamId, projectIndex, repository };
+  return { kind: "github-session", token: trade.token, teamId, projectIndex, repository };
 }
 
 /* ========================================================================== */
@@ -135,7 +135,7 @@ function spendProjectToken(projectToken: string, config: InvalidatedConfig): Pus
     }
   }
 
-  return { kind: 'projectToken', token: projectToken, apiToken, teamId, projectIndex };
+  return { kind: "projectToken", token: projectToken, apiToken, teamId, projectIndex };
 }
 
 /* ========================================================================== */
@@ -153,7 +153,7 @@ export function parseConfigProject(configProject: unknown): {
   teamId: string;
   projectIndex: number;
 } {
-  const match = typeof configProject === 'string' ? CONFIG_PROJECT_SHAPE.exec(configProject) : null;
+  const match = typeof configProject === "string" ? CONFIG_PROJECT_SHAPE.exec(configProject) : null;
 
   if (!match) refuseMalformedProject(configProject);
 
@@ -167,7 +167,7 @@ export function parseConfigProject(configProject: unknown): {
 function refuseNoCredential(): never {
   throwError({
     message:
-      'No token or login found to run the test with.\n' +
+      "No token or login found to run the test with.\n" +
       `  On your own computer, run \`npx sherlo ${LOGIN_COMMAND}\`.\n` +
       `  In CI, set the project token as ${PROJECT_TOKEN_ENV_VAR}.`,
   });
@@ -177,7 +177,7 @@ function refuseOnEas(): never {
   throwError({
     message:
       `\`npx sherlo ${TEST_EAS_CLOUD_BUILD_COMMAND}\` takes a project token only, and found ` +
-      'your login.\n' +
+      "your login.\n" +
       "  Its token travels to Expo's build machine, so a person's login is never sent there.\n" +
       `  Set the project token as ${PROJECT_TOKEN_ENV_VAR}.`,
   });
@@ -186,19 +186,19 @@ function refuseOnEas(): never {
 function refuseNoProject(): never {
   throwError({
     message:
-      'sherlo.config.json names no project, so your login has no project to test against.\n' +
-      '  Run `npx sherlo init` to choose one. It writes `project` into the config.',
+      "sherlo.config.json names no project, so your login has no project to test against.\n" +
+      "  Run `npx sherlo init` to choose one. It writes `project` into the config.",
   });
 }
 
 function refuseMalformedProject(configProject: unknown): never {
   const shownValue =
-    typeof configProject === 'string' ? configProject : JSON.stringify(configProject);
+    typeof configProject === "string" ? configProject : JSON.stringify(configProject);
 
   throwError({
     message:
       `The \`project\` in sherlo.config.json is \`${shownValue}\`, which is not a team id, a slash and a project number.\n` +
-      '  It looks like `k3j9x2ab/4`. Run `npx sherlo init` to write it.',
+      "  It looks like `k3j9x2ab/4`. Run `npx sherlo init` to write it.",
   });
 }
 
@@ -207,7 +207,7 @@ function refuseTokenProjectMismatch(): never {
   throwError({
     message:
       `${PROJECT_TOKEN_ENV_VAR} names a different project than \`project\` in sherlo.config.json.\n` +
-      '  This push would land in a project the config does not name.\n' +
+      "  This push would land in a project the config does not name.\n" +
       "  Make them agree: use that project's token, or change `project` in the config.",
   });
 }

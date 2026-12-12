@@ -1,8 +1,8 @@
-import { Platform } from '@sherlo/api-types';
-import fg from 'fast-glob';
-import fs from 'fs';
-import { join } from 'path';
-import { getCwd, getErrorWithCustomMessage, throwError } from '../../../../helpers';
+import { Platform } from "@sherlo/api-types";
+import fg from "fast-glob";
+import fs from "fs";
+import { join } from "path";
+import { getCwd, getErrorWithCustomMessage, throwError } from "../../../../helpers";
 
 /**
  * WHERE EAS LEFT THE APP BUILD, read the way EAS itself reads it: a profile's `applicationArchivePath` is a path OR A PATTERN
@@ -17,9 +17,9 @@ import { getCwd, getErrorWithCustomMessage, throwError } from '../../../../helpe
 const DEFAULT_ARCHIVE_PATTERN: Record<Platform, string> = {
   // https://docs.expo.dev/build-reference/android-builds/ - EAS's default also takes an .aab, which
   // no Sherlo device installs, so only the APK is looked for.
-  android: 'android/app/build/outputs/**/*.apk',
+  android: "android/app/build/outputs/**/*.apk",
   // https://docs.expo.dev/build-reference/ios-builds/ - the simulator default.
-  ios: 'ios/build/Build/Products/*-iphonesimulator/*.app',
+  ios: "ios/build/Build/Products/*-iphonesimulator/*.app",
 };
 
 function getBuildPath({
@@ -29,9 +29,9 @@ function getBuildPath({
   easBuildProfile: string;
   platform: Platform;
 }): string {
-  if (platform !== 'android' && platform !== 'ios') {
+  if (platform !== "android" && platform !== "ios") {
     throwError({
-      type: 'unexpected',
+      type: "unexpected",
       error: new Error(`Unsupported platform: ${platform}`),
     });
   }
@@ -46,7 +46,7 @@ function getBuildPath({
 
   if (!firstMatch) {
     throwError({
-      type: 'unexpected',
+      type: "unexpected",
       error: new Error(`Build file does not exist at path: ${archivePattern}`),
     });
   }
@@ -65,14 +65,14 @@ function getArchivePathFromEasJson({
   easBuildProfile: string;
   platform: Platform;
 }): string | null {
-  const easJsonPath = join(getCwd(), 'eas.json');
+  const easJsonPath = join(getCwd(), "eas.json");
 
   let easJsonData;
   try {
-    easJsonData = JSON.parse(fs.readFileSync(easJsonPath, 'utf8'));
+    easJsonData = JSON.parse(fs.readFileSync(easJsonPath, "utf8"));
   } catch (error) {
     throwError({
-      type: 'unexpected',
+      type: "unexpected",
       error: getErrorWithCustomMessage(error, `Invalid ${easJsonPath}`),
     });
   }

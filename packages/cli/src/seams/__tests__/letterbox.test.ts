@@ -7,22 +7,22 @@
  * else on it, a port that never replies. An unnamed ending is a stack trace in front of a developer
  * who asked to see a story.
  */
-import * as http from 'http';
-import { WebSocketServer } from 'ws';
-import { afterEach, describe, expect, it } from 'vitest';
-import { liveLetterbox } from '../letterbox';
-import { endingFor, storyIsOnScreen } from '../../commands/open/open';
+import * as http from "http";
+import { WebSocketServer } from "ws";
+import { afterEach, describe, expect, it } from "vitest";
+import { liveLetterbox } from "../letterbox";
+import { endingFor, storyIsOnScreen } from "../../commands/open/open";
 
-const STORY = 'components-button--primary';
+const STORY = "components-button--primary";
 
 /** What a bundler was asked, in the order it was asked it. */
 type BundlerAsk =
   /** The plain HTTP request that comes before the socket. */
-  | { step: 'plain-get'; url: string }
+  | { step: "plain-get"; url: string }
   /** The WebSocket upgrade. */
-  | { step: 'web-socket-opened'; url: string }
+  | { step: "web-socket-opened"; url: string }
   /** A question sent down the socket, without the id the tool numbers it with. */
-  | { step: 'question'; question: unknown };
+  | { step: "question"; question: unknown };
 
 type PretendBundler = {
   port: number;
@@ -39,26 +39,26 @@ async function pretendBundler(say: (question: unknown) => unknown): Promise<Pret
   const asked: BundlerAsk[] = [];
 
   const server = http.createServer((request, response) => {
-    if (request.url !== '/sherlo/line') {
+    if (request.url !== "/sherlo/line") {
       response.writeHead(404);
       return response.end();
     }
-    asked.push({ step: 'plain-get', url: request.url });
-    response.writeHead(200, { 'Content-Type': 'application/json' });
+    asked.push({ step: "plain-get", url: request.url });
+    response.writeHead(200, { "Content-Type": "application/json" });
     response.end(JSON.stringify({ protocolVersion: 1 }));
   });
 
-  const sockets = new WebSocketServer({ server, path: '/sherlo/line' });
-  sockets.on('connection', (socket, request) => {
-    asked.push({ step: 'web-socket-opened', url: request.url ?? '' });
-    socket.on('message', (data) => {
+  const sockets = new WebSocketServer({ server, path: "/sherlo/line" });
+  sockets.on("connection", (socket, request) => {
+    asked.push({ step: "web-socket-opened", url: request.url ?? "" });
+    socket.on("message", (data) => {
       const { askId, ...question } = JSON.parse(data.toString());
-      asked.push({ step: 'question', question });
-      socket.send(JSON.stringify({ action: 'reply', askId, reply: say(question) }));
+      asked.push({ step: "question", question });
+      socket.send(JSON.stringify({ action: "reply", askId, reply: say(question) }));
     });
   });
 
-  await new Promise<void>((listening) => server.listen(0, '127.0.0.1', listening));
+  await new Promise<void>((listening) => server.listen(0, "127.0.0.1", listening));
 
   return {
     port: (server.address() as { port: number }).port,
@@ -81,7 +81,7 @@ async function silentBundler(): Promise<PretendBundler> {
     held.push(response);
   });
 
-  await new Promise<void>((listening) => server.listen(0, '127.0.0.1', listening));
+  await new Promise<void>((listening) => server.listen(0, "127.0.0.1", listening));
 
   return {
     port: (server.address() as { port: number }).port,
@@ -102,11 +102,11 @@ async function silentBundler(): Promise<PretendBundler> {
  */
 async function portServingSomethingElse(): Promise<PretendBundler> {
   const server = http.createServer((_request, response) => {
-    response.writeHead(404, { 'Content-Type': 'text/plain' });
-    response.end('not here');
+    response.writeHead(404, { "Content-Type": "text/plain" });
+    response.end("not here");
   });
 
-  await new Promise<void>((listening) => server.listen(0, '127.0.0.1', listening));
+  await new Promise<void>((listening) => server.listen(0, "127.0.0.1", listening));
 
   return {
     port: (server.address() as { port: number }).port,
@@ -126,7 +126,7 @@ async function portWithNothingOnIt(): Promise<number> {
   return empty.port;
 }
 
-describe('the tool posting to the letterbox', () => {
+describe("the tool posting to the letterbox", () => {
   const running: PretendBundler[] = [];
 
   afterEach(async () => {
@@ -139,11 +139,11 @@ describe('the tool posting to the letterbox', () => {
     return bundler;
   }
 
-  it('asks the bundler once over plain HTTP before it opens the WebSocket', async () => {
+  it("asks the bundler once over plain HTTP before it opens the WebSocket", async () => {
     const bundler = await bundlerSaying(() => ({
-      kind: 'handed-over',
+      kind: "handed-over",
       storyId: STORY,
-      rendered: 'not-waited',
+      rendered: "not-waited",
     }));
 
     await liveLetterbox.openStory({
@@ -154,19 +154,19 @@ describe('the tool posting to the letterbox', () => {
     });
 
     expect(bundler.asked.map((ask) => ask.step)).toEqual([
-      'plain-get',
-      'web-socket-opened',
-      'question',
+      "plain-get",
+      "web-socket-opened",
+      "question",
     ]);
-    expect(bundler.asked[0]).toEqual({ step: 'plain-get', url: '/sherlo/line' });
-    expect(bundler.asked[1]).toEqual({ step: 'web-socket-opened', url: '/sherlo/line' });
+    expect(bundler.asked[0]).toEqual({ step: "plain-get", url: "/sherlo/line" });
+    expect(bundler.asked[1]).toEqual({ step: "web-socket-opened", url: "/sherlo/line" });
   });
 
-  it('posts the story, the wait and the timeout, and reads back what happened to it', async () => {
+  it("posts the story, the wait and the timeout, and reads back what happened to it", async () => {
     const bundler = await bundlerSaying(() => ({
-      kind: 'handed-over',
+      kind: "handed-over",
       storyId: STORY,
-      rendered: 'yes',
+      rendered: "yes",
     }));
 
     const answer = await liveLetterbox.openStory({
@@ -176,19 +176,19 @@ describe('the tool posting to the letterbox', () => {
       timeoutSeconds: 5,
     });
 
-    expect(bundler.asked.filter((ask) => ask.step === 'question')).toEqual([
+    expect(bundler.asked.filter((ask) => ask.step === "question")).toEqual([
       {
-        step: 'question',
-        question: { action: 'openStory', storyId: STORY, wait: true, timeoutSeconds: 5 },
+        step: "question",
+        question: { action: "openStory", storyId: STORY, wait: true, timeoutSeconds: 5 },
       },
     ]);
-    expect(answer).toEqual({ kind: 'handed-over', storyId: STORY, rendered: 'yes' });
+    expect(answer).toEqual({ kind: "handed-over", storyId: STORY, rendered: "yes" });
   });
 
-  it('names the stories the app does have when it does not have the one asked for', async () => {
+  it("names the stories the app does have when it does not have the one asked for", async () => {
     const bundler = await bundlerSaying(() => ({
-      kind: 'no-such-story',
-      known: ['a--one', 'b--two'],
+      kind: "no-such-story",
+      known: ["a--one", "b--two"],
     }));
 
     expect(
@@ -197,23 +197,23 @@ describe('the tool posting to the letterbox', () => {
         wait: false,
         port: bundler.port,
         timeoutSeconds: 30,
-      })
-    ).toEqual({ kind: 'no-such-story', known: ['a--one', 'b--two'] });
+      }),
+    ).toEqual({ kind: "no-such-story", known: ["a--one", "b--two"] });
   });
 
-  it('a port with nothing on it is no bundler, not a crash', async () => {
+  it("a port with nothing on it is no bundler, not a crash", async () => {
     const port = await portWithNothingOnIt();
 
     expect(
-      await liveLetterbox.openStory({ storyId: STORY, wait: false, port, timeoutSeconds: 30 })
-    ).toEqual({ kind: 'no-bundler' });
+      await liveLetterbox.openStory({ storyId: STORY, wait: false, port, timeoutSeconds: 30 }),
+    ).toEqual({ kind: "no-bundler" });
   });
 
-  it('an answer this tool has no reading for has no app behind it', async () => {
+  it("an answer this tool has no reading for has no app behind it", async () => {
     // A sherlo address that answered with something other than the kinds this tool knows - a
     // bundler relay from another version, or something else wearing the address. Nothing here says
     // an app is running, so the ending is the plain one.
-    const unrecognisable = await bundlerSaying(() => ({ hello: 'from somewhere else' }));
+    const unrecognisable = await bundlerSaying(() => ({ hello: "from somewhere else" }));
 
     expect(
       await liveLetterbox.openStory({
@@ -221,11 +221,11 @@ describe('the tool posting to the letterbox', () => {
         wait: false,
         port: unrecognisable.port,
         timeoutSeconds: 30,
-      })
-    ).toEqual({ kind: 'no-app' });
+      }),
+    ).toEqual({ kind: "no-app" });
   });
 
-  it('a port serving something that is not this address has no app behind it', async () => {
+  it("a port serving something that is not this address has no app behind it", async () => {
     // Another server on the port entirely: it answers, and not to Sherlo - so nothing was ever
     // posted to a relay and no app is reachable through it.
     const somethingElse = await portServingSomethingElse();
@@ -237,11 +237,11 @@ describe('the tool posting to the letterbox', () => {
         wait: false,
         port: somethingElse.port,
         timeoutSeconds: 30,
-      })
-    ).toEqual({ kind: 'no-app' });
+      }),
+    ).toEqual({ kind: "no-app" });
   });
 
-  it('a bundler that never answers a wait is the same ending as a story that never drew', async () => {
+  it("a bundler that never answers a wait is the same ending as a story that never drew", async () => {
     const silent = await silentBundler();
     running.push(silent);
 
@@ -251,16 +251,16 @@ describe('the tool posting to the letterbox', () => {
         wait: true,
         port: silent.port,
         timeoutSeconds: 0.1,
-      })
-    ).toEqual({ kind: 'handed-over', storyId: STORY, rendered: 'timed-out' });
+      }),
+    ).toEqual({ kind: "handed-over", storyId: STORY, rendered: "timed-out" });
   });
 
-  it('the tool reports a story that painted and threw, and still exits zero', async () => {
-    const threw = { name: 'TypeError', message: "Cannot read property 'label' of undefined" };
+  it("the tool reports a story that painted and threw, and still exits zero", async () => {
+    const threw = { name: "TypeError", message: "Cannot read property 'label' of undefined" };
     const bundler = await bundlerSaying(() => ({
-      kind: 'handed-over',
+      kind: "handed-over",
       storyId: STORY,
-      rendered: 'yes',
+      rendered: "yes",
       threw,
     }));
 
@@ -273,7 +273,7 @@ describe('the tool posting to the letterbox', () => {
 
     // What the story itself threw, in its own words - the tool passes it along rather than
     // paraphrasing it, because the developer reading it is the one who has to go and fix it.
-    expect(answer).toEqual({ kind: 'handed-over', storyId: STORY, rendered: 'yes', threw });
+    expect(answer).toEqual({ kind: "handed-over", storyId: STORY, rendered: "yes", threw });
 
     // And the ending it becomes is its own, named like every other ending this command has.
     const ending = endingFor(answer, {
@@ -282,7 +282,7 @@ describe('the tool posting to the letterbox', () => {
       wait: true,
       seconds: 5,
     });
-    expect(ending).toEqual({ kind: 'painted-and-threw', storyId: STORY, threw });
+    expect(ending).toEqual({ kind: "painted-and-threw", storyId: STORY, threw });
 
     // The story IS on screen - showing what it threw - so `sherlo open` did what it was asked and
     // exits zero. A non-zero ending here would say the tool failed, when what failed is the story.

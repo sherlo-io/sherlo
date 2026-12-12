@@ -1,8 +1,8 @@
-import { PLATFORMS } from '../constants';
-import { serverCalls } from '../seams/serverCalls';
-import { AuthError, type BuildStatus } from './buildStatusRequest';
-import { CodedRequestError } from './graphqlRequest';
-import type { StoryOfDiffScope } from './storiesDiffScopeRequest';
+import { PLATFORMS } from "../constants";
+import { serverCalls } from "../seams/serverCalls";
+import { AuthError, type BuildStatus } from "./buildStatusRequest";
+import { CodedRequestError } from "./graphqlRequest";
+import type { StoryOfDiffScope } from "./storiesDiffScopeRequest";
 
 /**
  * What `sherlo view --json` carries per platform beside `capture`, under these names:
@@ -21,16 +21,16 @@ export type StoriesOfDiffScopeOfPlatform = {
 };
 
 /** The code of {@link StoriesOfDiffScopeOfPlatform}'s `diffScopeStoriesNotAvailable`. */
-export const STORIES_NOT_AVAILABLE_CODE = 'noDiffScopeViewer';
+export const STORIES_NOT_AVAILABLE_CODE = "noDiffScopeViewer";
 
 /** The code of a list the service cut without saying where it goes on. */
-const NO_NEXT_PAGE_CODE = 'noNextPage';
+const NO_NEXT_PAGE_CODE = "noNextPage";
 
 /** The code a failed page is reported by: the service's own where it gave one. */
 function causeCodeOf(error: unknown): string {
-  if (error instanceof AuthError) return 'authRefused';
+  if (error instanceof AuthError) return "authRefused";
   if (error instanceof CodedRequestError) return error.code;
-  return 'requestFailed';
+  return "requestFailed";
 }
 
 /** The stories of each platform the test ran on. */
@@ -50,7 +50,7 @@ export function isAnyListIncomplete(lists: StoriesOfDiffScopeByPlatform): boolea
  */
 export async function readStoriesDiffScope(
   test: { token: string; buildIndex: number; projectIndex: number; teamId: string },
-  build: BuildStatus
+  build: BuildStatus,
 ): Promise<StoriesOfDiffScopeByPlatform> {
   const lists: StoriesOfDiffScopeByPlatform = {};
 
@@ -82,8 +82,8 @@ export async function readStoriesDiffScope(
 
         if (!page.nextAfter || page.nextAfter === after) {
           throw new CodedRequestError(
-            'the service cut the list and did not say where it goes on',
-            NO_NEXT_PAGE_CODE
+            "the service cut the list and did not say where it goes on",
+            NO_NEXT_PAGE_CODE,
           );
         }
         after = page.nextAfter;

@@ -21,25 +21,25 @@
  * Folders a build writes wherever they sit. The fingerprint ignores them by glob below, and
  * ./digestDirectory skips them by name, so a folder added here is covered in both.
  */
-export const BUILD_WRITTEN_FOLDER_NAMES = ['.swiftpm', '.kotlin'];
+export const BUILD_WRITTEN_FOLDER_NAMES = [".swiftpm", ".kotlin"];
 
 export const WRITTEN_BY_A_BUILD = [
   // Swift Package Manager's folder and Kotlin 2's Gradle plugin folder (its daemon sessions and
   // error logs sit beside the Gradle project)
   ...BUILD_WRITTEN_FOLDER_NAMES.map((name) => `**/${name}/**/*`),
   // Xcode build folders, in any package
-  '**/node_modules/**/.build/**/*',
-  '**/node_modules/**/.DerivedData/**/*',
+  "**/node_modules/**/.build/**/*",
+  "**/node_modules/**/.DerivedData/**/*",
   // expo-modules-jsi's pod builds its xcframework and module map inside the package
-  '**/node_modules/expo-modules-jsi/apple/{Products,.build,.DerivedData,.generated}/**/*',
+  "**/node_modules/expo-modules-jsi/apple/{Products,.build,.DerivedData,.generated}/**/*",
   // CocoaPods prepare commands that generate sources inside the package
-  '**/node_modules/expo-sqlite/ios/sqlite3.[ch]',
-  '**/node_modules/expo-updates/ios/EXUpdates/BSPatch/bspatch.c',
+  "**/node_modules/expo-sqlite/ios/sqlite3.[ch]",
+  "**/node_modules/expo-updates/ios/EXUpdates/BSPatch/bspatch.c",
   // Node addons are compiled for the installing machine
-  '**/node_modules/**/*.node',
+  "**/node_modules/**/*.node",
   // Xcode's per-user schemes and scheme list, written under the user's name on the machine that
   // opened or built the project; the library already leaves out the workspace's own xcuserdata
-  '**/ios/*.xcodeproj/xcuserdata/**/*',
+  "**/ios/*.xcodeproj/xcuserdata/**/*",
   // Xcode's record that it showed its 32-bit warning, written when it opens the workspace
-  '**/ios/*.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist',
+  "**/ios/*.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist",
 ];

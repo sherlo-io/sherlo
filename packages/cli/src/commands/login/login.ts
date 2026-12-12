@@ -17,20 +17,20 @@
  * (../../seams/surroundings) - so a pose draws every screen it prints. The token the service hands
  * over is saved and never printed.
  */
-import { printSherloIntro, spinner, throwError } from '../../helpers';
-import { getEndpointUrl } from '../../helpers/buildStatusRequest';
-import { emit } from '../../helpers/transcriptSink';
-import { renderLoginWaitingSpinner } from '../../render/login';
-import { browser } from '../../seams/browser';
+import { printSherloIntro, spinner, throwError } from "../../helpers";
+import { getEndpointUrl } from "../../helpers/buildStatusRequest";
+import { emit } from "../../helpers/transcriptSink";
+import { renderLoginWaitingSpinner } from "../../render/login";
+import { browser } from "../../seams/browser";
 import {
   hasExpired,
   savedLogins,
   type PendingLogin,
   type SavedLogin,
-} from '../../seams/savedLogins';
-import { serverCalls } from '../../seams/serverCalls';
-import { surroundings } from '../../seams/surroundings';
-import { LOGIN_COMMAND } from './constants';
+} from "../../seams/savedLogins";
+import { serverCalls } from "../../seams/serverCalls";
+import { surroundings } from "../../seams/surroundings";
+import { LOGIN_COMMAND } from "./constants";
 
 /** How long the wait pauses between two questions to the service. */
 const POLL_INTERVAL_MS = 2000;
@@ -42,12 +42,12 @@ async function login(): Promise<void> {
 
   const savedLogin = savedLogins().read(serviceAddress);
   if (savedLogin && (await serviceAcceptsToken(savedLogin.token))) {
-    emit({ kind: 'already-logged-in', email: savedLogin.email });
+    emit({ kind: "already-logged-in", email: savedLogin.email });
     return;
   }
 
   const newLogin = await logInThroughTheBrowser(serviceAddress);
-  emit({ kind: 'logged-in', email: newLogin.email });
+  emit({ kind: "logged-in", email: newLogin.email });
 }
 
 export default login;
@@ -65,7 +65,7 @@ export async function logInThroughTheBrowser(serviceAddress: string): Promise<Sa
   const pendingLogin =
     savedLogins().readPending(serviceAddress) ?? (await startNewLogin(serviceAddress));
 
-  emit({ kind: 'login-link', authorizeUrl: pendingLogin.authorizeUrl });
+  emit({ kind: "login-link", authorizeUrl: pendingLogin.authorizeUrl });
   await browser().open(pendingLogin.authorizeUrl);
 
   const answer = await whileShowingTheWait(() => waitForTheAnswer(pendingLogin));
@@ -73,7 +73,7 @@ export async function logInThroughTheBrowser(serviceAddress: string): Promise<Sa
   // Collected, cancelled, expired or used: the pending login is spent in every one of them.
   savedLogins().removePending(serviceAddress);
 
-  if (answer.status !== 'approved') refuseUnfinishedLogin(answer.status, pendingLogin);
+  if (answer.status !== "approved") refuseUnfinishedLogin(answer.status, pendingLogin);
 
   const newLogin: SavedLogin = { token: answer.token, email: answer.email };
   savedLogins().save(serviceAddress, newLogin);
@@ -85,8 +85,8 @@ export async function logInThroughTheBrowser(serviceAddress: string): Promise<Sa
 
 /** How a pending login ended: with a token, or with the reason it has none. */
 type FinishedLogin =
-  | { status: 'approved'; email: string; token: string }
-  | { status: 'cancelled' | 'expired' | 'used' };
+  | { status: "approved"; email: string; token: string }
+  | { status: "cancelled" | "expired" | "used" };
 
 /**
  * Whether the service still accepts a saved login's token. One call that lists the person's teams
@@ -97,7 +97,7 @@ async function serviceAcceptsToken(personalToken: string): Promise<boolean> {
     .listTeams({ personalToken })
     .then(
       () => true,
-      () => false
+      () => false,
     );
 }
 
@@ -122,12 +122,12 @@ async function startNewLogin(serviceAddress: string): Promise<PendingLogin> {
  */
 async function whileShowingTheWait<Answer>(wait: () => Promise<Answer>): Promise<Answer> {
   if (!process.stderr.isTTY) {
-    emit({ kind: 'login-waiting' });
+    emit({ kind: "login-waiting" });
     try {
       return await wait();
     } finally {
       // However the wait ended, the result sits one blank line below the waiting lines.
-      emit({ kind: 'blank-line' });
+      emit({ kind: "blank-line" });
     }
   }
 
@@ -154,10 +154,10 @@ async function waitForTheAnswer(pendingLogin: PendingLogin): Promise<FinishedLog
       .pollCliLogin({ loginId, pollSecret })
       .catch((error: Error) => throwError({ message: error.message, errorToReport: error }));
 
-    if (answer.status === 'approved') return answer;
-    if (answer.status !== 'pending') return { status: answer.status };
+    if (answer.status === "approved") return answer;
+    if (answer.status !== "pending") return { status: answer.status };
 
-    if (hasExpired(pendingLogin)) return { status: 'expired' };
+    if (hasExpired(pendingLogin)) return { status: "expired" };
 
     await surroundings().sleep(POLL_INTERVAL_MS);
   }
@@ -165,13 +165,13 @@ async function waitForTheAnswer(pendingLogin: PendingLogin): Promise<FinishedLog
 
 /** A login that ended without a token: the person cancelled it, or nobody answered in time. */
 function refuseUnfinishedLogin(
-  status: 'cancelled' | 'expired' | 'used',
-  pendingLogin: PendingLogin
+  status: "cancelled" | "expired" | "used",
+  pendingLogin: PendingLogin,
 ): never {
   const sentence = {
-    cancelled: 'The login was canceled in the browser.',
+    cancelled: "The login was canceled in the browser.",
     expired: describeExpiry(pendingLogin.expiresAt),
-    used: 'This login was already collected by another run.',
+    used: "This login was already collected by another run.",
   }[status];
 
   throwError({
@@ -185,7 +185,7 @@ function refuseUnfinishedLogin(
  */
 function describeExpiry(expiresAt: string): string {
   const expiry = new Date(expiresAt);
-  if (Number.isNaN(expiry.getTime())) return 'The login expired. Nobody clicked Authorize in time.';
+  if (Number.isNaN(expiry.getTime())) return "The login expired. Nobody clicked Authorize in time.";
 
   const hoursAndMinutes = expiry.toISOString().slice(11, 16);
   return `The login expired at ${hoursAndMinutes} UTC. Nobody clicked Authorize in time.`;

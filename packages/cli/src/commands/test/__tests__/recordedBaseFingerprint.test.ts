@@ -3,25 +3,25 @@
  * records about the native inputs, and when the accepting machine may take the
  * recorded number instead of computing one it has no install to compute with.
  */
-import fs from 'fs';
-import os from 'os';
-import path from 'path';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import fs from "fs";
+import os from "os";
+import path from "path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ computeBaseFingerprint: vi.fn() }));
 
-vi.mock('../../../helpers/fingerprint', () => ({
+vi.mock("../../../helpers/fingerprint", () => ({
   computeBaseFingerprint: mocks.computeBaseFingerprint,
 }));
 
-import type { BaseFingerprintResult } from '../../../helpers/fingerprint/baseFingerprint';
-import { SIDECAR_VERSION, sidecarFileName } from '../bundleSidecar';
+import type { BaseFingerprintResult } from "../../../helpers/fingerprint/baseFingerprint";
+import { SIDECAR_VERSION, sidecarFileName } from "../bundleSidecar";
 import {
   digestNativeInputs,
   nativeInputPaths,
   recordBaseFingerprint,
   resolveBaseFingerprintForSuppliedBundle,
-} from '../recordedBaseFingerprint';
+} from "../recordedBaseFingerprint";
 
 let projectRoot: string;
 let bundleDir: string;
@@ -34,21 +34,21 @@ function write(relativePath: string, text: string): void {
 
 /** What `computeBaseFingerprint` returned on the emitting machine. */
 const COMPUTED: BaseFingerprintResult = {
-  hash: 'base-hash',
-  nativeFingerprint: 'native-hash',
+  hash: "base-hash",
+  nativeFingerprint: "native-hash",
   preimage: {
-    workflow: 'bare',
+    workflow: "bare",
     nativeSources: [
-      { type: 'dir', id: 'ios', hash: 'h-ios' },
-      { type: 'file', id: 'android/gradle.properties', hash: 'h-gradle' },
+      { type: "dir", id: "ios", hash: "h-ios" },
+      { type: "file", id: "android/gradle.properties", hash: "h-gradle" },
       // A native module under node_modules: vouched for by the dependency
       // closure, absent on the accepting machine, so never a native input.
-      { type: 'dir', id: 'node_modules/expo-camera/android', hash: 'h-camera' },
+      { type: "dir", id: "node_modules/expo-camera/android", hash: "h-camera" },
       // Resolved values, not files - their inputs are the config files below.
-      { type: 'contents', id: 'expoConfig', hash: 'h-config' },
+      { type: "contents", id: "expoConfig", hash: "h-config" },
     ],
-    lockfiles: [{ file: 'yarn.lock', digest: 'h-lock' }],
-    autolinkedModules: ['expo-camera@15.0.0'],
+    lockfiles: [{ file: "yarn.lock", digest: "h-lock" }],
+    autolinkedModules: ["expo-camera@15.0.0"],
     nativeFolderFiles: [],
   },
 };
@@ -59,19 +59,19 @@ function onEveryPlatform(result: BaseFingerprintResult) {
 }
 
 beforeEach(() => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sherlo-recorded-fp-'));
-  projectRoot = path.join(root, 'project');
-  bundleDir = path.join(root, 'bundle');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "sherlo-recorded-fp-"));
+  projectRoot = path.join(root, "project");
+  bundleDir = path.join(root, "bundle");
   fs.mkdirSync(projectRoot);
   fs.mkdirSync(bundleDir);
 
-  write('package.json', '{"name":"app"}');
-  write('app.json', '{"expo":{"name":"app"}}');
-  write('yarn.lock', '# lockfile\n');
-  write('ios/Podfile', 'platform :ios');
-  write('ios/App/Info.plist', '<plist/>');
-  write('android/gradle.properties', 'hermesEnabled=true');
-  write('node_modules/expo-camera/android/build.gradle', 'android {}');
+  write("package.json", '{"name":"app"}');
+  write("app.json", '{"expo":{"name":"app"}}');
+  write("yarn.lock", "# lockfile\n");
+  write("ios/Podfile", "platform :ios");
+  write("ios/App/Info.plist", "<plist/>");
+  write("android/gradle.properties", "hermesEnabled=true");
+  write("node_modules/expo-camera/android/build.gradle", "android {}");
 
   mocks.computeBaseFingerprint.mockReset();
 });
@@ -80,182 +80,182 @@ afterEach(() => {
   fs.rmSync(path.dirname(projectRoot), { recursive: true, force: true });
 });
 
-function writeSidecar(platform: 'android' | 'ios', baseFingerprint: unknown): void {
+function writeSidecar(platform: "android" | "ios", baseFingerprint: unknown): void {
   fs.writeFileSync(
     path.join(bundleDir, sidecarFileName(platform)),
     JSON.stringify({
       sidecarVersion: SIDECAR_VERSION,
       platform,
-      bundle: { file: 'b', sha256: 'x' },
-      moduleManifest: { file: 'm', sha256: 'y' },
-      project: { dependencyClosure: { source: 'yarn.lock', hash: 'z', packages: [] } },
-      appSource: { hash: 'w' },
-      gateMetadata: { derivedFrom: 'source' },
+      bundle: { file: "b", sha256: "x" },
+      moduleManifest: { file: "m", sha256: "y" },
+      project: { dependencyClosure: { source: "yarn.lock", hash: "z", packages: [] } },
+      appSource: { hash: "w" },
+      gateMetadata: { derivedFrom: "source" },
       baseFingerprint,
-    })
+    }),
   );
 }
 
-describe('what the emit side records', () => {
-  it('names the checkout inputs: native files and dirs outside node_modules, lockfiles, config files', () => {
+describe("what the emit side records", () => {
+  it("names the checkout inputs: native files and dirs outside node_modules, lockfiles, config files", () => {
     expect(nativeInputPaths(COMPUTED.preimage!, projectRoot)).toEqual([
-      'android/gradle.properties',
-      'app.json',
-      'ios',
-      'package.json',
-      'yarn.lock',
+      "android/gradle.properties",
+      "app.json",
+      "ios",
+      "package.json",
+      "yarn.lock",
     ]);
   });
 
-  it('records the hash, the native hash and a digest over those inputs', () => {
+  it("records the hash, the native hash and a digest over those inputs", () => {
     const recorded = recordBaseFingerprint(COMPUTED, projectRoot);
 
     expect(recorded).toEqual({
-      hash: 'base-hash',
-      nativeFingerprint: 'native-hash',
+      hash: "base-hash",
+      nativeFingerprint: "native-hash",
       nativeInputs: {
-        paths: ['android/gradle.properties', 'app.json', 'ios', 'package.json', 'yarn.lock'],
+        paths: ["android/gradle.properties", "app.json", "ios", "package.json", "yarn.lock"],
         digest: expect.stringMatching(/^[0-9a-f]{64}$/),
       },
     });
   });
 
-  it('records nothing when the emitting machine computed no fingerprint', () => {
+  it("records nothing when the emitting machine computed no fingerprint", () => {
     expect(
-      recordBaseFingerprint({ hash: null, debugMessage: 'no native dirs' }, projectRoot)
+      recordBaseFingerprint({ hash: null, debugMessage: "no native dirs" }, projectRoot),
     ).toBeNull();
   });
 });
 
-describe('the native inputs digest', () => {
-  const paths = ['ios', 'android/gradle.properties', 'yarn.lock'];
+describe("the native inputs digest", () => {
+  const paths = ["ios", "android/gradle.properties", "yarn.lock"];
 
-  it('is stable across runs and independent of path order', () => {
+  it("is stable across runs and independent of path order", () => {
     const first = digestNativeInputs({ projectRoot, paths });
     const second = digestNativeInputs({ projectRoot, paths: [...paths].reverse() });
 
     expect(first).toBe(second);
   });
 
-  it('moves when a file inside a native directory changes', () => {
+  it("moves when a file inside a native directory changes", () => {
     const before = digestNativeInputs({ projectRoot, paths });
-    write('ios/App/Info.plist', '<plist><key>changed</key></plist>');
+    write("ios/App/Info.plist", "<plist><key>changed</key></plist>");
 
     expect(digestNativeInputs({ projectRoot, paths })).not.toBe(before);
   });
 
-  it('ignores build output and caches, which a build machine has and a checkout does not', () => {
+  it("ignores build output and caches, which a build machine has and a checkout does not", () => {
     const before = digestNativeInputs({ projectRoot, paths });
-    write('ios/Pods/Foo/Foo.h', '// pod');
-    write('ios/build/App.app/App', 'binary');
-    write('ios/.DS_Store', 'junk');
+    write("ios/Pods/Foo/Foo.h", "// pod");
+    write("ios/build/App.app/App", "binary");
+    write("ios/.DS_Store", "junk");
 
     expect(digestNativeInputs({ projectRoot, paths })).toBe(before);
   });
 
-  it('moves when an input is missing', () => {
+  it("moves when an input is missing", () => {
     const before = digestNativeInputs({ projectRoot, paths });
-    fs.rmSync(path.join(projectRoot, 'android'), { recursive: true });
+    fs.rmSync(path.join(projectRoot, "android"), { recursive: true });
 
     expect(digestNativeInputs({ projectRoot, paths })).not.toBe(before);
   });
 });
 
-describe('what the accept side trusts', () => {
-  it('takes the recorded fingerprint when the native inputs are unchanged - with no install at all', async () => {
-    writeSidecar('android', recordBaseFingerprint(COMPUTED, projectRoot));
-    writeSidecar('ios', recordBaseFingerprint({ ...COMPUTED, hash: 'base-hash-ios' }, projectRoot));
+describe("what the accept side trusts", () => {
+  it("takes the recorded fingerprint when the native inputs are unchanged - with no install at all", async () => {
+    writeSidecar("android", recordBaseFingerprint(COMPUTED, projectRoot));
+    writeSidecar("ios", recordBaseFingerprint({ ...COMPUTED, hash: "base-hash-ios" }, projectRoot));
 
     // The accepting machine: same checkout, nothing installed.
-    fs.rmSync(path.join(projectRoot, 'node_modules'), { recursive: true });
+    fs.rmSync(path.join(projectRoot, "node_modules"), { recursive: true });
     mocks.computeBaseFingerprint.mockResolvedValue(
-      onEveryPlatform({ hash: null, debugMessage: '@expo/fingerprint unavailable' })
+      onEveryPlatform({ hash: null, debugMessage: "@expo/fingerprint unavailable" }),
     );
 
     const result = await resolveBaseFingerprintForSuppliedBundle({
       bundleDir,
       projectRoot,
-      platforms: ['android', 'ios'],
-      command: 'test',
+      platforms: ["android", "ios"],
+      command: "test",
     });
 
     // Each platform's own, from its own sidecar.
-    expect(result.android.hash).toBe('base-hash');
-    expect(result.ios.hash).toBe('base-hash-ios');
-    expect(result.android.nativeFingerprint).toBe('native-hash');
+    expect(result.android.hash).toBe("base-hash");
+    expect(result.ios.hash).toBe("base-hash-ios");
+    expect(result.android.nativeFingerprint).toBe("native-hash");
     expect(mocks.computeBaseFingerprint).not.toHaveBeenCalled();
   });
 
-  it('computes instead when a native input changed, and says what that needs when it cannot', async () => {
-    writeSidecar('android', recordBaseFingerprint(COMPUTED, projectRoot));
-    write('ios/Podfile', "platform :ios, '16.0'");
+  it("computes instead when a native input changed, and says what that needs when it cannot", async () => {
+    writeSidecar("android", recordBaseFingerprint(COMPUTED, projectRoot));
+    write("ios/Podfile", "platform :ios, '16.0'");
     mocks.computeBaseFingerprint.mockResolvedValue(
-      onEveryPlatform({ hash: null, debugMessage: '@expo/fingerprint unavailable' })
+      onEveryPlatform({ hash: null, debugMessage: "@expo/fingerprint unavailable" }),
     );
 
     const result = await resolveBaseFingerprintForSuppliedBundle({
       bundleDir,
       projectRoot,
-      platforms: ['android'],
-      command: 'test',
+      platforms: ["android"],
+      command: "test",
     });
 
     expect(result.android.hash).toBeNull();
     expect(result.android.debugMessage).toContain(
-      'the native inputs it was computed over have changed'
+      "the native inputs it was computed over have changed",
     );
-    expect(result.android.debugMessage).toContain('needs the project installed');
+    expect(result.android.debugMessage).toContain("needs the project installed");
   });
 
-  it('computes instead when a native input changed and the install is there', async () => {
-    writeSidecar('android', recordBaseFingerprint(COMPUTED, projectRoot));
-    write('ios/Podfile', "platform :ios, '16.0'");
+  it("computes instead when a native input changed and the install is there", async () => {
+    writeSidecar("android", recordBaseFingerprint(COMPUTED, projectRoot));
+    write("ios/Podfile", "platform :ios, '16.0'");
     mocks.computeBaseFingerprint.mockResolvedValue(
-      onEveryPlatform({ hash: 'fresh', nativeFingerprint: 'fresh-native' })
+      onEveryPlatform({ hash: "fresh", nativeFingerprint: "fresh-native" }),
     );
 
     const result = await resolveBaseFingerprintForSuppliedBundle({
       bundleDir,
       projectRoot,
-      platforms: ['android'],
-      command: 'test',
+      platforms: ["android"],
+      command: "test",
     });
 
-    expect(result.android.hash).toBe('fresh');
-    expect(mocks.computeBaseFingerprint).toHaveBeenCalledWith(projectRoot, { command: 'test' });
+    expect(result.android.hash).toBe("fresh");
+    expect(mocks.computeBaseFingerprint).toHaveBeenCalledWith(projectRoot, { command: "test" });
   });
 
-  it('computes instead when a tested platform sidecar records nothing', async () => {
+  it("computes instead when a tested platform sidecar records nothing", async () => {
     // Two sidecars that record different fingerprints are two platforms, as they should be;
     // only a tested platform with nothing recorded leaves the tree to compute.
-    writeSidecar('android', recordBaseFingerprint(COMPUTED, projectRoot));
-    writeSidecar('ios', null);
+    writeSidecar("android", recordBaseFingerprint(COMPUTED, projectRoot));
+    writeSidecar("ios", null);
     mocks.computeBaseFingerprint.mockResolvedValue(
-      onEveryPlatform({ hash: null, debugMessage: 'unavailable' })
+      onEveryPlatform({ hash: null, debugMessage: "unavailable" }),
     );
 
     const partial = await resolveBaseFingerprintForSuppliedBundle({
       bundleDir,
       projectRoot,
-      platforms: ['android', 'ios'],
-      command: 'test',
+      platforms: ["android", "ios"],
+      command: "test",
     });
-    expect(partial.ios.debugMessage).toContain('not every platform sidecar records one');
+    expect(partial.ios.debugMessage).toContain("not every platform sidecar records one");
     expect(mocks.computeBaseFingerprint).toHaveBeenCalledTimes(1);
   });
 
-  it('leaves an unreadable directory to the supplied-bundle road and just computes', async () => {
+  it("leaves an unreadable directory to the supplied-bundle road and just computes", async () => {
     mocks.computeBaseFingerprint.mockResolvedValue(
-      onEveryPlatform({ hash: 'fresh', nativeFingerprint: 'n' })
+      onEveryPlatform({ hash: "fresh", nativeFingerprint: "n" }),
     );
 
     const result = await resolveBaseFingerprintForSuppliedBundle({
-      bundleDir: path.join(bundleDir, 'missing'),
+      bundleDir: path.join(bundleDir, "missing"),
       projectRoot,
-      platforms: ['android'],
-      command: 'test',
+      platforms: ["android"],
+      command: "test",
     });
 
-    expect(result.android.hash).toBe('fresh');
+    expect(result.android.hash).toBe("fresh");
   });
 });

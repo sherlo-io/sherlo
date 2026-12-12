@@ -1,4 +1,4 @@
-'use strict';
+"use strict";
 
 /**
  * THE SHERLO LINE: the server half of the app's connection, one WebSocket address, `/sherlo/line`.
@@ -41,7 +41,7 @@
  */
 
 /** Where the line is mounted, on the server's own port. */
-var LINE_PATH = '/sherlo/line';
+var LINE_PATH = "/sherlo/line";
 
 /**
  * The version of the message set this line speaks. The seam's SHERLO_PROTOCOL_VERSION says the
@@ -81,12 +81,12 @@ var SOCKET_IS_OPEN = 1;
 
 /** The actions of a driver's questions. Every other action on a socket is the app's. */
 var QUESTION_ACTIONS = [
-  'openStory',
-  'whatIsOnScreen',
-  'listStories',
-  'captureStory',
-  'readLogLines',
-  'askTheApp',
+  "openStory",
+  "whatIsOnScreen",
+  "listStories",
+  "captureStory",
+  "readLogLines",
+  "askTheApp",
 ];
 
 /** How long the app has to answer one question about its scroll before the line calls it absent. */
@@ -103,14 +103,14 @@ var APP_ANSWER_MS = 10000;
 function attach(httpServer, WebSocketServer, settings) {
   var line = createLine(settings || {});
   var webSocketServer = new WebSocketServer({ noServer: true });
-  webSocketServer.on('connection', line.takeSocket);
+  webSocketServer.on("connection", line.takeSocket);
 
-  var upgradeListenersBefore = httpServer.listeners('upgrade');
-  httpServer.removeAllListeners('upgrade');
-  httpServer.on('upgrade', function sherloLineUpgrade(request, socket, head) {
+  var upgradeListenersBefore = httpServer.listeners("upgrade");
+  httpServer.removeAllListeners("upgrade");
+  httpServer.on("upgrade", function sherloLineUpgrade(request, socket, head) {
     if (pathOf(request.url) === LINE_PATH) {
       webSocketServer.handleUpgrade(request, socket, head, function (webSocket) {
-        webSocketServer.emit('connection', webSocket, request);
+        webSocketServer.emit("connection", webSocket, request);
       });
       return;
     }
@@ -131,7 +131,7 @@ function attach(httpServer, WebSocketServer, settings) {
   }
 
   // The server's own sockets close with it; the line's close the same way.
-  httpServer.on('close', close);
+  httpServer.on("close", close);
 
   return {
     ask: line.ask,
@@ -147,8 +147,8 @@ function attach(httpServer, WebSocketServer, settings) {
 function idPartOfTitle(title) {
   return String(title)
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
 }
 
 /**
@@ -162,9 +162,9 @@ function refusalOfHello(hello) {
   return (
     "Sherlo's line speaks protocol " +
     PROTOCOL_VERSION +
-    ', and the app said hello in protocol ' +
+    ", and the app said hello in protocol " +
     hello.protocolVersion +
-    '.'
+    "."
   );
 }
 
@@ -184,7 +184,7 @@ function createLine(settings) {
   var captureRelay = createCaptureRelay(
     appHoldMs,
     settings.storyFileChangedSince || nothingChanged,
-    logFeed.add
+    logFeed.add,
   );
 
   /** Everyone who wants to hear of each app that says hello. */
@@ -204,19 +204,19 @@ function createLine(settings) {
     /** How to stop waiting on each question this socket asked and has no reply to yet. */
     var withdrawals = [];
 
-    webSocket.on('message', function (data) {
+    webSocket.on("message", function (data) {
       var message = parseMessage(data);
       if (message === null) return;
 
       if (QUESTION_ACTIONS.indexOf(message.action) !== -1) {
         var withdraw = pose(message, function (reply) {
-          sendOn(webSocket, { action: 'reply', askId: message.askId, reply: reply });
+          sendOn(webSocket, { action: "reply", askId: message.askId, reply: reply });
         });
         withdrawals.push(withdraw);
         return;
       }
 
-      if (message.action === 'hello') {
+      if (message.action === "hello") {
         // Native code says hello once on each connection; a second one changes nothing.
         if (app !== null) return;
 
@@ -239,7 +239,7 @@ function createLine(settings) {
       if (app !== null) app.hear(message);
     });
 
-    webSocket.on('close', function () {
+    webSocket.on("close", function () {
       withdrawals.forEach(function (withdraw) {
         withdraw();
       });
@@ -250,11 +250,11 @@ function createLine(settings) {
   /** The relays hear every app, as any other listener does. */
   function listenToTheApp(app) {
     app.onMessage(function (message) {
-      if (message.action === 'waitForStory') return letterbox.appWaitsForAStory(app, message);
-      if (message.action === 'waitForACapture')
+      if (message.action === "waitForStory") return letterbox.appWaitsForAStory(app, message);
+      if (message.action === "waitForACapture")
         return captureRelay.appWaitsForACapture(app, message);
-      if (message.action === 'start-failed') return captureRelay.appStartFailed(app, message);
-      if (message.action === 'log' && typeof message.line === 'string') logFeed.add(message.line);
+      if (message.action === "start-failed") return captureRelay.appStartFailed(app, message);
+      if (message.action === "log" && typeof message.line === "string") logFeed.add(message.line);
     });
     app.onClose(function () {
       if (newestApp === app) newestApp = null;
@@ -268,17 +268,17 @@ function createLine(settings) {
    * went away frees what it held.
    */
   function pose(question, reply) {
-    if (question.action === 'openStory') return letterbox.openStory(question, reply);
-    if (question.action === 'captureStory') return captureRelay.captureStory(question, reply);
-    if (question.action === 'askTheApp') return askTheNewestApp(question, reply);
+    if (question.action === "openStory") return letterbox.openStory(question, reply);
+    if (question.action === "captureStory") return captureRelay.captureStory(question, reply);
+    if (question.action === "askTheApp") return askTheNewestApp(question, reply);
 
     // The other two are answered at once, and leave nothing waiting.
-    if (question.action === 'whatIsOnScreen') reply(letterbox.whatIsOnScreen());
-    if (question.action === 'listStories') reply(letterbox.listStories());
-    if (question.action === 'readLogLines') {
+    if (question.action === "whatIsOnScreen") reply(letterbox.whatIsOnScreen());
+    if (question.action === "listStories") reply(letterbox.listStories());
+    if (question.action === "readLogLines") {
       var restarts = captureRelay.restartsOfTheLatestCapture();
       reply(
-        restarts > 0 ? { lines: logFeed.drain(), restarts: restarts } : { lines: logFeed.drain() }
+        restarts > 0 ? { lines: logFeed.drain(), restarts: restarts } : { lines: logFeed.drain() },
       );
     }
     return function nothingToWithdraw() {};
@@ -292,21 +292,21 @@ function createLine(settings) {
   function askTheNewestApp(question, reply) {
     var app = newestApp;
     if (app === null) {
-      reply({ kind: 'no-app' });
+      reply({ kind: "no-app" });
       return function nothingToWithdraw() {};
     }
     askedTheApp += 1;
-    var askId = 'app-ask-' + askedTheApp;
+    var askId = "app-ask-" + askedTheApp;
     var giveUp = setTimeout(function () {
-      reply({ kind: 'no-app' });
+      reply({ kind: "no-app" });
     }, APP_ANSWER_MS);
     app.onMessage(function (heard) {
-      if (heard.action !== 'scroll-answer' || heard.askId !== askId) return;
+      if (heard.action !== "scroll-answer" || heard.askId !== askId) return;
       clearTimeout(giveUp);
       var answer = Object.assign({}, heard);
       delete answer.action;
       delete answer.askId;
-      reply({ kind: 'answered', answer: answer });
+      reply({ kind: "answered", answer: answer });
     });
     app.send(Object.assign({}, question.ask, { askId: askId }));
     return function withdraw() {
@@ -370,7 +370,7 @@ function appOnTheLine(webSocket, hello) {
     },
     /** The line hands the app's every message after its hello here. */
     hear: function (message) {
-      if (message.action === 'JS_EVAL_COMPLETE') javaScriptStartedAt = Date.now();
+      if (message.action === "JS_EVAL_COMPLETE") javaScriptStartedAt = Date.now();
       messageListeners.forEach(function (listener) {
         listener(message);
       });
@@ -410,7 +410,7 @@ function createLetterbox(appHoldMs) {
     stopTheWaitOf(app);
 
     var atTheStoryBrowser = said.atTheStoryBrowser === true;
-    var showing = atTheStoryBrowser && typeof said.showing === 'string' ? said.showing : null;
+    var showing = atTheStoryBrowser && typeof said.showing === "string" ? said.showing : null;
 
     appLastSaid = {
       // Null stays null: an app that cannot list its stories is not an app with none.
@@ -481,16 +481,16 @@ function createLetterbox(appHoldMs) {
 
   /** A driver: show this story. */
   function openStory(question, reply) {
-    var storyId = typeof question.storyId === 'string' ? question.storyId : '';
+    var storyId = typeof question.storyId === "string" ? question.storyId : "";
 
     if (!appLastSaid) {
-      reply({ kind: 'no-app' });
+      reply({ kind: "no-app" });
       return function () {};
     }
 
     // An app that cannot list its stories takes the story unchecked: the story browser checks it.
     if (appLastSaid.stories !== null && appLastSaid.stories.indexOf(storyId) === -1) {
-      reply({ kind: 'no-such-story', known: appLastSaid.stories });
+      reply({ kind: "no-such-story", known: appLastSaid.stories });
       return function () {};
     }
 
@@ -498,7 +498,7 @@ function createLetterbox(appHoldMs) {
     handOverToWaitingApps();
 
     if (!question.wait) {
-      reply({ kind: 'handed-over', storyId: storyId, rendered: 'not-waited' });
+      reply({ kind: "handed-over", storyId: storyId, rendered: "not-waited" });
       return function () {};
     }
 
@@ -507,37 +507,37 @@ function createLetterbox(appHoldMs) {
       secondsOf(question.timeoutSeconds),
       function (painted, threw) {
         var answer = {
-          kind: 'handed-over',
+          kind: "handed-over",
           storyId: storyId,
-          rendered: painted ? 'yes' : 'timed-out',
+          rendered: painted ? "yes" : "timed-out",
         };
         // Said only when the story broke: a story that drew cleanly has nothing to report.
         if (threw) answer.threw = threw;
         reply(answer);
       },
       function (known) {
-        reply({ kind: 'no-such-story', known: known });
-      }
+        reply({ kind: "no-such-story", known: known });
+      },
     );
   }
 
   /** A driver: which story is on screen. */
   function whatIsOnScreen() {
     // `no-app` means what it says: nothing carrying the SDK has ever waited here.
-    if (!appLastSaid) return { kind: 'no-app' };
+    if (!appLastSaid) return { kind: "no-app" };
 
     // The app IS here, and is not showing a story: it shows itself, or it reached the story
     // browser and has not drawn one yet. Answering `no-app` would tell the reader to do something
     // they have already done.
-    if (!appLastSaid.showing) return { kind: 'not-at-story-browser' };
+    if (!appLastSaid.showing) return { kind: "not-at-story-browser" };
 
-    return { kind: 'showing', storyId: appLastSaid.showing };
+    return { kind: "showing", storyId: appLastSaid.showing };
   }
 
   /** A driver: which story ids the app has. An app that cannot list its stories lists none. */
   function listStories() {
-    if (!appLastSaid) return { kind: 'no-app' };
-    return { kind: 'listed', stories: appLastSaid.stories || [] };
+    if (!appLastSaid) return { kind: "no-app" };
+    return { kind: "listed", stories: appLastSaid.stories || [] };
   }
 
   /**
@@ -637,7 +637,7 @@ function createLetterbox(appHoldMs) {
   }
 
   function answerApp(app, payload) {
-    app.send(Object.assign({ action: 'letterboxAnswer' }, payload));
+    app.send(Object.assign({ action: "letterboxAnswer" }, payload));
   }
 
   return {
@@ -677,8 +677,8 @@ function createCaptureRelay(appHoldMs, storyFileChangedSince, writeOnTheLogFeed)
   /** The answer for a capture while the bundle does not build: the scene or story asked, and why. */
   function doesNotBuildReply(waiting) {
     return waiting.sceneId !== undefined
-      ? { kind: 'bundle-does-not-build', sceneId: waiting.sceneId, failure: bundleFailure }
-      : { kind: 'bundle-does-not-build', storyId: waiting.storyId, failure: bundleFailure };
+      ? { kind: "bundle-does-not-build", sceneId: waiting.sceneId, failure: bundleFailure }
+      : { kind: "bundle-does-not-build", storyId: waiting.storyId, failure: bundleFailure };
   }
 
   /** The bundler: this code does not build. The driver waiting for an app that cannot come is answered now. */
@@ -708,8 +708,8 @@ function createCaptureRelay(appHoldMs, storyFileChangedSince, writeOnTheLogFeed)
 
   /** What identifies a capture of a launched app, or null for a capture that says no launch. */
   function launchKeyOf(question) {
-    if (typeof question.launchedAt !== 'number') return null;
-    return String(question.sceneId || question.storyId) + '@' + question.launchedAt;
+    if (typeof question.launchedAt !== "number") return null;
+    return String(question.sceneId || question.storyId) + "@" + question.launchedAt;
   }
 
   /**
@@ -747,8 +747,8 @@ function createCaptureRelay(appHoldMs, storyFileChangedSince, writeOnTheLogFeed)
   function appStartFailed(app, said) {
     forgetTheStartFailureOf(app);
     var error = {
-      name: typeof said.name === 'string' ? said.name : 'Error',
-      message: typeof said.message === 'string' ? said.message : '',
+      name: typeof said.name === "string" ? said.name : "Error",
+      message: typeof said.message === "string" ? said.message : "",
     };
     startFailures.push({ app: app, error: error });
 
@@ -757,7 +757,7 @@ function createCaptureRelay(appHoldMs, storyFileChangedSince, writeOnTheLogFeed)
     if (driverWaiting !== null && isTheAppFor(driverWaiting, app)) {
       var told = driverWaiting;
       driverWaiting = null;
-      told.reply({ kind: 'crashed', storyId: told.storyId, error: error });
+      told.reply({ kind: "crashed", storyId: told.storyId, error: error });
     }
   }
 
@@ -773,14 +773,14 @@ function createCaptureRelay(appHoldMs, storyFileChangedSince, writeOnTheLogFeed)
    * hello. The files are checked here, when a capture is asked, never on a timer.
    */
   function restartCauseOf(app, mode) {
-    if (mode !== 'testing') {
-      return 'the app was in ' + (mode || 'an unknown') + ' mode, not testing mode';
+    if (mode !== "testing") {
+      return "the app was in " + (mode || "an unknown") + " mode, not testing mode";
     }
     var changed = storyFileChangedSince(app.javaScriptStartedAt());
     if (!changed) return null;
-    return typeof changed === 'string'
-      ? 'the story file ' + changed + ' changed'
-      : 'a story file changed';
+    return typeof changed === "string"
+      ? "the story file " + changed + " changed"
+      : "a story file changed";
   }
 
   /** The instruction this app took is forgotten: it answered, so it did not start over. */
@@ -807,14 +807,14 @@ function createCaptureRelay(appHoldMs, storyFileChangedSince, writeOnTheLogFeed)
     forgetTheInstructionOf(app);
     waiting.restarts += 1;
     writeOnTheLogFeed(
-      'Sherlo bundler: the app took the capture instruction for ' +
+      "Sherlo bundler: the app took the capture instruction for " +
         (waiting.sceneId || waiting.storyId) +
-        ' and started over (restart ' +
+        " and started over (restart " +
         waiting.restarts +
-        '). ' +
+        "). " +
         (taken.cause === null
-          ? 'Sherlo did not ask for it.'
-          : 'Sherlo asked for it, because ' + taken.cause + '.')
+          ? "Sherlo did not ask for it."
+          : "Sherlo asked for it, because " + taken.cause + "."),
     );
   }
 
@@ -824,12 +824,12 @@ function createCaptureRelay(appHoldMs, storyFileChangedSince, writeOnTheLogFeed)
     if (driverWaiting === null) return reloadTheOpenSceneAfterAnEdit(paths);
     if (driverWaiting.sceneId === undefined) return;
     writeOnTheLogFeed(
-      'Sherlo bundler: Metro saw ' +
-        paths.slice(0, MOST_CHANGED_FILES_NAMED).join(', ') +
+      "Sherlo bundler: Metro saw " +
+        paths.slice(0, MOST_CHANGED_FILES_NAMED).join(", ") +
         (paths.length > MOST_CHANGED_FILES_NAMED
-          ? ' and ' + (paths.length - MOST_CHANGED_FILES_NAMED) + ' more'
-          : '') +
-        ' change while the scene was captured.'
+          ? " and " + (paths.length - MOST_CHANGED_FILES_NAMED) + " more"
+          : "") +
+        " change while the scene was captured.",
     );
   }
 
@@ -857,8 +857,8 @@ function createCaptureRelay(appHoldMs, storyFileChangedSince, writeOnTheLogFeed)
     opened.reloading = true;
     // The JavaScript that waits now is going: its wait is dropped, never answered.
     stopTheHeldWaitOf(opened.app);
-    opened.app.send({ action: 'reload-after-edit', sceneId: opened.sceneId });
-    writeOnTheLogFeed('Sherlo bundler: told the app to reload after an edit');
+    opened.app.send({ action: "reload-after-edit", sceneId: opened.sceneId });
+    writeOnTheLogFeed("Sherlo bundler: told the app to reload after an edit");
   }
 
   /** Whether this app is the one an edit told to reload into its scene, and not back yet. */
@@ -884,9 +884,9 @@ function createCaptureRelay(appHoldMs, storyFileChangedSince, writeOnTheLogFeed)
       scenes: Array.isArray(said.scenes) ? said.scenes : null,
       // The story files that threw as the app loaded them, kept as the app said them.
       brokenFiles: Array.isArray(said.brokenFiles) ? said.brokenFiles : [],
-      mode: typeof said.mode === 'string' ? said.mode : '',
+      mode: typeof said.mode === "string" ? said.mode : "",
       // The stamp of the code the app runs; null from code built into it, which carries none.
-      codeStamp: typeof said.codeStamp === 'string' ? said.codeStamp : null,
+      codeStamp: typeof said.codeStamp === "string" ? said.codeStamp : null,
     };
     var answer = said.answer == null ? null : said.answer;
     // An app that waits again with no answer, after taking the instruction, started over.
@@ -937,8 +937,8 @@ function createCaptureRelay(appHoldMs, storyFileChangedSince, writeOnTheLogFeed)
    * file whose title could not be read may still hold the story. Each goes as file and error only.
    */
   function noSuchStory(known, brokenFiles, storyId) {
-    var answer = { kind: 'no-such-story', known: known };
-    var titlePart = String(storyId).split('--')[0];
+    var answer = { kind: "no-such-story", known: known };
+    var titlePart = String(storyId).split("--")[0];
     var matching = brokenFiles.filter(function (broken) {
       return broken.title !== undefined && idPartOfTitle(broken.title) === titlePart;
     });
@@ -991,14 +991,14 @@ function createCaptureRelay(appHoldMs, storyFileChangedSince, writeOnTheLogFeed)
    *   checked. The refusal names the scenes the bundle holds, the way a story's names the stories.
    */
   function refusalOf(waiting, app, facts) {
-    if (facts.codeStamp !== BUNDLER_STAMP) return { kind: 'old-code', appStamp: facts.codeStamp };
+    if (facts.codeStamp !== BUNDLER_STAMP) return { kind: "old-code", appStamp: facts.codeStamp };
     if (waiting.sceneId === undefined) {
       var lacksTheStory = facts.stories !== null && facts.stories.indexOf(waiting.storyId) === -1;
       return lacksTheStory ? noSuchStory(facts.stories, facts.brokenFiles, waiting.storyId) : null;
     }
     var lacksTheScene = facts.scenes !== null && facts.scenes.indexOf(waiting.sceneId) === -1;
     if (!lacksTheScene || restartCauseOf(app, facts.mode) !== null) return null;
-    return { kind: 'no-such-story', known: facts.scenes };
+    return { kind: "no-such-story", known: facts.scenes };
   }
 
   /**
@@ -1058,9 +1058,9 @@ function createCaptureRelay(appHoldMs, storyFileChangedSince, writeOnTheLogFeed)
    * capture that says when it launched its app (`launchedAt`) is of that app alone.
    */
   function captureStory(question, reply) {
-    var sceneId = typeof question.sceneId === 'string' ? question.sceneId : undefined;
-    var storyId = typeof question.storyId === 'string' ? question.storyId : '';
-    var launchedAt = typeof question.launchedAt === 'number' ? question.launchedAt : undefined;
+    var sceneId = typeof question.sceneId === "string" ? question.sceneId : undefined;
+    var storyId = typeof question.storyId === "string" ? question.storyId : "";
+    var launchedAt = typeof question.launchedAt === "number" ? question.launchedAt : undefined;
     var waiting = {
       storyId: storyId,
       sceneId: sceneId,
@@ -1093,8 +1093,8 @@ function createCaptureRelay(appHoldMs, storyFileChangedSince, writeOnTheLogFeed)
       var error = failures[failures.length - 1].error;
       reply(
         sceneId !== undefined
-          ? { kind: 'crashed', sceneId: sceneId, error: error }
-          : { kind: 'crashed', storyId: storyId, error: error }
+          ? { kind: "crashed", sceneId: sceneId, error: error }
+          : { kind: "crashed", storyId: storyId, error: error },
       );
       return function () {};
     }
@@ -1107,14 +1107,14 @@ function createCaptureRelay(appHoldMs, storyFileChangedSince, writeOnTheLogFeed)
       newestHelloThatWaited !== null &&
       (launchedAt === undefined || newestHelloThatWaited >= launchedAt);
     if (!waitedSinceTheLaunch && sceneId !== undefined) {
-      reply({ kind: 'no-app' });
+      reply({ kind: "no-app" });
       return function () {};
     }
     if (!waitedSinceTheLaunch) {
       waiting.noAppTimer = setTimeout(function () {
         if (driverWaiting !== waiting) return;
         driverWaiting = null;
-        reply({ kind: 'no-app' });
+        reply({ kind: "no-app" });
       }, appHoldMs);
     }
 
@@ -1148,7 +1148,7 @@ function createCaptureRelay(appHoldMs, storyFileChangedSince, writeOnTheLogFeed)
   }
 
   function answerApp(app, payload) {
-    app.send(Object.assign({ action: 'captureInstruction' }, payload));
+    app.send(Object.assign({ action: "captureInstruction" }, payload));
   }
 
   return {
@@ -1190,8 +1190,8 @@ function createLogFeed() {
 
 /** The path part of a request url, without the query it may carry. */
 function pathOf(url) {
-  if (typeof url !== 'string') return '';
-  var queryStart = url.indexOf('?');
+  if (typeof url !== "string") return "";
+  var queryStart = url.indexOf("?");
   return queryStart === -1 ? url : url.slice(0, queryStart);
 }
 
@@ -1199,7 +1199,7 @@ function pathOf(url) {
 function parseMessage(data) {
   try {
     var message = JSON.parse(String(data));
-    return message && typeof message === 'object' && typeof message.action === 'string'
+    return message && typeof message === "object" && typeof message.action === "string"
       ? message
       : null;
   } catch (_) {
@@ -1216,14 +1216,14 @@ function sendOn(webSocket, message) {
  * and nothing else: those are the words that reach a developer's terminal.
  */
 function readThrew(said) {
-  if (!said || typeof said !== 'object') return null;
-  if (typeof said.name !== 'string' || typeof said.message !== 'string') return null;
+  if (!said || typeof said !== "object") return null;
+  if (typeof said.name !== "string" || typeof said.message !== "string") return null;
   return { name: said.name, message: said.message };
 }
 
 /** A wait the driver did not state, or stated nonsensically, falls back to half a minute. */
 function secondsOf(passed) {
-  return typeof passed === 'number' && isFinite(passed) && passed > 0
+  return typeof passed === "number" && isFinite(passed) && passed > 0
     ? passed
     : DEFAULT_PAINT_WAIT_SECONDS;
 }

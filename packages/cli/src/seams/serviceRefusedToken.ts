@@ -7,8 +7,8 @@ export function throwTokenRefusal(error: unknown): never {
 /** The service answered, and refused the token it was sent. */
 export class ServiceRefusedTokenError extends Error {
   constructor() {
-    super('Sherlo refused the token.');
-    this.name = 'ServiceRefusedTokenError';
+    super("Sherlo refused the token.");
+    this.name = "ServiceRefusedTokenError";
   }
 }
 
@@ -31,5 +31,5 @@ function serviceRefusedTheToken(error: unknown): boolean {
     clientError?.errorType,
     ...(clientError?.graphQLErrors ?? []).map((graphQLError) => graphQLError.errorType),
   ];
-  return errorTypes.some((errorType) => /unauthori[sz]ed|forbidden/i.test(errorType ?? ''));
+  return errorTypes.some((errorType) => /unauthori[sz]ed|forbidden/i.test(errorType ?? ""));
 }

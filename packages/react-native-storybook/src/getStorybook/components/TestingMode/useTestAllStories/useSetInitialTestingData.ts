@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { getSealedCore } from '../../../../sealedCore/loadSealedCore';
+import { useEffect } from "react";
+import { getSealedCore } from "../../../../sealedCore/loadSealedCore";
 
 /**
  * A run's first launch: the sealed core lists the stories and sends them to the runner (its

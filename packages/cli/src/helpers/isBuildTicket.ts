@@ -1,4 +1,4 @@
-import { BUILD_TICKET_PREFIX } from '../constants';
+import { BUILD_TICKET_PREFIX } from "../constants";
 
 /**
  * Is this string a build ticket (BUILD_TICKET_PREFIX), the one-run credential an EAS build spends?

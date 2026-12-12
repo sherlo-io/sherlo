@@ -1,4 +1,4 @@
-import fs from 'fs';
+import fs from "fs";
 
 /** How many of a failed build's last lines the run shows. */
 const LAST_LINES_SHOWN = 30;
@@ -13,7 +13,7 @@ const ERROR_PREFIX = /^\s*(?:❌\s*)?(?:error:|[\w.+-]+: (?:fatal )?error: )/i;
 export function lastLinesOf(logPath: string, fromByte = 0): string[] {
   if (!fs.existsSync(logPath)) return [];
   const log = fs.readFileSync(logPath).subarray(fromByte);
-  return buildLogLinesShown(log.toString('utf8'), LAST_LINES_SHOWN);
+  return buildLogLinesShown(log.toString("utf8"), LAST_LINES_SHOWN);
 }
 
 /**
@@ -23,14 +23,14 @@ export function lastLinesOf(logPath: string, fromByte = 0): string[] {
  * lines, together no more than `limit`. A log with no error line shows its last lines.
  */
 export function buildLogLinesShown(logText: string, limit: number): string[] {
-  const lines = logText.trimEnd().split('\n');
+  const lines = logText.trimEnd().split("\n");
   const errorLines: string[] = [];
   const errorIndexes: number[] = [];
   let inWhatWentWrong = false;
   let afterBuildFailed = false;
   lines.forEach((line, index) => {
-    if (line.startsWith('* ')) inWhatWentWrong = line.startsWith('* What went wrong:');
-    if (line.startsWith('** BUILD FAILED **')) afterBuildFailed = true;
+    if (line.startsWith("* ")) inWhatWentWrong = line.startsWith("* What went wrong:");
+    if (line.startsWith("** BUILD FAILED **")) afterBuildFailed = true;
     const isErrorLine =
       inWhatWentWrong ||
       afterBuildFailed ||

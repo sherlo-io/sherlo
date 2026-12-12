@@ -1,9 +1,9 @@
-import { Platform } from '@sherlo/api-types';
+import { Platform } from "@sherlo/api-types";
 
-const DOCS_BASE_URL = 'https://sherlo.io/docs';
+const DOCS_BASE_URL = "https://sherlo.io/docs";
 
-export const CONTACT_EMAIL = 'contact@sherlo.io';
-export const DISCORD_URL = 'https://discord.gg/G7eqTBkWZt';
+export const CONTACT_EMAIL = "contact@sherlo.io";
+export const DISCORD_URL = "https://discord.gg/G7eqTBkWZt";
 
 export const DOCS_LINK = {
   setupMetroConfig: `${DOCS_BASE_URL}/setup#metro-config`,
@@ -25,36 +25,36 @@ export const DOCS_LINK = {
   devices: `${DOCS_BASE_URL}/devices`,
 };
 
-export const PLATFORMS: readonly Platform[] = ['android', 'ios'];
+export const PLATFORMS: readonly Platform[] = ["android", "ios"];
 
 export const PLATFORM_LABEL: { [platform in Platform]: string } = {
-  android: 'Android',
-  ios: 'iOS',
+  android: "Android",
+  ios: "iOS",
 };
 
-export const IOS_FILE_TYPES = ['.app', '.tar.gz', '.tar'] as const;
+export const IOS_FILE_TYPES = [".app", ".tar.gz", ".tar"] as const;
 
 // Mirrors sherlo-runner src/executor/android/constants.ts
-export const ANDROID_ARM64_ABI = 'arm64-v8a';
+export const ANDROID_ARM64_ABI = "arm64-v8a";
 
 /** The processor kinds every Android app must hold native code for. */
-export const ANDROID_REQUIRED_ABIS = [ANDROID_ARM64_ABI, 'x86_64'];
+export const ANDROID_REQUIRED_ABIS = [ANDROID_ARM64_ABI, "x86_64"];
 
-export const DEFAULT_CONFIG_FILENAME = 'sherlo.config.json';
-export const DEFAULT_PROJECT_ROOT = '.';
+export const DEFAULT_CONFIG_FILENAME = "sherlo.config.json";
+export const DEFAULT_PROJECT_ROOT = ".";
 
-export const SHERLO_TEMP_DIRECTORY = '.sherlo';
-export const SHERLO_TEMP_DATA_FILENAME = 'data.json';
+export const SHERLO_TEMP_DIRECTORY = ".sherlo";
+export const SHERLO_TEMP_DATA_FILENAME = "data.json";
 
 /* PACKAGES */
 
-export const EXPO_PACKAGE_NAME = 'expo';
-export const REACT_NATIVE_PACKAGE_NAME = 'react-native';
-export const SHERLO_REACT_NATIVE_STORYBOOK_PACKAGE_NAME = '@sherlo/react-native-storybook';
-export const STORYBOOK_REACT_NATIVE_PACKAGE_NAME = '@storybook/react-native';
+export const EXPO_PACKAGE_NAME = "expo";
+export const REACT_NATIVE_PACKAGE_NAME = "react-native";
+export const SHERLO_REACT_NATIVE_STORYBOOK_PACKAGE_NAME = "@sherlo/react-native-storybook";
+export const STORYBOOK_REACT_NATIVE_PACKAGE_NAME = "@storybook/react-native";
 
-export const MIN_REACT_NATIVE_VERSION = '0.81.0';
-export const MIN_STORYBOOK_REACT_NATIVE_VERSION = '8.0.0';
+export const MIN_REACT_NATIVE_VERSION = "0.81.0";
+export const MIN_STORYBOOK_REACT_NATIVE_VERSION = "8.0.0";
 
 /* COMMANDS */
 
@@ -80,125 +80,125 @@ export const MIN_STORYBOOK_REACT_NATIVE_VERSION = '8.0.0';
  * costs every customer's CI a change for no gain.
  */
 
-export const INIT_COMMAND = 'init';
-export const TEST_COMMAND = 'test';
-export const TEST_EAS_CLOUD_BUILD_COMMAND = 'test:eas-cloud-build';
-export const EAS_BUILD_ON_COMPLETE_COMMAND = 'eas-build-on-complete';
+export const INIT_COMMAND = "init";
+export const TEST_COMMAND = "test";
+export const TEST_EAS_CLOUD_BUILD_COMMAND = "test:eas-cloud-build";
+export const EAS_BUILD_ON_COMPLETE_COMMAND = "eas-build-on-complete";
 /**
  * The package.json script Expo runs when an EAS build is cancelled. It runs
  * `sherlo eas-build-on-complete` too, which tells the two apart by the script it was run as.
  */
-export const EAS_BUILD_ON_CANCEL_SCRIPT = 'eas-build-on-cancel';
-export const FINGERPRINT_COMMAND = 'fingerprint';
-export const VIEW_COMMAND = 'view';
+export const EAS_BUILD_ON_CANCEL_SCRIPT = "eas-build-on-cancel";
+export const FINGERPRINT_COMMAND = "fingerprint";
+export const VIEW_COMMAND = "view";
 /** The `project` resource group. It does nothing on its own - see the subcommands below. */
-export const PROJECT_COMMAND = 'project';
+export const PROJECT_COMMAND = "project";
 /** `sherlo project create --name <name>` - the first management operation (see the note above). */
-export const PROJECT_CREATE_SUBCOMMAND = 'create';
+export const PROJECT_CREATE_SUBCOMMAND = "create";
 /** `sherlo project list --team <teamId>` - one row per project of a team. */
-export const PROJECT_LIST_SUBCOMMAND = 'list';
+export const PROJECT_LIST_SUBCOMMAND = "list";
 /** The `team` resource group. It does nothing on its own - see the subcommands below. */
-export const TEAM_COMMAND = 'team';
+export const TEAM_COMMAND = "team";
 /** `sherlo team create --name <name>`. */
-export const TEAM_CREATE_SUBCOMMAND = 'create';
+export const TEAM_CREATE_SUBCOMMAND = "create";
 /** `sherlo team list` - one row per team the caller belongs to. */
-export const TEAM_LIST_SUBCOMMAND = 'list';
+export const TEAM_LIST_SUBCOMMAND = "list";
 /**
  * `sherlo pose <pose.json|->` - run one command against a declared world and print its screen.
  * Hidden unless SHERLO_DEVTOOLS=1: a tool for the people who work on the tool.
  */
-export const POSE_COMMAND = 'pose';
+export const POSE_COMMAND = "pose";
 /**
  * `sherlo mask` - read a screen on stdin, print it with every volatile class folded to its
  * placeholder, exit 0. The same folding `sherlo pose` applies to a screen it printed itself, on a
  * screen a live run printed. Hidden behind the same gate, for the same reason.
  */
-export const MASK_COMMAND = 'mask';
+export const MASK_COMMAND = "mask";
 /** `sherlo open --story <id>` - put the running app on one named story. A primary flow, so a verb. */
-export const OPEN_COMMAND = 'open';
+export const OPEN_COMMAND = "open";
 /** `sherlo capture --story <id>` - record one story the way a test run does, on the running app. */
-export const CAPTURE_COMMAND = 'capture';
+export const CAPTURE_COMMAND = "capture";
 /** `sherlo preview` - open the review page over the captures kept on this computer. */
-export const PREVIEW_COMMAND = 'preview';
+export const PREVIEW_COMMAND = "preview";
 /** `sherlo suggest` - rank what to test next, from code and git. */
-export const SUGGEST_COMMAND = 'suggest';
+export const SUGGEST_COMMAND = "suggest";
 /** `sherlo suggest --dir <path>` - the app folder to read, instead of the one you stand in. */
-export const DIR_OPTION = 'dir';
+export const DIR_OPTION = "dir";
 /** `sherlo suggest --all` - list every item, not the top 10. */
-export const ALL_OPTION = 'all';
+export const ALL_OPTION = "all";
 /** `sherlo suggest --facts <file>` - what to know to write the test of one screen or component. */
-export const FACTS_OPTION = 'facts';
+export const FACTS_OPTION = "facts";
 /** `sherlo coverage` - list the components no story draws. Hidden from `--help`. */
-export const COVERAGE_COMMAND = 'coverage';
-export const FULL_INIT_COMMAND = 'npx sherlo init';
+export const COVERAGE_COMMAND = "coverage";
+export const FULL_INIT_COMMAND = "npx sherlo init";
 
 /** The port a React Native bundler serves on unless somebody moved it. */
 export const DEFAULT_BUNDLER_PORT = 8081;
 
 /* OPTIONS */
 
-export const ANDROID_OPTION = 'android';
+export const ANDROID_OPTION = "android";
 /** `sherlo fingerprint`: the file to diff the current fingerprints against. */
-export const BASELINE_OPTION = 'baseline';
+export const BASELINE_OPTION = "baseline";
 /** Accept a prebuilt bundle directory instead of bundling (see commands/test/suppliedBundle). */
-export const BUNDLE_DIR_OPTION = 'bundleDir';
+export const BUNDLE_DIR_OPTION = "bundleDir";
 /** Produce a bundle directory `--bundle-dir` will accept (see commands/test/emitBundleDir). */
-export const EMIT_BUNDLE_DIR_OPTION = 'emitBundleDir';
-export const GIT_BRANCH_OPTION = 'gitBranch';
-export const CONFIG_OPTION = 'config';
-export const DIAGNOSTICS_OPTION = 'diagnostics';
-export const EAS_BUILD_SCRIPT_NAME_OPTION = 'easBuildScriptName';
-export const IOS_OPTION = 'ios';
+export const EMIT_BUNDLE_DIR_OPTION = "emitBundleDir";
+export const GIT_BRANCH_OPTION = "gitBranch";
+export const CONFIG_OPTION = "config";
+export const DIAGNOSTICS_OPTION = "diagnostics";
+export const EAS_BUILD_SCRIPT_NAME_OPTION = "easBuildScriptName";
+export const IOS_OPTION = "ios";
 /**
  * `sherlo fingerprint`: print ONE layer's digest on stdout and nothing else, for
  * a shell that captures a single value (see commands/fingerprint/fingerprint).
  */
-export const LAYER_OPTION = 'layer';
-export const MESSAGE_OPTION = 'message';
-export const PROFILE_OPTION = 'profile';
-export const PROJECT_ROOT_OPTION = 'projectRoot';
-export const TOKEN_OPTION = 'token';
+export const LAYER_OPTION = "layer";
+export const MESSAGE_OPTION = "message";
+export const PROFILE_OPTION = "profile";
+export const PROJECT_ROOT_OPTION = "projectRoot";
+export const TOKEN_OPTION = "token";
 /** `sherlo project create`: which team the new project belongs to. */
-export const TEAM_OPTION = 'team';
+export const TEAM_OPTION = "team";
 /**
  * `sherlo init --project <teamId>/<projectIndex>`: the project the app belongs to, the same line
  * setup writes into the config's `project`.
  */
-export const PROJECT_OPTION = 'project';
+export const PROJECT_OPTION = "project";
 /**
  * `sherlo project create`: the name of the thing being created. A NAMED FLAG RATHER THAN A
  * POSITIONAL, so a name is never whatever happened to follow the verb (decided 2026-09-07):
  * `sherlo project create --name "Design System"`, and the same flag on every create that follows.
  */
-export const NAME_OPTION = 'name';
+export const NAME_OPTION = "name";
 /** `sherlo fingerprint`: print every source, package and file under its layer. */
-export const VERBOSE_OPTION = 'verbose';
+export const VERBOSE_OPTION = "verbose";
 /** `sherlo fingerprint`: the file to write the fingerprint document to. */
-export const WRITE_OPTION = 'write';
-export const INCLUDE_OPTION = 'include';
+export const WRITE_OPTION = "write";
+export const INCLUDE_OPTION = "include";
 /** `sherlo test`: the stories this run leaves out, in place of the config's `exclude`. */
-export const EXCLUDE_OPTION = 'exclude';
+export const EXCLUDE_OPTION = "exclude";
 /** `sherlo test`: the devices this run tests on, as the config's `devices` JSON, in place of the config's. */
-export const DEVICES_OPTION = 'devices';
+export const DEVICES_OPTION = "devices";
 /** `--devices` as a refusal names it. */
 export const DEVICES_OPTION_LABEL = `\`--${DEVICES_OPTION}\``;
-export const WAIT_FOR_EAS_BUILD_OPTION = 'waitForEasBuild';
-export const WAIT_OPTION = 'wait';
+export const WAIT_FOR_EAS_BUILD_OPTION = "waitForEasBuild";
+export const WAIT_OPTION = "wait";
 /** `sherlo open --story <id>` - which story to put on screen. */
-export const STORY_OPTION = 'story';
+export const STORY_OPTION = "story";
 /**
  * `sherlo open --scene <id>`, `sherlo capture --scene <id>` - one variant of one screen, by the id
  * Storybook's id style gives it (`chat--conversation`). Booted fresh each time, with no Storybook.
  */
-export const SCENE_OPTION = 'scene';
+export const SCENE_OPTION = "scene";
 /** `sherlo capture --all-scenes` - capture every scene the app declares, one after another. */
-export const ALL_SCENES_OPTION = 'allScenes';
+export const ALL_SCENES_OPTION = "allScenes";
 /** The refusal when `--all-scenes` is given with a story, a scene, a picture path or `--discover`. */
 export function allScenesRefusal(): string {
   return `\`npx sherlo capture --all-scenes\` takes none of \`--${STORY_OPTION}\`, \`--${SCENE_OPTION}\`, \`--${PNG_OPTION}\` or \`--${DISCOVER_OPTION}\`.`;
 }
 /** `sherlo capture --all-scenes --stop-on-repeat` - stop when 2 scenes in a row end for one cause, instead of warning once and carrying on. */
-export const STOP_ON_REPEAT_OPTION = 'stopOnRepeat';
+export const STOP_ON_REPEAT_OPTION = "stopOnRepeat";
 /** The refusal when `--stop-on-repeat` is given without `--all-scenes`. */
 export function stopOnRepeatRefusal(): string {
   return `\`npx sherlo capture --stop-on-repeat\` needs \`--all-scenes\`.`;
@@ -207,47 +207,47 @@ export function stopOnRepeatRefusal(): string {
  * `sherlo capture --scene <id> --discover` - hold every request the scene makes that no mock
  * answers, and list them as the rules that would answer them instead of capturing a picture.
  */
-export const DISCOVER_OPTION = 'discover';
+export const DISCOVER_OPTION = "discover";
 /** The refusal when `--discover` is given without `--scene`, or with `--png` (a discover capture writes no picture). */
 export function discoverRefusal(): string {
   return `\`npx sherlo capture --${DISCOVER_OPTION}\` needs \`--${SCENE_OPTION}\` and cannot be combined with \`--${PNG_OPTION}\`.`;
 }
 /** The refusal when `--scene` and `--story` are both given; `command` is `open` or `capture`. */
-export function sceneWithStoryRefusal(command: 'open' | 'capture'): string {
+export function sceneWithStoryRefusal(command: "open" | "capture"): string {
   return `\`npx sherlo ${command}\` takes \`--${SCENE_OPTION}\` or \`--${STORY_OPTION}\`, not both.`;
 }
 /** Where the bundler is, for the rare project that moved it off {@link DEFAULT_BUNDLER_PORT}. */
-export const PORT_OPTION = 'port';
+export const PORT_OPTION = "port";
 /**
  * How long `sherlo open --wait` waits, in SECONDS - deliberately not `--wait-timeout`, which is
  * the one `test` and `view` take and is counted in minutes. Two flags that sound alike and count
  * differently is one flag too many.
  */
-export const TIMEOUT_OPTION = 'timeout';
-export const WAIT_TIMEOUT_OPTION = 'waitTimeout';
+export const TIMEOUT_OPTION = "timeout";
+export const WAIT_TIMEOUT_OPTION = "waitTimeout";
 /** `sherlo capture --json`, `sherlo view --json` - print the whole record as JSON instead of a screen. */
-export const JSON_OPTION = 'json';
+export const JSON_OPTION = "json";
 /**
  * `sherlo capture --logs` - print Sherlo's log from the app after the story. The record already
  * carries them (see `--json`); this is the one flag that puts them on the screen too.
  */
-export const LOGS_OPTION = 'logs';
+export const LOGS_OPTION = "logs";
 /** `sherlo capture --tree` - print the view tree on the screen; without it one line counts the views. */
-export const TREE_OPTION = 'tree';
+export const TREE_OPTION = "tree";
 /** `sherlo capture --list` - print every story id of the running app, one per line, and take no picture. */
-export const LIST_OPTION = 'list';
+export const LIST_OPTION = "list";
 /** The refusal when `--list` is given with a story, a scene or `--all-scenes`: it only lists. */
 export function listRefusal(): string {
   return `\`npx sherlo capture --${LIST_OPTION}\` takes none of \`--${STORY_OPTION}\`, \`--${SCENE_OPTION}\` or \`--${ALL_SCENES_OPTION}\`.`;
 }
 /** `sherlo capture --scene <id> --png <path>` - save the screen as Sherlo captured it. */
-export const PNG_OPTION = 'png';
+export const PNG_OPTION = "png";
 /** The refusal when `--png` is given without `--scene` (with `--story`, or alone): the same shape as {@link sceneWithStoryRefusal}. */
 export function pngWithoutSceneRefusal(): string {
   return `\`npx sherlo capture\` takes \`--${PNG_OPTION}\` only with \`--${SCENE_OPTION}\`.`;
 }
 /** `sherlo coverage --props` - also list the prop values no story file sets. */
-export const PROPS_OPTION = 'props';
+export const PROPS_OPTION = "props";
 
 /* TOKENS */
 
@@ -257,17 +257,17 @@ export const PROPS_OPTION = 'props';
  * `sherlo test` writes it into `.sherlo/data.json` in place of any token, and the EAS hook spends
  * it whole. Must match the prefix the service issues it with.
  */
-export const BUILD_TICKET_PREFIX = 'sbt_';
+export const BUILD_TICKET_PREFIX = "sbt_";
 
 /**
  * How a GITHUB SESSION starts: the three-hour credential the service trades for a GitHub Actions
  * job's ID token. Opaque like a personal token, and sent whole. Must match the prefix the service
  * issues it with.
  */
-export const GITHUB_SESSION_PREFIX = 'sgh_';
+export const GITHUB_SESSION_PREFIX = "sgh_";
 
 /** The audience a GitHub ID token is requested for: the one the service checks it against. */
-export const GITHUB_ID_TOKEN_AUDIENCE = 'https://api.sherlo.io';
+export const GITHUB_ID_TOKEN_AUDIENCE = "https://api.sherlo.io";
 
 /** Refused locally, so an over-long name costs no round trip. Mirrors the API's own limit. */
 export const MAX_PROJECT_NAME_LENGTH = 64;
@@ -275,7 +275,7 @@ export const MAX_PROJECT_NAME_LENGTH = 64;
 export const MAX_TEAM_NAME_LENGTH = 32;
 
 export const COLOR = {
-  reported: 'FFB36C',
-  approved: '79E8A5',
-  noChanges: '64B5F6',
+  reported: "FFB36C",
+  approved: "79E8A5",
+  noChanges: "64B5F6",
 };

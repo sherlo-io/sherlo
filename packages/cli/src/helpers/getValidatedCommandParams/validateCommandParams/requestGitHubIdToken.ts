@@ -1,11 +1,11 @@
-import { GITHUB_ID_TOKEN_AUDIENCE } from '../../../constants';
-import { renderNoGitHubIdToken } from '../../../render/pushCredential';
-import throwError from '../../throwError';
+import { GITHUB_ID_TOKEN_AUDIENCE } from "../../../constants";
+import { renderNoGitHubIdToken } from "../../../render/pushCredential";
+import throwError from "../../throwError";
 
 /** The one kind of GET this makes, the way `fetch` answers it. */
 type FetchUrl = (
   url: string,
-  init: { headers: { Authorization: string } }
+  init: { headers: { Authorization: string } },
 ) => Promise<{ ok: boolean; json(): Promise<unknown> }>;
 
 /**
@@ -32,7 +32,7 @@ async function requestGitHubIdToken({
 
   const body = response.ok ? ((await response.json()) as { value?: unknown }) : undefined;
 
-  if (typeof body?.value !== 'string' || !body.value) throwError(renderNoGitHubIdToken());
+  if (typeof body?.value !== "string" || !body.value) throwError(renderNoGitHubIdToken());
 
   return body.value;
 }

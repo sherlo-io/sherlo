@@ -1,6 +1,6 @@
-import type { NetworkMockDeclaration } from './networkDeclaration';
-import { mergeDefinitions } from './mergeDefinitions';
-import { DeepPartial, MockDefinition, MockSet, MOCKED_MODULE_KEY } from './types';
+import type { NetworkMockDeclaration } from "./networkDeclaration";
+import { mergeDefinitions } from "./mergeDefinitions";
+import { DeepPartial, MockDefinition, MockSet, MOCKED_MODULE_KEY } from "./types";
 
 /**
  * One module mock a story hands over: the module it stands in for, and what to serve for it.
@@ -20,7 +20,7 @@ import { DeepPartial, MockDefinition, MockSet, MOCKED_MODULE_KEY } from './types
  * so a loop the app starts on its first frame already reads the frozen clock.
  */
 export interface ModuleMockDeclaration {
-  kind: 'module';
+  kind: "module";
   moduleKey: () => Promise<string | undefined>;
   definition: MockDefinition;
   specifierAsWritten?: string;
@@ -40,15 +40,15 @@ export type MockDeclaration = ModuleMockDeclaration | NetworkMockDeclaration;
 export type StoryMocks = MockDeclaration[] | MockSet;
 
 export function isModuleDeclaration(
-  declaration: MockDeclaration
+  declaration: MockDeclaration,
 ): declaration is ModuleMockDeclaration {
-  return declaration.kind === 'module';
+  return declaration.kind === "module";
 }
 
 export function isNetworkDeclaration(
-  declaration: MockDeclaration
+  declaration: MockDeclaration,
 ): declaration is NetworkMockDeclaration {
-  return declaration.kind === 'network';
+  return declaration.kind === "network";
 }
 
 /**
@@ -58,22 +58,22 @@ export function isNetworkDeclaration(
  * wrote, when the bundler's transform handed that over, and under what it declares. No module is
  * ever called this, so nothing filed under it can apply, which is exactly the state that fails.
  */
-const UNSHIMMED_IMPORT_PREFIX = 'an import with no shim, ';
-const WRITTEN_SPECIFIER_PREFIX = 'importing ';
+const UNSHIMMED_IMPORT_PREFIX = "an import with no shim, ";
+const WRITTEN_SPECIFIER_PREFIX = "importing ";
 
 function unshimmedImportName({ definition, specifierAsWritten }: ModuleMockDeclaration): string {
   const importing =
     specifierAsWritten === undefined
-      ? ''
+      ? ""
       : `${WRITTEN_SPECIFIER_PREFIX}${JSON.stringify(specifierAsWritten)}, `;
   return `${UNSHIMMED_IMPORT_PREFIX}${importing}declaring ${declaredExportsOf(definition)}`;
 }
 
 function declaredExportsOf(definition: MockDefinition): string {
-  if (typeof definition === 'function') return 'a factory';
+  if (typeof definition === "function") return "a factory";
 
   const exportNames = Object.keys(definition);
-  return exportNames.length === 0 ? 'nothing' : exportNames.join(', ');
+  return exportNames.length === 0 ? "nothing" : exportNames.join(", ");
 }
 
 export function isUnshimmedImportName(key: string): boolean {
@@ -107,19 +107,19 @@ export function specifierInUnshimmedName(key: string): string | undefined {
  */
 export function mock<M>(
   importModule: () => Promise<M>,
-  definition: DeepPartial<M> | ((original: M) => DeepPartial<M>)
+  definition: DeepPartial<M> | ((original: M) => DeepPartial<M>),
 ): ModuleMockDeclaration;
 // The third argument is never written by a story: the bundler's transform of story files adds it.
 export function mock<M>(
   importModule: () => Promise<M>,
   definition: DeepPartial<M> | ((original: M) => DeepPartial<M>),
-  specifierAsWritten?: string
+  specifierAsWritten?: string,
 ): ModuleMockDeclaration {
   return {
-    kind: 'module',
+    kind: "module",
     moduleKey: () => importModule().then(readModuleKey, readKeyOfFailedImport),
     definition: definition as MockDefinition,
-    ...(typeof specifierAsWritten === 'string' ? { specifierAsWritten } : {}),
+    ...(typeof specifierAsWritten === "string" ? { specifierAsWritten } : {}),
   };
 }
 
@@ -128,7 +128,7 @@ const standInKeyOfThrown = new WeakMap<object, string>();
 
 /** A stand-in for module `key` threw `thrown` while loading its real module, with no mock of it. */
 export function recordThrownByStandIn(key: string, thrown: unknown): void {
-  if (typeof thrown === 'object' && thrown !== null) standInKeyOfThrown.set(thrown, key);
+  if (typeof thrown === "object" && thrown !== null) standInKeyOfThrown.set(thrown, key);
 }
 
 /**
@@ -139,7 +139,7 @@ export function recordThrownByStandIn(key: string, thrown: unknown): void {
  */
 function readKeyOfFailedImport(error: unknown): string {
   const key =
-    typeof error === 'object' && error !== null ? standInKeyOfThrown.get(error) : undefined;
+    typeof error === "object" && error !== null ? standInKeyOfThrown.get(error) : undefined;
   if (key === undefined) throw error;
   return key;
 }
@@ -159,7 +159,7 @@ export async function resolveDeclarations(declarations: MockDeclaration[]): Prom
   const keys = await Promise.all(
     // An import that fails to load names no module, and fails its story like one that reached
     // no shim - it must not take the story's other mocks down with it.
-    moduleDeclarations.map((declaration) => declaration.moduleKey().catch(() => undefined))
+    moduleDeclarations.map((declaration) => declaration.moduleKey().catch(() => undefined)),
   );
 
   const mocks: MockSet = {};
@@ -182,7 +182,7 @@ export function declarationsOf(mocks: StoryMocks): MockDeclaration[] {
   if (Array.isArray(mocks)) return mocks;
 
   return Object.keys(mocks).map((key) => ({
-    kind: 'module' as const,
+    kind: "module" as const,
     moduleKey: () => Promise.resolve(key),
     definition: mocks[key],
   }));
@@ -203,8 +203,8 @@ function readModuleKey(imported: unknown): string | undefined {
 }
 
 function readKeySymbol(value: unknown): string | undefined {
-  if (!value || (typeof value !== 'object' && typeof value !== 'function')) return undefined;
+  if (!value || (typeof value !== "object" && typeof value !== "function")) return undefined;
 
   const key = (value as Record<PropertyKey, unknown>)[MOCKED_MODULE_KEY];
-  return typeof key === 'string' ? key : undefined;
+  return typeof key === "string" ? key : undefined;
 }

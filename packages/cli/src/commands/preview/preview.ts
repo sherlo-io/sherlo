@@ -9,24 +9,24 @@
  * Nothing here logs in, talks to Sherlo's backend or needs a project or a team: the kept captures
  * are the whole input (see ../../seams/localCaptures).
  */
-import path from 'path';
-import { JSON_OPTION } from '../../constants';
-import { throwError } from '../../helpers';
-import getCwd from '../../helpers/getCwd';
+import path from "path";
+import { JSON_OPTION } from "../../constants";
+import { throwError } from "../../helpers";
+import getCwd from "../../helpers/getCwd";
 import {
   renderPreview,
   renderReportBrowserNotOpened,
   renderReportPageMissing,
-} from '../../render/capturedReport';
-import { browser } from '../../seams/browser';
+} from "../../render/capturedReport";
+import { browser } from "../../seams/browser";
 import {
   CAPTURES_FOLDER,
   readCapturingIds,
   readKeptCaptures,
   samePicture,
-} from '../../seams/localCaptures';
-import { localServer } from '../../seams/localServer';
-import { buildReport } from './buildReport';
+} from "../../seams/localCaptures";
+import { localServer } from "../../seams/localServer";
+import { buildReport } from "./buildReport";
 
 export type PreviewOptions = {
   [JSON_OPTION]?: boolean;
@@ -37,7 +37,7 @@ async function preview(passedOptions: PreviewOptions): Promise<void> {
 
   const reportNow = (
     isLive: boolean,
-    pictureOf: (folder: string, file: string, kind: 'screen' | 'ended') => string
+    pictureOf: (folder: string, file: string, kind: "screen" | "ended") => string,
   ) =>
     buildReport({
       captures: readKeptCaptures(root),
@@ -49,8 +49,8 @@ async function preview(passedOptions: PreviewOptions): Promise<void> {
       pictureOf: (capture, kind) =>
         pictureOf(
           capture.folder,
-          (kind === 'ended' ? capture.endedPath : capture.screenPath) ?? '',
-          kind
+          (kind === "ended" ? capture.endedPath : capture.screenPath) ?? "",
+          kind,
         ),
     });
 
@@ -68,7 +68,7 @@ async function preview(passedOptions: PreviewOptions): Promise<void> {
     reportNow(
       true,
       (folder, _file, kind) =>
-        `data/pictures/${path.basename(folder)}${kind === 'ended' ? '.ended' : ''}.png`
+        `data/pictures/${path.basename(folder)}${kind === "ended" ? ".ended" : ""}.png`,
     );
   const server = await localServer().serve({
     pageFolder,
@@ -83,10 +83,10 @@ async function preview(passedOptions: PreviewOptions): Promise<void> {
     notCaptured: summary.notCapturedCount,
     changed: summary.changedCount,
   };
-  process.stdout.write(`${renderPreview(server.address, counts, watched).join('\n')}\n`);
+  process.stdout.write(`${renderPreview(server.address, counts, watched).join("\n")}\n`);
 
   if (!(await browser().open(server.address))) {
-    process.stdout.write(`${renderReportBrowserNotOpened().join('\n')}\n`);
+    process.stdout.write(`${renderReportBrowserNotOpened().join("\n")}\n`);
   }
 
   // Nobody can press Ctrl+C in an agent's shell, and a run that never ends holds that shell.

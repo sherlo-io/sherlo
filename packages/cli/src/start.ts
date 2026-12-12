@@ -1,5 +1,5 @@
-import { Command, Option } from 'commander';
-import { version } from '../package.json';
+import { Command, Option } from "commander";
+import { version } from "../package.json";
 import {
   build,
   easBuildOnComplete,
@@ -19,15 +19,15 @@ import {
   suggest,
   test,
   view,
-} from './commands';
+} from "./commands";
 import {
   BUILD_CACHE_OPTION,
   BUILD_COMMAND,
   PARALLEL_BUILDS_OPTION,
   PLATFORM_OPTION,
   RUN_ID_OPTION,
-} from './commands/test/appBuild/buildSettings';
-import { CACHE_DIR_ENV_VAR } from './commands/test/appBuild/cacheFolder';
+} from "./commands/test/appBuild/buildSettings";
+import { CACHE_DIR_ENV_VAR } from "./commands/test/appBuild/cacheFolder";
 import {
   ANDROID_OPTION,
   BASELINE_OPTION,
@@ -79,34 +79,34 @@ import {
   WAIT_OPTION,
   WAIT_TIMEOUT_OPTION,
   WRITE_OPTION,
-} from './constants';
-import { addDevtoolsCommands } from './devtoolsCommands';
-import { printTheLogoInATerminal } from './commands/shared/terminal';
-import { LOGIN_COMMAND } from './commands/login/constants';
-import { LOGOUT_COMMAND } from './commands/logout/constants';
-import { FEEDBACK_COMMAND } from './commands/feedback/constants';
-import { reporting, withCommandTimeout } from './helpers';
-import exitAfterOutput from './helpers/exitAfterOutput';
-import { LOCAL_COMMAND_OPTION_DEFINITION, SUGGEST_DESCRIPTION } from './helpers/localCommandHelp';
-import { hideTokens, recordLastCommand } from './helpers/lastCommandRecord';
-import { captureCommandOptions } from './commands/capture';
+} from "./constants";
+import { addDevtoolsCommands } from "./devtoolsCommands";
+import { printTheLogoInATerminal } from "./commands/shared/terminal";
+import { LOGIN_COMMAND } from "./commands/login/constants";
+import { LOGOUT_COMMAND } from "./commands/logout/constants";
+import { FEEDBACK_COMMAND } from "./commands/feedback/constants";
+import { reporting, withCommandTimeout } from "./helpers";
+import exitAfterOutput from "./helpers/exitAfterOutput";
+import { LOCAL_COMMAND_OPTION_DEFINITION, SUGGEST_DESCRIPTION } from "./helpers/localCommandHelp";
+import { hideTokens, recordLastCommand } from "./helpers/lastCommandRecord";
+import { captureCommandOptions } from "./commands/capture";
 import {
   decideScenesBeforeCommands,
   openSceneOptions,
   SCENE_OPTION_DEFINITION,
-} from './helpers/sceneOptions';
+} from "./helpers/sceneOptions";
 import {
   refuseBinaryPathFlags,
   refuseTokenFlag,
   refuseUnknownPlatformFlag,
-} from './helpers/refusedFlags';
-import { emit } from './helpers/transcriptSink';
-import type { FeedbackOptions } from './commands/feedback/feedback';
-import { renderFeedbackFormat } from './render/feedback';
-import { renderHelpBlock } from './render/testSteps';
+} from "./helpers/refusedFlags";
+import { emit } from "./helpers/transcriptSink";
+import type { FeedbackOptions } from "./commands/feedback/feedback";
+import { renderFeedbackFormat } from "./render/feedback";
+import { renderHelpBlock } from "./render/testSteps";
 
 // Disable all Node.js warnings
-process.removeAllListeners('warning');
+process.removeAllListeners("warning");
 
 async function start() {
   try {
@@ -117,9 +117,9 @@ async function start() {
     const program = new Command();
 
     program
-      .name('sherlo')
-      .version(version, '--version', 'Output the version number')
-      .description('Sherlo CLI: Visual testing for React Native');
+      .name("sherlo")
+      .version(version, "--version", "Output the version number")
+      .description("Sherlo CLI: Visual testing for React Native");
 
     addInitCommand(program);
     addLoginCommand(program);
@@ -140,7 +140,7 @@ async function start() {
     addDevtoolsCommands(program);
 
     if (process.argv.length === 2) {
-      console.log('Choose a Sherlo command. Use --help for more information.');
+      console.log("Choose a Sherlo command. Use --help for more information.");
       await exitAfterOutput(0);
     }
 
@@ -159,7 +159,7 @@ async function start() {
       for (const line of renderHelpBlock()) console.log(line);
 
       // A Node file-system error's `code` is a string (`'ENOENT'`), which `process.exit` refuses.
-      return exitAfterOutput(typeof error.code === 'number' && error.code !== 0 ? error.code : 1);
+      return exitAfterOutput(typeof error.code === "number" && error.code !== 0 ? error.code : 1);
     });
   }
 }
@@ -169,83 +169,83 @@ export default start;
 /* ========================================================================== */
 
 const COMMAND_DESCRIPTION = {
-  [INIT_COMMAND]: 'Initialize Sherlo',
-  [LOGIN_COMMAND]: 'Log in to Sherlo through your browser and save the login on this computer',
-  [LOGOUT_COMMAND]: 'Log out of Sherlo and delete the login saved on this computer',
-  [FEEDBACK_COMMAND]: 'Send the Sherlo team a report of something broken, missing or unclear',
+  [INIT_COMMAND]: "Initialize Sherlo",
+  [LOGIN_COMMAND]: "Log in to Sherlo through your browser and save the login on this computer",
+  [LOGOUT_COMMAND]: "Log out of Sherlo and delete the login saved on this computer",
+  [FEEDBACK_COMMAND]: "Send the Sherlo team a report of something broken, missing or unclear",
   [TEST_COMMAND]:
-    'Run visual tests.\n' +
-    '  Tests JS-only changes against the stored app build, with no build. When native code\n' +
-    '  or build settings changed, builds the app first (with Gradle and Xcode, or on EAS in EAS\n' +
-    '  mode).',
+    "Run visual tests.\n" +
+    "  Tests JS-only changes against the stored app build, with no build. When native code\n" +
+    "  or build settings changed, builds the app first (with Gradle and Xcode, or on EAS in EAS\n" +
+    "  mode).",
   [BUILD_COMMAND]:
-    'Build the app into the local build cache, and push nothing.\n' +
-    '  A later `npx sherlo test` takes the build from the cache instead of compiling, for as long\n' +
+    "Build the app into the local build cache, and push nothing.\n" +
+    "  A later `npx sherlo test` takes the build from the cache instead of compiling, for as long\n" +
     "  as the app's native code and build settings are unchanged.",
   [EAS_BUILD_ON_COMPLETE_COMMAND]:
-    'Hand a finished EAS build to its Sherlo test (run by EAS, from package.json, in EAS mode)',
+    "Hand a finished EAS build to its Sherlo test (run by EAS, from package.json, in EAS mode)",
   [VIEW_COMMAND]:
-    'Look at a build without touching it: its run status, its review tally, the same\n' +
-    '  status sentence the GitHub check posts, and its link. Opens nothing and uploads\n' +
+    "Look at a build without touching it: its run status, its review tally, the same\n" +
+    "  status sentence the GitHub check posts, and its link. Opens nothing and uploads\n" +
     `  nothing. \`--${WAIT_OPTION}\` blocks until the build is terminal and exits under the\n` +
     `  same contract as \`test --${WAIT_OPTION}\`; without it the exit code is 0 whatever the\n` +
-    '  build says.',
+    "  build says.",
   [OPEN_COMMAND]:
-    'Put the app you are running on one named Storybook story.\n' +
-    '  Talks to your own bundler, never to Sherlo: no token, no upload, nothing leaves\n' +
+    "Put the app you are running on one named Storybook story.\n" +
+    "  Talks to your own bundler, never to Sherlo: no token, no upload, nothing leaves\n" +
     `  the machine. \`--${WAIT_OPTION}\` holds until the app reports the story on screen.\n` +
-    '  Exit 0 when the story is showing, 1 when it is not.',
+    "  Exit 0 when the story is showing, 1 when it is not.",
   [CAPTURE_COMMAND]:
-    'Record one story the way a Sherlo test run does, on the app you are running.\n' +
-    '  Testing mode, the same stabilization, the same view tree - printed here, uploaded\n' +
+    "Record one story the way a Sherlo test run does, on the app you are running.\n" +
+    "  Testing mode, the same stabilization, the same view tree - printed here, uploaded\n" +
     `  nowhere. \`--${JSON_OPTION}\` prints the whole record for a program to read, which\n` +
     `  includes Sherlo's log from the app; \`--${LOGS_OPTION}\` prints that log on the screen too.\n` +
-    '  Exit 0 when a record came back, 1 when it did not.',
+    "  Exit 0 when a record came back, 1 when it did not.",
   [PREVIEW_COMMAND]:
-    'Open the review page over the captures kept on this computer, and keep it up to date.\n' +
-    '  Serves the page from your machine: no login, no network, nothing leaves it.\n' +
+    "Open the review page over the captures kept on this computer, and keep it up to date.\n" +
+    "  Serves the page from your machine: no login, no network, nothing leaves it.\n" +
     `  \`--${JSON_OPTION}\` prints the same facts once as data for a program to read, and\n` +
-    '  opens nothing.',
+    "  opens nothing.",
   [SUGGEST_COMMAND]: SUGGEST_DESCRIPTION,
   [COVERAGE_COMMAND]:
-    'List the components no story draws, the most imported first.\n' +
-    '  Reads your source files: no bundler, no phone, no login. A component only a story\n' +
-    '  marked `sherlo: { exclude: true }` imports counts as not covered.\n' +
+    "List the components no story draws, the most imported first.\n" +
+    "  Reads your source files: no bundler, no phone, no login. A component only a story\n" +
+    "  marked `sherlo: { exclude: true }` imports counts as not covered.\n" +
     `  \`--${PROPS_OPTION}\` also reads your story files and TypeScript types and lists the prop\n` +
-    '  values no story file sets for its own component.',
+    "  values no story file sets for its own component.",
   [`${PROJECT_COMMAND} ${PROJECT_CREATE_SUBCOMMAND}`]:
-    'Create a project in a team and print its project token ONCE.\n' +
+    "Create a project in a team and print its project token ONCE.\n" +
     `  Authorized by your login (\`npx sherlo ${LOGIN_COMMAND}\`), which is a different credential\n` +
-    '  from the project token CI keeps in SHERLO_TOKEN: a login names a person, a project\n' +
-    '  token names a project.\n' +
-    '  The project token it prints cannot be shown again - store it when you see it.',
+    "  from the project token CI keeps in SHERLO_TOKEN: a login names a person, a project\n" +
+    "  token names a project.\n" +
+    "  The project token it prints cannot be shown again - store it when you see it.",
   [`${PROJECT_COMMAND} ${PROJECT_LIST_SUBCOMMAND}`]:
     "List a team's projects: index, name, build count and main branch.\n" +
     `  Authorized by your login (\`npx sherlo ${LOGIN_COMMAND}\`), same as\n` +
     `  \`npx sherlo ${PROJECT_COMMAND} ${PROJECT_CREATE_SUBCOMMAND}\`. Uploads nothing, creates nothing.`,
   [`${TEAM_COMMAND} ${TEAM_CREATE_SUBCOMMAND}`]:
-    'Create a team and print its id.\n' +
+    "Create a team and print its id.\n" +
     `  Authorized by your login (\`npx sherlo ${LOGIN_COMMAND}\`), same as\n` +
     `  \`npx sherlo ${PROJECT_COMMAND} ${PROJECT_CREATE_SUBCOMMAND}\`.`,
   [`${TEAM_COMMAND} ${TEAM_LIST_SUBCOMMAND}`]:
-    'List every team you belong to: id, name and project count.\n' +
+    "List every team you belong to: id, name and project count.\n" +
     `  Authorized by your login (\`npx sherlo ${LOGIN_COMMAND}\`).\n` +
     `  Takes no \`--${TEAM_OPTION}\`: it answers for every team you belong to.`,
   [FINGERPRINT_COMMAND]:
-    'Print the fingerprints `test` computes for this project, one line per layer\n' +
-    '  (native, dependencies, js, base). Runs entirely locally: no token, no upload.\n' +
+    "Print the fingerprints `test` computes for this project, one line per layer\n" +
+    "  (native, dependencies, js, base). Runs entirely locally: no token, no upload.\n" +
     `  With \`--${WRITE_OPTION} <file>\`: also writes the digests and what they were computed\n` +
-    '  over (package versions, file digests) to <file>.\n' +
+    "  over (package versions, file digests) to <file>.\n" +
     `  With \`--${BASELINE_OPTION} <file>\`: diffs the current project against a file written by\n` +
     `  \`--${WRITE_OPTION}\` and prints what changed per layer. Exits 1 when any layer changed.\n` +
     `  With \`--${LAYER_OPTION} <layer>\`: prints THAT layer's digest alone, for a shell that\n` +
-    '  captures one value instead of parsing a report.',
+    "  captures one value instead of parsing a report.",
 };
 
 const OPTION_DEFINITION: Record<string, [string, string]> = {
   [GIT_BRANCH_OPTION]: [
-    '--git-branch <branch>',
-    'Override the git branch name captured for this build (takes precedence over SHERLO_BRANCH and all CI-provider env vars)',
+    "--git-branch <branch>",
+    "Override the git branch name captured for this build (takes precedence over SHERLO_BRANCH and all CI-provider env vars)",
   ],
   [CONFIG_OPTION]: [
     `--${CONFIG_OPTION} <path>`,
@@ -253,7 +253,7 @@ const OPTION_DEFINITION: Record<string, [string, string]> = {
   ],
   [DIAGNOSTICS_OPTION]: [
     `--${DIAGNOSTICS_OPTION} <names>`,
-    'Diagnostics to collect, comma-separated (e.g. androidWindowDump,stabilizationFrames)',
+    "Diagnostics to collect, comma-separated (e.g. androidWindowDump,stabilizationFrames)",
   ],
   [INCLUDE_OPTION]: [
     `--${INCLUDE_OPTION} <stories>`,
@@ -271,66 +271,66 @@ const OPTION_DEFINITION: Record<string, [string, string]> = {
   [LAYER_OPTION]: [
     `--${LAYER_OPTION} <layer>`,
     "Print ONE layer's digest on stdout and nothing else: `native`, `dependencies`, `base`, " +
-      '`js:android` or `js:ios`. THE BARE DIGEST, deliberately not the `key=value` form ' +
+      "`js:android` or `js:ios`. THE BARE DIGEST, deliberately not the `key=value` form " +
       `\`npx sherlo ${TEST_COMMAND}\` prints for the same numbers: that form serves a reader parsing many ` +
-      'keys out of one run, this one serves a shell capturing a single value ' +
-      '(`FP=$(npx sherlo fingerprint --layer base)`). A layer that cannot be computed exits ' +
+      "keys out of one run, this one serves a shell capturing a single value " +
+      "(`FP=$(npx sherlo fingerprint --layer base)`). A layer that cannot be computed exits " +
       'non-zero and says why, so silence can never be read as "nothing changed". Cannot be ' +
       `combined with \`--${WRITE_OPTION}\`, \`--${BASELINE_OPTION}\` or \`--${VERBOSE_OPTION}\`, ` +
-      'which write to the same stdout.',
+      "which write to the same stdout.",
   ],
   [BASELINE_OPTION]: [
     `--${BASELINE_OPTION} <file>`,
     `Diff the current fingerprints against a file written by \`--${WRITE_OPTION}\`. ` +
-      'Prints, per layer, unchanged or changed followed by the changed packages and files. ' +
-      'Exits 1 when any layer changed, 0 otherwise.',
+      "Prints, per layer, unchanged or changed followed by the changed packages and files. " +
+      "Exits 1 when any layer changed, 0 otherwise.",
   ],
   [BUNDLE_DIR_OPTION]: [
-    '--bundle-dir <path>',
-    'Use a prebuilt bundle from <path> instead of running the bundler. The directory ' +
-      'must hold, for each tested platform, the bundle, its assets, its module manifest ' +
-      'and the sidecar recording what it was built from - produce one with ' +
-      '`--emit-bundle-dir`. Every field of that sidecar is checked against this project ' +
-      'first, and a mismatch is refused rather than bundled around. The checks read the ' +
-      'checkout and the lockfile only: the accepting machine needs no `node_modules`.',
+    "--bundle-dir <path>",
+    "Use a prebuilt bundle from <path> instead of running the bundler. The directory " +
+      "must hold, for each tested platform, the bundle, its assets, its module manifest " +
+      "and the sidecar recording what it was built from - produce one with " +
+      "`--emit-bundle-dir`. Every field of that sidecar is checked against this project " +
+      "first, and a mismatch is refused rather than bundled around. The checks read the " +
+      "checkout and the lockfile only: the accepting machine needs no `node_modules`.",
   ],
   [EMIT_BUNDLE_DIR_OPTION]: [
-    '--emit-bundle-dir <path>',
-    'Bundle as usual, write the result to <path> in the layout `--bundle-dir` accepts, ' +
-      'then exit. Uploads nothing, creates no build, makes no network call. Use it to ' +
-      'build the bundle once (in CI, in a monorepo pipeline) and hand it to every run ' +
-      'that follows.',
+    "--emit-bundle-dir <path>",
+    "Bundle as usual, write the result to <path> in the layout `--bundle-dir` accepts, " +
+      "then exit. Uploads nothing, creates no build, makes no network call. Use it to " +
+      "build the bundle once (in CI, in a monorepo pipeline) and hand it to every run " +
+      "that follows.",
   ],
-  [MESSAGE_OPTION]: [`--${MESSAGE_OPTION} <message>`, 'Custom message to label the test'],
+  [MESSAGE_OPTION]: [`--${MESSAGE_OPTION} <message>`, "Custom message to label the test"],
   [PROFILE_OPTION]: [
     `--${PROFILE_OPTION} <profile>`,
-    'EAS Build profile the finished build was made with',
+    "EAS Build profile the finished build was made with",
   ],
   [PROJECT_ROOT_OPTION]: [
     `--${PROJECT_ROOT_OPTION} <path>`,
     `Path to the root directory of your project (default: ${DEFAULT_PROJECT_ROOT})`,
   ],
-  [TOKEN_OPTION]: [`--${TOKEN_OPTION} <token>`, 'Authentication token for the project'],
+  [TOKEN_OPTION]: [`--${TOKEN_OPTION} <token>`, "Authentication token for the project"],
   [NAME_OPTION]: [
     `--${NAME_OPTION} <name>`,
-    'The name of the project to create, as the web app will show it. Quote a name with spaces.',
+    "The name of the project to create, as the web app will show it. Quote a name with spaces.",
   ],
   [TEAM_OPTION]: [
     `--${TEAM_OPTION} <teamId>`,
     "The team to create the project in - the `t=` value in the web app's URL. Required: " +
-      'your login names a person, so there is no team to infer.',
+      "your login names a person, so there is no team to infer.",
   ],
   [PROJECT_OPTION]: [
     `--${PROJECT_OPTION} <teamId>/<projectIndex>`,
-    'The project this app belongs to: the team id, a slash and the project number (e.g. k3j9x2ab/4)',
+    "The project this app belongs to: the team id, a slash and the project number (e.g. k3j9x2ab/4)",
   ],
   [VERBOSE_OPTION]: [
     `--${VERBOSE_OPTION}`,
-    'List every native source, package and file under its layer, with its digest',
+    "List every native source, package and file under its layer, with its digest",
   ],
   [STORY_OPTION]: [
     `--${STORY_OPTION} <id>`,
-    'The story to put on screen, by the id Storybook gives it (e.g. foundation-typography--scales)',
+    "The story to put on screen, by the id Storybook gives it (e.g. foundation-typography--scales)",
   ],
   ...SCENE_OPTION_DEFINITION,
   ...LOCAL_COMMAND_OPTION_DEFINITION,
@@ -342,41 +342,41 @@ const OPTION_DEFINITION: Record<string, [string, string]> = {
    */
   [WAIT_OPTION]: [
     `--${WAIT_OPTION}`,
-    'Wait for the run to finish rather than returning as soon as it has started.\n' +
-      '  On `test` and `view` the exit code then encodes the outcome:\n' +
-      '  0 = all stories passed, 1 = stories need review,\n' +
-      '  2 = the app build or the test failed, 3 = stopped waiting, 130 = interrupted',
+    "Wait for the run to finish rather than returning as soon as it has started.\n" +
+      "  On `test` and `view` the exit code then encodes the outcome:\n" +
+      "  0 = all stories passed, 1 = stories need review,\n" +
+      "  2 = the app build or the test failed, 3 = stopped waiting, 130 = interrupted",
   ],
   [WAIT_TIMEOUT_OPTION]: [
-    '--wait-timeout <minutes>',
-    'Max minutes to wait for results (default: 45, or longer for a test with more pictures). Exit code 3 on timeout.',
+    "--wait-timeout <minutes>",
+    "Max minutes to wait for results (default: 45, or longer for a test with more pictures). Exit code 3 on timeout.",
   ],
   [PLATFORM_OPTION]: [
-    '--platform <platform>',
-    'Build and test one platform only (android or ios) - one job of a CI run split across ' +
-      'machines. The two jobs of one CI run join into one test, which starts when both ' +
-      'builds are in.',
+    "--platform <platform>",
+    "Build and test one platform only (android or ios) - one job of a CI run split across " +
+      "machines. The two jobs of one CI run join into one test, which starts when both " +
+      "builds are in.",
   ],
   [RUN_ID_OPTION]: [
-    '--run-id <id>',
-    'The id the two jobs of a split CI run share, for a CI service Sherlo does not ' +
-      'recognise. Read from the CI service itself otherwise.',
+    "--run-id <id>",
+    "The id the two jobs of a split CI run share, for a CI service Sherlo does not " +
+      "recognise. Read from the CI service itself otherwise.",
   ],
   [BUILD_CACHE_OPTION]: [
-    '--build-cache <dir>',
-    'Where app builds are kept between runs (default: build-cache in ' +
+    "--build-cache <dir>",
+    "Where app builds are kept between runs (default: build-cache in " +
       `${CACHE_DIR_ENV_VAR}, else in the computer's cache folder). A build whose native code and build settings are ` +
-      'unchanged is taken from here instead of compiled.',
+      "unchanged is taken from here instead of compiled.",
   ],
   [PARALLEL_BUILDS_OPTION]: [
-    '--parallel-builds',
-    'Build Android and iOS at the same time instead of one after the other. Needs a ' +
-      'machine with the memory for two compilers.',
+    "--parallel-builds",
+    "Build Android and iOS at the same time instead of one after the other. Needs a " +
+      "machine with the memory for two compilers.",
   ],
   [WRITE_OPTION]: [
     `--${WRITE_OPTION} <file>`,
-    'Write the digests and their pre-image (native sources, lockfiles, autolinked modules, ' +
-      'installed packages, app source files - identifiers and digests only, never contents) ' +
+    "Write the digests and their pre-image (native sources, lockfiles, autolinked modules, " +
+      "installed packages, app source files - identifiers and digests only, never contents) " +
       `to <file> as JSON, for a later \`--${BASELINE_OPTION}\`.`,
   ],
 };
@@ -467,10 +467,10 @@ function addFeedbackCommand(program: Command) {
   // only so they reach the command and are refused in its own words, rather than silently dropped.
   program
     .command(`${FEEDBACK_COMMAND} [words...]`)
-    .description([COMMAND_DESCRIPTION[FEEDBACK_COMMAND], ...renderFeedbackFormat()].join('\n  '))
-    .option('--kind <kind>', 'bug, missing, unclear or other')
-    .option('--file <path>', 'Read the report from this file, or from a pipe with -')
-    .option('--dry-run', 'Print exactly what would be sent, and send nothing')
+    .description([COMMAND_DESCRIPTION[FEEDBACK_COMMAND], ...renderFeedbackFormat()].join("\n  "))
+    .option("--kind <kind>", "bug, missing, unclear or other")
+    .option("--file <path>", "Read the report from this file, or from a pipe with -")
+    .option("--dry-run", "Print exactly what would be sent, and send nothing")
     .action(async (words: string[], options: FeedbackOptions) => {
       setReportingContext(FEEDBACK_COMMAND, options);
       await feedback(words, options);
@@ -489,7 +489,7 @@ function addInitCommand(program: Command) {
 
 // `sherlo test` is the ONE testing command, and it makes every app build it tests: the staged road runs and builds what the gate refuses.
 function addTestCommand(program: Command) {
-  const devtoolsOptions = process.env.SHERLO_DEVTOOLS === '1' ? [DIAGNOSTICS_OPTION] : [];
+  const devtoolsOptions = process.env.SHERLO_DEVTOOLS === "1" ? [DIAGNOSTICS_OPTION] : [];
 
   const testCommand = addCommand({
     program,
@@ -514,7 +514,7 @@ function addTestCommand(program: Command) {
     // terminal, and on the first line of a log.
     action: (options) => {
       printTheLogoInATerminal();
-      emit({ kind: 'command-intro', command: 'test' });
+      emit({ kind: "command-intro", command: "test" });
       refuseBinaryPathFlags(options);
       refuseTokenFlag(TEST_COMMAND, options);
       refuseUnknownPlatformFlag(options);
@@ -549,7 +549,7 @@ function addBuildCommand(program: Command) {
     // The intro comes first, as on `sherlo test`.
     action: (options) => {
       printTheLogoInATerminal();
-      emit({ kind: 'command-intro', command: 'build' });
+      emit({ kind: "command-intro", command: "build" });
       refuseUnknownPlatformFlag(options);
       return build(options);
     },
@@ -575,7 +575,7 @@ function addViewCommand(program: Command) {
   // Its own help: unlike a test, a view does not size the wait by pictures, so it waits 45 minutes.
   commandInstance.option(
     OPTION_DEFINITION[WAIT_TIMEOUT_OPTION][0],
-    'Max minutes to wait for results (default: 45). Exit code 3 on timeout.'
+    "Max minutes to wait for results (default: 45). Exit code 3 on timeout.",
   );
 
   // `--json` prints one read as a record for a program. With `--wait` it waits first and prints the
@@ -583,8 +583,8 @@ function addViewCommand(program: Command) {
   commandInstance.addOption(
     new Option(
       `--${JSON_OPTION}`,
-      'Print the whole record as JSON, for scripts; with --wait, after the test finishes'
-    )
+      "Print the whole record as JSON, for scripts; with --wait, after the test finishes",
+    ),
   );
 
   // Parsed out of sight and refused, as on `sherlo test` (refuseTokenFlag).
@@ -627,9 +627,9 @@ function addFingerprintCommand(program: Command) {
     VERBOSE_OPTION,
   ]);
   commandInstance.option(
-    '--bundle-dir <path>',
-    'Compute the js layer from the module manifests in a directory written by ' +
-      '`npx sherlo test --emit-bundle-dir`. Without it the js layer is not computed.'
+    "--bundle-dir <path>",
+    "Compute the js layer from the module manifests in a directory written by " +
+      "`npx sherlo test --emit-bundle-dir`. Without it the js layer is not computed.",
   );
   commandInstance.action(async (actionOptions) => {
     setReportingContext(FINGERPRINT_COMMAND, actionOptions);
@@ -652,7 +652,7 @@ function addProjectCommand(program: Command) {
   // group serves Sherlo's own end-to-end tests.
   const projectGroup = program
     .command(PROJECT_COMMAND, { hidden: true })
-    .description('Manage Sherlo projects');
+    .description("Manage Sherlo projects");
 
   const createInstance = projectGroup
     .command(PROJECT_CREATE_SUBCOMMAND)
@@ -689,7 +689,7 @@ function addTeamCommand(program: Command) {
   // Hidden from `--help`, like the project group.
   const teamGroup = program
     .command(TEAM_COMMAND, { hidden: true })
-    .description('Manage Sherlo teams');
+    .description("Manage Sherlo teams");
 
   const createInstance = teamGroup
     .command(TEAM_CREATE_SUBCOMMAND)
@@ -754,7 +754,7 @@ function addCommand({
  * it never replaces the one it reports. `pose` and `mask` never come here.
  */
 function setReportingContext(command: string, options: any) {
-  reporting.setContext('Command', { command, commandOptions: hideTokens(options) });
+  reporting.setContext("Command", { command, commandOptions: hideTokens(options) });
 
   if (command !== FEEDBACK_COMMAND) recordLastCommand(command, options);
 }

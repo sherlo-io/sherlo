@@ -1,5 +1,5 @@
-import type { TurboModule } from 'react-native';
-import { TurboModuleRegistry } from 'react-native';
+import type { TurboModule } from "react-native";
+import { TurboModuleRegistry } from "react-native";
 
 export interface Spec extends TurboModule {
   getInspectorData: () => Promise<string>;
@@ -41,7 +41,7 @@ export interface Spec extends TurboModule {
     timeoutMs: number,
     saveScreenshots: boolean,
     threshold: number,
-    includeAA: boolean
+    includeAA: boolean,
   ) => Promise<boolean>;
   isScrollable: () => Promise<{
     scrollable: boolean;
@@ -50,7 +50,7 @@ export interface Spec extends TurboModule {
   scrollToCheckpoint: (
     index: number,
     offset: number,
-    maxIndex: number
+    maxIndex: number,
   ) => Promise<{
     reachedBottom: boolean;
     appliedIndex: number;
@@ -107,7 +107,7 @@ export interface Spec extends TurboModule {
   tap: (
     x: number,
     y: number,
-    holdMs: number
+    holdMs: number,
   ) => Promise<{ reachedReact: boolean; hitTag: number; hitClass: string; missing: string[] }>;
   /**
    * Touch (x, y) in only the window at `windowIndex` of getWindowViews' list (iOS; a pop-up's tap),
@@ -117,7 +117,7 @@ export interface Spec extends TurboModule {
     x: number,
     y: number,
     holdMs: number,
-    windowIndex: number
+    windowIndex: number,
   ) => Promise<{ reachedReact: boolean; hitTag: number; hitClass: string; missing: string[] }>;
   /**
    * Put a finger down at (fromX, fromY) in the same window, move it to (toX, toY) at a finger's
@@ -129,7 +129,7 @@ export interface Spec extends TurboModule {
     fromY: number,
     toX: number,
     toY: number,
-    durationMs: number
+    durationMs: number,
   ) => Promise<{ reachedReact: boolean; hitTag: number; hitClass: string; missing: string[] }>;
   /**
    * NativeEventEmitter's two calls. Native code raises one `SherloMessage` event for each message
@@ -142,7 +142,7 @@ export interface Spec extends TurboModule {
 let SherloModule: Spec | null = null;
 
 try {
-  SherloModule = TurboModuleRegistry.getEnforcing<Spec>('SherloModule') as Spec;
+  SherloModule = TurboModuleRegistry.getEnforcing<Spec>("SherloModule") as Spec;
 } catch (e) {}
 
 export default SherloModule;

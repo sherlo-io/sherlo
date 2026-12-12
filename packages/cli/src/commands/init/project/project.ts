@@ -10,21 +10,21 @@
  *
  * Answers the project as the config writes it: the team id, a slash and the project's number.
  */
-import chalk from 'chalk';
-import { PROJECT_OPTION } from '../../../constants';
-import { getTokenParts, throwError } from '../../../helpers';
-import { parseConfigProject } from '../../../helpers/getValidatedCommandParams/validateCommandParams/resolvePushCredential';
-import { workstation } from '../../../seams/workstation';
-import { Options } from '../../../types';
-import hasConfigFile from '../config/hasConfigFile';
-import readConfig from '../config/readConfig';
-import { THIS_COMMAND } from '../constants';
-import { renderCheckLine, renderSectionTitle } from '../../../render/initLines';
-import { printLines } from '../helpers';
-import askWhichProject, { printAddTokenToCi } from './askWhichProject';
-import checkGivenProject from './checkGivenProject';
-import resolveSetupLogin from './resolveSetupLogin';
-import { ProjectAddress, asConfigProject } from './projectAddress';
+import chalk from "chalk";
+import { PROJECT_OPTION } from "../../../constants";
+import { getTokenParts, throwError } from "../../../helpers";
+import { parseConfigProject } from "../../../helpers/getValidatedCommandParams/validateCommandParams/resolvePushCredential";
+import { workstation } from "../../../seams/workstation";
+import { Options } from "../../../types";
+import hasConfigFile from "../config/hasConfigFile";
+import readConfig from "../config/readConfig";
+import { THIS_COMMAND } from "../constants";
+import { renderCheckLine, renderSectionTitle } from "../../../render/initLines";
+import { printLines } from "../helpers";
+import askWhichProject, { printAddTokenToCi } from "./askWhichProject";
+import checkGivenProject from "./checkGivenProject";
+import resolveSetupLogin from "./resolveSetupLogin";
+import { ProjectAddress, asConfigProject } from "./projectAddress";
 
 /**
  * `beforeAnythingIsMade` is called with the team as soon as it is known - or with none, when the
@@ -33,11 +33,11 @@ import { ProjectAddress, asConfigProject } from './projectAddress';
  */
 async function project(
   { token, [PROJECT_OPTION]: projectFlag }: Options<THIS_COMMAND>,
-  beforeAnythingIsMade: (teamId: string | undefined) => Promise<void> = async () => {}
+  beforeAnythingIsMade: (teamId: string | undefined) => Promise<void> = async () => {},
 ): Promise<string> {
-  printLines(renderSectionTitle('🎯 Project'));
+  printLines(renderSectionTitle("🎯 Project"));
 
-  console.log('Checking who is setting up and which project this app belongs to.');
+  console.log("Checking who is setting up and which project this app belongs to.");
   console.log();
 
   if (token) {
@@ -48,12 +48,12 @@ async function project(
 
     printLines([
       renderCheckLine({
-        type: 'success',
+        type: "success",
         // Bold, as the config step's "Added project" line shows it.
         message: `Using the project from your token: ${chalk.bold(projectFromToken)}`,
       }),
     ]);
-    console.log('  The token is not written to sherlo.config.json.');
+    console.log("  The token is not written to sherlo.config.json.");
     printAddTokenToCi();
 
     return projectFromToken;
@@ -103,7 +103,7 @@ async function readProjectFromConfig(): Promise<ProjectAddress | undefined> {
 function refuseNobodyAtTheKeyboard(): never {
   throwError({
     message:
-      'Setup cannot ask which project this app is for, because nobody is at the keyboard.\n' +
+      "Setup cannot ask which project this app is for, because nobody is at the keyboard.\n" +
       `  Pass \`--${PROJECT_OPTION} <teamId>/<projectIndex>\`, for example \`--${PROJECT_OPTION} k3j9x2ab/4\`.`,
   });
 }

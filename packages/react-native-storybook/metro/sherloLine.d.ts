@@ -13,10 +13,10 @@ import type {
   MessageFromTheApp,
   MessageToTheApp,
   StoryThrew,
-} from '../src/sealedCore/seam';
+} from "../src/sealedCore/seam";
 
 /** Where the line is mounted, on the server's own port. */
-export declare const LINE_PATH: '/sherlo/line';
+export declare const LINE_PATH: "/sherlo/line";
 
 /** The version of the message set the line speaks; the seam's SHERLO_PROTOCOL_VERSION is equal. */
 export declare const PROTOCOL_VERSION: number;
@@ -27,23 +27,23 @@ export declare const BUNDLER_STAMP: string;
 /* ---- What the app says to the bundler's relays, and what they answer ------------------------- */
 
 /** `sherlo open`'s road: the app's BundlerLetterbox wait, over the line. */
-export type WaitForStoryMessage = { action: 'waitForStory' } & Parameters<
-  BundlerLetterbox['waitForStory']
+export type WaitForStoryMessage = { action: "waitForStory" } & Parameters<
+  BundlerLetterbox["waitForStory"]
 >[0];
 
 /** The letterbox's answer to a WaitForStoryMessage. */
-export type LetterboxAnswerMessage = { action: 'letterboxAnswer' } & LetterboxAnswer;
+export type LetterboxAnswerMessage = { action: "letterboxAnswer" } & LetterboxAnswer;
 
 /**
  * `sherlo capture`'s road: the app's CaptureTransport wait, over the line, with the ids of the
  * scenes the app's bundle holds (src/captureTransport.ts). An SDK that does not say them sends none.
  */
 export type WaitForACaptureMessage = {
-  action: 'waitForACapture';
+  action: "waitForACapture";
   scenes?: string[];
   /** The stamp of the code the app runs; none from code built into it. */
   codeStamp?: string;
-} & Parameters<CaptureTransport['waitForACapture']>[0];
+} & Parameters<CaptureTransport["waitForACapture"]>[0];
 
 /**
  * What the capture relay hands an app: the core's instruction, with `startFresh` on a story the same
@@ -53,7 +53,7 @@ export type CaptureInstructionOfTheLine = CaptureInstruction & { startFresh?: bo
 
 /** The capture relay's answer to a WaitForACaptureMessage. */
 export type CaptureInstructionMessage = {
-  action: 'captureInstruction';
+  action: "captureInstruction";
 } & CaptureInstructionOfTheLine;
 
 /**
@@ -61,13 +61,13 @@ export type CaptureInstructionMessage = {
  * polyfill (./polyfill.js) sends it, once per run of the JavaScript; the capture relay answers a
  * capture of that app `crashed` with it.
  */
-export type StartFailedMessage = { action: 'start-failed' } & StoryThrew;
+export type StartFailedMessage = { action: "start-failed" } & StoryThrew;
 
 /** What a driver asks the app about its scene's scroll, over the line (src/localScroll.ts answers). */
 export type ScrollAsk =
-  | { action: 'is-scrollable' }
+  | { action: "is-scrollable" }
   | {
-      action: 'scroll-to';
+      action: "scroll-to";
       /** The position asked, counted in steps. */
       index: number;
       /** The size of one step, in pixels. */
@@ -81,7 +81,7 @@ export type ScrollAskMessage = ScrollAsk & { askId: string };
 
 /** What the app answers a ScrollAskMessage: the native module's own answer, under the ask's name. */
 export type ScrollAnswerMessage = {
-  action: 'scroll-answer';
+  action: "scroll-answer";
   askId: string;
   scrollable?: boolean;
   scrollViewFrame?: { x: number; y: number; width: number; height: number };
@@ -112,13 +112,13 @@ export type MessageFromTheLineToTheApp =
  * The line's word to the app left on a scene, once Metro saw an edit with no capture waiting: start
  * the JavaScript again, which boots the same scene (src/reloadAfterEdit.ts answers).
  */
-export type ReloadAfterEditMessage = { action: 'reload-after-edit'; sceneId: string };
+export type ReloadAfterEditMessage = { action: "reload-after-edit"; sceneId: string };
 
 /* ---- A driver's questions, and their replies ------------------------------------------------- */
 
 /** `sherlo open`: show this story, and with `wait`, say when it is drawn. */
 export type OpenStoryQuestion = {
-  action: 'openStory';
+  action: "openStory";
   storyId: string;
   wait?: boolean;
   /** How long `wait` waits for the app to draw the story; 30 when not said. */
@@ -126,28 +126,28 @@ export type OpenStoryQuestion = {
 };
 
 export type OpenStoryReply =
-  | { kind: 'no-app' }
-  | { kind: 'no-such-story'; known: string[] }
+  | { kind: "no-app" }
+  | { kind: "no-such-story"; known: string[] }
   | {
-      kind: 'handed-over';
+      kind: "handed-over";
       storyId: string;
-      rendered: 'yes' | 'timed-out' | 'not-waited';
+      rendered: "yes" | "timed-out" | "not-waited";
       /** What the story threw while it was drawn; absent when it drew cleanly. */
       threw?: StoryThrew;
     };
 
 /** Which story is on screen. */
-export type WhatIsOnScreenQuestion = { action: 'whatIsOnScreen' };
+export type WhatIsOnScreenQuestion = { action: "whatIsOnScreen" };
 
 export type WhatIsOnScreenReply =
-  | { kind: 'no-app' }
-  | { kind: 'not-at-story-browser' }
-  | { kind: 'showing'; storyId: string };
+  | { kind: "no-app" }
+  | { kind: "not-at-story-browser" }
+  | { kind: "showing"; storyId: string };
 
 /** Which story ids the app has (`sherlo capture --list`). */
-export type ListStoriesQuestion = { action: 'listStories' };
+export type ListStoriesQuestion = { action: "listStories" };
 
-export type ListStoriesReply = { kind: 'no-app' } | { kind: 'listed'; stories: string[] };
+export type ListStoriesReply = { kind: "no-app" } | { kind: "listed"; stories: string[] };
 
 /**
  * `sherlo capture`: walk this story with these numbers, and answer with its record. A scene
@@ -159,9 +159,9 @@ export type ListStoriesReply = { kind: 'no-app' } | { kind: 'listed'; stories: s
  * the one launched. Without it, the capture goes to whichever app waits.
  */
 export type CaptureStoryQuestion =
-  | { action: 'captureStory'; storyId: string; settings?: CaptureSettings }
+  | { action: "captureStory"; storyId: string; settings?: CaptureSettings }
   | {
-      action: 'captureStory';
+      action: "captureStory";
       sceneId: string;
       settings?: CaptureSettings;
       launchedAt?: number;
@@ -172,11 +172,11 @@ export type CaptureStoryQuestion =
  * code built into it, or code served by an earlier bundler. `appStamp` is what the app said, null
  * when it said none. A driver's tool lifts it into its own answer (cli/src/seams/bundlerLine.ts).
  */
-export type OldCodeReply = { kind: 'old-code'; appStamp: string | null };
+export type OldCodeReply = { kind: "old-code"; appStamp: string | null };
 
 /** What the bundler said was wrong with the build; the CLI reads it field by field (cli seams/bundleFailure). */
 export type BundleBuildFailureSaid = {
-  kind: 'unresolved-import' | 'syntax' | 'other';
+  kind: "unresolved-import" | "syntax" | "other";
   message: string;
   /** Relative to the project root when the file lies under it. */
   file?: string;
@@ -189,20 +189,20 @@ export type BundleBuildFailureSaid = {
 
 export type CaptureStoryReply =
   | CapturedAnswer
-  | { kind: 'no-app' }
-  | ({ kind: 'bundle-does-not-build'; failure: BundleBuildFailureSaid } & (
+  | { kind: "no-app" }
+  | ({ kind: "bundle-does-not-build"; failure: BundleBuildFailureSaid } & (
       | { sceneId: string }
       | { storyId: string }
     ))
   | {
-      kind: 'no-such-story';
+      kind: "no-such-story";
       known: string[];
       /** The story files that threw as the app loaded them; absent when none did. */
       brokenFiles?: { file: string; error: { name: string; message: string } }[];
     };
 
 /** Every log line the apps sent since the last read; the read empties the feed. */
-export type ReadLogLinesQuestion = { action: 'readLogLines' };
+export type ReadLogLinesQuestion = { action: "readLogLines" };
 
 export type ReadLogLinesReply = {
   lines: string[];
@@ -214,11 +214,11 @@ export type ReadLogLinesReply = {
 };
 
 /** Put this ask to the newest app on the line, and say what it answered. */
-export type AskTheAppQuestion = { action: 'askTheApp'; ask: ScrollAsk };
+export type AskTheAppQuestion = { action: "askTheApp"; ask: ScrollAsk };
 
 export type AskTheAppReply =
-  | { kind: 'no-app' }
-  | { kind: 'answered'; answer: Omit<ScrollAnswerMessage, 'action' | 'askId'> };
+  | { kind: "no-app" }
+  | { kind: "answered"; answer: Omit<ScrollAnswerMessage, "action" | "askId"> };
 
 export type Question =
   | OpenStoryQuestion
@@ -248,7 +248,7 @@ export type QuestionMessage = Question & { askId?: string };
 
 /** The reply to a QuestionMessage, on the socket that asked it. */
 export type ReplyMessage = {
-  action: 'reply';
+  action: "reply";
   askId?: string;
   reply:
     | OpenStoryReply
@@ -298,22 +298,22 @@ export type SherloLine = {
 
 /** As much of Node's http.Server as the line uses. */
 export type ServerTakingUpgrades = {
-  listeners: (event: 'upgrade') => Function[];
-  removeAllListeners: (event: 'upgrade') => unknown;
-  on: (event: 'upgrade' | 'close', listener: (...args: any[]) => void) => unknown;
+  listeners: (event: "upgrade") => Function[];
+  removeAllListeners: (event: "upgrade") => unknown;
+  on: (event: "upgrade" | "close", listener: (...args: any[]) => void) => unknown;
 };
 
 /** As much of `ws`'s WebSocketServer class as the line uses. */
 export type WebSocketServerClass = new (options: { noServer: true }) => {
-  on: (event: 'connection', listener: (webSocket: any) => void) => unknown;
+  on: (event: "connection", listener: (webSocket: any) => void) => unknown;
   // `any`: the line requires nothing, so it cannot name `ws`'s or Node's types for these three.
   handleUpgrade: (
     request: any,
     socket: any,
     head: any,
-    whenUpgraded: (webSocket: any) => void
+    whenUpgraded: (webSocket: any) => void,
   ) => void;
-  emit: (event: 'connection', webSocket: any, request: unknown) => boolean;
+  emit: (event: "connection", webSocket: any, request: unknown) => boolean;
   clients: Set<{ terminate: () => void }>;
   close: () => void;
 };
@@ -335,7 +335,7 @@ export declare function attach(
      * since 1970). Asked once per capture, never on a timer.
      */
     storyFileChangedSince?: (time: number) => boolean | string;
-  }
+  },
 ): SherloLine;
 
 /** Why the line refuses this `hello`, in words naming both versions, or null when it speaks it. */

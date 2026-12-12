@@ -11,12 +11,12 @@
  * testing mode silences console.error itself (./getStorybook/components/TestingMode).
  */
 
-import { isDiagnosticLine } from './mocking/unusedFakeLine';
+import { isDiagnosticLine } from "./mocking/unusedFakeLine";
 
 const MOST_MESSAGES = 5;
 const MOST_CHARACTERS = 200;
 /** What Sherlo's own console lines start with; they are not the app's errors. */
-const SHERLOS_OWN = ['@sherlo/', 'Sherlo:'];
+const SHERLOS_OWN = ["@sherlo/", "Sherlo:"];
 
 /** How often each distinct message was logged, in the order first seen. */
 const timesOf = new Map<string, number>();
@@ -32,8 +32,8 @@ function decodedApollo(text: string): string {
   if (!link) return text;
   try {
     const data = JSON.parse(decodeURIComponent(link[1]));
-    if (typeof data?.message !== 'number' || !Array.isArray(data.args)) return text;
-    return `Apollo Client error ${data.message}: ${data.args.map(String).join(', ')}`;
+    if (typeof data?.message !== "number" || !Array.isArray(data.args)) return text;
+    return `Apollo Client error ${data.message}: ${data.args.map(String).join(", ")}`;
   } catch {
     return text; // not the JSON Apollo encodes: keep the text as it was logged
   }
@@ -43,8 +43,8 @@ function decodedApollo(text: string): string {
 function messageOf(first: unknown): string | undefined {
   let text: string | undefined;
   if (first instanceof Error) text = `${first.name}: ${first.message}`;
-  else if (typeof first === 'string') text = first;
-  const firstLine = text?.trim().split('\n')[0].trim();
+  else if (typeof first === "string") text = first;
+  const firstLine = text?.trim().split("\n")[0].trim();
   const line = (firstLine && decodedApollo(firstLine))?.slice(0, MOST_CHARACTERS);
   if (!line || SHERLOS_OWN.some((start) => line.startsWith(start))) return undefined;
   return line;

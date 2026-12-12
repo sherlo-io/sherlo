@@ -20,10 +20,10 @@
  * config carries the ASYNC_UPLOAD_S3_KEY_PLACEHOLDER for `s3Key` (mirrored
  * server-side) alongside the real jsBundleS3Key / assetsS3Key.
  */
-import { GateMetadataByPlatform, Platform } from '@sherlo/api-types';
-import { ASYNC_UPLOAD_S3_KEY_PLACEHOLDER } from '@sherlo/shared';
-import chalk from 'chalk';
-import { Options } from '../../types';
+import { GateMetadataByPlatform, Platform } from "@sherlo/api-types";
+import { ASYNC_UPLOAD_S3_KEY_PLACEHOLDER } from "@sherlo/shared";
+import chalk from "chalk";
+import { Options } from "../../types";
 import {
   getAppBuildUrl,
   getBuildRunConfig,
@@ -32,37 +32,37 @@ import {
   getValidatedCommandParams,
   reporting,
   throwError,
-} from '../../helpers';
-import { computeBaseFingerprint, type GateMetadataInput } from '../../helpers/fingerprint';
-import { baseFingerprintsOf } from '../../helpers/fingerprint/baseFingerprintsOf';
-import type { GitInfo } from '../../helpers/getGitInfo';
-import { readHoldingSegments } from '../../helpers/transcriptSink';
-import { phoneSidesOf } from '../../helpers/phoneSidesOf';
-import exitAfterOutput from '../../helpers/exitAfterOutput';
-import { THIS_COMMAND } from './constants';
-import type { BundleResult } from './buildBundle';
-import { checkGate, type GateAnswers } from './askTheStagedGate';
-import { parseStagedGateRefusal } from './stagedGateRefusal';
-import { buildThenPush, splitRunKeyOf } from './appBuild/buildThenPush';
+} from "../../helpers";
+import { computeBaseFingerprint, type GateMetadataInput } from "../../helpers/fingerprint";
+import { baseFingerprintsOf } from "../../helpers/fingerprint/baseFingerprintsOf";
+import type { GitInfo } from "../../helpers/getGitInfo";
+import { readHoldingSegments } from "../../helpers/transcriptSink";
+import { phoneSidesOf } from "../../helpers/phoneSidesOf";
+import exitAfterOutput from "../../helpers/exitAfterOutput";
+import { THIS_COMMAND } from "./constants";
+import type { BundleResult } from "./buildBundle";
+import { checkGate, type GateAnswers } from "./askTheStagedGate";
+import { parseStagedGateRefusal } from "./stagedGateRefusal";
+import { buildThenPush, splitRunKeyOf } from "./appBuild/buildThenPush";
 import {
   type BuildFlags,
   buildSettingsDigestsOf,
   readBuildSettings,
-} from './appBuild/buildSettings';
+} from "./appBuild/buildSettings";
 import {
   applyBundleToPlatformConfig,
   realBundleUploadEffects,
   StagedSlotMissingError,
   uploadBundles,
-} from './uploadBundles';
-import type { StagedUploadKeys } from './uploadStagedArtifacts';
-import { buildBundles } from './bundleAndPreview';
-import { emitBundleDir } from './emitBundleDir';
-import { resolveBaseFingerprintForSuppliedBundle } from './recordedBaseFingerprint';
-import { resolveSuppliedBundles } from './suppliedBundle';
-import { collectModuleManifests } from './readModuleManifest';
-import { printPlatformRowInALog } from './platformRows';
-import { openAndEndTheTest } from './startTheTest';
+} from "./uploadBundles";
+import type { StagedUploadKeys } from "./uploadStagedArtifacts";
+import { buildBundles } from "./bundleAndPreview";
+import { emitBundleDir } from "./emitBundleDir";
+import { resolveBaseFingerprintForSuppliedBundle } from "./recordedBaseFingerprint";
+import { resolveSuppliedBundles } from "./suppliedBundle";
+import { collectModuleManifests } from "./readModuleManifest";
+import { printPlatformRowInALog } from "./platformRows";
+import { openAndEndTheTest } from "./startTheTest";
 
 /**
  * The ONLY gate metadata the pre-bundle probe may send: the `none` derivation
@@ -71,7 +71,7 @@ import { openAndEndTheTest } from './startTheTest';
  * opening an APK. SHERLO-1761 excludes none-marked dimensions from the identity
  * diff, so the gate rests this decision on the fingerprint match alone.
  */
-const PROBE_GATE_METADATA: GateMetadataInput = { derivedFrom: 'none' };
+const PROBE_GATE_METADATA: GateMetadataInput = { derivedFrom: "none" };
 
 // ---------------------------------------------------------------------------
 // Public API
@@ -89,8 +89,8 @@ async function stagedRun(passedOptions: Options<THIS_COMMAND>): Promise<{ url: s
   if (bundleDir !== undefined && emitBundleDirPath !== undefined) {
     throwError({
       message:
-        '`--bundle-dir` accepts a prebuilt bundle and `--emit-bundle-dir` produces one, ' +
-        'so they cannot be combined. Pass whichever one this run is doing.',
+        "`--bundle-dir` accepts a prebuilt bundle and `--emit-bundle-dir` produces one, " +
+        "so they cannot be combined. Pass whichever one this run is doing.",
     });
   }
 
@@ -103,8 +103,8 @@ async function stagedRun(passedOptions: Options<THIS_COMMAND>): Promise<{ url: s
   if (platformsToTest.length === 0) {
     console.log(
       chalk.yellow(
-        'No devices configured. Add devices in sherlo.config.json to test on specific platforms.'
-      )
+        "No devices configured. Add devices in sherlo.config.json to test on specific platforms.",
+      ),
     );
     await reporting.flush().finally(() => exitAfterOutput(1));
   }
@@ -140,7 +140,7 @@ async function stagedRun(passedOptions: Options<THIS_COMMAND>): Promise<{ url: s
       baseFingerprints: fingerprints,
       buildSettings: readBuildSettings(commandParams),
     });
-    return { url: '' };
+    return { url: "" };
   }
 
   // 4. The credential and its project, resolved before any request (getValidatedCommandParams).
@@ -150,11 +150,11 @@ async function stagedRun(passedOptions: Options<THIS_COMMAND>): Promise<{ url: s
 
   /** A platform the gate refused needs a new app build, and the tool builds it itself. */
   const buildTheRefusedPlatforms = (
-    { refusals, storedBuildIndexOf }: Pick<GateAnswers, 'refusals' | 'storedBuildIndexOf'>,
+    { refusals, storedBuildIndexOf }: Pick<GateAnswers, "refusals" | "storedBuildIndexOf">,
     /** The git read the gate's ask made, when it made one: handed on so git is read once. */
     gitInfo?: GitInfo,
     /** True when no gate question has been asked, so the build road proves login and project first. */
-    proveLoginFirst?: boolean
+    proveLoginFirst?: boolean,
   ): Promise<{ url: string }> =>
     buildThenPush({
       gitInfo,
@@ -171,20 +171,20 @@ async function stagedRun(passedOptions: Options<THIS_COMMAND>): Promise<{ url: s
   //    platform has none, every platform goes to the build road (./appBuild), as if the gate had
   //    refused it.
   const aPlatformHasNoFingerprint = platformsToTest.some(
-    (platform) => baseFingerprints[platform] === undefined
+    (platform) => baseFingerprints[platform] === undefined,
   );
   if (aPlatformHasNoFingerprint) {
     return buildTheRefusedPlatforms(
       {
         refusals: platformsToTest.map((platform) => ({
-          outcome: 'not-stageable',
+          outcome: "not-stageable",
           platform,
           diff: [],
         })),
         storedBuildIndexOf: {},
       },
       undefined,
-      true
+      true,
     );
   }
 
@@ -246,7 +246,7 @@ async function stagedRun(passedOptions: Options<THIS_COMMAND>): Promise<{ url: s
   //    What the read says about git (a refused history fetch) is held, and printed where the
   //    transcript puts it: after the platform rows, or before the line that ends the run.
   const { result: gitInfo, release: printGitNotes } = await readHoldingSegments(() =>
-    getGitInfo(commandParams.projectRoot, { branchOverride: commandParams.gitBranch })
+    getGitInfo(commandParams.projectRoot, { branchOverride: commandParams.gitBranch }),
   );
   const joinKey = splitRunKeyOf(passedOptions as BuildFlags);
   const buildRunConfig = getBuildRunConfig({
@@ -280,7 +280,7 @@ async function stagedRun(passedOptions: Options<THIS_COMMAND>): Promise<{ url: s
   //    Every tested platform points at the same earlier test: this push is that test's code, so
   //    nothing is uploaded and no run starts. The line is content's (cli-same-code-words).
   const sameCodeBuildIndexes = platformsToTest.map(
-    (platform) => identityAnswers.sameCodeBuildIndexOf[platform]
+    (platform) => identityAnswers.sameCodeBuildIndexOf[platform],
   );
   const sameCodeBuildIndex = sameCodeBuildIndexes[0];
   //    A split CI job sees only its own platform, so it never ends here: the other job's platform
@@ -293,7 +293,7 @@ async function stagedRun(passedOptions: Options<THIS_COMMAND>): Promise<{ url: s
     const url = getAppBuildUrl({ buildIndex: sameCodeBuildIndex, projectIndex, teamId });
     printGitNotes();
     console.log(
-      `Nothing changed since the last test on this branch, so no new test started. See that test: ${url}`
+      `Nothing changed since the last test on this branch, so no new test started. See that test: ${url}`,
     );
     return { url };
   }
@@ -303,9 +303,9 @@ async function stagedRun(passedOptions: Options<THIS_COMMAND>): Promise<{ url: s
   const platformRows = platformsToTest.map((platform) =>
     printPlatformRowInALog({
       platform,
-      appBuild: 'reused-from-test',
+      appBuild: "reused-from-test",
       testIndex: identityAnswers.storedBuildIndexOf[platform],
-    })
+    }),
   );
   printGitNotes();
 
@@ -327,7 +327,7 @@ async function stagedRun(passedOptions: Options<THIS_COMMAND>): Promise<{ url: s
 
     console.log(chalk.red(`\n${error.message}`));
     await reporting.flush().finally(() => exitAfterOutput(1));
-    return { url: '' }; // unreachable - satisfies control flow when exit is stubbed
+    return { url: "" }; // unreachable - satisfies control flow when exit is stubbed
   }
 
   // 10. Git info was captured before step 8 - IDENTICAL to the standard road (same helper, same override).
@@ -354,10 +354,10 @@ async function stagedRun(passedOptions: Options<THIS_COMMAND>): Promise<{ url: s
   // 12. Open the staged build. The server gate may refuse with a
   //    STAGED_GATE_REFUSAL payload we translate for the user.
   reporting.addBreadcrumb({
-    category: 'api',
-    message: 'Calling openBuild API (staged)',
+    category: "api",
+    message: "Calling openBuild API (staged)",
     data: { teamId, projectIndex, command: THIS_COMMAND },
-    level: 'info',
+    level: "info",
   });
 
   // Through the server seam (../../seams/serverCalls), so a pose answers this call instead of
@@ -377,7 +377,7 @@ async function stagedRun(passedOptions: Options<THIS_COMMAND>): Promise<{ url: s
       baseFingerprints,
       buildSettingsDigests: buildSettingsDigestsOf(
         readBuildSettings(commandParams),
-        platformsToTest
+        platformsToTest,
       ),
       gateMetadata: gateMetadata as GateMetadataByPlatform,
     },
@@ -391,7 +391,7 @@ async function stagedRun(passedOptions: Options<THIS_COMMAND>): Promise<{ url: s
       return refusal
         ? buildTheRefusedPlatforms(
             { refusals: [refusal], storedBuildIndexOf: identityAnswers.storedBuildIndexOf },
-            gitInfo
+            gitInfo,
           )
         : undefined;
     },

@@ -1,5 +1,5 @@
-import SherloModule from './SherloModule';
-import { launchNamesABundledScene } from './captureLaunch';
+import SherloModule from "./SherloModule";
+import { launchNamesABundledScene } from "./captureLaunch";
 
 /**
  * `false` on a testing launch that names one of the bundle's scenes, from a capture or a runner:
@@ -12,6 +12,6 @@ import { launchNamesABundledScene } from './captureLaunch';
  * to refresh.
  */
 const isStorybookMode =
-  ['storybook', 'testing'].includes(SherloModule.getMode()) && !launchNamesABundledScene();
+  ["storybook", "testing"].includes(SherloModule.getMode()) && !launchNamesABundledScene();
 
 export default isStorybookMode;

@@ -1,4 +1,4 @@
-import throwError from './throwError';
+import throwError from "./throwError";
 
 function isPackageVersionCompatible({
   version,
@@ -47,13 +47,13 @@ function compareCoreVersions(version: string, minVersion: string): number {
 function parseCoreVersion(version: string): number[] {
   const separatorRegex = /-|\+/;
   const coreVersionString = version.split(separatorRegex)[0];
-  const parts = coreVersionString.split('.').map(Number);
+  const parts = coreVersionString.split(".").map(Number);
 
   if (parts.length !== 3 || parts.some(isNaN)) {
     throwError({
-      type: 'unexpected',
+      type: "unexpected",
       error: new Error(
-        `Invalid version format: "${version}". Core version numbers (major.minor.patch) must contain exactly 3 numbers`
+        `Invalid version format: "${version}". Core version numbers (major.minor.patch) must contain exactly 3 numbers`,
       ),
     });
   }
@@ -65,7 +65,7 @@ function parseCoreVersion(version: string): number[] {
  * Checks if either version contains a pre-release tag (indicated by "-").
  */
 function hasPreReleaseTags(version: string, minVersion: string): boolean {
-  return version.includes('-') || minVersion.includes('-');
+  return version.includes("-") || minVersion.includes("-");
 }
 
 /**
@@ -94,10 +94,10 @@ function comparePreReleaseTags(version: string, minVersion: string): boolean {
  * @returns Pre-release tag string or null if not present
  */
 function extractPreReleaseTag(version: string): string | null {
-  const dashIndex = version.indexOf('-');
+  const dashIndex = version.indexOf("-");
   if (dashIndex === -1) return null;
 
-  const plusIndex = version.indexOf('+', dashIndex);
+  const plusIndex = version.indexOf("+", dashIndex);
   return plusIndex === -1
     ? version.substring(dashIndex + 1)
     : version.substring(dashIndex + 1, plusIndex);

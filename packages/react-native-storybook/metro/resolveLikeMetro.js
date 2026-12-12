@@ -1,4 +1,4 @@
-'use strict';
+"use strict";
 
 // ---------------------------------------------------------------------------
 // Resolving a module name the way the app's bundler does, while the config loads
@@ -15,13 +15,13 @@
 // about it is unavailable (no metro-resolver in the project, a resolver that throws), the answer is
 // null and the caller falls back to what it did before.
 
-var fs = require('fs');
-var path = require('path');
-var Module = require('module');
+var fs = require("fs");
+var path = require("path");
+var Module = require("module");
 
-var DEFAULT_SOURCE_EXTS = ['js', 'jsx', 'json', 'ts', 'tsx', 'cjs', 'mjs'];
-var DEFAULT_MAIN_FIELDS = ['react-native', 'browser', 'main'];
-var PLATFORM = 'ios';
+var DEFAULT_SOURCE_EXTS = ["js", "jsx", "json", "ts", "tsx", "cjs", "mjs"];
+var DEFAULT_MAIN_FIELDS = ["react-native", "browser", "main"];
+var PLATFORM = "ios";
 
 /**
  * @param {object} metroConfig - the Metro config being loaded (read for its `resolver` only)
@@ -32,7 +32,7 @@ var PLATFORM = 'ios';
 function createResolveLikeMetro(metroConfig, projectRoot) {
   var metroResolver;
   try {
-    metroResolver = Module.createRequire(path.join(projectRoot, 'package.json'))('metro-resolver');
+    metroResolver = Module.createRequire(path.join(projectRoot, "package.json"))("metro-resolver");
   } catch (_) {
     return function resolveNothing() {
       return null;
@@ -46,7 +46,7 @@ function createResolveLikeMetro(metroConfig, projectRoot) {
     if (!packages.has(packageJsonPath)) {
       var parsed = null;
       try {
-        parsed = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8'));
+        parsed = JSON.parse(fs.readFileSync(packageJsonPath, "utf8"));
       } catch (_) {
         /* no package.json there */
       }
@@ -60,7 +60,7 @@ function createResolveLikeMetro(metroConfig, projectRoot) {
       var stat = fs.statSync(candidate);
       return {
         exists: true,
-        type: stat.isDirectory() ? 'd' : 'f',
+        type: stat.isDirectory() ? "d" : "f",
         realPath: fs.realpathSync(candidate),
       };
     } catch (_) {
@@ -73,7 +73,7 @@ function createResolveLikeMetro(metroConfig, projectRoot) {
     var dir = path.dirname(absoluteModulePath);
     var segments = [path.basename(absoluteModulePath)];
     while (true) {
-      var packageJson = getPackage(path.join(dir, 'package.json'));
+      var packageJson = getPackage(path.join(dir, "package.json"));
       if (packageJson) {
         return {
           packageJson: packageJson,
@@ -82,7 +82,7 @@ function createResolveLikeMetro(metroConfig, projectRoot) {
         };
       }
       var parent = path.dirname(dir);
-      if (parent === dir || path.basename(dir) === 'node_modules') return null;
+      if (parent === dir || path.basename(dir) === "node_modules") return null;
       segments.unshift(path.basename(dir));
       dir = parent;
     }
@@ -105,7 +105,7 @@ function createResolveLikeMetro(metroConfig, projectRoot) {
       getPackageForModule: getPackageForModule,
       fileSystemLookup: fileSystemLookup,
       mainFields: resolverConfig.resolverMainFields || DEFAULT_MAIN_FIELDS,
-      originModulePath: fromFile || path.join(projectRoot, 'index.js'),
+      originModulePath: fromFile || path.join(projectRoot, "index.js"),
       nodeModulesPaths: resolverConfig.nodeModulesPaths || [],
       preferNativePlatform: true,
       resolveAsset: function () {
@@ -122,18 +122,18 @@ function createResolveLikeMetro(metroConfig, projectRoot) {
       },
       resolveRequest: null,
       sourceExts: sourceExts,
-      unstable_conditionNames: resolverConfig.unstable_conditionNames || ['require', 'import'],
+      unstable_conditionNames: resolverConfig.unstable_conditionNames || ["require", "import"],
       unstable_conditionsByPlatform: resolverConfig.unstable_conditionsByPlatform || {
-        ios: ['react-native'],
-        android: ['react-native'],
-        web: ['browser'],
+        ios: ["react-native"],
+        android: ["react-native"],
+        web: ["browser"],
       },
       unstable_enablePackageExports: !!resolverConfig.unstable_enablePackageExports,
       unstable_logWarning: function () {},
     };
     try {
       var resolution = metroResolver.resolve(context, moduleName, PLATFORM);
-      return resolution && resolution.type === 'sourceFile' ? resolution.filePath : null;
+      return resolution && resolution.type === "sourceFile" ? resolution.filePath : null;
     } catch (_) {
       return null;
     }

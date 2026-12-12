@@ -8,14 +8,14 @@
  * it. SPELLED RATHER THAN TYPED: a raw control character sitting in this source would be
  * invisible to whoever read it next.
  */
-export const ESCAPE = '\\u001b';
+export const ESCAPE = "\\u001b";
 
 /** A whole colour escape, from its opening byte to the letter that closes it (`ESC[34m`). */
 export const COLOR_ESCAPE = `${ESCAPE}\\[[0-9;?]*[A-Za-z]`;
 
 /** One line with its colour taken off, for the classes that read a line's words. */
 export function visible(line: string): string {
-  return line.replace(new RegExp(COLOR_ESCAPE, 'g'), '');
+  return line.replace(new RegExp(COLOR_ESCAPE, "g"), "");
 }
 
 /**

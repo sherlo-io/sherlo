@@ -5,14 +5,14 @@
  *
  * Pure, like everything under ./: state in, print-call arguments out.
  */
-import chalk from 'chalk';
-import { DEVICES } from '@sherlo/shared';
-import { DEFAULT_CONFIG_FILENAME, DOCS_LINK } from '../constants';
-import { renderCheckLine, renderSectionTitle } from './initLines';
-import { renderNotice } from './pushSpine';
+import chalk from "chalk";
+import { DEVICES } from "@sherlo/shared";
+import { DEFAULT_CONFIG_FILENAME, DOCS_LINK } from "../constants";
+import { renderCheckLine, renderSectionTitle } from "./initLines";
+import { renderNotice } from "./pushSpine";
 
 export function renderConfigTitle(): string[] {
-  return renderSectionTitle('📋 Config');
+  return renderSectionTitle("📋 Config");
 }
 
 /**
@@ -21,7 +21,7 @@ export function renderConfigTitle(): string[] {
  *     created          - there was none, and a new one was written
  *     already-created  - there was one, and it was written back with the project in place
  */
-export type ConfigFileOutcome = 'created' | 'already-created';
+export type ConfigFileOutcome = "created" | "already-created";
 
 /** The lines printed once the config file is written. */
 export function renderConfigWritten({
@@ -36,7 +36,7 @@ export function renderConfigWritten({
   addedDevices: { id: keyof typeof DEVICES }[];
 }): string[] {
   return [
-    renderCheckLine({ type: 'success', message: CONFIG_FILE_LINE[outcome] }),
+    renderCheckLine({ type: "success", message: CONFIG_FILE_LINE[outcome] }),
     renderProjectAdded(project),
     ...(addedDevices.length > 0 ? [renderDevicesAdded(addedDevices)] : []),
   ];
@@ -45,10 +45,10 @@ export function renderConfigWritten({
 /** The pointer printed after the section when the file was given the default devices. */
 export function renderDevicesCanBeAdjusted(): string[] {
   return [
-    '',
+    "",
     renderNotice({
-      level: 'info',
-      message: 'You can adjust testing devices to match your needs',
+      level: "info",
+      message: "You can adjust testing devices to match your needs",
       learnMoreLink: DOCS_LINK.configDevices,
     }),
   ];
@@ -58,21 +58,21 @@ export function renderDevicesCanBeAdjusted(): string[] {
 
 const CONFIG_FILE_LINE: Record<ConfigFileOutcome, string> = {
   created: `Created: ${DEFAULT_CONFIG_FILENAME}`,
-  'already-created': `Already created: ${DEFAULT_CONFIG_FILENAME}`,
+  "already-created": `Already created: ${DEFAULT_CONFIG_FILENAME}`,
 };
 
 function renderProjectAdded(project: string): string {
   return renderCheckLine({
-    type: 'success',
+    type: "success",
     message: `Added project ${chalk.bold(project)} to ${DEFAULT_CONFIG_FILENAME}`,
   });
 }
 
 function renderDevicesAdded(devices: { id: keyof typeof DEVICES }[]): string {
   return renderCheckLine({
-    type: 'success',
+    type: "success",
     message: `Added default devices: ${devices
       .map(({ id }) => DEVICES[id].displayName)
-      .join(', ')}`,
+      .join(", ")}`,
   });
 }

@@ -1,13 +1,13 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 // The REAL git read, not the seam's dispatcher (../../seams/surroundings): this suite is
 // about what the tool asks a real repository.
-import { readGitInfoFromDisk as getGitInfo } from '../getGitInfo';
-import GitFixture from './support/gitFixture';
+import { readGitInfoFromDisk as getGitInfo } from "../getGitInfo";
+import GitFixture from "./support/gitFixture";
 import {
   isolateEachCase,
   oneCommitRepository,
   writeGitHubEvent,
-} from './support/gitInfoRepositories';
+} from "./support/gitInfoRepositories";
 
 /**
  * Real-git tests for getGitInfo on the remote a repository names and its default branch. No git
@@ -31,10 +31,10 @@ beforeAll(() => {
   oneCommit = oneCommitRepository();
 
   withOrigin = oneCommitRepository();
-  withOrigin.git(['remote', 'add', 'origin', 'https://example.invalid/placeholder.git']);
+  withOrigin.git(["remote", "add", "origin", "https://example.invalid/placeholder.git"]);
   // What a normal `git clone` records: origin/HEAD points at the remote default.
-  withOrigin.git(['update-ref', 'refs/remotes/origin/develop', 'HEAD']);
-  withOrigin.git(['symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/develop']);
+  withOrigin.git(["update-ref", "refs/remotes/origin/develop", "HEAD"]);
+  withOrigin.git(["symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/develop"]);
 });
 
 afterAll(() => {
@@ -47,32 +47,32 @@ afterAll(() => {
 // repoSlug
 // ---------------------------------------------------------------------------
 
-describe('getGitInfo - repoSlug', () => {
-  it('captures owner/repo from an HTTPS remote', async () => {
-    withOrigin.git(['remote', 'set-url', 'origin', 'https://github.com/acme/my-app.git']);
+describe("getGitInfo - repoSlug", () => {
+  it("captures owner/repo from an HTTPS remote", async () => {
+    withOrigin.git(["remote", "set-url", "origin", "https://github.com/acme/my-app.git"]);
 
     const info = await getGitInfo(withOrigin.dir);
 
-    expect(info.repoSlug).toBe('acme/my-app');
+    expect(info.repoSlug).toBe("acme/my-app");
   });
 
-  it('captures owner/repo from an SSH remote', async () => {
-    withOrigin.git(['remote', 'set-url', 'origin', 'git@github.com:acme/my-app.git']);
+  it("captures owner/repo from an SSH remote", async () => {
+    withOrigin.git(["remote", "set-url", "origin", "git@github.com:acme/my-app.git"]);
 
     const info = await getGitInfo(withOrigin.dir);
 
-    expect(info.repoSlug).toBe('acme/my-app');
+    expect(info.repoSlug).toBe("acme/my-app");
   });
 
-  it('is host-agnostic (works for GitLab, Bitbucket, etc.)', async () => {
-    withOrigin.git(['remote', 'set-url', 'origin', 'git@gitlab.com:org/project.git']);
+  it("is host-agnostic (works for GitLab, Bitbucket, etc.)", async () => {
+    withOrigin.git(["remote", "set-url", "origin", "git@gitlab.com:org/project.git"]);
 
     const info = await getGitInfo(withOrigin.dir);
 
-    expect(info.repoSlug).toBe('org/project');
+    expect(info.repoSlug).toBe("org/project");
   });
 
-  it('is omitted when no origin remote is configured', async () => {
+  it("is omitted when no origin remote is configured", async () => {
     // No remote added.
     const info = await getGitInfo(oneCommit.dir);
 
@@ -84,48 +84,48 @@ describe('getGitInfo - repoSlug', () => {
 // defaultBranch (the repository's main line)
 // ---------------------------------------------------------------------------
 
-describe('getGitInfo - defaultBranch', () => {
-  it('reads repository.default_branch from the GitHub Actions event payload', async () => {
+describe("getGitInfo - defaultBranch", () => {
+  it("reads repository.default_branch from the GitHub Actions event payload", async () => {
     process.env.GITHUB_EVENT_PATH = writeGitHubEvent({
-      repository: { default_branch: 'trunk' },
+      repository: { default_branch: "trunk" },
     });
 
     const info = await getGitInfo(oneCommit.dir);
 
-    expect(info.defaultBranch).toBe('trunk');
+    expect(info.defaultBranch).toBe("trunk");
     // It is the repository's main line, not the branch being built.
-    expect(info.branchName).toBe('main');
+    expect(info.branchName).toBe("main");
   });
 
-  it('falls back to origin/HEAD when no event payload is available', async () => {
+  it("falls back to origin/HEAD when no event payload is available", async () => {
     // origin/HEAD points at the remote's develop, as a normal `git clone` records.
     const info = await getGitInfo(withOrigin.dir);
 
-    expect(info.defaultBranch).toBe('develop');
+    expect(info.defaultBranch).toBe("develop");
   });
 
-  it('prefers the event payload over origin/HEAD', async () => {
+  it("prefers the event payload over origin/HEAD", async () => {
     process.env.GITHUB_EVENT_PATH = writeGitHubEvent({
-      repository: { default_branch: 'trunk' },
+      repository: { default_branch: "trunk" },
     });
 
     const info = await getGitInfo(withOrigin.dir);
 
-    expect(info.defaultBranch).toBe('trunk');
+    expect(info.defaultBranch).toBe("trunk");
   });
 
-  it('is omitted (never guessed) when neither source answers', async () => {
+  it("is omitted (never guessed) when neither source answers", async () => {
     // No event payload and no origin/HEAD ref.
     const info = await getGitInfo(oneCommit.dir);
 
     expect(info.defaultBranch).toBeUndefined();
   });
 
-  it('is omitted on a shallow single-branch checkout, which records no origin/HEAD', async () => {
-    const shallow = oneCommit.shallowClone(1, 'main');
+  it("is omitted on a shallow single-branch checkout, which records no origin/HEAD", async () => {
+    const shallow = oneCommit.shallowClone(1, "main");
     // The git host is asked after origin/HEAD (getGitInfo.defaultBranchFromHost.test.ts), so
     // this case has an origin that cannot answer: only the local record is under test here.
-    shallow.git(['remote', 'set-url', 'origin', '/no-such-git-host']);
+    shallow.git(["remote", "set-url", "origin", "/no-such-git-host"]);
     try {
       const info = await getGitInfo(shallow.dir);
       expect(info.defaultBranch).toBeUndefined();
@@ -134,9 +134,9 @@ describe('getGitInfo - defaultBranch', () => {
     }
   });
 
-  it('is omitted when the event payload carries no repository object (e.g. merge_group)', async () => {
+  it("is omitted when the event payload carries no repository object (e.g. merge_group)", async () => {
     process.env.GITHUB_EVENT_PATH = writeGitHubEvent({
-      pull_request: { head: { sha: 'abc123' } },
+      pull_request: { head: { sha: "abc123" } },
     });
 
     const info = await getGitInfo(oneCommit.dir);

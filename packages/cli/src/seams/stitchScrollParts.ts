@@ -11,7 +11,7 @@
  *
  * Parts of slightly different heights are joined at the shortest height.
  */
-import { PNG } from 'pngjs';
+import { PNG } from "pngjs";
 
 /** Where the scrolling area sits on screen, in pixels. */
 export type ScrollArea = { x: number; y: number; width: number; height: number };
@@ -23,7 +23,7 @@ type PartCut = { top: number; bottom: number };
 
 /** Parts sorted by the order they were shot in, with offsets that strictly grow: a later shot of the same place wins. */
 export function dedupeScrollParts<Part extends { offset: number; index: number }>(
-  parts: Part[]
+  parts: Part[],
 ): Part[] {
   const kept: Part[] = [];
   for (const part of [...parts].sort((a, b) => a.index - b.index)) {
@@ -49,7 +49,7 @@ function cutsOf(offsets: number[], height: number): PartCut[] {
 /** The picture the parts make together; the part itself when it is the only one. */
 export function stitchScrollParts(parts: ScrollPart[], area?: ScrollArea): Buffer {
   const kept = dedupeScrollParts(parts);
-  if (kept.length === 0) throw new Error('No parts to stitch');
+  if (kept.length === 0) throw new Error("No parts to stitch");
 
   const pngs = kept.map(({ png }) => PNG.sync.read(png));
   const { width } = pngs[0];
@@ -61,7 +61,7 @@ export function stitchScrollParts(parts: ScrollPart[], area?: ScrollArea): Buffe
   const staticBottom = Math.max(0, screenHeight - (bandTop + bandHeight));
   const bandCuts = cutsOf(
     kept.map(({ offset }) => offset),
-    bandHeight
+    bandHeight,
   );
 
   const last = kept.length - 1;
@@ -73,8 +73,8 @@ export function stitchScrollParts(parts: ScrollPart[], area?: ScrollArea): Buffe
   const copied = cuts.map((cut, i) =>
     Math.max(
       0,
-      i === last ? bandCuts[i].bottom - bandCuts[i].top + staticBottom : cut.bottom - cut.top
-    )
+      i === last ? bandCuts[i].bottom - bandCuts[i].top + staticBottom : cut.bottom - cut.top,
+    ),
   );
 
   const totalHeight = copied.reduce((sum, height) => sum + height, 0);

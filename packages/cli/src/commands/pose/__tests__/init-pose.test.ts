@@ -13,14 +13,14 @@
  * So the cases below watch the three doors themselves - the shell runner the install goes through,
  * the pose's own script of server answers, and `process.stdin` - and only then check the screen.
  */
-import fs from 'fs';
-import path from 'path';
-import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
-import { liveWorkstation, type PosedWorkstation } from '../../../seams/workstation';
-import { POSES_ROOT } from '../catalogue';
-import { runPose } from '../pose';
-import type { CommandPose } from '../../../seams/commandPose';
-import { readPoseDocument } from '../readPose';
+import fs from "fs";
+import path from "path";
+import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
+import { liveWorkstation, type PosedWorkstation } from "../../../seams/workstation";
+import { POSES_ROOT } from "../catalogue";
+import { runPose } from "../pose";
+import type { CommandPose } from "../../../seams/commandPose";
+import { readPoseDocument } from "../readPose";
 
 /**
  * Every command a real package manager run would have been started with.
@@ -31,10 +31,10 @@ import { readPoseDocument } from '../readPose';
  */
 const { packageManagerRuns } = vi.hoisted(() => ({ packageManagerRuns: [] as string[] }));
 
-vi.mock('../../../helpers/runShellCommand/executeCommand', () => ({
+vi.mock("../../../helpers/runShellCommand/executeCommand", () => ({
   default: ({ command }: { command: string }) => {
     packageManagerRuns.push(command);
-    return Promise.resolve('');
+    return Promise.resolve("");
   },
 }));
 
@@ -45,10 +45,10 @@ vi.mock('../../../helpers/runShellCommand/executeCommand', () => ({
  */
 const { configFilesWritten } = vi.hoisted(() => ({ configFilesWritten: [] as string[] }));
 
-vi.mock('fs/promises', async (importOriginal) => {
-  const real = await importOriginal<typeof import('fs/promises')>();
+vi.mock("fs/promises", async (importOriginal) => {
+  const real = await importOriginal<typeof import("fs/promises")>();
   const writeFile: typeof real.writeFile = (file, ...rest) => {
-    if (String(file).endsWith('sherlo.config.json')) configFilesWritten.push(String(file));
+    if (String(file).endsWith("sherlo.config.json")) configFilesWritten.push(String(file));
     return real.writeFile(file, ...rest);
   };
 
@@ -57,9 +57,9 @@ vi.mock('fs/promises', async (importOriginal) => {
 
 /** Whether the run put a real terminal into raw mode - what reading a real keyboard begins with. */
 let rawModeSet = false;
-const stdinDescriptor = Object.getOwnPropertyDescriptor(process.stdin, 'setRawMode');
+const stdinDescriptor = Object.getOwnPropertyDescriptor(process.stdin, "setRawMode");
 
-Object.defineProperty(process.stdin, 'setRawMode', {
+Object.defineProperty(process.stdin, "setRawMode", {
   value: () => {
     rawModeSet = true;
     return process.stdin;
@@ -75,13 +75,13 @@ afterEach(() => {
 });
 
 afterAll(() => {
-  if (stdinDescriptor) Object.defineProperty(process.stdin, 'setRawMode', stdinDescriptor);
+  if (stdinDescriptor) Object.defineProperty(process.stdin, "setRawMode", stdinDescriptor);
   else delete (process.stdin as unknown as Record<string, unknown>).setRawMode;
 });
 
-const THE_THREE_SETUPS = ['first-setup', 'second-setup', 'abandoned-setup'];
+const THE_THREE_SETUPS = ["first-setup", "second-setup", "abandoned-setup"];
 
-describe('init through the sixth seam', () => {
+describe("init through the sixth seam", () => {
   it("init runs against a pose: the install, the reports to the server and the key press are answered by the pose, and the screen is the shipped tool's own", async () => {
     for (const name of THE_THREE_SETUPS) {
       const { screen, exitCode, refusals, unusedCalls } = await runPose(poseNamed(name));
@@ -101,113 +101,113 @@ describe('init through the sixth seam', () => {
     }
   });
 
-  it('a first setup on a stock project prints the files it created and changed, from a pose that says Enter was pressed', async () => {
-    const { screen, exitCode } = await runPose(poseNamed('first-setup'));
+  it("a first setup on a stock project prints the files it created and changed, from a pose that says Enter was pressed", async () => {
+    const { screen, exitCode } = await runPose(poseNamed("first-setup"));
 
-    expect(plain(screen)).toContain('Updated: <PROJECT_ROOT>/metro.config.js');
-    expect(plain(screen)).toContain('Created: sherlo.config.json');
+    expect(plain(screen)).toContain("Updated: <PROJECT_ROOT>/metro.config.js");
+    expect(plain(screen)).toContain("Created: sherlo.config.json");
     // The prompt was shown and answered: the tool printed it, and the run walked past it into the
     // steps that only a pressed Enter reaches.
-    expect(plain(screen)).toContain('Ready to move on? Press Enter...');
-    expect(plain(screen)).toContain('To test your app, run:');
+    expect(plain(screen)).toContain("Ready to move on? Press Enter...");
+    expect(plain(screen)).toContain("To test your app, run:");
     expect(exitCode).toBe(0);
   });
 
-  it('a second setup on a project already set up prints Already updated and writes nothing', async () => {
-    const { screen, exitCode } = await runPose(poseNamed('second-setup'));
+  it("a second setup on a project already set up prints Already updated and writes nothing", async () => {
+    const { screen, exitCode } = await runPose(poseNamed("second-setup"));
 
-    expect(plain(screen)).toContain('Already updated: <PROJECT_ROOT>/metro.config.js');
-    expect(plain(screen)).toContain('Already created: sherlo.config.json');
+    expect(plain(screen)).toContain("Already updated: <PROJECT_ROOT>/metro.config.js");
+    expect(plain(screen)).toContain("Already created: sherlo.config.json");
     // The mirror, and the whole claim of this screen: a project found in place is left as found,
     // so neither of the first setup's two "I wrote this" lines may appear.
-    expect(plain(screen)).not.toContain('Updated: <PROJECT_ROOT>/metro.config.js');
-    expect(plain(screen)).not.toContain('Created: sherlo.config.json');
+    expect(plain(screen)).not.toContain("Updated: <PROJECT_ROOT>/metro.config.js");
+    expect(plain(screen)).not.toContain("Created: sherlo.config.json");
     expect(exitCode).toBe(0);
   });
 
-  it('a pose with no workstation is a terminal nobody sits at: the prompt is refused and the screen ends with Setup cancelled', async () => {
+  it("a pose with no workstation is a terminal nobody sits at: the prompt is refused and the screen ends with Setup cancelled", async () => {
     const { screen, exitCode, refusals } = await runPose(withNoWorkstation());
 
-    expect(refusals.map(({ call }) => call)).toContain('somebodyIsAtTheKeyboard');
+    expect(refusals.map(({ call }) => call)).toContain("somebodyIsAtTheKeyboard");
     // The tool's OWN cancel branch printed it - the seam supplies no words, only the refusal.
-    expect(plain(screen)).toContain('ERROR: Setup cancelled');
-    expect(plain(screen)).not.toContain('Created: sherlo.config.json');
+    expect(plain(screen)).toContain("ERROR: Setup cancelled");
+    expect(plain(screen)).not.toContain("Created: sherlo.config.json");
     expect(exitCode).toBe(1);
   });
 
   // An agent or a CI job runs setup with no keyboard behind it.
-  it('a pose that says nobody is at the keyboard skips the prompt and the setup finishes with the config file written', async () => {
+  it("a pose that says nobody is at the keyboard skips the prompt and the setup finishes with the config file written", async () => {
     const { screen, exitCode, refusals } = await runPose(
-      withWorkstation('first-setup', { enter: 'nobody' })
+      withWorkstation("first-setup", { enter: "nobody" }),
     );
 
     expect(refusals).toEqual([]);
     // Never asked: no question on the screen, and no keyboard read.
-    expect(plain(screen)).not.toContain('Ready to move on? Press Enter...');
+    expect(plain(screen)).not.toContain("Ready to move on? Press Enter...");
     expect(rawModeSet).toBe(false);
     // And the run went on past where the question would have been, to the config file.
     expect(configFilesWritten).toEqual([expect.stringMatching(/[/\\]sherlo\.config\.json$/)]);
-    expect(plain(screen)).toContain('Created: sherlo.config.json');
-    expect(plain(screen)).toContain('To test your app, run:');
+    expect(plain(screen)).toContain("Created: sherlo.config.json");
+    expect(plain(screen)).toContain("To test your app, run:");
     expect(exitCode).toBe(0);
   });
 
-  it('a project with an iOS Podfile has its pods answered by the pose, never by a real pod install', async () => {
+  it("a project with an iOS Podfile has its pods answered by the pose, never by a real pod install", async () => {
     const { screen, exitCode, refusals } = await runPose(
       withWorkstation(
-        'first-setup',
-        { pods: 'installed' },
-        { 'ios/Podfile': "platform :ios, '15.1'" }
-      )
+        "first-setup",
+        { pods: "installed" },
+        { "ios/Podfile": "platform :ios, '15.1'" },
+      ),
     );
 
     expect(refusals).toEqual([]);
     expect(packageManagerRuns).toEqual([]);
-    expect(plain(screen)).toContain('Installed Pods');
+    expect(plain(screen)).toContain("Installed Pods");
     expect(exitCode).toBe(0);
   });
 
-  it('a pod install the pose did not answer is a refusal of the pose, never a real pod install', async () => {
+  it("a pod install the pose did not answer is a refusal of the pose, never a real pod install", async () => {
     const { refusals } = await runPose(
-      withWorkstation('first-setup', {}, { 'ios/Podfile': "platform :ios, '15.1'" })
+      withWorkstation("first-setup", {}, { "ios/Podfile": "platform :ios, '15.1'" }),
     );
 
-    expect(refusals.map(({ call }) => call)).toEqual(['installPods']);
+    expect(refusals.map(({ call }) => call)).toEqual(["installPods"]);
     expect(packageManagerRuns).toEqual([]);
   });
 
-  it('pods stated for a project with no Podfile are a refusal of the pose, an answer to a pod install the command never ran', async () => {
-    const { refusals } = await runPose(withWorkstation('first-setup', { pods: 'installed' }));
+  it("pods stated for a project with no Podfile are a refusal of the pose, an answer to a pod install the command never ran", async () => {
+    const { refusals } = await runPose(withWorkstation("first-setup", { pods: "installed" }));
 
-    expect(refusals.map(({ call }) => call)).toEqual(['installPods']);
+    expect(refusals.map(({ call }) => call)).toEqual(["installPods"]);
     expect(packageManagerRuns).toEqual([]);
   });
 
-  it('CONTROL: the watched door IS the one a live pod install goes through', async () => {
+  it("CONTROL: the watched door IS the one a live pod install goes through", async () => {
     await liveWorkstation.installPods({
-      command: 'cd ios && pod install',
-      projectRoot: '/nowhere',
+      command: "cd ios && pod install",
+      projectRoot: "/nowhere",
     });
 
-    expect(packageManagerRuns).toEqual(['cd ios && pod install']);
+    expect(packageManagerRuns).toEqual(["cd ios && pod install"]);
   });
 
-  it('CONTROL: the watched door IS the one a live install goes through', async () => {
+  it("CONTROL: the watched door IS the one a live install goes through", async () => {
     // Without this, a mock aimed at a path nothing imports any more would leave every "no real
     // package manager ran" assertion above passing while watching nothing at all.
     await liveWorkstation.addPackage({
-      packageSpec: '@sherlo/react-native-storybook',
-      command: 'yarn add @sherlo/react-native-storybook',
-      projectRoot: '/nowhere',
+      packageSpec: "@sherlo/react-native-storybook",
+      command: "yarn add @sherlo/react-native-storybook",
+      projectRoot: "/nowhere",
     });
 
-    expect(packageManagerRuns).toEqual(['yarn add @sherlo/react-native-storybook']);
+    expect(packageManagerRuns).toEqual(["yarn add @sherlo/react-native-storybook"]);
   });
 
-  it('an install the pose did not answer is a refusal of the pose, never a real package manager run', async () => {
+  it("an install the pose did not answer is a refusal of the pose, never a real package manager run", async () => {
     const { refusals } = await runPose(withNoWorkstation());
 
-    expect(refusals.map(({ call }) => call)).toContain('addPackage');
+    expect(refusals.map(({ call }) => call)).toContain("addPackage");
     expect(packageManagerRuns).toEqual([]);
   });
 });
@@ -216,16 +216,16 @@ describe('init through the sixth seam', () => {
 
 /** One of the committed init poses, read the way `sherlo pose` reads it. */
 function poseNamed(name: string): CommandPose {
-  return readPoseDocument(fs.readFileSync(posePathOf(name), 'utf8'));
+  return readPoseDocument(fs.readFileSync(posePathOf(name), "utf8"));
 }
 
 /** The bytes the catalogue committed for that pose: the whole screen, then its exit code. */
 function committedScreenOf(name: string): string {
-  return fs.readFileSync(path.join(POSES_ROOT, 'init', `${name}.txt`), 'utf8');
+  return fs.readFileSync(path.join(POSES_ROOT, "init", `${name}.txt`), "utf8");
 }
 
 function posePathOf(name: string): string {
-  return path.join(POSES_ROOT, 'init', `${name}.pose.json`);
+  return path.join(POSES_ROOT, "init", `${name}.pose.json`);
 }
 
 /**
@@ -236,7 +236,7 @@ function posePathOf(name: string): string {
  * prompt reports exactly as far as a cancelled one does, so its `api` is already the right length.
  */
 function withNoWorkstation(): CommandPose {
-  const terminalNobodySitsAt: CommandPose = { ...poseNamed('abandoned-setup') };
+  const terminalNobodySitsAt: CommandPose = { ...poseNamed("abandoned-setup") };
   delete terminalNobodySitsAt.workstation;
 
   return terminalNobodySitsAt;
@@ -249,7 +249,7 @@ function withNoWorkstation(): CommandPose {
 function withWorkstation(
   name: string,
   answers: Partial<PosedWorkstation>,
-  addedFiles: Record<string, string> = {}
+  addedFiles: Record<string, string> = {},
 ): CommandPose {
   const committed = poseNamed(name);
 
@@ -263,5 +263,5 @@ function withWorkstation(
 /** A screen with its colour taken off, for a case that is about words rather than styling. */
 function plain(screen: string): string {
   // eslint-disable-next-line no-control-regex
-  return screen.replace(/\x1b\[[0-9;]*[A-Za-z]/g, '');
+  return screen.replace(/\x1b\[[0-9;]*[A-Za-z]/g, "");
 }

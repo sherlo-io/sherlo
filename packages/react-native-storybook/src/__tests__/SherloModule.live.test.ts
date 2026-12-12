@@ -27,7 +27,7 @@ const {
   mockOpenTesting: vi.fn(),
 }));
 
-vi.mock('../specs/NativeSherloModule', () => ({
+vi.mock("../specs/NativeSherloModule", () => ({
   default: {
     getSherloConstants: mockGetSherloConstants,
     getConstants: mockGetConstants,
@@ -43,19 +43,19 @@ vi.mock('../specs/NativeSherloModule', () => ({
   },
 }));
 
-const platform = vi.hoisted(() => ({ OS: 'ios' }));
-vi.mock('react-native', () => ({
+const platform = vi.hoisted(() => ({ OS: "ios" }));
+vi.mock("react-native", () => ({
   NativeModules: {},
   Platform: platform,
 }));
 
-vi.mock('../helpers/isExpoGo', () => ({ default: false }));
+vi.mock("../helpers/isExpoGo", () => ({ default: false }));
 
-import SherloModule from '../SherloModule';
-import NativeSherloModuleMock from '../specs/NativeSherloModule';
+import SherloModule from "../SherloModule";
+import NativeSherloModuleMock from "../specs/NativeSherloModule";
 
 const NEW_ARCH_CONSTANTS = {
-  mode: 'testing',
+  mode: "testing",
   config: JSON.stringify({
     stabilization: {
       requiredMatches: 3,
@@ -66,12 +66,12 @@ const NEW_ARCH_CONSTANTS = {
       includeAA: true,
     },
   }),
-  lastState: JSON.stringify({ nextSnapshot: { storyId: 'comp--story' }, requestId: 'req-1' }),
-  nativeVersion: '2.0.0',
+  lastState: JSON.stringify({ nextSnapshot: { storyId: "comp--story" }, requestId: "req-1" }),
+  nativeVersion: "2.0.0",
 };
 
 const OLD_ARCH_CONSTANTS = {
-  mode: 'default',
+  mode: "default",
   config: JSON.stringify({
     stabilization: {
       requiredMatches: 2,
@@ -82,111 +82,111 @@ const OLD_ARCH_CONSTANTS = {
       includeAA: false,
     },
   }),
-  lastState: '',
-  nativeVersion: '1.5.0',
+  lastState: "",
+  nativeVersion: "1.5.0",
 };
 
 beforeEach(() => {
   vi.clearAllMocks();
 });
 
-describe('SherloModule live - no file calls', () => {
-  it('has no way to write or read a file, and no driver to ask', () => {
-    expect(SherloModule).not.toHaveProperty('appendFile');
-    expect(SherloModule).not.toHaveProperty('readFile');
-    expect(SherloModule).not.toHaveProperty('getDriver');
+describe("SherloModule live - no file calls", () => {
+  it("has no way to write or read a file, and no driver to ask", () => {
+    expect(SherloModule).not.toHaveProperty("appendFile");
+    expect(SherloModule).not.toHaveProperty("readFile");
+    expect(SherloModule).not.toHaveProperty("getDriver");
   });
 });
 
-describe('SherloModule live - constants merge (new-arch vs old-arch)', () => {
-  it('new-arch (getSherloConstants) supplies mode and nativeVersion', () => {
+describe("SherloModule live - constants merge (new-arch vs old-arch)", () => {
+  it("new-arch (getSherloConstants) supplies mode and nativeVersion", () => {
     mockGetSherloConstants.mockReturnValue(NEW_ARCH_CONSTANTS);
     mockGetConstants.mockReturnValue({});
-    expect(SherloModule.getMode()).toBe('testing');
-    expect(SherloModule.getNativeVersion()).toBe('2.0.0');
+    expect(SherloModule.getMode()).toBe("testing");
+    expect(SherloModule.getNativeVersion()).toBe("2.0.0");
   });
 
-  it('old-arch (getConstants only) supplies mode when getSherloConstants returns empty', () => {
+  it("old-arch (getConstants only) supplies mode when getSherloConstants returns empty", () => {
     mockGetSherloConstants.mockReturnValue({});
     mockGetConstants.mockReturnValue(OLD_ARCH_CONSTANTS);
-    expect(SherloModule.getMode()).toBe('default');
-    expect(SherloModule.getNativeVersion()).toBe('1.5.0');
+    expect(SherloModule.getMode()).toBe("default");
+    expect(SherloModule.getNativeVersion()).toBe("1.5.0");
   });
 });
 
-describe('SherloModule live - whether a text field can take focus', () => {
+describe("SherloModule live - whether a text field can take focus", () => {
   afterEach(() => {
-    platform.OS = 'ios';
+    platform.OS = "ios";
   });
 
-  it('a native build that locks focus in testing mode says so, and fields cannot take focus', () => {
+  it("a native build that locks focus in testing mode says so, and fields cannot take focus", () => {
     mockGetSherloConstants.mockReturnValue({ ...NEW_ARCH_CONSTANTS, fieldsTakeFocus: false });
     mockGetConstants.mockReturnValue({});
     expect(SherloModule.fieldsTakeFocus()).toBe(false);
   });
 
-  it('a native build that leaves focus alone says so, and fields can take focus', () => {
+  it("a native build that leaves focus alone says so, and fields can take focus", () => {
     mockGetSherloConstants.mockReturnValue({ ...NEW_ARCH_CONSTANTS, fieldsTakeFocus: true });
     mockGetConstants.mockReturnValue({});
     expect(SherloModule.fieldsTakeFocus()).toBe(true);
   });
 
-  it('an iOS native build from before the answer locks focus when the runner drives it', () => {
-    mockGetSherloConstants.mockReturnValue({ ...NEW_ARCH_CONSTANTS, driver: 'runner' });
+  it("an iOS native build from before the answer locks focus when the runner drives it", () => {
+    mockGetSherloConstants.mockReturnValue({ ...NEW_ARCH_CONSTANTS, driver: "runner" });
     mockGetConstants.mockReturnValue({});
     expect(SherloModule.fieldsTakeFocus()).toBe(false);
   });
 
-  it('an iOS native build from before the driver was named had only the runner, so it locks focus', () => {
+  it("an iOS native build from before the driver was named had only the runner, so it locks focus", () => {
     mockGetSherloConstants.mockReturnValue(NEW_ARCH_CONSTANTS);
     mockGetConstants.mockReturnValue({});
     expect(SherloModule.fieldsTakeFocus()).toBe(false);
   });
 
-  it('an iOS native build from before the answer leaves focus alone when a capture drives it', () => {
-    mockGetSherloConstants.mockReturnValue({ ...NEW_ARCH_CONSTANTS, driver: 'capture' });
+  it("an iOS native build from before the answer leaves focus alone when a capture drives it", () => {
+    mockGetSherloConstants.mockReturnValue({ ...NEW_ARCH_CONSTANTS, driver: "capture" });
     mockGetConstants.mockReturnValue({});
     expect(SherloModule.fieldsTakeFocus()).toBe(true);
   });
 
-  it('an Android native build from before the answer leaves focus alone', () => {
-    platform.OS = 'android';
+  it("an Android native build from before the answer leaves focus alone", () => {
+    platform.OS = "android";
     mockGetSherloConstants.mockReturnValue(NEW_ARCH_CONSTANTS);
     mockGetConstants.mockReturnValue({});
     expect(SherloModule.fieldsTakeFocus()).toBe(true);
   });
 });
 
-describe('SherloModule live - getConfig / getLastState', () => {
+describe("SherloModule live - getConfig / getLastState", () => {
   beforeEach(() => {
     mockGetSherloConstants.mockReturnValue(NEW_ARCH_CONSTANTS);
     mockGetConstants.mockReturnValue({});
   });
 
-  it('getConfig() parses the config JSON string', () => {
+  it("getConfig() parses the config JSON string", () => {
     const config = SherloModule.getConfig();
     expect(config.stabilization).toBeDefined();
     expect(config.stabilization.requiredMatches).toBe(3);
   });
 
-  it('getConfigOrDefault() parses the config JSON string too, when there is one', () => {
+  it("getConfigOrDefault() parses the config JSON string too, when there is one", () => {
     const config = SherloModule.getConfigOrDefault();
     expect(config.stabilization.requiredMatches).toBe(3);
   });
 
-  it('getLastState() returns parsed last state when set', () => {
+  it("getLastState() returns parsed last state when set", () => {
     const state = SherloModule.getLastState();
     expect(state).toBeDefined();
-    expect(state?.nextSnapshot.storyId).toBe('comp--story');
-    expect(state?.requestId).toBe('req-1');
+    expect(state?.nextSnapshot.storyId).toBe("comp--story");
+    expect(state?.requestId).toBe("req-1");
   });
 
-  it('getLastState() returns undefined when lastState is empty string', () => {
-    mockGetSherloConstants.mockReturnValue({ ...NEW_ARCH_CONSTANTS, lastState: '' });
+  it("getLastState() returns undefined when lastState is empty string", () => {
+    mockGetSherloConstants.mockReturnValue({ ...NEW_ARCH_CONSTANTS, lastState: "" });
     expect(SherloModule.getLastState()).toBeUndefined();
   });
 
-  it('getLastState() returns undefined when lastState is empty object', () => {
+  it("getLastState() returns undefined when lastState is empty object", () => {
     mockGetSherloConstants.mockReturnValue({
       ...NEW_ARCH_CONSTANTS,
       lastState: JSON.stringify({}),
@@ -194,53 +194,53 @@ describe('SherloModule live - getConfig / getLastState', () => {
     expect(SherloModule.getLastState()).toBeUndefined();
   });
 
-  it('sendNativeError() JSON-stringifies data before calling native', () => {
-    const data = { jsVersion: '2.0.0', nativeVersion: '1.0.0' };
-    SherloModule.sendNativeError('ERROR_SDK_COMPATIBILITY', 'msg', data);
+  it("sendNativeError() JSON-stringifies data before calling native", () => {
+    const data = { jsVersion: "2.0.0", nativeVersion: "1.0.0" };
+    SherloModule.sendNativeError("ERROR_SDK_COMPATIBILITY", "msg", data);
     expect(mockSendNativeError).toHaveBeenCalledWith(
-      'ERROR_SDK_COMPATIBILITY',
-      'msg',
-      JSON.stringify(data)
+      "ERROR_SDK_COMPATIBILITY",
+      "msg",
+      JSON.stringify(data),
     );
   });
 
-  it('sendNativeError() passes empty string when data is undefined', () => {
-    SherloModule.sendNativeError('ERROR_CODE', 'msg');
-    expect(mockSendNativeError).toHaveBeenCalledWith('ERROR_CODE', 'msg', '');
+  it("sendNativeError() passes empty string when data is undefined", () => {
+    SherloModule.sendNativeError("ERROR_CODE", "msg");
+    expect(mockSendNativeError).toHaveBeenCalledWith("ERROR_CODE", "msg", "");
   });
 
-  it('isTurboModule is true when TurboModule is present', () => {
+  it("isTurboModule is true when TurboModule is present", () => {
     expect(SherloModule.isTurboModule).toBe(true);
   });
 });
 
-describe('SherloModule live - openTesting', () => {
-  it('JSON-encodes the config and defaults a missing storyId to the empty string', () => {
+describe("SherloModule live - openTesting", () => {
+  it("JSON-encodes the config and defaults a missing storyId to the empty string", () => {
     const config = { stabilization: { requiredMatches: 3 } } as any;
     SherloModule.openTesting(undefined, config);
-    expect(mockOpenTesting).toHaveBeenCalledWith('', JSON.stringify(config));
+    expect(mockOpenTesting).toHaveBeenCalledWith("", JSON.stringify(config));
   });
 
-  it('passes the storyId through when given', () => {
+  it("passes the storyId through when given", () => {
     const config = { stabilization: { requiredMatches: 3 } } as any;
-    SherloModule.openTesting('comp--story', config);
-    expect(mockOpenTesting).toHaveBeenCalledWith('comp--story', JSON.stringify(config));
+    SherloModule.openTesting("comp--story", config);
+    expect(mockOpenTesting).toHaveBeenCalledWith("comp--story", JSON.stringify(config));
   });
 });
 
-describe('SherloModule live - getConfigOrDefault() with nothing on disk', () => {
+describe("SherloModule live - getConfigOrDefault() with nothing on disk", () => {
   // A capture restarts the app into testing mode with no config.sherlo ever written to the
   // device. Native reports that absence as null (NSNull on iOS, a null JSONObject on Android),
   // which crosses the bridge as the constant `config: null` below.
   const NO_CONFIG_ON_DISK = { ...NEW_ARCH_CONSTANTS, config: null as unknown as string };
 
-  it('getConfig() throws, because there is nothing to parse', () => {
+  it("getConfig() throws, because there is nothing to parse", () => {
     mockGetSherloConstants.mockReturnValue(NO_CONFIG_ON_DISK);
     mockGetConstants.mockReturnValue({});
-    expect(() => SherloModule.getConfig()).toThrow('Config is undefined');
+    expect(() => SherloModule.getConfig()).toThrow("Config is undefined");
   });
 
-  it('getConfigOrDefault() falls back to the SDK defaults instead of throwing', () => {
+  it("getConfigOrDefault() falls back to the SDK defaults instead of throwing", () => {
     mockGetSherloConstants.mockReturnValue(NO_CONFIG_ON_DISK);
     mockGetConstants.mockReturnValue({});
     const config = SherloModule.getConfigOrDefault();
@@ -248,20 +248,20 @@ describe('SherloModule live - getConfigOrDefault() with nothing on disk', () => 
   });
 });
 
-describe('SherloModule live - the native tap', () => {
+describe("SherloModule live - the native tap", () => {
   const native = NativeSherloModuleMock as unknown as { tap?: unknown };
 
   afterEach(() => {
     delete native.tap;
   });
 
-  it('tap() answers null when the native module has no such method, so the step falls back to the synthetic press', async () => {
+  it("tap() answers null when the native module has no such method, so the step falls back to the synthetic press", async () => {
     expect(native.tap).toBeUndefined();
     expect(await SherloModule.tap(10, 20, 150)).toBeNull();
   });
 
-  it('tap() hands the point and the hold to the native method and returns its answer', async () => {
-    const answer = { reachedReact: true, hitTag: 7, hitClass: 'RCTViewComponentView', missing: [] };
+  it("tap() hands the point and the hold to the native method and returns its answer", async () => {
+    const answer = { reachedReact: true, hitTag: 7, hitClass: "RCTViewComponentView", missing: [] };
     const tap = vi.fn().mockResolvedValue(answer);
     native.tap = tap;
     expect(await SherloModule.tap(10, 20, 150)).toEqual(answer);

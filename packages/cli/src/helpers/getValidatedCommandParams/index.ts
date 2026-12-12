@@ -1,1 +1,1 @@
-export { default } from './getValidatedCommandParams';
+export { default } from "./getValidatedCommandParams";

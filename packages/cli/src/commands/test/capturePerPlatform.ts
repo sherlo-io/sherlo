@@ -2,11 +2,11 @@
  * What each platform captures, read straight off the openBuild response for the test's Started row
  * (./startTheTest printTestStarted).
  */
-import type { Platform } from '@sherlo/api-types';
-import { DEVICES } from '@sherlo/shared';
-import type { OpenBuildAnswer } from '../../seams/serverCalls';
-import type { PlatformCapture } from '../../render/testSteps';
-import type { Config } from '../../types';
+import type { Platform } from "@sherlo/api-types";
+import { DEVICES } from "@sherlo/shared";
+import type { OpenBuildAnswer } from "../../seams/serverCalls";
+import type { PlatformCapture } from "../../render/testSteps";
+import type { Config } from "../../types";
 import {
   bundleStoryFiles,
   countBundleScenes,
@@ -15,7 +15,7 @@ import {
   countStoriesIn,
   titledStoryFilesIn,
   type ValidatedModuleManifest,
-} from './readModuleManifest';
+} from "./readModuleManifest";
 
 /** A platform the server made no decision for (no `captureScope`) is left out, never invented. */
 export function capturePerPlatform({
@@ -77,13 +77,13 @@ export function capturePerPlatform({
  * How many pictures the plan takes: each platform's stories and scenes, once on every device of
  * that platform. What the bundle could not count adds none.
  */
-export function picturesInPlan(capture: PlatformCapture[], devices: Config['devices']): number {
+export function picturesInPlan(capture: PlatformCapture[], devices: Config["devices"]): number {
   return capture.reduce((pictures, platformCapture) => {
     const screens = platformCapture.full
       ? (platformCapture.storiesInBundle ?? 0) + (platformCapture.scenesInBundle ?? 0)
       : platformCapture.capturedStories + (platformCapture.capturedScenes ?? 0);
     const devicesOfPlatform = devices.filter(
-      ({ id }) => DEVICES[id]?.os === platformCapture.platform
+      ({ id }) => DEVICES[id]?.os === platformCapture.platform,
     ).length;
     return pictures + screens * devicesOfPlatform;
   }, 0);

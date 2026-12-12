@@ -25,22 +25,22 @@
  * CLI-to-contract direction (the CLI's reader would refuse it as an unknown field). One
  * direction alone would let the contract drift the other way in silence.
  */
-import type { CommandPose as CliCommandPose } from '../packages/cli/src/seams/commandPose';
-import type { PosedBundle as CliPosedBundle } from '../packages/cli/src/seams/bundler';
-import type { PosedCapture as CliPosedCapture } from '../packages/cli/src/seams/captureSocket';
-import type { PosedLetterbox as CliPosedLetterbox } from '../packages/cli/src/seams/letterbox';
+import type { CommandPose as CliCommandPose } from "../packages/cli/src/seams/commandPose";
+import type { PosedBundle as CliPosedBundle } from "../packages/cli/src/seams/bundler";
+import type { PosedCapture as CliPosedCapture } from "../packages/cli/src/seams/captureSocket";
+import type { PosedLetterbox as CliPosedLetterbox } from "../packages/cli/src/seams/letterbox";
 import type {
   PosedBinary as CliPosedBinary,
   PosedPush as CliPosedPush,
-} from '../packages/cli/src/seams/nativeBuild';
-import type { PosedFiles as CliPosedFiles } from '../packages/cli/src/seams/projectFiles';
+} from "../packages/cli/src/seams/nativeBuild";
+import type { PosedFiles as CliPosedFiles } from "../packages/cli/src/seams/projectFiles";
 import type {
   NextBuildInfoAnswer as CliNextBuildInfoAnswer,
   ScriptedCall as CliScriptedCall,
-} from '../packages/cli/src/seams/serverCalls';
-import type { PosedGit as CliPosedGit } from '../packages/cli/src/seams/surroundings';
-import type { PosedWorkstation as CliPosedWorkstation } from '../packages/cli/src/seams/workstation';
-import type { BuildStatus } from '../packages/cli/src/helpers/waitForBuildResult';
+} from "../packages/cli/src/seams/serverCalls";
+import type { PosedGit as CliPosedGit } from "../packages/cli/src/seams/surroundings";
+import type { PosedWorkstation as CliPosedWorkstation } from "../packages/cli/src/seams/workstation";
+import type { BuildStatus } from "../packages/cli/src/helpers/waitForBuildResult";
 import type {
   BuildStatusAnswer,
   CommandPose,
@@ -54,7 +54,7 @@ import type {
   PosedPush,
   PosedWorkstation,
   ScriptedCall,
-} from './pose.contract';
+} from "./pose.contract";
 
 /** `A` is assignable to `B`. Distributed off by the tuple, so unions stay whole. */
 type IsAssignable<A, B> = [A] extends [B] ? true : false;
@@ -149,7 +149,7 @@ export const POSE_CONTRACT_LAWS: [
   NextBuildInfoMatchesCli,
   CliMatchesNextBuildInfo,
   PosedBuildMatchesWire,
-  WireMatchesPosedBuild
+  WireMatchesPosedBuild,
 ] = [
   true,
   true,
