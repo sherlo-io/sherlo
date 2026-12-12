@@ -11,7 +11,7 @@ import writeConfig from './writeConfig';
  * setup never writes one.
  */
 async function updateConfig(
-  project: string
+  projectId: string
 ): Promise<{ updatedConfig: InvalidatedConfig; hasAddedDefaultDevices: boolean }> {
   const config = await readConfig();
   const hasDevices = Array.isArray(config.devices) && config.devices.length > 0;
@@ -21,7 +21,7 @@ async function updateConfig(
 
   const updatedConfig = {
     ...config,
-    project,
+    projectId,
     devices: hasDevices ? config.devices : defaultDevices,
   };
 
@@ -30,7 +30,7 @@ async function updateConfig(
   printLines(
     renderConfigWritten({
       outcome: 'already-created',
-      project,
+      project: projectId,
       addedDevices: hasAddedDefaultDevices ? defaultDevices : [],
     })
   );

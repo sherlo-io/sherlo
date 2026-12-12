@@ -216,8 +216,8 @@ async function createProject(
 async function readProjectFromConfig(): Promise<ProjectAddress | undefined> {
   if (!hasConfigFile()) return undefined;
 
-  const { project } = await readConfig();
-  return project === undefined ? undefined : parseConfigProject(project);
+  const { projectId } = await readConfig();
+  return projectId === undefined ? undefined : parseConfigProject(projectId);
 }
 
 /** How a refusal names the account: its email, or its name when the service has no email for it. */

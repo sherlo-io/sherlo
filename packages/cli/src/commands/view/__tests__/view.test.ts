@@ -147,7 +147,7 @@ describe('which build `sherlo view` looks at', () => {
   it("reads the build in the config's project when it spends a person's credential", async () => {
     // No project token anywhere: the config names the project, and the login's token is sent
     // whole - it has no team or project in it to split out.
-    configOfThisCase = { project: 'k3j9x2ab/4' };
+    configOfThisCase = { projectId: 'k3j9x2ab/4' };
     vi.stubEnv('SHERLO_TOKEN', '');
     const serviceAddress = 'https://api.sherlo.io/graphql';
     const loginToken = 'sht_viewlogintoken0000000000000000';

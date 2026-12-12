@@ -38,7 +38,7 @@ describe('validateConfigProperties', () => {
   // must NOT warn, because the CLI honours both.
   it('does NOT warn for a config carrying `include` and `exclude`', () => {
     validateConfigProperties({
-      project: 'k3j9x2ab/4',
+      projectId: 'k3j9x2ab/4',
       devices: [],
       include: ['My Story'],
       exclude: ['Other Story'],
@@ -49,7 +49,7 @@ describe('validateConfigProperties', () => {
 
   it('does NOT warn for any of the supported properties together', () => {
     validateConfigProperties({
-      project: 'k3j9x2ab/4',
+      projectId: 'k3j9x2ab/4',
       devices: [],
       include: ['a'],
       exclude: ['b'],
@@ -61,7 +61,7 @@ describe('validateConfigProperties', () => {
 
   it('knows the build block and earns no warning for it', () => {
     validateConfigProperties({
-      project: 'k3j9x2ab/4',
+      projectId: 'k3j9x2ab/4',
       build: { android: { command: './gradlew assembleDebug', output: 'app.apk' } },
     } as any);
 
@@ -72,7 +72,7 @@ describe('validateConfigProperties', () => {
     const wordsOfTheFlags = renderBinaryPathFlagGone().message;
 
     for (const config of [{ android: 'app.apk' }, { ios: 'app.tar.gz' }, { android: 1, ios: 2 }]) {
-      expect(() => validateConfigProperties({ project: 'k3j9x2ab/4', ...config } as any)).toThrow(
+      expect(() => validateConfigProperties({ projectId: 'k3j9x2ab/4', ...config } as any)).toThrow(
         wordsOfTheFlags
       );
     }
@@ -82,7 +82,7 @@ describe('validateConfigProperties', () => {
   // fallback. Nothing reads it any more, so a config that still carries it must
   // be told - silently accepting a block the CLI ignores is the worse failure.
   it('warns for the removed `staged` block', () => {
-    validateConfigProperties({ project: 'k3j9x2ab/4', staged: {} } as any);
+    validateConfigProperties({ projectId: 'k3j9x2ab/4', staged: {} } as any);
 
     const warned = warnings();
     expect(warned).toHaveLength(1);
@@ -90,7 +90,7 @@ describe('validateConfigProperties', () => {
   });
 
   it('still warns for a genuinely unknown property', () => {
-    validateConfigProperties({ project: 'k3j9x2ab/4', bogus: true } as any);
+    validateConfigProperties({ projectId: 'k3j9x2ab/4', bogus: true } as any);
 
     const warned = warnings();
     expect(warned).toHaveLength(1);

@@ -90,7 +90,7 @@ describe('which credential a push spends', () => {
     // Both at once, then the project token taken away: the one left is the one spent.
     const bothCredentials: Required<Omit<World, 'command' | 'options' | 'server'>> = {
       env: { SHERLO_TOKEN: TOKEN_IN_SHERLO_TOKEN },
-      config: { project: CONFIG_PROJECT },
+      config: { projectId: CONFIG_PROJECT },
       loggedIn: true,
     };
 
@@ -123,11 +123,21 @@ describe('which credential a push spends', () => {
       // And the login, next in line, is spent instead of it.
       const credential = await resolveIn({
         env: { SHERLO_TOKEN: blank },
-        config: { project: CONFIG_PROJECT },
+        config: { projectId: CONFIG_PROJECT },
         loggedIn: true,
       });
       expect(credential.token).toBe(SAVED_LOGIN_TOKEN);
     }
+  });
+});
+
+describe('which project a login push goes to', () => {
+  it('goes to the project the config names in projectId, and reads no key called project', async () => {
+    const named = await resolveIn({ loggedIn: true, config: { projectId: 'tm0000ab/7' } });
+    expect(named).toMatchObject({ kind: 'person', teamId: 'tm0000ab', projectIndex: 7 });
+
+    const oldKey = await refusalIn({ loggedIn: true, config: { project: CONFIG_PROJECT } });
+    expect(oldKey).toContain('npx sherlo init');
   });
 });
 
@@ -150,7 +160,7 @@ describe('what is refused about the credential', () => {
         command,
         options: { token: TOKEN_IN_SHERLO_TOKEN },
         env: { SHERLO_TOKEN: projectToken('c') },
-        config: { project: CONFIG_PROJECT },
+        config: { projectId: CONFIG_PROJECT },
         loggedIn: true,
       });
 
@@ -165,14 +175,14 @@ describe('what is refused about the credential', () => {
     const wordsOfTheFlag = await refusalIn({ options: { token: 'anything' } });
 
     for (const token of [TOKEN_IN_SHERLO_TOKEN, '', 0, null, { a: 1 }]) {
-      expect(await refusalIn({ config: { project: CONFIG_PROJECT, token }, loggedIn: true })).toBe(
-        wordsOfTheFlag
-      );
+      expect(
+        await refusalIn({ config: { projectId: CONFIG_PROJECT, token }, loggedIn: true })
+      ).toBe(wordsOfTheFlag);
     }
   });
 
   it('refuses a push with no credential at all, naming sherlo login and SHERLO_TOKEN', async () => {
-    expect(await refusalIn({ config: { project: CONFIG_PROJECT } })).toContain(
+    expect(await refusalIn({ config: { projectId: CONFIG_PROJECT } })).toContain(
       'ERROR: No token or login found to run the test with.\n' +
         '  On your own computer, run `npx sherlo login`.\n' +
         '  In CI, set the project token as SHERLO_TOKEN.'
@@ -182,7 +192,7 @@ describe('what is refused about the credential', () => {
   it("refuses a person's credential on the EAS road by name, naming SHERLO_TOKEN", async () => {
     const onTheLogin = await refusalIn({
       command: TEST_EAS_CLOUD_BUILD_COMMAND,
-      config: { project: CONFIG_PROJECT },
+      config: { projectId: CONFIG_PROJECT },
       loggedIn: true,
     });
     expect(onTheLogin).toContain(
@@ -225,7 +235,7 @@ describe('which project a push goes to', () => {
 
     for (const project of malformedProjects) {
       // On a person's credential, where the project decides where the push goes...
-      const onTheLogin = await refusalIn({ loggedIn: true, config: { project } });
+      const onTheLogin = await refusalIn({ loggedIn: true, config: { projectId: project } });
       expect(onTheLogin, JSON.stringify(project)).toContain(
         'which is not a team id, a slash and a project number.'
       );
@@ -236,14 +246,14 @@ describe('which project a push goes to', () => {
       // ...and on a project token, where it is checked against the token.
       const onAProjectToken = await refusalIn({
         env: { SHERLO_TOKEN: TOKEN_IN_SHERLO_TOKEN },
-        config: { project },
+        config: { projectId: project },
       });
       expect(onAProjectToken, JSON.stringify(project)).toContain(
         'which is not a team id, a slash and a project number.'
       );
     }
 
-    expect(await refusalIn({ loggedIn: true, config: { project: 'k3j9x2ab' } })).toContain(
+    expect(await refusalIn({ loggedIn: true, config: { projectId: 'k3j9x2ab' } })).toContain(
       'The `project` in sherlo.config.json is `k3j9x2ab`,'
     );
   });
@@ -255,7 +265,7 @@ describe('which project a push goes to', () => {
     for (const token of [otherProject, otherTeam]) {
       const refusal = await refusalIn({
         env: { SHERLO_TOKEN: token },
-        config: { project: CONFIG_PROJECT },
+        config: { projectId: CONFIG_PROJECT },
       });
 
       expect(refusal).toContain(
@@ -268,7 +278,7 @@ describe('which project a push goes to', () => {
     // A token and a config that agree push to the project both name.
     const agreeing = await resolveIn({
       env: { SHERLO_TOKEN: TOKEN_IN_SHERLO_TOKEN },
-      config: { project: CONFIG_PROJECT },
+      config: { projectId: CONFIG_PROJECT },
     });
     expect(agreeing).toMatchObject({ teamId: TEAM_ID, projectIndex: PROJECT_INDEX });
   });
@@ -286,7 +296,7 @@ describe('signing in through GitHub', () => {
       ACTIONS_ID_TOKEN_REQUEST_URL: 'https://token-requests.example.com/job?version=2',
       ACTIONS_ID_TOKEN_REQUEST_TOKEN: 'job-request-token',
     },
-    config: { project: CONFIG_PROJECT },
+    config: { projectId: CONFIG_PROJECT },
   };
 
   const SIGNS_IN: ScriptedCall = {

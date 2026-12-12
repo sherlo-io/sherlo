@@ -16,7 +16,7 @@ Setting up Sherlo...
 
 ERROR: sherlo.config.json isn't valid JSON
 
-Expected double-quoted property name in JSON at position 102 (line 7 column 5)
+Expected double-quoted property name in JSON at position 104 (line 7 column 5)
 
 Fix the file, then run setup again:
   npx sherlo init

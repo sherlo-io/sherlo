@@ -27,13 +27,13 @@ afterEach(() => {
 /** THE ONE DEVICE A NEW CONFIG NAMES. */
 describe('config defaults', () => {
   it('a new config names the project and one device, Pixel 7 Pro on Android 13', async () => {
-    await config({ sessionId: null, project: 'k3j9x2ab/4' });
+    await config({ sessionId: null, projectId: 'k3j9x2ab/4' });
 
     const written = JSON.parse(
       fs.readFileSync(path.join(projectDir, 'sherlo.config.json'), 'utf-8')
     );
 
-    expect(written.project).toBe('k3j9x2ab/4');
+    expect(written.projectId).toBe('k3j9x2ab/4');
     expect(written.devices).toEqual([{ id: 'pixel.7.pro', osVersion: '13' }]);
   });
 });
