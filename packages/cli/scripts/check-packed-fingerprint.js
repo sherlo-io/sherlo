@@ -27,45 +27,45 @@
  * It was a unit test once; the pack and the two installs took most of a minute of the CLI suite,
  * and a unit suite is for what runs in seconds.
  */
-'use strict';
+"use strict";
 
-const { execFileSync, spawnSync } = require('child_process');
-const fs = require('fs');
-const os = require('os');
-const path = require('path');
+const { execFileSync, spawnSync } = require("child_process");
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
 
-const CLI_ROOT = path.resolve(__dirname, '..');
+const CLI_ROOT = path.resolve(__dirname, "..");
 
 function main() {
-  const manifest = JSON.parse(fs.readFileSync(path.join(CLI_ROOT, 'package.json'), 'utf8'));
-  if (manifest.name !== 'sherlo') {
+  const manifest = JSON.parse(fs.readFileSync(path.join(CLI_ROOT, "package.json"), "utf8"));
+  if (manifest.name !== "sherlo") {
     fail(`expected to pack the package named sherlo, found ${manifest.name}`);
   }
-  if (!fs.existsSync(path.join(CLI_ROOT, 'dist', 'index.js'))) {
-    fail('dist/index.js is missing - compile the CLI first (`yarn build` in packages/cli)');
+  if (!fs.existsSync(path.join(CLI_ROOT, "dist", "index.js"))) {
+    fail("dist/index.js is missing - compile the CLI first (`yarn build` in packages/cli)");
   }
 
-  const scratchRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sherlo-pack-check-'));
+  const scratchRoot = fs.mkdtempSync(path.join(os.tmpdir(), "sherlo-pack-check-"));
   try {
     const tarball = path.join(
       scratchRoot,
       // Without the pack script: this checks the fingerprint, and the review page that script
       // wants may not be fetched on the machine that runs it.
       execFileSync(
-        'npm',
-        ['pack', '--silent', '--ignore-scripts', '--pack-destination', scratchRoot],
+        "npm",
+        ["pack", "--silent", "--ignore-scripts", "--pack-destination", scratchRoot],
         {
           cwd: CLI_ROOT,
-          encoding: 'utf8',
-        }
-      ).trim()
+          encoding: "utf8",
+        },
+      ).trim(),
     );
 
-    const stagedProject = installManagedExpoFixture(scratchRoot, tarball, 'staged');
-    const failSoftProject = installManagedExpoFixture(scratchRoot, tarball, 'fail-soft');
+    const stagedProject = installManagedExpoFixture(scratchRoot, tarball, "staged");
+    const failSoftProject = installManagedExpoFixture(scratchRoot, tarball, "fail-soft");
     // Remove @expo/fingerprint (the package that ships the spawned ExpoConfigLoader.js helper) to
     // prove the CLI degrades, never crashes.
-    fs.rmSync(path.join(failSoftProject, 'node_modules', '@expo', 'fingerprint'), {
+    fs.rmSync(path.join(failSoftProject, "node_modules", "@expo", "fingerprint"), {
       recursive: true,
       force: true,
     });
@@ -74,11 +74,11 @@ function main() {
       ...checkComputesAHash(runInstalledFingerprint(stagedProject)),
       ...checkDegradesToNull(runInstalledFingerprint(failSoftProject)),
     ];
-    if (failures.length > 0) fail(failures.join('\n'));
+    if (failures.length > 0) fail(failures.join("\n"));
 
     console.log(
-      'the packed CLI computes a non-null hash with no ExpoConfigLoader spawn failure (AC1), ' +
-        'and degrades to hash:null when @expo/fingerprint is unavailable (AC3)'
+      "the packed CLI computes a non-null hash with no ExpoConfigLoader spawn failure (AC1), " +
+        "and degrades to hash:null when @expo/fingerprint is unavailable (AC3)",
     );
   } finally {
     fs.rmSync(scratchRoot, { recursive: true, force: true });
@@ -86,7 +86,7 @@ function main() {
 }
 
 /** The platforms `computeBaseFingerprint` answers a base fingerprint for, one each. */
-const PLATFORMS = ['android', 'ios'];
+const PLATFORMS = ["android", "ios"];
 
 /** AC1: the installed CLI computes a non-null hash with no ExpoConfigLoader spawn failure. */
 function checkComputesAHash({ output, result }) {
@@ -94,18 +94,18 @@ function checkComputesAHash({ output, result }) {
   const says = (problem) => failures.push(`AC1 (computes a non-null hash): ${problem}`);
 
   // The CLI loaded and the fingerprint path ran to completion.
-  if (!output.includes('SHERLO_FINGERPRINT_RESULT')) says('the fingerprint path never returned');
-  if (output.includes('SHERLO_CLI_LOAD_CRASH')) says('the installed CLI did not load');
-  if (output.includes('SHERLO_FINGERPRINT_THREW')) says('the fingerprint path threw');
+  if (!output.includes("SHERLO_FINGERPRINT_RESULT")) says("the fingerprint path never returned");
+  if (output.includes("SHERLO_CLI_LOAD_CRASH")) says("the installed CLI did not load");
+  if (output.includes("SHERLO_FINGERPRINT_THREW")) says("the fingerprint path threw");
 
   // The exact regression signature: @expo/fingerprint prints this warning when it fails to spawn
   // its ExpoConfigLoader.js helper. It must be absent, and the helper must never be looked for
   // inside the sherlo package.
-  if (output.includes('Cannot get Expo config from an Expo project')) {
-    says('@expo/fingerprint could not spawn its ExpoConfigLoader.js helper');
+  if (output.includes("Cannot get Expo config from an Expo project")) {
+    says("@expo/fingerprint could not spawn its ExpoConfigLoader.js helper");
   }
   if (/sherlo[/\\]dist[/\\]ExpoConfigLoader\.js/.test(output)) {
-    says('the helper was looked for inside the sherlo package');
+    says("the helper was looked for inside the sherlo package");
   }
 
   // A staged-capable fixture yields a real base fingerprint for each platform.
@@ -124,9 +124,9 @@ function checkDegradesToNull({ output, result }) {
 
   // The CLI still loads (fingerprint is loaded lazily, not at startup) and the base-fingerprint
   // path returns rather than throwing.
-  if (output.includes('SHERLO_CLI_LOAD_CRASH')) says('the installed CLI did not load');
-  if (output.includes('SHERLO_FINGERPRINT_THREW')) says('the fingerprint path threw');
-  if (!output.includes('SHERLO_FINGERPRINT_RESULT')) says('the fingerprint path never returned');
+  if (output.includes("SHERLO_CLI_LOAD_CRASH")) says("the installed CLI did not load");
+  if (output.includes("SHERLO_FINGERPRINT_THREW")) says("the fingerprint path threw");
+  if (!output.includes("SHERLO_FINGERPRINT_RESULT")) says("the fingerprint path never returned");
 
   // Fail-soft: unavailable fingerprint -> null hash on each platform (staged flow unavailable).
   for (const platform of PLATFORMS) {
@@ -139,11 +139,11 @@ function checkDegradesToNull({ output, result }) {
 
 /** Run a command, failing the check with its captured output if it fails. */
 function run(command, args, cwd) {
-  const finished = spawnSync(command, args, { cwd, encoding: 'utf8' });
+  const finished = spawnSync(command, args, { cwd, encoding: "utf8" });
   if (finished.status !== 0) {
     fail(
-      `\`${command} ${args.join(' ')}\` failed (exit ${finished.status}):\n` +
-        `${finished.stdout ?? ''}\n${finished.stderr ?? ''}`
+      `\`${command} ${args.join(" ")}\` failed (exit ${finished.status}):\n` +
+        `${finished.stdout ?? ""}\n${finished.stderr ?? ""}`,
     );
   }
 }
@@ -158,39 +158,39 @@ function installManagedExpoFixture(scratchRoot, tarball, name) {
   const projectDir = path.join(scratchRoot, name);
   fs.mkdirSync(projectDir, { recursive: true });
   fs.writeFileSync(
-    path.join(projectDir, 'package.json'),
-    JSON.stringify({ name: `fixture-${name}`, version: '1.0.0', private: true })
+    path.join(projectDir, "package.json"),
+    JSON.stringify({ name: `fixture-${name}`, version: "1.0.0", private: true }),
   );
 
-  run('npm', ['install', '--no-audit', '--no-fund', '--loglevel=error', tarball], projectDir);
+  run("npm", ["install", "--no-audit", "--no-fund", "--loglevel=error", tarball], projectDir);
 
-  writeFixtureFile(projectDir, 'app.json', JSON.stringify({ expo: { name, slug: name } }));
+  writeFixtureFile(projectDir, "app.json", JSON.stringify({ expo: { name, slug: name } }));
 
   // Minimal `expo` package: resolvable `expo/config` with a getConfig() the spawned helper calls.
   writeFixtureFile(
     projectDir,
-    'node_modules/expo/package.json',
-    JSON.stringify({ name: 'expo', version: '52.0.0', main: 'index.js' })
+    "node_modules/expo/package.json",
+    JSON.stringify({ name: "expo", version: "52.0.0", main: "index.js" }),
   );
   writeFixtureFile(
     projectDir,
-    'node_modules/expo/config.js',
+    "node_modules/expo/config.js",
     `exports.getConfig = () => ({ exp: { name: ${JSON.stringify(name)}, slug: ${JSON.stringify(
-      name
-    )} } });\n`
+      name,
+    )} } });\n`,
   );
 
   // Minimal `@expo/env`: the helper loads it before reading the config.
   writeFixtureFile(
     projectDir,
-    'node_modules/@expo/env/package.json',
-    JSON.stringify({ name: '@expo/env', version: '0.0.0', main: 'index.js' })
+    "node_modules/@expo/env/package.json",
+    JSON.stringify({ name: "@expo/env", version: "0.0.0", main: "index.js" }),
   );
-  writeFixtureFile(projectDir, 'node_modules/@expo/env/index.js', 'exports.load = () => {};\n');
+  writeFixtureFile(projectDir, "node_modules/@expo/env/index.js", "exports.load = () => {};\n");
 
   // Stub the autolinking CLI the managed path shells out to (`npx expo-modules-autolinking
   // resolve --json`), so the check never reaches the network for it. An empty list is enough.
-  const autolinkBinRelPath = 'node_modules/.bin/expo-modules-autolinking';
+  const autolinkBinRelPath = "node_modules/.bin/expo-modules-autolinking";
   writeFixtureFile(projectDir, autolinkBinRelPath, "#!/usr/bin/env node\nconsole.log('[]');\n");
   fs.chmodSync(path.join(projectDir, autolinkBinRelPath), 0o755);
 
@@ -209,25 +209,25 @@ function writeFixtureFile(projectDir, relativePath, content) {
  * warning is seen.
  */
 function runInstalledFingerprint(projectDir) {
-  const probePath = path.join(projectDir, 'probe.js');
+  const probePath = path.join(projectDir, "probe.js");
   fs.writeFileSync(
     probePath,
     [
-      'let computeBaseFingerprint;',
-      'try {',
+      "let computeBaseFingerprint;",
+      "try {",
       "  ({ computeBaseFingerprint } = require('sherlo'));",
-      '} catch (error) {',
+      "} catch (error) {",
       "  console.log('SHERLO_CLI_LOAD_CRASH ' + (error && error.message ? error.message : String(error)));",
-      '  process.exit(0);',
-      '}',
-      'computeBaseFingerprint(process.cwd())',
+      "  process.exit(0);",
+      "}",
+      "computeBaseFingerprint(process.cwd())",
       "  .then((result) => console.log('SHERLO_FINGERPRINT_RESULT ' + JSON.stringify(result)))",
       "  .catch((error) => console.log('SHERLO_FINGERPRINT_THREW ' + (error && error.stack ? error.stack : String(error))));",
-    ].join('\n')
+    ].join("\n"),
   );
 
-  const finished = spawnSync(process.execPath, [probePath], { cwd: projectDir, encoding: 'utf8' });
-  const output = `${finished.stdout ?? ''}${finished.stderr ?? ''}`;
+  const finished = spawnSync(process.execPath, [probePath], { cwd: projectDir, encoding: "utf8" });
+  const output = `${finished.stdout ?? ""}${finished.stderr ?? ""}`;
 
   const match = output.match(/SHERLO_FINGERPRINT_RESULT (\{.*\})/);
   const result = match ? JSON.parse(match[1]) : {};

@@ -31,8 +31,8 @@
  * token is deliberately shaped so that a script grepping `=` does not pick it
  * up by accident.
  */
-import chalk from 'chalk';
-import { renderOutputKeys } from './pushSpine';
+import chalk from "chalk";
+import { renderOutputKeys } from "./pushSpine";
 
 /** The three facts about a created project the CLI is willing to print. */
 export type ProjectCreated = {
@@ -42,22 +42,22 @@ export type ProjectCreated = {
   projectToken: string;
 };
 
-const STORE_IT_NOW = 'Project token - shown once. Store it now; it cannot be shown again.';
+const STORE_IT_NOW = "Project token - shown once. Store it now; it cannot be shown again.";
 
-const HOW_TO_USE = 'Add it to your CI as the SHERLO_TOKEN secret.';
+const HOW_TO_USE = "Add it to your CI as the SHERLO_TOKEN secret.";
 
 /** Every line the command prints on success, in order. */
 export function renderProjectCreated({ name, index, projectToken }: ProjectCreated): string[] {
   return [
-    `${chalk.green('✔')}  Created project ${chalk.bold(name)}`,
-    '',
+    `${chalk.green("✔")}  Created project ${chalk.bold(name)}`,
+    "",
     ...renderOutputKeys({ projectIndex: index, projectName: name }),
-    '',
+    "",
     chalk.yellow(STORE_IT_NOW),
-    '',
+    "",
     `  ${projectToken}`,
-    '',
+    "",
     chalk.dim(HOW_TO_USE),
-    '',
+    "",
   ];
 }

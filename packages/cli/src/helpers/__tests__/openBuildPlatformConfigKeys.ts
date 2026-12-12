@@ -10,24 +10,24 @@
  * `baseFingerprint`. Update this set only together with the schema.
  */
 export const BUILD_RUN_CONFIG_PLATFORM_INPUT_KEYS = new Set([
-  'devices',
-  's3Key',
-  'easUpdateUrl',
-  'expoUpdateUrl',
-  'bundleIdentifier',
-  'packageName',
-  'activity',
-  'jsBundleS3Key',
-  'assetsS3Key',
-  'bundleSizeMb',
-  'manifestS3Key',
-  'phoneSideS3Key',
-  'bundleHash',
+  "devices",
+  "s3Key",
+  "easUpdateUrl",
+  "expoUpdateUrl",
+  "bundleIdentifier",
+  "packageName",
+  "activity",
+  "jsBundleS3Key",
+  "assetsS3Key",
+  "bundleSizeMb",
+  "manifestS3Key",
+  "phoneSideS3Key",
+  "bundleHash",
 ]);
 
 /** The keys on a platform config the api would reject. */
 export function keysTheApiRejects(platformConfig: object): string[] {
   return Object.keys(platformConfig).filter(
-    (key) => !BUILD_RUN_CONFIG_PLATFORM_INPUT_KEYS.has(key)
+    (key) => !BUILD_RUN_CONFIG_PLATFORM_INPUT_KEYS.has(key),
   );
 }

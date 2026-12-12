@@ -10,8 +10,8 @@
  * a repo that does not write them that way would be ranked on a handful of lucky matches. A
  * shallow clone is read as far as it goes, and says its history may be cut.
  */
-import { workstation } from '../../seams/workstation';
-import type { FileHistory } from './suggestItems';
+import { workstation } from "../../seams/workstation";
+import type { FileHistory } from "./suggestItems";
 
 const REWORK_DAYS = 21;
 const SWEEP_FILES = 30;
@@ -20,7 +20,7 @@ const FIX_SUBJECT = /^fix(\([^)]*\))?!?:/i;
 const REVERT_SUBJECT = /^Revert "/;
 
 export async function gitHistory(
-  projectRoot: string
+  projectRoot: string,
 ): Promise<{ history: Map<string, FileHistory>; shallow: boolean }> {
   const history = new Map<string, FileHistory>();
   let output: string;
@@ -29,10 +29,10 @@ export async function gitHistory(
     shallow =
       (
         await workstation().readGit({
-          command: 'git rev-parse --is-shallow-repository',
+          command: "git rev-parse --is-shallow-repository",
           projectRoot,
         })
-      ).trim() === 'true';
+      ).trim() === "true";
   } catch {
     return { history, shallow: false };
   }
@@ -54,13 +54,13 @@ export async function gitHistory(
     files: { file: string; added: number; deleted: number }[];
   };
   const commits: Commit[] = [];
-  for (const line of output.split('\n')) {
-    if (line.startsWith('@@')) {
-      const [time, ...subject] = line.slice(2).split('\t');
-      commits.push({ time: Number(time), subject: subject.join('\t'), files: [] });
-    } else if (line.includes('\t') && commits.length > 0) {
-      const [added, deleted, file] = line.split('\t');
-      if (added !== '-') {
+  for (const line of output.split("\n")) {
+    if (line.startsWith("@@")) {
+      const [time, ...subject] = line.slice(2).split("\t");
+      commits.push({ time: Number(time), subject: subject.join("\t"), files: [] });
+    } else if (line.includes("\t") && commits.length > 0) {
+      const [added, deleted, file] = line.split("\t");
+      if (added !== "-") {
         commits[commits.length - 1].files.push({
           file,
           added: Number(added),
@@ -84,7 +84,7 @@ export async function gitHistory(
       if (countsFixes && FIX_SUBJECT.test(commit.subject)) entry.fixes += 1;
 
       const pool = (pools.get(file) ?? []).filter(
-        (written) => commit.time - written.time <= REWORK_DAYS * 86400
+        (written) => commit.time - written.time <= REWORK_DAYS * 86400,
       );
       let toTake = deleted;
       for (const written of pool) {
@@ -96,7 +96,7 @@ export async function gitHistory(
       pool.push({ time: commit.time, left: added });
       pools.set(
         file,
-        pool.filter((written) => written.left > 0)
+        pool.filter((written) => written.left > 0),
       );
       history.set(file, entry);
     }

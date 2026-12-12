@@ -9,24 +9,24 @@
  * The posed workstation's refusals: a `pods` answer the run never used is refused only when the run
  * reached the dependencies step.
  */
-import { EventEmitter } from 'node:events';
-import { defaultAgents } from 'agent-cli-detector';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import ansiEscapes from 'ansi-escapes';
-import waitForEnterPress from '../../commands/init/helpers/waitForEnterPress';
-import { forgetScenesFlag } from '../../helpers/scenesFlag';
-import { installSavedLogins, liveSavedLogins } from '../savedLogins';
-import { installServerCalls, liveServerCalls } from '../serverCalls';
-import { installWorkstation, liveWorkstation, posedWorkstation } from '../workstation';
+import { EventEmitter } from "node:events";
+import { defaultAgents } from "agent-cli-detector";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import ansiEscapes from "ansi-escapes";
+import waitForEnterPress from "../../commands/init/helpers/waitForEnterPress";
+import { forgetScenesFlag } from "../../helpers/scenesFlag";
+import { installSavedLogins, liveSavedLogins } from "../savedLogins";
+import { installServerCalls, liveServerCalls } from "../serverCalls";
+import { installWorkstation, liveWorkstation, posedWorkstation } from "../workstation";
 
 const { shellRuns } = vi.hoisted(() => ({
   shellRuns: [] as { command: string; env?: NodeJS.ProcessEnv }[],
 }));
 
-vi.mock('../../helpers/runShellCommand/executeCommand', () => ({
+vi.mock("../../helpers/runShellCommand/executeCommand", () => ({
   default: (run: { command: string; env?: NodeJS.ProcessEnv }) => {
     shellRuns.push(run);
-    return Promise.resolve('');
+    return Promise.resolve("");
   },
 }));
 
@@ -37,62 +37,62 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  restoreVariable('LANG', ambientLocale.LANG);
-  restoreVariable('LC_ALL', ambientLocale.LC_ALL);
+  restoreVariable("LANG", ambientLocale.LANG);
+  restoreVariable("LC_ALL", ambientLocale.LC_ALL);
 });
 
-describe('the live pod install', () => {
-  it('the live pod install runs with a UTF-8 locale when the environment names none', async () => {
+describe("the live pod install", () => {
+  it("the live pod install runs with a UTF-8 locale when the environment names none", async () => {
     delete process.env.LANG;
     delete process.env.LC_ALL;
 
     await liveWorkstation.installPods({
-      command: 'cd ios && pod install',
-      projectRoot: '/nowhere',
+      command: "cd ios && pod install",
+      projectRoot: "/nowhere",
     });
 
     expect(shellRuns).toHaveLength(1);
-    expect(shellRuns[0].env).toMatchObject({ LANG: 'en_US.UTF-8', LC_ALL: 'en_US.UTF-8' });
+    expect(shellRuns[0].env).toMatchObject({ LANG: "en_US.UTF-8", LC_ALL: "en_US.UTF-8" });
   });
 
-  it('the live pod install keeps a locale the environment already names', async () => {
-    process.env.LANG = 'de_DE.UTF-8';
-    process.env.LC_ALL = 'pl_PL.UTF-8';
+  it("the live pod install keeps a locale the environment already names", async () => {
+    process.env.LANG = "de_DE.UTF-8";
+    process.env.LC_ALL = "pl_PL.UTF-8";
 
     await liveWorkstation.installPods({
-      command: 'cd ios && pod install',
-      projectRoot: '/nowhere',
+      command: "cd ios && pod install",
+      projectRoot: "/nowhere",
     });
 
     expect(shellRuns).toHaveLength(1);
-    expect(shellRuns[0].env).toMatchObject({ LANG: 'de_DE.UTF-8', LC_ALL: 'pl_PL.UTF-8' });
+    expect(shellRuns[0].env).toMatchObject({ LANG: "de_DE.UTF-8", LC_ALL: "pl_PL.UTF-8" });
   });
 
-  it('the live pod install keeps the locale LANG names when LC_ALL is unset', async () => {
-    process.env.LANG = 'pl_PL.UTF-8';
+  it("the live pod install keeps the locale LANG names when LC_ALL is unset", async () => {
+    process.env.LANG = "pl_PL.UTF-8";
     delete process.env.LC_ALL;
 
     await liveWorkstation.installPods({
-      command: 'cd ios && pod install',
-      projectRoot: '/nowhere',
+      command: "cd ios && pod install",
+      projectRoot: "/nowhere",
     });
 
     expect(shellRuns).toHaveLength(1);
-    expect(shellRuns[0].env?.LANG).toBe('pl_PL.UTF-8');
-    expect(shellRuns[0].env).not.toHaveProperty('LC_ALL');
+    expect(shellRuns[0].env?.LANG).toBe("pl_PL.UTF-8");
+    expect(shellRuns[0].env).not.toHaveProperty("LC_ALL");
   });
 });
 
-describe('the scenes flag at the workstation', () => {
-  it('the live workstation answers the scenes flag the CLI read for this run', async () => {
+describe("the scenes flag at the workstation", () => {
+  it("the live workstation answers the scenes flag the CLI read for this run", async () => {
     const restores = [
       installServerCalls({
         ...liveServerCalls,
         listTeams: async () => ({
           teams: [
             {
-              id: 'k3j9x2ab',
-              name: 'T',
+              id: "k3j9x2ab",
+              name: "T",
               projectCount: 1,
               role: null,
               featureFlags: { scenes: true },
@@ -100,37 +100,37 @@ describe('the scenes flag at the workstation', () => {
           ],
         }),
       }),
-      installSavedLogins({ ...liveSavedLogins, read: () => ({ token: 't', email: 'a@b.c' }) }),
+      installSavedLogins({ ...liveSavedLogins, read: () => ({ token: "t", email: "a@b.c" }) }),
     ];
     forgetScenesFlag();
     expect(liveWorkstation.scenesFlag()).toBeUndefined();
 
-    await liveWorkstation.askScenesFlag('k3j9x2ab/1');
-    expect(liveWorkstation.scenesFlag()).toBe('on');
+    await liveWorkstation.askScenesFlag("k3j9x2ab/1");
+    expect(liveWorkstation.scenesFlag()).toBe("on");
 
-    await liveWorkstation.askScenesFlag('zz9999zz/1');
-    expect(liveWorkstation.scenesFlag()).toBe('off');
+    await liveWorkstation.askScenesFlag("zz9999zz/1");
+    expect(liveWorkstation.scenesFlag()).toBe("off");
 
     // A posed run asks nothing and answers what its pose states.
     const posed = posedWorkstation({
-      install: { package: '@sherlo/react-native-storybook@2.0.2' },
-      enter: 'pressed',
-      scenes: 'on',
+      install: { package: "@sherlo/react-native-storybook@2.0.2" },
+      enter: "pressed",
+      scenes: "on",
     });
-    await posed.askScenesFlag('zz9999zz/1');
-    expect(posed.scenesFlag()).toBe('on');
+    await posed.askScenesFlag("zz9999zz/1");
+    expect(posed.scenesFlag()).toBe("on");
 
     restores.forEach((restore) => restore());
     forgetScenesFlag();
   });
 });
 
-describe('the posed workstation', () => {
-  it('a pose that answers pod install is not refused when the run stopped before it', () => {
+describe("the posed workstation", () => {
+  it("a pose that answers pod install is not refused when the run stopped before it", () => {
     const posed = posedWorkstation({
-      install: { package: '@sherlo/react-native-storybook@2.0.2' },
-      pods: 'installed',
-      enter: 'pressed',
+      install: { package: "@sherlo/react-native-storybook@2.0.2" },
+      pods: "installed",
+      enter: "pressed",
     });
 
     // Nothing is asked: the run ended before the dependencies step, as when requirements refused.
@@ -138,24 +138,24 @@ describe('the posed workstation', () => {
     expect(posed.refusals()).toEqual([]);
   });
 
-  it('a pose that answers pod install is refused when the dependencies step ran and never asked for it', async () => {
+  it("a pose that answers pod install is refused when the dependencies step ran and never asked for it", async () => {
     const posed = posedWorkstation({
-      install: { package: '@sherlo/react-native-storybook@2.0.2' },
-      pods: 'installed',
-      enter: 'pressed',
+      install: { package: "@sherlo/react-native-storybook@2.0.2" },
+      pods: "installed",
+      enter: "pressed",
     });
 
     await posed.addPackage({
-      packageSpec: '@sherlo/react-native-storybook',
-      command: 'yarn add @sherlo/react-native-storybook',
-      projectRoot: '/nowhere',
+      packageSpec: "@sherlo/react-native-storybook",
+      command: "yarn add @sherlo/react-native-storybook",
+      projectRoot: "/nowhere",
     });
 
-    expect(posed.refusals()).toEqual([expect.objectContaining({ call: 'installPods' })]);
+    expect(posed.refusals()).toEqual([expect.objectContaining({ call: "installPods" })]);
   });
 });
 
-describe('the live keyboard', () => {
+describe("the live keyboard", () => {
   // A terminal, with no CI set and no agent's marker: the machine running this test may itself be
   // inside an agent or a CI job, so both start from a bare environment.
   const inAPersonsTerminal = () => {
@@ -163,21 +163,21 @@ describe('the live keyboard', () => {
       for (const signal of agent.env ?? []) vi.stubEnv(signal.name, undefined);
       for (const sessionVariable of agent.sessionEnv ?? []) vi.stubEnv(sessionVariable, undefined);
     }
-    vi.stubEnv('CI', undefined);
-    Object.defineProperty(process.stdin, 'isTTY', { value: true, configurable: true });
+    vi.stubEnv("CI", undefined);
+    Object.defineProperty(process.stdin, "isTTY", { value: true, configurable: true });
   };
 
-  const ambientIsTTY = Object.getOwnPropertyDescriptor(process.stdin, 'isTTY');
+  const ambientIsTTY = Object.getOwnPropertyDescriptor(process.stdin, "isTTY");
 
   afterEach(() => {
     vi.unstubAllEnvs();
-    if (ambientIsTTY) Object.defineProperty(process.stdin, 'isTTY', ambientIsTTY);
+    if (ambientIsTTY) Object.defineProperty(process.stdin, "isTTY", ambientIsTTY);
     else delete (process.stdin as { isTTY?: boolean }).isTTY;
   });
 
-  it('a terminal driven by a coding agent counts as nobody at the keyboard', () => {
+  it("a terminal driven by a coding agent counts as nobody at the keyboard", () => {
     inAPersonsTerminal();
-    vi.stubEnv('CLAUDECODE', '1');
+    vi.stubEnv("CLAUDECODE", "1");
 
     expect(liveWorkstation.somebodyIsAtTheKeyboard()).toBe(false);
   });
@@ -189,9 +189,9 @@ describe('the live keyboard', () => {
   });
 });
 
-describe('the live Enter prompt', () => {
+describe("the live Enter prompt", () => {
   const afterMilliseconds = (count: number) =>
-    new Promise<'waiting'>((resolve) => setTimeout(() => resolve('waiting'), count));
+    new Promise<"waiting">((resolve) => setTimeout(() => resolve("waiting"), count));
 
   // Behaves like a real stream: a key put back is handed to the 'data' listeners once input resumes.
   const withFakeInput = async (waiting: Buffer | null, press?: Buffer) => {
@@ -212,29 +212,29 @@ describe('the live Enter prompt', () => {
     });
     const deliver = (key: Buffer) => {
       delivered.push(key[0]);
-      input.emit('data', key);
+      input.emit("data", key);
     };
-    const real = Object.getOwnPropertyDescriptor(process, 'stdin')!;
-    Object.defineProperty(process, 'stdin', { value: input, configurable: true });
+    const real = Object.getOwnPropertyDescriptor(process, "stdin")!;
+    Object.defineProperty(process, "stdin", { value: input, configurable: true });
     const written: string[] = [];
-    const write = vi.spyOn(process.stdout, 'write').mockImplementation((chunk) => {
+    const write = vi.spyOn(process.stdout, "write").mockImplementation((chunk) => {
       written.push(String(chunk));
       return true;
     });
     const restore = installWorkstation({ ...liveWorkstation, somebodyIsAtTheKeyboard: () => true });
     try {
-      const pressed = waitForEnterPress().then(() => 'moved on' as const);
+      const pressed = waitForEnterPress().then(() => "moved on" as const);
       if (press) deliver(press);
       const outcome = await Promise.race([pressed, afterMilliseconds(200)]);
       return { outcome, delivered, written };
     } finally {
       restore();
       write.mockRestore();
-      Object.defineProperty(process, 'stdin', real);
+      Object.defineProperty(process, "stdin", real);
     }
   };
 
-  it('the Enter prompt prints the same bytes when the key came before raw mode as when it came after', async () => {
+  it("the Enter prompt prints the same bytes when the key came before raw mode as when it came after", async () => {
     const late = await withFakeInput(null, Buffer.from([13]));
     const early = await withFakeInput(Buffer.from([13]));
 
@@ -244,18 +244,18 @@ describe('the live Enter prompt', () => {
     expect(early.delivered).toEqual(late.delivered);
   });
 
-  it('an Enter that reaches the prompt as a line feed moves on', async () => {
-    expect((await withFakeInput(null, Buffer.from([10]))).outcome).toBe('moved on');
+  it("an Enter that reaches the prompt as a line feed moves on", async () => {
+    expect((await withFakeInput(null, Buffer.from([10]))).outcome).toBe("moved on");
   });
 
-  it('an Enter typed before the prompt turned raw mode on moves on', async () => {
-    expect((await withFakeInput(Buffer.from([13]))).outcome).toBe('moved on');
+  it("an Enter typed before the prompt turned raw mode on moves on", async () => {
+    expect((await withFakeInput(Buffer.from([13]))).outcome).toBe("moved on");
   });
 });
 
 /* ========================================================================== */
 
-function restoreVariable(name: 'LANG' | 'LC_ALL', value: string | undefined): void {
+function restoreVariable(name: "LANG" | "LC_ALL", value: string | undefined): void {
   if (value === undefined) delete process.env[name];
   else process.env[name] = value;
 }

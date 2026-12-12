@@ -4,12 +4,12 @@
  * it - log in again (../../shared/refuseRejectedLogin) - and anything else with the service's own
  * words.
  */
-import { throwError } from '../../../helpers';
-import { CreateProjectAuthError } from '../../projectCreate/createProjectRequest';
-import { ListProjectsAuthError } from '../../projectList/listProjectsRequest';
-import { refuseRejectedLogin } from '../../shared';
-import { CreateTeamAuthError } from '../../teamCreate/createTeamRequest';
-import { ListTeamsAuthError } from '../../teamList/listTeamsRequest';
+import { throwError } from "../../../helpers";
+import { CreateProjectAuthError } from "../../projectCreate/createProjectRequest";
+import { ListProjectsAuthError } from "../../projectList/listProjectsRequest";
+import { refuseRejectedLogin } from "../../shared";
+import { CreateTeamAuthError } from "../../teamCreate/createTeamRequest";
+import { ListTeamsAuthError } from "../../teamList/listTeamsRequest";
 
 function refuseFailedServiceCall(error: Error): never {
   const serviceRefusedTheLogin =

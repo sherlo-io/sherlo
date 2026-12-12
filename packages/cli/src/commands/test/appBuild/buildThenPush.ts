@@ -18,38 +18,38 @@
  * There is no asking first: CI always runs one job per platform, and
  * a JavaScript-only change finishes in minutes in each without building.
  */
-import path from 'path';
-import type { Platform } from '@sherlo/api-types';
+import path from "path";
+import type { Platform } from "@sherlo/api-types";
 import {
   getValidatedCommandParams,
   handleClientError,
   uploadOrReuseBuildsAndRunTests,
-} from '../../../helpers';
-import { serverCalls } from '../../../seams/serverCalls';
-import { emit } from '../../../helpers/transcriptSink';
-import { readProjectJson } from '../../../helpers/projectJson';
+} from "../../../helpers";
+import { serverCalls } from "../../../seams/serverCalls";
+import { emit } from "../../../helpers/transcriptSink";
+import { readProjectJson } from "../../../helpers/projectJson";
 import type {
   BaseFingerprintPreimage,
   BaseFingerprints,
-} from '../../../helpers/fingerprint/baseFingerprint';
-import type { GitInfo } from '../../../helpers/getGitInfo';
-import type { SplitJob } from '../../../helpers/uploadOrReuseBuildsAndRunTests';
-import type { WhyANewAppBuild } from '../../../render/appBuild';
-import type { Options, PushCredential } from '../../../types';
-import { THIS_COMMAND } from '../constants';
-import type { StagedGateRefusal } from '../stagedGateRefusal';
-import { printPlatformRowInALog } from '../platformRows';
-import { buildApps } from './buildApps';
+} from "../../../helpers/fingerprint/baseFingerprint";
+import type { GitInfo } from "../../../helpers/getGitInfo";
+import type { SplitJob } from "../../../helpers/uploadOrReuseBuildsAndRunTests";
+import type { WhyANewAppBuild } from "../../../render/appBuild";
+import type { Options, PushCredential } from "../../../types";
+import { THIS_COMMAND } from "../constants";
+import type { StagedGateRefusal } from "../stagedGateRefusal";
+import { printPlatformRowInALog } from "../platformRows";
+import { buildApps } from "./buildApps";
 import {
   type BuildFlags,
   type BuildSettings,
   DEFAULT_EAS_PROFILE,
   readBuildSettings,
-} from './buildSettings';
-import { ciRunKey } from './ciRun';
-import { easRun } from './easRun';
-import type { AppBuildAccount } from './pushFacts';
-import { changesSinceStoredBuild } from './nativeChanges';
+} from "./buildSettings";
+import { ciRunKey } from "./ciRun";
+import { easRun } from "./easRun";
+import type { AppBuildAccount } from "./pushFacts";
+import { changesSinceStoredBuild } from "./nativeChanges";
 
 /** Build what the gate refused, then run the standard road on the fresh app builds. */
 export async function buildThenPush({
@@ -84,7 +84,7 @@ export async function buildThenPush({
 }): Promise<{ url: string }> {
   const platformsToBuild = refusals.map(({ platform }) => platform);
   const platformsOnStoredBuild = platformsToTest.filter(
-    (platform) => !platformsToBuild.includes(platform)
+    (platform) => !platformsToBuild.includes(platform),
   );
 
   const commandParams = await getValidatedCommandParams({
@@ -97,7 +97,7 @@ export async function buildThenPush({
   if (proveLoginFirst) await proveLoginAndProject(commandParams.credential, platformsToTest);
 
   // EAS MODE: the refused platforms are built on Expo's servers, and the run waits for them.
-  if (settings.tool === 'eas') {
+  if (settings.tool === "eas") {
     return easRun({
       commandParams,
       platforms: platformsToBuild,
@@ -117,9 +117,9 @@ export async function buildThenPush({
   const storedPlatformRows = platformsOnStoredBuild.map((platform) =>
     printPlatformRowInALog({
       platform,
-      appBuild: 'reused-from-test',
+      appBuild: "reused-from-test",
       testIndex: storedBuildIndexOf[platform],
-    })
+    }),
   );
 
   const toBuild = await Promise.all(
@@ -131,7 +131,7 @@ export async function buildThenPush({
         fingerprintPreimage: fingerprints[refusal.platform].preimage,
         projectRoot: commandParams.projectRoot,
       }),
-    }))
+    })),
   );
 
   const { appBuildPaths, platformRows, madeBy, iosConfiguration } = await buildApps({
@@ -141,7 +141,7 @@ export async function buildThenPush({
     fingerprints,
     cacheDirFlag: passedOptions.buildCache,
     parallelBuildsFlag: passedOptions.parallelBuilds,
-    command: 'test',
+    command: "test",
     project: {
       teamId: commandParams.credential.teamId,
       projectIndex: commandParams.credential.projectIndex,
@@ -176,7 +176,7 @@ export async function buildThenPush({
  */
 async function proveLoginAndProject(
   credential: PushCredential,
-  platforms: Platform[]
+  platforms: Platform[],
 ): Promise<void> {
   // No serverCalls call proves token and project without minting something, and this one only
   // presigns upload URLs for the hashes it is sent: none here.
@@ -187,7 +187,7 @@ async function proveLoginAndProject(
       platforms,
       projectIndex: credential.projectIndex,
       teamId: credential.teamId,
-      binaryReuseMode: 'requireHashMatch',
+      binaryReuseMode: "requireHashMatch",
     })
     .catch((error) => handleClientError(error, credential.token));
 }
@@ -195,7 +195,7 @@ async function proveLoginAndProject(
 /** What the push reports about each app build it made or took from the cache: how, and why a new one. */
 function appBuildAccountsOf(
   toBuild: Array<{ platform: Platform; why: WhyANewAppBuild }>,
-  madeBy: Partial<Record<Platform, AppBuildAccount['madeBy']>>
+  madeBy: Partial<Record<Platform, AppBuildAccount["madeBy"]>>,
 ): Partial<Record<Platform, AppBuildAccount>> {
   const accounts: Partial<Record<Platform, AppBuildAccount>> = {};
   for (const { platform, why } of toBuild) {
@@ -216,11 +216,11 @@ export function splitRunKeyOf(passedOptions: BuildFlags): string | null {
   const key = ciRunKey(process.env, passedOptions.runId);
   if (!key) {
     emit({
-      kind: 'notice',
-      level: 'warning',
+      kind: "notice",
+      level: "warning",
       message:
-        'No CI run ID was found, so this job runs as a test of its own. ' +
-        'Pass the same --run-id <id> to both jobs to join them into one test.',
+        "No CI run ID was found, so this job runs as a test of its own. " +
+        "Pass the same --run-id <id> to both jobs to join them into one test.",
     });
   }
   return key;
@@ -236,13 +236,13 @@ function splitJobOf(passedOptions: BuildFlags): SplitJob | undefined {
 /** Each app build's path, from the project root when the builder named it relative to it. */
 function resolvedFrom(
   projectRoot: string,
-  appBuildPaths: Partial<Record<Platform, string>>
+  appBuildPaths: Partial<Record<Platform, string>>,
 ): Partial<Record<Platform, string>> {
   return Object.fromEntries(
     Object.entries(appBuildPaths).map(([platform, appBuildPath]) => [
       platform,
       path.resolve(projectRoot, appBuildPath),
-    ])
+    ]),
   );
 }
 
@@ -255,10 +255,10 @@ function warnAboutVariablesOnExpo(projectRoot: string, settings: BuildSettings):
   const profileName = settings.easProfile ?? DEFAULT_EAS_PROFILE;
 
   // No eas.json, or one that cannot be read: there is nothing to borrow.
-  const environment: unknown = readProjectJson(projectRoot, 'eas.json')?.build?.[profileName]
+  const environment: unknown = readProjectJson(projectRoot, "eas.json")?.build?.[profileName]
     ?.environment;
-  if (typeof environment === 'string') {
-    emit({ kind: 'eas-hosted-variables', profile: profileName, environment });
+  if (typeof environment === "string") {
+    emit({ kind: "eas-hosted-variables", profile: profileName, environment });
   }
 }
 
@@ -281,10 +281,10 @@ async function whyANewAppBuild({
   projectRoot: string;
 }): Promise<WhyANewAppBuild> {
   const storedIn = storedBuildIndex ?? refusal.storedBase?.buildIndex;
-  if (storedIn === undefined) return { reason: 'nothing-stored' };
+  if (storedIn === undefined) return { reason: "nothing-stored" };
 
   return {
-    reason: 'native-changed',
+    reason: "native-changed",
     storedBuildIndex: storedIn,
     ...(await changesSinceStoredBuild({
       storedBase: refusal.storedBase,

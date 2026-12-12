@@ -22,33 +22,33 @@
  * line, and a committed fixture compares byte-for-byte - so a `.filter(Boolean)`
  * anywhere downstream of a renderer is a product bug, not a tidy-up.
  */
-import { Platform } from '@sherlo/api-types';
-import type { IosConfigurationSource } from './appBuild';
-import type { BundleFormat } from '../commands/test/buildBundle';
-import type { Config } from '../types';
-import type { ViewJson, ViewStory } from './buildView';
-import type { ProjectCreated } from './projectCreated';
-import type { TeamCreated } from './teamCreated';
-import type { ProjectList } from './projectList';
-import type { OpenedStory } from './openedStory';
-import type { CapturedStory } from './capturedStory';
-import type { OpenedScene } from './openedScene';
-import type { CapturedScene, ScenePicture } from './capturedScene';
-import type { AllScenesSummary } from './capturedAllScenes';
-import type { SceneRunLine } from './sceneRunLine';
-import type { CoverageScreen } from './coverage';
-import type { TeamList } from './teamList';
-import type { AppFailedToStart, VerdictScreen } from './verdictCloser';
-import type { FeedbackKind, LastCommand } from './feedback';
-import type { FeedbackContext } from '../seams/serverCalls';
-import type { IntroducedCommand, PlatformCapture, SherloProject, ScreenKind } from './testSteps';
-import type { PlatformRow, RowsAbove, TestWaitsFor } from './runRows';
-import type { NoPicture, RunFailure } from './waitDetail';
+import { Platform } from "@sherlo/api-types";
+import type { IosConfigurationSource } from "./appBuild";
+import type { BundleFormat } from "../commands/test/buildBundle";
+import type { Config } from "../types";
+import type { ViewJson, ViewStory } from "./buildView";
+import type { ProjectCreated } from "./projectCreated";
+import type { TeamCreated } from "./teamCreated";
+import type { ProjectList } from "./projectList";
+import type { OpenedStory } from "./openedStory";
+import type { CapturedStory } from "./capturedStory";
+import type { OpenedScene } from "./openedScene";
+import type { CapturedScene, ScenePicture } from "./capturedScene";
+import type { AllScenesSummary } from "./capturedAllScenes";
+import type { SceneRunLine } from "./sceneRunLine";
+import type { CoverageScreen } from "./coverage";
+import type { TeamList } from "./teamList";
+import type { AppFailedToStart, VerdictScreen } from "./verdictCloser";
+import type { FeedbackKind, LastCommand } from "./feedback";
+import type { FeedbackContext } from "../seams/serverCalls";
+import type { IntroducedCommand, PlatformCapture, SherloProject, ScreenKind } from "./testSteps";
+import type { PlatformRow, RowsAbove, TestWaitsFor } from "./runRows";
+import type { NoPicture, RunFailure } from "./waitDetail";
 // capturedLog is the print side of `sherlo capture --logs`, kept apart from ./capturedStory - see
 // ./capturedLog's own header for why.
 
 /** Which of the process's two streams a segment is written to. */
-export type TranscriptStream = 'stdout' | 'stderr';
+export type TranscriptStream = "stdout" | "stderr";
 
 /**
  * One printable block of a sherlo CLI transcript.
@@ -58,29 +58,29 @@ export type TranscriptStream = 'stdout' | 'stderr';
  */
 export type TranscriptSegment =
   /** The gradient wordmark, the tagline and the trailing blank line. */
-  | { kind: 'intro' }
+  | { kind: "intro" }
   /** `Testing your app...` - the line under the logo saying what the command is doing. See ./testSteps. */
-  | { kind: 'command-intro'; command: IntroducedCommand }
+  | { kind: "command-intro"; command: IntroducedCommand }
   /** `Signed in through GitHub as acme-mobile/shop-app` - the credential was GitHub's ID token. */
-  | { kind: 'signed-in-through-github'; repository: string }
+  | { kind: "signed-in-through-github"; repository: string }
   /**
    * `Bundling the JavaScript for 🤖 Android...` - a step in progress (./stepInProgress): a spinner
    * in a terminal, which simply goes when the bundle is made, and one plain line in a log.
    */
-  | { kind: 'platform-bundle-start'; platform: Platform }
+  | { kind: "platform-bundle-start"; platform: Platform }
   /**
    * The bundle the bundler made. It prints nothing: bundling and uploading are one wait, and the
    * step a person reads is the test it starts; a bundle's format and asset count are not theirs.
    */
   | {
-      kind: 'platform-bundle-built';
+      kind: "platform-bundle-built";
       bundlePath: string;
       bundleSizeMb: number;
       bundleFormat: BundleFormat;
-      bundler: 'expo' | 'rn';
+      bundler: "expo" | "rn";
     }
   /** The bundler's assets - emitted only when it produced an assets dir. Prints nothing, as above. */
-  | { kind: 'platform-bundle-assets'; assetCount: number }
+  | { kind: "platform-bundle-assets"; assetCount: number }
   /**
    * `✔ Used your JavaScript       🤖 Android bundle.android.js, from --bundle-dir`.
    *
@@ -90,33 +90,33 @@ export type TranscriptSegment =
    * claiming work that never happened.
    */
   | {
-      kind: 'platform-bundle-supplied';
+      kind: "platform-bundle-supplied";
       platform: Platform;
       bundlePath: string;
       bundleSizeMb: number;
       bundleFormat: BundleFormat;
-      bundler: 'expo' | 'rn';
+      bundler: "expo" | "rn";
     }
   /** `  ! <note>` - an advisory about a supplied bundle that is NOT a refusal. */
-  | { kind: 'platform-bundle-supplied-note'; note: string }
+  | { kind: "platform-bundle-supplied-note"; note: string }
   /** `📦 Emitting bundle directory to <dir>...`, wrapped in its own blank lines. */
-  | { kind: 'bundle-emit-header'; bundleDir: string }
+  | { kind: "bundle-emit-header"; bundleDir: string }
   /** `  ✓ Emitted android bundle (6 assets)` - one per platform written. */
-  | { kind: 'platform-bundle-emitted'; platform: Platform; bundleDir: string; assetCount: number }
+  | { kind: "platform-bundle-emitted"; platform: Platform; bundleDir: string; assetCount: number }
   /** `  ✗ <message>` - a bundling failure, already carrying its own fallback line. */
-  | { kind: 'platform-bundle-failed'; message: string }
+  | { kind: "platform-bundle-failed"; message: string }
   /** `Couldn't get git info <error>` - on stderr, the one degrade the family shows. */
-  | { kind: 'git-info-unavailable'; error: unknown }
+  | { kind: "git-info-unavailable"; error: unknown }
   /**
    * `! Couldn't fetch the git history: <git's reason>` - the tool deepened a shallow clone itself
    * and git refused. `reason` is git's own sentence, on one line. The build goes on.
    */
-  | { kind: 'git-history-fetch-refused'; reason: string }
+  | { kind: "git-history-fetch-refused"; reason: string }
   /**
    * `! Branching is off: this project has no main branch.` - neither the settings nor the clone nor
    * the git host named one, so every build is judged a main build. `project` addresses its settings.
    */
-  | { kind: 'branching-off'; project: SherloProject }
+  | { kind: "branching-off"; project: SherloProject }
   /* ---------------------------------------------------------------------- *
    * THE PUSH SPINE (F1). The order below is the order a push prints them.   *
    * ---------------------------------------------------------------------- */
@@ -125,15 +125,15 @@ export type TranscriptSegment =
    * a spinner in a terminal that leaves no line, and one plain line in a log, printed BEFORE the
    * bytes go up. A print site that sends no `platform` gets a line that names none.
    */
-  | { kind: 'binary-uploading'; sizeMb: string; platform?: Platform }
+  | { kind: "binary-uploading"; sizeMb: string; platform?: Platform }
   /** `   Upload failed (attempt 1 of 3), trying again...` - the per-attempt notice. */
-  | { kind: 'binary-upload-retry'; attempt: number; maxRetries: number }
+  | { kind: "binary-upload-retry"; attempt: number; maxRetries: number }
   /**
    * `🤖 Android  ✔ Reused from Test 3` - one platform's row (./runRows), printed alone: in a log,
    * the moment the run knows it (../commands/test/platformRows), and as the whole of a `--platform`
    * job whose config tests nothing on that platform.
    */
-  | { kind: 'platform-row'; row: PlatformRow }
+  | { kind: "platform-row"; row: PlatformRow }
   /**
    * `Test 3      ✔ Started: 3 of 24 stories on 2 devices (Pixel 7, iPhone 15)`, under the platforms'
    * rows, with the story files it captures under it (./runRows) - the test is open and running.
@@ -142,9 +142,9 @@ export type TranscriptSegment =
    * what it captures.
    */
   | {
-      kind: 'test-started';
+      kind: "test-started";
       buildIndex: number;
-      devices?: Config['devices'];
+      devices?: Config["devices"];
       capture?: PlatformCapture[];
       rowsAbove: RowsAbove;
     }
@@ -157,7 +157,7 @@ export type TranscriptSegment =
    * would otherwise own. A scenario still cannot write one, because a scenario
    * declares wire state and never emits.
    */
-  | { kind: 'notice'; level: 'warning' | 'info'; message: string; learnMoreLink?: string }
+  | { kind: "notice"; level: "warning" | "info"; message: string; learnMoreLink?: string }
   /**
    * The closer of a run that reached a build: `🔗 Review: <url>` - the address printed once, on
    * the line with the emoji, for a machine and a person alike; the
@@ -172,9 +172,9 @@ export type TranscriptSegment =
    * on every pull request, linking this project's page. Set only on a person's terminal while the
    * project has no CI token (../commands/test/closeTheRun), so a log never carries it.
    */
-  | { kind: 'results-url'; url: string; testIndex?: number; projectWithNoCiToken?: SherloProject }
+  | { kind: "results-url"; url: string; testIndex?: number; projectWithNoCiToken?: SherloProject }
   /** Machine-readable `key=value` answer lines. A key with no value is not printed. */
-  | { kind: 'output-keys'; entries: Record<string, string | number | boolean | undefined> }
+  | { kind: "output-keys"; entries: Record<string, string | number | boolean | undefined> }
   /* ---------------------------------------------------------------------- *
    * APP BUILDS - what `sherlo test` prints when a platform needs a new app  *
    * build and the tool builds it itself, and what `sherlo build` prints.    *
@@ -184,20 +184,20 @@ export type TranscriptSegment =
    * `sherlo build` found its app build in the local build cache:
    * `✔ Built the Android app  (already done)`. `sherlo test` says it in the platform's row.
    */
-  | { kind: 'app-build-cached'; platform: Platform }
+  | { kind: "app-build-cached"; platform: Platform }
   /**
    * `Generating the Android folder with expo prebuild...` - a step in progress (./stepInProgress),
    * only for an Expo app with no native folder.
    */
-  | { kind: 'app-build-generating'; platform: Platform }
+  | { kind: "app-build-generating"; platform: Platform }
   /** `Building the Android app with Gradle...` - a step in progress, shown while the compile runs. */
-  | { kind: 'app-build-compiling'; platform: Platform }
+  | { kind: "app-build-compiling"; platform: Platform }
   /**
    * What an iOS build picked, said once before the compile: the scheme (and the ones passed over)
    * and the configuration with where it came from (./appBuild `renderIosBuildPicked`).
    */
   | {
-      kind: 'app-build-picked-ios';
+      kind: "app-build-picked-ios";
       scheme: string;
       passedOverSchemes: string[];
       configuration: string;
@@ -208,13 +208,13 @@ export type TranscriptSegment =
    * arrives in whole seconds, measured by logic: the renderer reads no clock. (`sherlo test` says it
    * in the platform's row.)
    */
-  | { kind: 'app-build-done'; platform: Platform; seconds: number; logPath: string }
+  | { kind: "app-build-done"; platform: Platform; seconds: number; logPath: string }
   /**
    * `sherlo build`'s failed build: its duration, the build tool's last lines verbatim, where the
    * full log is - and the help block, since the run ends there.
    */
   | {
-      kind: 'app-build-failed';
+      kind: "app-build-failed";
       platform: Platform;
       seconds: number;
       lastLines: string[];
@@ -225,28 +225,28 @@ export type TranscriptSegment =
    * one with what changed under it), the build tool's last lines, what to do, and help (./runRows).
    */
   | {
-      kind: 'test-stopped-on-failed-build';
+      kind: "test-stopped-on-failed-build";
       rowsAbove: RowsAbove;
       lastLines: string[];
       /** The project the run pushes to: the "build on CI" line links its page. */
       project?: SherloProject;
     }
   /** `sherlo build`'s ending: the `👉 Next step` section naming what the kept app build is for. */
-  | { kind: 'app-build-next-step' }
+  | { kind: "app-build-next-step" }
   /**
    * `Starting EAS builds...` - a step in progress, while Expo is asked to start them. It leaves no
    * line: each platform's row says it is building on EAS.
    */
-  | { kind: 'eas-builds-starting'; platforms: Platform[] }
+  | { kind: "eas-builds-starting"; platforms: Platform[] }
   /** The EAS profile reads variables kept on Expo's servers, which a local build cannot read. */
-  | { kind: 'eas-hosted-variables'; profile: string; environment: string }
+  | { kind: "eas-hosted-variables"; profile: string; environment: string }
   /**
    * `Test 1      ✔ Opened: starts when ...`, under the platforms' rows - the test is open and
    * waits for the builds still to come: the other job's platform in a split CI run, or the EAS
    * builds (./runRows). The build that comes in last emits `test-started`, like any test that starts.
    */
   | {
-      kind: 'run-waits-for-builds';
+      kind: "run-waits-for-builds";
       buildIndex: number;
       waitingFor: TestWaitsFor;
       rowsAbove: RowsAbove;
@@ -263,20 +263,20 @@ export type TranscriptSegment =
    * closer would be free to forget it - so the frame is a segment the wait loop
    * emits around a closer, which is exactly the shape the shipped code had.
    */
-  | { kind: 'blank-line' }
+  | { kind: "blank-line" }
   /** `Waiting for Test 7 to finish (up to 45 min)...`, a step in progress (./stepInProgress); `testIndex` here and below names the test, none says "the test". */
-  | { kind: 'wait-header'; timeoutMinutes: number; testIndex?: number }
+  | { kind: "wait-header"; timeoutMinutes: number; testIndex?: number }
   /** The wait for the quick check, a step in progress (./stepInProgress): `words` are its one line. */
-  | { kind: 'quick-check-waiting'; words: string }
+  | { kind: "quick-check-waiting"; words: string }
   /**
    * The wait's own step, printed where its spinner was, above the verdict. `seconds` is how long the
    * wait took, given only when the wait saw the test start - `sherlo test --wait`, which printed the
    * test's row, so the step stands under it: `            ✔ Finished in 3m 5s` (./runRows).
    * `sherlo view <n> --wait` did not, and its step names the test: `✔ Finished Test 14`.
    */
-  | { kind: 'test-finished'; testIndex: number; seconds?: number }
+  | { kind: "test-finished"; testIndex: number; seconds?: number }
   /** `   Running` - reprinted only when the wire's `runStatus` CHANGES. A log's line only. */
-  | { kind: 'wait-progress'; runStatus: string }
+  | { kind: "wait-progress"; runStatus: string }
   /**
    * `   still running... (5m elapsed)`.
    *
@@ -285,35 +285,35 @@ export type TranscriptSegment =
    * `inProgress`, and the elapsed minutes are measured against the loop's own
    * start time.
    */
-  | { kind: 'wait-heartbeat'; statusLabel: string; elapsedMinutes: number }
+  | { kind: "wait-heartbeat"; statusLabel: string; elapsedMinutes: number }
   /** `   Network error, retrying... (<message>)` - a transient blip, not a verdict. */
-  | { kind: 'wait-network-retry'; message: string }
+  | { kind: "wait-network-retry"; message: string }
   /** `   Test not found yet, retrying...`. */
-  | { kind: 'wait-build-not-found' }
+  | { kind: "wait-build-not-found" }
   /** `✖ <message>` - a credential refused mid-poll, which is not retryable. */
-  | { kind: 'wait-auth-failed'; message: string }
+  | { kind: "wait-auth-failed"; message: string }
   /** The deadline closer, both lines. */
-  | { kind: 'wait-timed-out'; timeoutMinutes: number; testIndex?: number }
+  | { kind: "wait-timed-out"; timeoutMinutes: number; testIndex?: number }
   /** The Ctrl-C closer: the waiting stopped, the run did not. */
-  | { kind: 'wait-interrupted'; testIndex?: number }
+  | { kind: "wait-interrupted"; testIndex?: number }
   /**
    * The green verdict, as a section: `✅ All stories passed`. `holds` names what the build holds
    * (`stories` when absent). With `noPicture` it never says all passed: `⚠️ 44 stories tested, 2 with no picture`.
    */
-  | { kind: 'verdict-passed'; holds?: ScreenKind; noPicture?: { tested: number; count: number } }
+  | { kind: "verdict-passed"; holds?: ScreenKind; noPicture?: { tested: number; count: number } }
   /**
    * The compact closer for a build the server closed without a device run, under the platforms'
    * rows: `Test 15     ✔ Finished: nothing to test: no change reaches any story` (./runRows).
    * `reason` is the server's own prose, printed verbatim after the colon.
    */
-  | { kind: 'verdict-server-bypassed'; reason: string; testIndex: number; rowsAbove: RowsAbove }
+  | { kind: "verdict-server-bypassed"; reason: string; testIndex: number; rowsAbove: RowsAbove }
   /**
    * `⚠️ 3 stories need review`, as a section, then the screens that
    * need a person BY NAME when the wait learned them, and the build's own tally
    * when it did not. See ./verdictCloser's {@link renderVerdictReviewRequired}.
    */
   | {
-      kind: 'verdict-review-required';
+      kind: "verdict-review-required";
       /** Every screen the build has, in the order `sherlo view` lists them. Absent on an older API. */
       screens?: VerdictScreen[];
       /** The build's tally, printed when the screens name nobody. */
@@ -323,7 +323,7 @@ export type TranscriptSegment =
     }
   /** `✖ Running Test 14 failed`, the state it ended in, the server's error blob if any, and help. */
   | {
-      kind: 'verdict-run-errored';
+      kind: "verdict-run-errored";
       runStatus: string;
       runError: unknown;
       testIndex?: number;
@@ -337,20 +337,20 @@ export type TranscriptSegment =
    * no gate on it never reaches any of them. See that module's header.       *
    * ---------------------------------------------------------------------- */
   /** `✅ No visual changes` / `All snapshots match their baselines.` (the check's own copy). */
-  | { kind: 'verdict-no-changes' }
+  | { kind: "verdict-no-changes" }
   /** `3 captured on this branch, 41 carried over unchanged.` - the sparse accounting. */
-  | { kind: 'verdict-capture-accounting'; captured: number; inherited: number }
+  | { kind: "verdict-capture-accounting"; captured: number; inherited: number }
   /** The build recorded nothing at all, so it is evidence of nothing. Not green. */
-  | { kind: 'verdict-nothing-recorded'; testIndex?: number }
+  | { kind: "verdict-nothing-recorded"; testIndex?: number }
   /* ---------------------------------------------------------------------- *
    * THE BUILD VIEW (F5) - what `sherlo view` prints about one build, and   *
    * its `--json` record. See ./buildView.                                  *
    * ---------------------------------------------------------------------- */
   /** `Test 7 · finished` - the line `sherlo view` opens with. */
-  | { kind: 'build-view-header'; buildIndex: number; runStatus: string }
+  | { kind: "build-view-header"; buildIndex: number; runStatus: string }
   /** `5 approved · 0 reported · 0 unreviewed · 39 no changes` - the review tally. */
   | {
-      kind: 'build-view-tally';
+      kind: "build-view-tally";
       counts: { approved: number; noChanges: number; reported: number; unreviewed: number };
     }
   /**
@@ -361,9 +361,9 @@ export type TranscriptSegment =
    * to - and whether to one at all - is ./buildView's call. No review status renders NO line.
    */
   | {
-      kind: 'build-view-status';
+      kind: "build-view-status";
       runStatus: string;
-      status?: 'approved' | 'noChanges' | 'reported' | 'unreviewed';
+      status?: "approved" | "noChanges" | "reported" | "unreviewed";
       counts?: { approved: number; noChanges: number; reported: number; unreviewed: number };
       /** What the build holds (see `verdict-passed`), and its screens with no picture. */
       holds?: ScreenKind;
@@ -374,80 +374,80 @@ export type TranscriptSegment =
    * record, pretty-printed, and nothing around it - no header, no url line.
    * See ./buildView's ViewJson.
    */
-  | { kind: 'build-view-json'; json: ViewJson }
+  | { kind: "build-view-json"; json: ViewJson }
   /**
    * The per-story table `sherlo view` prints (without `--json`): one row
    * per story with its status and baseline. See ./buildView.
    */
-  | { kind: 'build-view-stories-table'; stories: ViewStory[] }
+  | { kind: "build-view-stories-table"; stories: ViewStory[] }
   /* ---------------------------------------------------------------------- *
    * PROJECT MANAGEMENT - what `sherlo project create` prints. See           *
    * ./projectCreated for why this segment carries three named fields rather *
    * than the api response it was built from.                                *
    * ---------------------------------------------------------------------- */
   /** The whole success output of `sherlo project create`, token line included. */
-  | { kind: 'project-created'; project: ProjectCreated }
+  | { kind: "project-created"; project: ProjectCreated }
   /** The whole success output of `sherlo team create`. See ./teamCreated. */
-  | { kind: 'team-created'; team: TeamCreated }
+  | { kind: "team-created"; team: TeamCreated }
   /** The whole output of `sherlo project list`. See ./projectList. */
-  | { kind: 'project-list'; list: ProjectList }
+  | { kind: "project-list"; list: ProjectList }
   /** The whole output of `sherlo team list`. See ./teamList. */
-  | { kind: 'team-list'; list: TeamList }
+  | { kind: "team-list"; list: TeamList }
   /** The whole output of `sherlo open`. See ./openedStory. */
-  | { kind: 'opened-story'; state: OpenedStory }
+  | { kind: "opened-story"; state: OpenedStory }
   /** The whole screen output of `sherlo capture`; the view tree only with `showTree`. See ./capturedStory. */
-  | { kind: 'captured-story'; state: CapturedStory; showTree?: boolean }
+  | { kind: "captured-story"; state: CapturedStory; showTree?: boolean }
   /** The whole output of `sherlo open --scene`. See ./openedScene. */
-  | { kind: 'opened-scene'; state: OpenedScene }
+  | { kind: "opened-scene"; state: OpenedScene }
   /** The whole screen output of `sherlo capture --scene`; the view tree only with `showTree`. See ./capturedScene. */
-  | { kind: 'captured-scene'; state: CapturedScene; picture?: ScenePicture; showTree?: boolean }
+  | { kind: "captured-scene"; state: CapturedScene; picture?: ScenePicture; showTree?: boolean }
   /** `sherlo capture --all-scenes` - one line for a scene, with how its capture ended and its times. See ./capturedAllScenes. */
-  | { kind: 'scene-run-line'; line: SceneRunLine }
+  | { kind: "scene-run-line"; line: SceneRunLine }
   /** `sherlo capture --all-scenes` - the closing counts of the run and where the captures are kept. See ./capturedAllScenes. */
-  | { kind: 'all-scenes-summary'; summary: AllScenesSummary }
+  | { kind: "all-scenes-summary"; summary: AllScenesSummary }
   /** The whole screen output of `sherlo coverage`. See ./coverage. */
-  | { kind: 'coverage'; screen: CoverageScreen }
+  | { kind: "coverage"; screen: CoverageScreen }
   /** `sherlo capture --logs` - Sherlo's log from the app, printed after the story. See ./capturedLog. */
-  | { kind: 'captured-log'; logs: string[] }
+  | { kind: "captured-log"; logs: string[] }
   /** `sherlo capture` - where the capture was kept. See ./keptCapture. */
-  | { kind: 'kept-capture'; id: string; picture?: false }
+  | { kind: "kept-capture"; id: string; picture?: false }
   /** `sherlo view --wait` - the stories and scenes that ended with no picture, each with its reason. See ./waitDetail. */
-  | { kind: 'no-picture-list'; entries: NoPicture[] }
+  | { kind: "no-picture-list"; entries: NoPicture[] }
   /** `sherlo view --wait` - a failed run's stage, device, cause and reference. See ./waitDetail. */
-  | { kind: 'run-failure'; failure: RunFailure }
+  | { kind: "run-failure"; failure: RunFailure }
   /** `sherlo capture --all-scenes` on an app that declares no scene - one plain line. See ./keptCapture. */
-  | { kind: 'no-scenes-to-capture' }
+  | { kind: "no-scenes-to-capture" }
   /* ---------------------------------------------------------------------- *
    * LOGGING IN - what `sherlo login` and `sherlo logout` print when they    *
    * end well. See ./login. No segment here carries a token.                 *
    * ---------------------------------------------------------------------- */
   /** The authorize link, alone on its line - printed before the browser is asked to open it. */
-  | { kind: 'login-link'; authorizeUrl: string }
+  | { kind: "login-link"; authorizeUrl: string }
   /**
    * The wait for the person's answer, as the plain line printed anywhere but a terminal. On a
    * terminal the wait is a spinner instead, which the result replaces (../commands/login/login).
    */
-  | { kind: 'login-waiting' }
+  | { kind: "login-waiting" }
   /**
    * `✔  Logged in as <email>`, then the next step. A login made inside setup (`insideSetup`) has
    * no next step to name: it is already on it.
    */
-  | { kind: 'logged-in'; email: string; insideSetup?: true }
+  | { kind: "logged-in"; email: string; insideSetup?: true }
   /** `✔  Already logged in as <email>` - a saved login the service still accepts. */
-  | { kind: 'already-logged-in'; email: string }
+  | { kind: "already-logged-in"; email: string }
   /** `✔  Logged out <email>`. */
-  | { kind: 'logged-out'; email: string }
+  | { kind: "logged-out"; email: string }
   /** `◦  Not logged in` - a logout with no saved login. */
-  | { kind: 'not-logged-in' }
+  | { kind: "not-logged-in" }
   /* ---------------------------------------------------------------------- *
    * SENDING FEEDBACK - what `sherlo feedback` prints when it is sent.       *
    * See ./feedback.                                                         *
    * ---------------------------------------------------------------------- */
   /** `✔  Feedback sent`, its reference, and what was sent with it. */
-  | { kind: 'feedback-sent'; reference: string; lastCommand?: LastCommand }
+  | { kind: "feedback-sent"; reference: string; lastCommand?: LastCommand }
   /** `--dry-run`: the report and everything beside it, exactly as it would be sent. */
   | {
-      kind: 'feedback-dry-run';
+      kind: "feedback-dry-run";
       reportKind: FeedbackKind;
       report: string;
       context: FeedbackContext;

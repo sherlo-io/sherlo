@@ -1,5 +1,5 @@
-import type { Given } from './preconditions';
-import type { ReadyRule } from './types/types';
+import type { Given } from "./preconditions";
+import type { ReadyRule } from "./types/types";
 
 /**
  * The view a tap names: by `testID` (with an `index` among the visible matches, topmost first), by
@@ -24,7 +24,7 @@ export type TypeStep = { type: { testID: string; text: string } };
  * topmost first) toward its edge in `direction`, so a row's swipe actions open.
  */
 export type SwipeStep = {
-  swipe: { testID: string; direction: 'left' | 'right' | 'up' | 'down'; index?: number };
+  swipe: { testID: string; direction: "left" | "right" | "up" | "down"; index?: number };
 };
 
 /** The app's own link, handed to the app as a link it received. */
@@ -35,9 +35,9 @@ export type ReadyStep = { ready: string | ReadyRule };
 
 export type PlayStep = TapStep | LongPressStep | TypeStep | SwipeStep | OpenStep | ReadyStep;
 
-export type { SceneDevice, SceneMember, ScenePermission, ScenePhone } from './sceneDeviceTypes';
-export { freshInstall, given, signedOut } from './preconditions';
-export type { Given, Precondition, PreconditionParts } from './preconditions';
+export type { SceneDevice, SceneMember, ScenePermission, ScenePhone } from "./sceneDeviceTypes";
+export { freshInstall, given, signedOut } from "./preconditions";
+export type { Given, Precondition, PreconditionParts } from "./preconditions";
 
 /** One variant of one screen. */
 export type Scene = {

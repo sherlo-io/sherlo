@@ -20,19 +20,19 @@
 
 const { mockAddMenuItem, mockGetMode, mockOpenStorybook, mockToggleStorybook } = vi.hoisted(() => ({
   mockAddMenuItem: vi.fn(),
-  mockGetMode: vi.fn().mockReturnValue('default'),
+  mockGetMode: vi.fn().mockReturnValue("default"),
   mockOpenStorybook: vi.fn(),
   mockToggleStorybook: vi.fn(),
 }));
 
-vi.stubGlobal('__DEV__', true);
+vi.stubGlobal("__DEV__", true);
 
-vi.mock('react-native', () => ({
+vi.mock("react-native", () => ({
   DevSettings: { addMenuItem: mockAddMenuItem },
-  Platform: { OS: 'ios' },
+  Platform: { OS: "ios" },
 }));
 
-vi.mock('../SherloModule', () => ({
+vi.mock("../SherloModule", () => ({
   default: {
     getMode: mockGetMode,
     openStorybook: mockOpenStorybook,
@@ -41,25 +41,25 @@ vi.mock('../SherloModule', () => ({
   },
 }));
 
-import addStorybookToDevMenu from '../addStorybookToDevMenu';
+import addStorybookToDevMenu from "../addStorybookToDevMenu";
 
-describe('addStorybookToDevMenu', () => {
+describe("addStorybookToDevMenu", () => {
   beforeAll(() => {
-    mockGetMode.mockReturnValue('default');
+    mockGetMode.mockReturnValue("default");
     addStorybookToDevMenu();
   });
 
   it('registers "Toggle Storybook" via DevSettings.addMenuItem', () => {
-    expect(mockAddMenuItem).toHaveBeenCalledWith('Toggle Storybook', expect.any(Function));
+    expect(mockAddMenuItem).toHaveBeenCalledWith("Toggle Storybook", expect.any(Function));
   });
 
-  it('DevSettings callback calls toggleStorybook()', () => {
+  it("DevSettings callback calls toggleStorybook()", () => {
     const [[, toggleCallback]] = mockAddMenuItem.mock.calls;
     toggleCallback();
     expect(mockToggleStorybook).toHaveBeenCalledOnce();
   });
 
-  it('is idempotent - second call does not register again', () => {
+  it("is idempotent - second call does not register again", () => {
     vi.clearAllMocks();
     addStorybookToDevMenu(); // devMenuToggleInitialized=true → early return
     expect(mockAddMenuItem).not.toHaveBeenCalled();
@@ -70,21 +70,21 @@ describe('addStorybookToDevMenu', () => {
     // in Vitest 4.x SSR mode. This behavior is covered by the sherlo-developer integration tests.
   });
 
-  it.skip('iOS new-arch: ExpoDevMenu callback calls openStorybook() (skipped - expo-dev-menu not interceptable in Vitest SSR)', () => {
+  it.skip("iOS new-arch: ExpoDevMenu callback calls openStorybook() (skipped - expo-dev-menu not interceptable in Vitest SSR)", () => {
     // Same limitation as above.
   });
 });
 
-describe('addStorybookToDevMenu - storybook mode (after resetModules)', () => {
-  it('when mode=storybook, DevSettings.addMenuItem is still called', async () => {
+describe("addStorybookToDevMenu - storybook mode (after resetModules)", () => {
+  it("when mode=storybook, DevSettings.addMenuItem is still called", async () => {
     vi.resetModules();
-    vi.doMock('react-native', () => ({
+    vi.doMock("react-native", () => ({
       DevSettings: { addMenuItem: mockAddMenuItem },
-      Platform: { OS: 'ios' },
+      Platform: { OS: "ios" },
     }));
-    vi.doMock('../SherloModule', () => ({
+    vi.doMock("../SherloModule", () => ({
       default: {
-        getMode: () => 'storybook',
+        getMode: () => "storybook",
         openStorybook: mockOpenStorybook,
         toggleStorybook: mockToggleStorybook,
         isTurboModule: true,
@@ -92,10 +92,10 @@ describe('addStorybookToDevMenu - storybook mode (after resetModules)', () => {
     }));
     vi.clearAllMocks();
 
-    const { default: fn } = await import('../addStorybookToDevMenu');
+    const { default: fn } = await import("../addStorybookToDevMenu");
     fn();
 
     // DevSettings is always registered regardless of mode
-    expect(mockAddMenuItem).toHaveBeenCalledWith('Toggle Storybook', expect.any(Function));
+    expect(mockAddMenuItem).toHaveBeenCalledWith("Toggle Storybook", expect.any(Function));
   });
 });

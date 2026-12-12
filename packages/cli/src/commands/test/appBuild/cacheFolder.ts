@@ -10,17 +10,17 @@
  *     itself - the first write lays a `.gitignore` that keeps only itself and `data.json` (the file
  *     EAS mode uploads) - so nobody adds it to their own `.gitignore`.
  */
-import fs from 'fs';
-import path from 'path';
-import { SHERLO_TEMP_DATA_FILENAME, SHERLO_TEMP_DIRECTORY } from '../../../constants';
-import { appBuilder } from '../../../seams/appBuilder';
-import { projectFiles } from '../../../seams/projectFiles';
+import fs from "fs";
+import path from "path";
+import { SHERLO_TEMP_DATA_FILENAME, SHERLO_TEMP_DIRECTORY } from "../../../constants";
+import { appBuilder } from "../../../seams/appBuilder";
+import { projectFiles } from "../../../seams/projectFiles";
 
 /** The setting that names Sherlo's cache folder in place of the computer's. */
-export const CACHE_DIR_ENV_VAR = 'SHERLO_CACHE_DIR';
+export const CACHE_DIR_ENV_VAR = "SHERLO_CACHE_DIR";
 
 /** The local build cache, inside Sherlo's cache folder. */
-const LOCAL_BUILD_CACHE = 'build-cache';
+const LOCAL_BUILD_CACHE = "build-cache";
 
 /** What the project's `.sherlo/.gitignore` says: ignore everything but itself and `data.json`. */
 const SHERLO_FOLDER_GITIGNORE = `*\n!.gitignore\n!${SHERLO_TEMP_DATA_FILENAME}\n`;
@@ -34,8 +34,8 @@ export function sherloCacheFolder(): string {
   if (named) return path.resolve(projectFiles().root(), named);
 
   const xdgCacheHome = process.env.XDG_CACHE_HOME;
-  const isMac = appBuilder().hostSystem() === 'macos';
-  if (!isMac && xdgCacheHome) return path.join(xdgCacheHome, 'sherlo');
+  const isMac = appBuilder().hostSystem() === "macos";
+  if (!isMac && xdgCacheHome) return path.join(xdgCacheHome, "sherlo");
 
   // The home folder is read from the environment, never asked of the system, so a posed run sees
   // the pose's settings and not this machine's.
@@ -45,8 +45,8 @@ export function sherloCacheFolder(): string {
   if (!home) return path.join(projectFiles().root(), SHERLO_TEMP_DIRECTORY);
 
   return isMac
-    ? path.join(home, 'Library', 'Caches', 'sherlo')
-    : path.join(home, '.cache', 'sherlo');
+    ? path.join(home, "Library", "Caches", "sherlo")
+    : path.join(home, ".cache", "sherlo");
 }
 
 /** The local build cache: the folder `--build-cache` names, else `build-cache` in Sherlo's cache folder. */
@@ -65,7 +65,7 @@ export function makeProjectSherloFolder(projectRoot: string): string {
   const sherloFolder = path.join(projectRoot, SHERLO_TEMP_DIRECTORY);
   fs.mkdirSync(sherloFolder, { recursive: true });
 
-  const gitignorePath = path.join(sherloFolder, '.gitignore');
+  const gitignorePath = path.join(sherloFolder, ".gitignore");
   if (!fs.existsSync(gitignorePath)) fs.writeFileSync(gitignorePath, SHERLO_FOLDER_GITIGNORE);
 
   return sherloFolder;

@@ -9,19 +9,19 @@
  * The answer is kept for the run and handed out through `workstation().scenesFlag()`, so a posed
  * run and a live one are asked the same way.
  */
-import { savedLogins } from '../seams/savedLogins';
-import { serverCalls } from '../seams/serverCalls';
-import { getEndpointUrl } from './buildStatusRequest';
-import { parseConfigProject } from './getValidatedCommandParams/validateCommandParams/resolvePushCredential';
+import { savedLogins } from "../seams/savedLogins";
+import { serverCalls } from "../seams/serverCalls";
+import { getEndpointUrl } from "./buildStatusRequest";
+import { parseConfigProject } from "./getValidatedCommandParams/validateCommandParams/resolvePushCredential";
 
 /** What the service answered for this run, once something has asked. */
 let answered: boolean | undefined;
 
 /** This run's answer in the words of the workstation seam; undefined while nobody has asked. */
-export function rememberedScenesFlag(): 'on' | 'off' | undefined {
+export function rememberedScenesFlag(): "on" | "off" | undefined {
   if (answered === undefined) return undefined;
 
-  return answered ? 'on' : 'off';
+  return answered ? "on" : "off";
 }
 
 /**

@@ -1,10 +1,10 @@
-import throwError from '../../helpers/throwError';
-import { emit } from '../../helpers/transcriptSink';
-import type { ViewJson } from '../../render/buildView';
-import type { BuildStatus } from '../../helpers/buildStatusRequest';
-import type { StoriesOfDiffScopeByPlatform } from '../../helpers/readStoriesDiffScope';
-import { countNoPicture } from '../../helpers/sparseBuildVerdict';
-import { readBuildScreenKind } from '../../helpers/waitForBuildResult';
+import throwError from "../../helpers/throwError";
+import { emit } from "../../helpers/transcriptSink";
+import type { ViewJson } from "../../render/buildView";
+import type { BuildStatus } from "../../helpers/buildStatusRequest";
+import type { StoriesOfDiffScopeByPlatform } from "../../helpers/readStoriesDiffScope";
+import { countNoPicture } from "../../helpers/sparseBuildVerdict";
+import { readBuildScreenKind } from "../../helpers/waitForBuildResult";
 
 /**
  * EVERYTHING `sherlo view` PRINTS about a build it has already read - and it
@@ -42,27 +42,27 @@ export function printBuildView({
   storiesOfDiffScope?: StoriesOfDiffScopeByPlatform;
 }): void {
   if (printJson) {
-    emit({ kind: 'build-view-json', json: viewJsonOf(build, buildIndex, storiesOfDiffScope) });
+    emit({ kind: "build-view-json", json: viewJsonOf(build, buildIndex, storiesOfDiffScope) });
     return;
   }
 
-  emit({ kind: 'build-view-header', buildIndex, runStatus: build.runStatus });
+  emit({ kind: "build-view-header", buildIndex, runStatus: build.runStatus });
 
   // A build that has not written its counts yet prints no tally rather than four
   // zeros, which would read as a finished build that recorded nothing.
   if (build.viewStatusesCount) {
-    emit({ kind: 'build-view-tally', counts: build.viewStatusesCount });
+    emit({ kind: "build-view-tally", counts: build.viewStatusesCount });
   }
 
   // A test still running has no verdict yet: it ends on the next step, which carries the link and
   // the command that waits for the verdict - the same ending as a `sherlo test` that did not wait.
   if (isStillRunning(build.runStatus)) {
-    emit({ kind: 'results-url', url, testIndex: buildIndex });
+    emit({ kind: "results-url", url, testIndex: buildIndex });
     return;
   }
 
   emit({
-    kind: 'build-view-status',
+    kind: "build-view-status",
     runStatus: build.runStatus,
     status: build.status,
     counts: build.viewStatusesCount,
@@ -73,17 +73,17 @@ export function printBuildView({
   // Absent, not empty: a build with no view rows yet (queued, or errored before
   // any capture) prints no table rather than a header with nothing under it.
   if (build.stories && build.stories.length > 0) {
-    emit({ kind: 'blank-line' });
-    emit({ kind: 'build-view-stories-table', stories: build.stories });
+    emit({ kind: "blank-line" });
+    emit({ kind: "build-view-stories-table", stories: build.stories });
   }
 
-  emit({ kind: 'blank-line' });
-  emit({ kind: 'results-url', url });
+  emit({ kind: "blank-line" });
+  emit({ kind: "results-url", url });
 }
 
 /** A test that has not ended: queued, waiting for its app builds, or running. */
 function isStillRunning(runStatus: string): boolean {
-  return !['finished', 'error', 'canceled'].includes(runStatus);
+  return !["finished", "error", "canceled"].includes(runStatus);
 }
 
 /**
@@ -97,7 +97,7 @@ function isStillRunning(runStatus: string): boolean {
 export function viewJsonOf(
   build: BuildStatus,
   buildIndex: number,
-  storiesOfDiffScope: StoriesOfDiffScopeByPlatform = {}
+  storiesOfDiffScope: StoriesOfDiffScopeByPlatform = {},
 ): ViewJson {
   return {
     runStatus: build.runStatus,
@@ -145,7 +145,7 @@ export function refuseBuildNotFound(buildIndex: number): never {
   throwError({
     message:
       `Test ${buildIndex} does not exist in this project. ` +
-      'Check the number (it is the b= value of a Sherlo URL) and the token.',
+      "Check the number (it is the b= value of a Sherlo URL) and the token.",
   });
 }
 

@@ -6,25 +6,25 @@
  *
  * No network: the request's effects are injected.
  */
-import { describe, expect, it, vi } from 'vitest';
-import listTeamsRequest, { ListTeamsAuthError, type ListTeamsEffects } from '../listTeamsRequest';
+import { describe, expect, it, vi } from "vitest";
+import listTeamsRequest, { ListTeamsAuthError, type ListTeamsEffects } from "../listTeamsRequest";
 
-const ENDPOINT = 'https://api.example.test/graphql';
-const PERSONAL_TOKEN = 'sht_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+const ENDPOINT = "https://api.example.test/graphql";
+const PERSONAL_TOKEN = "sht_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 
 const TEAMS = [
-  { id: 'team1234', name: 'Acme', role: 'owner', projectsCount: 2 },
-  { id: 'team5678', name: 'Solo Co', role: 'member', projectsCount: 0 },
+  { id: "team1234", name: "Acme", role: "owner", projectsCount: 2 },
+  { id: "team5678", name: "Solo Co", role: "member", projectsCount: 0 },
 ];
 
 function effectsAnswering(
   response: unknown,
-  status = 200
+  status = 200,
 ): ListTeamsEffects & { fetch: ReturnType<typeof vi.fn> } {
   const fetchSpy = vi.fn().mockResolvedValue({
     status,
     ok: status >= 200 && status < 300,
-    statusText: 'OK',
+    statusText: "OK",
     json: async () => response,
   });
 
@@ -37,8 +37,8 @@ function sentRequest(effects: { fetch: ReturnType<typeof vi.fn> }) {
   return { url, init, body: JSON.parse(init.body as string) };
 }
 
-describe('listTeams payload', () => {
-  it('sends no variables - this operation is account-scoped, not team-scoped', async () => {
+describe("listTeams payload", () => {
+  it("sends no variables - this operation is account-scoped, not team-scoped", async () => {
     const effects = effectsAnswering({ data: { listTeams: TEAMS } });
 
     await listTeamsRequest({ personalToken: PERSONAL_TOKEN }, effects);
@@ -48,18 +48,18 @@ describe('listTeams payload', () => {
     expect(body.variables).toBeUndefined();
   });
 
-  it('names listTeams as the first field, which is how the authorizer routes it', async () => {
+  it("names listTeams as the first field, which is how the authorizer routes it", async () => {
     const effects = effectsAnswering({ data: { listTeams: TEAMS } });
 
     await listTeamsRequest({ personalToken: PERSONAL_TOKEN }, effects);
 
     const { body } = sentRequest(effects);
-    const firstField = body.query.replace(/\s+/g, '').match(/{(\w+){/)?.[1];
+    const firstField = body.query.replace(/\s+/g, "").match(/{(\w+){/)?.[1];
 
-    expect(firstField).toBe('listTeams');
+    expect(firstField).toBe("listTeams");
   });
 
-  it('carries the personal token in the Authorization envelope and in nothing else', async () => {
+  it("carries the personal token in the Authorization envelope and in nothing else", async () => {
     const effects = effectsAnswering({ data: { listTeams: TEAMS } });
 
     await listTeamsRequest({ personalToken: PERSONAL_TOKEN }, effects);
@@ -71,7 +71,7 @@ describe('listTeams payload', () => {
   });
 });
 
-describe('listTeams response', () => {
+describe("listTeams response", () => {
   it("maps the api shape to what render/teamList prints, with the caller's own non-null role", async () => {
     const effects = effectsAnswering({ data: { listTeams: TEAMS } });
 
@@ -79,8 +79,8 @@ describe('listTeams response', () => {
 
     expect(list).toEqual({
       teams: [
-        { id: 'team1234', name: 'Acme', projectCount: 2, role: 'owner' },
-        { id: 'team5678', name: 'Solo Co', projectCount: 0, role: 'member' },
+        { id: "team1234", name: "Acme", projectCount: 2, role: "owner" },
+        { id: "team5678", name: "Solo Co", projectCount: 0, role: "member" },
       ],
     });
   });
@@ -89,22 +89,22 @@ describe('listTeams response', () => {
     const effects = effectsAnswering({
       data: {
         listTeams: [
-          { id: 'a', name: 'A', role: 'owner', projectsCount: 1, featureFlags: { scenes: true } },
+          { id: "a", name: "A", role: "owner", projectsCount: 1, featureFlags: { scenes: true } },
         ],
       },
     });
 
     const list = await listTeamsRequest({ personalToken: PERSONAL_TOKEN }, effects);
 
-    expect(sentRequest(effects).body.query.replace(/\s+/g, '')).toContain('featureFlags{scenes}');
+    expect(sentRequest(effects).body.query.replace(/\s+/g, "")).toContain("featureFlags{scenes}");
     expect(list.teams[0].featureFlags).toEqual({ scenes: true });
   });
 
-  it('uses projectsCount directly rather than counting a nested list', async () => {
+  it("uses projectsCount directly rather than counting a nested list", async () => {
     // No `projects` array in the response at all - `listTeams` never sends one;
     // a mapping that still reached for `team.projects.length` would throw here.
     const effects = effectsAnswering({
-      data: { listTeams: [{ id: 'team1234', name: 'Acme', role: 'owner', projectsCount: 5 }] },
+      data: { listTeams: [{ id: "team1234", name: "Acme", role: "owner", projectsCount: 5 }] },
     });
 
     const list = await listTeamsRequest({ personalToken: PERSONAL_TOKEN }, effects);
@@ -112,7 +112,7 @@ describe('listTeams response', () => {
     expect(list.teams[0].projectCount).toBe(5);
   });
 
-  it('answers an empty list rather than refusing when the caller belongs to no team', async () => {
+  it("answers an empty list rather than refusing when the caller belongs to no team", async () => {
     const effects = effectsAnswering({ data: { listTeams: [] } });
 
     const list = await listTeamsRequest({ personalToken: PERSONAL_TOKEN }, effects);
@@ -120,7 +120,7 @@ describe('listTeams response', () => {
     expect(list.teams).toEqual([]);
   });
 
-  it('treats a null listTeams the same as an empty list', async () => {
+  it("treats a null listTeams the same as an empty list", async () => {
     const effects = effectsAnswering({ data: { listTeams: null } });
 
     const list = await listTeamsRequest({ personalToken: PERSONAL_TOKEN }, effects);
@@ -128,21 +128,21 @@ describe('listTeams response', () => {
     expect(list.teams).toEqual([]);
   });
 
-  it('maps a 401 to an auth error so the command can name the credential', async () => {
+  it("maps a 401 to an auth error so the command can name the credential", async () => {
     const effects = effectsAnswering({}, 401);
 
     await expect(
-      listTeamsRequest({ personalToken: PERSONAL_TOKEN }, effects)
+      listTeamsRequest({ personalToken: PERSONAL_TOKEN }, effects),
     ).rejects.toBeInstanceOf(ListTeamsAuthError);
   });
 
   it("passes a non-auth GraphQL error through in the api's own words", async () => {
     const effects = effectsAnswering({
-      errors: [{ errorType: 'InternalError', message: 'listTeams:unexpectedError' }],
+      errors: [{ errorType: "InternalError", message: "listTeams:unexpectedError" }],
     });
 
     await expect(listTeamsRequest({ personalToken: PERSONAL_TOKEN }, effects)).rejects.toThrow(
-      'listTeams:unexpectedError'
+      "listTeams:unexpectedError",
     );
   });
 });

@@ -1,9 +1,9 @@
-import { renderConfigTitle, renderDevicesCanBeAdjusted } from '../../../render/initConfig';
-import { printLines, trackProgress } from '../helpers';
-import { EVENT } from './constants';
-import createConfig from './createConfig';
-import hasConfigFile from './hasConfigFile';
-import updateConfig from './updateConfig';
+import { renderConfigTitle, renderDevicesCanBeAdjusted } from "../../../render/initConfig";
+import { printLines, trackProgress } from "../helpers";
+import { EVENT } from "./constants";
+import createConfig from "./createConfig";
+import hasConfigFile from "./hasConfigFile";
+import updateConfig from "./updateConfig";
 
 /** Writes `sherlo.config.json` with the project the project step settled, and never a token. */
 async function config({
@@ -22,11 +22,11 @@ async function config({
     if (!hasConfigFile()) {
       ({ createdConfig: configValue, hasAddedDefaultDevices } = await createConfig(project));
 
-      action = 'created';
+      action = "created";
     } else {
       ({ updatedConfig: configValue, hasAddedDefaultDevices } = await updateConfig(project));
 
-      action = 'updated';
+      action = "updated";
     }
 
     // A `token` an older setup wrote stays in the file (updateConfig) but is never reported.
@@ -41,7 +41,7 @@ async function config({
   } catch (error) {
     await trackProgress({
       event: EVENT,
-      params: { status: 'failed', error },
+      params: { status: "failed", error },
       sessionId,
     });
     throw error;

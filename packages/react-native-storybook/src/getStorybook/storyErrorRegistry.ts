@@ -1,5 +1,5 @@
-import type { StoryError, StoryThrew } from '../sealedCore/seam';
-import { mockFailureOf } from '../mocking/activateStoryMocks';
+import type { StoryError, StoryThrew } from "../sealedCore/seam";
+import { mockFailureOf } from "../mocking/activateStoryMocks";
 
 const registry = new Map<string, StoryError>();
 export function recordStoryError(id: string, e: StoryError): void {
@@ -17,7 +17,7 @@ export function clearStoryError(id: string): void {
 export function threwOf(id: string): StoryThrew | undefined {
   const error = readStoryError(id);
   if (!error) return undefined;
-  const firstFrame = error.stack.split('\n').find((line) => /^\s*at /.test(line));
+  const firstFrame = error.stack.split("\n").find((line) => /^\s*at /.test(line));
   return {
     name: error.name,
     message: error.message,
@@ -29,10 +29,10 @@ export function threwOf(id: string): StoryThrew | undefined {
 export function causeOfCrash(id: string): StoryError {
   return (
     readStoryError(id) ?? {
-      name: 'AppCrashed',
-      message: 'the app crashed and left no error behind',
-      stack: '',
-      componentStack: '',
+      name: "AppCrashed",
+      message: "the app crashed and left no error behind",
+      stack: "",
+      componentStack: "",
     }
   );
 }

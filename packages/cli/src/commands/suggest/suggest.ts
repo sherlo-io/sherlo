@@ -6,16 +6,16 @@
  * (../coverage/storyPropValues) when the app has TypeScript. See ./suggestItems for the ranking.
  * `--facts <file>` prints what to know to write the test of one screen (./screenFacts).
  */
-import path from 'path';
-import { ALL_OPTION, DIR_OPTION, FACTS_OPTION, JSON_OPTION } from '../../constants';
-import { throwError } from '../../helpers';
-import getCwd from '../../helpers/getCwd';
-import { openAppTypes, readAppFiles } from '../../seams/coverageScan';
-import { storyPropValues } from '../coverage/storyPropValues';
-import { gitHistory } from './gitHistory';
-import { factsFileOf, factsLines, screenFacts } from './screenFacts';
-import { scenesOn } from '../../helpers/sceneOptions';
-import { suggestItems, topOfEachKind, type SuggestItem } from './suggestItems';
+import path from "path";
+import { ALL_OPTION, DIR_OPTION, FACTS_OPTION, JSON_OPTION } from "../../constants";
+import { throwError } from "../../helpers";
+import getCwd from "../../helpers/getCwd";
+import { openAppTypes, readAppFiles } from "../../seams/coverageScan";
+import { storyPropValues } from "../coverage/storyPropValues";
+import { gitHistory } from "./gitHistory";
+import { factsFileOf, factsLines, screenFacts } from "./screenFacts";
+import { scenesOn } from "../../helpers/sceneOptions";
+import { suggestItems, topOfEachKind, type SuggestItem } from "./suggestItems";
 
 export type SuggestOptions = {
   [DIR_OPTION]?: string;
@@ -28,7 +28,7 @@ const TOP = 10;
 
 async function missingVariants(
   root: string,
-  files: Awaited<ReturnType<typeof readAppFiles>>['files']
+  files: Awaited<ReturnType<typeof readAppFiles>>["files"],
 ): Promise<Map<string, string>> {
   const variants = new Map<string, string>();
   try {
@@ -38,7 +38,7 @@ async function missingVariants(
         for (const prop of component.props) {
           const value = prop.missing?.[0];
           if (value === undefined) continue;
-          variants.set(component.file, value === 'true' ? prop.prop : `${prop.prop}=${value}`);
+          variants.set(component.file, value === "true" ? prop.prop : `${prop.prop}=${value}`);
           break;
         }
       }
@@ -77,7 +77,7 @@ async function suggest(passedOptions: SuggestOptions): Promise<void> {
     process.stdout.write(
       passedOptions[JSON_OPTION]
         ? `${JSON.stringify(facts, null, 2)}\n`
-        : `${factsLines(facts).join('\n')}\n`
+        : `${factsLines(facts).join("\n")}\n`,
     );
     return;
   }
@@ -98,14 +98,14 @@ async function suggest(passedOptions: SuggestOptions): Promise<void> {
     name: Math.max(0, ...shown.map((item) => nameOf(item).length)),
     file: Math.max(0, ...shown.map((item) => item.file.length)),
   };
-  const lines = ['', 'Test next', ...shown.map((item, index) => line(index + 1, item, widths)), ''];
-  if (shallow) lines.push('history may be cut: shallow clone');
+  const lines = ["", "Test next", ...shown.map((item, index) => line(index + 1, item, widths)), ""];
+  if (shallow) lines.push("history may be cut: shallow clone");
   lines.push(
-    `Skipped ${result.wrappers} ${result.wrappers === 1 ? 'wrapper' : 'wrappers'}. ` +
-      `${result.tested} already tested.`
+    `Skipped ${result.wrappers} ${result.wrappers === 1 ? "wrapper" : "wrappers"}. ` +
+      `${result.tested} already tested.`,
   );
-  if (shown.length < result.items.length) lines.push('More: npx sherlo suggest --all');
-  process.stdout.write(`${lines.join('\n')}\n`);
+  if (shown.length < result.items.length) lines.push("More: npx sherlo suggest --all");
+  process.stdout.write(`${lines.join("\n")}\n`);
 }
 
 export default suggest;

@@ -4,12 +4,12 @@
  * a per-request timeout for the single-shot reads, and errors surfaced rather than thrown as
  * opaque client failures. All three are load-bearing for the exit-code contract.
  */
-import fetch from 'node-fetch';
+import fetch from "node-fetch";
 
 export class AuthError extends Error {
   constructor(message: string) {
     super(message);
-    this.name = 'AuthError';
+    this.name = "AuthError";
   }
 }
 
@@ -17,10 +17,10 @@ export class AuthError extends Error {
 export class CodedRequestError extends Error {
   constructor(
     message: string,
-    readonly code: string
+    readonly code: string,
   ) {
     super(message);
-    this.name = 'CodedRequestError';
+    this.name = "CodedRequestError";
   }
 }
 
@@ -43,10 +43,10 @@ export async function postGraphql<Data>({
   timeoutMs?: number;
 }): Promise<Data | undefined> {
   const response = await fetch(endpointUrl, {
-    method: 'POST',
+    method: "POST",
     ...(timeoutMs !== undefined ? { timeout: timeoutMs } : {}),
     headers: {
-      'Content-Type': 'application/json',
+      "Content-Type": "application/json",
       Authorization: JSON.stringify({ authToken: apiToken }),
     },
     body: JSON.stringify({ query, variables }),
@@ -59,21 +59,21 @@ export async function postGraphql<Data>({
   if (!response.ok) {
     throw new CodedRequestError(
       `HTTP ${response.status}: ${response.statusText}`,
-      `http${response.status}`
+      `http${response.status}`,
     );
   }
 
   const json = (await response.json()) as { data?: Data; errors?: unknown[] };
 
   if (json.errors?.length) {
-    const errorTypes = json.errors.map((e: any) => e?.errorType ?? '').filter(Boolean);
+    const errorTypes = json.errors.map((e: any) => e?.errorType ?? "").filter(Boolean);
     const isAuthError = errorTypes.some((t: string) => /unauthorized|forbidden|auth/i.test(t));
     if (isAuthError) {
-      throw new AuthError('Authentication failed - GraphQL authorization error. Check your token.');
+      throw new AuthError("Authentication failed - GraphQL authorization error. Check your token.");
     }
     throw new CodedRequestError(
       `GraphQL errors: ${JSON.stringify(json.errors)}`,
-      errorTypes[0] ?? 'graphqlError'
+      errorTypes[0] ?? "graphqlError",
     );
   }
 

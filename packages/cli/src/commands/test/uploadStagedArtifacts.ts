@@ -11,19 +11,19 @@
  * Each PUT goes through the native-build seam's `putBinary` (../../seams/nativeBuild) - the same
  * door the binary upload uses - wrapped in its own retry loop, so a posed run sends nothing real.
  */
-import { execFileSync } from 'child_process';
-import fs from 'fs';
-import os from 'os';
-import path from 'path';
-import zlib from 'zlib';
-import { Platform, StagedPlatformUploadUrls, StagedPresignedUploadUrl } from '@sherlo/api-types';
-import { PLATFORM_LABEL } from '../../constants';
-import logWarning from '../../helpers/logWarning';
-import reporting from '../../helpers/reporting';
-import { putWithRetries } from '../../helpers/uploadOrPrintBinaryReuse/uploadBuild';
-import { nativeBuild } from '../../seams/nativeBuild';
-import type { PhoneSide } from '../../seams/phoneSide';
-import type { BundleResult } from './buildBundle';
+import { execFileSync } from "child_process";
+import fs from "fs";
+import os from "os";
+import path from "path";
+import zlib from "zlib";
+import { Platform, StagedPlatformUploadUrls, StagedPresignedUploadUrl } from "@sherlo/api-types";
+import { PLATFORM_LABEL } from "../../constants";
+import logWarning from "../../helpers/logWarning";
+import reporting from "../../helpers/reporting";
+import { putWithRetries } from "../../helpers/uploadOrPrintBinaryReuse/uploadBuild";
+import { nativeBuild } from "../../seams/nativeBuild";
+import type { PhoneSide } from "../../seams/phoneSide";
+import type { BundleResult } from "./buildBundle";
 
 export type StagedUploadKeys = {
   jsBundleS3Key: string;
@@ -64,7 +64,7 @@ async function uploadStagedArtifacts({
   const bundleBuffer = fs.readFileSync(bundleResult.bundlePath);
   await putBuffer({
     platform,
-    label: 'JS bundle',
+    label: "JS bundle",
     uploadUrl: urls.jsBundle.url,
     buffer: bundleBuffer,
   });
@@ -75,20 +75,20 @@ async function uploadStagedArtifacts({
   if (bundleResult.assetsDest) {
     // A folder of its own, so a second push of the same platform on this machine never
     // shares (or removes) this archive.
-    const archiveFolder = fs.mkdtempSync(path.join(os.tmpdir(), 'sherlo-staged-assets-'));
-    const archivePath = path.join(archiveFolder, 'assets.tar.gz');
+    const archiveFolder = fs.mkdtempSync(path.join(os.tmpdir(), "sherlo-staged-assets-"));
+    const archivePath = path.join(archiveFolder, "assets.tar.gz");
     try {
       // Pack the assets dir into a single gzipped tar (one S3 object). Use the
       // system tar via execFileSync (no shell) - the same approach buildBundle
       // uses to shell out to the bundler.
-      execFileSync('tar', ['-czf', archivePath, '-C', bundleResult.assetsDest, '.'], {
-        stdio: ['pipe', 'pipe', 'pipe'],
+      execFileSync("tar", ["-czf", archivePath, "-C", bundleResult.assetsDest, "."], {
+        stdio: ["pipe", "pipe", "pipe"],
       });
 
       const assetsBuffer = fs.readFileSync(archivePath);
       await putBuffer({
         platform,
-        label: 'assets',
+        label: "assets",
         uploadUrl: urls.assets.url,
         buffer: assetsBuffer,
       });
@@ -109,7 +109,7 @@ async function uploadStagedArtifacts({
       const gzipped = zlib.gzipSync(bundleResult.moduleManifest.raw);
       await putBuffer({
         platform,
-        label: 'module manifest',
+        label: "module manifest",
         uploadUrl: urls.manifest.url,
         buffer: gzipped,
       });
@@ -121,7 +121,7 @@ async function uploadStagedArtifacts({
         message:
           `Failed to upload the ${PLATFORM_LABEL[platform]} module manifest ` +
           `(${error instanceof Error ? error.message : String(error)}); ` +
-          'continuing without it.',
+          "continuing without it.",
       });
     }
   }
@@ -133,9 +133,9 @@ async function uploadStagedArtifacts({
     try {
       await putBuffer({
         platform,
-        label: 'phone side',
+        label: "phone side",
         uploadUrl: urls.phoneSide.url,
-        buffer: Buffer.from(JSON.stringify(phoneSide), 'utf8'),
+        buffer: Buffer.from(JSON.stringify(phoneSide), "utf8"),
       });
       keys.phoneSideS3Key = urls.phoneSide.s3Key;
     } catch (error) {
@@ -143,7 +143,7 @@ async function uploadStagedArtifacts({
         message:
           `Failed to upload the ${PLATFORM_LABEL[platform]} phone side ` +
           `(${error instanceof Error ? error.message : String(error)}); ` +
-          'continuing without it.',
+          "continuing without it.",
       });
     }
   }
@@ -173,10 +173,10 @@ export async function putBuffer({
   buffer: Buffer;
 }): Promise<void> {
   reporting.addBreadcrumb({
-    category: 'api',
-    message: 'Uploading staged artifact to S3',
+    category: "api",
+    message: "Uploading staged artifact to S3",
     data: { platform, label, bytes: buffer.length },
-    level: 'info',
+    level: "info",
   });
 
   // The machine IN FORCE, not a fetch of its own - a posed run installs its own

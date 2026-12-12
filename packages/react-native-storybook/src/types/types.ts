@@ -1,7 +1,7 @@
-import type { View } from '@storybook/react-native';
-import type { StoryMocks } from '../mocking/mockDeclaration';
+import type { View } from "@storybook/react-native";
+import type { StoryMocks } from "../mocking/mockDeclaration";
 
-import type { Snapshot as SnapshotTheCoreWrites } from '../sealedCore/seam';
+import type { Snapshot as SnapshotTheCoreWrites } from "../sealedCore/seam";
 
 // The runner's story entries, the inspector's reading and the story's recording cross the seam, so
 // they are declared there.
@@ -14,13 +14,13 @@ export type {
   SnapshotMode,
   StoryId,
   StoryRecording,
-} from '../sealedCore/seam';
+} from "../sealedCore/seam";
 
 /**
  * One story entry of a run, as the core writes it, with its `sherloParameters` typed as the story
  * declares them. The seam keeps that one field loose, because it names no type of the SDK's.
  */
-export type Snapshot = Omit<SnapshotTheCoreWrites, 'sherloParameters'> & {
+export type Snapshot = Omit<SnapshotTheCoreWrites, "sherloParameters"> & {
   sherloParameters?: SherloParameters;
 };
 
@@ -65,7 +65,7 @@ export interface SherloParameters {
    * for that specific platform. By default, Sherlo tests all stories on all
    * platforms specified in sherlo.config.json.
    */
-  platform?: 'ios' | 'android';
+  platform?: "ios" | "android";
 }
 
 /**
@@ -104,11 +104,11 @@ export interface ReadyRule {
  * tree was walked and it is not in it), or `unreached` (the walk stopped at the inspector's depth
  * or node limit before finding it, so nothing can be said).
  */
-export type ViewVisibility = Record<string, 'visible' | 'invisible' | 'absent' | 'unreached'>;
+export type ViewVisibility = Record<string, "visible" | "invisible" | "absent" | "unreached">;
 
 export type StorybookView = View;
 
-type StorybookParamsRaw = Parameters<StorybookView['getStorybookUI']>[0];
+type StorybookParamsRaw = Parameters<StorybookView["getStorybookUI"]>[0];
 export type StorybookParams = StorybookParamsRaw extends infer U
   ? U extends undefined
     ? never
@@ -126,4 +126,4 @@ export type StorybookParams = StorybookParamsRaw extends infer U
  * to render Storybook, and `isRunningVisualTests` (true only for `'testing'`) when
  * you need to disable animations or mock data during test runs.
  */
-export type StorybookViewMode = 'testing' | 'default' | 'storybook';
+export type StorybookViewMode = "testing" | "default" | "storybook";

@@ -1,32 +1,32 @@
-import chalk from 'chalk';
-import { readFile } from 'fs/promises';
-import { detect, resolveCommand } from 'package-manager-detector';
-import { join } from 'path';
-import { version as cliVersion } from '../../../../package.json';
-import { FULL_INIT_COMMAND, SHERLO_REACT_NATIVE_STORYBOOK_PACKAGE_NAME } from '../../../constants';
+import chalk from "chalk";
+import { readFile } from "fs/promises";
+import { detect, resolveCommand } from "package-manager-detector";
+import { join } from "path";
+import { version as cliVersion } from "../../../../package.json";
+import { FULL_INIT_COMMAND, SHERLO_REACT_NATIVE_STORYBOOK_PACKAGE_NAME } from "../../../constants";
 import {
   getCwd,
   getErrorWithCustomMessage,
   spinner as createSpinner,
   throwError,
-} from '../../../helpers';
-import { workstation } from '../../../seams/workstation';
-import getFailedCommandOutput from './getFailedCommandOutput';
+} from "../../../helpers";
+import { workstation } from "../../../seams/workstation";
+import getFailedCommandOutput from "./getFailedCommandOutput";
 
 async function installSherlo(): Promise<void> {
-  const spinner = createSpinner('Installing Sherlo').start();
+  const spinner = createSpinner("Installing Sherlo").start();
 
   let packageJson;
-  const packageJsonPath = join(getCwd(), 'package.json');
+  const packageJsonPath = join(getCwd(), "package.json");
   try {
-    packageJson = JSON.parse(await readFile(packageJsonPath, 'utf-8'));
+    packageJson = JSON.parse(await readFile(packageJsonPath, "utf-8"));
   } catch (error) {
     spinner.fail();
 
     console.log();
 
     throwError({
-      type: 'unexpected',
+      type: "unexpected",
       error: getErrorWithCustomMessage(error, `Invalid ${packageJsonPath}`),
     });
   }
@@ -38,19 +38,19 @@ async function installSherlo(): Promise<void> {
     packageJson.dependencies?.[SHERLO_REACT_NATIVE_STORYBOOK_PACKAGE_NAME] ||
     packageJson.devDependencies?.[SHERLO_REACT_NATIVE_STORYBOOK_PACKAGE_NAME]
   ) {
-    spinner.succeed('Sherlo is already installed');
+    spinner.succeed("Sherlo is already installed");
     return;
   }
 
   const packageSpec = sherloSdkPackageSpec(
     process.env.SHERLO_SDK_PATH,
-    process.env.SHERLO_SDK_VERSION
+    process.env.SHERLO_SDK_VERSION,
   );
 
   // Detected FROM THE PROJECT, not from wherever the process happens to be standing - the project
   // is what the manager will be run in, and it is what a pose lays out in `files`.
-  const packageManager = (await detect({ cwd: getCwd() }))?.name ?? 'npm';
-  const resolvedCommand = resolveCommand(packageManager, 'add', [packageSpec]);
+  const packageManager = (await detect({ cwd: getCwd() }))?.name ?? "npm";
+  const resolvedCommand = resolveCommand(packageManager, "add", [packageSpec]);
 
   if (!resolvedCommand) {
     spinner.fail();
@@ -58,13 +58,13 @@ async function installSherlo(): Promise<void> {
     console.log();
 
     throwError({
-      type: 'unexpected',
+      type: "unexpected",
       error: new Error(`Failed to resolve command for package manager: ${packageManager}`),
     });
   }
 
   const { command, args } = resolvedCommand;
-  const commandToRun = `${command} ${args.join(' ')}`;
+  const commandToRun = `${command} ${args.join(" ")}`;
 
   try {
     // Through the workstation seam - the one place `sherlo init` acts on the machine it runs on -
@@ -73,7 +73,7 @@ async function installSherlo(): Promise<void> {
       packageSpec,
       command: commandToRun,
       projectRoot: getCwd(),
-      env: packageManager === 'yarn' ? { YARN_ENABLE_IMMUTABLE_INSTALLS: 'false' } : undefined,
+      env: packageManager === "yarn" ? { YARN_ENABLE_IMMUTABLE_INSTALLS: "false" } : undefined,
     });
   } catch (error) {
     spinner.fail();
@@ -82,19 +82,19 @@ async function installSherlo(): Promise<void> {
 
     throwError({
       message:
-        'Failed to install Sherlo automatically\n' +
-        '\n' +
-        chalk.reset('Please install it manually:\n') +
+        "Failed to install Sherlo automatically\n" +
+        "\n" +
+        chalk.reset("Please install it manually:\n") +
         chalk.cyan(`  ${commandToRun}\n`) +
-        '\n' +
-        chalk.reset('Then re-run:\n') +
+        "\n" +
+        chalk.reset("Then re-run:\n") +
         chalk.cyan(`  ${FULL_INIT_COMMAND}`),
       below: getFailedCommandOutput(error),
       errorToReport: error,
     });
   }
 
-  spinner.succeed('Installed Sherlo');
+  spinner.succeed("Installed Sherlo");
 }
 
 /**
@@ -106,10 +106,10 @@ async function installSherlo(): Promise<void> {
  */
 export function sherloSdkPackageSpec(
   localSdkPath: string | undefined,
-  sdkVersion: string | undefined
+  sdkVersion: string | undefined,
 ): string {
   if (localSdkPath) {
-    const localSdkProtocol = localSdkPath.endsWith('.tgz') ? 'file' : 'portal';
+    const localSdkProtocol = localSdkPath.endsWith(".tgz") ? "file" : "portal";
     return `${SHERLO_REACT_NATIVE_STORYBOOK_PACKAGE_NAME}@${localSdkProtocol}:${localSdkPath}`;
   }
 

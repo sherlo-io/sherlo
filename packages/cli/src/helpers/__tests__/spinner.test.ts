@@ -7,21 +7,21 @@
  * stream whose `columns` is `0` and asserts it behaves exactly as it would on a real 80-column
  * terminal: a finite, single clear per rendered frame.
  */
-import { describe, expect, it } from 'vitest';
-import spinner from '../spinner';
+import { describe, expect, it } from "vitest";
+import spinner from "../spinner";
 
-describe('the spinner helper treats an unknown-width terminal as 80 columns, not zero', () => {
-  it('a spinner on a stream that reports zero columns animates as on an 80-column terminal and never writes more than one clear per frame', () => {
+describe("the spinner helper treats an unknown-width terminal as 80 columns, not zero", () => {
+  it("a spinner on a stream that reports zero columns animates as on an 80-column terminal and never writes more than one clear per frame", () => {
     const zeroColumnsStream = createFakeStream(0);
     const eightyColumnsStream = createFakeStream(80);
 
     const zeroColumnsSpinner = spinner({
-      text: 'Checking requirements',
+      text: "Checking requirements",
       isEnabled: true,
       stream: zeroColumnsStream as unknown as NodeJS.WritableStream,
     });
     const eightyColumnsSpinner = spinner({
-      text: 'Checking requirements',
+      text: "Checking requirements",
       isEnabled: true,
       stream: eightyColumnsStream as unknown as NodeJS.WritableStream,
     });

@@ -10,15 +10,15 @@
  * the whole scroll only when both join to the same picture; otherwise it is the first screen alone,
  * and the result says so.
  */
-import * as fs from 'fs';
-import * as os from 'os';
-import * as path from 'path';
-import type { ScrollAsk } from '../../../react-native-storybook/metro/sherloLine';
-import { askTheBundlerLine } from './bundlerLine';
-import { saveScreenPicture } from './deviceState';
-import type { SceneDevice } from './deviceState';
-import { dedupeScrollParts, stitchScrollParts } from './stitchScrollParts';
-import type { ScrollArea, ScrollPart } from './stitchScrollParts';
+import * as fs from "fs";
+import * as os from "os";
+import * as path from "path";
+import type { ScrollAsk } from "../../../react-native-storybook/metro/sherloLine";
+import { askTheBundlerLine } from "./bundlerLine";
+import { saveScreenPicture } from "./deviceState";
+import type { SceneDevice } from "./deviceState";
+import { dedupeScrollParts, stitchScrollParts } from "./stitchScrollParts";
+import type { ScrollArea, ScrollPart } from "./stitchScrollParts";
 
 /** Each step moves half the scrolling area (the runner's SCROLL_STEP_PERCENTAGE). */
 const SCROLL_STEP_PERCENTAGE = 0.5;
@@ -48,8 +48,8 @@ export type ScrollApp = {
 /** What one run down the scene came to. */
 export type ScrollTake =
   /** The scene does not scroll, or the app did not say: the one screen shot. */
-  | { kind: 'one-screen'; png: Buffer; appSilent: boolean }
-  | { kind: 'parts'; parts: ScrollPart[]; area?: ScrollArea };
+  | { kind: "one-screen"; png: Buffer; appSilent: boolean }
+  | { kind: "parts"; parts: ScrollPart[]; area?: ScrollArea };
 
 /** The height of a PNG, from its header. */
 function heightOf(png: Buffer): number {
@@ -72,7 +72,7 @@ export async function shootScrollParts({
 }): Promise<ScrollTake> {
   const asked = await app.isScrollable();
   const first = await shoot();
-  if (!asked?.scrollable) return { kind: 'one-screen', png: first, appSilent: asked === undefined };
+  if (!asked?.scrollable) return { kind: "one-screen", png: first, appSilent: asked === undefined };
 
   const area = asked.scrollViewFrame;
   const screenHeight = heightOf(first);
@@ -86,7 +86,7 @@ export async function shootScrollParts({
   while (parts.length < maxParts * 2) {
     const index = parts.length;
     const moved = await app.scrollTo(index, step, maxParts);
-    if (!moved) return { kind: 'one-screen', png: first, appSilent: true };
+    if (!moved) return { kind: "one-screen", png: first, appSilent: true };
     await new Promise((resolve) => setTimeout(resolve, settleMs));
     const advancedBefore = dedupeScrollParts(parts).length;
     parts.push({ png: await shoot(), offset: moved.appliedOffsetPx, index });
@@ -94,14 +94,14 @@ export async function shootScrollParts({
     stalled = advanced > advancedBefore ? 0 : stalled + 1;
     if (moved.reachedBottom || advanced >= maxParts || stalled >= MAX_STALLED_PARTS) break;
   }
-  return { kind: 'parts', parts, area };
+  return { kind: "parts", parts, area };
 }
 
 /** The picture of a scene: the whole scroll joined, or the first screen alone and why. */
 export type WholeScroll = {
   picture: Buffer;
   /** Set when only the first screen was kept: the takes did not join to the same picture, or the app went silent. */
-  firstScreenOnly?: 'takes-differ' | 'app-silent';
+  firstScreenOnly?: "takes-differ" | "app-silent";
 };
 
 /**
@@ -120,10 +120,10 @@ export async function shootWholeScroll(params: {
   };
 
   const first = await shootScrollParts(params);
-  if (first.kind === 'one-screen') {
+  if (first.kind === "one-screen") {
     return {
       picture: first.png,
-      ...(first.appSilent && { firstScreenOnly: 'app-silent' as const }),
+      ...(first.appSilent && { firstScreenOnly: "app-silent" as const }),
     };
   }
   await backToTop();
@@ -132,10 +132,10 @@ export async function shootWholeScroll(params: {
 
   const joined = stitchScrollParts(first.parts, first.area);
   const agree =
-    second.kind === 'parts' && joined.equals(stitchScrollParts(second.parts, second.area));
+    second.kind === "parts" && joined.equals(stitchScrollParts(second.parts, second.area));
   return agree
     ? { picture: joined }
-    : { picture: first.parts[0].png, firstScreenOnly: 'takes-differ' };
+    : { picture: first.parts[0].png, firstScreenOnly: "takes-differ" };
 }
 
 /* ========================================================================== */
@@ -145,16 +145,16 @@ export function scrollAppOnTheLine(port: number): ScrollApp {
   const ask = async (asked: ScrollAsk) => {
     const answer = await askTheBundlerLine({
       port,
-      question: { action: 'askTheApp', ask: asked },
+      question: { action: "askTheApp", ask: asked },
       patienceMs: ANSWER_PATIENCE_MS,
     });
-    return answer.kind === 'said' && answer.reply.kind === 'answered'
+    return answer.kind === "said" && answer.reply.kind === "answered"
       ? answer.reply.answer
       : undefined;
   };
   return {
     isScrollable: async () => {
-      const answer = await ask({ action: 'is-scrollable' });
+      const answer = await ask({ action: "is-scrollable" });
       return (
         answer && {
           scrollable: answer.scrollable === true,
@@ -163,7 +163,7 @@ export function scrollAppOnTheLine(port: number): ScrollApp {
       );
     },
     scrollTo: async (index, offset, maxIndex) => {
-      const answer = await ask({ action: 'scroll-to', index, offset, maxIndex });
+      const answer = await ask({ action: "scroll-to", index, offset, maxIndex });
       return (
         answer && {
           reachedBottom: answer.reachedBottom === true,
@@ -181,7 +181,7 @@ export function scrollAppOnTheLine(port: number): ScrollApp {
  */
 export async function wholeScrollOfTheScene(
   device: SceneDevice,
-  port: number
+  port: number,
 ): Promise<WholeScroll | undefined> {
   try {
     return await shootWholeScroll({
@@ -196,9 +196,9 @@ export async function wholeScrollOfTheScene(
 
 /** One picture of the device's screen, as bytes: saved to a file of its own, read, and removed. */
 export async function shootTheScreen(device: SceneDevice): Promise<Buffer> {
-  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'sherlo-scroll-'));
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "sherlo-scroll-"));
   try {
-    const file = path.join(folder, 'part.png');
+    const file = path.join(folder, "part.png");
     await saveScreenPicture(device, file);
     return fs.readFileSync(file);
   } finally {

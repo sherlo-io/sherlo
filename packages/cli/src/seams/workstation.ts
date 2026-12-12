@@ -42,13 +42,13 @@
  * no way to state an answer, so the posed half refuses every question and the setup is cancelled;
  * a test that needs an answer installs a workstation of its own.
  */
-import { confirm, input, select } from '@inquirer/prompts';
-import ansiEscapes from 'ansi-escapes';
-import { runningAgent } from '../commands/feedback/runningAgent';
-import { packageNameOfSpecifier } from '../commands/test/lockfilePackages';
-import { installedPodsAreCurrent } from '../helpers/installedPods';
-import runShellCommand from '../helpers/runShellCommand';
-import { decideScenesForProject, rememberedScenesFlag } from '../helpers/scenesFlag';
+import { confirm, input, select } from "@inquirer/prompts";
+import ansiEscapes from "ansi-escapes";
+import { runningAgent } from "../commands/feedback/runningAgent";
+import { packageNameOfSpecifier } from "../commands/test/lockfilePackages";
+import { installedPodsAreCurrent } from "../helpers/installedPods";
+import runShellCommand from "../helpers/runShellCommand";
+import { decideScenesForProject, rememberedScenesFlag } from "../helpers/scenesFlag";
 
 /** Every act `sherlo init` performs on the machine it runs on, and nothing else. */
 export type Workstation = {
@@ -81,7 +81,7 @@ export type Workstation = {
   podsAreCurrent(iosFolder: string): boolean;
 
   /** What the service said about the team of the chosen project; undefined, which is off, if unasked. */
-  scenesFlag(): 'on' | 'off' | undefined;
+  scenesFlag(): "on" | "off" | undefined;
   /** Ask the service about that team and keep the answer for `scenesFlag()`; a pose asks nothing. */
   askScenesFlag(configProject: unknown): Promise<void>;
 
@@ -134,7 +134,7 @@ export const liveWorkstation: Workstation = {
       command,
       projectRoot,
       env: {
-        ...(environmentNamesALocale ? process.env : { LANG: 'en_US.UTF-8', LC_ALL: 'en_US.UTF-8' }),
+        ...(environmentNamesALocale ? process.env : { LANG: "en_US.UTF-8", LC_ALL: "en_US.UTF-8" }),
         ...(sherloBuildUnset ? { SHERLO_BUILD: undefined } : {}),
       },
     });
@@ -148,7 +148,7 @@ export const liveWorkstation: Workstation = {
   readGit: ({ command, projectRoot }) => runShellCommand({ command, projectRoot }),
 
   readExpoConfig: (projectRoot) =>
-    runShellCommand({ command: 'npx expo config --json --type public', projectRoot }),
+    runShellCommand({ command: "npx expo config --json --type public", projectRoot }),
 
   /**
    * Is there a human at the keyboard who could actually press Enter? `isTTY` alone is not enough:
@@ -173,7 +173,7 @@ export const liveWorkstation: Workstation = {
       const cleanup = () => {
         process.stdin.setRawMode(false);
         process.stdin.pause();
-        process.stdin.removeListener('data', handleKeypress);
+        process.stdin.removeListener("data", handleKeypress);
       };
 
       const handleKeypress = (key: Buffer) => {
@@ -196,7 +196,7 @@ export const liveWorkstation: Workstation = {
         }
       };
 
-      process.stdin.on('data', handleKeypress);
+      process.stdin.on("data", handleKeypress);
 
       // Put the waiting key back so it reaches the handler as a 'data' event, the same way a key
       // pressed later does: however Enter arrives, the prompt ends through one path.
@@ -250,24 +250,24 @@ export type PosedWorkstation = {
    * is a refusal of the pose: a Podfile and no `pods`, or `pods` and no Podfile. `"current"` says
    * the installed pods already match the lockfile, so setup skips `pod install` and never asks it.
    */
-  pods?: 'installed' | 'current';
+  pods?: "installed" | "current";
   /** Whether the service has scenes on for the project's team. Left out: nothing answers, so off. */
-  scenes?: 'on' | 'off';
+  scenes?: "on" | "off";
   /**
    * HOW `pod install` WAS RUN, when the pose states it: `through: 'bundler'` is `bundle exec pod
    * install` (a Gemfile names cocoapods), `sherloBuild: 'unset'` is the environment without
    * SHERLO_BUILD. Stated, the command must have run so; a mismatch is a refusal of the pose.
    */
   podInstall?: {
-    through: 'bundler';
-    sherloBuild: 'unset';
+    through: "bundler";
+    sherloBuild: "unset";
   };
   /**
    * What happened at the prompt: a person pressed Enter, the terminal was closed on it (the tool's
    * own cancel branch prints for it), or nobody was at the keyboard at all - no terminal, or `CI`
    * set, as when an agent or a CI job runs setup - so the prompt is never asked and the run goes on.
    */
-  enter: 'pressed' | 'closed' | 'nobody';
+  enter: "pressed" | "closed" | "nobody";
 };
 
 /**
@@ -276,7 +276,7 @@ export type PosedWorkstation = {
  * real package manager, a real CocoaPods or a real keyboard.
  */
 export function posedWorkstation(
-  posed: PosedWorkstation | undefined
+  posed: PosedWorkstation | undefined,
 ): Workstation & { refusals(): UnansweredAct[] } {
   const refusals: UnansweredAct[] = [];
   let packageInstallWasAsked = false;
@@ -293,14 +293,14 @@ export function posedWorkstation(
     // stopped before the dependencies step (its package install is that step's first act) asked
     // neither install, so its unused `pods` is no more refused than its unused `install`.
     refusals: () =>
-      posed?.pods === 'installed' && packageInstallWasAsked && !podInstallWasAsked
+      posed?.pods === "installed" && packageInstallWasAsked && !podInstallWasAsked
         ? [
             ...refusals,
             {
-              call: 'installPods',
+              call: "installPods",
               problem:
                 'the pose answers `pod install` with `"pods": "installed"`, and the command ' +
-                'never ran it - the project holds no `ios/Podfile`',
+                "never ran it - the project holds no `ios/Podfile`",
             },
           ]
         : refusals,
@@ -311,9 +311,9 @@ export function posedWorkstation(
       if (!posed) {
         // Recorded, not thrown - see this file's header for why the run carries on from here.
         refuse(
-          'addPackage',
-          'the pose states no `workstation`, and the command ran the package manager - an init ' +
-            'needs one'
+          "addPackage",
+          "the pose states no `workstation`, and the command ran the package manager - an init " +
+            "needs one",
         );
         return;
       }
@@ -321,9 +321,9 @@ export function posedWorkstation(
       const installedPackage = posed.install.package;
       if (packageNameOfSpecifier(installedPackage) !== packageNameOfSpecifier(packageSpec)) {
         refuse(
-          'addPackage',
+          "addPackage",
           `the pose answers the install with \`${installedPackage}\`, and the command asked the ` +
-            `package manager for \`${packageSpec}\``
+            `package manager for \`${packageSpec}\``,
         );
       }
     },
@@ -332,36 +332,36 @@ export function posedWorkstation(
       podInstallWasAsked = true;
 
       if (posed?.podInstall) {
-        const throughBundler = command.includes('bundle exec pod install');
+        const throughBundler = command.includes("bundle exec pod install");
         if (!throughBundler || !sherloBuildUnset) {
           refuse(
-            'installPods',
+            "installPods",
             `the pose answers a \`pod install\` run through Bundler with SHERLO_BUILD unset, and the ` +
-              `command ran \`${command}\`${sherloBuildUnset ? '' : ' with SHERLO_BUILD set'}`
+              `command ran \`${command}\`${sherloBuildUnset ? "" : " with SHERLO_BUILD set"}`,
           );
         }
       }
 
-      if (posed?.pods !== 'installed') {
+      if (posed?.pods !== "installed") {
         // Recorded, not thrown, exactly like an unanswered `addPackage` - see this file's header.
         refuse(
-          'installPods',
-          'the project holds `ios/Podfile`, so the command ran `pod install` - say ' +
-            '`"pods": "installed"` in the workstation of the pose'
+          "installPods",
+          "the project holds `ios/Podfile`, so the command ran `pod install` - say " +
+            '`"pods": "installed"` in the workstation of the pose',
         );
       }
     },
 
-    podsAreCurrent: () => posed?.pods === 'current',
+    podsAreCurrent: () => posed?.pods === "current",
 
     scenesFlag: () => posed?.scenes,
     askScenesFlag: async () => {},
 
     // A pose states no git history: a read of it fails as in a folder that is not a git folder.
-    readGit: () => Promise.reject(new Error('the pose holds no git history')),
+    readGit: () => Promise.reject(new Error("the pose holds no git history")),
 
     // A pose runs no Expo command: init then keeps today's devices.
-    readExpoConfig: () => Promise.reject(new Error('the pose runs no Expo command')),
+    readExpoConfig: () => Promise.reject(new Error("the pose runs no Expo command")),
 
     // A pose that says Enter was pressed or the terminal closed says somebody was asked, so the
     // prompt prints and `enter` below decides what they did. `nobody` is the run with no keyboard
@@ -370,34 +370,34 @@ export function posedWorkstation(
     somebodyIsAtTheKeyboard: () => {
       if (!posed) {
         throw refuse(
-          'somebodyIsAtTheKeyboard',
-          'the pose states no `workstation`, and the command reached the prompt - say whether ' +
-            'Enter was pressed'
+          "somebodyIsAtTheKeyboard",
+          "the pose states no `workstation`, and the command reached the prompt - say whether " +
+            "Enter was pressed",
         );
       }
 
-      return posed.enter !== 'nobody';
+      return posed.enter !== "nobody";
     },
 
     readEnterPress: async (showPrompt) => {
       showPrompt();
       // `closed` is the terminal going away where the tool waits, which is exactly what the kill
       // key a real run reads there does; `pressed` is a person, and the run goes on.
-      if (posed?.enter === 'closed') throw new Error('nobody pressed Enter');
+      if (posed?.enter === "closed") throw new Error("nobody pressed Enter");
     },
 
     // A pose cannot state an answer to a question, so a posed run that reaches one is refused,
     // the way `somebodyIsAtTheKeyboard` is with no `workstation`, and the setup is cancelled.
     chooseOne: async ({ question }) => {
-      throw refuse('chooseOne', `the pose cannot answer the question "${question}"`);
+      throw refuse("chooseOne", `the pose cannot answer the question "${question}"`);
     },
 
     askForText: async ({ question }) => {
-      throw refuse('askForText', `the pose cannot answer the question "${question}"`);
+      throw refuse("askForText", `the pose cannot answer the question "${question}"`);
     },
 
     askYesOrNo: async ({ question }) => {
-      throw refuse('askYesOrNo', `the pose cannot answer the question "${question}"`);
+      throw refuse("askYesOrNo", `the pose cannot answer the question "${question}"`);
     },
   };
 }

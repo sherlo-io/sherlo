@@ -1,6 +1,6 @@
-import { RequestAnswer } from './networkDeclaration';
-import { answerFor, bodyOf, delay, sentByFetch, statusOf } from './networkRules';
-import { requestStarted } from './requestsInFlight';
+import { RequestAnswer } from "./networkDeclaration";
+import { answerFor, bodyOf, delay, sentByFetch, statusOf } from "./networkRules";
+import { requestStarted } from "./requestsInFlight";
 
 /**
  * THE XMLHttpRequest HALF OF THE INTERCEPTOR - the same rules, delivered the way a real request
@@ -38,7 +38,7 @@ const DONE = 4;
 
 export function mockedXhrOf(RealXhr: XhrClass): XhrClass {
   return class SherloMockedXhr extends RealXhr {
-    private request: { method: string; url: string } = { method: 'GET', url: '' };
+    private request: { method: string; url: string } = { method: "GET", url: "" };
     private contentType: string | undefined;
     private answeredHeaders: Record<string, string> | null = null;
 
@@ -49,7 +49,7 @@ export function mockedXhrOf(RealXhr: XhrClass): XhrClass {
     }
 
     setRequestHeader(name: string, value: string): void {
-      if (String(name).toLowerCase() === 'content-type') this.contentType = String(value);
+      if (String(name).toLowerCase() === "content-type") this.contentType = String(value);
       super.setRequestHeader(name, value);
     }
 
@@ -61,7 +61,7 @@ export function mockedXhrOf(RealXhr: XhrClass): XhrClass {
       }
       const verdict = answerFor({
         ...this.request,
-        body: typeof body === 'string' ? body : undefined,
+        body: typeof body === "string" ? body : undefined,
         contentType: this.contentType,
       });
 
@@ -71,16 +71,16 @@ export function mockedXhrOf(RealXhr: XhrClass): XhrClass {
       // In flight until it ends (./requestsInFlight). A real request ends at its loadend event; a
       // runtime whose XMLHttpRequest has no listeners cannot say, so its request is not counted.
       // Held: never fires load or error, and abort() still works.
-      if (verdict.kind === 'held') return;
-      if (verdict.kind === 'passthrough') {
-        if (typeof this.addEventListener === 'function') {
-          this.addEventListener('loadend', requestStarted(this.request));
+      if (verdict.kind === "held") return;
+      if (verdict.kind === "passthrough") {
+        if (typeof this.addEventListener === "function") {
+          this.addEventListener("loadend", requestStarted(this.request));
         }
         super.send(body);
         return;
       }
       const ended = requestStarted(this.request);
-      const answered = verdict.kind === 'answer' ? this.answer(verdict.answer) : this.refuse();
+      const answered = verdict.kind === "answer" ? this.answer(verdict.answer) : this.refuse();
       void answered.finally(ended);
     }
 
@@ -88,7 +88,7 @@ export function mockedXhrOf(RealXhr: XhrClass): XhrClass {
       if (!this.answeredHeaders) return super.getResponseHeader(name);
 
       const match = Object.keys(this.answeredHeaders).find(
-        (header) => header.toLowerCase() === name.toLowerCase()
+        (header) => header.toLowerCase() === name.toLowerCase(),
       );
       return match ? this.answeredHeaders[match] : null;
     }
@@ -99,7 +99,7 @@ export function mockedXhrOf(RealXhr: XhrClass): XhrClass {
       const headers = this.answeredHeaders;
       return Object.keys(headers)
         .map((header) => `${header.toLowerCase()}: ${headers[header]}\r\n`)
-        .join('');
+        .join("");
     }
 
     private async answer(answer: RequestAnswer): Promise<void> {
@@ -108,16 +108,16 @@ export function mockedXhrOf(RealXhr: XhrClass): XhrClass {
       const { text, headers } = bodyOf(answer);
       this.answeredHeaders = headers;
 
-      this.settle({ readyState: HEADERS_RECEIVED, status: statusOf(answer), statusText: '' });
-      this.emit('readystatechange');
+      this.settle({ readyState: HEADERS_RECEIVED, status: statusOf(answer), statusText: "" });
+      this.emit("readystatechange");
 
       this.settle({ readyState: LOADING, responseText: text, response: responseOf(this, text) });
-      this.emit('readystatechange');
+      this.emit("readystatechange");
 
       this.settle({ readyState: DONE });
-      this.emit('readystatechange');
-      this.emit('load');
-      this.emit('loadend');
+      this.emit("readystatechange");
+      this.emit("load");
+      this.emit("loadend");
     }
 
     /**
@@ -128,10 +128,10 @@ export function mockedXhrOf(RealXhr: XhrClass): XhrClass {
     private async refuse(): Promise<void> {
       await delay();
 
-      this.settle({ readyState: DONE, status: 0, statusText: '', responseText: '', response: '' });
-      this.emit('readystatechange');
-      this.emit('error');
-      this.emit('loadend');
+      this.settle({ readyState: DONE, status: 0, statusText: "", responseText: "", response: "" });
+      this.emit("readystatechange");
+      this.emit("error");
+      this.emit("loadend");
     }
 
     /**
@@ -156,7 +156,7 @@ export function mockedXhrOf(RealXhr: XhrClass): XhrClass {
       // the `on<name>` handler and every added listener through it, so calling the handler as
       // well would fire it twice.
       try {
-        if (typeof this.dispatchEvent === 'function') {
+        if (typeof this.dispatchEvent === "function") {
           this.dispatchEvent(eventOf(type, this));
           return;
         }
@@ -167,7 +167,7 @@ export function mockedXhrOf(RealXhr: XhrClass): XhrClass {
       }
 
       const handler = (this as unknown as Record<string, unknown>)[`on${type}`];
-      if (typeof handler === 'function') {
+      if (typeof handler === "function") {
         (handler as (fired: unknown) => void).call(this, { type, target: this });
       }
     }
@@ -177,12 +177,12 @@ export function mockedXhrOf(RealXhr: XhrClass): XhrClass {
 /** The event to dispatch: a real one where the runtime has the class, a plain one otherwise. */
 function eventOf(type: string, target: Xhr): unknown {
   const RuntimeEvent = (globalThis as { Event?: new (eventType: string) => unknown }).Event;
-  return typeof RuntimeEvent === 'function' ? new RuntimeEvent(type) : { type, target };
+  return typeof RuntimeEvent === "function" ? new RuntimeEvent(type) : { type, target };
 }
 
 /** What `response` holds: the parsed body for a caller that asked for JSON, the text otherwise. */
 function responseOf(xhr: Xhr, text: string): unknown {
-  if (xhr.responseType !== 'json') return text;
+  if (xhr.responseType !== "json") return text;
 
   try {
     return JSON.parse(text);

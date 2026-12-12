@@ -2,7 +2,7 @@
  * SHERLO'S OWN LOG LINES FROM THE APP OFF THE BUNDLER'S LINE - the one reading of the log feed, shared by the
  * capture socket and the live scene, and the one filter that keeps only the strings of a list.
  */
-import { askTheBundlerLine } from './bundlerLine';
+import { askTheBundlerLine } from "./bundlerLine";
 
 /**
  * How long the command waits for the bundler's line to read out the app's log lines. The line
@@ -27,22 +27,22 @@ export async function drainAppLog(port: number): Promise<string[]> {
 export async function readAppLog(port: number): Promise<{ logs: string[]; restarts: number }> {
   const answer = await askTheBundlerLine({
     port,
-    question: { action: 'readLogLines' },
+    question: { action: "readLogLines" },
     patienceMs: LOG_FEED_PATIENCE_MS,
   });
 
-  if (answer.kind !== 'said') return { logs: [], restarts: 0 };
+  if (answer.kind !== "said") return { logs: [], restarts: 0 };
 
   const restarts = answer.reply?.restarts;
   return {
     logs: keepStrings(answer.reply?.lines),
-    restarts: typeof restarts === 'number' ? restarts : 0,
+    restarts: typeof restarts === "number" ? restarts : 0,
   };
 }
 
 /** The strings of a list off the wire; none when the wire sent no list. */
 export function keepStrings(value: unknown): string[] {
   return Array.isArray(value)
-    ? value.filter((item): item is string => typeof item === 'string')
+    ? value.filter((item): item is string => typeof item === "string")
     : [];
 }

@@ -1,12 +1,12 @@
-import { Platform } from '@sherlo/api-types';
-import { DEFAULT_PROJECT_ROOT, EAS_BUILD_ON_COMPLETE_COMMAND } from '../../../constants';
-import { BinariesInfo, Command, CommandParams } from '../../../types';
-import handleClientError from '../../handleClientError';
-import reporting from '../../reporting';
-import { nativeBuild } from '../../../seams/nativeBuild';
-import { serverCalls } from '../../../seams/serverCalls';
-import validateBinariesInfo from '../validateBinariesInfo';
-import getBinaryInfo from './getBinaryInfo';
+import { Platform } from "@sherlo/api-types";
+import { DEFAULT_PROJECT_ROOT, EAS_BUILD_ON_COMPLETE_COMMAND } from "../../../constants";
+import { BinariesInfo, Command, CommandParams } from "../../../types";
+import handleClientError from "../../handleClientError";
+import reporting from "../../reporting";
+import { nativeBuild } from "../../../seams/nativeBuild";
+import { serverCalls } from "../../../seams/serverCalls";
+import validateBinariesInfo from "../validateBinariesInfo";
+import getBinaryInfo from "./getBinaryInfo";
 
 type Params = EasBuildOnCompleteCommandParams | OtherCommandParams;
 
@@ -34,7 +34,7 @@ type EAS_BUILD_ON_COMPLETE_COMMAND = typeof EAS_BUILD_ON_COMPLETE_COMMAND;
 type OTHER_COMMAND = Exclude<Command, EAS_BUILD_ON_COMPLETE_COMMAND>;
 
 async function getBinariesInfoAndNextBuildIndex(
-  params: Params
+  params: Params,
 ): Promise<{ binariesInfo: BinariesInfo; nextBuildIndex: number; androidAbis?: string[] }> {
   const { command, token, platforms, projectIndex, teamId, android, ios, iosConfiguration } =
     params;
@@ -53,18 +53,18 @@ async function getBinariesInfoAndNextBuildIndex(
   // missing Sherlo, outdated SDK, etc. without wasting time on a network round-trip
   validateBinariesInfo({
     binariesInfo: {
-      android: localBinariesInfo.android ? { ...localBinariesInfo.android, s3Key: '' } : undefined,
-      ios: localBinariesInfo.ios ? { ...localBinariesInfo.ios, s3Key: '' } : undefined,
+      android: localBinariesInfo.android ? { ...localBinariesInfo.android, s3Key: "" } : undefined,
+      ios: localBinariesInfo.ios ? { ...localBinariesInfo.ios, s3Key: "" } : undefined,
     },
     command,
     iosConfiguration,
   });
 
   reporting.addBreadcrumb({
-    category: 'api',
-    message: 'Calling getNextBuildInfo API',
+    category: "api",
+    message: "Calling getNextBuildInfo API",
     data: { command, teamId, projectIndex, platforms },
-    level: 'info',
+    level: "info",
   });
 
   const { binariesInfo: remoteBinariesInfoOrUploadInfo, nextBuildIndex } = await serverCalls()
@@ -74,19 +74,19 @@ async function getBinariesInfoAndNextBuildIndex(
       platforms,
       projectIndex,
       teamId,
-      binaryReuseMode: 'requireHashMatch',
+      binaryReuseMode: "requireHashMatch",
     })
     .catch((error) => handleClientError(error, token));
 
   const binariesInfo = {
     android: getBinaryInfo({
-      platform: 'android',
+      platform: "android",
       platforms,
       localBinariesInfo,
       remoteBinariesInfoOrUploadInfo,
     }),
     ios: getBinaryInfo({
-      platform: 'ios',
+      platform: "ios",
       platforms,
       localBinariesInfo,
       remoteBinariesInfoOrUploadInfo,

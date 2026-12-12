@@ -22,17 +22,17 @@
  * regime: render with colour, and let the shipped masker strip where its family
  * requires it.
  */
-import path from 'path';
-import chalk from 'chalk';
-import gradientString from 'gradient-string';
-import { COLOR } from '../constants';
+import path from "path";
+import chalk from "chalk";
+import gradientString from "gradient-string";
+import { COLOR } from "../constants";
 import {
   renderBuildViewHeader,
   renderBuildViewStatus,
   renderBuildViewTally,
   renderStoriesTable,
   renderViewJson,
-} from './buildView';
+} from "./buildView";
 import {
   renderAppBuildCached,
   renderAppBuildDone,
@@ -40,15 +40,15 @@ import {
   renderAppBuildNextStep,
   renderEasHostedVariables,
   renderIosBuildPicked,
-} from './appBuild';
+} from "./appBuild";
 import {
   renderBranchingOff,
   renderHistoryFetchRefused,
   renderOutputKeys,
   renderTestNotice,
-} from './pushSpine';
-import { renderStepInProgress } from './stepInProgress';
-import { renderSignedInThroughGitHub } from './pushCredential';
+} from "./pushSpine";
+import { renderStepInProgress } from "./stepInProgress";
+import { renderSignedInThroughGitHub } from "./pushCredential";
 import {
   renderFinishedUnderTheTestRow,
   renderPlatformRow,
@@ -56,7 +56,7 @@ import {
   renderTestStarted,
   renderTestStoppedOnFailedBuild,
   renderTestWaiting,
-} from './runRows';
+} from "./runRows";
 import {
   platformWithEmoji,
   renderCommandIntro,
@@ -65,22 +65,22 @@ import {
   renderReviewLink,
   renderTestNextStep,
   renderTestStep,
-} from './testSteps';
-import { renderProjectCreated } from './projectCreated';
-import { renderTeamCreated } from './teamCreated';
-import { renderProjectList } from './projectList';
-import { renderOpenedStory } from './openedStory';
-import { renderCapturedStory } from './capturedStory';
-import { renderOpenedScene } from './openedScene';
-import { renderCapturedScene } from './capturedScene';
-import { renderAllScenesSummary } from './capturedAllScenes';
-import { renderSceneRunLine } from './sceneRunLine';
-import { renderCoverage } from './coverage';
-import { renderCapturedLog } from './capturedLog';
-import { renderKeptCapture, renderNoScenesToCapture } from './keptCapture';
-import { renderNoPictureList, renderRunFailure } from './waitDetail';
-import { renderTeamList } from './teamList';
-import { renderFeedbackDryRun, renderFeedbackSent } from './feedback';
+} from "./testSteps";
+import { renderProjectCreated } from "./projectCreated";
+import { renderTeamCreated } from "./teamCreated";
+import { renderProjectList } from "./projectList";
+import { renderOpenedStory } from "./openedStory";
+import { renderCapturedStory } from "./capturedStory";
+import { renderOpenedScene } from "./openedScene";
+import { renderCapturedScene } from "./capturedScene";
+import { renderAllScenesSummary } from "./capturedAllScenes";
+import { renderSceneRunLine } from "./sceneRunLine";
+import { renderCoverage } from "./coverage";
+import { renderCapturedLog } from "./capturedLog";
+import { renderKeptCapture, renderNoScenesToCapture } from "./keptCapture";
+import { renderNoPictureList, renderRunFailure } from "./waitDetail";
+import { renderTeamList } from "./teamList";
+import { renderFeedbackDryRun, renderFeedbackSent } from "./feedback";
 import {
   renderAlreadyLoggedIn,
   renderLoggedIn,
@@ -88,8 +88,8 @@ import {
   renderLoginLink,
   renderLoginWaiting,
   renderNotLoggedIn,
-} from './login';
-import type { TranscriptSegment, TranscriptStream } from './segments';
+} from "./login";
+import type { TranscriptSegment, TranscriptStream } from "./segments";
 import {
   renderVerdictCaptureAccounting,
   renderVerdictNoChanges,
@@ -105,7 +105,7 @@ import {
   renderWaitNetworkRetry,
   renderWaitProgress,
   renderWaitTimedOut,
-} from './verdictCloser';
+} from "./verdictCloser";
 
 /** The sherlo wordmark, rendered per character by `gradient-string`. */
 export const INTRO_HEADER = `
@@ -119,7 +119,7 @@ export const INTRO_HEADER = `
     '88888P' 888  888  "Y8888  888     888  "Y88P"
 `;
 
-export const INTRO_TAGLINE = 'Make sure your mobile app looks perfect on every device';
+export const INTRO_TAGLINE = "Make sure your mobile app looks perfect on every device";
 
 /** The stderr warn `getGitInfo` prints when the git read fails and it degrades. */
 const GIT_INFO_UNAVAILABLE = "Couldn't get git info";
@@ -138,15 +138,15 @@ export type RenderedSegment = {
 
 /** A screen of lines, one print call each, on stdout. */
 function onStdout(lines: string[]): RenderedSegment {
-  return { stream: 'stdout', prints: lines.map((line) => [line]) };
+  return { stream: "stdout", prints: lines.map((line) => [line]) };
 }
 
 /** Turn one segment into the exact print calls the CLI makes for it. */
 export function renderSegment(segment: TranscriptSegment): RenderedSegment {
   switch (segment.kind) {
-    case 'intro':
+    case "intro":
       return {
-        stream: 'stdout',
+        stream: "stdout",
         prints: [
           [gradientString(COLOR.reported, COLOR.approved, COLOR.noChanges)(INTRO_HEADER)],
           [chalk.dim(chalk.italic(INTRO_TAGLINE))],
@@ -154,195 +154,195 @@ export function renderSegment(segment: TranscriptSegment): RenderedSegment {
         ],
       };
 
-    case 'command-intro':
+    case "command-intro":
       return {
-        stream: 'stdout',
+        stream: "stdout",
         prints: renderCommandIntro(segment.command).map((line) => [line]),
       };
 
-    case 'signed-in-through-github':
+    case "signed-in-through-github":
       return {
-        stream: 'stdout',
+        stream: "stdout",
         prints: [[renderSignedInThroughGitHub(segment.repository)], []],
       };
 
     // A STEP IN PROGRESS, as a log shows it: one plain line, printed once when the step starts (a
     // terminal shows a spinner instead, ../commands/shared/terminal).
-    case 'platform-bundle-start':
-    case 'quick-check-waiting':
-    case 'app-build-generating':
-    case 'app-build-compiling':
-    case 'binary-uploading':
-    case 'eas-builds-starting':
-    case 'wait-header':
-      return { stream: 'stdout', prints: [[renderStepInProgress(segment)]] };
+    case "platform-bundle-start":
+    case "quick-check-waiting":
+    case "app-build-generating":
+    case "app-build-compiling":
+    case "binary-uploading":
+    case "eas-builds-starting":
+    case "wait-header":
+      return { stream: "stdout", prints: [[renderStepInProgress(segment)]] };
 
     // The bundle and its assets print nothing: bundling and uploading are one wait, and the step a
     // person reads is the test it starts; a bundle's format and asset count are not theirs to read.
-    case 'platform-bundle-built':
-    case 'platform-bundle-assets':
-      return { stream: 'stdout', prints: [] };
+    case "platform-bundle-built":
+    case "platform-bundle-assets":
+      return { stream: "stdout", prints: [] };
 
-    case 'platform-bundle-supplied':
+    case "platform-bundle-supplied":
       return {
-        stream: 'stdout',
+        stream: "stdout",
         prints: [
           [
             renderTestStep({
-              name: 'Used your JavaScript',
+              name: "Used your JavaScript",
               detail: `${platformWithEmoji(segment.platform)} ${path.basename(
-                segment.bundlePath
+                segment.bundlePath,
               )}, from --bundle-dir`,
             }),
           ],
         ],
       };
 
-    case 'platform-bundle-supplied-note':
+    case "platform-bundle-supplied-note":
       return {
-        stream: 'stdout',
+        stream: "stdout",
         prints: [[chalk.yellow(`! ${segment.note}`)]],
       };
 
-    case 'bundle-emit-header':
+    case "bundle-emit-header":
       // Each platform's own step says where its JavaScript went (`platform-bundle-emitted`).
-      return { stream: 'stdout', prints: [] };
+      return { stream: "stdout", prints: [] };
 
-    case 'platform-bundle-emitted':
+    case "platform-bundle-emitted":
       return {
-        stream: 'stdout',
+        stream: "stdout",
         prints: [
           [
             renderTestStep({
-              name: 'Saved the JavaScript',
+              name: "Saved the JavaScript",
               detail: `${platformWithEmoji(segment.platform)}, to ${segment.bundleDir}`,
             }),
           ],
         ],
       };
 
-    case 'platform-bundle-failed':
+    case "platform-bundle-failed":
       // The run exits right after this line (../commands/test/bundleAndPreview), so it ends on help.
       return {
-        stream: 'stdout',
+        stream: "stdout",
         prints: [
-          ...renderFailedTestStep('Bundling the JavaScript'),
+          ...renderFailedTestStep("Bundling the JavaScript"),
           chalk.red(segment.message),
-          '',
+          "",
           ...renderHelpBlock(),
         ].map((line) => [line]),
       };
 
-    case 'git-info-unavailable':
+    case "git-info-unavailable":
       return {
-        stream: 'stderr',
+        stream: "stderr",
         prints: [[GIT_INFO_UNAVAILABLE, segment.error]],
       };
 
-    case 'git-history-fetch-refused':
+    case "git-history-fetch-refused":
       return {
-        stream: 'stderr',
+        stream: "stderr",
         prints: renderHistoryFetchRefused(segment.reason).map((line) => [line]),
       };
 
-    case 'branching-off':
+    case "branching-off":
       return {
-        stream: 'stderr',
+        stream: "stderr",
         prints: renderBranchingOff(segment.project).map((line) => [line]),
       };
 
     /* ---------------------- the push spine (F1) ---------------------- */
 
-    case 'binary-upload-retry':
+    case "binary-upload-retry":
       return {
-        stream: 'stdout',
+        stream: "stdout",
         prints: [
           [
             chalk.dim(
-              `   Upload failed (attempt ${segment.attempt} of ${segment.maxRetries}), trying again...`
+              `   Upload failed (attempt ${segment.attempt} of ${segment.maxRetries}), trying again...`,
             ),
           ],
         ],
       };
 
-    case 'platform-row':
-      return { stream: 'stdout', prints: renderPlatformRow(segment.row).map((line) => [line]) };
+    case "platform-row":
+      return { stream: "stdout", prints: renderPlatformRow(segment.row).map((line) => [line]) };
 
-    case 'test-started':
-      return { stream: 'stdout', prints: renderTestStarted(segment).map((line) => [line]) };
+    case "test-started":
+      return { stream: "stdout", prints: renderTestStarted(segment).map((line) => [line]) };
 
-    case 'notice':
+    case "notice":
       return {
-        stream: 'stdout',
+        stream: "stdout",
         prints: renderTestNotice(segment).map((line) => [line]),
       };
 
-    case 'results-url':
+    case "results-url":
       // THE ADDRESS IS PRINTED ONCE, ON THE LINE WITH THE EMOJI. The closer printed it twice under
       // CI - a `url=` line for a machine above the link for a person - and no screen ever carries
       // the second copy, whoever is reading. The GitHub Action reads the address off this line (actions/lib/cliOutputs.mjs).
       return {
-        stream: 'stdout',
+        stream: "stdout",
         prints: (segment.testIndex !== undefined
           ? renderTestNextStep({
               testIndex: segment.testIndex,
               url: segment.url,
               projectWithNoCiToken: segment.projectWithNoCiToken,
             })
-          : [renderReviewLink(segment.url), '']
+          : [renderReviewLink(segment.url), ""]
         ).map((line) => [line]),
       };
 
-    case 'app-build-cached':
-      return { stream: 'stdout', prints: [[renderAppBuildCached(segment.platform)]] };
+    case "app-build-cached":
+      return { stream: "stdout", prints: [[renderAppBuildCached(segment.platform)]] };
 
-    case 'app-build-done':
-      return { stream: 'stdout', prints: [[renderAppBuildDone(segment)]] };
+    case "app-build-done":
+      return { stream: "stdout", prints: [[renderAppBuildDone(segment)]] };
 
-    case 'app-build-picked-ios':
-      return { stream: 'stdout', prints: renderIosBuildPicked(segment).map((line) => [line]) };
+    case "app-build-picked-ios":
+      return { stream: "stdout", prints: renderIosBuildPicked(segment).map((line) => [line]) };
 
-    case 'app-build-failed':
-      return { stream: 'stdout', prints: renderAppBuildFailed(segment).map((line) => [line]) };
+    case "app-build-failed":
+      return { stream: "stdout", prints: renderAppBuildFailed(segment).map((line) => [line]) };
 
-    case 'test-stopped-on-failed-build':
+    case "test-stopped-on-failed-build":
       return {
-        stream: 'stdout',
+        stream: "stdout",
         prints: renderTestStoppedOnFailedBuild(segment).map((line) => [line]),
       };
 
-    case 'app-build-next-step':
-      return { stream: 'stdout', prints: renderAppBuildNextStep().map((line) => [line]) };
+    case "app-build-next-step":
+      return { stream: "stdout", prints: renderAppBuildNextStep().map((line) => [line]) };
 
-    case 'eas-hosted-variables':
+    case "eas-hosted-variables":
       return {
-        stream: 'stdout',
+        stream: "stdout",
         prints: renderEasHostedVariables(segment.profile, segment.environment).map((line) => [
           line,
         ]),
       };
 
-    case 'run-waits-for-builds':
-      return { stream: 'stdout', prints: renderTestWaiting(segment).map((line) => [line]) };
+    case "run-waits-for-builds":
+      return { stream: "stdout", prints: renderTestWaiting(segment).map((line) => [line]) };
 
-    case 'output-keys':
+    case "output-keys":
       return {
-        stream: 'stdout',
+        stream: "stdout",
         prints: renderOutputKeys(segment.entries).map((line) => [line]),
       };
 
     /* -------------------- the verdict family (F4) -------------------- */
 
-    case 'blank-line':
+    case "blank-line":
       // One ARGUMENT-LESS console.log(). `console.log('')` is a different call
       // and util.format renders it differently, so the empty argument list is
       // the content here.
-      return { stream: 'stdout', prints: [[]] };
+      return { stream: "stdout", prints: [[]] };
 
-    case 'test-finished':
+    case "test-finished":
       // `sherlo test --wait` printed the test's row, and the step stands under it.
       return {
-        stream: 'stdout',
+        stream: "stdout",
         prints: [
           [
             segment.seconds !== undefined
@@ -352,221 +352,221 @@ export function renderSegment(segment: TranscriptSegment): RenderedSegment {
         ],
       };
 
-    case 'wait-progress':
-      return { stream: 'stdout', prints: [[renderWaitProgress(segment.runStatus)]] };
+    case "wait-progress":
+      return { stream: "stdout", prints: [[renderWaitProgress(segment.runStatus)]] };
 
-    case 'wait-heartbeat':
+    case "wait-heartbeat":
       return {
-        stream: 'stdout',
+        stream: "stdout",
         prints: [[renderWaitHeartbeat(segment.statusLabel, segment.elapsedMinutes)]],
       };
 
-    case 'wait-network-retry':
-      return { stream: 'stdout', prints: [[renderWaitNetworkRetry(segment.message)]] };
+    case "wait-network-retry":
+      return { stream: "stdout", prints: [[renderWaitNetworkRetry(segment.message)]] };
 
-    case 'wait-build-not-found':
-      return { stream: 'stdout', prints: [[renderWaitBuildNotFound()]] };
+    case "wait-build-not-found":
+      return { stream: "stdout", prints: [[renderWaitBuildNotFound()]] };
 
-    case 'wait-auth-failed':
-      return { stream: 'stdout', prints: [[renderWaitAuthFailed(segment.message)]] };
+    case "wait-auth-failed":
+      return { stream: "stdout", prints: [[renderWaitAuthFailed(segment.message)]] };
 
-    case 'wait-timed-out':
+    case "wait-timed-out":
       return {
-        stream: 'stdout',
+        stream: "stdout",
         prints: renderWaitTimedOut(segment.timeoutMinutes, segment.testIndex).map((line) => [line]),
       };
 
-    case 'wait-interrupted':
-      return { stream: 'stdout', prints: [[renderWaitInterrupted(segment.testIndex)]] };
+    case "wait-interrupted":
+      return { stream: "stdout", prints: [[renderWaitInterrupted(segment.testIndex)]] };
 
-    case 'verdict-passed':
+    case "verdict-passed":
       return onStdout(renderVerdictPassed(segment.holds, segment.noPicture));
 
-    case 'verdict-server-bypassed':
+    case "verdict-server-bypassed":
       return {
-        stream: 'stdout',
+        stream: "stdout",
         prints: renderTestFinishedWithNothingToTest(segment).map((line) => [line]),
       };
 
-    case 'verdict-review-required':
+    case "verdict-review-required":
       return {
-        stream: 'stdout',
+        stream: "stdout",
         prints: renderVerdictReviewRequired(segment.screens, segment.counts, segment.holds).map(
-          (line) => [line]
+          (line) => [line],
         ),
       };
 
-    case 'verdict-run-errored':
+    case "verdict-run-errored":
       return {
-        stream: 'stdout',
+        stream: "stdout",
         prints: renderVerdictRunErrored(
           segment.runStatus,
           segment.runError,
           segment.testIndex,
-          segment.appFailed
+          segment.appFailed,
         ).map((line) => [line]),
       };
 
     /* GATED on showsOnlyBranchChanges - see ./verdictCloser and helpers/sparseBuildVerdict. */
 
-    case 'verdict-no-changes':
-      return { stream: 'stdout', prints: renderVerdictNoChanges().map((line) => [line]) };
+    case "verdict-no-changes":
+      return { stream: "stdout", prints: renderVerdictNoChanges().map((line) => [line]) };
 
-    case 'verdict-capture-accounting':
+    case "verdict-capture-accounting":
       return {
-        stream: 'stdout',
+        stream: "stdout",
         prints: [[renderVerdictCaptureAccounting(segment.captured, segment.inherited)]],
       };
 
-    case 'verdict-nothing-recorded':
+    case "verdict-nothing-recorded":
       return {
-        stream: 'stdout',
+        stream: "stdout",
         prints: renderVerdictNothingRecorded(segment.testIndex).map((line) => [line]),
       };
 
     /* ---------------------- the build view (F5) ---------------------- */
 
-    case 'build-view-header':
+    case "build-view-header":
       return {
-        stream: 'stdout',
+        stream: "stdout",
         prints: [[renderBuildViewHeader(segment.buildIndex, segment.runStatus)]],
       };
 
-    case 'build-view-tally':
-      return { stream: 'stdout', prints: [[renderBuildViewTally(segment.counts)]] };
+    case "build-view-tally":
+      return { stream: "stdout", prints: [[renderBuildViewTally(segment.counts)]] };
 
-    case 'build-view-status':
+    case "build-view-status":
       // Zero print calls when the wire gave the CLI no sentence to print - an
       // empty list is how this layer says nothing, and it is not the same as a
       // blank line.
       return {
-        stream: 'stdout',
+        stream: "stdout",
         prints: renderBuildViewStatus(segment).map((line) => [line]),
       };
 
-    case 'build-view-json':
-      return { stream: 'stdout', prints: [[renderViewJson(segment.json)]] };
+    case "build-view-json":
+      return { stream: "stdout", prints: [[renderViewJson(segment.json)]] };
 
-    case 'build-view-stories-table':
+    case "build-view-stories-table":
       return {
-        stream: 'stdout',
+        stream: "stdout",
         prints: renderStoriesTable(segment.stories).map((line) => [line]),
       };
 
     /* --------------------- project management ------------------------ */
 
-    case 'project-created':
+    case "project-created":
       return {
-        stream: 'stdout',
+        stream: "stdout",
         prints: renderProjectCreated(segment.project).map((line) => [line]),
       };
 
-    case 'team-created':
+    case "team-created":
       return {
-        stream: 'stdout',
+        stream: "stdout",
         prints: renderTeamCreated(segment.team).map((line) => [line]),
       };
 
-    case 'project-list':
+    case "project-list":
       // The read-side sibling of project-created: one row per project, index first.
       return {
-        stream: 'stdout',
+        stream: "stdout",
         prints: renderProjectList(segment.list).map((line) => [line]),
       };
 
-    case 'opened-story':
+    case "opened-story":
       return {
-        stream: 'stdout',
+        stream: "stdout",
         prints: renderOpenedStory(segment.state).map((line) => [line]),
       };
 
-    case 'captured-story':
+    case "captured-story":
       return {
-        stream: 'stdout',
+        stream: "stdout",
         prints: renderCapturedStory(segment.state, segment.showTree).map((line) => [line]),
       };
 
-    case 'opened-scene':
+    case "opened-scene":
       return onStdout(renderOpenedScene(segment.state));
 
-    case 'captured-scene':
+    case "captured-scene":
       return onStdout(renderCapturedScene(segment.state, segment.picture, segment.showTree));
 
-    case 'scene-run-line':
+    case "scene-run-line":
       return onStdout(renderSceneRunLine(segment.line));
 
-    case 'all-scenes-summary':
+    case "all-scenes-summary":
       return onStdout(renderAllScenesSummary(segment.summary));
 
-    case 'coverage':
+    case "coverage":
       return onStdout(renderCoverage(segment.screen));
 
-    case 'kept-capture':
+    case "kept-capture":
       return onStdout(renderKeptCapture(segment.id, segment.picture));
 
-    case 'no-picture-list':
+    case "no-picture-list":
       return onStdout(renderNoPictureList(segment.entries));
 
-    case 'run-failure':
+    case "run-failure":
       return onStdout(renderRunFailure(segment.failure));
 
-    case 'no-scenes-to-capture':
+    case "no-scenes-to-capture":
       return onStdout(renderNoScenesToCapture());
 
-    case 'captured-log':
+    case "captured-log":
       return onStdout(renderCapturedLog(segment.logs));
 
-    case 'team-list':
+    case "team-list":
       return {
-        stream: 'stdout',
+        stream: "stdout",
         prints: renderTeamList(segment.list).map((line) => [line]),
       };
 
     /* --------------------------- logging in -------------------------- */
 
-    case 'login-link':
+    case "login-link":
       return {
-        stream: 'stdout',
+        stream: "stdout",
         prints: renderLoginLink(segment.authorizeUrl).map((line) => [line]),
       };
 
-    case 'login-waiting':
+    case "login-waiting":
       return {
-        stream: 'stdout',
+        stream: "stdout",
         prints: renderLoginWaiting().map((line) => [line]),
       };
 
-    case 'logged-in':
+    case "logged-in":
       return {
-        stream: 'stdout',
+        stream: "stdout",
         prints: renderLoggedIn(segment.email, segment.insideSetup).map((line) => [line]),
       };
 
-    case 'already-logged-in':
+    case "already-logged-in":
       return {
-        stream: 'stdout',
+        stream: "stdout",
         prints: renderAlreadyLoggedIn(segment.email).map((line) => [line]),
       };
 
-    case 'logged-out':
-      return { stream: 'stdout', prints: renderLoggedOut(segment.email).map((line) => [line]) };
+    case "logged-out":
+      return { stream: "stdout", prints: renderLoggedOut(segment.email).map((line) => [line]) };
 
-    case 'not-logged-in':
-      return { stream: 'stdout', prints: renderNotLoggedIn().map((line) => [line]) };
+    case "not-logged-in":
+      return { stream: "stdout", prints: renderNotLoggedIn().map((line) => [line]) };
 
     /* ------------------------- sending feedback ------------------------ */
 
-    case 'feedback-sent':
+    case "feedback-sent":
       return {
-        stream: 'stdout',
+        stream: "stdout",
         prints: renderFeedbackSent(segment.reference, segment.lastCommand).map((line) => [line]),
       };
 
-    case 'feedback-dry-run':
+    case "feedback-dry-run":
       return {
-        stream: 'stdout',
+        stream: "stdout",
         prints: renderFeedbackDryRun(segment.reportKind, segment.report, segment.context).map(
-          (line) => [line]
+          (line) => [line],
         ),
       };
   }

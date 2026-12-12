@@ -1,12 +1,12 @@
-import fs from 'fs';
-import path from 'path';
-import os from 'os';
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import fs from "fs";
+import path from "path";
+import os from "os";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 
 let tmpDir: string;
 
 beforeEach(async () => {
-  tmpDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'sherlo-metro-state-'));
+  tmpDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), "sherlo-metro-state-"));
 });
 
 afterEach(async () => {
@@ -14,68 +14,68 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
-vi.mock('../../../../helpers', () => ({
+vi.mock("../../../../helpers", () => ({
   getCwd: vi.fn(),
 }));
 
 async function setupTest(filename: string, content: string) {
   const filePath = path.join(tmpDir, filename);
-  await fs.promises.writeFile(filePath, content, 'utf-8');
+  await fs.promises.writeFile(filePath, content, "utf-8");
 
-  const { getCwd } = await import('../../../../helpers');
+  const { getCwd } = await import("../../../../helpers");
   vi.mocked(getCwd).mockReturnValue(tmpDir);
 
   return filePath;
 }
 
-describe('readMetroConfigState', () => {
-  it('detects alreadyWrapped when @sherlo/react-native-storybook/metro/withStorybook require is present', async () => {
+describe("readMetroConfigState", () => {
+  it("detects alreadyWrapped when @sherlo/react-native-storybook/metro/withStorybook require is present", async () => {
     await setupTest(
-      'metro.config.js',
+      "metro.config.js",
       `const withStorybook = require('@sherlo/react-native-storybook/metro/withStorybook');
-module.exports = withStorybook(config);`
+module.exports = withStorybook(config);`,
     );
 
-    const { default: readMetroConfigState } = await import('../readMetroConfigState');
+    const { default: readMetroConfigState } = await import("../readMetroConfigState");
     const state = await readMetroConfigState();
 
     expect(state.alreadyWrapped).toBe(true);
     expect(state.path).not.toBeNull();
   });
 
-  it('detects hasWithStorybook for v10 path when withStorybook( is present but not wrapped', async () => {
+  it("detects hasWithStorybook for v10 path when withStorybook( is present but not wrapped", async () => {
     await setupTest(
-      'metro.config.js',
+      "metro.config.js",
       `const withStorybook = require('@storybook/react-native/withStorybook');
-module.exports = withStorybook(config);`
+module.exports = withStorybook(config);`,
     );
 
-    const { default: readMetroConfigState } = await import('../readMetroConfigState');
+    const { default: readMetroConfigState } = await import("../readMetroConfigState");
     const state = await readMetroConfigState();
 
     expect(state.alreadyWrapped).toBe(false);
     expect(state.hasWithStorybook).toBe(true);
   });
 
-  it('detects hasWithStorybook for v9 path when withStorybook( is present but not wrapped', async () => {
+  it("detects hasWithStorybook for v9 path when withStorybook( is present but not wrapped", async () => {
     await setupTest(
-      'metro.config.js',
+      "metro.config.js",
       `const withStorybook = require('@storybook/react-native/metro/withStorybook');
-module.exports = withStorybook(config);`
+module.exports = withStorybook(config);`,
     );
 
-    const { default: readMetroConfigState } = await import('../readMetroConfigState');
+    const { default: readMetroConfigState } = await import("../readMetroConfigState");
     const state = await readMetroConfigState();
 
     expect(state.alreadyWrapped).toBe(false);
     expect(state.hasWithStorybook).toBe(true);
   });
 
-  it('returns path:null when no metro config file found', async () => {
-    const { getCwd } = await import('../../../../helpers');
+  it("returns path:null when no metro config file found", async () => {
+    const { getCwd } = await import("../../../../helpers");
     vi.mocked(getCwd).mockReturnValue(tmpDir);
 
-    const { default: readMetroConfigState } = await import('../readMetroConfigState');
+    const { default: readMetroConfigState } = await import("../readMetroConfigState");
     const state = await readMetroConfigState();
 
     expect(state.path).toBeNull();

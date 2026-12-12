@@ -17,15 +17,15 @@
  * The anti-mis-route property is also checked directly: appending garbage to a
  * valid token must NOT shift the apiToken/teamId windows onto different bytes.
  */
-import { describe, expect, it } from 'vitest';
-import { PERSONAL_TOKEN_PREFIX } from '@sherlo/api-types';
-import { PROJECT_API_TOKEN_LENGTH, TEAM_ID_LENGTH } from '@sherlo/shared';
-import getTokenParts from '../getTokenParts';
-import isValidToken from '../isValidToken';
+import { describe, expect, it } from "vitest";
+import { PERSONAL_TOKEN_PREFIX } from "@sherlo/api-types";
+import { PROJECT_API_TOKEN_LENGTH, TEAM_ID_LENGTH } from "@sherlo/shared";
+import getTokenParts from "../getTokenParts";
+import isValidToken from "../isValidToken";
 
 // Distinct, single-char segments make any mis-slice visually obvious.
-const API = 'A'.repeat(PROJECT_API_TOKEN_LENGTH); // 32 × 'A'
-const TEAM = 'B'.repeat(TEAM_ID_LENGTH); //          8 × 'B'
+const API = "A".repeat(PROJECT_API_TOKEN_LENGTH); // 32 × 'A'
+const TEAM = "B".repeat(TEAM_ID_LENGTH); //          8 × 'B'
 
 function makeToken(apiToken: string, teamId: string, index: string): string {
   return `${apiToken}${teamId}${index}`;
@@ -35,37 +35,37 @@ function makeToken(apiToken: string, teamId: string, index: string): string {
 // Valid tokens route to the correct parts
 // ---------------------------------------------------------------------------
 
-describe('getTokenParts - valid tokens route correctly', () => {
+describe("getTokenParts - valid tokens route correctly", () => {
   const validCases: Array<{
     name: string;
     token: string;
     expected: { apiToken: string; teamId: string; projectIndex: number };
   }> = [
     {
-      name: 'single-digit project index',
-      token: makeToken(API, TEAM, '1'),
+      name: "single-digit project index",
+      token: makeToken(API, TEAM, "1"),
       expected: { apiToken: API, teamId: TEAM, projectIndex: 1 },
     },
     {
-      name: 'multi-digit project index',
-      token: makeToken(API, TEAM, '999'),
+      name: "multi-digit project index",
+      token: makeToken(API, TEAM, "999"),
       expected: { apiToken: API, teamId: TEAM, projectIndex: 999 },
     },
     {
-      name: 'real-world team id with underscore',
-      token: makeToken('abcdefghijklmnopqrstuvwxyzABCDEF', 'qA7_qHJ4', '30'),
+      name: "real-world team id with underscore",
+      token: makeToken("abcdefghijklmnopqrstuvwxyzABCDEF", "qA7_qHJ4", "30"),
       expected: {
-        apiToken: 'abcdefghijklmnopqrstuvwxyzABCDEF',
-        teamId: 'qA7_qHJ4',
+        apiToken: "abcdefghijklmnopqrstuvwxyzABCDEF",
+        teamId: "qA7_qHJ4",
         projectIndex: 30,
       },
     },
     {
-      name: 'team id with dash',
-      token: makeToken('0123456789012345678901234567890X', 'Ab-Cd_Ef', '7'),
+      name: "team id with dash",
+      token: makeToken("0123456789012345678901234567890X", "Ab-Cd_Ef", "7"),
       expected: {
-        apiToken: '0123456789012345678901234567890X',
-        teamId: 'Ab-Cd_Ef',
+        apiToken: "0123456789012345678901234567890X",
+        teamId: "Ab-Cd_Ef",
         projectIndex: 7,
       },
     },
@@ -86,17 +86,17 @@ describe('getTokenParts - valid tokens route correctly', () => {
 // Malformed / truncated tokens fail closed
 // ---------------------------------------------------------------------------
 
-describe('getTokenParts - malformed tokens fail closed (no silent mis-route)', () => {
+describe("getTokenParts - malformed tokens fail closed (no silent mis-route)", () => {
   const invalidCases: Array<{ name: string; token: string }> = [
-    { name: 'empty string', token: '' },
-    { name: 'truncated below apiToken length', token: 'A'.repeat(20) },
-    { name: 'exactly apiToken length (no teamId, no index)', token: API },
-    { name: 'apiToken + teamId but no project index', token: API + TEAM },
-    { name: 'non-numeric project index', token: makeToken(API, TEAM, 'xyz') },
-    { name: 'zero project index', token: makeToken(API, TEAM, '0') },
-    { name: 'negative project index', token: makeToken(API, TEAM, '-5') },
-    { name: 'decimal project index', token: makeToken(API, TEAM, '1.5') },
-    { name: 'non-numeric extra-long garbage', token: 'A'.repeat(120) },
+    { name: "empty string", token: "" },
+    { name: "truncated below apiToken length", token: "A".repeat(20) },
+    { name: "exactly apiToken length (no teamId, no index)", token: API },
+    { name: "apiToken + teamId but no project index", token: API + TEAM },
+    { name: "non-numeric project index", token: makeToken(API, TEAM, "xyz") },
+    { name: "zero project index", token: makeToken(API, TEAM, "0") },
+    { name: "negative project index", token: makeToken(API, TEAM, "-5") },
+    { name: "decimal project index", token: makeToken(API, TEAM, "1.5") },
+    { name: "non-numeric extra-long garbage", token: "A".repeat(120) },
   ];
 
   for (const { name, token } of invalidCases) {
@@ -105,23 +105,23 @@ describe('getTokenParts - malformed tokens fail closed (no silent mis-route)', (
     });
   }
 
-  it('empty string yields empty segments and a non-routable index (not NaN-accepted)', () => {
-    const parts = getTokenParts('');
-    expect(parts.apiToken).toBe('');
-    expect(parts.teamId).toBe('');
+  it("empty string yields empty segments and a non-routable index (not NaN-accepted)", () => {
+    const parts = getTokenParts("");
+    expect(parts.apiToken).toBe("");
+    expect(parts.teamId).toBe("");
     // Number('') === 0, which is < 1 and thus rejected by isValidToken.
     expect(parts.projectIndex).toBe(0);
-    expect(isValidToken('')).toBe(false);
+    expect(isValidToken("")).toBe(false);
   });
 
-  it('non-numeric project index parses to NaN and is never silently accepted', () => {
-    const token = makeToken(API, TEAM, 'xyz');
+  it("non-numeric project index parses to NaN and is never silently accepted", () => {
+    const token = makeToken(API, TEAM, "xyz");
     const parts = getTokenParts(token);
     expect(Number.isNaN(parts.projectIndex)).toBe(true);
     expect(isValidToken(token)).toBe(false);
   });
 
-  it('missing project index leaves a valid apiToken/teamId but a zero (rejected) index', () => {
+  it("missing project index leaves a valid apiToken/teamId but a zero (rejected) index", () => {
     const token = API + TEAM;
     const parts = getTokenParts(token);
     expect(parts.apiToken).toBe(API);
@@ -135,19 +135,19 @@ describe('getTokenParts - malformed tokens fail closed (no silent mis-route)', (
 // Anti-mis-route: extra input never shifts the apiToken / teamId windows
 // ---------------------------------------------------------------------------
 
-describe('getTokenParts - windows never shift onto foreign bytes', () => {
-  const base = makeToken(API, TEAM, '7');
+describe("getTokenParts - windows never shift onto foreign bytes", () => {
+  const base = makeToken(API, TEAM, "7");
 
-  it('truncation keeps the apiToken window anchored at byte 0', () => {
+  it("truncation keeps the apiToken window anchored at byte 0", () => {
     // A short token can only ever expose a PREFIX of the apiToken window - it
     // can never surface another tenant's teamId bytes.
-    const parts = getTokenParts('A'.repeat(20));
-    expect(parts.apiToken).toBe('A'.repeat(20));
-    expect(parts.teamId).toBe('');
+    const parts = getTokenParts("A".repeat(20));
+    expect(parts.apiToken).toBe("A".repeat(20));
+    expect(parts.teamId).toBe("");
   });
 
-  it('appending garbage does not move the apiToken/teamId windows', () => {
-    const withJunk = base + 'GARBAGE';
+  it("appending garbage does not move the apiToken/teamId windows", () => {
+    const withJunk = base + "GARBAGE";
     const parts = getTokenParts(withJunk);
 
     // The teamId window stays fixed on bytes 32-40 - appended bytes only ever
@@ -158,10 +158,10 @@ describe('getTokenParts - windows never shift onto foreign bytes', () => {
     expect(isValidToken(withJunk)).toBe(false);
   });
 
-  it('the teamId is always exactly bytes 32-40 of the input', () => {
+  it("the teamId is always exactly bytes 32-40 of the input", () => {
     const parts = getTokenParts(base);
     expect(parts.teamId).toBe(
-      base.slice(PROJECT_API_TOKEN_LENGTH, PROJECT_API_TOKEN_LENGTH + TEAM_ID_LENGTH)
+      base.slice(PROJECT_API_TOKEN_LENGTH, PROJECT_API_TOKEN_LENGTH + TEAM_ID_LENGTH),
     );
   });
 });
@@ -184,36 +184,36 @@ describe('getTokenParts - windows never shift onto foreign bytes', () => {
  * The refusal must also not echo the credential: it is live, and the CLI's
  * errors reach CI logs and crash reports.
  */
-describe('getTokenParts - a personal token is refused rather than mis-sliced', () => {
-  const PERSONAL = `${PERSONAL_TOKEN_PREFIX}${'x'.repeat(32)}`;
+describe("getTokenParts - a personal token is refused rather than mis-sliced", () => {
+  const PERSONAL = `${PERSONAL_TOKEN_PREFIX}${"x".repeat(32)}`;
 
-  it('throws instead of returning parts', () => {
+  it("throws instead of returning parts", () => {
     expect(() => getTokenParts(PERSONAL)).toThrow();
   });
 
-  it('says which credential was given and which one is wanted', () => {
+  it("says which credential was given and which one is wanted", () => {
     expect(() => getTokenParts(PERSONAL)).toThrow(/personal token/i);
     expect(() => getTokenParts(PERSONAL)).toThrow(/project token/i);
   });
 
-  it('never echoes the token it refused', () => {
+  it("never echoes the token it refused", () => {
     try {
       getTokenParts(PERSONAL);
-      expect.unreachable('getTokenParts accepted a personal token');
+      expect.unreachable("getTokenParts accepted a personal token");
     } catch (error) {
       expect((error as Error).message).not.toContain(PERSONAL);
       // Not even the random half of it.
-      expect((error as Error).message).not.toContain('x'.repeat(32));
+      expect((error as Error).message).not.toContain("x".repeat(32));
     }
   });
 
-  it('is answered `false` by isValidToken WITHOUT reaching the parser', () => {
+  it("is answered `false` by isValidToken WITHOUT reaching the parser", () => {
     // The boolean gate has to survive a personal token: it is called from
     // paths that expect a verdict, not an exception.
     expect(isValidToken(PERSONAL)).toBe(false);
   });
 
-  it('refuses on the PREFIX alone, whatever follows it', () => {
+  it("refuses on the PREFIX alone, whatever follows it", () => {
     // Truncated, over-long, or shaped exactly like a composite token - the
     // prefix decides, because a token that CLAIMS to be personal must never be
     // parsed as if it were not.
@@ -224,12 +224,12 @@ describe('getTokenParts - a personal token is refused rather than mis-sliced', (
     expect(isValidToken(composite)).toBe(false);
   });
 
-  it('leaves a legacy token that merely CONTAINS the prefix alone', () => {
+  it("leaves a legacy token that merely CONTAINS the prefix alone", () => {
     // `sht_` is only meaningful at position 0. A composite token whose random
     // half happens to contain those four characters is an ordinary project
     // token and must keep working.
-    const legacy = makeToken(`sht_${'A'.repeat(PROJECT_API_TOKEN_LENGTH - 4)}`, TEAM, '7');
-    const contains = makeToken(`A${'B'.repeat(3)}sht_${'C'.repeat(24)}`, TEAM, '7');
+    const legacy = makeToken(`sht_${"A".repeat(PROJECT_API_TOKEN_LENGTH - 4)}`, TEAM, "7");
+    const contains = makeToken(`A${"B".repeat(3)}sht_${"C".repeat(24)}`, TEAM, "7");
 
     // The first one DOES start with the prefix, so it is refused - that is the
     // intended trade and it is worth seeing stated.
@@ -241,13 +241,13 @@ describe('getTokenParts - a personal token is refused rather than mis-sliced', (
   });
 });
 
-describe('unchanged: the legacy parse is untouched by the new branch', () => {
-  const base = makeToken(API, TEAM, '7');
+describe("unchanged: the legacy parse is untouched by the new branch", () => {
+  const base = makeToken(API, TEAM, "7");
 
-  it('still slices an ordinary project token', () => {
+  it("still slices an ordinary project token", () => {
     const parts = getTokenParts(base);
     expect(parts.teamId).toBe(
-      base.slice(PROJECT_API_TOKEN_LENGTH, PROJECT_API_TOKEN_LENGTH + TEAM_ID_LENGTH)
+      base.slice(PROJECT_API_TOKEN_LENGTH, PROJECT_API_TOKEN_LENGTH + TEAM_ID_LENGTH),
     );
   });
 });

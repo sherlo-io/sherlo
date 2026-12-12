@@ -1,5 +1,5 @@
-import getTokenParts from './getTokenParts';
-import hasNoTokenParts from './hasNoTokenParts';
+import getTokenParts from "./getTokenParts";
+import hasNoTokenParts from "./hasNoTokenParts";
 
 /**
  * What the service is sent for the token a push spends: a project token's api part, or any token

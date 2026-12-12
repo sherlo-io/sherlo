@@ -1,34 +1,34 @@
-import chalk from 'chalk';
+import chalk from "chalk";
 import {
   EXPO_PACKAGE_NAME,
   FULL_INIT_COMMAND,
   REACT_NATIVE_PACKAGE_NAME,
   STORYBOOK_REACT_NATIVE_PACKAGE_NAME,
   TOKEN_OPTION,
-} from '../../../constants';
-import getAppDomain from '../../../helpers/getAppDomain';
+} from "../../../constants";
+import getAppDomain from "../../../helpers/getAppDomain";
 import {
   isValidToken,
   printLink,
   refuseIfPersonalToken,
   spinner as createSpinner,
   throwError,
-} from '../../../helpers';
+} from "../../../helpers";
 import {
   renderRequirementsMet,
   renderRequirementsTitle,
   renderScenesNeedNoStorybook,
-} from '../../../render/initRequirements';
-import { workstation } from '../../../seams/workstation';
-import { asConfigProject } from '../project/projectAddress';
-import { printLines, trackProgress } from '../helpers';
-import { EVENT } from './constants';
-import getPackageVersion from './getPackageVersion';
-import validateCorePackagesVersions from './validateCorePackagesVersions';
-import validateHasReactNative from './validateHasReactNative';
-import hasStorybook, { refuseMissingStorybook } from './hasStorybook';
-import validateHasWithStorybookInMetroConfig from './validateHasWithStorybookInMetroConfig';
-import validateProjectContext from './validateProjectContext';
+} from "../../../render/initRequirements";
+import { workstation } from "../../../seams/workstation";
+import { asConfigProject } from "../project/projectAddress";
+import { printLines, trackProgress } from "../helpers";
+import { EVENT } from "./constants";
+import getPackageVersion from "./getPackageVersion";
+import validateCorePackagesVersions from "./validateCorePackagesVersions";
+import validateHasReactNative from "./validateHasReactNative";
+import hasStorybook, { refuseMissingStorybook } from "./hasStorybook";
+import validateHasWithStorybookInMetroConfig from "./validateHasWithStorybookInMetroConfig";
+import validateProjectContext from "./validateProjectContext";
 
 /**
  * Every check that needs nothing from the team. Answers whether the app has Storybook: an app
@@ -48,7 +48,7 @@ async function requirements({
   } catch (error) {
     await trackProgress({
       event: EVENT,
-      params: { status: 'failed', error },
+      params: { status: "failed", error },
       sessionId,
     });
     throw error;
@@ -80,14 +80,14 @@ export async function settleNoStorybook({
   // No team yet (a person in none) means a team about to be made, which has scenes off. The
   // project number is a placeholder: the service is asked about the team alone.
   await workstation().askScenesFlag(
-    teamId === undefined ? undefined : asConfigProject({ teamId, projectIndex: 1 })
+    teamId === undefined ? undefined : asConfigProject({ teamId, projectIndex: 1 }),
   );
 
-  if (workstation().scenesFlag() !== 'on') {
+  if (workstation().scenesFlag() !== "on") {
     try {
       refuseMissingStorybook();
     } catch (error) {
-      await trackProgress({ event: EVENT, params: { status: 'failed', error }, sessionId });
+      await trackProgress({ event: EVENT, params: { status: "failed", error }, sessionId });
       throw error;
     }
   }
@@ -99,7 +99,7 @@ export async function settleNoStorybook({
 /* ========================================================================== */
 
 async function reportRequirementsMet(sessionId: string | null): Promise<void> {
-  const spinner = createSpinner('Checking requirements').start();
+  const spinner = createSpinner("Checking requirements").start();
 
   await trackProgress({
     event: EVENT,
@@ -135,10 +135,10 @@ async function validateRequirements(token?: string): Promise<boolean> {
       throwError({
         message:
           `Invalid \`--${TOKEN_OPTION}\` value\n` +
-          '\n' +
-          chalk.reset('Make sure you copied it correctly or generate a new one at ') +
+          "\n" +
+          chalk.reset("Make sure you copied it correctly or generate a new one at ") +
           printLink(getAppDomain()),
-        below: '\n' + chalk.reset('Then re-run:\n') + chalk.cyan(`  ${FULL_INIT_COMMAND}`),
+        below: "\n" + chalk.reset("Then re-run:\n") + chalk.cyan(`  ${FULL_INIT_COMMAND}`),
       });
     }
 

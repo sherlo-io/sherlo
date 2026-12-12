@@ -1,4 +1,4 @@
-import ora, { type Options, type Ora } from 'ora';
+import ora, { type Options, type Ora } from "ora";
 
 type SpinnerStream = NodeJS.WritableStream & { columns?: number };
 
@@ -16,7 +16,7 @@ type SpinnerStream = NodeJS.WritableStream & { columns?: number };
  * instead of zero width.
  */
 function spinner(options: string | Options): Ora {
-  const resolvedOptions = typeof options === 'string' ? { text: options } : options;
+  const resolvedOptions = typeof options === "string" ? { text: options } : options;
   const stream = (resolvedOptions.stream as SpinnerStream | undefined) ?? process.stderr;
 
   return ora({ ...resolvedOptions, stream: withKnownWidth(stream) });
@@ -31,7 +31,7 @@ function withKnownWidth(stream: SpinnerStream): SpinnerStream {
 
   return new Proxy(stream, {
     get(target, property, receiver) {
-      if (property === 'columns') return 80;
+      if (property === "columns") return 80;
       return Reflect.get(target, property, receiver);
     },
   });

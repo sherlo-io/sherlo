@@ -1,4 +1,4 @@
-'use strict';
+"use strict";
 
 //
 // Sherlo metro polyfill - JS error capture via ErrorUtils.setGlobalHandler + __d wrap.
@@ -65,8 +65,8 @@
 //
 
 (function () {
-  if (typeof globalThis === 'undefined') return;
-  if (typeof global === 'undefined') return;
+  if (typeof globalThis === "undefined") return;
+  if (typeof global === "undefined") return;
 
   // Mark first - SDK's WSU detection (src/index.ts) reads this at import time.
   // Must be set BEFORE early return so detection still works when customer's
@@ -83,16 +83,16 @@
   // watched, and only in a bundle a bundler served (watchOnlyTheStart below).
   var _outsideTesting = false;
   try {
-    var _gateNm = global.__turboModuleProxy ? global.__turboModuleProxy('SherloModule') : null;
+    var _gateNm = global.__turboModuleProxy ? global.__turboModuleProxy("SherloModule") : null;
     if (!_gateNm && global.nativeModuleProxy && global.nativeModuleProxy.SherloModule) {
       _gateNm = global.nativeModuleProxy.SherloModule;
     }
     if (_gateNm) {
       var _gateC =
-        (typeof _gateNm.getSherloConstants === 'function' ? _gateNm.getSherloConstants() : null) ||
-        (typeof _gateNm.getConstants === 'function' ? _gateNm.getConstants() : null);
+        (typeof _gateNm.getSherloConstants === "function" ? _gateNm.getSherloConstants() : null) ||
+        (typeof _gateNm.getConstants === "function" ? _gateNm.getConstants() : null);
       var _gateMode = _gateC && _gateC.mode;
-      _outsideTesting = _gateMode === 'default' || _gateMode === 'storybook';
+      _outsideTesting = _gateMode === "default" || _gateMode === "storybook";
     }
   } catch (_) {
     // Probe threw - conservative default: continue (run full body).
@@ -112,7 +112,7 @@
   // right after its factory ran, by a Proxy that notes which exports are read - it hands back the
   // very value; the SDK reads the notes per story (src/mocking/stillReal.ts). All of it guarded.
   var stillReal = {
-    isTesting: typeof _gateMode !== 'undefined' && _gateMode === 'testing',
+    isTesting: typeof _gateMode !== "undefined" && _gateMode === "testing",
     paths: global.__sherloStillRealPaths || null,
     entries: {},
   };
@@ -130,13 +130,13 @@
 
   // A value only an object or a function is: one held by reference, which a Proxy may wrap.
   function isObjectOrFunction(value) {
-    return value !== null && (typeof value === 'object' || typeof value === 'function');
+    return value !== null && (typeof value === "object" || typeof value === "function");
   }
 
   function watchModuleExports(moduleId, moduleObj) {
     if (!stillReal.isCapture()) return;
     var modulePath = stillReal.paths[moduleId];
-    if (!modulePath || !moduleObj || typeof Proxy !== 'function') return;
+    if (!modulePath || !moduleObj || typeof Proxy !== "function") return;
     var target = moduleObj.exports;
     if (!isObjectOrFunction(target)) return;
 
@@ -147,17 +147,17 @@
     };
     var handler = {
       get: function (t, key) {
-        if (typeof key === 'string' && key !== '__esModule' && key !== 'then') note(key);
+        if (typeof key === "string" && key !== "__esModule" && key !== "then") note(key);
         return t[key];
       },
     };
-    if (typeof target === 'function') {
+    if (typeof target === "function") {
       handler.apply = function (t, thisArg, args) {
-        note('(call)');
+        note("(call)");
         return Reflect.apply(t, thisArg, args);
       };
       handler.construct = function (t, args, newTarget) {
-        note('(new)');
+        note("(new)");
         return Reflect.construct(t, args, newTarget === undefined ? t : newTarget);
       };
     }
@@ -185,7 +185,7 @@
     // Each attempt is isolated: a throw in one does not block the next.
     try {
       if (global.__turboModuleProxy) {
-        var tm = global.__turboModuleProxy('SherloModule');
+        var tm = global.__turboModuleProxy("SherloModule");
         if (tm) return tm;
       }
     } catch (_) {}
@@ -215,7 +215,7 @@
   function maybeCaptureReact(_e) {
     if (global.__sherloReactRef) return;
     if (!_e) return;
-    if (typeof _e.createElement === 'function' && typeof _e.Component === 'function') {
+    if (typeof _e.createElement === "function" && typeof _e.Component === "function") {
       global.__sherloReactRef = _e;
     }
   }
@@ -223,7 +223,7 @@
   // Send one message over the app's connection, as JSON, through native code's sendMessage.
   function sendOverTheConnection(message) {
     var nm = getSherloNativeModule();
-    if (nm && typeof nm.sendMessage === 'function') {
+    if (nm && typeof nm.sendMessage === "function") {
       nm.sendMessage(JSON.stringify(message));
     }
   }
@@ -239,7 +239,7 @@
   function bundlerLineAddress() {
     var sourceCode = null;
     try {
-      if (global.__turboModuleProxy) sourceCode = global.__turboModuleProxy('SourceCode');
+      if (global.__turboModuleProxy) sourceCode = global.__turboModuleProxy("SourceCode");
     } catch (_) {
       // No TurboModule of that name: the old architecture's proxy is tried next.
     }
@@ -250,12 +250,12 @@
     }
     if (!sourceCode) return null;
     var constants =
-      typeof sourceCode.getConstants === 'function' ? sourceCode.getConstants() : null;
+      typeof sourceCode.getConstants === "function" ? sourceCode.getConstants() : null;
     var scriptURL =
       constants && constants.scriptURL != null ? constants.scriptURL : sourceCode.scriptURL;
-    if (typeof scriptURL !== 'string') return null;
+    if (typeof scriptURL !== "string") return null;
     var origin = /^(https?:\/\/[^/]+)/.exec(scriptURL);
-    return origin ? origin[1].replace(/^http/, 'ws') + '/sherlo/line' : null;
+    return origin ? origin[1].replace(/^http/, "ws") + "/sherlo/line" : null;
   }
 
   // Say over the app's line that its JavaScript died as it started, dialing the bundler first when
@@ -265,16 +265,16 @@
     try {
       if (global.__sherloStartFailedSent || global.__sherloStorybookRendered === true) return;
       var nm = getSherloNativeModule();
-      if (!nm || typeof nm.sendMessage !== 'function') return;
+      if (!nm || typeof nm.sendMessage !== "function") return;
       global.__sherloStartFailedSent = true;
       var address = bundlerLineAddress();
-      if (address !== null && typeof nm.dialBundler === 'function') nm.dialBundler(address);
+      if (address !== null && typeof nm.dialBundler === "function") nm.dialBundler(address);
       nm.sendMessage(
         JSON.stringify({
-          action: 'start-failed',
-          name: (error && error.name) || 'Error',
+          action: "start-failed",
+          name: (error && error.name) || "Error",
           message: (error && error.message) || String(error),
-        })
+        }),
       );
     } catch (_) {
       // Dropped on purpose: the app's own handler still gets the error.
@@ -305,11 +305,11 @@
   // passes on as given, the factory alone replaced: a debug run reads __d's 4th, the module's
   // verbose name. `afterTheBundle` runs in the bundle's first microtask, once its modules all ran.
   function wrapEveryModule(extras, afterTheBundle) {
-    if (typeof global.__d === 'function' && !global.__sherloDefineWrapped) {
+    if (typeof global.__d === "function" && !global.__sherloDefineWrapped) {
       global.__sherloDefineWrapped = true;
       var originalDefine = global.__d;
       global.__d = function sherloGuardedDefine(factory, moduleId) {
-        if (typeof factory !== 'function') {
+        if (typeof factory !== "function") {
           // Fallback for any unexpected shape - pass through unwrapped.
           return originalDefine.apply(this, arguments);
         }
@@ -319,7 +319,7 @@
           _importDefault,
           _importAll,
           moduleObj,
-          exportsObj
+          exportsObj,
         ) {
           if (extras) extras.beforeModule(exportsObj);
           factoryDepth += 1;
@@ -355,7 +355,7 @@
   // polyfill-level SherloErrorBoundary. React is resolved lazily at call time
   // from the globally stashed reference.
   function patchAppRegistry(AR) {
-    if (!AR || typeof AR.registerComponent !== 'function') return;
+    if (!AR || typeof AR.registerComponent !== "function") return;
     if (AR.__sherloBoundaryPatched) return;
 
     // Production safety + storybook-mode safety: only patch in testing mode.
@@ -368,12 +368,12 @@
     var mode = null;
     try {
       var c =
-        (typeof nm.getSherloConstants === 'function' ? nm.getSherloConstants() : null) ||
-        (typeof nm.getConstants === 'function' ? nm.getConstants() : null);
+        (typeof nm.getSherloConstants === "function" ? nm.getSherloConstants() : null) ||
+        (typeof nm.getConstants === "function" ? nm.getConstants() : null);
       mode = c && c.mode;
     } catch (_) {}
 
-    if (mode !== 'testing') {
+    if (mode !== "testing") {
       return;
     }
 
@@ -393,24 +393,24 @@
         }
         SherloErrorBoundaryP.prototype = Object.create(React.Component.prototype);
         SherloErrorBoundaryP.prototype.constructor = SherloErrorBoundaryP;
-        SherloErrorBoundaryP.displayName = 'SherloErrorBoundary';
+        SherloErrorBoundaryP.displayName = "SherloErrorBoundary";
         SherloErrorBoundaryP.getDerivedStateFromError = function (_error) {
           return { caught: true };
         };
         SherloErrorBoundaryP.prototype.componentDidCatch = function (error, _info) {
           try {
             sendOverTheConnection({
-              action: 'JS_ERROR',
+              action: "JS_ERROR",
               data: {
-                name: (error && error.name) || 'Error',
+                name: (error && error.name) || "Error",
                 message: (error && error.message) || String(error),
-                stack: (error && error.stack) || '',
-                componentStack: '',
+                stack: (error && error.stack) || "",
+                componentStack: "",
               },
             });
           } catch (_) {}
           try {
-            if (global.ErrorUtils && typeof global.ErrorUtils.reportFatalError === 'function') {
+            if (global.ErrorUtils && typeof global.ErrorUtils.reportFatalError === "function") {
               global.ErrorUtils.reportFatalError(error);
             }
           } catch (_) {}
@@ -426,14 +426,14 @@
           return React.createElement(
             SherloErrorBoundaryP,
             null,
-            React.createElement(Component, props)
+            React.createElement(Component, props),
           );
         }
         SherloRootP._sherloWrapped = true;
         SherloRootP.displayName =
-          'SherloRoot(' +
+          "SherloRoot(" +
           ((Component && (Component.displayName || Component.name)) || appKey) +
-          ')';
+          ")";
         return SherloRootP;
       });
     };
@@ -448,18 +448,18 @@
     // The native SherloJSExceptionCapture reads this via JSI on the same JS thread.
     try {
       global.__sherloLastJsError = {
-        name: (error && error.name) || 'Error',
+        name: (error && error.name) || "Error",
         message: (error && error.message) || String(error),
-        stack: (error && error.stack) || '',
+        stack: (error && error.stack) || "",
       };
     } catch (_) {}
     try {
       var nm = getSherloNativeModule();
-      if (nm && typeof nm.reportEarlyJsError === 'function') {
+      if (nm && typeof nm.reportEarlyJsError === "function") {
         nm.reportEarlyJsError(
-          (error && error.name) || 'Error',
+          (error && error.name) || "Error",
           (error && error.message) || String(error),
-          (error && error.stack) || ''
+          (error && error.stack) || "",
         );
         global.__sherloFirstErrorReported = true;
       }
@@ -473,14 +473,14 @@
   //    otherwise swallow the error before it reaches ExceptionsManager or native handlers.
   //    Reuses the existing reportToNative helper (same sync path as module-eval errors;
   //    reportEarlyJsError is a synchronous TurboModule call returning boolean).
-  if (typeof globalThis !== 'undefined' && !globalThis.__sherloReportErrorInstalled) {
+  if (typeof globalThis !== "undefined" && !globalThis.__sherloReportErrorInstalled) {
     globalThis.__sherloReportErrorInstalled = true;
     var __sherloPrevReportError = globalThis.reportError;
     globalThis.reportError = function (err) {
       try {
         reportToNative(err);
       } catch (_) {}
-      if (typeof __sherloPrevReportError === 'function') {
+      if (typeof __sherloPrevReportError === "function") {
         try {
           __sherloPrevReportError.call(globalThis, err);
         } catch (_) {}
@@ -497,11 +497,11 @@
   //    after all synchronous module evaluation completes.
   function installSherloErrorUtilsHandler() {
     try {
-      var EU = typeof ErrorUtils !== 'undefined' ? ErrorUtils : global && global.ErrorUtils;
+      var EU = typeof ErrorUtils !== "undefined" ? ErrorUtils : global && global.ErrorUtils;
       if (
         !EU ||
-        typeof EU.getGlobalHandler !== 'function' ||
-        typeof EU.setGlobalHandler !== 'function'
+        typeof EU.getGlobalHandler !== "function" ||
+        typeof EU.setGlobalHandler !== "function"
       ) {
         return;
       }
@@ -514,7 +514,7 @@
           reportToNative(error);
         } catch (_) {}
         if (isFatal) sayTheStartFailed(error);
-        if (typeof existing === 'function') {
+        if (typeof existing === "function") {
           try {
             existing(error, isFatal);
           } catch (_) {}
@@ -543,7 +543,7 @@
       beforeModule: function (exportsObj) {
         try {
           var _arValue;
-          Object.defineProperty(exportsObj, 'AppRegistry', {
+          Object.defineProperty(exportsObj, "AppRegistry", {
             configurable: true,
             enumerable: false,
             get: function () {
@@ -553,14 +553,14 @@
               _arValue = v;
               // RN's AR re-exporter writes `_e.AppRegistry = void 0` first, then
               // `_e.AppRegistry = t`; keep the trap armed across the void-0 init.
-              if (v && typeof v.registerComponent === 'function') {
+              if (v && typeof v.registerComponent === "function") {
                 try {
                   patchAppRegistry(v);
                 } catch (_) {
                   // Unpatched, the app's root runs without Sherlo's error boundary, as it would.
                 }
                 try {
-                  Object.defineProperty(exportsObj, 'AppRegistry', {
+                  Object.defineProperty(exportsObj, "AppRegistry", {
                     value: v,
                     writable: true,
                     enumerable: true,
@@ -598,8 +598,8 @@
         // - patch that reference directly after each module factory runs.
         try {
           var _arGlobal =
-            (typeof global !== 'undefined' && global.RN$AppRegistry) ||
-            (typeof globalThis !== 'undefined' && globalThis.RN$AppRegistry);
+            (typeof global !== "undefined" && global.RN$AppRegistry) ||
+            (typeof globalThis !== "undefined" && globalThis.RN$AppRegistry);
           if (_arGlobal && !_arGlobal.__sherloBoundaryPatched) {
             patchAppRegistry(_arGlobal);
           }
@@ -608,7 +608,7 @@
         }
       },
     },
-    installSherloErrorUtilsHandler
+    installSherloErrorUtilsHandler,
   );
 
   // 3. ERROR_STORYBOOK_NOT_DISPLAYED timer - fires if the Sherlo Storybook wrapper
@@ -629,17 +629,17 @@
           var sherloNm = getSherloNativeModule();
           if (!sherloNm) return;
           var turboConsts =
-            (typeof sherloNm.getSherloConstants === 'function' && sherloNm.getSherloConstants()) ||
+            (typeof sherloNm.getSherloConstants === "function" && sherloNm.getSherloConstants()) ||
             {};
           var nativeConsts =
-            (typeof sherloNm.getConstants === 'function' && sherloNm.getConstants()) || {};
+            (typeof sherloNm.getConstants === "function" && sherloNm.getConstants()) || {};
           var mode = turboConsts.mode || nativeConsts.mode;
-          if (mode !== 'testing') return;
-          if (typeof sherloNm.sendNativeError === 'function') {
+          if (mode !== "testing") return;
+          if (typeof sherloNm.sendNativeError === "function") {
             sherloNm.sendNativeError(
-              'ERROR_STORYBOOK_NOT_DISPLAYED',
-              'Storybook did not appear within 10s of app launch',
-              ''
+              "ERROR_STORYBOOK_NOT_DISPLAYED",
+              "Storybook did not appear within 10s of app launch",
+              "",
             );
           }
         } catch (_) {}
@@ -707,7 +707,7 @@
   // recorder's own, and native gets back the value itself. A throw in the recorder's own work stops the recording, never the app:
   // every story is then blind ('jsiGlobal', 'recorderStopped').
   function installNativeRecorder() {
-    if (typeof Proxy !== 'function' || typeof WeakMap !== 'function') return;
+    if (typeof Proxy !== "function" || typeof WeakMap !== "function") return;
     if (!global.nativeFabricUIManager) return;
 
     // Sherlo's own module is the SDK talking, not the story: not recorded.
@@ -743,10 +743,10 @@
 
     function keepBlindRoadOnce(kind, name, shared) {
       var noted = shared ? recorder.notedInLaunch : recorder.notedInStory;
-      var key = 'blind ' + kind + ' ' + name;
+      var key = "blind " + kind + " " + name;
       if (noted[key]) return;
       noted[key] = true;
-      keep('blindRoads', { kind: kind, name: name }, shared);
+      keep("blindRoads", { kind: kind, name: name }, shared);
     }
 
     // The recorder's own work, never the app's nor native's: a throw in it writes the shared blind
@@ -763,7 +763,7 @@
     }
 
     function stopRecording() {
-      keepBlindRoadOnce('jsiGlobal', 'recorderStopped', true);
+      keepBlindRoadOnce("jsiGlobal", "recorderStopped", true);
     }
 
     var tagOf = function (value) {
@@ -774,38 +774,38 @@
     function isPlainObject(value) {
       var proto = Object.getPrototypeOf(value);
       if (proto === null) return true;
-      return Object.getPrototypeOf(proto) === null && tagOf(value) === '[object Object]';
+      return Object.getPrototypeOf(proto) === null && tagOf(value) === "[object Object]";
     }
 
     // A JSON-safe copy of a value, with every value JSON cannot carry marked by a "$" key.
     function serialise(value, depth, seen) {
-      if (value === undefined) return { $: 'undefined' };
-      if (value === null || typeof value === 'boolean' || typeof value === 'string') return value;
-      if (typeof value === 'number')
-        return isFinite(value) ? value : { $: 'number', value: String(value) };
-      if (typeof value === 'bigint') return { $: 'bigint', value: String(value) };
-      if (typeof value === 'symbol') return { $unserialisable: 'symbol' };
-      if (value === global) return { $: 'global' };
+      if (value === undefined) return { $: "undefined" };
+      if (value === null || typeof value === "boolean" || typeof value === "string") return value;
+      if (typeof value === "number")
+        return isFinite(value) ? value : { $: "number", value: String(value) };
+      if (typeof value === "bigint") return { $: "bigint", value: String(value) };
+      if (typeof value === "symbol") return { $unserialisable: "symbol" };
+      if (value === global) return { $: "global" };
       // A native value, a callback or a promise already handed out is written as its handle.
       var ref = refs.get(value);
       if (ref) return ref;
-      if (typeof value === 'function') return { $unserialisable: 'function' };
-      if (depth > MAX_DEPTH) return { $unserialisable: 'too deep' };
-      if (seen.indexOf(value) !== -1) return { $unserialisable: 'cycle' };
-      if (typeof ArrayBuffer !== 'undefined') {
+      if (typeof value === "function") return { $unserialisable: "function" };
+      if (depth > MAX_DEPTH) return { $unserialisable: "too deep" };
+      if (seen.indexOf(value) !== -1) return { $unserialisable: "cycle" };
+      if (typeof ArrayBuffer !== "undefined") {
         if (value instanceof ArrayBuffer)
-          return { $unserialisable: 'ArrayBuffer', byteLength: value.byteLength };
+          return { $unserialisable: "ArrayBuffer", byteLength: value.byteLength };
         if (ArrayBuffer.isView && ArrayBuffer.isView(value))
           return { $unserialisable: tagOf(value), byteLength: value.byteLength };
       }
-      if (typeof value.then === 'function') return { $unserialisable: 'promise' };
+      if (typeof value.then === "function") return { $unserialisable: "promise" };
       var tag = tagOf(value);
-      if (tag === '[object Error]') {
+      if (tag === "[object Error]") {
         var code = value.code === undefined ? null : value.code;
-        return { $: 'error', name: value.name, message: value.message, code: code };
+        return { $: "error", name: value.name, message: value.message, code: code };
       }
-      if (tag === '[object Date]')
-        return { $: 'date', value: isNaN(value.getTime()) ? 'Invalid' : value.toISOString() };
+      if (tag === "[object Date]")
+        return { $: "date", value: isNaN(value.getTime()) ? "Invalid" : value.toISOString() };
       seen.push(value);
       try {
         if (Array.isArray(value)) {
@@ -817,7 +817,7 @@
           // A host object, a class instance or anything JSON would flatten.
           var proto = Object.getPrototypeOf(value);
           var name = proto && proto.constructor && proto.constructor.name;
-          return { $unserialisable: 'object', tag: tag, constructor: name || null };
+          return { $unserialisable: "object", tag: tag, constructor: name || null };
         }
         var copy = {};
         Object.keys(value).forEach(function (key) {
@@ -826,7 +826,7 @@
         return copy;
       } catch (_) {
         // A value that throws as it is read is written down as unreadable.
-        return { $unserialisable: 'unreadable', tag: tag };
+        return { $unserialisable: "unreadable", tag: tag };
       } finally {
         seen.pop();
       }
@@ -843,7 +843,7 @@
     var callbackOfFunction = new WeakMap();
     var functionOfCallback = new WeakMap();
     var nextHandle = function () {
-      return '#' + recorder.nextHandle++;
+      return "#" + recorder.nextHandle++;
     };
 
     // Every object and function native made that the bundle may hold: each value behind a
@@ -878,19 +878,19 @@
       return function () {
         var args = Array.prototype.slice.call(arguments);
         var given = args.map(function (arg) {
-          return toNative(arg, moduleName + '.' + methodName, false);
+          return toNative(arg, moduleName + "." + methodName, false);
         });
         var call = quietly(function () {
-          var noted = keep('nativeCalls', {
+          var noted = keep("nativeCalls", {
             module: moduleName,
             method: methodName,
             args: serialised(args),
-            kind: 'sync',
+            kind: "sync",
           });
           for (var i = 0; i < args.length; i++) {
-            if (typeof args[i] === 'function') {
-              given[i] = wrapCallback(noted, i, args[i], moduleName + '.' + methodName);
-              noted.kind = 'async';
+            if (typeof args[i] === "function") {
+              given[i] = wrapCallback(noted, i, args[i], moduleName + "." + methodName);
+              noted.kind = "async";
             }
           }
           return noted;
@@ -909,8 +909,8 @@
         }
         quietly(function () {
           if (!call) return;
-          if (answer && typeof answer.then === 'function') {
-            call.kind = 'async';
+          if (answer && typeof answer.then === "function") {
+            call.kind = "async";
             answer.then(
               function (value) {
                 quietly(function () {
@@ -922,7 +922,7 @@
                 quietly(function () {
                   call.threw = serialised(failure);
                 });
-              }
+              },
             );
           } else {
             call.answer = serialised(answer);
@@ -952,14 +952,14 @@
         var known = wrappedModules[moduleName];
         if (known && known.module === real) return known.standIn;
         if (hasHeldNativeMethod(real)) {
-          keepBlindRoadOnce('jsiGlobal', 'unwrapped:' + moduleName, true);
+          keepBlindRoadOnce("jsiGlobal", "unwrapped:" + moduleName, true);
           return real;
         }
         var methods = {};
         var standIn = new Proxy(real, {
           get: function (target, key) {
             var value = fromNative(target[key], null);
-            if (typeof key !== 'string') return value;
+            if (typeof key !== "string") return value;
             return quietly(function () {
               return moduleMemberForBundle(moduleName, methods, target, key, value);
             }, value);
@@ -974,7 +974,7 @@
     // What the bundle gets of a module's member: a method as one that notes each call, a constant
     // as it is, noted once a story as a call of its name.
     function moduleMemberForBundle(moduleName, methods, target, key, value) {
-      if (typeof value === 'function') {
+      if (typeof value === "function") {
         var description = null;
         try {
           description = Object.getOwnPropertyDescriptor(target, key);
@@ -991,14 +991,14 @@
         methods[key] = { method: value, wrapper: wrapper };
         return wrapper;
       }
-      var constantKey = 'constant ' + moduleName + '.' + key;
+      var constantKey = "constant " + moduleName + "." + key;
       if (!recorder.notedInStory[constantKey]) {
         recorder.notedInStory[constantKey] = true;
-        keep('nativeCalls', {
+        keep("nativeCalls", {
           module: moduleName,
           method: key,
           args: [],
-          kind: 'sync',
+          kind: "sync",
           answer: serialised(value),
         });
       }
@@ -1008,13 +1008,13 @@
     // A lookup of a native module by name, noted each time it is made with whether it found one:
     // that changes what the app draws. The module goes out as its recording stand-in.
     function noteLookup(lookupModule, moduleName, find) {
-      if (typeof moduleName !== 'string' || NOT_RECORDED[moduleName]) return find();
+      if (typeof moduleName !== "string" || NOT_RECORDED[moduleName]) return find();
       var lookup = quietly(function () {
-        return keep('nativeCalls', {
+        return keep("nativeCalls", {
           module: lookupModule,
-          method: 'lookup',
+          method: "lookup",
           args: [moduleName],
-          kind: 'sync',
+          kind: "sync",
         });
       }, null);
       var module;
@@ -1027,7 +1027,7 @@
         throw failure;
       }
       return quietly(function () {
-        lookup.answer = module == null ? null : { $: 'module' };
+        lookup.answer = module == null ? null : { $: "module" };
         return wrapModule(moduleName, module);
       }, module);
     }
@@ -1036,11 +1036,11 @@
     // bridgeless runtime; a bridgeless runtime looks up through global.nativeModuleProxy alone.
     function watchTurboModuleProxy() {
       var real = global.__turboModuleProxy;
-      if (typeof real !== 'function') return;
+      if (typeof real !== "function") return;
       var watched = function (moduleName) {
         var self = this;
         var args = arguments;
-        return noteLookup('__turboModuleProxy', moduleName, function () {
+        return noteLookup("__turboModuleProxy", moduleName, function () {
           return real.apply(self, args);
         });
       };
@@ -1050,7 +1050,7 @@
         // A lookup that cannot be replaced is checked below.
       }
       if (global.__turboModuleProxy !== watched) {
-        keepBlindRoadOnce('jsiGlobal', '__turboModuleProxy', true);
+        keepBlindRoadOnce("jsiGlobal", "__turboModuleProxy", true);
       }
     }
 
@@ -1096,27 +1096,27 @@
         {},
         {
           get: function (_, key) {
-            if (typeof key !== 'string') return real[key];
-            return noteLookup('nativeModuleProxy', key, function () {
+            if (typeof key !== "string") return real[key];
+            return noteLookup("nativeModuleProxy", key, function () {
               return real[key];
             });
           },
           has: function (_, key) {
             var found = key in real;
-            if (typeof key === 'string' && !NOT_RECORDED[key]) {
+            if (typeof key === "string" && !NOT_RECORDED[key]) {
               quietly(function () {
-                keep('nativeCalls', {
-                  module: 'nativeModuleProxy',
-                  method: 'has',
+                keep("nativeCalls", {
+                  module: "nativeModuleProxy",
+                  method: "has",
                   args: [key],
-                  kind: 'sync',
+                  kind: "sync",
                   answer: found,
                 });
               });
             }
             return found;
           },
-        }
+        },
       );
       nativeOfStandIn.set(wrapped, real);
       return wrapped;
@@ -1128,8 +1128,8 @@
     var SHERLO_OWN_DEVICE_EVENTS = { SherloMessage: true, SherloUnansweredRequest: true };
     var isSherloOwnCall = function (moduleName, methodName, args) {
       return (
-        moduleName === 'RCTDeviceEventEmitter' &&
-        methodName === 'emit' &&
+        moduleName === "RCTDeviceEventEmitter" &&
+        methodName === "emit" &&
         SHERLO_OWN_DEVICE_EVENTS[args[0]] === true
       );
     };
@@ -1143,21 +1143,21 @@
       return new Proxy(callable, {
         get: function (target, key) {
           var value = target[key];
-          if (typeof key !== 'string' || typeof value !== 'function') return value;
+          if (typeof key !== "string" || typeof value !== "function") return value;
           var cached = methods[key];
           if (cached && cached.method === value) return cached.wrapper;
           var wrapper = function () {
             var args = argumentsFromNative(arguments);
             quietly(function () {
               if (isSherloOwnCall(moduleName, key, args)) return;
-              keep('nativeCalls', {
-                module: 'callable:' + moduleName,
+              keep("nativeCalls", {
+                module: "callable:" + moduleName,
                 method: key,
                 args: serialised(args),
-                kind: 'async',
+                kind: "async",
               });
               if (recorder.story !== null) {
-                recorder.callsForLaterStories['callable:' + moduleName + '.' + key] = true;
+                recorder.callsForLaterStories["callable:" + moduleName + "." + key] = true;
               }
             });
             return value.apply(target, args);
@@ -1172,10 +1172,10 @@
     // as its recording stand-in.
     function watchCallableModules(module) {
       var register = module.exports.default;
-      if (typeof register !== 'function') return;
-      replaceExport(module, 'default', function (name, moduleOrFactory) {
+      if (typeof register !== "function") return;
+      replaceExport(module, "default", function (name, moduleOrFactory) {
         var factory =
-          typeof moduleOrFactory === 'function'
+          typeof moduleOrFactory === "function"
             ? moduleOrFactory
             : function () {
                 return moduleOrFactory;
@@ -1188,8 +1188,8 @@
     }
 
     var roadHooks = {
-      'react-native/Libraries/BatchedBridge/NativeModules.js': wrapNativeModules,
-      'react-native/Libraries/Core/registerCallableModule.js': watchCallableModules,
+      "react-native/Libraries/BatchedBridge/NativeModules.js": wrapNativeModules,
+      "react-native/Libraries/Core/registerCallableModule.js": watchCallableModules,
     };
     // Called by the line each road's file ends with, as that file's module finishes running.
     global.__sherloNativeRoad = function (road, module) {
@@ -1206,7 +1206,7 @@
       recorder.rendererRoads.commit = true;
       return function () {
         quietly(function () {
-          keep('commits', {});
+          keep("commits", {});
         });
         return completeRoot.apply(this, arguments);
       };
@@ -1218,7 +1218,7 @@
       recorder.rendererRoads.viewEvents = true;
       return function (target, type, nativeEvent) {
         quietly(function () {
-          keep('viewEvents', viewEventOf(target, type, nativeEvent));
+          keep("viewEvents", viewEventOf(target, type, nativeEvent));
         });
         return dispatchEvent.apply(this, arguments);
       };
@@ -1234,7 +1234,7 @@
         // A view whose place cannot be read is written down as outside the story.
       }
       return {
-        component: viewName || (target && typeof target.type === 'string' ? target.type : ''),
+        component: viewName || (target && typeof target.type === "string" ? target.type : ""),
         event: String(type),
         payload: serialised(nativeEvent),
         place: place,
@@ -1247,14 +1247,14 @@
     // The JavaScript engine's own prototypes: what a native value inherits from them is the
     // engine's, handed back as it is, so `call`, `bind` and the like run on the stand-in itself.
     var enginePrototypes = [Object.prototype, Function.prototype, Array.prototype];
-    if (typeof Error === 'function') enginePrototypes.push(Error.prototype);
-    if (typeof Promise === 'function') enginePrototypes.push(Promise.prototype);
+    if (typeof Error === "function") enginePrototypes.push(Error.prototype);
+    if (typeof Promise === "function") enginePrototypes.push(Promise.prototype);
 
     // A function native code made. Never a stand-in, though a Proxy's source reads as native code.
     function isNativeFunction(value) {
-      if (typeof value !== 'function' || nativeOfStandIn.has(value)) return false;
+      if (typeof value !== "function" || nativeOfStandIn.has(value)) return false;
       var source = Function.prototype.toString.call(value);
-      return source.indexOf('[native code]') !== -1 && String(value.name).indexOf('bound ') !== 0;
+      return source.indexOf("[native code]") !== -1 && String(value.name).indexOf("bound ") !== 0;
     }
 
     // Made by native code: a function whose source it holds, an object with no prototype, or an
@@ -1265,13 +1265,13 @@
         return false;
       }
       if (nativeOfStandIn.has(value)) return false;
-      if (typeof value === 'function') return isNativeFunction(value);
-      if (typeof value !== 'object') return false;
+      if (typeof value === "function") return isNativeFunction(value);
+      if (typeof value !== "object") return false;
       try {
         if (Object.getPrototypeOf(value) === null) return true;
         return Object.getOwnPropertyNames(value).some(function (key) {
           var description = Object.getOwnPropertyDescriptor(value, key);
-          return !!description && 'value' in description && isNativeFunction(description.value);
+          return !!description && "value" in description && isNativeFunction(description.value);
         });
       } catch (_) {
         // An object that refuses the look is a host object's.
@@ -1288,8 +1288,8 @@
     // other object or function as its stand-in, so nothing reached from native goes unseen.
     function toBundle(value) {
       return fromNative(value, function (real) {
-        if (typeof Promise === 'function' && real instanceof Promise) return settlingOf(real);
-        if (typeof real === 'object' && isData(real)) return real;
+        if (typeof Promise === "function" && real instanceof Promise) return settlingOf(real);
+        if (typeof real === "object" && isData(real)) return real;
         return standInFor(real, nextHandle());
       });
     }
@@ -1324,35 +1324,35 @@
     }
 
     function withoutUnwrittenFunctions(text) {
-      return text.replace(/"\$unserialisable":"function"/g, '');
+      return text.replace(/"\$unserialisable":"function"/g, "");
     }
 
     function settlingOf(promise) {
-      var ref = { $: 'promise', handle: nextHandle() };
+      var ref = { $: "promise", handle: nextHandle() };
       var settled = promise.then(
         function (value) {
           return quietly(function () {
             var given = toBundle(value);
-            keep('nativeCalls', {
+            keep("nativeCalls", {
               module: ref.handle,
-              method: 'resolve',
+              method: "resolve",
               args: [serialised(given)],
-              kind: 'async',
+              kind: "async",
             });
             return given;
           }, value);
         },
         function (failure) {
           quietly(function () {
-            keep('nativeCalls', {
+            keep("nativeCalls", {
               module: ref.handle,
-              method: 'reject',
+              method: "reject",
               args: [serialised(failure)],
-              kind: 'async',
+              kind: "async",
             });
           });
           throw failure;
-        }
+        },
       );
       refs.set(promise, ref);
       refs.set(settled, ref);
@@ -1396,15 +1396,15 @@
     }
 
     function containerToNative(value, walk, inPlace) {
-      if (typeof value === 'function') {
+      if (typeof value === "function") {
         if (Object.keys(value).length > 0) {
-          keepBlindRoadOnce('workletRuntime', walk.road, false);
+          keepBlindRoadOnce("workletRuntime", walk.road, false);
           return membersToNative(value, walk);
         }
         // One in a container changed in place stays the app's own.
         if (walk.makesCallbacks && !inPlace) return callbackFor(value);
         if (walk.copies.size > 0) {
-          keepBlindRoadOnce('jsiGlobal', 'unrecordable:' + walk.road, false);
+          keepBlindRoadOnce("jsiGlobal", "unrecordable:" + walk.road, false);
         }
         return value;
       }
@@ -1417,10 +1417,10 @@
     // What holds no stand-in the bundle could have put there: a promise, binary data, the global
     // object.
     function isUnwalked(value) {
-      if (value === global || (typeof Promise === 'function' && value instanceof Promise)) {
+      if (value === global || (typeof Promise === "function" && value instanceof Promise)) {
         return true;
       }
-      if (typeof ArrayBuffer === 'undefined') return false;
+      if (typeof ArrayBuffer === "undefined") return false;
       return value instanceof ArrayBuffer || (!!ArrayBuffer.isView && ArrayBuffer.isView(value));
     }
 
@@ -1435,7 +1435,7 @@
       var changed = false;
       Object.keys(value).forEach(function (key) {
         var description = Object.getOwnPropertyDescriptor(value, key);
-        if (!('value' in description)) {
+        if (!("value" in description)) {
           Object.defineProperty(copy, key, description);
           return;
         }
@@ -1462,7 +1462,7 @@
       var swaps = [];
       Object.getOwnPropertyNames(value).forEach(function (key) {
         var description = Object.getOwnPropertyDescriptor(value, key);
-        if (!description || !('value' in description)) return;
+        if (!description || !("value" in description)) return;
         var given = nativeWithin(description.value, walk, true);
         if (given !== description.value) {
           swaps.push({ key: key, description: description, given: given });
@@ -1490,7 +1490,7 @@
         madeOf[swap.key].value = swap.given;
       });
       var copy;
-      if (typeof value === 'function') {
+      if (typeof value === "function") {
         copy = function () {
           return value.apply(this, arguments);
         };
@@ -1506,8 +1506,8 @@
     // A Map's keys and values and a Set's members, swapped in place as membersToNative swaps.
     function entriesToNative(value, walk) {
       var tag = tagOf(value);
-      if (tag !== '[object Map]' && tag !== '[object Set]') return;
-      var isMap = tag === '[object Map]';
+      if (tag !== "[object Map]" && tag !== "[object Set]") return;
+      var isMap = tag === "[object Map]";
       var kind = isMap ? Map : Set;
       var entries = [];
       var changed = false;
@@ -1536,12 +1536,12 @@
       var moduleNames = Object.keys(wrappedModules).filter(function (name) {
         return wrappedModules[name].standIn === held;
       });
-      var name = ref ? ref.handle : moduleNames[0] || 'nativeModuleProxy';
-      keepBlindRoadOnce('jsiGlobal', 'unwrapped:' + name, true);
+      var name = ref ? ref.handle : moduleNames[0] || "nativeModuleProxy";
+      keepBlindRoadOnce("jsiGlobal", "unwrapped:" + name, true);
     }
 
     function callbackFor(callable) {
-      var ref = { $: 'callback', handle: nextHandle() };
+      var ref = { $: "callback", handle: nextHandle() };
       var callback = function () {
         var self = this;
         var args = Array.prototype.slice.call(arguments);
@@ -1549,15 +1549,15 @@
           var bundled = args.map(function (arg) {
             return toBundle(arg);
           });
-          keep('nativeCalls', {
+          keep("nativeCalls", {
             module: ref.handle,
-            method: 'apply',
+            method: "apply",
             args: [serialised(self), serialised(bundled)],
-            kind: 'async',
+            kind: "async",
           });
           return bundled;
         }, args);
-        return toNative(callable.apply(this, given), ref.handle + '.apply', false);
+        return toNative(callable.apply(this, given), ref.handle + ".apply", false);
       };
       refs.set(callable, ref);
       refs.set(callback, ref);
@@ -1574,7 +1574,7 @@
       var written = serialised(args);
       var unwritten = withoutUnwrittenFunctions(JSON.stringify(written));
       if (unwritten.indexOf('"$unserialisable"') !== -1) {
-        keepBlindRoadOnce('jsiGlobal', 'unrecordable:' + road, false);
+        keepBlindRoadOnce("jsiGlobal", "unrecordable:" + road, false);
       }
       return written;
     }
@@ -1586,15 +1586,15 @@
     // may install globals as it runs: they are taken up.
     function noteUse(handle, operation, argsAsRecorded, run, forBundle, asRecorded) {
       var use = quietly(function () {
-        return keep('nativeCalls', {
+        return keep("nativeCalls", {
           module: handle,
           method: operation,
           args: argsAsRecorded(),
-          kind: 'sync',
+          kind: "sync",
         });
       }, null);
       var answer;
-      var laysGlobals = operation === 'apply' || operation === 'construct';
+      var laysGlobals = operation === "apply" || operation === "construct";
       if (laysGlobals) quietly(takeUpBundleGlobals);
       try {
         answer = run();
@@ -1641,9 +1641,9 @@
     }
 
     function descriptorAsRecorded(description) {
-      if (!description) return { $: 'undefined' };
+      if (!description) return { $: "undefined" };
       var written = { configurable: description.configurable, enumerable: description.enumerable };
-      if ('value' in description) {
+      if ("value" in description) {
         written.writable = description.writable;
         written.value = serialised(description.value);
       }
@@ -1659,7 +1659,7 @@
         get: function (ground, key, receiver) {
           var self = nativeOf(receiver);
           var isNativeUse = quietly(function () {
-            return typeof key === 'string' && !isEngineOwn(real, key);
+            return typeof key === "string" && !isEngineOwn(real, key);
           }, false);
           if (!isNativeUse) return Reflect.get(real, key, self);
           // Held or not, when the look fails: the bundle then gets the value as it is.
@@ -1668,7 +1668,7 @@
           }, true);
           return noteUse(
             handle,
-            'get',
+            "get",
             function () {
               return [key];
             },
@@ -1679,29 +1679,29 @@
               if (!isHeld) return toBundle(value);
               // The bundle gets it unwrapped, so its own uses go unseen.
               if (isNativeValue(value) && !refs.get(value)) {
-                keepBlindRoadOnce('jsiGlobal', 'unrecordable:' + handle + '.' + key, false);
+                keepBlindRoadOnce("jsiGlobal", "unrecordable:" + handle + "." + key, false);
               }
               return fromNative(value, null);
-            }
+            },
           );
         },
         has: function (_ground, key) {
-          if (typeof key !== 'string') return Reflect.has(real, key);
+          if (typeof key !== "string") return Reflect.has(real, key);
           return noteUse(
             handle,
-            'has',
+            "has",
             function () {
               return [key];
             },
             function () {
               return Reflect.has(real, key);
-            }
+            },
           );
         },
         ownKeys: function () {
           return noteUse(
             handle,
-            'ownKeys',
+            "ownKeys",
             function () {
               return [];
             },
@@ -1711,18 +1711,18 @@
             null,
             function (keys) {
               return keys.filter(function (key) {
-                return typeof key === 'string';
+                return typeof key === "string";
               });
-            }
+            },
           );
         },
         getOwnPropertyDescriptor: function (ground, key) {
-          if (typeof key !== 'string') {
+          if (typeof key !== "string") {
             return asGroundAllows(ground, key, Reflect.getOwnPropertyDescriptor(real, key));
           }
           return noteUse(
             handle,
-            'getOwnPropertyDescriptor',
+            "getOwnPropertyDescriptor",
             function () {
               return [key];
             },
@@ -1733,18 +1733,18 @@
               asGroundAllows(ground, key, description);
               // A member a ground of the recorder's own holds fixed, it holds as the bundle got it.
               var isWrapped = description && (description.configurable || ground !== real);
-              if (isWrapped && 'value' in description) {
+              if (isWrapped && "value" in description) {
                 description.value = toBundle(description.value);
               }
               return description;
             },
-            descriptorAsRecorded
+            descriptorAsRecorded,
           );
         },
         getPrototypeOf: function (ground) {
           return noteUse(
             handle,
-            'getPrototypeOf',
+            "getPrototypeOf",
             function () {
               return [];
             },
@@ -1754,22 +1754,22 @@
             function (prototype) {
               if (!Reflect.isExtensible(ground)) return prototype;
               return toBundle(prototype);
-            }
+            },
           );
         },
         set: function (_ground, key, value, receiver) {
-          if (typeof key !== 'string') return Reflect.set(real, key, value, nativeOf(receiver));
-          var road = handle + '.set';
+          if (typeof key !== "string") return Reflect.set(real, key, value, nativeOf(receiver));
+          var road = handle + ".set";
           var given = toNative(value, road, true);
           return noteUse(
             handle,
-            'set',
+            "set",
             function () {
               return [key, argumentsAsRecorded(value, road)];
             },
             function () {
               return Reflect.set(real, key, given, nativeOf(receiver));
-            }
+            },
           );
         },
         defineProperty: function (ground, key, description) {
@@ -1780,22 +1780,22 @@
             }
             return isDefined;
           };
-          if (typeof key !== 'string') {
+          if (typeof key !== "string") {
             return fixOnGround(Reflect.defineProperty(real, key, description));
           }
           var given = {};
           Object.keys(description).forEach(function (field) {
-            given[field] = toNative(description[field], handle + '.defineProperty', true);
+            given[field] = toNative(description[field], handle + ".defineProperty", true);
           });
           return noteUse(
             handle,
-            'defineProperty',
+            "defineProperty",
             function () {
               return [key, descriptorAsRecorded(description)];
             },
             function () {
               return fixOnGround(Reflect.defineProperty(real, key, given));
-            }
+            },
           );
         },
         deleteProperty: function (ground, key) {
@@ -1804,16 +1804,16 @@
             if (isDeleted && ground !== real) Reflect.deleteProperty(ground, key);
             return isDeleted;
           };
-          if (typeof key !== 'string') return deleteOnGround(Reflect.deleteProperty(real, key));
+          if (typeof key !== "string") return deleteOnGround(Reflect.deleteProperty(real, key));
           return noteUse(
             handle,
-            'deleteProperty',
+            "deleteProperty",
             function () {
               return [key];
             },
             function () {
               return deleteOnGround(Reflect.deleteProperty(real, key));
-            }
+            },
           );
         },
         // The value itself stops taking members, as unrecorded; a ground of the recorder's own
@@ -1826,14 +1826,14 @@
           return isPrevented;
         },
         apply: function (_ground, self, args) {
-          var road = handle + '.apply';
+          var road = handle + ".apply";
           var given = args.map(function (arg) {
             return toNative(arg, road, true);
           });
           var givenSelf = toNative(self, road, false);
           return noteUse(
             handle,
-            'apply',
+            "apply",
             function () {
               return [serialised(self), argumentsAsRecorded(args, road)];
             },
@@ -1842,20 +1842,20 @@
             },
             function (answer) {
               return toBundle(answer);
-            }
+            },
           );
         },
         construct: function (_ground, args, newTarget) {
-          var road = handle + '.construct';
+          var road = handle + ".construct";
           var given = args.map(function (arg) {
             return toNative(arg, road, true);
           });
           var isOwn = nativeOf(newTarget) === real;
           return noteUse(
             handle,
-            'construct',
+            "construct",
             function () {
-              return [argumentsAsRecorded(args, road), isOwn ? refs.get(real) : { $: 'subclass' }];
+              return [argumentsAsRecorded(args, road), isOwn ? refs.get(real) : { $: "subclass" }];
             },
             function () {
               return Reflect.construct(real, given, isOwn ? real : newTarget);
@@ -1864,7 +1864,7 @@
               return fromNative(made, function (madeReal) {
                 return standInFor(madeReal, nextHandle());
               });
-            }
+            },
           );
         },
       };
@@ -1887,7 +1887,7 @@
         // A host object's: it may hold a member fixed.
       }
       if (!isFixed) return real;
-      return typeof real === 'function' ? function () {}.bind(null) : Object.create(null);
+      return typeof real === "function" ? function () {}.bind(null) : Object.create(null);
     }
 
     // A ground of the recorder's own takes no new members once its value takes none: the engine
@@ -1904,7 +1904,7 @@
           var onGround = Object.getOwnPropertyDescriptor(ground, key);
           if (onGround && !onGround.configurable) return;
           var description = Object.getOwnPropertyDescriptor(real, key);
-          if ('value' in description) description.value = toBundle(description.value);
+          if ("value" in description) description.value = toBundle(description.value);
           Object.defineProperty(ground, key, description);
         });
       });
@@ -1912,7 +1912,7 @@
     }
 
     function standInFor(real, handle) {
-      var ref = { $: 'native', handle: handle, type: typeof real };
+      var ref = { $: "native", handle: handle, type: typeof real };
       var ground = groundOfStandIn(real);
       var standIn = new Proxy(ground, standInHandler(handle, real));
       refs.set(real, ref);
@@ -1979,7 +1979,7 @@
     function plainGlobalOf(name) {
       if (REACT_NATIVE_GLOBALS[name] === true) return null;
       var description = Object.getOwnPropertyDescriptor(global, name);
-      return description && 'value' in description ? description : null;
+      return description && "value" in description ? description : null;
     }
 
     // Lays a native global's stand-in in its place and notes it for every story, before any use of
@@ -2004,9 +2004,9 @@
     // handle, or data written down whole.
     function keepInstalled(name, answer) {
       keep(
-        'nativeCalls',
-        { module: 'global', method: 'installed', args: [name], kind: 'sync', answer: answer },
-        true
+        "nativeCalls",
+        { module: "global", method: "installed", args: [name], kind: "sync", answer: answer },
+        true,
       );
     }
 
@@ -2028,15 +2028,15 @@
       Object.getOwnPropertyNames(value).forEach(function (key) {
         var member = Object.getOwnPropertyDescriptor(value, key);
         if (!member) return;
-        if (!('value' in member)) {
-          members[key] = { $: 'accessor' };
+        if (!("value" in member)) {
+          members[key] = { $: "accessor" };
         } else if (isObjectOrFunction(member.value)) {
-          members[key] = { $: 'native', handle: name + '.' + key, type: typeof member.value };
+          members[key] = { $: "native", handle: name + "." + key, type: typeof member.value };
         } else {
           members[key] = serialised(member.value);
         }
       });
-      return { $: 'shape', type: typeof value, members: members };
+      return { $: "shape", type: typeof value, members: members };
     }
 
     // The globals that cannot be replaced, by name: the value, its road and its shape as noted.
@@ -2049,9 +2049,9 @@
       var shape = shapeOf(name, value);
       shapesKept[name] = { value: value, road: road, written: JSON.stringify(shape) };
       keep(
-        'nativeCalls',
-        { module: 'global', method: 'shape', args: [name], kind: 'sync', answer: shape },
-        true
+        "nativeCalls",
+        { module: "global", method: "shape", args: [name], kind: "sync", answer: shape },
+        true,
       );
     }
 
@@ -2061,30 +2061,30 @@
       Object.keys(shapesKept).forEach(function (name) {
         var kept = shapesKept[name];
         if (JSON.stringify(shapeOf(name, kept.value)) === kept.written) return;
-        keepBlindRoadOnce('jsiGlobal', kept.road, false);
+        keepBlindRoadOnce("jsiGlobal", kept.road, false);
       });
     }
 
     // An own data member's value, read through its description, so no getter runs.
     function ownDataOf(value, key) {
       var member = Object.getOwnPropertyDescriptor(value, key);
-      return member && 'value' in member ? serialised(member.value) : { $: 'undefined' };
+      return member && "value" in member ? serialised(member.value) : { $: "undefined" };
     }
 
     // What a start global the recorder does not record is, read through descriptions alone, for
     // the quick check to tell its own global of that name from the phone's: data as its value, a
     // function by whether native code made it with its name and length, an object by its tag.
     function kindOf(value) {
-      if (typeof value === 'function') {
+      if (typeof value === "function") {
         return {
-          type: 'function',
+          type: "function",
           native: isNativeFunction(value),
-          name: ownDataOf(value, 'name'),
-          length: ownDataOf(value, 'length'),
+          name: ownDataOf(value, "name"),
+          length: ownDataOf(value, "length"),
         };
       }
       if (isObjectOrFunction(value)) {
-        return { type: 'object', tag: ownDataOf(value, Symbol.toStringTag) };
+        return { type: "object", tag: ownDataOf(value, Symbol.toStringTag) };
       }
       return { type: typeof value, value: serialised(value) };
     }
@@ -2115,7 +2115,7 @@
         globalsSeen[name] = true;
         var laid = Object.getOwnPropertyDescriptor(global, name);
         isInTheEnginesRun = isInTheEnginesRun && !!laid && !laid.enumerable;
-        if (name.indexOf('__sherlo') === 0) return;
+        if (name.indexOf("__sherlo") === 0) return;
         var description = plainGlobalOf(name);
         if (description && isInTheEnginesRun) return listNotFromThePhone(name, description.value);
         var isNative = !!description && isNativeValue(description.value);
@@ -2127,21 +2127,21 @@
           }
         }
         if (description && isObjectOrFunction(description.value)) {
-          return keepShape(name, description.value, 'atStart:' + name);
+          return keepShape(name, description.value, "atStart:" + name);
         }
-        keepBlindRoadOnce('jsiGlobal', 'atStart:' + name, true);
+        keepBlindRoadOnce("jsiGlobal", "atStart:" + name, true);
       });
       if (notFromThePhone.length > 0) {
         keep(
-          'nativeCalls',
+          "nativeCalls",
           {
-            module: 'global',
-            method: 'notFromThePhone',
+            module: "global",
+            method: "notFromThePhone",
             args: notFromThePhone,
-            kind: 'sync',
+            kind: "sync",
             answer: kinds,
           },
-          true
+          true,
         );
       }
     });
@@ -2155,7 +2155,7 @@
       namesOfGlobals().forEach(function (name) {
         if (globalsSeen[name]) return;
         globalsSeen[name] = true;
-        if (name.indexOf('__sherlo') === 0) return;
+        if (name.indexOf("__sherlo") === 0) return;
         var description = plainGlobalOf(name);
         var isNative = !!description && isNativeValue(description.value);
         if (!isNative && !asItRan) return;
@@ -2164,7 +2164,7 @@
         // The bundle holds it as it is.
         if (isNative) fromNative(description.value, null);
         if (isNative && asItRan) return keepShape(name, description.value, name);
-        keepBlindRoadOnce('jsiGlobal', name, true);
+        keepBlindRoadOnce("jsiGlobal", name, true);
       });
     }
     function takeUpBundleGlobals() {
@@ -2186,9 +2186,9 @@
       recorder.notedInStory = {};
       recorder.story = storyId;
       Object.keys(recorder.callsForLaterStories).forEach(function (road) {
-        keepBlindRoadOnce('expoNativeEvent', road, false);
+        keepBlindRoadOnce("expoNativeEvent", road, false);
       });
-      if (typeof placeOfView === 'function') recorder.placeOfView = placeOfView;
+      if (typeof placeOfView === "function") recorder.placeOfView = placeOfView;
       quietly(noteChangedShapes);
     }
 
@@ -2208,10 +2208,10 @@
       var roads = recorder.rendererRoads;
       // A renderer that did not take its roads hides the commits and the events of the views.
       if (!roads.commit || !roads.viewEvents) {
-        keepBlindRoadOnce('jsiGlobal', 'nativeFabricUIManager', true);
+        keepBlindRoadOnce("jsiGlobal", "nativeFabricUIManager", true);
       }
       // Without its road, the calls native code makes into the bundle's modules go unseen.
-      if (!recorder.callableRoad) keepBlindRoadOnce('expoNativeEvent', 'callableModules', true);
+      if (!recorder.callableRoad) keepBlindRoadOnce("expoNativeEvent", "callableModules", true);
       if (recorder.picturesAt[storyId] === undefined)
         recorder.picturesAt[storyId] = recorder.order++;
       var pictureAt = recorder.picturesAt[storyId];
@@ -2225,12 +2225,12 @@
       };
       recorder.kept.forEach(function (kept) {
         if (kept.story !== null && kept.story !== storyId) return;
-        if (kept.list === 'commits') {
+        if (kept.list === "commits") {
           recording.commits.push(kept.entry.order);
           return;
         }
         var copy = copyOf(kept.entry);
-        if (kept.list === 'nativeCalls') copy.afterPicture = copy.order > pictureAt;
+        if (kept.list === "nativeCalls") copy.afterPicture = copy.order > pictureAt;
         recording[kept.list].push(copy);
       });
       return recording;

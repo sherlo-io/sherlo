@@ -1,7 +1,7 @@
-'use strict';
+"use strict";
 
-var fromProjectRoot = require('./projectPaths').fromProjectRoot;
-var moduleMapKeyOf = require('./projectPaths').moduleMapKeyOf;
+var fromProjectRoot = require("./projectPaths").fromProjectRoot;
+var moduleMapKeyOf = require("./projectPaths").moduleMapKeyOf;
 
 /**
  * The imports of one Metro module, in the order the module's code numbers them. A require.context
@@ -37,7 +37,7 @@ function importEdgesOf(module) {
  */
 function importsOf(module, projectRoot) {
   return importEdgesOf(module).map(function (edge) {
-    if (edge.isContext) return 'context:' + edge.specifier;
+    if (edge.isContext) return "context:" + edge.specifier;
     return fromProjectRoot(edge.absolutePath, projectRoot);
   });
 }
@@ -55,7 +55,7 @@ function importKeysOf(module, projectRoot) {
   var keys = [];
   importEdgesOf(module).forEach(function (edge) {
     if (edge.isContext) {
-      keys.push('context:' + edge.specifier);
+      keys.push("context:" + edge.specifier);
       return;
     }
     var key = moduleMapKeyOf(edge.absolutePath, projectRoot);

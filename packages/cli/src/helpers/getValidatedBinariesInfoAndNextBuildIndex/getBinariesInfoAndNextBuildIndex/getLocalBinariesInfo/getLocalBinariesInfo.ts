@@ -1,44 +1,44 @@
-import { Platform } from '@sherlo/api-types';
-import crypto from 'crypto';
-import fs from 'fs';
-import path from 'path';
-import { PLATFORMS, PLATFORM_LABEL } from '../../../../constants';
-import { getErrorWithCustomMessage } from '../../../../helpers';
-import { BinaryInfo, BuildType } from '../../../../types';
-import throwError from '../../../throwError';
-import readBuiltAppSherloJson, { IOS_TAR_BUNDLE_PREFIX } from '../../../readBuiltAppSherloJson';
-import runShellCommand from '../../../runShellCommand';
-import accessFileInArchive, { listApkLibEntries } from './accessFileInArchive';
-import accessFileInDirectory from './accessFileInDirectory';
+import { Platform } from "@sherlo/api-types";
+import crypto from "crypto";
+import fs from "fs";
+import path from "path";
+import { PLATFORMS, PLATFORM_LABEL } from "../../../../constants";
+import { getErrorWithCustomMessage } from "../../../../helpers";
+import { BinaryInfo, BuildType } from "../../../../types";
+import throwError from "../../../throwError";
+import readBuiltAppSherloJson, { IOS_TAR_BUNDLE_PREFIX } from "../../../readBuiltAppSherloJson";
+import runShellCommand from "../../../runShellCommand";
+import accessFileInArchive, { listApkLibEntries } from "./accessFileInArchive";
+import accessFileInDirectory from "./accessFileInDirectory";
 
 const PREVIEW_BUILD_JS_BUNDLE_PATH = {
-  android: 'assets/index.android.bundle',
-  ios: 'main.jsbundle',
+  android: "assets/index.android.bundle",
+  ios: "main.jsbundle",
 };
 
 // Expo app.config paths - contains sdkVersion field
 const EXPO_APP_CONFIG_PATH = {
-  android: 'assets/app.config',
-  ios: 'EXConstants.bundle/app.config',
+  android: "assets/app.config",
+  ios: "EXConstants.bundle/app.config",
 };
 
 // expo-dev-client markers
 // iOS: EXDevLauncher.bundle is created by expo-dev-launcher podspec (reliable across SDK 43-55+)
-const EXPO_DEV_CLIENT_IOS_MARKER = 'EXDevLauncher.bundle';
+const EXPO_DEV_CLIENT_IOS_MARKER = "EXDevLauncher.bundle";
 // Android: DevLauncherActivity registered in debug AndroidManifest.xml (reliable across SDK 48-55+)
 const EXPO_DEV_CLIENT_ANDROID_MANIFEST_ACTIVITY =
-  'expo.modules.devlauncher.launcher.DevLauncherActivity';
+  "expo.modules.devlauncher.launcher.DevLauncherActivity";
 
 export type LocalBinariesInfo = { android?: LocalBinaryInfo; ios?: LocalBinaryInfo };
 export type LocalBinaryInfo = Pick<
   BinaryInfo,
-  | 'hash'
-  | 'buildType'
-  | 'sdkVersion'
-  | 'fileName'
-  | 'expoSdkVersion'
-  | 'hasExpoDevClient'
-  | 'androidAbis'
+  | "hash"
+  | "buildType"
+  | "sdkVersion"
+  | "fileName"
+  | "expoSdkVersion"
+  | "hasExpoDevClient"
+  | "androidAbis"
 >;
 
 async function getLocalBinariesInfo({
@@ -93,10 +93,10 @@ async function getLocalBinaryInfoForPlatform({
   let readExpoAppConfig: () => Promise<string | undefined>;
   let androidAbis: string[] | undefined;
 
-  if (fileName.endsWith('.app')) {
+  if (fileName.endsWith(".app")) {
     checkHasJsBundle = () =>
       accessFileInDirectory({
-        operation: 'exists',
+        operation: "exists",
         file: previewBundlePath,
         directory: platformPath,
       });
@@ -106,39 +106,39 @@ async function getLocalBinaryInfoForPlatform({
 
     checkHasExpoDevClient = () =>
       accessFileInDirectory({
-        operation: 'exists',
+        operation: "exists",
         file: EXPO_DEV_CLIENT_IOS_MARKER,
         directory: platformPath,
       });
 
     readExpoAppConfig = async () => {
       const exists = await accessFileInDirectory({
-        operation: 'exists',
+        operation: "exists",
         file: EXPO_APP_CONFIG_PATH[platform],
         directory: platformPath,
       });
       if (!exists) return undefined;
       return accessFileInDirectory({
-        operation: 'read',
+        operation: "read",
         file: EXPO_APP_CONFIG_PATH[platform],
         directory: platformPath,
       });
     };
   } else if (
-    fileName.endsWith('.apk') ||
-    fileName.endsWith('.tar') ||
-    fileName.endsWith('.tar.gz')
+    fileName.endsWith(".apk") ||
+    fileName.endsWith(".tar") ||
+    fileName.endsWith(".tar.gz")
   ) {
-    const archiveType = fileName.endsWith('.apk') ? 'unzip' : 'tar';
+    const archiveType = fileName.endsWith(".apk") ? "unzip" : "tar";
 
     // iOS (.tar/.tar.gz) archives nest files under <AppName>.app/ - created by EAS Build
     // Android (.apk) archives use flat paths - no prefix needed
     const resolveInArchive = (file: string) =>
-      archiveType === 'tar' ? IOS_TAR_BUNDLE_PREFIX + file : file;
+      archiveType === "tar" ? IOS_TAR_BUNDLE_PREFIX + file : file;
 
     checkHasJsBundle = () =>
       accessFileInArchive({
-        operation: 'exists',
+        operation: "exists",
         file: resolveInArchive(previewBundlePath),
         archive: platformPath,
         type: archiveType,
@@ -149,7 +149,7 @@ async function getLocalBinaryInfoForPlatform({
       readBuiltAppSherloJson({ binaryPath: platformPath, fileName, projectRoot });
 
     checkHasExpoDevClient =
-      platform === 'android'
+      platform === "android"
         ? () =>
             checkApkManifestContains({
               apkPath: platformPath,
@@ -158,7 +158,7 @@ async function getLocalBinaryInfoForPlatform({
             })
         : () =>
             accessFileInArchive({
-              operation: 'exists',
+              operation: "exists",
               file: resolveInArchive(EXPO_DEV_CLIENT_IOS_MARKER),
               archive: platformPath,
               type: archiveType,
@@ -167,19 +167,19 @@ async function getLocalBinaryInfoForPlatform({
 
     readExpoAppConfig = () =>
       accessFileInArchive({
-        operation: 'read',
+        operation: "read",
         file: resolveInArchive(EXPO_APP_CONFIG_PATH[platform]),
         archive: platformPath,
         type: archiveType,
         projectRoot,
       });
 
-    if (fileName.endsWith('.apk')) {
+    if (fileName.endsWith(".apk")) {
       androidAbis = await getAndroidApkAbis({ apkPath: platformPath, projectRoot });
     }
   } else {
     throwError({
-      type: 'unexpected',
+      type: "unexpected",
       error: new Error(`Unsupported file format: ${fileName}`),
     });
   }
@@ -187,7 +187,7 @@ async function getLocalBinaryInfoForPlatform({
   const hash = await getBinaryHash(platformPath);
 
   const hasJsBundle = await checkHasJsBundle();
-  const buildType: BuildType = hasJsBundle ? 'preview' : 'development';
+  const buildType: BuildType = hasJsBundle ? "preview" : "development";
 
   let sdkVersion: string | undefined;
   const sherloFileContent = await readSherloFile();
@@ -196,10 +196,10 @@ async function getLocalBinaryInfoForPlatform({
       sdkVersion = JSON.parse(sherloFileContent).version;
     } catch (error) {
       throwError({
-        type: 'unexpected',
+        type: "unexpected",
         error: getErrorWithCustomMessage(
           error,
-          `Invalid assets/sherlo.json in ${PLATFORM_LABEL[platform]} build`
+          `Invalid assets/sherlo.json in ${PLATFORM_LABEL[platform]} build`,
         ),
       });
     }
@@ -245,10 +245,10 @@ async function getExpoSdkVersion({
   try {
     let plutilCommand: string;
 
-    if (fileName.endsWith('.app')) {
+    if (fileName.endsWith(".app")) {
       // .app directory: plutil can read the file directly
       plutilCommand = `plutil -convert json -o - "${path.join(platformPath, appConfigFilePath)}"`;
-    } else if (fileName.endsWith('.tar') || fileName.endsWith('.tar.gz')) {
+    } else if (fileName.endsWith(".tar") || fileName.endsWith(".tar.gz")) {
       // tar archive: extract and pipe to plutil
       plutilCommand = `tar -xOf "${platformPath}" "${IOS_TAR_BUNDLE_PREFIX}${appConfigFilePath}" | plutil -convert json -o - -`;
     } else {
@@ -281,10 +281,10 @@ async function checkApkManifestContains({
     const manifestBuffer = await runShellCommand({
       command: `unzip -p "${apkPath}" AndroidManifest.xml`,
       projectRoot,
-      encoding: 'buffer',
+      encoding: "buffer",
     });
 
-    const searchBuffer = Buffer.from(searchString, 'utf16le');
+    const searchBuffer = Buffer.from(searchString, "utf16le");
 
     return manifestBuffer.includes(searchBuffer);
   } catch {
@@ -313,17 +313,17 @@ async function getBinaryHash(filePath: string): Promise<string> {
 
   if (!stats.isDirectory()) {
     return new Promise((resolve, reject) => {
-      const hash = crypto.createHash('sha256');
+      const hash = crypto.createHash("sha256");
       const stream = fs.createReadStream(filePath);
 
-      stream.on('data', (data) => hash.update(data));
-      stream.on('end', () => resolve(hash.digest('hex')));
-      stream.on('error', reject);
+      stream.on("data", (data) => hash.update(data));
+      stream.on("end", () => resolve(hash.digest("hex")));
+      stream.on("error", reject);
     });
   }
 
   // Directory handling
-  const hash = crypto.createHash('sha256');
+  const hash = crypto.createHash("sha256");
   const files = await getFilesRecursively(filePath);
 
   // Sort files to ensure consistent order
@@ -338,7 +338,7 @@ async function getBinaryHash(filePath: string): Promise<string> {
     hash.update(content);
   }
 
-  return hash.digest('hex');
+  return hash.digest("hex");
 }
 
 async function getFilesRecursively(dir: string): Promise<string[]> {

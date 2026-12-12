@@ -1,4 +1,4 @@
-import { throwError } from '../../../helpers';
+import { throwError } from "../../../helpers";
 import {
   renderMetroConfigAlreadyUpdated,
   renderMetroConfigNeedsManualEdit,
@@ -6,11 +6,11 @@ import {
   renderMetroConfigTitle,
   renderMetroConfigUpdated,
   renderMetroConfigWithoutWithStorybook,
-} from '../../../render/initMetroConfig';
-import { printLines, trackProgress } from '../helpers';
-import { EVENT } from './constants';
-import readMetroConfigState from './readMetroConfigState';
-import writeMetroConfigUpdate from './writeMetroConfigUpdate';
+} from "../../../render/initMetroConfig";
+import { printLines, trackProgress } from "../helpers";
+import { EVENT } from "./constants";
+import readMetroConfigState from "./readMetroConfigState";
+import writeMetroConfigUpdate from "./writeMetroConfigUpdate";
 
 async function metroConfig(sessionId: string | null): Promise<void> {
   printLines(renderMetroConfigTitle());
@@ -19,14 +19,14 @@ async function metroConfig(sessionId: string | null): Promise<void> {
   try {
     state = await readMetroConfigState();
   } catch (error) {
-    await trackProgress({ event: EVENT, params: { status: 'failed', error }, sessionId });
+    await trackProgress({ event: EVENT, params: { status: "failed", error }, sessionId });
     throw error;
   }
 
   if (!state.path) {
     printLines(renderMetroConfigNotFound());
-    await trackProgress({ event: EVENT, params: { status: 'failed:not_found' }, sessionId });
-    throwError({ message: 'metro.config.js not found' });
+    await trackProgress({ event: EVENT, params: { status: "failed:not_found" }, sessionId });
+    throwError({ message: "metro.config.js not found" });
     return;
   }
 
@@ -34,7 +34,7 @@ async function metroConfig(sessionId: string | null): Promise<void> {
     printLines(renderMetroConfigAlreadyUpdated(state.path));
     await trackProgress({
       event: EVENT,
-      params: { status: 'already_updated', path: state.path },
+      params: { status: "already_updated", path: state.path },
       sessionId,
     });
     return;
@@ -44,10 +44,10 @@ async function metroConfig(sessionId: string | null): Promise<void> {
     printLines(renderMetroConfigWithoutWithStorybook(state.path));
     await trackProgress({
       event: EVENT,
-      params: { status: 'failed:no_with_storybook', path: state.path },
+      params: { status: "failed:no_with_storybook", path: state.path },
       sessionId,
     });
-    throwError({ message: 'withStorybook(...) not found in metro.config.js' });
+    throwError({ message: "withStorybook(...) not found in metro.config.js" });
     return;
   }
 
@@ -57,7 +57,7 @@ async function metroConfig(sessionId: string | null): Promise<void> {
   } catch (error) {
     await trackProgress({
       event: EVENT,
-      params: { status: 'failed', error, path: state.path },
+      params: { status: "failed", error, path: state.path },
       sessionId,
     });
     throw error;
@@ -67,7 +67,7 @@ async function metroConfig(sessionId: string | null): Promise<void> {
     printLines(renderMetroConfigNeedsManualEdit(state.path));
     await trackProgress({
       event: EVENT,
-      params: { status: 'failed:manual_edit', path: state.path },
+      params: { status: "failed:manual_edit", path: state.path },
       sessionId,
     });
     return;
@@ -76,7 +76,7 @@ async function metroConfig(sessionId: string | null): Promise<void> {
   printLines(renderMetroConfigUpdated(state.path));
   await trackProgress({
     event: EVENT,
-    params: { status: 'updated', path: state.path },
+    params: { status: "updated", path: state.path },
     sessionId,
   });
 }

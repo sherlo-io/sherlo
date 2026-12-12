@@ -1,6 +1,6 @@
-import ansiEscapes from 'ansi-escapes';
-import { renderEnterPrompt } from '../../../render/initStorybookAccess';
-import { workstation } from '../../../seams/workstation';
+import ansiEscapes from "ansi-escapes";
+import { renderEnterPrompt } from "../../../render/initStorybookAccess";
+import { workstation } from "../../../seams/workstation";
 
 /**
  * Stop the setup on "Ready to move on? Press Enter..." so a developer can act on the Storybook

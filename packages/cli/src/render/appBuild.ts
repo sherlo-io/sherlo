@@ -13,23 +13,23 @@
  * Pure, like the rest of the layer: a duration arrives in seconds and is phrased here, never read
  * off a clock.
  */
-import chalk from 'chalk';
-import type { Platform } from '@sherlo/api-types';
-import { DOCS_LINK, PLATFORM_LABEL } from '../constants';
-import { renderSectionTitle } from './initLines';
+import chalk from "chalk";
+import type { Platform } from "@sherlo/api-types";
+import { DOCS_LINK, PLATFORM_LABEL } from "../constants";
+import { renderSectionTitle } from "./initLines";
 import {
   projectPageUrl,
   renderFailedTestStep,
   renderHelpBlock,
   renderTestStep,
   type SherloProject,
-} from './testSteps';
+} from "./testSteps";
 
 /** Why a platform needs a new app build, as the staged gate decided it. */
-export type AppBuildReason = 'nothing-stored' | 'native-changed';
+export type AppBuildReason = "nothing-stored" | "native-changed";
 
 /** Which command built the app: a test goes on to upload it, `sherlo build` only keeps it. */
-export type AppBuildCommand = 'test' | 'build';
+export type AppBuildCommand = "test" | "build";
 
 /** `1m 28s`, or `42s` under a minute. */
 export function formatBuildDuration(seconds: number): string {
@@ -43,9 +43,9 @@ export function formatBuildDuration(seconds: number): string {
  * setting named by the file a developer edits), or a native module with its version.
  */
 export type NativeChange =
-  | { change: 'changed' | 'added' | 'removed'; file: string }
-  | { change: 'added' | 'removed'; module: string; version: string }
-  | { change: 'changed'; module: string; from: string; to: string };
+  | { change: "changed" | "added" | "removed"; file: string }
+  | { change: "added" | "removed"; module: string; version: string }
+  | { change: "changed"; module: string; from: string; to: string };
 
 /** What changed since the stored app build, and which test built it. */
 export type ChangesSinceStoredBuild = { storedBuildIndex: number; changes: NativeChange[] };
@@ -64,10 +64,10 @@ export type WhyANewAppBuild = {
 export const NATIVE_CHANGES_LISTED = 8;
 
 /** Coloured when printed, not when loaded: a run decides whether colour is on after the import. */
-function changeMark(change: NativeChange['change']): string {
-  if (change === 'added') return chalk.green('+');
-  if (change === 'removed') return chalk.red('-');
-  return chalk.yellow('~');
+function changeMark(change: NativeChange["change"]): string {
+  if (change === "added") return chalk.green("+");
+  if (change === "removed") return chalk.red("-");
+  return chalk.yellow("~");
 }
 
 /**
@@ -87,8 +87,8 @@ export function renderNativeChanges(changes: NativeChange[]): string[] {
 
 /** A native change as a line of words: the file, `name version`, or `name old → new`. */
 export function describeChange(change: NativeChange): string {
-  if ('file' in change) return change.file;
-  if ('from' in change) return `${change.module} ${change.from} → ${change.to}`;
+  if ("file" in change) return change.file;
+  if ("from" in change) return `${change.module} ${change.from} → ${change.to}`;
   return `${change.module} ${change.version}`;
 }
 
@@ -131,16 +131,16 @@ export function renderAppBuildDone({
 export function renderAppBuildNextStep(): string[] {
   return [
     // The underline is one longer than the title: the emoji is counted as one character and drawn as two.
-    ...renderSectionTitle('👉 Next step', 12),
-    chalk.bold('Test your app'),
+    ...renderSectionTitle("👉 Next step", 12),
+    chalk.bold("Test your app"),
     `   ${chalk.cyan(
-      'npx sherlo test'
+      "npx sherlo test",
     )} skips building the app until native code or build settings change.`,
   ];
 }
 
 /** Where an iOS build's configuration came from: the config file, the app's own Release, or the scheme's archive configuration. */
-export type IosConfigurationSource = 'config' | 'release' | 'archive';
+export type IosConfigurationSource = "config" | "release" | "archive";
 
 /**
  * What an iOS build picked, said once before the compile starts: the scheme (and the ones passed
@@ -164,14 +164,14 @@ export function renderIosBuildPicked({
     ...(passedOverSchemes.length > 0
       ? [
           chalk.dim(
-            `Picked scheme "${scheme}", the only one that builds an app. Skipped: ${passedOverSchemes.join(', ')}.`
+            `Picked scheme "${scheme}", the only one that builds an app. Skipped: ${passedOverSchemes.join(", ")}.`,
           ),
         ]
       : []),
-    ...(configurationFrom === 'archive'
+    ...(configurationFrom === "archive"
       ? [
           chalk.dim(
-            `No Release configuration, so using "${configuration}", the one the scheme archives with. To change it, set build.ios.configuration in sherlo.config.json.`
+            `No Release configuration, so using "${configuration}", the one the scheme archives with. To change it, set build.ios.configuration in sherlo.config.json.`,
           ),
         ]
       : []),
@@ -191,9 +191,9 @@ export function renderUnknownIosConfiguration({
   configurations: string[];
 }): string {
   return [
-    `Can't pick an iOS configuration: the app has no "${configuration}". It has ${configurations.join(', ')}.`,
+    `Can't pick an iOS configuration: the app has no "${configuration}". It has ${configurations.join(", ")}.`,
     `Set build.ios.configuration in sherlo.config.json to one of them.`,
-  ].join('\n');
+  ].join("\n");
 }
 
 /**
@@ -205,7 +205,7 @@ export function renderAndroidFlavorsNeedATask({ tasks }: { tasks: string[] }): s
     `Can't pick an Android flavor: the app has several, so Sherlo can't tell which to build.`,
     `Set build.android.task in sherlo.config.json to one of these:`,
     ...tasks.map((task) => `   ${task}`),
-  ].join('\n');
+  ].join("\n");
 }
 
 /**
@@ -228,11 +228,11 @@ export function renderAppBuildFailed({
     ...renderFailedTestStep(`Building the ${PLATFORM_LABEL[platform]} app`),
     `The build failed after ${formatBuildDuration(seconds)}. Last lines of the log:`,
     ...lastLines.map((line) => chalk.dim(`   | ${line}`)),
-    '',
+    "",
     `Full log: ${logPath}`,
-    `Fix the build, then run ${chalk.cyan('npx sherlo build')} again.`,
+    `Fix the build, then run ${chalk.cyan("npx sherlo build")} again.`,
     renderRunOnCi(),
-    '',
+    "",
     ...renderHelpBlock(),
   ];
 }
@@ -252,7 +252,7 @@ export function renderRunOnCi(project?: SherloProject): string {
 export function renderEasHostedVariables(profile: string, environment: string): string[] {
   return [
     chalk.yellow(
-      `! eas.json profile "${profile}" uses variables stored on Expo's servers (environment: ${environment}).`
+      `! eas.json profile "${profile}" uses variables stored on Expo's servers (environment: ${environment}).`,
     ),
     chalk.yellow("  A build on this machine can't read them."),
     chalk.yellow('  If the app needs them, set them in sherlo.config.json "build.env".'),
@@ -267,14 +267,14 @@ export function renderEasHostedVariables(profile: string, environment: string): 
 export function renderBinaryPathFlagGone(): { message: string; below: string } {
   return {
     message:
-      '`npx sherlo test` builds your app itself, so it no longer takes `--android` or `--ios`, ' +
-      'or `android` and `ios` paths in sherlo.config.json.',
+      "`npx sherlo test` builds your app itself, so it no longer takes `--android` or `--ios`, " +
+      "or `android` and `ios` paths in sherlo.config.json.",
     below: [
-      'To build ahead of time, run `npx sherlo build`. The next `npx sherlo test` uses the app ' +
-        'from the local build cache.',
+      "To build ahead of time, run `npx sherlo build`. The next `npx sherlo test` uses the app " +
+        "from the local build cache.",
       "If Gradle or Xcode can't build your app on their own, set `build.android.command` and " +
-        '`build.android.output` (or the `ios` ones) in sherlo.config.json.',
-    ].join('\n'),
+        "`build.android.output` (or the `ios` ones) in sherlo.config.json.",
+    ].join("\n"),
   };
 }
 
@@ -298,6 +298,6 @@ export function renderBundleHoldsNoStories(): { message: string } {
 export function renderPlatformUnknown(givenPlatform: string): { message: string; below: string } {
   return {
     message: `\`--platform\` takes \`android\` or \`ios\`, not \`${givenPlatform}\`.`,
-    below: 'Leave `--platform` out to test both platforms in one job.',
+    below: "Leave `--platform` out to test both platforms in one job.",
   };
 }

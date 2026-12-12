@@ -9,41 +9,41 @@
  *     so a case can read what was SAVED, and the UNFOLDED bytes - the only place a printed token
  *     would show.
  */
-import { describe, expect, it } from 'vitest';
-import login from '../login';
-import { runPose } from '../../pose/pose';
-import type { CommandPose } from '../../../seams/commandPose';
-import { captureTranscript } from '../../../helpers/transcriptSink';
-import { installBrowser, posedBrowser } from '../../../seams/browser';
+import { describe, expect, it } from "vitest";
+import login from "../login";
+import { runPose } from "../../pose/pose";
+import type { CommandPose } from "../../../seams/commandPose";
+import { captureTranscript } from "../../../helpers/transcriptSink";
+import { installBrowser, posedBrowser } from "../../../seams/browser";
 import {
   installSavedLogins,
   posedSavedLogins,
   type PosedLogins,
   type SavedLogin,
-} from '../../../seams/savedLogins';
+} from "../../../seams/savedLogins";
 import {
   installServerCalls,
   posedServerCalls,
   type ScriptedCall,
-} from '../../../seams/serverCalls';
-import { installSurroundings, posedSurroundings } from '../../../seams/surroundings';
+} from "../../../seams/serverCalls";
+import { installSurroundings, posedSurroundings } from "../../../seams/surroundings";
 
-const SERVICE_ADDRESS = 'https://api.sherlo.io/graphql';
-const ENV = { SKIP_INTRO: 'true', SHERLO_API_URL: SERVICE_ADDRESS };
+const SERVICE_ADDRESS = "https://api.sherlo.io/graphql";
+const ENV = { SKIP_INTRO: "true", SHERLO_API_URL: SERVICE_ADDRESS };
 
-const LOGIN_ID = 'lg7Qm2Xa';
-const EXPIRES_AT = '2026-10-01T12:10:00.000Z';
+const LOGIN_ID = "lg7Qm2Xa";
+const EXPIRES_AT = "2026-10-01T12:10:00.000Z";
 /** A moment before the pending login's expiry. */
-const BEFORE_EXPIRY = '2026-10-01T12:00:05.000Z';
+const BEFORE_EXPIRY = "2026-10-01T12:00:05.000Z";
 /** A moment after the pending login expired. */
-const AFTER_EXPIRY = '2026-10-01T12:10:01.000Z';
+const AFTER_EXPIRY = "2026-10-01T12:10:01.000Z";
 
-const LOGIN_TOKEN = 'sht_newlogintoken000000000000000000';
-const OLD_LOGIN_TOKEN = 'sht_oldlogintoken000000000000000000';
-const EMAIL = 'anna@example.com';
+const LOGIN_TOKEN = "sht_newlogintoken000000000000000000";
+const OLD_LOGIN_TOKEN = "sht_oldlogintoken000000000000000000";
+const EMAIL = "anna@example.com";
 
 const START: ScriptedCall = {
-  call: 'startCliLogin',
+  call: "startCliLogin",
   with: {},
   answer: {
     loginId: LOGIN_ID,
@@ -52,26 +52,26 @@ const START: ScriptedCall = {
   },
 };
 
-function poll(answer: Extract<ScriptedCall, { call: 'pollCliLogin' }>['answer']): ScriptedCall {
-  return { call: 'pollCliLogin', with: { loginId: LOGIN_ID }, answer };
+function poll(answer: Extract<ScriptedCall, { call: "pollCliLogin" }>["answer"]): ScriptedCall {
+  return { call: "pollCliLogin", with: { loginId: LOGIN_ID }, answer };
 }
 
-const PENDING = poll({ status: 'pending' });
-const APPROVED = poll({ status: 'approved', email: EMAIL, token: LOGIN_TOKEN });
+const PENDING = poll({ status: "pending" });
+const APPROVED = poll({ status: "approved", email: EMAIL, token: LOGIN_TOKEN });
 
-describe('sherlo login', () => {
-  it('prints the authorize link on its own line whether or not the browser opened', async () => {
+describe("sherlo login", () => {
+  it("prints the authorize link on its own line whether or not the browser opened", async () => {
     const screens: string[] = [];
 
     for (const opened of [true, false]) {
       const { screen, exitCode, refusals } = await runPose(
-        loginPose({ api: [START, APPROVED], browser: { opened } })
+        loginPose({ api: [START, APPROVED], browser: { opened } }),
       );
 
       expect(refusals).toEqual([]);
       expect(exitCode).toBe(0);
       // The link is alone on its line: nothing but the indent around it once the colour is off.
-      expect(plainLines(screen)).toContain('  <LOGIN_LINK>');
+      expect(plainLines(screen)).toContain("  <LOGIN_LINK>");
       screens.push(screen);
     }
 
@@ -89,7 +89,7 @@ describe('sherlo login', () => {
     expect(plain(printed)).toContain(`Logged in as ${EMAIL}`);
   });
 
-  it('never prints the login token', async () => {
+  it("never prints the login token", async () => {
     const loggingIn = await runLoginOnSeams({ api: [START, APPROVED] });
     const alreadyIn = await runLoginOnSeams({
       api: [listTeamsAnswer()],
@@ -102,49 +102,49 @@ describe('sherlo login', () => {
     expect(alreadyIn.printed).not.toContain(LOGIN_TOKEN);
   });
 
-  it('says it is already logged in and starts no new login when the saved login still works', async () => {
+  it("says it is already logged in and starts no new login when the saved login still works", async () => {
     const { screen, exitCode, refusals, unusedCalls } = await runPose(
       loginPose({
         api: [listTeamsAnswer()],
         logins: { [SERVICE_ADDRESS]: { email: EMAIL, token: LOGIN_TOKEN } },
-      })
+      }),
     );
 
     // A started login would be a call the pose did not script, and so a refusal.
     expect(refusals).toEqual([]);
     expect(unusedCalls).toEqual([]);
     expect(plain(screen)).toContain(`Already logged in as ${EMAIL}`);
-    expect(plain(screen)).not.toContain('<LOGIN_LINK>');
+    expect(plain(screen)).not.toContain("<LOGIN_LINK>");
     expect(exitCode).toBe(0);
   });
 
-  it('starts a new login when the service refuses the saved one', async () => {
+  it("starts a new login when the service refuses the saved one", async () => {
     const { printed, refusal, savedLogin } = await runLoginOnSeams({
-      api: [{ call: 'listTeams', with: {}, answer: { error: 'Unauthorized' } }, START, APPROVED],
+      api: [{ call: "listTeams", with: {}, answer: { error: "Unauthorized" } }, START, APPROVED],
       logins: { [SERVICE_ADDRESS]: { email: EMAIL, token: OLD_LOGIN_TOKEN } },
     });
 
     expect(refusal).toBeUndefined();
     expect(savedLogin).toEqual({ token: LOGIN_TOKEN, email: EMAIL });
     expect(plain(printed)).toContain(`Logged in as ${EMAIL}`);
-    expect(plain(printed)).not.toContain('Already logged in');
+    expect(plain(printed)).not.toContain("Already logged in");
   });
 
-  it('says the login expired and exits 1 when nobody authorized it in time', async () => {
+  it("says the login expired and exits 1 when nobody authorized it in time", async () => {
     // Every road to it: the clock passed `expiresAt` while the login was still pending, the
     // service itself answered that the login expired, and an `expiresAt` that is not a time - which
     // would otherwise be a wait with no end.
     const clockRanOut = loginPose({ api: [START, PENDING], clock: [AFTER_EXPIRY] });
-    const serviceSaidSo = loginPose({ api: [START, PENDING, poll({ status: 'expired' })] });
+    const serviceSaidSo = loginPose({ api: [START, PENDING, poll({ status: "expired" })] });
     const noTimeToWaitFor = loginPose({
       api: [
         {
-          call: 'startCliLogin',
+          call: "startCliLogin",
           with: {},
           answer: {
             loginId: LOGIN_ID,
             authorizeUrl: `https://app.sherlo.io/cli-login/${LOGIN_ID}`,
-            expiresAt: 'not a time',
+            expiresAt: "not a time",
           },
         },
         PENDING,
@@ -156,21 +156,21 @@ describe('sherlo login', () => {
 
       expect(refusals).toEqual([]);
       expect(unusedCalls).toEqual([]);
-      expect(plain(screen)).toContain('ERROR: The login expired');
-      expect(plain(screen)).toContain('Nobody clicked Authorize in time.');
-      expect(plain(screen)).toContain('Run `npx sherlo login` to start a new one.');
+      expect(plain(screen)).toContain("ERROR: The login expired");
+      expect(plain(screen)).toContain("Nobody clicked Authorize in time.");
+      expect(plain(screen)).toContain("Run `npx sherlo login` to start a new one.");
       expect(exitCode).toBe(1);
     }
   });
 
-  it('says the login was cancelled and exits 1 when the person clicked Cancel', async () => {
+  it("says the login was cancelled and exits 1 when the person clicked Cancel", async () => {
     const { screen, exitCode, refusals } = await runPose(
-      loginPose({ api: [START, PENDING, poll({ status: 'cancelled' })] })
+      loginPose({ api: [START, PENDING, poll({ status: "cancelled" })] }),
     );
 
     expect(refusals).toEqual([]);
-    expect(plain(screen)).toContain('ERROR: The login was canceled in the browser.');
-    expect(plain(screen)).toContain('Run `npx sherlo login` to start a new one.');
+    expect(plain(screen)).toContain("ERROR: The login was canceled in the browser.");
+    expect(plain(screen)).toContain("Run `npx sherlo login` to start a new one.");
     expect(exitCode).toBe(1);
   });
 });
@@ -181,10 +181,10 @@ describe('sherlo login', () => {
 function loginPose(stated: Partial<CommandPose>): CommandPose {
   return {
     pose: 1,
-    argv: ['login'],
+    argv: ["login"],
     files: {},
     env: ENV,
-    git: 'none',
+    git: "none",
     bundles: {},
     api: [],
     masks: {},
@@ -197,9 +197,9 @@ function loginPose(stated: Partial<CommandPose>): CommandPose {
 /** The answer that says a saved login still works. */
 function listTeamsAnswer(): ScriptedCall {
   return {
-    call: 'listTeams',
+    call: "listTeams",
     with: {},
-    answer: { teams: [{ id: 'tm000001', name: 'Storefront', projectCount: 2, role: 'owner' }] },
+    answer: { teams: [{ id: "tm000001", name: "Storefront", projectCount: 2, role: "owner" }] },
   };
 }
 
@@ -212,7 +212,7 @@ async function runLoginOnSeams(world: {
   logins?: PosedLogins;
 }): Promise<{ printed: string; refusal: string | undefined; savedLogin: SavedLogin | undefined }> {
   const logins = posedSavedLogins(world.logins);
-  const surroundings = posedSurroundings({ env: ENV, git: 'none', clock: [BEFORE_EXPIRY] });
+  const surroundings = posedSurroundings({ env: ENV, git: "none", clock: [BEFORE_EXPIRY] });
 
   const uninstall = [
     installServerCalls(posedServerCalls(world.api)),
@@ -227,11 +227,11 @@ async function runLoginOnSeams(world: {
     const transcript = await captureTranscript(() =>
       login().catch((error: Error) => {
         refusal = error.message;
-      })
+      }),
     );
 
     return {
-      printed: `${transcript.stdout}${transcript.stderr}${refusal ?? ''}`,
+      printed: `${transcript.stdout}${transcript.stderr}${refusal ?? ""}`,
       refusal,
       savedLogin: logins.read(SERVICE_ADDRESS),
     };
@@ -243,9 +243,9 @@ async function runLoginOnSeams(world: {
 /** A screen with its colour taken off, for a case about words rather than styling. */
 function plain(screen: string): string {
   // eslint-disable-next-line no-control-regex
-  return screen.replace(/\x1b\[[0-9;]*[A-Za-z]/g, '');
+  return screen.replace(/\x1b\[[0-9;]*[A-Za-z]/g, "");
 }
 
 function plainLines(screen: string): string[] {
-  return plain(screen).split('\n');
+  return plain(screen).split("\n");
 }

@@ -3,9 +3,9 @@ import {
   EAS_BUILD_SCRIPT_NAME_OPTION,
   TEST_EAS_CLOUD_BUILD_COMMAND,
   WAIT_FOR_EAS_BUILD_OPTION,
-} from '../../constants';
-import { Command, Options } from '../../types';
-import throwError from '../throwError';
+} from "../../constants";
+import { Command, Options } from "../../types";
+import throwError from "../throwError";
 
 function validateRequiredOptions({
   command,

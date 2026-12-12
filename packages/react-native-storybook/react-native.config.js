@@ -1,4 +1,4 @@
-'use strict';
+"use strict";
 
 // How React Native's autolinking (@react-native-community/cli-config) and Expo's (its React Native
 // config path) link this package's native code. They run this file as a script while an app is
@@ -21,20 +21,20 @@
 // checkout of this repository has only metro/.
 function loadMetroScript(name) {
   try {
-    return require('./dist-metro/' + name);
+    return require("./dist-metro/" + name);
   } catch (distMetroMissing) {
-    return require('./metro/' + name);
+    return require("./metro/" + name);
   }
 }
 
-const sherloBuild = loadMetroScript('sherloBuild').readSherloBuild(process.env);
-const isNativeCodeInEveryBuild = sherloBuild === 'storybook' || sherloBuild === 'app-and-storybook';
+const sherloBuild = loadMetroScript("sherloBuild").readSherloBuild(process.env);
+const isNativeCodeInEveryBuild = sherloBuild === "storybook" || sherloBuild === "app-and-storybook";
 
 // Android's generated package list is one file shared by every build type, while `buildTypes` only
 // limits the Gradle dependency. A plain import of SherloModulePackage would then fail to compile in
 // a build that does not link the library. So the package is looked up by its class name: Sherlo's
 // own package where the library is linked, a package with nothing in it where it is not.
-const SHERLO_PACKAGE_CLASS = 'io.sherlo.storybookreactnative.SherloModulePackage';
+const SHERLO_PACKAGE_CLASS = "io.sherlo.storybookreactnative.SherloModulePackage";
 const androidPackageFoundByName = `new Object() {
         com.facebook.react.ReactPackage loadSherloPackage() {
           try {
@@ -53,18 +53,18 @@ const androidPackageFoundByName = `new Object() {
 // codegen, so a store build would have no such folder and fail to configure. android/cpp-autolinking
 // is shipped with the package: it adds the generated glue where it exists, and an empty stand-in
 // under the same names where it does not.
-const CPP_LINKING_THAT_EVERY_BUILD_TYPE_HAS = 'cpp-autolinking/CMakeLists.txt';
+const CPP_LINKING_THAT_EVERY_BUILD_TYPE_HAS = "cpp-autolinking/CMakeLists.txt";
 
 // Autolinking runs this file with the folder `pod install` runs in as the working directory
 // (usually <app>/ios, or the app root with --project-directory=ios); Expo requires it in-process
 // from the same folder. So the Podfile is looked for there, then in each parent.
-const fs = require('fs');
-const path = require('path');
+const fs = require("fs");
+const path = require("path");
 
 function findPodfile() {
   let folder = process.cwd();
   for (;;) {
-    for (const candidate of [path.join(folder, 'Podfile'), path.join(folder, 'ios', 'Podfile')]) {
+    for (const candidate of [path.join(folder, "Podfile"), path.join(folder, "ios", "Podfile")]) {
       if (fs.existsSync(candidate)) return candidate;
     }
     const parent = path.dirname(folder);
@@ -76,10 +76,10 @@ function findPodfile() {
 // The Podfile's code, comment lines left out.
 function readPodfileCode(podfile) {
   return fs
-    .readFileSync(podfile, 'utf8')
-    .split('\n')
-    .filter((line) => !line.trim().startsWith('#'))
-    .join('\n');
+    .readFileSync(podfile, "utf8")
+    .split("\n")
+    .filter((line) => !line.trim().startsWith("#"))
+    .join("\n");
 }
 
 // The configuration names the Podfile maps, from every `'Name' => :debug` pair (the `project` and
@@ -97,16 +97,16 @@ function readPodfileMappings(podfileCode) {
 // names none of them. A test target's or an extension's configurations never count.
 function readAppTargetConfigurations(podfile, podfileCode) {
   const podfileTargets = [...podfileCode.matchAll(/^\s*target\s+(['"])([^'"]+)\1/gm)].map(
-    (match) => match[2]
+    (match) => match[2],
   );
-  const xcodeProject = loadMetroScript('xcodeProject');
+  const xcodeProject = loadMetroScript("xcodeProject");
   const appTargets = xcodeProject
     .readXcodeProjects(path.dirname(podfile))
     .flatMap((project) => project.targets)
     .filter((target) => target.productType === xcodeProject.APPLICATION_PRODUCT_TYPE);
   const namedInPodfile = appTargets.filter((target) => podfileTargets.includes(target.name));
   return (namedInPodfile.length > 0 ? namedInPodfile : appTargets).flatMap(
-    (target) => target.configurations
+    (target) => target.configurations,
   );
 }
 
@@ -120,7 +120,7 @@ function readAppTargetConfigurations(podfile, podfileCode) {
 function iosAnswer() {
   try {
     const podfile = findPodfile();
-    if (!podfile) return { configurations: ['Debug'] };
+    if (!podfile) return { configurations: ["Debug"] };
     const podfileCode = readPodfileCode(podfile);
     const mappings = readPodfileMappings(podfileCode);
     const appConfigurations = readAppTargetConfigurations(podfile, podfileCode);
@@ -129,27 +129,27 @@ function iosAnswer() {
     const debugConfigurations = [...mappings]
       .filter(
         ([name, kind]) =>
-          kind === 'debug' && (appConfigurations.length === 0 || appSpellingOf(name))
+          kind === "debug" && (appConfigurations.length === 0 || appSpellingOf(name)),
       )
       .map(([name]) => name);
-    const appDebug = appSpellingOf('Debug');
+    const appDebug = appSpellingOf("Debug");
     const debugMappedToRelease = [...mappings].some(
-      ([name, kind]) => name.toLowerCase() === 'debug' && kind === 'release'
+      ([name, kind]) => name.toLowerCase() === "debug" && kind === "release",
     );
     if (appDebug && !debugMappedToRelease) debugConfigurations.push(appDebug);
     const unique = [...new Set(debugConfigurations)];
     return unique.length === 0 ? null : { configurations: unique };
   } catch (appUnreadable) {
-    return { configurations: ['Debug'] };
+    return { configurations: ["Debug"] };
   }
 }
 
 const debugOnlyPlatforms = {
   ios: iosAnswer(),
   android: {
-    buildTypes: ['debug'],
+    buildTypes: ["debug"],
     packageImportPath:
-      '// @sherlo/react-native-storybook: loaded by name below, linked in debug only',
+      "// @sherlo/react-native-storybook: loaded by name below, linked in debug only",
     packageInstance: androidPackageFoundByName,
     cmakeListsPath: CPP_LINKING_THAT_EVERY_BUILD_TYPE_HAS,
   },

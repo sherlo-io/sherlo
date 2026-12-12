@@ -20,8 +20,8 @@
  * only what is printed means a secret this command has no use for never enters
  * the process at all.
  */
-import fetch from 'node-fetch';
-import type { ProjectCreated } from '../../render/projectCreated';
+import fetch from "node-fetch";
+import type { ProjectCreated } from "../../render/projectCreated";
 
 /** Bounded so a hung endpoint cannot leave the command waiting forever. */
 const REQUEST_TIMEOUT_MS = 30_000;
@@ -48,7 +48,7 @@ const CREATE_PROJECT_MUTATION = `
 export class CreateProjectAuthError extends Error {
   constructor(message: string) {
     super(message);
-    this.name = 'CreateProjectAuthError';
+    this.name = "CreateProjectAuthError";
   }
 }
 
@@ -64,7 +64,7 @@ export type CreateProjectEffects = {
 export const REAL_CREATE_PROJECT_EFFECTS: CreateProjectEffects = {
   fetch,
   endpointUrl: () => {
-    const sdkEnv = require('@sherlo/sdk-client/dist/env.json');
+    const sdkEnv = require("@sherlo/sdk-client/dist/env.json");
     return process.env.SHERLO_API_URL ?? sdkEnv.endpoints.url;
   },
 };
@@ -78,13 +78,13 @@ export const REAL_CREATE_PROJECT_EFFECTS: CreateProjectEffects = {
  */
 async function createProjectRequest(
   { name, teamId, personalToken }: { name: string; teamId: string; personalToken: string },
-  effects: CreateProjectEffects = REAL_CREATE_PROJECT_EFFECTS
+  effects: CreateProjectEffects = REAL_CREATE_PROJECT_EFFECTS,
 ): Promise<ProjectCreated> {
   const response = await effects.fetch(effects.endpointUrl(), {
-    method: 'POST',
+    method: "POST",
     timeout: REQUEST_TIMEOUT_MS,
     headers: {
-      'Content-Type': 'application/json',
+      "Content-Type": "application/json",
       // The lambda authorizer accepts either a bare string or this JSON
       // envelope, and every other CLI caller sends the envelope.
       Authorization: JSON.stringify({ authToken: personalToken }),
@@ -110,14 +110,14 @@ async function createProjectRequest(
 
   if (json.errors?.length) {
     const isAuthError = json.errors.some((error) =>
-      /unauthorized|forbidden|auth/i.test(error.errorType ?? '')
+      /unauthorized|forbidden|auth/i.test(error.errorType ?? ""),
     );
 
-    if (isAuthError) throw new CreateProjectAuthError('GraphQL authorization error');
+    if (isAuthError) throw new CreateProjectAuthError("GraphQL authorization error");
 
     // The api's own words. They are the server's prose about the request the
     // user made (an empty name, a name over the limit), never a credential.
-    throw new Error(json.errors.map((error) => error.message ?? 'unknown error').join('; '));
+    throw new Error(json.errors.map((error) => error.message ?? "unknown error").join("; "));
   }
 
   const project = json.data?.createProject;
@@ -126,8 +126,8 @@ async function createProjectRequest(
   // may exist than to print `undefined` where a token belongs.
   if (!project?.name || project.index === undefined || !project.projectToken) {
     throw new Error(
-      'The API answered without the project it created. Check the Sherlo web app before ' +
-        'retrying - a project may exist whose token was never shown.'
+      "The API answered without the project it created. Check the Sherlo web app before " +
+        "retrying - a project may exist whose token was never shown.",
     );
   }
 

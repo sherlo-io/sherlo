@@ -18,51 +18,51 @@
  * states is only what happened. A failed build's last log lines are the one exception that is
  * text, and they are the BUILD TOOL's words, not the tool's, exactly as a server's reason is.
  */
-import { spawn } from 'child_process';
-import fs from 'fs';
-import os from 'os';
-import path from 'path';
-import type { Platform } from '@sherlo/api-types';
-import { SHERLO_BUILD_FOR_PUSH } from '../commands/test/constants';
-import { ANDROID_REQUIRED_ABIS } from '../constants';
+import { spawn } from "child_process";
+import fs from "fs";
+import os from "os";
+import path from "path";
+import type { Platform } from "@sherlo/api-types";
+import { SHERLO_BUILD_FOR_PUSH } from "../commands/test/constants";
+import { ANDROID_REQUIRED_ABIS } from "../constants";
 import {
   buildLogPath,
   DEFAULT_ANDROID_TASK,
   DEFAULT_EAS_PROFILE,
-} from '../commands/test/appBuild/buildSettings';
-import { makeProjectSherloFolder } from '../commands/test/appBuild/cacheFolder';
-import { hashNativeFolderFiles } from '../helpers/fingerprint/baseFingerprint';
-import { withTheMachineEnv } from '../helpers/fingerprint/deterministicEnv';
-import { installedPodsAreCurrent, readTextIfThere } from '../helpers/installedPods';
-import { readProjectJson } from '../helpers/projectJson';
-import getSizeInMB from '../helpers/uploadOrPrintBinaryReuse/uploadBuild/getSizeInMB';
+} from "../commands/test/appBuild/buildSettings";
+import { makeProjectSherloFolder } from "../commands/test/appBuild/cacheFolder";
+import { hashNativeFolderFiles } from "../helpers/fingerprint/baseFingerprint";
+import { withTheMachineEnv } from "../helpers/fingerprint/deterministicEnv";
+import { installedPodsAreCurrent, readTextIfThere } from "../helpers/installedPods";
+import { readProjectJson } from "../helpers/projectJson";
+import getSizeInMB from "../helpers/uploadOrPrintBinaryReuse/uploadBuild/getSizeInMB";
 import {
   gradleWrapperIn,
   javaMajorVersionIn,
   listAndroidFlavorTasks,
   sdkDirOfLocalProperties,
-} from './androidFlavors';
-import { GRADLE_INIT_SCRIPT, GRADLE_INIT_SCRIPT_PATH } from './gradleInitScript';
-import { lastLinesOf } from './buildLogLines';
-import { easBuildIdIn } from './easBuildId';
-import { schemeNamesInProject, schemesInXcodeList } from './iosScheme';
+} from "./androidFlavors";
+import { GRADLE_INIT_SCRIPT, GRADLE_INIT_SCRIPT_PATH } from "./gradleInitScript";
+import { lastLinesOf } from "./buildLogLines";
+import { easBuildIdIn } from "./easBuildId";
+import { schemeNamesInProject, schemesInXcodeList } from "./iosScheme";
 import {
   filesTheInstallChanged,
   podInstallFailureLines,
   readPodTouchedFiles,
-} from './podTouchedFiles';
+} from "./podTouchedFiles";
 import {
   type IosAppTarget,
   iosBuildConfiguration,
   readIosAppTargetFromFiles,
-} from './iosConfiguration';
-import type { NativeFolderFile } from './serverCalls';
+} from "./iosConfiguration";
+import type { NativeFolderFile } from "./serverCalls";
 
 /** The build tools a platform needs on the machine, apart from Java, whose version matters too. */
-export type BuildTool = 'android-sdk' | 'xcode';
+export type BuildTool = "android-sdk" | "xcode";
 
 /** The operating systems the tool tells apart for building. */
-export type HostSystem = 'macos' | 'linux' | 'windows';
+export type HostSystem = "macos" | "linux" | "windows";
 
 /** What one compile came to. */
 export type CompiledApp =
@@ -94,7 +94,7 @@ export type CompiledApp =
       lastLines: string[];
     };
 
-type CompileParams = Parameters<AppBuilder['compile']>[0];
+type CompileParams = Parameters<AppBuilder["compile"]>[0];
 
 /** Every act a build performs on the machine, and every question it asks of it. */
 export type AppBuilder = {
@@ -229,7 +229,7 @@ export function buildEnvironment({
 
 /** The `env` of an eas.json profile, its `extends` chain laid under it. Empty when there is none. */
 function easProfileEnv(projectRoot: string, profileName: string): Record<string, string> {
-  const profiles = readProjectJson(projectRoot, 'eas.json')?.build ?? {};
+  const profiles = readProjectJson(projectRoot, "eas.json")?.build ?? {};
   const chain: Record<string, string>[] = [];
   const seen = new Set<string>();
   for (
@@ -265,11 +265,11 @@ function gradleFlags(): string[] {
   const gradleHeapMB = clamp(machineMB / 3, 2 * MB_PER_GB, 8 * MB_PER_GB);
   const kotlinHeapMB = clamp(machineMB / 6, MB_PER_GB, 4 * MB_PER_GB);
   return [
-    `-PreactNativeArchitectures=${ANDROID_REQUIRED_ABIS.join(',')}`,
-    '--build-cache',
+    `-PreactNativeArchitectures=${ANDROID_REQUIRED_ABIS.join(",")}`,
+    "--build-cache",
     `-Dorg.gradle.jvmargs=-Xmx${gradleHeapMB}m -XX:MaxMetaspaceSize=1024m`,
     `-Pkotlin.daemon.jvmargs=-Xmx${kotlinHeapMB}m`,
-    '--console=plain',
+    "--console=plain",
   ];
 }
 
@@ -281,13 +281,13 @@ async function withGradleProgressOnCI<T>(logPath: string, running: Promise<T>): 
   if (!process.env.CI) return running;
   const startedAt = Date.now();
   const timer = setInterval(() => {
-    const log = fs.existsSync(logPath) ? fs.readFileSync(logPath, 'utf8') : '';
+    const log = fs.existsSync(logPath) ? fs.readFileSync(logPath, "utf8") : "";
     const lastTask = log
-      .split('\n')
-      .filter((line) => line.startsWith('> Task :'))
+      .split("\n")
+      .filter((line) => line.startsWith("> Task :"))
       .pop();
     const minutes = Math.round((Date.now() - startedAt) / 60_000);
-    console.log(`Gradle, ${minutes} min so far: ${lastTask ?? 'no task started yet'}`);
+    console.log(`Gradle, ${minutes} min so far: ${lastTask ?? "no task started yet"}`);
   }, GRADLE_PROGRESS_INTERVAL_MS);
   try {
     return await running;
@@ -300,7 +300,7 @@ async function withGradleProgressOnCI<T>(logPath: string, running: Promise<T>): 
  * Gradle's saved answer to which native modules the app links, from the project's root. Its answer
  * depends on SHERLO_BUILD, so it is removed before every build and decided again.
  */
-const AUTOLINKING_ANSWER_PATH = 'android/build/generated/autolinking/autolinking.json';
+const AUTOLINKING_ANSWER_PATH = "android/build/generated/autolinking/autolinking.json";
 
 /** Runs a program with its output appended to a log file, and answers its exit code. */
 export type RunProcess = (params: {
@@ -317,8 +317,8 @@ export type RunProcess = (params: {
 const runProcessForReal: RunProcess = ({ command, args, cwd, env, logPath, shell = false }) =>
   new Promise((resolve) => {
     fs.mkdirSync(path.dirname(logPath), { recursive: true });
-    const logFile = fs.openSync(logPath, 'a');
-    const child = spawn(command, args, { cwd, env, shell, stdio: ['ignore', logFile, logFile] });
+    const logFile = fs.openSync(logPath, "a");
+    const child = spawn(command, args, { cwd, env, shell, stdio: ["ignore", logFile, logFile] });
     // A program that cannot start emits `error` and then `close`: the first one answers.
     let answered = false;
     const answer = (exitCode: number) => {
@@ -327,11 +327,11 @@ const runProcessForReal: RunProcess = ({ command, args, cwd, env, logPath, shell
       fs.closeSync(logFile);
       resolve(exitCode);
     };
-    child.on('error', (error) => {
+    child.on("error", (error) => {
       fs.appendFileSync(logPath, `${error.message}\n`);
       answer(1);
     });
-    child.on('close', (exitCode) => answer(exitCode ?? 1));
+    child.on("close", (exitCode) => answer(exitCode ?? 1));
   });
 
 /** The module and variant a Gradle task such as `:app:assembleRelease` builds. */
@@ -339,10 +339,10 @@ function moduleAndVariantOf(task: string): { module: string; variant: string } {
   const match = /^:?(?:(.+):)?assemble(\w+)$/.exec(task);
   if (!match) {
     throw new Error(
-      `Cannot tell which app \`${task}\` builds: expected :<module>:assemble<Variant>`
+      `Cannot tell which app \`${task}\` builds: expected :<module>:assemble<Variant>`,
     );
   }
-  const [, module = 'app', variantName] = match;
+  const [, module = "app", variantName] = match;
   return { module, variant: variantName.charAt(0).toLowerCase() + variantName.slice(1) };
 }
 
@@ -356,15 +356,15 @@ function apkFolderOf(variant: string): string {
 /** The workspace `xcodebuild` builds from the iOS folder, or else its project. */
 function xcodeContainerArguments(iosFolder: string): string[] {
   const names = fs.readdirSync(iosFolder);
-  const workspace = names.find((name) => name.endsWith('.xcworkspace'));
-  if (workspace) return ['-workspace', workspace];
-  const project = names.find((name) => name.endsWith('.xcodeproj'));
-  return project ? ['-project', project] : [];
+  const workspace = names.find((name) => name.endsWith(".xcworkspace"));
+  if (workspace) return ["-workspace", workspace];
+  const project = names.find((name) => name.endsWith(".xcodeproj"));
+  return project ? ["-project", project] : [];
 }
 
 /** The `.app` the first app target of an `xcodebuild -showBuildSettings -json` answer builds. */
 function appPathFromBuildSettings(settingsPath: string): string | undefined {
-  const text = readTextIfThere(settingsPath) ?? '';
+  const text = readTextIfThere(settingsPath) ?? "";
   // xcodebuild may print warnings before the JSON, and a warning may hold a bracket of its own
   // ("variant:Designed for [iPad,iPhone]"), so the JSON starts at a bracket that opens its line and
   // ends it or opens an object.
@@ -372,9 +372,9 @@ function appPathFromBuildSettings(settingsPath: string): string | undefined {
   if (jsonStart === -1) return undefined;
   const targets: { buildSettings: Record<string, string> }[] = JSON.parse(text.slice(jsonStart));
   // A scheme may also build a Watch app, which is an `.app` of the watchOS simulator: the iOS one is wanted.
-  const apps = targets.filter((target) => target.buildSettings.WRAPPER_NAME?.endsWith('.app'));
+  const apps = targets.filter((target) => target.buildSettings.WRAPPER_NAME?.endsWith(".app"));
   const app =
-    apps.find((target) => target.buildSettings.PLATFORM_NAME === 'iphonesimulator') ?? apps[0];
+    apps.find((target) => target.buildSettings.PLATFORM_NAME === "iphonesimulator") ?? apps[0];
   return app && path.join(app.buildSettings.TARGET_BUILD_DIR, app.buildSettings.WRAPPER_NAME);
 }
 
@@ -399,7 +399,7 @@ function isFolder(folderPath: string | undefined): boolean {
 }
 
 /** The CocoaPods project `pod install` writes into the iOS folder, from that folder. */
-const PODS_PROJECT = 'Pods/Pods.xcodeproj';
+const PODS_PROJECT = "Pods/Pods.xcodeproj";
 
 /** The size of an app build, file (`.apk`) or folder (`.app`), as the build line announces it. */
 function appBuildSizeMb(appPath: string): string {
@@ -421,7 +421,7 @@ export function makeLiveAppBuilder(runProcess: RunProcess): AppBuilder {
     if (!original) return;
     packageJsonBeforePrebuild.delete(key);
     fs.rmSync(path.join(projectRoot, platform), { recursive: true, force: true });
-    fs.writeFileSync(path.join(projectRoot, 'package.json'), original);
+    fs.writeFileSync(path.join(projectRoot, "package.json"), original);
   }
 
   async function compileAndroid(params: CompileParams): Promise<CompiledApp> {
@@ -435,24 +435,24 @@ export function makeLiveAppBuilder(runProcess: RunProcess): AppBuilder {
     fs.writeFileSync(initScriptPath, GRADLE_INIT_SCRIPT);
     fs.rmSync(path.join(projectRoot, AUTOLINKING_ANSWER_PATH), { force: true });
 
-    const androidFolder = path.join(projectRoot, 'android');
+    const androidFolder = path.join(projectRoot, "android");
     const exitCode = await withGradleProgressOnCI(
       logPath,
       runProcess({
         command: gradleWrapperIn(androidFolder),
-        args: ['-I', initScriptPath, androidTask, ...gradleFlags()],
+        args: ["-I", initScriptPath, androidTask, ...gradleFlags()],
         cwd: androidFolder,
         env: buildEnvironment({ projectRoot, easProfile, buildEnv: env }),
         logPath,
-      })
+      }),
     );
     if (exitCode !== 0) {
       return { ok: false, seconds: secondsSince(), lastLines: lastLinesOf(logPath) };
     }
 
     const { module, variant } = moduleAndVariantOf(androidTask);
-    const apkFolder = path.join(androidFolder, module, 'build/outputs/apk', apkFolderOf(variant));
-    const metadataPath = path.join(apkFolder, 'output-metadata.json');
+    const apkFolder = path.join(androidFolder, module, "build/outputs/apk", apkFolderOf(variant));
+    const metadataPath = path.join(apkFolder, "output-metadata.json");
     if (!fs.existsSync(metadataPath)) {
       return {
         ok: false,
@@ -460,11 +460,11 @@ export function makeLiveAppBuilder(runProcess: RunProcess): AppBuilder {
         lastLines: [`Gradle finished, and wrote no ${metadataPath}`],
       };
     }
-    const metadata = JSON.parse(fs.readFileSync(metadataPath, 'utf8'));
+    const metadata = JSON.parse(fs.readFileSync(metadataPath, "utf8"));
     // Gradle wrote the apk inside the android folder, which an Expo project's prebuild undo
     // deletes; the apk is copied out first, so the answered path outlives the folder.
     const builtApkPath = path.join(apkFolder, metadata.elements[0].outputFile);
-    const keptApkFolder = path.join(makeProjectSherloFolder(projectRoot), 'build', 'android');
+    const keptApkFolder = path.join(makeProjectSherloFolder(projectRoot), "build", "android");
     fs.mkdirSync(keptApkFolder, { recursive: true });
     const apkPath = path.join(keptApkFolder, path.basename(builtApkPath));
     fs.copyFileSync(builtApkPath, apkPath);
@@ -480,9 +480,9 @@ export function makeLiveAppBuilder(runProcess: RunProcess): AppBuilder {
   /** Whether git holds the file as it is now: tracked, and the same as the last commit. */
   async function gitHoldsFileAsItIs(projectRoot: string, file: string, logPath: string) {
     const git = (args: string[]) =>
-      runProcess({ command: 'git', args, cwd: projectRoot, env: process.env, logPath });
-    const isTracked = (await git(['ls-files', '--error-unmatch', '--', file])) === 0;
-    return isTracked && (await git(['diff', '--quiet', 'HEAD', '--', file])) === 0;
+      runProcess({ command: "git", args, cwd: projectRoot, env: process.env, logPath });
+    const isTracked = (await git(["ls-files", "--error-unmatch", "--", file])) === 0;
+    return isTracked && (await git(["diff", "--quiet", "HEAD", "--", file])) === 0;
   }
 
   /**
@@ -503,17 +503,17 @@ export function makeLiveAppBuilder(runProcess: RunProcess): AppBuilder {
     if (installedPodsAreCurrent(iosFolder, [configuration])) return { skipped: true };
     const filesBefore = readPodTouchedFiles(projectRoot);
     const gemfileNamesCocoapods = [projectRoot, iosFolder].some((folder) =>
-      /cocoapods/i.test(readTextIfThere(path.join(folder, 'Gemfile')) ?? '')
+      /cocoapods/i.test(readTextIfThere(path.join(folder, "Gemfile")) ?? ""),
     );
     // CocoaPods fails with `Unicode Normalization not appropriate for ASCII-8BIT` with no locale.
     const hasLocale = Boolean(env.LANG || env.LC_ALL);
-    const installEnv = hasLocale ? env : { ...env, LANG: 'en_US.UTF-8', LC_ALL: 'en_US.UTF-8' };
+    const installEnv = hasLocale ? env : { ...env, LANG: "en_US.UTF-8", LC_ALL: "en_US.UTF-8" };
     // Like Expo's own build: Bundler is used only where it can run `pod`, else plain `pod install`.
     let usesBundler = false;
     if (gemfileNamesCocoapods) {
       const versionExitCode = await runProcess({
-        command: 'bundle',
-        args: ['exec', 'pod', '--version'],
+        command: "bundle",
+        args: ["exec", "pod", "--version"],
         cwd: iosFolder,
         env: installEnv,
         logPath,
@@ -522,14 +522,14 @@ export function makeLiveAppBuilder(runProcess: RunProcess): AppBuilder {
       if (!usesBundler) {
         fs.appendFileSync(
           logPath,
-          'Bundler could not run `pod` here, so plain `pod install` is used.\n'
+          "Bundler could not run `pod` here, so plain `pod install` is used.\n",
         );
       }
     }
     // The failure line is read from what the install wrote, never from the version call above it.
     const logSizeBeforeInstall = fs.existsSync(logPath) ? fs.statSync(logPath).size : 0;
-    const command = usesBundler ? 'bundle exec pod install' : 'pod install';
-    const [program, ...args] = command.split(' ');
+    const command = usesBundler ? "bundle exec pod install" : "pod install";
+    const [program, ...args] = command.split(" ");
     const exitCode = await runProcess({
       command: program,
       args,
@@ -560,7 +560,7 @@ export function makeLiveAppBuilder(runProcess: RunProcess): AppBuilder {
 
   async function compileIos(params: CompileParams): Promise<CompiledApp> {
     const { projectRoot, env, easProfile, ios } = params;
-    if (!ios) throw new Error('Cannot build iOS without a scheme');
+    if (!ios) throw new Error("Cannot build iOS without a scheme");
     const logPath = path.resolve(projectRoot, params.logPath);
     const startedAt = Date.now();
     const secondsSince = () => Math.round((Date.now() - startedAt) / 1000);
@@ -570,7 +570,7 @@ export function makeLiveAppBuilder(runProcess: RunProcess): AppBuilder {
       lastLines,
     });
 
-    const iosFolder = path.join(projectRoot, 'ios');
+    const iosFolder = path.join(projectRoot, "ios");
     const buildEnv = buildEnvironment({ projectRoot, easProfile, buildEnv: env });
     const configuration = iosBuildConfiguration({
       iosFolder,
@@ -584,26 +584,26 @@ export function makeLiveAppBuilder(runProcess: RunProcess): AppBuilder {
       env: buildEnv,
       logPath,
     });
-    if ('failedLines' in install) return failed(install.failedLines);
+    if ("failedLines" in install) return failed(install.failedLines);
 
     // No -derivedDataPath: Xcode keeps its derived data, and the compilation cache, in its own folder.
     const xcodebuildArguments = [
       ...xcodeContainerArguments(iosFolder),
-      '-scheme',
+      "-scheme",
       ios.scheme,
-      '-configuration',
+      "-configuration",
       configuration,
       // A destination, not -sdk: each target of the scheme (a Watch app too) gets its own simulator SDK.
-      '-destination',
-      'generic/platform=iOS Simulator',
-      'ARCHS=arm64',
-      'CODE_SIGNING_ALLOWED=NO',
-      'COMPILATION_CACHE_ENABLE_CACHING=YES',
-      'DEBUG_INFORMATION_FORMAT=dwarf',
+      "-destination",
+      "generic/platform=iOS Simulator",
+      "ARCHS=arm64",
+      "CODE_SIGNING_ALLOWED=NO",
+      "COMPILATION_CACHE_ENABLE_CACHING=YES",
+      "DEBUG_INFORMATION_FORMAT=dwarf",
     ];
     const exitCode = await runProcess({
-      command: 'xcodebuild',
-      args: [...xcodebuildArguments, 'build'],
+      command: "xcodebuild",
+      args: [...xcodebuildArguments, "build"],
       cwd: iosFolder,
       env: buildEnv,
       logPath,
@@ -614,8 +614,8 @@ export function makeLiveAppBuilder(runProcess: RunProcess): AppBuilder {
     const settingsPath = `${logPath}.build-settings.json`;
     fs.rmSync(settingsPath, { force: true });
     const settingsExitCode = await runProcess({
-      command: 'xcodebuild',
-      args: [...xcodebuildArguments, '-showBuildSettings', '-json'],
+      command: "xcodebuild",
+      args: [...xcodebuildArguments, "-showBuildSettings", "-json"],
       cwd: iosFolder,
       env: buildEnv,
       logPath: settingsPath,
@@ -625,12 +625,12 @@ export function makeLiveAppBuilder(runProcess: RunProcess): AppBuilder {
       return failed([`xcodebuild finished, and its build settings name no app in ${settingsPath}`]);
     }
 
-    const expoPlistPath = path.join(appPath, 'Expo.plist');
+    const expoPlistPath = path.join(appPath, "Expo.plist");
     if (fs.existsSync(expoPlistPath)) {
       // plutil reads and writes both plist formats; EXUpdatesEnabled false switches expo-updates off.
       const plistExitCode = await runProcess({
-        command: 'plutil',
-        args: ['-replace', 'EXUpdatesEnabled', '-bool', 'NO', expoPlistPath],
+        command: "plutil",
+        args: ["-replace", "EXUpdatesEnabled", "-bool", "NO", expoPlistPath],
         cwd: iosFolder,
         env: buildEnv,
         logPath,
@@ -643,7 +643,7 @@ export function makeLiveAppBuilder(runProcess: RunProcess): AppBuilder {
       path: appPath,
       sizeMb: appBuildSizeMb(appPath),
       seconds: secondsSince(),
-      ...('skipped' in install
+      ...("skipped" in install
         ? { podFilesChanged: [], podInstallSkipped: true as const }
         : { podFilesChanged: install.notHeld, podInstallChangedFiles: install.changedAny }),
     };
@@ -651,7 +651,7 @@ export function makeLiveAppBuilder(runProcess: RunProcess): AppBuilder {
 
   /** The project's own build command, run through the shell instead of Sherlo's build. */
   async function compileWithOwnCommand(
-    params: CompileParams & { custom: { command: string; output: string } }
+    params: CompileParams & { custom: { command: string; output: string } },
   ): Promise<CompiledApp> {
     const { projectRoot, env, easProfile, custom } = params;
     const logPath = path.resolve(projectRoot, params.logPath);
@@ -695,8 +695,8 @@ export function makeLiveAppBuilder(runProcess: RunProcess): AppBuilder {
     args: string[];
     cwd?: string;
   }): Promise<{ exitCode: number; output: string }> {
-    const answerFolder = fs.mkdtempSync(path.join(os.tmpdir(), 'sherlo-answer-'));
-    const logPath = path.join(answerFolder, 'answer.log');
+    const answerFolder = fs.mkdtempSync(path.join(os.tmpdir(), "sherlo-answer-"));
+    const logPath = path.join(answerFolder, "answer.log");
     try {
       const exitCode = await runProcess({
         command: params.command,
@@ -705,7 +705,7 @@ export function makeLiveAppBuilder(runProcess: RunProcess): AppBuilder {
         env: process.env,
         logPath,
       });
-      return { exitCode, output: readTextIfThere(logPath) ?? '' };
+      return { exitCode, output: readTextIfThere(logPath) ?? "" };
     } finally {
       fs.rmSync(answerFolder, { recursive: true, force: true });
     }
@@ -714,8 +714,8 @@ export function makeLiveAppBuilder(runProcess: RunProcess): AppBuilder {
   /** The schemes `xcodebuild -list` reads in one workspace or project of the iOS folder. */
   async function listSchemes(iosFolder: string, containerArguments: string[]): Promise<string[]> {
     const { exitCode, output } = await askProgram({
-      command: 'xcodebuild',
-      args: ['-list', '-json', ...containerArguments],
+      command: "xcodebuild",
+      args: ["-list", "-json", ...containerArguments],
       cwd: iosFolder,
     });
     if (exitCode !== 0) {
@@ -726,10 +726,10 @@ export function makeLiveAppBuilder(runProcess: RunProcess): AppBuilder {
 
   return {
     hostSystem: () =>
-      process.platform === 'darwin' ? 'macos' : process.platform === 'win32' ? 'windows' : 'linux',
+      process.platform === "darwin" ? "macos" : process.platform === "win32" ? "windows" : "linux",
     hasTool: (tool, projectRoot) =>
       withTheMachineEnv(async () => {
-        if (tool === 'android-sdk') {
+        if (tool === "android-sdk") {
           // Where Gradle looks: the project's sdk.dir line, or the environment.
           return [
             sdkDirOfLocalProperties(projectRoot),
@@ -737,13 +737,13 @@ export function makeLiveAppBuilder(runProcess: RunProcess): AppBuilder {
             process.env.ANDROID_SDK_ROOT,
           ].some(isFolder);
         }
-        if (process.platform !== 'darwin') return false;
-        const { exitCode } = await askProgram({ command: 'xcodebuild', args: ['-version'] });
+        if (process.platform !== "darwin") return false;
+        const { exitCode } = await askProgram({ command: "xcodebuild", args: ["-version"] });
         return exitCode === 0;
       }),
     hasEasProgram: () =>
       withTheMachineEnv(async () => {
-        const { exitCode } = await askProgram({ command: 'eas', args: ['--version'] });
+        const { exitCode } = await askProgram({ command: "eas", args: ["--version"] });
         return exitCode === 0;
       }),
     javaVersion: () =>
@@ -751,27 +751,27 @@ export function makeLiveAppBuilder(runProcess: RunProcess): AppBuilder {
         // Gradle runs on JAVA_HOME's Java when it is set, and on the one on PATH otherwise.
         const javaHome = process.env.JAVA_HOME;
         const { exitCode, output } = await askProgram({
-          command: javaHome ? path.join(javaHome, 'bin', 'java') : 'java',
-          args: ['-version'],
+          command: javaHome ? path.join(javaHome, "bin", "java") : "java",
+          args: ["-version"],
         });
         if (exitCode !== 0) return null;
         return javaMajorVersionIn(output);
       }),
     listIosSchemes: async (projectRoot) => {
-      const iosFolder = path.join(projectRoot, 'ios');
+      const iosFolder = path.join(projectRoot, "ios");
       const schemes = await listSchemes(iosFolder, xcodeContainerArguments(iosFolder));
       // A workspace lists the schemes of the CocoaPods project beside the app's own. xcodebuild
       // refuses that listing on some projects (a Swift package with legacy build locations), and
       // then the scheme files of the Pods project name them instead.
       if (!fs.existsSync(path.join(iosFolder, PODS_PROJECT))) return schemes;
-      const podSchemes = await listSchemes(iosFolder, ['-project', PODS_PROJECT]).catch(() =>
-        schemeNamesInProject(path.join(iosFolder, PODS_PROJECT))
+      const podSchemes = await listSchemes(iosFolder, ["-project", PODS_PROJECT]).catch(() =>
+        schemeNamesInProject(path.join(iosFolder, PODS_PROJECT)),
       );
       if (podSchemes.length > 0) return schemes.filter((scheme) => !podSchemes.includes(scheme));
       // Not even those could be read: keep the schemes of the app's own projects.
       const appSchemes = fs
         .readdirSync(iosFolder)
-        .filter((name) => name.endsWith('.xcodeproj'))
+        .filter((name) => name.endsWith(".xcodeproj"))
         .flatMap((name) => schemeNamesInProject(path.join(iosFolder, name)));
       return appSchemes.length > 0
         ? schemes.filter((scheme) => appSchemes.includes(scheme))
@@ -779,12 +779,12 @@ export function makeLiveAppBuilder(runProcess: RunProcess): AppBuilder {
     },
     // Read from the shared schemes and the project files; null keeps the scheme's own configuration.
     readIosAppTarget: async (projectRoot, scheme) =>
-      readIosAppTargetFromFiles(path.join(projectRoot, 'ios'), scheme),
+      readIosAppTargetFromFiles(path.join(projectRoot, "ios"), scheme),
     listAndroidFlavorTasks: (projectRoot) => listAndroidFlavorTasks(projectRoot, askProgram),
     findCachedBuild: async ({ cacheKey, cacheDir }) => {
       const buildFolder = path.join(cacheDir, cacheKey);
       if (!fs.existsSync(buildFolder)) return null;
-      const [appFile] = fs.readdirSync(buildFolder).filter((name) => !name.startsWith('.'));
+      const [appFile] = fs.readdirSync(buildFolder).filter((name) => !name.startsWith("."));
       if (!appFile) return null;
       // A hit marks the folder as just used, so whoever prunes the cache by age keeps it.
       const now = new Date();
@@ -805,14 +805,14 @@ export function makeLiveAppBuilder(runProcess: RunProcess): AppBuilder {
       fs.renameSync(unfinishedFolder, buildFolder);
     },
     generateNativeFolder: async ({ platform, projectRoot, env, easProfile }) => {
-      const packageJsonPath = path.join(projectRoot, 'package.json');
+      const packageJsonPath = path.join(projectRoot, "package.json");
       packageJsonBeforePrebuild.set(
         `${projectRoot}\0${platform}`,
-        fs.readFileSync(packageJsonPath)
+        fs.readFileSync(packageJsonPath),
       );
       const exitCode = await runProcess({
-        command: 'npx',
-        args: ['expo', 'prebuild', '--platform', platform, '--no-install'],
+        command: "npx",
+        args: ["expo", "prebuild", "--platform", platform, "--no-install"],
         cwd: projectRoot,
         env: buildEnvironment({ projectRoot, easProfile, buildEnv: env }),
         logPath: path.join(projectRoot, buildLogPath(platform)),
@@ -823,7 +823,7 @@ export function makeLiveAppBuilder(runProcess: RunProcess): AppBuilder {
         // are in it, as a failed compile shows them, and the log's path comes after.
         const shown = lastLinesOf(path.join(projectRoot, buildLogPath(platform)));
         throw new Error(
-          [...shown, `\`expo prebuild\` failed - see ${buildLogPath(platform)}`].join('\n')
+          [...shown, `\`expo prebuild\` failed - see ${buildLogPath(platform)}`].join("\n"),
         );
       }
     },
@@ -831,7 +831,7 @@ export function makeLiveAppBuilder(runProcess: RunProcess): AppBuilder {
       const { custom } = params;
       try {
         if (custom) return await compileWithOwnCommand({ ...params, custom });
-        return await (params.platform === 'ios' ? compileIos(params) : compileAndroid(params));
+        return await (params.platform === "ios" ? compileIos(params) : compileAndroid(params));
       } finally {
         undoPrebuild(params.projectRoot, params.platform);
       }
@@ -843,25 +843,25 @@ export function makeLiveAppBuilder(runProcess: RunProcess): AppBuilder {
       const logPath = path.join(projectRoot, easStartLogPath(platform));
       fs.rmSync(logPath, { force: true });
       const exitCode = await runProcess({
-        command: 'eas',
+        command: "eas",
         args: [
-          'build',
-          '--platform',
+          "build",
+          "--platform",
           platform,
-          '--profile',
+          "--profile",
           profile,
-          '--no-wait',
-          '--json',
-          '--non-interactive',
+          "--no-wait",
+          "--json",
+          "--non-interactive",
         ],
         cwd: projectRoot,
         env: process.env,
         logPath,
       });
-      const buildId = exitCode === 0 ? easBuildIdIn(readTextIfThere(logPath) ?? '') : undefined;
+      const buildId = exitCode === 0 ? easBuildIdIn(readTextIfThere(logPath) ?? "") : undefined;
       if (!buildId) {
         throw new Error(
-          `\`eas build\` could not start the ${platform} build - see ${easStartLogPath(platform)}`
+          `\`eas build\` could not start the ${platform} build - see ${easStartLogPath(platform)}`,
         );
       }
       return { buildId };
@@ -869,7 +869,7 @@ export function makeLiveAppBuilder(runProcess: RunProcess): AppBuilder {
     easUploadRoot: (projectRoot) => {
       let folder = path.resolve(projectRoot);
       while (true) {
-        if (fs.existsSync(path.join(folder, '.git'))) return folder;
+        if (fs.existsSync(path.join(folder, ".git"))) return folder;
         const parent = path.dirname(folder);
         if (parent === folder) return path.resolve(projectRoot);
         folder = parent;
@@ -917,7 +917,7 @@ export function installAppBuilder(next: AppBuilder): () => void {
 /** What building on the machine came to, as a pose states it. */
 export type PosedAppBuild = {
   /** The operating system the run was on. */
-  host: 'macos' | 'linux';
+  host: "macos" | "linux";
   /** The build tools the machine had (`android-sdk`, `xcode`). A tool not listed is missing. */
   tools: BuildTool[];
   /** The major version of the machine's Java, or null for a machine with none. */
@@ -1006,7 +1006,7 @@ export function posedAppBuilder(posed: PosedAppBuild | undefined): PosedAppBuild
 
   function stated(call: string): PosedAppBuild {
     if (!posed) {
-      throw refuse(call, 'the pose states no `appBuild`, and the command reached the builder');
+      throw refuse(call, "the pose states no `appBuild`, and the command reached the builder");
     }
     return posed;
   }
@@ -1022,21 +1022,21 @@ export function posedAppBuilder(posed: PosedAppBuild | undefined): PosedAppBuild
   return {
     refusals: () => refusals,
 
-    hostSystem: () => stated('hostSystem').host,
+    hostSystem: () => stated("hostSystem").host,
 
-    hasTool: async (tool) => stated('hasTool').tools.includes(tool),
+    hasTool: async (tool) => stated("hasTool").tools.includes(tool),
 
     // A posed machine has no program to look for: an EAS push is posed by the build it answers.
     hasEasProgram: async () => true,
 
-    javaVersion: async () => stated('javaVersion').java,
+    javaVersion: async () => stated("javaVersion").java,
 
     listIosSchemes: async () => {
-      const schemes = stated('listIosSchemes').iosSchemes;
+      const schemes = stated("listIosSchemes").iosSchemes;
       if (!schemes) {
         throw refuse(
-          'listIosSchemes',
-          'the run builds iOS - say `iosSchemes` in the `appBuild` of the pose'
+          "listIosSchemes",
+          "the run builds iOS - say `iosSchemes` in the `appBuild` of the pose",
         );
       }
       return schemes;
@@ -1044,7 +1044,7 @@ export function posedAppBuilder(posed: PosedAppBuild | undefined): PosedAppBuild
 
     readIosAppTarget: async () => {
       const { iosAppSchemes, iosAppConfigurations, iosArchiveConfiguration } =
-        stated('readIosAppTarget');
+        stated("readIosAppTarget");
       if (!iosAppSchemes || !iosAppConfigurations || !iosArchiveConfiguration) return null;
       return {
         appSchemes: iosAppSchemes,
@@ -1053,11 +1053,11 @@ export function posedAppBuilder(posed: PosedAppBuild | undefined): PosedAppBuild
       };
     },
 
-    listAndroidFlavorTasks: async () => stated('listAndroidFlavorTasks').androidFlavorTasks ?? [],
+    listAndroidFlavorTasks: async () => stated("listAndroidFlavorTasks").androidFlavorTasks ?? [],
 
     findCachedBuild: async ({ platform }) => {
-      const build = platformOf('findCachedBuild', platform);
-      return 'cached' in build ? build.cached : null;
+      const build = platformOf("findCachedBuild", platform);
+      return "cached" in build ? build.cached : null;
     },
 
     // Nothing is kept: a posed run writes no cache on this machine.
@@ -1067,8 +1067,8 @@ export function posedAppBuilder(posed: PosedAppBuild | undefined): PosedAppBuild
     generateNativeFolder: async () => undefined,
 
     compile: async ({ platform }) => {
-      const build = platformOf('compile', platform);
-      if ('built' in build) {
+      const build = platformOf("compile", platform);
+      if ("built" in build) {
         return {
           ok: true,
           path: build.built,
@@ -1078,23 +1078,23 @@ export function posedAppBuilder(posed: PosedAppBuild | undefined): PosedAppBuild
           ...(build.podInstallSkipped ? { podInstallSkipped: true as const } : {}),
         };
       }
-      if ('failed' in build) {
+      if ("failed" in build) {
         return { ok: false, seconds: build.failed.seconds, lastLines: build.failed.lastLines };
       }
       throw refuse(
-        'compile',
+        "compile",
         `the run compiled \`${platform}\`, and the pose answers it with ` +
-          `${'cached' in build ? 'a cached build' : 'an EAS build'} - say \`built\` or \`failed\``
+          `${"cached" in build ? "a cached build" : "an EAS build"} - say \`built\` or \`failed\``,
       );
     },
 
     startEasBuild: async ({ platform }) => {
-      const build = platformOf('startEasBuild', platform);
-      if ('easBuild' in build) return { buildId: build.easBuild };
+      const build = platformOf("startEasBuild", platform);
+      if ("easBuild" in build) return { buildId: build.easBuild };
       throw refuse(
-        'startEasBuild',
+        "startEasBuild",
         `the run started an EAS build of \`${platform}\`, and the pose answers it with a local ` +
-          'build - say `easBuild`'
+          "build - say `easBuild`",
       );
     },
 
@@ -1105,13 +1105,13 @@ export function posedAppBuilder(posed: PosedAppBuild | undefined): PosedAppBuild
     readEasUploadFile: readFileOfTheEasUpload,
 
     hashNativeFolderFiles: async ({ folders }) => {
-      const files = stated('hashNativeFolderFiles').nativeFolderFiles;
+      const files = stated("hashNativeFolderFiles").nativeFolderFiles;
       if (!files) {
         throw refuse(
-          'hashNativeFolderFiles',
+          "hashNativeFolderFiles",
           `the stored app build keeps the files of ${folders
             .map((folder) => `\`${folder}\``)
-            .join(', ')} ` + '- say `nativeFolderFiles` in the `appBuild` of the pose'
+            .join(", ")} ` + "- say `nativeFolderFiles` in the `appBuild` of the pose",
         );
       }
       return Object.entries(files)

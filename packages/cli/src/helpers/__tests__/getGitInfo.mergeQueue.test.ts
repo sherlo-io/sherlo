@@ -1,15 +1,15 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 // The REAL git read, not the seam's dispatcher (../../seams/surroundings): this suite is
 // about what the tool asks a real repository.
-import { readGitInfoFromDisk as getGitInfo } from '../getGitInfo';
-import GitFixture, { mergeStep } from './support/gitFixture';
+import { readGitInfoFromDisk as getGitInfo } from "../getGitInfo";
+import GitFixture, { mergeStep } from "./support/gitFixture";
 import {
   isolateEachCase,
   type MergedPullRequest,
   mergePullRequest,
   oneCommitRepository,
   ownRepository,
-} from './support/gitInfoRepositories';
+} from "./support/gitInfoRepositories";
 
 /**
  * Real-git tests for getGitInfo on a merge queue ref (`gh-readonly-queue/...`), full and shallow.
@@ -32,7 +32,7 @@ beforeAll(() => {
   oneCommit = oneCommitRepository();
 
   const merged = mergePullRequest();
-  mergedOnMain = { ...merged, shallow: merged.repository.shallowClone(1, 'main') };
+  mergedOnMain = { ...merged, shallow: merged.repository.shallowClone(1, "main") };
 
   // The same history, cloned (one git process, where building it again takes many) and checked
   // out detached at the merge.
@@ -55,11 +55,11 @@ afterAll(() => {
 // merge_group canonicalisation
 // ---------------------------------------------------------------------------
 
-describe('getGitInfo - merge_group (gh-readonly-queue)', () => {
-  it('canonicalises commitHash to the PR head (second parent)', async () => {
+describe("getGitInfo - merge_group (gh-readonly-queue)", () => {
+  it("canonicalises commitHash to the PR head (second parent)", async () => {
     const { prHead, mergeSha } = prMergeRef;
 
-    process.env.GITHUB_REF_NAME = 'gh-readonly-queue/main/pr-7-abc123';
+    process.env.GITHUB_REF_NAME = "gh-readonly-queue/main/pr-7-abc123";
 
     const info = await getGitInfo(prMergeRef.repository.dir);
 
@@ -67,53 +67,53 @@ describe('getGitInfo - merge_group (gh-readonly-queue)', () => {
     expect(info.commitHash).not.toBe(mergeSha);
   });
 
-  it('sets prHeadCommitHash to the PR head SHA for merge_group refs', async () => {
+  it("sets prHeadCommitHash to the PR head SHA for merge_group refs", async () => {
     const { prHead } = prMergeRef;
 
-    process.env.GITHUB_REF_NAME = 'gh-readonly-queue/main/pr-7-abc123';
+    process.env.GITHUB_REF_NAME = "gh-readonly-queue/main/pr-7-abc123";
 
     const info = await getGitInfo(prMergeRef.repository.dir);
 
     expect(info.prHeadCommitHash).toBe(prHead);
   });
 
-  it('resolves branchName to the base branch extracted from the ref', async () => {
-    process.env.GITHUB_REF_NAME = 'gh-readonly-queue/main/pr-7-abc123';
+  it("resolves branchName to the base branch extracted from the ref", async () => {
+    process.env.GITHUB_REF_NAME = "gh-readonly-queue/main/pr-7-abc123";
 
     const info = await getGitInfo(prMergeRef.repository.dir);
 
-    expect(info.branchName).toBe('main');
+    expect(info.branchName).toBe("main");
   });
 
-  it('omits prHeadCommitHash on a plain (non-merge-ref) checkout', async () => {
+  it("omits prHeadCommitHash on a plain (non-merge-ref) checkout", async () => {
     const info = await getGitInfo(oneCommit.dir);
 
     expect(info.prHeadCommitHash).toBeUndefined();
   });
 
-  it('sets parentCommitHashes and ancestorCommitHashes relative to the PR head', async () => {
+  it("sets parentCommitHashes and ancestorCommitHashes relative to the PR head", async () => {
     const fixture = ownRepository();
     const { base, prParent, prHead, mergeSha } = fixture.buildHistory([
-      { mark: 'base', branch: 'main', message: 'base on main', parents: [] },
+      { mark: "base", branch: "main", message: "base on main", parents: [] },
       {
-        mark: 'prParent',
-        branch: 'feature',
-        message: 'pr commit 1',
-        file: 'f.txt',
-        parents: ['base'],
+        mark: "prParent",
+        branch: "feature",
+        message: "pr commit 1",
+        file: "f.txt",
+        parents: ["base"],
       },
       {
-        mark: 'prHead',
-        branch: 'feature',
-        message: 'pr head',
-        file: 'f.txt',
-        parents: ['prParent'],
+        mark: "prHead",
+        branch: "feature",
+        message: "pr head",
+        file: "f.txt",
+        parents: ["prParent"],
       },
-      mergeStep('mergeSha', ['base', 'prHead']),
+      mergeStep("mergeSha", ["base", "prHead"]),
     ]);
     fixture.detach(mergeSha);
 
-    process.env.GITHUB_REF_NAME = 'gh-readonly-queue/main/pr-42-abc';
+    process.env.GITHUB_REF_NAME = "gh-readonly-queue/main/pr-42-abc";
 
     const info = await getGitInfo(fixture.dir);
 
@@ -125,11 +125,11 @@ describe('getGitInfo - merge_group (gh-readonly-queue)', () => {
     expect(info.ancestorCommitHashes).toEqual([prParent, base]);
   });
 
-  it('degrades gracefully on a shallow clone of a merge_group ref (no crash, isShallow detected)', async () => {
+  it("degrades gracefully on a shallow clone of a merge_group ref (no crash, isShallow detected)", async () => {
     // Shallow clone at depth=1: merge commit is present but parent history is grafted away.
     const { shallow } = mergedOnMain;
 
-    process.env.GITHUB_REF_NAME = 'gh-readonly-queue/main/pr-5-xyz';
+    process.env.GITHUB_REF_NAME = "gh-readonly-queue/main/pr-5-xyz";
 
     const info = await getGitInfo(shallow.dir);
 

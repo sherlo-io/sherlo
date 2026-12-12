@@ -1,8 +1,8 @@
-import fs from 'fs';
-import os from 'os';
-import path from 'path';
-import { afterEach, beforeEach } from 'vitest';
-import GitFixture, { mergeStep } from './gitFixture';
+import fs from "fs";
+import os from "os";
+import path from "path";
+import { afterEach, beforeEach } from "vitest";
+import GitFixture, { mergeStep } from "./gitFixture";
 
 /**
  * WHAT EVERY getGitInfo TEST FILE SHARES: the repositories its cases read, a GitHub event payload
@@ -13,17 +13,17 @@ import GitFixture, { mergeStep } from './gitFixture';
 // getGitInfo reads env vars from several CI providers; neutralise all of them
 // so the suite is stable whether it runs locally or inside any CI environment.
 const GIT_ENV_KEYS = [
-  'GITHUB_HEAD_REF',
-  'GITHUB_REF_NAME',
-  'GITHUB_EVENT_PATH',
-  'SHERLO_BRANCH',
-  'BITRISE_GIT_BRANCH',
-  'CIRCLE_BRANCH',
-  'CI_COMMIT_REF_NAME',
-  'CM_BRANCH',
-  'BUILD_SOURCEBRANCH',
-  'SYSTEM_PULLREQUEST_SOURCEBRANCH',
-  'GIT_CONFIG_GLOBAL',
+  "GITHUB_HEAD_REF",
+  "GITHUB_REF_NAME",
+  "GITHUB_EVENT_PATH",
+  "SHERLO_BRANCH",
+  "BITRISE_GIT_BRANCH",
+  "CIRCLE_BRANCH",
+  "CI_COMMIT_REF_NAME",
+  "CM_BRANCH",
+  "BUILD_SOURCEBRANCH",
+  "SYSTEM_PULLREQUEST_SOURCEBRANCH",
+  "GIT_CONFIG_GLOBAL",
 ] as const;
 
 /**
@@ -32,10 +32,10 @@ const GIT_ENV_KEYS = [
  */
 export function refusingHostConfig(): string {
   const file = path.join(
-    fs.mkdtempSync(path.join(os.tmpdir(), 'sherlo-refusing-host-')),
-    'gitconfig'
+    fs.mkdtempSync(path.join(os.tmpdir(), "sherlo-refusing-host-")),
+    "gitconfig",
   );
-  fs.writeFileSync(file, '[uploadpack]\n\tpackObjectsHook = false\n');
+  fs.writeFileSync(file, "[uploadpack]\n\tpackObjectsHook = false\n");
   return file;
 }
 
@@ -87,8 +87,8 @@ export function ownRepository(): GitFixture {
  * triggering event's JSON to a job). Removed when the case ends.
  */
 export function writeGitHubEvent(payload: unknown): string {
-  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'sherlo-gh-event-')), 'event.json');
-  fs.writeFileSync(file, JSON.stringify(payload), 'utf8');
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "sherlo-gh-event-")), "event.json");
+  fs.writeFileSync(file, JSON.stringify(payload), "utf8");
   eventFiles.push(file);
   return file;
 }
@@ -102,7 +102,7 @@ export function writeGitHubEvent(payload: unknown): string {
 /** One commit, `c1`, on main. */
 export function oneCommitRepository(): GitFixture {
   const repository = GitFixture.create();
-  repository.buildHistory([{ mark: 'c1', branch: 'main', message: 'c1', parents: [] }]);
+  repository.buildHistory([{ mark: "c1", branch: "main", message: "c1", parents: [] }]);
   return repository;
 }
 
@@ -112,9 +112,9 @@ export type ThreeCommits = { repository: GitFixture; c1: string; c2: string; c3:
 export function threeCommitRepository(): ThreeCommits {
   const repository = GitFixture.create();
   const { c1, c2, c3 } = repository.buildHistory([
-    { mark: 'c1', branch: 'main', message: 'c1', parents: [] },
-    { mark: 'c2', branch: 'main', message: 'c2', parents: ['c1'] },
-    { mark: 'c3', branch: 'main', message: 'c3', parents: ['c2'] },
+    { mark: "c1", branch: "main", message: "c1", parents: [] },
+    { mark: "c2", branch: "main", message: "c2", parents: ["c1"] },
+    { mark: "c3", branch: "main", message: "c3", parents: ["c2"] },
   ]);
   return { repository, c1, c2, c3 };
 }
@@ -129,8 +129,8 @@ export function shallowCloneOfBareOrigin(): { clone: GitFixture; remove: () => v
   const source = oneCommitRepository();
   const origin = source.bareClone();
   source.cleanup();
-  const clone = origin.shallowClone(1, 'main');
-  clone.git(['update-ref', '--no-deref', '-d', 'refs/remotes/origin/HEAD']);
+  const clone = origin.shallowClone(1, "main");
+  clone.git(["update-ref", "--no-deref", "-d", "refs/remotes/origin/HEAD"]);
   return {
     clone,
     remove: () => {
@@ -151,15 +151,15 @@ export type MergedPullRequest = {
 export function mergePullRequest(): MergedPullRequest {
   const repository = GitFixture.create();
   const { base, prHead, mergeSha } = repository.buildHistory([
-    { mark: 'base', branch: 'main', message: 'base on main', parents: [] },
+    { mark: "base", branch: "main", message: "base on main", parents: [] },
     {
-      mark: 'prHead',
-      branch: 'feature',
-      message: 'pr head commit',
-      file: 'feature.txt',
-      parents: ['base'],
+      mark: "prHead",
+      branch: "feature",
+      message: "pr head commit",
+      file: "feature.txt",
+      parents: ["base"],
     },
-    mergeStep('mergeSha', ['base', 'prHead']),
+    mergeStep("mergeSha", ["base", "prHead"]),
   ]);
   return { repository, base, prHead, mergeSha };
 }

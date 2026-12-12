@@ -6,8 +6,8 @@
  * the app threw, the play step that found no view, and last the route the ready view never showed
  * on. Logged errors and warnings are not a cause: they sit in scenes that came up too.
  */
-import type { PlayMissing } from '../render/capturedScene';
-import type { SceneStop } from '../render/sceneStop';
+import type { PlayMissing } from "../render/capturedScene";
+import type { SceneStop } from "../render/sceneStop";
 
 /** The fields of a scene's record the key reads, whichever ending the record is. */
 export type CauseSource = {
@@ -24,35 +24,35 @@ export type CauseSource = {
 
 /** The endings that say a scene did not get ready; every other ending has no cause to repeat. */
 const NOT_READY_ENDINGS = [
-  'never-reached',
-  'play-target-missing',
-  'crashed-mid-capture',
-  'crashed-at-boot',
+  "never-reached",
+  "play-target-missing",
+  "crashed-mid-capture",
+  "crashed-at-boot",
 ];
 
 /** The key of the cause a scene did not get ready for; nothing for a scene that came up or ended another way. */
 export function sceneCauseOf(source: CauseSource): string | undefined {
   if (!NOT_READY_ENDINGS.includes(source.kind)) return undefined;
 
-  if (source.stop?.kind === 'covered') {
+  if (source.stop?.kind === "covered") {
     return source.permission
       ? `covered by the ${source.permission} permission dialog`
       : `covered by a ${source.stop.early.stuckOn} screen`;
   }
 
-  const firstErrorLine = (source.threw ?? source.error)?.message.split('\n')[0].trim();
+  const firstErrorLine = (source.threw ?? source.error)?.message.split("\n")[0].trim();
   if (firstErrorLine) return firstErrorLine;
 
   if (source.missing) return `${stepName(source.missing)} found no view`;
 
-  return `ready view never showed on ${(source.stayedOn ?? source.route ?? []).join(' › ')}`;
+  return `ready view never showed on ${(source.stayedOn ?? source.route ?? []).join(" › ")}`;
 }
 
 /** A play step by what it does and to which view. */
 function stepName(step: PlayMissing): string {
-  if ('tap' in step) return `tap ${step.tap}`;
-  if ('longPress' in step) return `long-press ${step.longPress}`;
-  if ('type' in step) return `type into ${step.type}`;
+  if ("tap" in step) return `tap ${step.tap}`;
+  if ("longPress" in step) return `long-press ${step.longPress}`;
+  if ("type" in step) return `type into ${step.type}`;
   return `swipe ${step.direction} on ${step.swipe}`;
 }
 
@@ -68,7 +68,7 @@ export type CauseStreak = { cause?: string; count: number; warned: boolean };
  */
 export function streakAfter(
   streak: CauseStreak,
-  cause: string | undefined
+  cause: string | undefined,
 ): { streak: CauseStreak; repeated: boolean; warn: boolean } {
   const count = cause === undefined ? 0 : cause === streak.cause ? streak.count + 1 : 1;
   const repeated = count >= REPEAT_LIMIT;

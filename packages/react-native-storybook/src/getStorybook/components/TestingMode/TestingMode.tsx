@@ -1,13 +1,13 @@
-import { darkTheme, theme } from '@storybook/react-native-theming';
-import { ReactElement, useRef } from 'react';
-import { useColorScheme } from 'react-native';
-import { StorybookParams, StorybookView } from '../../../types';
-import Storybook from './Storybook';
-import setupErrorSilencing from './setupErrorSilencing';
-import useTestAllStories from './useTestAllStories';
-import SherloModule from '../../../SherloModule';
-import deepmerge from 'deepmerge';
-import { MetadataProvider, MetadataProviderRef } from './MetadataProvider';
+import { darkTheme, theme } from "@storybook/react-native-theming";
+import { ReactElement, useRef } from "react";
+import { useColorScheme } from "react-native";
+import { StorybookParams, StorybookView } from "../../../types";
+import Storybook from "./Storybook";
+import setupErrorSilencing from "./setupErrorSilencing";
+import useTestAllStories from "./useTestAllStories";
+import SherloModule from "../../../SherloModule";
+import deepmerge from "deepmerge";
+import { MetadataProvider, MetadataProviderRef } from "./MetadataProvider";
 
 setupErrorSilencing();
 
@@ -20,7 +20,7 @@ function TestingMode({
   view: StorybookView;
   params?: StorybookParams;
 }): ReactElement {
-  const defaultTheme = useColorScheme() === 'dark' ? darkTheme : theme;
+  const defaultTheme = useColorScheme() === "dark" ? darkTheme : theme;
   const metadataProviderRef = useRef<MetadataProviderRef>(null);
 
   const nextSnapshot = lastState?.nextSnapshot;

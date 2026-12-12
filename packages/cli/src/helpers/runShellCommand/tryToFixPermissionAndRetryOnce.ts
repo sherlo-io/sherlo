@@ -1,7 +1,7 @@
-import { exec } from 'child_process';
-import { existsSync } from 'fs';
-import { dirname } from 'path';
-import executeCommand from './executeCommand';
+import { exec } from "child_process";
+import { existsSync } from "fs";
+import { dirname } from "path";
+import executeCommand from "./executeCommand";
 
 /**
  * Attempts to fix permission issues and retries the command
@@ -17,11 +17,11 @@ async function tryToFixPermissionAndRetryOnce({
   error: Error & { stderr?: string };
   command: string;
   projectRoot: string;
-  encoding: 'utf8' | 'buffer';
+  encoding: "utf8" | "buffer";
   env?: NodeJS.ProcessEnv;
-  envMode?: 'merge' | 'replace';
+  envMode?: "merge" | "replace";
 }): Promise<string | Buffer> {
-  const filePath = extractFilePath(error.stderr || '');
+  const filePath = extractFilePath(error.stderr || "");
 
   if (filePath && isValidFilePath(filePath)) {
     try {
@@ -57,7 +57,7 @@ function extractFilePath(errorMessage: string): string | null {
  */
 function isValidFilePath(path: string): boolean {
   // Basic validation: starts with / and parent directory exists
-  return path.startsWith('/') && existsSync(dirname(path));
+  return path.startsWith("/") && existsSync(dirname(path));
 }
 
 /**

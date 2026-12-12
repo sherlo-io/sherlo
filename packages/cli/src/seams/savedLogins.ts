@@ -15,12 +15,12 @@
  * dev and prod stages never mix. The caller passes the address it talks to; this seam never
  * guesses one.
  */
-import { spawnSync } from 'child_process';
-import fs from 'fs';
-import os from 'os';
-import path from 'path';
-import type { PendingCliLogin } from './serverCalls';
-import { surroundings } from './surroundings';
+import { spawnSync } from "child_process";
+import fs from "fs";
+import os from "os";
+import path from "path";
+import type { PendingCliLogin } from "./serverCalls";
+import { surroundings } from "./surroundings";
 
 /** One saved login: the token the service minted for it, and whose it is. */
 export type SavedLogin = {
@@ -78,10 +78,10 @@ export type Keychain = {
 };
 
 /** The name a saved login is kept under in the keychain. The account is the service address. */
-const SAVED_LOGIN_KEYCHAIN_NAME = 'sherlo';
+const SAVED_LOGIN_KEYCHAIN_NAME = "sherlo";
 
 /** The name a pending login is kept under in the keychain, beside the saved login. */
-const PENDING_LOGIN_KEYCHAIN_NAME = 'sherlo-pending-login';
+const PENDING_LOGIN_KEYCHAIN_NAME = "sherlo-pending-login";
 
 /** One run of macOS's `security` program: its arguments, and what is written to its input. */
 export type SecurityRun = (args: string[], input?: string) => SecurityResult;
@@ -96,9 +96,9 @@ const SECURITY_TIME_LIMIT_MS = 10_000;
 
 /** Run Apple's own `/usr/bin/security`, never one found on the PATH. */
 const runSecurity: SecurityRun = (args, input) => {
-  const result = spawnSync('/usr/bin/security', args, {
+  const result = spawnSync("/usr/bin/security", args, {
     input,
-    encoding: 'utf8',
+    encoding: "utf8",
     timeout: SECURITY_TIME_LIMIT_MS,
   });
   if (result.error) throw result.error;
@@ -120,32 +120,32 @@ const runSecurity: SecurityRun = (args, input) => {
 export function macOsKeychain(security: SecurityRun = runSecurity): Keychain {
   return {
     read: (name, account) => {
-      const result = security(['find-generic-password', '-s', name, '-a', account, '-w']);
+      const result = security(["find-generic-password", "-s", name, "-a", account, "-w"]);
       if (result.exitCode === SECURITY_ENTRY_NOT_FOUND) return undefined;
       if (result.exitCode !== 0) throw new Error(`security could not read: ${result.errorOutput}`);
 
       // `-w` prints the secret followed by one newline.
-      return result.output.replace(/\n$/, '');
+      return result.output.replace(/\n$/, "");
     },
 
     save: (name, account, secret) => {
       // The command is one line `security -i` splits on spaces, so a name or account that could
       // split it is refused here, and the file takes the login instead.
       if (!isOneWord(name) || !isOneWord(account)) {
-        throw new Error('the keychain entry name does not fit on one security command line');
+        throw new Error("the keychain entry name does not fit on one security command line");
       }
-      const secretAsHex = Buffer.from(secret, 'utf8').toString('hex');
+      const secretAsHex = Buffer.from(secret, "utf8").toString("hex");
       const command = `add-generic-password -U -s ${name} -a ${account} -X ${secretAsHex}\n`;
 
-      const result = security(['-i'], command);
+      const result = security(["-i"], command);
       // `security -i` can exit 0 when its command failed, so anything it complains about counts.
-      if (result.exitCode !== 0 || result.errorOutput.trim() !== '') {
+      if (result.exitCode !== 0 || result.errorOutput.trim() !== "") {
         throw new Error(`security could not save: ${result.errorOutput}`);
       }
     },
 
     remove: (name, account) => {
-      const result = security(['delete-generic-password', '-s', name, '-a', account]);
+      const result = security(["delete-generic-password", "-s", name, "-a", account]);
       if (result.exitCode === SECURITY_ENTRY_NOT_FOUND) return;
       if (result.exitCode !== 0) {
         throw new Error(`security could not delete: ${result.errorOutput}`);
@@ -155,14 +155,14 @@ export function macOsKeychain(security: SecurityRun = runSecurity): Keychain {
 }
 
 function isOneWord(text: string): boolean {
-  return text !== '' && !/[\s"'\\]/.test(text);
+  return text !== "" && !/[\s"'\\]/.test(text);
 }
 
-type KeyringLibrary = typeof import('@napi-rs/keyring');
+type KeyringLibrary = typeof import("@napi-rs/keyring");
 
 /** One act on the keychain library: what to do, and to which entry. */
 export type KeyringCall = {
-  act: 'read' | 'save' | 'remove';
+  act: "read" | "save" | "remove";
   name: string;
   account: string;
   /** The secret to keep, for a save. */
@@ -178,13 +178,13 @@ export function performKeyringCall(library: KeyringLibrary, call: KeyringCall): 
   // On Linux only the Secret Service (gnome-keyring, KWallet) keeps a login across a restart;
   // the library's other store, the kernel keyring, forgets it. Requiring the Secret Service makes
   // a machine without one throw, so the file takes the login instead.
-  const entry = new library.Entry(call.name, call.account, { linux: { store: 'secret-service' } });
+  const entry = new library.Entry(call.name, call.account, { linux: { store: "secret-service" } });
 
-  if (call.act === 'save') {
+  if (call.act === "save") {
     entry.setPassword(call.secret as string);
     return undefined;
   }
-  if (call.act === 'remove') {
+  if (call.act === "remove") {
     entry.deletePassword();
     return undefined;
   }
@@ -223,12 +223,12 @@ process.stdout.write(JSON.stringify({ secret: secret === undefined ? null : secr
 export function runKeyringCallInChildProcess(
   call: KeyringCall,
   childProgram: string = KEYRING_CHILD_PROGRAM,
-  timeLimitMs: number = KEYRING_TIME_LIMIT_MS
+  timeLimitMs: number = KEYRING_TIME_LIMIT_MS,
 ): string | undefined {
   const result = spawnSync(
     process.execPath,
-    ['-e', childProgram, fs.realpathSync(process.argv[1])],
-    { input: JSON.stringify(call), encoding: 'utf8', timeout: timeLimitMs }
+    ["-e", childProgram, fs.realpathSync(process.argv[1])],
+    { input: JSON.stringify(call), encoding: "utf8", timeout: timeLimitMs },
   );
   if (result.error) throw result.error;
   if (result.status !== 0) throw new Error(`the keychain library could not ${call.act}`);
@@ -244,19 +244,19 @@ export function runKeyringCallInChildProcess(
  */
 export function keyringKeychain(runCall: RunKeyringCall = runKeyringCallInChildProcess): Keychain {
   return {
-    read: (name, account) => runCall({ act: 'read', name, account }),
+    read: (name, account) => runCall({ act: "read", name, account }),
     save: (name, account, secret) => {
-      runCall({ act: 'save', name, account, secret });
+      runCall({ act: "save", name, account, secret });
     },
     remove: (name, account) => {
-      runCall({ act: 'remove', name, account });
+      runCall({ act: "remove", name, account });
     },
   };
 }
 
 /** This machine's keychain: `security` on macOS, the keychain library everywhere else. */
 function thisMachinesKeychain(): Keychain {
-  return process.platform === 'darwin' ? macOsKeychain() : keyringKeychain();
+  return process.platform === "darwin" ? macOsKeychain() : keyringKeychain();
 }
 
 /* ========================================================================== */
@@ -271,7 +271,7 @@ type AddressStore<Kept> = {
 };
 
 /** An address store whose removal says whether the record is gone. */
-type KeychainFirstStore<Kept> = Omit<AddressStore<Kept>, 'remove'> & {
+type KeychainFirstStore<Kept> = Omit<AddressStore<Kept>, "remove"> & {
   remove(serviceAddress: string): boolean;
 };
 
@@ -285,11 +285,11 @@ type KeychainFirstStore<Kept> = Omit<AddressStore<Kept>, 'remove'> & {
 export function savedLoginsKeptIn(keychain: Keychain): SavedLogins {
   const logins = keychainFirst(
     keychainAddressStore(keychain, SAVED_LOGIN_KEYCHAIN_NAME, toSavedLogin),
-    fileAddressStore(savedLoginFilePath, toSavedLogin)
+    fileAddressStore(savedLoginFilePath, toSavedLogin),
   );
   const pendingLogins = keychainFirst(
     keychainAddressStore(keychain, PENDING_LOGIN_KEYCHAIN_NAME, toPendingLogin),
-    fileAddressStore(pendingLoginFilePath, toPendingLogin)
+    fileAddressStore(pendingLoginFilePath, toPendingLogin),
   );
 
   return {
@@ -318,7 +318,7 @@ export function hasExpired(pendingLogin: PendingLogin): boolean {
 /** The pending login when it has not expired; an expired one is forgotten as it is read. */
 function unexpired(
   pendingLogin: PendingLogin | undefined,
-  forget: () => void
+  forget: () => void,
 ): PendingLogin | undefined {
   if (!pendingLogin) return undefined;
 
@@ -347,9 +347,9 @@ export const liveSavedLogins: SavedLogins = savedLoginsKeptIn(thisMachinesKeycha
  */
 function keychainFirst<Kept>(
   inKeychain: AddressStore<Kept>,
-  inFile: AddressStore<Kept>
+  inFile: AddressStore<Kept>,
 ): KeychainFirstStore<Kept> {
-  const keychainIsAllowed = () => process.env.SHERLO_SAVED_LOGIN_STORE !== 'file';
+  const keychainIsAllowed = () => process.env.SHERLO_SAVED_LOGIN_STORE !== "file";
 
   return {
     read: (serviceAddress) => {
@@ -418,7 +418,7 @@ function ignoringFailure<Answer>(act: () => Answer): Answer | undefined {
 function keychainAddressStore<Kept>(
   keychain: Keychain,
   name: string,
-  toKept: (value: unknown) => Kept | undefined
+  toKept: (value: unknown) => Kept | undefined,
 ): AddressStore<Kept> {
   return {
     read: (serviceAddress) => {
@@ -434,14 +434,14 @@ function keychainAddressStore<Kept>(
 function asciiJson(value: unknown): string {
   return JSON.stringify(value).replace(
     /[\u007f-￿]/g,
-    (character) => `\\u${character.charCodeAt(0).toString(16).padStart(4, '0')}`
+    (character) => `\\u${character.charCodeAt(0).toString(16).padStart(4, "0")}`,
   );
 }
 
 /** A saved login out of whatever was kept, or undefined when it is not one. */
 function toSavedLogin(value: unknown): SavedLogin | undefined {
   const kept = value as Partial<SavedLogin> | undefined;
-  if (typeof kept?.token !== 'string' || typeof kept.email !== 'string') return undefined;
+  if (typeof kept?.token !== "string" || typeof kept.email !== "string") return undefined;
 
   return { token: kept.token, email: kept.email };
 }
@@ -450,10 +450,10 @@ function toSavedLogin(value: unknown): SavedLogin | undefined {
 function toPendingLogin(value: unknown): PendingLogin | undefined {
   const kept = value as Partial<PendingLogin> | undefined;
   if (
-    typeof kept?.loginId !== 'string' ||
-    typeof kept.pollSecret !== 'string' ||
-    typeof kept.authorizeUrl !== 'string' ||
-    typeof kept.expiresAt !== 'string'
+    typeof kept?.loginId !== "string" ||
+    typeof kept.pollSecret !== "string" ||
+    typeof kept.authorizeUrl !== "string" ||
+    typeof kept.expiresAt !== "string"
   ) {
     return undefined;
   }
@@ -478,17 +478,17 @@ const OWNER_ONLY_FOLDER = 0o700;
 
 /** `$XDG_CONFIG_HOME/sherlo/credentials.json`, or `~/.config/sherlo/credentials.json`. */
 export function savedLoginFilePath(): string {
-  return path.join(sherloConfigFolder(), 'credentials.json');
+  return path.join(sherloConfigFolder(), "credentials.json");
 }
 
 /** The pending logins' file, beside the saved-login file. */
 export function pendingLoginFilePath(): string {
-  return path.join(sherloConfigFolder(), 'pending-logins.json');
+  return path.join(sherloConfigFolder(), "pending-logins.json");
 }
 
 function sherloConfigFolder(): string {
-  const configHome = process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config');
-  return path.join(configHome, 'sherlo');
+  const configHome = process.env.XDG_CONFIG_HOME || path.join(os.homedir(), ".config");
+  return path.join(configHome, "sherlo");
 }
 
 /** A file's shape: one entry per service address, each stamped with when it was saved. */
@@ -500,7 +500,7 @@ type EntryFile = { [serviceAddress: string]: unknown };
  */
 function fileAddressStore<Kept extends object>(
   filePath: () => string,
-  toKept: (value: unknown) => Kept | undefined
+  toKept: (value: unknown) => Kept | undefined,
 ): AddressStore<Kept> {
   return {
     read: (serviceAddress) => toKept(readEntryFile(filePath())[serviceAddress]),
@@ -523,8 +523,8 @@ function fileAddressStore<Kept extends object>(
 
 function readEntryFile(filePath: string): EntryFile {
   try {
-    const parsed: unknown = JSON.parse(fs.readFileSync(filePath, 'utf8'));
-    const isEntryMap = typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed);
+    const parsed: unknown = JSON.parse(fs.readFileSync(filePath, "utf8"));
+    const isEntryMap = typeof parsed === "object" && parsed !== null && !Array.isArray(parsed);
 
     return isEntryMap ? (parsed as EntryFile) : {};
   } catch {
@@ -546,7 +546,7 @@ function writeEntryFile(filePath: string, entries: EntryFile): void {
     // `wx`: created here, never an existing file reused - so the mode below is the file's mode.
     fs.writeFileSync(newFilePath, `${JSON.stringify(entries, null, 2)}\n`, {
       mode: OWNER_ONLY_FILE,
-      flag: 'wx',
+      flag: "wx",
     });
     fs.renameSync(newFilePath, filePath);
   } catch (error) {

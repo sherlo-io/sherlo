@@ -1,4 +1,4 @@
-name: 'test'
+name: "test"
 
 # ══════════════════════════════════════════════════════════════════════════════
 # ONE REUSABLE WORKFLOW FOR ONE TESTING COMMAND, RUN THE WAY A CUSTOMER RUNS IT.
@@ -13,21 +13,21 @@ on:
   workflow_call:
     inputs:
       env:
-        description: 'Environment (dev, prod)'
+        description: "Environment (dev, prod)"
         required: true
         type: string
       app:
-        description: 'App under testing/ to test (expo, react-native)'
+        description: "App under testing/ to test (expo, react-native)"
         required: true
         type: string
       sherlo_project:
-        description: 'Sherlo project whose token to use (expo, react-native, many-stories, device-testing)'
+        description: "Sherlo project whose token to use (expo, react-native, many-stories, device-testing)"
         required: true
         type: string
       config:
-        description: 'Config file under testing/sherlo-configs, without the .json extension'
+        description: "Config file under testing/sherlo-configs, without the .json extension"
         required: false
-        default: 'default-devices-without-expo-info'
+        default: "default-devices-without-expo-info"
         type: string
 
 jobs:
@@ -58,7 +58,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '24'
+          node-version: "24"
 
       - name: Download Sherlo packages
         run: ./scripts/init-env.sh
