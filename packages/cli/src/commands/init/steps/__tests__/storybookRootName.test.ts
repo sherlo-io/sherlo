@@ -9,7 +9,7 @@ vi.mock('../../../../helpers/getCwd', () => ({ default: () => projectRoot.path }
 import storybookRootName from '../storybookRootName';
 
 /**
- * Q58 A, "ok, agreed": on a bare app with Expo modules, setup keeps the index Storybook's installer
+ * On a bare app with Expo modules, setup keeps the index Storybook's installer
  * writes and changes only its registration lines, to AppRegistry under the name the native code
  * opens, plus `export default StorybookUIRoot`. Native code opening "main", or none, keeps it.
  * The installer's index and the app's native files are the committed pose's, so no copy of
@@ -47,7 +47,7 @@ afterEach(() => {
   fs.rmSync(projectRoot.path, { recursive: true, force: true });
 });
 
-describe('Q58 "ok, agreed": Storybook\'s index is registered under the name the app opens', () => {
+describe("Storybook's index is registered under the name the app opens", () => {
   it("the installer's index is Expo's, as create-storybook writes it on an app with expo", () => {
     expect(installerIndex).toMatch(/^import \{ registerRootComponent \} from 'expo';$/m);
     expect(installerIndex).toMatch(/^registerRootComponent\(StorybookUIRoot\);$/m);
@@ -85,7 +85,7 @@ describe('Q58 "ok, agreed": Storybook\'s index is registered under the name the 
 });
 
 /**
- * Q68 A, "68 A": on a bare app renamed in its native code (MainActivity opens AcmeShopApp, app.json
+ * On a bare app renamed in its native code (MainActivity opens AcmeShopApp, app.json
  * still says AcmeShop), setup changes only the name in the installer's registration line, to the
  * name the app opens; the app.json import, then unused, goes. The installer's plain-app index and
  * the app's files are the committed pose's (init/first-setup-bare-native-name).
@@ -110,7 +110,7 @@ function plainAppWith(files: Record<string, string>): void {
   }
 }
 
-describe('Q68 "68 A": a bare app that opens a name other than app.json\'s gets Storybook registered under the name it opens', () => {
+describe("a bare app that opens a name other than app.json's gets Storybook registered under the name it opens", () => {
   it("the installer's plain-app index registers app.json's name", () => {
     expect(plainAppIndex).toMatch(/^import \{ name as appName \} from '\.\.\/app\.json';$/m);
     expect(plainAppIndex).toMatch(

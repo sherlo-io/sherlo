@@ -627,7 +627,7 @@ describe('the machine facts a feedback dry run prints', () => {
 });
 
 describe('the versions sherlo init shows', () => {
-  it('keeps the versions on the line that checks the app literal: the scenario chose them (Q81)', () => {
+  it('keeps the versions on the line that checks the app literal', () => {
     const checked = `${ESC}[32m✔${ESC}[39m Checked the app        ${ESC}[2mExpo 58, React Native 0.88, Storybook 10.6${ESC}[22m`;
 
     expect(maskScreen(checked, {})).toBe(checked);

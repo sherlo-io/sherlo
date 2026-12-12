@@ -1,7 +1,6 @@
 /**
- * WHAT `sherlo project create` PRINTS. No token comes with a new project any more (epic
- * init-for-agents): a person works on their login, and only CI needs a token, which the project's
- * page makes. So the command prints the project and that page, and no secret at all.
+ * WHAT `sherlo project create` PRINTS. No token comes with a new project any more: a
+ * person works on their login, and only CI needs a token, which the project's page makes. So the command prints the project and that page, and no secret at all.
  */
 import { describe, expect, it } from 'vitest';
 import stripAnsi from '../../helpers/stripAnsi';

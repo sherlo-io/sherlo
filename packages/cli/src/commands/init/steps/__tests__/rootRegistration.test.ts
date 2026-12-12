@@ -89,7 +89,7 @@ describe('the root is registered under the name the native code opens', () => {
     });
   });
 
-  it('Q59 "59 A": with only an iOS project whose name sits in SceneDelegate.swift (React Native 0.88), that name is read', () => {
+  it('with only an iOS project whose name sits in SceneDelegate.swift (React Native 0.88), that name is read', () => {
     appWith({
       'ios/AcmeShop/AppDelegate.swift':
         'class AppDelegate: UIResponder, UIApplicationDelegate {\n  var window: UIWindow?\n}\n',

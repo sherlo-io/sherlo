@@ -187,7 +187,7 @@ async function githubWorkflow(place: GithubWorkflowPlace): Promise<{ hasWorkflow
       return { hasWorkflow: true };
     }
     // ANOTHER APP'S WORKFLOW IS LEFT AS IT IS, and the line says this app gets no test from it.
-    // BUILD ROW B99 (init-for-agents): a job of its own for a second app of a monorepo.
+    // A job of its own for a second app of a monorepo.
     printLines([
       renderWorkflowTestsAnotherAppLine({
         workflowFile: workflowDetail,

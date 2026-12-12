@@ -118,9 +118,8 @@ describe('the GitHub workflow setup writes', () => {
 
 /**
  * WHERE THE CODE LIVES IS TOLD FROM EACH REMOTE, and an unknown never skips the workflow.
- * Setup storyline redundancy, 28 Nov 2026 (D10): the storylines "Set up when ssh does not answer" and
- * "Set up an app with no remote" were cut; "Set up through an SSH host nickname" stands for their path,
- * and this holds what each remote decides.
+ * No committed pose walks a setup with no remote or with an SSH host that does not answer, so this
+ * holds what each remote decides.
  */
 describe('where the GitHub workflow goes', () => {
   it('writes the workflow in the repository root when the app has no remote yet', async () => {
