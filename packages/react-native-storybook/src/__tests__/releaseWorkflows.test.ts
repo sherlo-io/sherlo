@@ -224,6 +224,70 @@ describe('which branches the SDK workflows run on', () => {
     ]);
   });
 
+  it('release_to_dev takes the inputs stage, commit, remove and before', () => {
+    const triggers = triggersOf('release_to_dev.yml');
+    const inputs = triggers.slice(triggers.search(/^ {4}inputs:/m));
+    expect([...inputs.matchAll(/^ {6}(\w+):/gm)].map((match) => match[1])).toEqual([
+      'stage',
+      'commit',
+      'remove',
+      'before',
+    ]);
+    expect(inputs).toMatch(/^ {6}stage:[\s\S]*?default: dev\b/m);
+    expect(inputs).toMatch(/^ {6}remove:[\s\S]*?default: false\b/m);
+    expect(inputs).toMatch(/^ {6}before:[\s\S]*?default: '\{\}'/m);
+    expect(inputs).not.toMatch(/required: true/);
+  });
+
+  it('release_to_dev checks out the commit it was handed', () => {
+    expect(workflowWithoutComments('release_to_dev.yml')).toMatch(
+      /uses: actions\/checkout@v4\n(?:.*\n)*?\s+ref: \$\{\{ inputs\.commit \|\| github\.sha \}\}/
+    );
+  });
+
+  it('release_to_dev records a GitHub deployment after it publishes, inside the publish job', () => {
+    const workflow = workflowWithoutComments('release_to_dev.yml');
+    const jobs = workflow.slice(workflow.search(/^jobs:/m));
+    expect(jobs.match(/^ {2}\w[\w-]*:\s*$/gm)).toEqual(['  release-to-dev:']);
+    expect(workflow).toMatch(/^ {6}deployments: write$/m);
+    const steps = namedStepsOf('release_to_dev.yml');
+    const names = steps.map((step) => step.name);
+    expect(names.indexOf('Record the GitHub deployment')).toBeGreaterThan(
+      names.indexOf('Prepare and publish to GitHub Packages')
+    );
+    const record = steps[names.indexOf('Record the GitHub deployment')].body;
+    for (const key of ['repo', 'commit', 'branch', 'deployedAt', 'run', 'version']) {
+      expect(record).toContain(`${key}: $${key}`);
+    }
+    expect(record).toContain('environment: $stage');
+    expect(record).toContain('github.ref_name');
+  });
+
+  it('release_to_dev handed remove marks its newest deployment of the stage inactive and publishes nothing', () => {
+    const steps = namedStepsOf('release_to_dev.yml');
+    const marking = steps.find((step) => step.name === 'Mark the newest deployment inactive');
+    expect(marking?.body).toContain('if: inputs.remove');
+    expect(marking?.body).toContain('"state":"inactive"');
+    expect(steps[0].body).toContain('^ep[a-z0-9]{6}$');
+    expect(steps[0].body).toContain('remove is refused for dev');
+    for (const name of [
+      'Set up Node.js',
+      'Download Sherlo packages',
+      'Install dependencies',
+      'Build packages',
+      'Prepare and publish to GitHub Packages',
+      'Record the GitHub deployment',
+    ]) {
+      expect(steps.find((step) => step.name === name)?.body, name).toMatch(
+        /^\s+if: (["'])!inputs\.remove\1$/m
+      );
+    }
+  });
+
+  it('release_to_dev states a time limit', () => {
+    expect(workflowWithoutComments('release_to_dev.yml')).toMatch(/^ {4}timeout-minutes: 10$/m);
+  });
+
   it('pr_checks runs on a pull request into dev, a release branch or an epic branch', () => {
     const triggers = triggersOf('pr_checks.yml');
     const pullRequest = triggers.slice(triggers.search(/^ {2}pull_request:/m));
