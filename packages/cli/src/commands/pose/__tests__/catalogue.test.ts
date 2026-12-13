@@ -14,13 +14,10 @@
  *
  *     ALLOW_LOCAL_TEST_EXEC=1 MINT_POSES=1 yarn test src/commands/pose/__tests__/catalogue.test.ts
  *
- * (under MINT_POSES this file mints the WHOLE catalogue and the shard files stand aside) and the
- * diff is read like any other diff. A change to which init render words some pose reaches also
- * re-mints the reach witnesses (see ./support/initRenderReach.ts), with:
- *
- *     ALLOW_LOCAL_TEST_EXEC=1 MINT_POSES=1 yarn test src/commands/pose/__tests__/initRenderReach.test.ts
- * Without `MINT_POSES` this file only ever compares -
- * a ratchet that could quietly rewrite its own baseline is not a ratchet.
+ * (under MINT_POSES this file mints the WHOLE catalogue and the init render reach witnesses, see
+ * ./support/initRenderReach.ts, and the shard files stand aside) and the diff is read like any
+ * other diff. Without `MINT_POSES` this file only ever compares - a ratchet that could quietly
+ * rewrite its own baseline is not a ratchet.
  *
  * ------------------------------------------------------------------------
  * THIS CATALOGUE IS ANSI-PRESERVING.
@@ -29,6 +26,15 @@
  * inside a styled span moves real escape bytes, and the comparison below sees them. The case at
  * the bottom asserts that property rather than assuming it.
  */
+// First, so coverage is on before the CLI's render files compile.
+import {
+  INIT_RENDER_FILES,
+  REACH_MESSAGE,
+  WITNESSES_PATH,
+  joinReaches,
+  reachFaults,
+  witnessesFrom,
+} from './support/initRenderReach';
 import fs from 'fs';
 import path from 'path';
 import { describe, expect, it, vi } from 'vitest';
@@ -38,10 +44,13 @@ import {
   DIVERGED_MESSAGE,
   MOST_POSES_A_SHARD,
   SHARD_COUNT,
+  faultsOfReachShard,
   posesDivergingFromCommitted,
   posesLeakingASecretIntoACast,
   posesOfShard,
   posesWithLeftoverCalls,
+  reachOfEachInitPose,
+  reachShardTitle,
 } from './support/catalogueShards';
 import { keepRunsOfPoses } from './support/keptRuns';
 
@@ -59,6 +68,34 @@ const MINTING = process.env.MINT_POSES === '1';
 const WHOLE_CATALOGUE_TIMEOUT = MINTING ? 600_000 : undefined;
 
 describe('the pose catalogue under packages/cli/poses', () => {
+  // These two first, so the counts they read are their own poses alone (see reachOf).
+  it.skipIf(MINTING)(reachShardTitle(1), async () => {
+    const { files, ...faults } = await faultsOfReachShard(1);
+
+    // A render file coverage never saw would pass with nothing measured: each one must be seen.
+    expect(files).toEqual(INIT_RENDER_FILES);
+    expect(faults, REACH_MESSAGE).toEqual({ undrawn: [], drawnNow: [], witnessLost: [] });
+  });
+
+  it.runIf(MINTING)(
+    'mints the witness file from a run of every init pose',
+    async () => {
+      const { reaches, files } = await reachOfEachInitPose();
+      const witnesses = witnessesFrom(reaches, SHARD_COUNT);
+      fs.writeFileSync(WITNESSES_PATH, `${JSON.stringify(witnesses, null, 2)}\n`);
+
+      // Every init pose at once, with no witness: what none reaches must be listed, and no more.
+      const everyPose = joinReaches(reaches.map(({ reach }) => reach));
+      expect(files).toEqual(INIT_RENDER_FILES);
+      expect(reachFaults(everyPose, [], {}), REACH_MESSAGE).toEqual({
+        undrawn: [],
+        drawnNow: [],
+        witnessLost: [],
+      });
+    },
+    WHOLE_CATALOGUE_TIMEOUT
+  );
+
   it('has poses (an emptied catalogue would pass every case below by covering nothing)', () => {
     expect(POSES.length).toBeGreaterThan(0);
   });

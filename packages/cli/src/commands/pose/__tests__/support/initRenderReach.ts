@@ -12,49 +12,45 @@
  * A branch holds its own words when a string or template literal in it has a word of two letters or
  * more: an empty line, a separator or a plural `s` is no screen of its own.
  *
- * WHY A WITNESS FILE. "Some pose reaches it" is a fact about every pose at once, and one test file
- * running every init pose twice is past the five seconds a file gets, so the poses are cut into
- * shards that run in parallel workers and never see each other. A message one shard leaves
- * unreached is then drawn only if another shard reaches it, and that is what
- * ../initRenderReach.witnesses.json records: for each such message, one pose that reaches it. Each
- * shard proves the records of its own poses (a witness that no longer reaches its message fails its
- * shard), so the records together are true, and each shard accepts an unreached message only when
- * it is recorded or listed below. The file is re-minted with
+ * WHERE THE SHARDS RUN. Reach shard n is a case of catalogue shard n (./catalogueShards.ts), so the
+ * work every shard needs is paid once in that file: importing the CLI, and loading Storybook's
+ * config reader on the first pose that reads a Storybook config. A reach shard adds only its own
+ * poses, run again with no run kept. MEASURED on GitHub (run 49044403752, 4 cores, 3 test
+ * workers): sixteen reach files of their own took 2.8 to 3.7 s each and one took 5.0 s, past the
+ * limit. About 70% of a file was that shared work (on this Mac 0.8 to 1.0 s importing the CLI, much
+ * of it idle while the runner hands each module over, and 0.4 s loading Storybook), so more files
+ * only repeated it and the idle part grew with the runner's load.
  *
- *     ALLOW_LOCAL_TEST_EXEC=1 MINT_POSES=1 yarn test src/commands/pose/__tests__/initRenderReach.test.ts
- *
- * which runs every init pose once in that one file, a local step, never a pull request's check.
+ * WHY A WITNESS FILE. "Some pose reaches it" is a fact about every pose at once, while the shards
+ * run in parallel workers and never see each other. A message one shard leaves unreached is then
+ * drawn only if another shard reaches it, and that is what ../initRenderReach.witnesses.json
+ * records: for each such message, one pose that reaches it. Each shard proves the records of its own
+ * poses (a witness that no longer reaches its message fails its shard), so the records together are
+ * true, and each shard accepts an unreached message only when it is recorded or listed below.
+ * ../catalogue.test.ts re-mints the file with the screens, under `MINT_POSES=1`.
  *
  * NOT YET DRAWN lists each unreached message a real user can meet that no pose draws yet, with why.
  * It only shrinks: a listed message a pose now reaches fails until it is taken off.
  *
- * THIS FILE IMPORTS NOTHING FROM THE CLI BUT ITS TYPES: the render modules must be compiled after
- * coverage is on, so the catalogue is imported only inside the measurement.
+ * COVERAGE STARTS WHEN THIS FILE IS IMPORTED, AND IT IMPORTS NOTHING FROM THE CLI BUT ITS TYPES: a
+ * render file compiled before has no block counters, so a test file that measures reach imports
+ * this file before anything of the CLI, and a measurement fails naming a render file compiled first.
  */
 import { parse } from '@babel/parser';
 import fs from 'fs';
 import { Session } from 'inspector';
 import path from 'path';
 import type { CataloguedPose } from '../../catalogue';
-import './withoutNpx';
 
 /**
- * How many test files share the init poses, so that each file stays well under the 5 second limit
- * on a slower machine. MEASURED: eight files took 3.5 s each, all eight in parallel; importing
- * ./withoutNpx (a posed `sherlo test` waits on real `npx` starts) took that to 2.5 s. Of a file's
- * time 1.1 s is fixed (0.8 s importing the catalogue, the rest coverage), so the rest is the
- * poses: about 25 each at eight files, run for a person and for an agent. Sixteen files hold about
- * 12 poses each and one alone takes 1.5 s: under a third of the limit.
+ * The most init poses one reach shard may hold. MEASURED on this Mac, the whole cli suite at once
+ * with 4 workers: a reach case of four or five poses took 0.5 to 1.05 s (most of it the file's first
+ * Storybook load and coverage read), its catalogue shard file 1.6 to 1.9 s of tests. The GitHub
+ * run above was 1.7 times this Mac (the same sixteen files took 1.65 to 2.07 s alone here), so a
+ * file is about 3.2 s at most there, and a pose, 45 ms here, about 80 ms. Eight poses add 0.25 s to
+ * that. A render layer that outgrows it raises the catalogue's SHARD_COUNT and adds the shard files.
  */
-export const REACH_SHARD_COUNT = 16;
-
-/**
- * The most init poses one reach shard may hold (a pose is about 0.03 s of a shard's time on top of
- * the fixed 1.1 s, so this keeps a shard under a third of the 5 second limit). A render layer that
- * outgrows it raises
- * REACH_SHARD_COUNT and adds the shard files.
- */
-export const MOST_POSES_A_REACH_SHARD = 14;
+export const MOST_POSES_A_REACH_SHARD = 8;
 
 /** For each message some shard leaves unreached, one pose that reaches it. */
 export const WITNESSES_PATH = path.join(__dirname, '..', 'initRenderReach.witnesses.json');
@@ -156,11 +152,6 @@ export function initPoses(poses: CataloguedPose[]): CataloguedPose[] {
   return poses.filter(({ agentLogPath }) => agentLogPath);
 }
 
-/** The init poses reach shard `shard` (1 to REACH_SHARD_COUNT) runs: every REACH_SHARD_COUNT-th. */
-export function posesOfReachShard(poses: CataloguedPose[], shard: number): CataloguedPose[] {
-  return initPoses(poses).filter((_, place) => place % REACH_SHARD_COUNT === shard - 1);
-}
-
 /** The messages a reach holds, each with whether it was reached at every place it is written. */
 export function messagesOf(reach: Reach): { seen: string[]; reached: Set<string> } {
   const seen = [...reach.keys()];
@@ -188,77 +179,77 @@ type FunctionCoverage = { functionName: string; ranges: Range[] };
 type ScriptCoverage = { scriptId: string; url: string; functions: FunctionCoverage[] };
 type TextLiteral = { start: number; end: number; text: string };
 
+const session = new Session();
+session.connect();
+
+/** Asks this thread's own inspector, which answers before `post` returns. */
+function post<T>(method: string, params?: object): T {
+  let answer: { error: Error | null; result: unknown } | undefined;
+  session.post(method, params, (error, result) => {
+    answer = { error, result };
+  });
+  if (!answer) throw new Error(`the inspector did not answer ${method} at once`);
+  if (answer.error) throw answer.error;
+  return answer.result as T;
+}
+
+// Turning the debugger on names every script compiled so far: no render file may be among them.
+const compiledBeforeCoverage: string[] = [];
+const noteCompiled = ({ params }: { params: { url: string } }) => {
+  if (isInitRenderFile(params.url)) compiledBeforeCoverage.push(path.basename(params.url));
+};
+session.on('Debugger.scriptParsed', noteCompiled);
+post('Debugger.enable');
+session.off('Debugger.scriptParsed', noteCompiled);
+post('Debugger.disable');
+post('Profiler.enable');
+post('Profiler.startPreciseCoverage', { callCount: true, detailed: true });
+
+const literalsOf = new Map<string, TextLiteral[]>();
+
 /**
- * Runs `posesToRun` (picked from the catalogue once it is loaded under coverage) for a person and
- * an agent, and answers what was reached: one reach for each pose when `eachPose`, else one for
- * them all. Also answers the render files seen, and every init pose's name.
+ * What `run` reached of the render files, and the render files coverage saw. A take of V8's coverage
+ * answers the counts since the last take, or since the import when there was none, so `run` must be
+ * the first CLI work since either: a reach shard's case is the first case of its file. A take that
+ * only resets the counts first is no substitute: once they are reset, a function nobody called and
+ * a script nothing ran in drop out of the next take (a shard of four poses then saw 12 of the 14
+ * render files, and none of the functions its poses never call).
  */
-export async function measureReach(
-  posesToRun: (catalogued: CataloguedPose[]) => CataloguedPose[],
-  { eachPose }: { eachPose: boolean }
-): Promise<{
-  reaches: Array<{ name: string; reach: Reach }>;
-  ran: string[];
-  files: string[];
-  initPoseNames: string[];
-}> {
-  const session = new Session();
-  session.connect();
-  const post = <T>(method: string, params?: object) =>
-    new Promise<T>((resolve, reject) =>
-      session.post(method, params, (error, result) =>
-        error ? reject(error) : resolve(result as T)
-      )
+export async function reachOf(
+  run: () => Promise<void>
+): Promise<{ reach: Reach; files: string[] }> {
+  if (compiledBeforeCoverage.length > 0) {
+    throw new Error(
+      `${compiledBeforeCoverage.join(', ')} compiled before coverage started: import ` +
+        './support/initRenderReach before anything of the CLI'
     );
-
-  await post('Profiler.enable');
-  await post('Debugger.enable');
-  await post('Profiler.startPreciseCoverage', { callCount: true, detailed: true });
-
-  const literalsOf = new Map<string, TextLiteral[]>();
-  const files = new Set<string>();
-  // Each take answers the counts since the last one, so a take after each pose is that pose's own.
-  const take = async (): Promise<Reach> => {
-    const { result } = await post<{ result: ScriptCoverage[] }>('Profiler.takePreciseCoverage');
-    const reaches: Reach[] = [];
-    for (const script of result.filter(({ url }) => isInitRenderFile(url))) {
-      files.add(path.basename(script.url));
-      if (!literalsOf.has(script.scriptId)) {
-        const { scriptSource } = await post<{ scriptSource: string }>('Debugger.getScriptSource', {
-          scriptId: script.scriptId,
-        });
-        literalsOf.set(script.scriptId, textLiterals(scriptSource));
-      }
-      reaches.push(
-        reachOfScript(path.basename(script.url), script.functions, literalsOf.get(script.scriptId)!)
-      );
-    }
-    return joinReaches(reaches);
-  };
-
-  try {
-    // Imported only now, so the render modules are compiled with block counters on.
-    const { catalogue, renderPose } = await import('../../catalogue');
-    const catalogued = catalogue();
-    const toRun = posesToRun(catalogued);
-    const reaches: Array<{ name: string; reach: Reach }> = [];
-    for (const { name, posePath } of toRun) {
-      await renderPose(posePath, 'person');
-      await renderPose(posePath, 'agent');
-      if (eachPose) reaches.push({ name, reach: await take() });
-    }
-    if (!eachPose) reaches.push({ name: 'every pose run', reach: await take() });
-
-    return {
-      reaches,
-      ran: toRun.map(({ name }) => name),
-      files: [...files].sort(),
-      initPoseNames: initPoses(catalogued).map(({ name }) => name),
-    };
-  } finally {
-    await post('Profiler.stopPreciseCoverage');
-    session.disconnect();
   }
+  await run();
+  const scripts = post<{ result: ScriptCoverage[] }>('Profiler.takePreciseCoverage').result.filter(
+    ({ url }) => isInitRenderFile(url)
+  );
+
+  // The debugger stays on once on: turning it off drops the block counters of every compiled
+  // function, and each later take then counts a called function's words as all reached.
+  const unread = scripts.filter(({ scriptId }) => !literalsOf.has(scriptId));
+  if (unread.length > 0) {
+    post('Debugger.enable');
+    for (const { scriptId } of unread) {
+      const { scriptSource } = post<{ scriptSource: string }>('Debugger.getScriptSource', {
+        scriptId,
+      });
+      literalsOf.set(scriptId, textLiterals(scriptSource));
+    }
+  }
+
+  return {
+    reach: joinReaches(
+      scripts.map(({ url, scriptId, functions }) =>
+        reachOfScript(path.basename(url), functions, literalsOf.get(scriptId)!)
+      )
+    ),
+    files: [...new Set(scripts.map(({ url }) => path.basename(url)))].sort(),
+  };
 }
 
 /**
@@ -379,21 +370,20 @@ export function reachFaults(
   };
 }
 
-/** The title of reach shard `shard`'s case. */
-export function reachShardTitle(shard: number): string {
-  return (
-    'every render function, and every branch of one that prints its own words, is reached by ' +
-    `some init pose (reach shard ${shard} of ${REACH_SHARD_COUNT})`
-  );
-}
-
-/** Runs reach shard `shard`'s poses and answers the render files it saw and what it finds wrong. */
-export async function reachShardFaults(shard: number) {
-  const { reaches, ran, files } = await measureReach(
-    (catalogued) => posesOfReachShard(catalogued, shard),
-    { eachPose: false }
-  );
-  return { files, ...reachFaults(reaches[0].reach, ran, readWitnesses()) };
+/** Runs a reach shard's `poses` with `run` and answers the render files seen and what is wrong. */
+export async function reachShardFaults(
+  poses: CataloguedPose[],
+  run: (poses: CataloguedPose[]) => Promise<void>
+) {
+  const { reach, files } = await reachOf(() => run(poses));
+  return {
+    files,
+    ...reachFaults(
+      reach,
+      poses.map(({ name }) => name),
+      readWitnesses()
+    ),
+  };
 }
 
 /** What a failing reach shard says. */
@@ -412,14 +402,16 @@ export function readWitnesses(): Record<string, string> {
 }
 
 /**
- * The witness file for a reach of each init pose: each message some shard leaves unreached and
- * another reaches, with the first pose of a reaching shard that reaches it at most places.
+ * The witness file for a reach of each init pose, cut into `shardCount` shards: each message some
+ * shard leaves unreached and another reaches, with the first pose of a reaching shard that reaches
+ * it at most places.
  */
 export function witnessesFrom(
-  reachOfEachPose: Array<{ name: string; reach: Reach }>
+  reachOfEachPose: Array<{ name: string; reach: Reach }>,
+  shardCount: number
 ): Record<string, string> {
-  const shards = Array.from({ length: REACH_SHARD_COUNT }, (_unused, index) =>
-    reachOfEachPose.filter((_, place) => place % REACH_SHARD_COUNT === index)
+  const shards = Array.from({ length: shardCount }, (_unused, index) =>
+    reachOfEachPose.filter((_, place) => place % shardCount === index)
   );
   const shardReached = shards.map(
     (poses) => messagesOf(joinReaches(poses.map(({ reach }) => reach))).reached
