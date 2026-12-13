@@ -11,7 +11,7 @@
  * THE ONE THING THAT WILL BREAK IF IT IS "TIDIED": `teamId` MUST TRAVEL AS A
  * GRAPHQL VARIABLE. The api's personal-token authorizer reads the team it is
  * about to check the caller's role against from `requestContext.variables`
- * (sherlo-api `_personalTokenAuthorizer.ts`), not from the query text. Inline
+ * (the service's token check), not from the query text. Inline
  * the argument into the document and the request is denied with
  * `missingTeamIdVariable` - a refusal that looks exactly like a bad token.
  *
@@ -53,7 +53,7 @@ export class CreateProjectAuthError extends Error {
 }
 
 /**
- * The service refused the project's name as longer than it takes (sherlo-api createProject). It
+ * The service refused the project's name as longer than it takes. It
  * carries the name and team the request sent, so a refusal can name both.
  */
 export class CreateProjectNameTooLongError extends Error {
@@ -67,8 +67,8 @@ export class CreateProjectNameTooLongError extends Error {
 }
 
 /**
- * The service's own code for a name over its limit. sherlo-api's resolver throws it as its log
- * label (`resolvers:mutations:createProject:tooLongName`, utils/throwAsyncError), the label alone
+ * The service's own code for a name over its limit. The service throws it as its log
+ * label (`resolvers:mutations:createProject:tooLongName`), the label alone
  * on the error's first line: the code is read off that line's last two segments, never its prose.
  */
 const NAME_TOO_LONG_CODE = ['createProject', 'tooLongName'];

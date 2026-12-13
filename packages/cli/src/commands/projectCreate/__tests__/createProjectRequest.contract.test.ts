@@ -167,7 +167,7 @@ describe('createProject response', () => {
   });
 
   it("raises a name over the service's limit as its own kind, by the service's code", async () => {
-    // sherlo-api throws its log label, the error's details after a blank line.
+    // The service throws its log label, the error's details after a blank line.
     const effects = effectsAnswering({
       errors: [{ message: 'resolvers:mutations:createProject:tooLongName\n\ndetails' }],
     });

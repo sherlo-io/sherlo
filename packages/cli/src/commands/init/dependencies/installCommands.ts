@@ -21,7 +21,7 @@ export function managerCommand(
 }
 
 /**
- * The SDK a new install asks the package manager for. SHERLO_SDK_PATH (set e.g. by sherlo-tester)
+ * The SDK a new install asks the package manager for. SHERLO_SDK_PATH
  * installs from local source: a .tgz through file: (a real copy into node_modules, which Metro and
  * EAS need to resolve it), a directory through portal: (a symlink, for directory-based dev
  * iteration). SHERLO_SDK_VERSION names a published version. Otherwise it is the range the running

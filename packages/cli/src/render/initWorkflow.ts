@@ -66,7 +66,7 @@ const SETUP_NODE_CACHE: Partial<Record<PackageManager, string>> = {
  * GITHUB'S MACHINES HAVE ONLY NODE, NPM AND YARN 1, so every other package manager is put there
  * first. Each step takes the version from the project's `packageManager` field; `pinnedVersion` is
  * the developer's own version, written only when the project has no such field.
- * Proved on GitHub's ubuntu and macOS machines, Node 22 and 26 (spike ci-package-managers).
+ * Proved on GitHub's ubuntu and macOS machines, Node 22 and 26.
  */
 function packageManagerSetup(packageManager: PackageManager, pinnedVersion?: string) {
   const versionInput = (name: string) =>

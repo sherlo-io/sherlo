@@ -15,9 +15,8 @@
  * A range, not `latest`: Yarn 4 holds back a release for its first day, and the range lands on the
  * newest one it allows. `storybook upgrade` is not used, as it also adds @storybook/addon-mcp.
  *
- * Proven on the tester's Storybook 8.6.4 base with the web addons, on npm, pnpm 12, Yarn 1, Yarn 4
- * and Bun, by install plus an Android Storybook export (spike package-manager-edges); and from
- * 10.6.1 on npm (spike storybook-upgrade-steps).
+ * Proven on a Storybook 8.6.4 app with the web addons, on npm, pnpm 12, Yarn 1, Yarn 4 and Bun, by
+ * install plus an Android Storybook export; and from 10.6.1 on npm.
  */
 import { dirname, relative } from 'path';
 import { STORYBOOK_REACT_NATIVE_PACKAGE_NAME } from '../../../constants';
@@ -33,8 +32,8 @@ const STORYBOOK_UPGRADE_RANGE = '^10';
 
 /**
  * The @storybook packages that have a 10.x release. Held here, not asked of the registry, so a
- * refusal needs no network. Read with `npm view <package> dist-tags.latest` on 2026-11-26 (spike
- * package-manager-edges): addon-essentials, addon-actions, addon-controls, addon-interactions and
+ * refusal needs no network. Read with `npm view <package> dist-tags.latest` on 2026-11-26:
+ * addon-essentials, addon-actions, addon-controls, addon-interactions and
  * blocks stopped at 8.6.
  */
 const RELEASED_AT_10 = new Set([

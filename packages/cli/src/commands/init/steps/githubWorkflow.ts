@@ -10,7 +10,7 @@
  *
  * AN APP INSIDE A MONOREPO: GitHub reads workflows only from the repository's root, so the file
  * goes there, the install runs in the workspace's root (where the lock file is), and the Sherlo
- * step runs in the app's folder. Proved on GitHub (spike monorepo-workflow, run 45783308426).
+ * step runs in the app's folder. Proved on GitHub.
  * A plain app, whose folder is the repository, gets the file exactly as before.
  */
 import fs from 'fs';

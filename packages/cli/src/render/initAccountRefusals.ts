@@ -40,8 +40,8 @@ export function renderNoAccessToProject({
 
 /**
  * The service refused the new project while the login works: the person's role in the team they
- * are in does not let them create projects (sherlo-api personalTokenPolicy, `project:write` asks a
- * member). Someone who can makes it, and setup is run again naming it.
+ * are in does not let them create projects (creating a project asks the
+ * team's member role). Someone who can makes it, and setup is run again naming it.
  *
  * EACH WAY OUT ENDS ON ITS OWN SETUP LINE: the project a teammate makes is reached only through
  * `--project`, so a shared closing line without it would start another try at creating one.

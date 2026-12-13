@@ -6,7 +6,7 @@
  * - which setup the app uses, which stories are its own, the next steps' file names - asks here, so
  * none of them names a folder the app does not have.
  *
- * Proven by spike package-manager-edges: an app upgraded from 8 keeps `.storybook`, and a lookup of
+ * An app upgraded from 8 keeps `.storybook`, and a lookup of
  * `.rnstorybook` alone counted its examples as the app's stories and named a missing folder.
  */
 import fs from 'fs';

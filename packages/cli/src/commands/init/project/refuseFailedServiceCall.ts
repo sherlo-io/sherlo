@@ -5,7 +5,7 @@
  * again in a few minutes when the failure passes with time.
  *
  * A REFUSAL ALONE DOES NOT SAY WHOSE IT IS: the service's authorizer answers a dead login and a team
- * the person can't reach with the same "Unauthorized" (sherlo-api _personalTokenAuthorizer). The
+ * the person can't reach with the same "Unauthorized". The
  * calls that name no team - the team list and a new team - are the login's; for the others the team
  * list tells them apart ({@link whyRefused}).
  */
@@ -118,7 +118,7 @@ function isRefusedCall(error: unknown): boolean {
  * status the service answered as `HTTP <status>: <text>` (listTeamsRequest, listProjectsRequest,
  * createTeamRequest, createProjectRequest), the Sherlo client under Apollo as `statusCode` on
  * `networkError`, and node-fetch its timeout as type `request-timeout`. A GraphQL error is the
- * service's answer to this request (sherlo-api's resolvers throw it as `<call>:<reason>`, such as
+ * service's answer to this request (it comes as `<call>:<reason>`, such as
  * `createProject:tooLongName`), so the same request gets it again.
  */
 function isPassingFailure(error: Error): boolean {

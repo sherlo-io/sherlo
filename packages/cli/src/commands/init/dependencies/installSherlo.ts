@@ -135,8 +135,8 @@ async function installSherlo(): Promise<void> {
     // A NEW MAJOR'S FIRST DAYS ON MODERN YARN: Yarn holds back a version younger than its
     // npmMinimalAgeGate (default a day), and the major has no older version yet, so every version
     // the range allows is held and the install fails the same way until then. No fix helps before
-    // then, so the screen says when Yarn installs it instead, with the project's own setting. Yarn says so in its own words (YN0016 'All versions satisfying "^3" are quarantined',
-    // spike yarn-age-hold-error); YN0016 alone is any resolution error (the install-failed fix), and
+    // then, so the screen says when Yarn installs it instead, with the project's own setting. Yarn says so in its own words (YN0016 'All versions satisfying "^3" are quarantined');
+    // YN0016 alone is any resolution error (the install-failed fix), and
     // YN0082 "No candidates found" is a range nothing was ever published for (the not-published
     // screen below).
     if (
