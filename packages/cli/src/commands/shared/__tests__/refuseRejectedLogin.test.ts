@@ -172,3 +172,8 @@ async function refusalOf(runCommand: () => Promise<void>): Promise<string> {
     for (const undo of uninstall.reverse()) undo();
   }
 }
+
+// Shells for task bts-cli-account-disabled (epic block-throwaway-signups). Each `it.todo` becomes a real `it(...)` with the exact same name.
+describe('a disabled account', () => {
+  it.todo('does not start a new login when the service answers AccountDisabled');
+});
