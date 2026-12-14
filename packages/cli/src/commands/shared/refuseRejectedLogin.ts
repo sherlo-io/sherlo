@@ -22,6 +22,14 @@ function refuseRejectedLogin(): never {
   throwError({ message: REJECTED_LOGIN_MESSAGE });
 }
 
+/** The API marks the refusal of a disabled account as a GraphQL error with this errorType. */
+export const ACCOUNT_DISABLED_ERROR_TYPE = 'AccountDisabled';
+
+/** A disabled account cannot be fixed by logging in again, so the words do not suggest it. */
+export function refuseDisabledAccount(): never {
+  throwError({ message: 'Your Sherlo account is disabled. Contact us at contact@sherlo.io.' });
+}
+
 /**
  * The authorizer refuses a wrong project as it refuses a dead login: both are a 401. When the
  * saved login still lists its teams, it is the project that is wrong, and logging in again would

@@ -6,6 +6,7 @@
 import { printSherloIntro, throwError } from '../../helpers';
 import { emit } from '../../helpers/transcriptSink';
 import { refuseRejectedLogin, resolveLogin } from '../shared';
+import { ACCOUNT_DISABLED_ERROR_TYPE, refuseDisabledAccount } from '../shared/refuseRejectedLogin';
 import { ListTeamsAuthError } from './listTeamsRequest';
 import { serverCalls } from '../../seams/serverCalls';
 import { THIS_COMMAND } from './constants';
@@ -18,6 +19,7 @@ async function teamList(): Promise<void> {
   const list = await serverCalls()
     .listTeams({ personalToken: login.token })
     .catch((error: Error) => {
+      if (error.message === ACCOUNT_DISABLED_ERROR_TYPE) refuseDisabledAccount();
       if (error instanceof ListTeamsAuthError) refuseRejectedLogin();
 
       throwError({ message: error.message, errorToReport: error });

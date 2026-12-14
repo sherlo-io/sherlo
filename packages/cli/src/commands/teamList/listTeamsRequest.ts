@@ -104,6 +104,10 @@ async function listTeamsRequest(
   };
 
   if (json.errors?.length) {
+    if (json.errors.some((error) => error.errorType === 'AccountDisabled')) {
+      throw new Error('AccountDisabled');
+    }
+
     const isAuthError = json.errors.some((error) =>
       /unauthorized|forbidden|auth/i.test(error.errorType ?? '')
     );
