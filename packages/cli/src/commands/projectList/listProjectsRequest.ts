@@ -29,6 +29,7 @@
  * another field before it, silently routes the request to deny-by-default.
  */
 import fetch from 'node-fetch';
+import { throwIfAccountDisabled } from '../../helpers/accountDisabled';
 import type { ProjectList } from '../../render/projectList';
 import listTeamsRequest, { ListTeamsAuthError } from '../teamList/listTeamsRequest';
 
@@ -133,6 +134,8 @@ async function listProjectsRequest(
   };
 
   if (json.errors?.length) {
+    throwIfAccountDisabled(json.errors.map((error) => error.errorType));
+
     const isAuthError = json.errors.some((error) =>
       /unauthorized|forbidden|auth/i.test(error.errorType ?? '')
     );

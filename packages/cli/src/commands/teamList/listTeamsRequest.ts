@@ -17,6 +17,7 @@
  * routes the request to deny-by-default.
  */
 import fetch from 'node-fetch';
+import { throwIfAccountDisabled } from '../../helpers/accountDisabled';
 import type { TeamList } from '../../render/teamList';
 
 /** Bounded so a hung endpoint cannot leave the command waiting forever. */
@@ -104,9 +105,7 @@ async function listTeamsRequest(
   };
 
   if (json.errors?.length) {
-    if (json.errors.some((error) => error.errorType === 'AccountDisabled')) {
-      throw new Error('AccountDisabled');
-    }
+    throwIfAccountDisabled(json.errors.map((error) => error.errorType));
 
     const isAuthError = json.errors.some((error) =>
       /unauthorized|forbidden|auth/i.test(error.errorType ?? '')

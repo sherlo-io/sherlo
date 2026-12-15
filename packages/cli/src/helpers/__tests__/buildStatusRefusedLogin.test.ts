@@ -8,6 +8,7 @@
  */
 import chalk from 'chalk';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AccountDisabledError } from '../accountDisabled';
 import { AuthError } from '../buildStatusRequest';
 import { EXIT_ERROR } from '../exitCodes';
 import waitForBuildResult from '../waitForBuildResult';
@@ -27,7 +28,10 @@ afterEach(() => {
 });
 
 /** What the wait prints and the exit code it ends with, when the service refuses the token. */
-async function waitOnARefusedToken(fromSavedLogin: boolean) {
+async function waitOnARefusedToken(
+  fromSavedLogin: boolean,
+  refusal: Error = new AuthError(REFUSAL_OF_THE_READ)
+) {
   const exitCode = await waitForBuildResult({
     token: 'sht_savedlogintoken0000000000000000',
     fromSavedLogin,
@@ -35,7 +39,7 @@ async function waitOnARefusedToken(fromSavedLogin: boolean) {
     projectIndex: 4,
     teamId: 'k3j9x2ab',
     pollBuildStatus: async () => {
-      throw new AuthError(REFUSAL_OF_THE_READ);
+      throw refusal;
     },
   });
   const printed = logSpy.mock.calls.map((call: unknown[]) => call[0] ?? '').join('\n');
@@ -61,5 +65,20 @@ describe('a refused credential while waiting', () => {
     expect(onAGivenToken.exitCode).toBe(EXIT_ERROR);
     expect(onAGivenToken.printed).toContain(REFUSAL_OF_THE_READ);
     expect(onAGivenToken.printed).not.toContain('sherlo login');
+  });
+
+  it('stops at once with the signed line when the service says the account is disabled', async () => {
+    for (const fromSavedLogin of [true, false]) {
+      logSpy.mockClear();
+
+      const waited = await waitOnARefusedToken(fromSavedLogin, new AccountDisabledError());
+
+      expect(waited.exitCode).toBe(EXIT_ERROR);
+      expect(waited.printed).toContain(
+        'Your Sherlo account is disabled. Contact us at contact@sherlo.io.'
+      );
+      expect(waited.printed).not.toContain('sherlo login');
+      expect(waited.printed).not.toContain('retrying');
+    }
   });
 });

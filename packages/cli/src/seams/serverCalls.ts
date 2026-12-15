@@ -31,6 +31,7 @@ import {
   type StoriesDiffScopeVariables,
 } from '../helpers/storiesDiffScopeRequest';
 import authTokenFor from '../helpers/authTokenFor';
+import { errorOfScriptedType } from '../helpers/accountDisabled';
 import { ServiceRefusedTokenError, throwTokenRefusal } from './serviceRefusedToken';
 import liveGitHubTrade from './liveGitHubTrade';
 import createProjectRequest from '../commands/projectCreate/createProjectRequest';
@@ -827,11 +828,10 @@ export function posedServerCalls(script: ScriptedCall[]): PosedServerCalls {
     const mismatch = firstMismatch(next.with, askedWith);
     if (mismatch) throw refuse(call, mismatch);
 
-    // An error the server sent is raised the way the real client raises one, so the command's own
-    // refusal - its wording, its exit code - is what the screen shows.
+    // A server error is raised as the real client raises it, so the command's own refusal shows.
     const answer = next.answer as Record<string, unknown> | null;
     if (answer !== null && typeof answer === 'object' && 'error' in answer) {
-      throw new Error(String(answer.error));
+      throw errorOfScriptedType(String(answer.error));
     }
 
     return next.answer;
