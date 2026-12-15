@@ -43,6 +43,7 @@ import {
 } from '../../helpers';
 import { JSON_OPTION } from '../../constants';
 import type { BuildStatusAnswer } from '../../seams/serverCalls';
+import { AccountDisabledError, refuseDisabledAccount } from '../../helpers/accountDisabled';
 import { AuthError } from '../../helpers/buildStatusRequest';
 import isSavedLoginCredential from '../../helpers/isSavedLoginCredential';
 import parseWaitTimeout from '../../helpers/parseWaitTimeout';
@@ -104,6 +105,7 @@ async function view(
     projectIndex,
     teamId,
   }).catch((error: Error) => {
+    if (error instanceof AccountDisabledError) refuseDisabledAccount();
     if (error instanceof AuthError && fromSavedLogin) refuseRejectedLogin();
     throw error;
   });

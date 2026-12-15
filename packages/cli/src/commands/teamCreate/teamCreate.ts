@@ -5,6 +5,7 @@
  */
 import { MAX_TEAM_NAME_LENGTH, NAME_OPTION } from '../../constants';
 import { printSherloIntro, reporting, throwError } from '../../helpers';
+import { AccountDisabledError, refuseDisabledAccount } from '../../helpers/accountDisabled';
 import { emit } from '../../helpers/transcriptSink';
 import { refuseRejectedLogin, resolveLogin } from '../shared';
 import { CreateTeamAuthError } from './createTeamRequest';
@@ -24,6 +25,7 @@ async function teamCreate(passedOptions: TeamCreateOptions): Promise<void> {
   const team = await serverCalls()
     .createTeam({ name, personalToken: login.token })
     .catch((error: Error) => {
+      if (error instanceof AccountDisabledError) refuseDisabledAccount();
       if (error instanceof CreateTeamAuthError) refuseRejectedLogin();
 
       throwError({ message: error.message, errorToReport: error });

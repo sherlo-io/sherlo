@@ -12,6 +12,7 @@
  * `listTeams` (../teamList/listTeamsRequest).
  */
 import fetch from 'node-fetch';
+import { AccountDisabledError, isAccountDisabled } from '../../helpers/accountDisabled';
 import type { TeamCreated } from '../../render/teamCreated';
 
 /** Bounded so a hung endpoint cannot leave the command waiting forever. */
@@ -94,6 +95,10 @@ async function createTeamRequest(
   };
 
   if (json.errors?.length) {
+    if (isAccountDisabled(json.errors.map((error) => error.errorType))) {
+      throw new AccountDisabledError();
+    }
+
     const isAuthError = json.errors.some((error) =>
       /unauthorized|forbidden|auth/i.test(error.errorType ?? '')
     );

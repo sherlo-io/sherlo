@@ -3,6 +3,12 @@ import { printLink } from '../helpers';
 import { savedLogins } from '../seams/savedLogins';
 import { serverCalls } from '../seams/serverCalls';
 import { getEndpointUrl } from './buildStatusRequest';
+import {
+  AccountDisabledError,
+  errorTypesOfClientError,
+  isAccountDisabled,
+  refuseDisabledAccount,
+} from './accountDisabled';
 import getAppDomain from './getAppDomain';
 import throwError from './throwError';
 
@@ -12,6 +18,10 @@ import throwError from './throwError';
  * login still lists its teams, when the project is the wrong one and the login is fine.
  */
 async function handleClientError(error: any, token?: string): Promise<never> {
+  if (error instanceof AccountDisabledError || isAccountDisabled(errorTypesOfClientError(error))) {
+    refuseDisabledAccount();
+  }
+
   if (error.networkError?.statusCode === 401) {
     const savedLogin = savedLogins().read(getEndpointUrl());
 

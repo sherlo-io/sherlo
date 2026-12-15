@@ -18,6 +18,7 @@ import teamCreate from '../../teamCreate/teamCreate';
 import { CreateTeamAuthError } from '../../teamCreate/createTeamRequest';
 import teamList from '../../teamList/teamList';
 import { ListTeamsAuthError } from '../../teamList/listTeamsRequest';
+import { AccountDisabledError } from '../../../helpers/accountDisabled';
 import handleClientError from '../../../helpers/handleClientError';
 import { checkGate } from '../../test/askTheStagedGate';
 import refuseRejectedLogin from '../refuseRejectedLogin';
@@ -133,9 +134,10 @@ describe('a push the service answered with a 401', () => {
 
 /**
  * The refusal a command ends with, run where a login is saved and the service refuses every
- * token - with the error class the real request raises for a refused token.
+ * token - with the error class the real request raises for a refused token, or with `failWith`
+ * when the service refuses every request in another way.
  */
-async function refusalOf(runCommand: () => Promise<void>): Promise<string> {
+async function refusalOf(runCommand: () => Promise<unknown>, failWith?: Error): Promise<string> {
   const refusingServer = posedServerCalls([]);
   const surroundings = posedSurroundings({
     env: { SKIP_INTRO: 'true', SHERLO_API_URL: SERVICE_ADDRESS },
@@ -146,16 +148,16 @@ async function refusalOf(runCommand: () => Promise<void>): Promise<string> {
     installServerCalls({
       ...refusingServer,
       createTeam: async () => {
-        throw new CreateTeamAuthError('HTTP 401');
+        throw failWith ?? new CreateTeamAuthError('HTTP 401');
       },
       listTeams: async () => {
-        throw new ListTeamsAuthError('HTTP 401');
+        throw failWith ?? new ListTeamsAuthError('HTTP 401');
       },
       createProject: async () => {
-        throw new CreateProjectAuthError('HTTP 401');
+        throw failWith ?? new CreateProjectAuthError('HTTP 401');
       },
       listProjects: async () => {
-        throw new ListProjectsAuthError('HTTP 401');
+        throw failWith ?? new ListProjectsAuthError('HTTP 401');
       },
     }),
     installSavedLogins(posedSavedLogins({ [SERVICE_ADDRESS]: SAVED_LOGIN })),
@@ -173,7 +175,23 @@ async function refusalOf(runCommand: () => Promise<void>): Promise<string> {
   }
 }
 
-// Shells for task bts-cli-account-disabled (epic block-throwaway-signups). Each `it.todo` becomes a real `it(...)` with the exact same name.
 describe('a disabled account', () => {
-  it.todo('does not start a new login when the service answers AccountDisabled');
+  it('does not start a new login when the service answers AccountDisabled', async () => {
+    for (const command of MANAGEMENT_COMMANDS) {
+      const refusal = await refusalOf(command.run, new AccountDisabledError());
+
+      expect(refusal, command.name).toContain(
+        'Your Sherlo account is disabled. Contact us at contact@sherlo.io.'
+      );
+      expect(refusal, command.name).not.toContain('npx sherlo login');
+      expect(refusal, command.name).not.toContain('no longer accepts the login');
+    }
+
+    const clientRefusal = await refusalOf(() =>
+      handleClientError({ networkError: { statusCode: 401 }, errorType: 'AccountDisabled' })
+    );
+
+    expect(clientRefusal).toContain('Your Sherlo account is disabled.');
+    expect(clientRefusal).not.toContain('npx sherlo login');
+  });
 });
