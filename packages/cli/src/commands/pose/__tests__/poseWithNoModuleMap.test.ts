@@ -6,6 +6,7 @@ import type { CommandPose } from '../../../seams/commandPose';
 import { readPoseDocument } from '../readPose';
 import { POSES_ROOT } from '../catalogue';
 import { bundler, installBundler, posedBundler } from '../../../seams/bundler';
+import './support/withoutNpx';
 
 /**
  * A POSE CAN STATE A BUNDLE THAT CAME WITH NO MODULE MAP.

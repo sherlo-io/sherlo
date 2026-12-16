@@ -61,6 +61,6 @@ export async function decideScenesBeforeCommands(args: string[]): Promise<void> 
   const asking = [OPEN_COMMAND, CAPTURE_COMMAND, SUGGEST_COMMAND];
   if (!args.some((arg) => asking.includes(arg))) return;
 
-  const configProject = readProjectJson(projectFiles().root(), DEFAULT_CONFIG_FILENAME)?.project;
+  const configProject = readProjectJson(projectFiles().root(), DEFAULT_CONFIG_FILENAME)?.projectId;
   await workstation().askScenesFlag(configProject);
 }

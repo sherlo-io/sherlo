@@ -381,3 +381,115 @@ describe('package.json exports map - deep-import subpaths', () => {
     }
   }
 });
+
+// ---------------------------------------------------------------------------
+// The short path and the options the app hands to Storybook's wrapper
+// ---------------------------------------------------------------------------
+
+describe('the short withStorybook path', () => {
+  it('the short withStorybook path loads the same file as the metro path', () => {
+    const pkgRoot = path.resolve(__dirname, '../..');
+    const { exports } = JSON.parse(fs.readFileSync(path.join(pkgRoot, 'package.json'), 'utf8'));
+    const requireFromSdk = require('module').createRequire(path.join(pkgRoot, 'package.json'));
+
+    expect(exports['./withStorybook']).toEqual(exports['./metro/withStorybook']);
+    expect(requireFromSdk.resolve('@sherlo/react-native-storybook/withStorybook')).toBe(
+      requireFromSdk.resolve('@sherlo/react-native-storybook/metro/withStorybook')
+    );
+  });
+});
+
+describe('the options the app hands to the Storybook wrapper', () => {
+  const withStorybook = require('../../metro/withStorybook');
+  const requireFromWrapper = require('module').createRequire(
+    path.resolve(__dirname, '../../metro/withStorybook.js')
+  );
+  const OLDER_WRAPPER = '@storybook/react-native/metro/withStorybook';
+  const APP_OPTIONS = { liteMode: true, websockets: { port: 7007 } };
+  const optionsSeen: any[] = [];
+
+  let projectRoot: string;
+  let putBackOlderWrapper: (() => void) | null = null;
+
+  beforeEach(() => {
+    optionsSeen.length = 0;
+    projectRoot = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'sherlo-options-')));
+    const write = (relativePath: string, content: string) => {
+      fs.mkdirSync(path.dirname(path.join(projectRoot, relativePath)), { recursive: true });
+      fs.writeFileSync(path.join(projectRoot, relativePath), content);
+    };
+    write('package.json', '{"name":"app"}');
+    write('index.js', 'module.exports = 1;');
+    write('.rnstorybook/main.js', 'module.exports = { stories: [], addons: [] };');
+    write('.rnstorybook/storybook.requires.js', 'module.exports = {};');
+    // The newer wrapper, as the default setup and the off road load it from the project.
+    write(
+      'node_modules/@storybook/react-native/package.json',
+      JSON.stringify({ name: '@storybook/react-native', main: 'index.js' })
+    );
+    write('node_modules/@storybook/react-native/index.js', 'module.exports = {};');
+    write(
+      'node_modules/@storybook/react-native/withStorybook.js',
+      'module.exports = (config, options) => {\n' +
+        '  global.__optionsSeenByStorybook.push(options);\n' +
+        '  return config;\n' +
+        '};'
+    );
+    (global as any).__optionsSeenByStorybook = optionsSeen;
+  });
+
+  afterEach(() => {
+    putBackOlderWrapper?.();
+    putBackOlderWrapper = null;
+    delete (global as any).__optionsSeenByStorybook;
+    fs.rmSync(projectRoot, { recursive: true, force: true });
+  });
+
+  // The old setup loads Storybook's wrapper from the SDK's own folder: stand in for it there.
+  function standInForOlderWrapper() {
+    const wrapperFile = requireFromWrapper.resolve(OLDER_WRAPPER);
+    requireFromWrapper(OLDER_WRAPPER);
+    const cached = require.cache[wrapperFile]!;
+    const realExports = cached.exports;
+    cached.exports = (config: any, options: any) => {
+      optionsSeen.push(options);
+      return config;
+    };
+    putBackOlderWrapper = () => {
+      cached.exports = realExports;
+    };
+  }
+
+  function wrapInBuild(sherloBuild: string) {
+    const leaveBundlingProcess = enterBundlingProcess({ SHERLO_BUILD: sherloBuild }, ['start']);
+    try {
+      return withStorybook({ projectRoot, resolver: {} }, APP_OPTIONS);
+    } finally {
+      leaveBundlingProcess();
+    }
+  }
+
+  it("Storybook's wrapper gets the app's own options, such as liteMode, in the default setup, the old setup and with Sherlo off", () => {
+    const entry = path.join(projectRoot, '.rnstorybook/index.js');
+
+    fs.writeFileSync(
+      entry,
+      "import { registerRootComponent } from 'expo';\nregisterRootComponent(() => null);\n"
+    );
+    wrapInBuild('app-and-storybook');
+    expect(optionsSeen).toHaveLength(1);
+    expect(optionsSeen[0]).toMatchObject(APP_OPTIONS);
+
+    optionsSeen.length = 0;
+    wrapInBuild('off');
+    expect(optionsSeen).toHaveLength(1);
+    expect(optionsSeen[0]).toMatchObject(APP_OPTIONS);
+
+    optionsSeen.length = 0;
+    fs.writeFileSync(entry, "export { view as default } from './storybook.requires';\n");
+    standInForOlderWrapper();
+    wrapInBuild('app-and-storybook');
+    expect(optionsSeen).toHaveLength(1);
+    expect(optionsSeen[0]).toMatchObject(APP_OPTIONS);
+  });
+});

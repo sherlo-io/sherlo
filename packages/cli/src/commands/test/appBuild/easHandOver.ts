@@ -22,6 +22,7 @@ import ignore from 'ignore';
 import { SHERLO_TEMP_DATA_FILENAME, SHERLO_TEMP_DIRECTORY } from '../../../constants';
 import { throwError } from '../../../helpers';
 import { readProjectJson } from '../../../helpers/projectJson';
+import toPosixPath from '../../../helpers/toPosixPath';
 import { appBuilder } from '../../../seams/appBuilder';
 
 /** The file EAS reads instead of every `.gitignore` when the repository has one at its root. */
@@ -36,7 +37,7 @@ export function refuseWhenEasLeavesTheHandOverOut(projectRoot: string): void {
   refuseWhenEasUploadsOnlyCommittedFiles(projectRoot);
 
   const easUploadRoot = appBuilder().easUploadRoot(projectRoot);
-  const handOverFromTheRoot = toPosix(
+  const handOverFromTheRoot = toPosixPath(
     path.relative(easUploadRoot, path.join(projectRoot, HAND_OVER_FILE))
   );
 
@@ -118,8 +119,4 @@ function gitIgnoresAbove(
  */
 function lineThatIgnores(ignoreFile: string, filePath: string): string | undefined {
   return ignore().add(ignoreFile).test(filePath).rule?.pattern;
-}
-
-function toPosix(filePath: string): string {
-  return filePath.split(path.sep).join('/');
 }

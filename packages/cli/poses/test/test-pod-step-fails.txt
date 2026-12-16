@@ -12,7 +12,7 @@
 
 Testing your app...
 
-🍎 iOS      [31m✖[39m Build failed after <DURATION>, native code changed since Test 12 [2m(log: .sherlo/build-ios.log)[22m
+🍎 iOS      [31m✖[39m Build failed after <BUILD_DURATION>, native code changed since Test 12 [2m(log: .sherlo/build-ios.log)[22m
               [33m~[39m ios/Podfile.lock
               [31m-[39m react-native-maps 1.2.0
               [33m~[39m react-native (installed version)
@@ -22,7 +22,7 @@ Last lines of the log:
 [2m   | [!] CocoaPods could not find compatible versions for pod "React-Core"[22m
 
 Nothing was uploaded and no test was started. Fix the build, then run [36mnpx sherlo test[39m again.
-Can't build here? Run Sherlo on your CI instead: [36mhttps://<APP_HOST>/project?t=<TEAM>&p=<PROJECT>[39m
+Can't build here? Run Sherlo on your CI instead: [36mhttps://<WEB_APP_HOST>/project?t=<TEAM_ID>&p=7[39m
 
 [2m──────────[22m
 

@@ -110,6 +110,10 @@ describe('a push the service answered with a 401', () => {
     );
 
     expect(told).toContain('This project is not in your teams.');
+    expect(told).toContain(
+      '  Your login is still good, but it cannot reach the project the config names.'
+    );
+    expect(told).toContain('  Check the "projectId" in sherlo.config.json.');
     expect(told).not.toContain('npx sherlo login');
   });
 
@@ -117,6 +121,7 @@ describe('a push the service answered with a 401', () => {
     const told = await refusalWhileTeamsAre('listed', askTheGate);
 
     expect(told).toContain('This project is not in your teams.');
+    expect(told).toContain('  Check the "projectId" in sherlo.config.json.');
     expect(told).not.toContain('npx sherlo login');
   });
 

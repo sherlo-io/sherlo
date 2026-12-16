@@ -137,6 +137,11 @@ export function packageNameOfSpecifier(specifier: string): string {
   return separator === -1 ? unquoted : unquoted.slice(0, separator);
 }
 
+/** The version or range in a `name@range` specifier: what follows the name's `@`, empty when none. */
+export function versionOfSpecifier(specifier: string): string {
+  return specifier.slice(packageNameOfSpecifier(specifier).length + 1);
+}
+
 // ---------------------------------------------------------------------------
 // npm - package-lock.json v1, v2 and v3
 // ---------------------------------------------------------------------------

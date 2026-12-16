@@ -113,7 +113,8 @@ describe('sherlo login', () => {
     // A started login would be a call the pose did not script, and so a refusal.
     expect(refusals).toEqual([]);
     expect(unusedCalls).toEqual([]);
-    expect(plain(screen)).toContain(`Already logged in as ${EMAIL}`);
+    // The signed-in address folds to <USER_EMAIL> on the pose.
+    expect(plain(screen)).toContain('Already logged in as <USER_EMAIL>');
     expect(plain(screen)).not.toContain('<LOGIN_LINK>');
     expect(exitCode).toBe(0);
   });
@@ -156,8 +157,9 @@ describe('sherlo login', () => {
 
       expect(refusals).toEqual([]);
       expect(unusedCalls).toEqual([]);
-      expect(plain(screen)).toContain('ERROR: The login expired');
-      expect(plain(screen)).toContain('Nobody clicked Authorize in time.');
+      expect(plain(screen)).toContain(
+        'ERROR: The login link expired before anyone clicked Authorize.'
+      );
       expect(plain(screen)).toContain('Run `npx sherlo login` to start a new one.');
       expect(exitCode).toBe(1);
     }

@@ -12,10 +12,10 @@
 
 Testing your app...
 
-🤖 Android  [32m✔[39m Built in <DURATION> [2m(log: .sherlo/build-android.log)[22m
+🤖 Android  [32m✔[39m Built in <BUILD_DURATION> [2m(log: .sherlo/build-android.log)[22m
 
 Test 1      [32m✔[39m Opened: starts when 🍎 iOS arrives from the other job
-🔗 Review: [36mhttps://<APP_HOST>/build?t=<TEAM>&p=<PROJECT>&b=<BUILD>[39m
+🔗 Review: [36mhttps://<WEB_APP_HOST>/build?t=<TEAM_ID>&p=7&b=<BUILD_ID>[39m
 
 
 [exit 0]

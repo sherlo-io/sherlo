@@ -14,15 +14,13 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
-vi.mock('../../../../helpers', () => ({
-  getCwd: vi.fn(),
-}));
+vi.mock('../../../../helpers/getCwd', () => ({ default: vi.fn() }));
 
 async function setupTest(filename: string, content: string) {
   const filePath = path.join(tmpDir, filename);
   await fs.promises.writeFile(filePath, content, 'utf-8');
 
-  const { getCwd } = await import('../../../../helpers');
+  const { default: getCwd } = await import('../../../../helpers/getCwd');
   vi.mocked(getCwd).mockReturnValue(tmpDir);
 
   return filePath;
@@ -43,21 +41,7 @@ module.exports = withStorybook(config);`
     expect(state.path).not.toBeNull();
   });
 
-  it('detects hasWithStorybook for v10 path when withStorybook( is present but not wrapped', async () => {
-    await setupTest(
-      'metro.config.js',
-      `const withStorybook = require('@storybook/react-native/withStorybook');
-module.exports = withStorybook(config);`
-    );
-
-    const { default: readMetroConfigState } = await import('../readMetroConfigState');
-    const state = await readMetroConfigState();
-
-    expect(state.alreadyWrapped).toBe(false);
-    expect(state.hasWithStorybook).toBe(true);
-  });
-
-  it('detects hasWithStorybook for v9 path when withStorybook( is present but not wrapped', async () => {
+  it("Storybook's own withStorybook is not Sherlo's wiring", async () => {
     await setupTest(
       'metro.config.js',
       `const withStorybook = require('@storybook/react-native/metro/withStorybook');
@@ -68,11 +52,24 @@ module.exports = withStorybook(config);`
     const state = await readMetroConfigState();
 
     expect(state.alreadyWrapped).toBe(false);
-    expect(state.hasWithStorybook).toBe(true);
+  });
+
+  it("a comment naming Sherlo's package is not Sherlo's wiring", async () => {
+    await setupTest(
+      'metro.config.js',
+      `// TODO: switch to @sherlo/react-native-storybook/metro/withStorybook
+const { getDefaultConfig } = require('expo/metro-config');
+module.exports = getDefaultConfig(__dirname);`
+    );
+
+    const { default: readMetroConfigState } = await import('../readMetroConfigState');
+    const state = await readMetroConfigState();
+
+    expect(state.alreadyWrapped).toBe(false);
   });
 
   it('returns path:null when no metro config file found', async () => {
-    const { getCwd } = await import('../../../../helpers');
+    const { default: getCwd } = await import('../../../../helpers/getCwd');
     vi.mocked(getCwd).mockReturnValue(tmpDir);
 
     const { default: readMetroConfigState } = await import('../readMetroConfigState');
@@ -81,6 +78,33 @@ module.exports = withStorybook(config);`
     expect(state.path).toBeNull();
     expect(state.content).toBeNull();
     expect(state.alreadyWrapped).toBe(false);
-    expect(state.hasWithStorybook).toBe(false);
+  });
+});
+
+describe("the folder Storybook runs from is the Metro config's configPath", () => {
+  async function folderOf(metroConfig: string | null): Promise<string | null> {
+    if (metroConfig !== null) await setupTest('metro.config.js', metroConfig);
+    else {
+      const { default: getCwd } = await import('../../../../helpers/getCwd');
+      vi.mocked(getCwd).mockReturnValue(tmpDir);
+    }
+    const { default: storybookFolder } = await import('../../steps/storybookFolder');
+    return storybookFolder();
+  }
+
+  it('is the folder the config names as configPath, against the app folder', async () => {
+    expect(
+      await folderOf("module.exports = withStorybook(config, { configPath: 'custom/storybook' });")
+    ).toBe(path.join('custom', 'storybook'));
+  });
+
+  it('is the default folder the app has when the config names none', async () => {
+    await fs.promises.mkdir(path.join(tmpDir, '.storybook'));
+    expect(await folderOf('module.exports = withStorybook(config);')).toBe('.storybook');
+  });
+
+  it('is the default folder the app has when there is no Metro config', async () => {
+    await fs.promises.mkdir(path.join(tmpDir, '.rnstorybook'));
+    expect(await folderOf(null)).toBe('.rnstorybook');
   });
 });

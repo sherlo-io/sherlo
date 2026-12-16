@@ -13,9 +13,10 @@
  * The allowed values come from the app's TypeScript types, which only the seam can read
  * (../../seams/coverageScan): it answers `ComponentTypes` from the app's own TypeScript program.
  */
-import { parse } from '@babel/parser';
 import type * as babel from '@babel/types';
 import path from 'path';
+import parseBabelProgram from '../../helpers/parseBabelProgram';
+import toPosixPath from '../../helpers/toPosixPath';
 import type { ComponentProps, CoverageProps, PropFinding } from '../../render/coverage';
 import { MAX_NAMED_VALUES } from '../../render/coverage';
 import type { SourceFile } from './componentGaps';
@@ -109,13 +110,9 @@ type StoryFileValues = {
 
 /** The meta's component and the values the file sets on it; undefined for a file that names none. */
 function readStoryFile(text: string): StoryFileValues | undefined {
-  let program: babel.Program;
-  try {
-    program = parse(text, { sourceType: 'unambiguous', plugins: ['typescript', 'jsx'] }).program;
-  } catch {
-    // A story file that does not parse sets nothing the scan can read; the scan carries on.
-    return undefined;
-  }
+  const program = parseBabelProgram(text);
+  // A story file that does not parse sets nothing the scan can read; the scan carries on.
+  if (!program) return undefined;
 
   const { meta, stories } = storyObjects(program);
   const component = meta && objectMember(meta, 'component');
@@ -318,7 +315,7 @@ export function literalValue(
 export function componentTypesFrom<Sym>(reader: TypeReader<Sym>, root: string): ComponentTypes {
   const isOwn = (file: string) =>
     file.startsWith(root + path.sep) && !file.split(/[\\/]/).includes('node_modules');
-  const relative = (file: string) => path.relative(root, file).split(path.sep).join('/');
+  const relative = (file: string) => toPosixPath(path.relative(root, file));
 
   return {
     componentAt(storyFile, position) {

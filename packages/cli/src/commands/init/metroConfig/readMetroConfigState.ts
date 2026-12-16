@@ -1,26 +1,45 @@
 import fs from 'fs';
-import { ALREADY_WRAPPED_TOKEN, WITH_STORYBOOK_TOKEN } from './constants';
 import getMetroConfigPath from './getMetroConfigPath';
+import readMetroConfigCode, { type MetroConfigCode } from './readMetroConfigCode';
+import { rewriteMetroConfig } from './writeMetroConfigUpdate';
 
-interface MetroConfigState {
-  path: string | null;
-  content: string | null;
-  alreadyWrapped: boolean;
-  hasWithStorybook: boolean;
-}
+type MetroConfigState =
+  | {
+      path: null;
+      content: null;
+      code: null;
+      alreadyWrapped: false;
+      unreadable: false;
+    }
+  | {
+      path: string;
+      content: string;
+      /** What the config says, read from its parsed code. Null when it does not parse. */
+      code: MetroConfigCode | null;
+      /** Read from the parsed code: a comment naming Sherlo's package is not a wiring. */
+      alreadyWrapped: boolean;
+      /** A config setup cannot wire, so the Metro step would leave it untouched. */
+      unreadable: boolean;
+    };
 
-async function readMetroConfigState(): Promise<MetroConfigState> {
+/** THE ONE READ OF THE METRO CONFIG: every step of setup asks it what the file says. */
+function readMetroConfigState(): MetroConfigState {
   const configPath = getMetroConfigPath();
 
   if (!configPath) {
-    return { path: null, content: null, alreadyWrapped: false, hasWithStorybook: false };
+    return { path: null, content: null, code: null, alreadyWrapped: false, unreadable: false };
   }
 
-  const content = await fs.promises.readFile(configPath, 'utf-8');
-  const alreadyWrapped = content.includes(ALREADY_WRAPPED_TOKEN);
-  const hasWithStorybook = content.includes(WITH_STORYBOOK_TOKEN);
+  const content = fs.readFileSync(configPath, 'utf-8');
+  const code = readMetroConfigCode(content);
 
-  return { path: configPath, content, alreadyWrapped, hasWithStorybook };
+  return {
+    path: configPath,
+    content,
+    code,
+    alreadyWrapped: code?.wiredForSherlo ?? false,
+    unreadable: rewriteMetroConfig(content) === null,
+  };
 }
 
 export default readMetroConfigState;
