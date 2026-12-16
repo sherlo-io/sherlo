@@ -24,6 +24,7 @@ import {
 } from '../../../render/initSteps';
 import { GITHUB_WORKFLOW_PATH, renderSherloWorkflow } from '../../../render/initWorkflow';
 import { readProjectJson } from '../../../helpers/projectJson';
+import { readIfThere } from '../../../seams/iosConfiguration';
 import { surroundings } from '../../../seams/surroundings';
 import { workstation } from '../../../seams/workstation';
 import findPackageJsonPaths from '../requirements/findPackageJsonPaths';
@@ -118,12 +119,8 @@ function readWorkflowTests(
   workflowFile: string,
   appFolder: string
 ): { testsThisApp: boolean; testedFolders: string[] } {
-  let text = '';
-  try {
-    text = fs.readFileSync(workflowFile, 'utf8');
-  } catch {
-    // Unreadable: it names no folder.
-  }
+  // Unreadable: it names no folder.
+  const text = readIfThere(workflowFile) ?? '';
   const testedFolders = sherloStepFolders(text);
   if (testedFolders.length > 0) {
     return { testsThisApp: testedFolders.includes(appFolder), testedFolders };

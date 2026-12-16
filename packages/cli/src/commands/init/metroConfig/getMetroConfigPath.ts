@@ -6,10 +6,10 @@
  * one Metro does. Metro stops at the home folder; this search goes on to the top of the disk,
  * since only folders above the home folder (where no project lives) tell the two apart.
  */
-import fs from 'fs';
 import path from 'path';
 import getCwd from '../../../helpers/getCwd';
 import isFile from '../../../helpers/isFile';
+import { readProjectJson } from '../../../helpers/projectJson';
 
 const EXTENSIONS = ['.js', '.cjs', '.mjs', '.json', '.ts', '.cts', '.mts'];
 const SEARCH_PLACES = ['metro.config', path.join('.config', 'metro')].flatMap((prefix) =>
@@ -24,7 +24,7 @@ function getMetroConfigPath(): string | null {
       if (isFile(candidate)) return candidate;
     }
     const packageJson = path.join(folder, 'package.json');
-    if (isFile(packageJson) && hasMetroKey(packageJson)) return packageJson;
+    if (isFile(packageJson) && hasMetroKey(folder)) return packageJson;
 
     const parent = path.dirname(folder);
     if (parent === folder) return null;
@@ -34,15 +34,11 @@ function getMetroConfigPath(): string | null {
 
 export default getMetroConfigPath;
 
-function hasMetroKey(packageJson: string): boolean {
-  try {
-    const content: unknown = JSON.parse(fs.readFileSync(packageJson, 'utf8'));
-    return (
-      typeof content === 'object' &&
-      content !== null &&
-      Object.prototype.hasOwnProperty.call(content, 'metro')
-    );
-  } catch {
-    return false;
-  }
+function hasMetroKey(folder: string): boolean {
+  const content: unknown = readProjectJson(folder, 'package.json');
+  return (
+    typeof content === 'object' &&
+    content !== null &&
+    Object.prototype.hasOwnProperty.call(content, 'metro')
+  );
 }

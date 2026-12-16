@@ -9,7 +9,7 @@
  */
 import path from 'path';
 import { getCwd } from '../../../helpers';
-import { readTextIfThere } from '../../../helpers/installedPods';
+import { readIfThere } from '../../../seams/iosConfiguration';
 import { renderAgentSkillLine } from '../../../render/initSteps';
 import { workstation } from '../../../seams/workstation';
 import { printLines } from '../helpers';
@@ -19,9 +19,9 @@ async function agentSkill(repositoryRoot: string): Promise<void> {
   if (workstation().agentSkillsFlag() !== 'on') return;
 
   const files = [...SKILL_FOLDERS.map((folder) => path.join(folder, 'SKILL.md')), ...POINTER_FILES];
-  const before = files.map((file) => readTextIfThere(path.join(repositoryRoot, file)));
+  const before = files.map((file) => readIfThere(path.join(repositoryRoot, file)));
   await skill(repositoryRoot);
-  const after = files.map((file) => readTextIfThere(path.join(repositoryRoot, file)));
+  const after = files.map((file) => readIfThere(path.join(repositoryRoot, file)));
 
   const fromAppFolder = (file: string) => path.relative(getCwd(), path.join(repositoryRoot, file));
   const pointerFiles = POINTER_FILES.flatMap((file) => {
