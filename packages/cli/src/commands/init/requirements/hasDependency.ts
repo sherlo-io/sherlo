@@ -1,6 +1,7 @@
 import { readFile } from 'fs/promises';
 import { getErrorWithCustomMessage, throwError } from '../../../helpers';
 import { declaredDependencies } from '../../../helpers/projectJson';
+import findPackageJsonPaths from './findPackageJsonPaths';
 
 async function hasDependency(
   packageJsonPath: string | null,
@@ -14,6 +15,15 @@ async function hasDependency(
 }
 
 export default hasDependency;
+
+/** Whether THIS APP's own package.json, or the monorepo root's (shared by every app), lists it. */
+export async function isDeclared(packageName: string): Promise<boolean> {
+  const { current, monorepoRoot } = await findPackageJsonPaths();
+
+  return (
+    (await hasDependency(current, packageName)) || (await hasDependency(monorepoRoot, packageName))
+  );
+}
 
 /* ========================================================================== */
 

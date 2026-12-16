@@ -4,6 +4,7 @@ import path from 'path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderNoGithubWorkflowLine } from '../../../../render/initSteps';
 import { GITHUB_WORKFLOW_PATH } from '../../../../render/initWorkflow';
+import { packageManagerField } from '../../helpers/detectPackageManager';
 import githubWorkflow, { findGithubWorkflowPlace } from '../githubWorkflow';
 
 let root: string;
@@ -197,6 +198,23 @@ describe('what the workflow takes from the app', () => {
 
     fs.rmSync(path.join(root, '.github'), { recursive: true });
     fs.writeFileSync(path.join(root, 'package.json'), '{"packageManager":"pnpm@9.15.0"}');
+    expect((await runTheStep()).workflow).not.toContain('version: 10.4.1');
+  });
+
+  it("reads the packageManager field with setup's one reader", async () => {
+    fs.rmSync(path.join(root, 'package-lock.json'));
+    fs.writeFileSync(path.join(root, 'pnpm-lock.yaml'), 'lockfileVersion: 9\n');
+    pnpmVersion = '10.4.1';
+    fs.writeFileSync(path.join(root, 'package.json'), '{"packageManager":"pnpm@9.15.0"}');
+    expect(packageManagerField(root)).toBe('pnpm@9.15.0');
+
+    // An empty field counts as none: the developer's own version is written.
+    fs.writeFileSync(path.join(root, 'package.json'), '{"packageManager":""}');
+    expect((await runTheStep()).workflow).toContain('version: 10.4.1');
+
+    // Any other value counts as a field: nothing is written.
+    fs.rmSync(path.join(root, '.github'), { recursive: true });
+    fs.writeFileSync(path.join(root, 'package.json'), '{"packageManager":5}');
     expect((await runTheStep()).workflow).not.toContain('version: 10.4.1');
   });
 

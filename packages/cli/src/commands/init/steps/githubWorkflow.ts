@@ -23,13 +23,12 @@ import {
   renderWorkflowTestsAnotherAppLine,
 } from '../../../render/initSteps';
 import { GITHUB_WORKFLOW_PATH, renderSherloWorkflow } from '../../../render/initWorkflow';
-import { readProjectJson } from '../../../helpers/projectJson';
 import { readIfThere } from '../../../seams/iosConfiguration';
 import { surroundings } from '../../../seams/surroundings';
 import { workstation } from '../../../seams/workstation';
 import findPackageJsonPaths from '../requirements/findPackageJsonPaths';
 import { printLines, refuseFileAccess } from '../helpers';
-import detectPackageManager from '../helpers/detectPackageManager';
+import detectPackageManager, { packageManagerField } from '../helpers/detectPackageManager';
 import { readNodeSetup } from './workflowNode';
 
 /**
@@ -203,9 +202,8 @@ async function githubWorkflow(place: GithubWorkflowPlace): Promise<{ hasWorkflow
   // The package manager's version comes from package.json's `packageManager` field, which the
   // workflow's own steps read. Only a pnpm app without that field has the developer's own version
   // written into the workflow (Bun's has no read yet, and the workflow takes Bun's latest).
-  const hasPackageManagerField = !!readProjectJson(workspaceRoot, 'package.json')?.packageManager;
   const pnpmVersion =
-    packageManager === 'pnpm' && !hasPackageManagerField
+    packageManager === 'pnpm' && !packageManagerField(workspaceRoot)
       ? await workstation().readPnpmVersion(workspaceRoot)
       : null;
 

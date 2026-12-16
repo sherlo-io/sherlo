@@ -31,8 +31,14 @@ import { printLines } from '../helpers';
 import detectPackageManager from '../helpers/detectPackageManager';
 import getDeclaredPackageVersion from '../requirements/getDeclaredPackageVersion';
 import getPackageVersion from '../requirements/getPackageVersion';
-import storybookUpgrade from '../requirements/storybookUpgrade';
-import { addCommand, sherloSdkPackageSpec, sherloSdkVersionRange } from './installCommands';
+import storybookUpgrade, { isStorybookPackage } from '../requirements/storybookUpgrade';
+import { compareCoreVersions, hasCoreVersion } from '../../../helpers/isPackageVersionCompatible';
+import {
+  managerCommand,
+  sherloSdkPackageSpec,
+  sherloSdkVersionRange,
+  withYarnJson,
+} from './installCommands';
 
 /**
  * Storybook for React Native 10.5.2 to 10.6.1 demand these peers at one exact version each
@@ -45,11 +51,12 @@ const STORYBOOK_EXACT_PEERS = [SAFE_AREA_CONTEXT_PACKAGE_NAME, 'react-native-rea
 const YARN_AGE_HOLD_TEXT = 'are quarantined';
 
 export function storybookPinsExactPeers(version: string): boolean {
-  // A prerelease tag after the patch number is not read.
-  const [major, minor, patch] = version.split(/[.-]/).map(Number);
-  const isAtLeast10_5_2 = major === 10 && (minor > 5 || (minor === 5 && patch >= 2));
-  const isAtMost10_6_1 = major === 10 && (minor < 6 || (minor === 6 && patch <= 1));
-  return isAtLeast10_5_2 && isAtMost10_6_1;
+  // A version that is no three numbers names no release; a prerelease tag after them is not read.
+  return (
+    hasCoreVersion(version) &&
+    compareCoreVersions(version, '10.5.2') >= 0 &&
+    compareCoreVersions(version, '10.6.1') <= 0
+  );
 }
 
 async function installSherlo(): Promise<void> {
@@ -91,15 +98,14 @@ async function installSherlo(): Promise<void> {
   // Detected FROM THE PROJECT, not from wherever the process happens to be standing - the project
   // is what the manager will be run in, and it is what a pose lays out in `files`.
   const tool = await detectPackageManager(getCwd());
-  const commandToRun = addCommand(tool, [packageSpec]);
+  const commandToRun = managerCommand(tool, 'add', [packageSpec]);
 
   try {
     // Through the workstation seam - the one place `sherlo init` acts on the machine it runs on -
     // so a posed run answers the install from its `workstation` and never starts a real manager.
     await workstation().addPackage({
       packageSpec,
-      // Only `--json` lets Yarn 2+ tell an error from a warning (../../../render/installOutput).
-      command: tool === 'yarn@berry' ? `${commandToRun} --json` : commandToRun,
+      command: withYarnJson(tool, commandToRun),
       projectRoot: getCwd(),
       env: tool.startsWith('yarn') ? { YARN_ENABLE_IMMUTABLE_INSTALLS: 'false' } : undefined,
     });
@@ -218,10 +224,6 @@ export function unmetPeerOfNpm(output: string): { peer: string; requirer: string
     /Could not resolve dependency:\r?\n(?:npm (?:error|ERR!) )?(?:peer|peerOptional) (\S+?)@"[^"]*" from (\S+?)@\S+/
   );
   return match ? { peer: match[1], requirer: match[2] } : null;
-}
-
-function isStorybookPackage(name: string): boolean {
-  return name === 'storybook' || name.startsWith('@storybook/');
 }
 
 export default installSherlo;
