@@ -595,9 +595,13 @@ export type PosedLogins = Record<string, { email: string; token: string }>;
  * A posed run starts with no pending login; one the run keeps lasts for the rest of that run, or
  * until the pose's clock passes its expiry.
  */
-export function posedSavedLogins(posed: PosedLogins | undefined): SavedLogins {
+export function posedSavedLogins(
+  posed: PosedLogins | undefined
+): SavedLogins & { signedInAddresses: () => string[] } {
   const logins: PosedLogins = { ...posed };
   const pendingLogins: Record<string, PendingLogin> = {};
+  // Every address the machine was signed in as during the run, kept after a logout removes it.
+  const signedInAddresses = new Set(Object.values(logins).map((login) => login.email));
 
   return {
     read: (serviceAddress) => {
@@ -607,7 +611,10 @@ export function posedSavedLogins(posed: PosedLogins | undefined): SavedLogins {
 
     save: (serviceAddress, login) => {
       logins[serviceAddress] = { token: login.token, email: login.email };
+      signedInAddresses.add(login.email);
     },
+
+    signedInAddresses: () => [...signedInAddresses],
 
     remove: (serviceAddress) => {
       delete logins[serviceAddress];

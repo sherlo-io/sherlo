@@ -6,7 +6,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeProjectSherloFolder } from '../cacheFolder';
 import { refuseWhenEasLeavesTheHandOverOut } from '../easHandOver';
 
@@ -49,6 +49,22 @@ describe('EAS mode refuses before a run opens when EAS would leave the hand-over
     expect(() => refuseWhenEasLeavesTheHandOverOut(projectRoot)).toThrow(
       /\.easignore leaves it out with the line "\/\.sherlo"/
     );
+  });
+
+  it('reads the hand-over file path with forward slashes on a system whose separator is a backslash', () => {
+    write('.easignore', '.sherlo/\n');
+    const separator = Object.getOwnPropertyDescriptor(path, 'sep')!;
+    const relative = vi.spyOn(path, 'relative').mockReturnValue('.sherlo\\data.json');
+    Object.defineProperty(path, 'sep', { ...separator, value: '\\' });
+
+    try {
+      expect(() => refuseWhenEasLeavesTheHandOverOut(projectRoot)).toThrow(
+        /\.easignore leaves it out with the line "\.sherlo\/"/
+      );
+    } finally {
+      Object.defineProperty(path, 'sep', separator);
+      relative.mockRestore();
+    }
   });
 
   it('reads a .gitignore in a folder above the project, as EAS does from the repository root', () => {

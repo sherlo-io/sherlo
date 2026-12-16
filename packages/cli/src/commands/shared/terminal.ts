@@ -9,8 +9,8 @@
  *
  * ONE CHECK, for every spinner and every progress line `sherlo test`, `sherlo build`, `sherlo view`
  * and the EAS hook show, and for whether they open with the logo. It replaces the three different
- * guesses the CLI made (`stdout.isTTY`, `stderr.isTTY`, and ora's own); `sherlo init` and
- * `sherlo login` do not use it yet.
+ * guesses the CLI made (`stdout.isTTY`, `stderr.isTTY`, and ora's own); `sherlo login` and
+ * setup's login step ask it, and the rest of `sherlo init` does not yet.
  */
 import { renderStepInProgress, type StepInProgress } from '../../render/stepInProgress';
 import printSherloIntro from '../../helpers/printSherloIntro';

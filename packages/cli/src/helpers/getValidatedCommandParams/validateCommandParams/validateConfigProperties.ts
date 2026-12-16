@@ -7,7 +7,7 @@ import throwError from '../../throwError';
 // `token` is not here: a config that still holds one is refused before this runs
 // (resolvePushCredential), so it is never merely warned about. `android` and `ios` are not here
 // either: they are Sherlo 2 binary paths, refused below.
-const supportedProperties = ['project', 'devices', 'include', 'exclude', 'simulation', 'build'];
+const supportedProperties = ['projectId', 'devices', 'include', 'exclude', 'simulation', 'build'];
 
 function validateConfigProperties(config: InvalidatedConfig): void {
   // The same words as `--android` and `--ios`: a leftover path never looks like the app tested.

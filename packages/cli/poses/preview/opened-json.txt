@@ -45,7 +45,7 @@
         "screenHeight": 800,
         "screenSizeInInches": 0
       },
-      "picture": "<PROJECT_ROOT>/.sherlo/captures/2026-11-01T09-30-00.000Z_chat--conversation/screen.png",
+      "picture": "<APP_FOLDER>/.sherlo/captures/2026-11-01T09-30-00.000Z_chat--conversation/screen.png",
       "changed": false,
       "capturing": false,
       "record": {

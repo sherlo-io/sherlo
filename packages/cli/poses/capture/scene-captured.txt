@@ -3,7 +3,7 @@
 [2m   played tap Connections[22m
 [2m   played tap connectionListItem[22m
 [2m   reached ChatStack › Chat in 2.4s[22m
-[2m   settled in <SETTLED> over 4 frames · testing mode[22m
+[2m   settled in <SETTLE_TIME> over 4 frames · testing mode[22m
 
 [2m   16 views · --tree prints the view tree · --json prints the record[22m
 

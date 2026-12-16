@@ -6,6 +6,7 @@
  */
 import fetch from 'node-fetch';
 import { throwIfAccountDisabled } from './accountDisabled';
+import { isRefusalErrorType } from '../seams/serviceRefusedToken';
 
 export class AuthError extends Error {
   constructor(message: string) {
@@ -23,6 +24,14 @@ export class CodedRequestError extends Error {
     super(message);
     this.name = 'CodedRequestError';
   }
+}
+
+/** How `postGraphql` begins the message of a failed GraphQL answer, before the errors as JSON. */
+export const GRAPHQL_ERRORS_PREFIX = 'GraphQL errors: ';
+
+/** The service's own messages of a failed GraphQL answer, as one line for the screen. */
+export function joinGraphqlErrorMessages(errors: { message?: string }[]): string {
+  return errors.map((error) => error.message ?? 'unknown error').join('; ');
 }
 
 /**
@@ -71,12 +80,12 @@ export async function postGraphql<Data>({
     const errorTypes = json.errors.map((e: any) => e?.errorType ?? '').filter(Boolean);
     throwIfAccountDisabled(errorTypes);
 
-    const isAuthError = errorTypes.some((t: string) => /unauthorized|forbidden|auth/i.test(t));
+    const isAuthError = errorTypes.some(isRefusalErrorType);
     if (isAuthError) {
       throw new AuthError('Authentication failed - GraphQL authorization error. Check your token.');
     }
     throw new CodedRequestError(
-      `GraphQL errors: ${JSON.stringify(json.errors)}`,
+      `${GRAPHQL_ERRORS_PREFIX}${JSON.stringify(json.errors)}`,
       errorTypes[0] ?? 'graphqlError'
     );
   }

@@ -8,7 +8,7 @@
 The test captured no stories and carried none over, so it does not show that nothing
 changed. Open Test 16 in Sherlo to check.
 
-🔗 Review: [36mhttps://<APP_HOST>/build?t=<TEAM>&p=<PROJECT>&b=<BUILD>[39m
+🔗 Review: [36mhttps://<WEB_APP_HOST>/build?t=<TEAM_ID>&p=7&b=<BUILD_ID>[39m
 
 
 [exit 1]

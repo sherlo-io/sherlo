@@ -77,7 +77,10 @@ describe('a disabled account stops every command', () => {
       const failure = await failureOf(call);
 
       expect(failure, name).toBeInstanceOf(AccountDisabledError);
-      expect(() => refuseFailedServiceCall(failure as Error), name).toThrow(SIGNED_LINE);
+      await expect(
+        refuseFailedServiceCall(failure as Error, 'creating-a-team', null),
+        name
+      ).rejects.toThrow(SIGNED_LINE);
     }
 
     await expect(

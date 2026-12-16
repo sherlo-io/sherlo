@@ -1,8 +1,8 @@
 const path = require('path');
-const {getDefaultConfig, mergeConfig} = require('@react-native/metro-config');
-const withStorybook = require('@sherlo/react-native-storybook/metro/withStorybook');
+const { getDefaultConfig, mergeConfig } = require('@react-native/metro-config');
+const withStorybook = require('@sherlo/react-native-storybook/withStorybook');
 
-const resolvePath = relativePath => path.resolve(__dirname, relativePath);
+const resolvePath = (relativePath) => path.resolve(__dirname, relativePath);
 
 const linkedModules = {
   '@sherlo/react-native-storybook': resolvePath('../../packages/react-native-storybook/src'),
@@ -14,7 +14,7 @@ const extraNodeModules = new Proxy(
     get: (_, name) => {
       return linkedModules[name] || path.join(__dirname, 'node_modules', name);
     },
-  },
+  }
 );
 
 const defaultConfig = getDefaultConfig(__dirname);

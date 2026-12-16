@@ -33,6 +33,7 @@ import {
 import { makeProjectSherloFolder } from '../commands/test/appBuild/cacheFolder';
 import { hashNativeFolderFiles } from '../helpers/fingerprint/baseFingerprint';
 import { withTheMachineEnv } from '../helpers/fingerprint/deterministicEnv';
+import findGitRoot from '../helpers/findGitRoot';
 import { installedPodsAreCurrent, readTextIfThere } from '../helpers/installedPods';
 import { readProjectJson } from '../helpers/projectJson';
 import getSizeInMB from '../helpers/uploadOrPrintBinaryReuse/uploadBuild/getSizeInMB';
@@ -866,15 +867,7 @@ export function makeLiveAppBuilder(runProcess: RunProcess): AppBuilder {
       }
       return { buildId };
     },
-    easUploadRoot: (projectRoot) => {
-      let folder = path.resolve(projectRoot);
-      while (true) {
-        if (fs.existsSync(path.join(folder, '.git'))) return folder;
-        const parent = path.dirname(folder);
-        if (parent === folder) return path.resolve(projectRoot);
-        folder = parent;
-      }
-    },
+    easUploadRoot: (projectRoot) => findGitRoot(projectRoot) ?? path.resolve(projectRoot),
     readEasUploadFile: readFileOfTheEasUpload,
     hashNativeFolderFiles,
   };
