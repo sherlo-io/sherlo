@@ -90,9 +90,10 @@ export type Workstation = {
   }): Promise<{ updatedPnpmSettings: boolean }>;
 
   /**
-   * The release of async-storage setup would add, and the iOS version its podspec declares: the
-   * newest for `latest`, or the one version named. Null when it cannot be read, which setup treats
-   * as a release it cannot vouch for and skips. A pose states no registry, so the posed half
+   * The release of async-storage setup would add, and the iOS version its podspec declares: read
+   * from the registry only for the version an Expo app's SDK bundles (a bare app gets its pinned
+   * version with no read). Null when it cannot be read, which setup treats as a release it cannot
+   * vouch for and skips. A pose states no registry, so the posed half
    * answers null.
    */
   readAsyncStorageRelease(version: string): Promise<AsyncStorageRelease | null>;

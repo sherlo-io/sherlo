@@ -348,6 +348,20 @@ describe("setup's Storybook install on disk", () => {
     expect(read('.rnstorybook/index.ts')).toContain('AsyncStorage');
   });
 
+  it('a bare app with its own async-storage keeps its line and gets no pin', async () => {
+    writeApp(root, {
+      name: 'app',
+      dependencies: { 'react-native': '0.85.0', [ASYNC_STORAGE]: '^2.0.0' },
+    });
+    const reader = vi.fn(async () => ({ version: '9.9.9', iosMinimum: '13.0' }));
+
+    await install(reader);
+
+    expect(reader).not.toHaveBeenCalled();
+    expect(readJson('package.json').dependencies[ASYNC_STORAGE]).toBe('^2.0.0');
+    expect(read('.rnstorybook/index.ts')).toContain('AsyncStorage');
+  });
+
   it("the live workstation's install asks the workstation's own reader for the Expo SDK's async-storage release", async () => {
     writeApp(root, { name: 'app', dependencies: { expo: '~57.0.0' } });
     fs.mkdirSync(path.join(root, 'node_modules/expo'), { recursive: true });

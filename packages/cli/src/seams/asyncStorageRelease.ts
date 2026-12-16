@@ -1,7 +1,8 @@
 /**
  * WHICH iOS VERSION A RELEASE OF ASYNC-STORAGE NEEDS, read the way a build reads it: from the
- * podspec in the release's own tarball on the npm registry. Setup adds async-storage only when the
- * release it would add declares iOS 15 or higher, as the iOS versions Sherlo's simulators run need.
+ * podspec in the release's own tarball on the npm registry. It checks the release an Expo SDK
+ * picks: setup adds that async-storage only when the release declares iOS 15 or higher, as the iOS
+ * versions Sherlo's simulators run need. A bare app gets its pinned version with no registry read.
  */
 import { gunzipSync } from 'zlib';
 import fetch from 'node-fetch';
@@ -33,8 +34,9 @@ export function iosMinimumOfPodspec(podspec: string): string | null {
 }
 
 /**
- * The release asked for (`latest`, or one version) and the iOS version its podspec declares. Null
- * when the registry or the podspec cannot be read: setup then adds nothing it cannot vouch for.
+ * The release asked for (the one version an Expo SDK picks) and the iOS version its podspec
+ * declares. Null when the registry or the podspec cannot be read: setup then adds nothing it
+ * cannot vouch for.
  */
 export async function readAsyncStorageRelease(
   version: string
