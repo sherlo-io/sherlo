@@ -1,10 +1,8 @@
-import fs from 'fs';
 import path from 'path';
 import getCwd from '../../../helpers/getCwd';
 import throwError from '../../../helpers/throwError';
-import getMetroConfigPath from '../metroConfig/getMetroConfigPath';
 import metroConfigUnreadableRefusal from '../metroConfig/metroConfigUnreadableRefusal';
-import { rewriteMetroConfig } from '../metroConfig/writeMetroConfigUpdate';
+import { readMetroConfigStateSync } from '../metroConfig/readMetroConfigState';
 
 /**
  * Refuses, before the login, the one Metro config the Metro step could not wire: a shape setup
@@ -12,14 +10,14 @@ import { rewriteMetroConfig } from '../metroConfig/writeMetroConfigUpdate';
  * or wraps it.
  */
 async function refuseUnreadableMetroConfig(): Promise<void> {
-  const configPath = getMetroConfigPath();
-  if (!configPath) return;
+  const state = readMetroConfigStateSync();
 
-  const content = await fs.promises.readFile(configPath, 'utf-8');
-
-  if (rewriteMetroConfig(content) === null) {
+  if (state.path !== null && state.content !== null && state.unreadable) {
     throwError(
-      metroConfigUnreadableRefusal({ path: path.relative(getCwd(), configPath), content })
+      metroConfigUnreadableRefusal({
+        path: path.relative(getCwd(), state.path),
+        content: state.content,
+      })
     );
   }
 }

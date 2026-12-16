@@ -2,13 +2,13 @@
  * THE AST EDITS THAT WIRE A METRO CONFIG FOR SHERLO, used by ./writeMetroConfigUpdate: point
  * Storybook's withStorybook at Sherlo's, or wrap the exported config in it.
  */
-import { NEW_IMPORT_PACKAGE } from './constants';
-import { isModuleExports } from './readMetroConfigCode';
+import { NEW_IMPORT_PACKAGE, STORYBOOK_WITH_STORYBOOK_PATH_RE } from './constants';
+import { exportedValueSlotOf, isFunctionNode, isModuleSource } from './readMetroConfigCode';
 
 /** Points Storybook's withStorybook require or import at Sherlo's package. True when it found one. */
 export function repointStorybookRequire(body: any[]): boolean {
   for (const stmt of body) {
-    if (stmt.type === 'ImportDeclaration' && isStorybookWithStorybookPath(stmt.source?.value)) {
+    if (isModuleSource(stmt, isStorybookWithStorybookPath)) {
       stmt.source = { type: 'StringLiteral', value: NEW_IMPORT_PACKAGE };
       return true;
     }
@@ -16,7 +16,7 @@ export function repointStorybookRequire(body: any[]): boolean {
     if (stmt.type !== 'VariableDeclaration' || stmt.declarations?.length !== 1) continue;
 
     const decl = stmt.declarations[0];
-    if (!isStorybookRequireCall(decl.init)) continue;
+    if (!isModuleSource(decl.init, isStorybookWithStorybookPath)) continue;
 
     decl.init.arguments[0] = { type: 'StringLiteral', value: NEW_IMPORT_PACKAGE };
     // Handle destructured: const { withStorybook } = require(...) or
@@ -41,14 +41,19 @@ export function repointStorybookRequire(body: any[]): boolean {
  */
 export function wrapExportedConfig(body: any[]): boolean {
   for (const stmt of body) {
-    const isCommonJsExport =
-      stmt.type === 'ExpressionStatement' &&
-      stmt.expression.type === 'AssignmentExpression' &&
-      stmt.expression.operator === '=' &&
-      isModuleExports(stmt.expression.left);
+    const slot = exportedValueSlotOf(stmt);
+    if (!slot || !isConfigValue(slot.owner[slot.field])) continue;
 
-    if (isCommonJsExport && isConfigValue(stmt.expression.right)) {
-      stmt.expression.right = withStorybookCall(stmt.expression.right);
+    slot.owner[slot.field] = withStorybookCall(slot.owner[slot.field]);
+    if (stmt.type === 'ExportDefaultDeclaration') {
+      insertAfterImports(body, {
+        type: 'ImportDeclaration',
+        specifiers: [
+          { type: 'ImportDefaultSpecifier', local: { type: 'Identifier', name: 'withStorybook' } },
+        ],
+        source: { type: 'StringLiteral', value: NEW_IMPORT_PACKAGE },
+      });
+    } else {
       insertAfterImports(body, {
         type: 'VariableDeclaration',
         kind: 'const',
@@ -60,20 +65,8 @@ export function wrapExportedConfig(body: any[]): boolean {
           },
         ],
       });
-      return true;
     }
-
-    if (stmt.type === 'ExportDefaultDeclaration' && isConfigValue(stmt.declaration)) {
-      stmt.declaration = withStorybookCall(stmt.declaration);
-      insertAfterImports(body, {
-        type: 'ImportDeclaration',
-        specifiers: [
-          { type: 'ImportDefaultSpecifier', local: { type: 'Identifier', name: 'withStorybook' } },
-        ],
-        source: { type: 'StringLiteral', value: NEW_IMPORT_PACKAGE },
-      });
-      return true;
-    }
+    return true;
   }
 
   return false;
@@ -87,12 +80,9 @@ function insertAfterImports(body: any[], statement: any): void {
   let lastImport = -1;
   body.forEach((stmt, index) => {
     const isImport =
-      stmt.type === 'ImportDeclaration' ||
+      isModuleSource(stmt, () => true) ||
       (stmt.type === 'VariableDeclaration' &&
-        stmt.declarations?.some(
-          (decl: any) =>
-            decl.init?.type === 'CallExpression' && decl.init.callee?.name === 'require'
-        ));
+        stmt.declarations?.some((decl: any) => isModuleSource(decl.init, () => true)));
     if (isImport && lastImport === index - 1) lastImport = index;
   });
 
@@ -101,15 +91,7 @@ function insertAfterImports(body: any[], statement: any): void {
 
 /** A config value setup can wrap: anything but a function, which Metro calls itself. */
 function isConfigValue(node: any): boolean {
-  return (
-    !!node &&
-    ![
-      'ArrowFunctionExpression',
-      'FunctionExpression',
-      'FunctionDeclaration',
-      'ClassDeclaration',
-    ].includes(node.type)
-  );
+  return !!node && !isFunctionNode(node) && node.type !== 'ClassDeclaration';
 }
 
 function withStorybookCall(argument: any): any {
@@ -131,20 +113,7 @@ function requireCall(packageName: string): any {
 }
 
 function isStorybookWithStorybookPath(value: unknown): boolean {
-  return (
-    typeof value === 'string' && /^@storybook\/react-native\/(?:metro\/)?withStorybook$/.test(value)
-  );
-}
-
-function isStorybookRequireCall(node: any): boolean {
-  if (!node || node.type !== 'CallExpression') return false;
-  if (node.callee?.type !== 'Identifier' || node.callee.name !== 'require') return false;
-  const arg = node.arguments?.[0];
-  return (
-    arg &&
-    (arg.type === 'StringLiteral' || arg.type === 'Literal') &&
-    isStorybookWithStorybookPath(arg.value)
-  );
+  return typeof value === 'string' && STORYBOOK_WITH_STORYBOOK_PATH_RE.test(value);
 }
 
 function getDestructuredLocalName(objectPattern: any): string {

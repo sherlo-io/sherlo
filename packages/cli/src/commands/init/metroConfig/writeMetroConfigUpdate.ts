@@ -1,6 +1,6 @@
 import fs from 'fs';
 import { generateCode, parseModule } from 'magicast';
-import { parse as babelParse } from '@babel/parser';
+import parseBabelProgram from '../../../helpers/parseBabelProgram';
 import { WITH_STORYBOOK_IMPORT_RE } from './constants';
 import { repointStorybookRequire, wrapExportedConfig } from './metroConfigAst';
 import readMetroConfigCode from './readMetroConfigCode';
@@ -72,11 +72,5 @@ export function rewriteMetroConfig(content: string): string | null {
   // The lines the rewrite added end with a plain newline: a file written on Windows keeps CRLF.
   if (content.includes('\r\n')) modified = modified.replace(/\r?\n/g, '\r\n');
 
-  try {
-    babelParse(modified, { sourceType: 'unambiguous', plugins: ['typescript', 'jsx'] });
-  } catch {
-    return null;
-  }
-
-  return modified;
+  return parseBabelProgram(modified) === null ? null : modified;
 }

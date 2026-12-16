@@ -30,7 +30,7 @@ import { type FolderHistory, surroundings } from '../../../seams/surroundings';
 import hasConfigFile from '../config/hasConfigFile';
 import readConfig from '../config/readConfig';
 import getMetroConfigPath from '../metroConfig/getMetroConfigPath';
-import readMetroConfigCode from '../metroConfig/readMetroConfigCode';
+import { readMetroConfigStateSync } from '../metroConfig/readMetroConfigState';
 import { packageManagerCommand, printLines } from '../helpers';
 import { refuseBlockedPath } from '../helpers/refuseFileAccess';
 import folderForStories from './folderForStories';
@@ -137,10 +137,7 @@ async function checkTheApp(): Promise<CheckedProject> {
     await refuseUnreadableMetroConfig();
     // A CONFIGPATH SETUP CANNOT FOLLOW is named, never guessed past: a default folder in its place
     // could be another Storybook's.
-    const metroConfigPath = getMetroConfigPath();
-    const metroConfigCode = metroConfigPath
-      ? readMetroConfigCode(fs.readFileSync(metroConfigPath, 'utf8'))
-      : null;
+    const { path: metroConfigPath, code: metroConfigCode } = readMetroConfigStateSync();
     if (metroConfigPath && metroConfigCode?.configPathUnread) {
       throwError(
         renderStorybookConfigPathUnread({
