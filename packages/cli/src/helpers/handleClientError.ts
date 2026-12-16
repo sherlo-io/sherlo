@@ -3,11 +3,7 @@ import { printLink } from '../helpers';
 import { savedLogins } from '../seams/savedLogins';
 import { serverCalls } from '../seams/serverCalls';
 import { getEndpointUrl } from './buildStatusRequest';
-import {
-  errorTypesOfClientError,
-  letAccountDisabledThrough,
-  throwIfAccountDisabled,
-} from './accountDisabled';
+import { letAccountDisabledThrough } from './accountDisabled';
 import getAppDomain from './getAppDomain';
 import throwError from './throwError';
 
@@ -18,7 +14,6 @@ import throwError from './throwError';
  */
 async function handleClientError(error: any, token?: string): Promise<never> {
   letAccountDisabledThrough(error);
-  throwIfAccountDisabled(errorTypesOfClientError(error));
 
   if (error.networkError?.statusCode === 401) {
     const savedLogin = savedLogins().read(getEndpointUrl());

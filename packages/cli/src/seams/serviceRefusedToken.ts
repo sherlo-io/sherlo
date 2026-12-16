@@ -1,11 +1,10 @@
-import { errorTypesOfClientError, throwIfAccountDisabled } from '../helpers/accountDisabled';
+import { errorTypesOfClientError } from '../helpers/accountDisabled';
 
 /**
- * Rethrow a service's refusal of a disabled account as {@link AccountDisabledError} and of the
- * token as {@link ServiceRefusedTokenError}, any other error as is.
+ * Rethrow a service's refusal of the token as {@link ServiceRefusedTokenError}, any other error as
+ * is. A disabled account never reaches it raw: the sdk client's door made it an `AccountDisabledError`.
  */
 export function throwTokenRefusal(error: unknown): never {
-  throwIfAccountDisabled(errorTypesOfClientError(error));
   if (serviceRefusedTheToken(error)) throw new ServiceRefusedTokenError();
   throw error;
 }

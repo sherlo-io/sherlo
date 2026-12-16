@@ -14,7 +14,6 @@ import listProjectsRequest from '../../commands/projectList/listProjectsRequest'
 import createTeamRequest from '../../commands/teamCreate/createTeamRequest';
 import listTeamsRequest from '../../commands/teamList/listTeamsRequest';
 import refuseFailedServiceCall from '../../commands/init/project/refuseFailedServiceCall';
-import { throwTokenRefusal } from '../../seams/serviceRefusedToken';
 import {
   AccountDisabledError,
   errorOfScriptedType,
@@ -86,9 +85,6 @@ describe('a disabled account stops every command', () => {
           { name: 'a', teamId: 'tm000001', personalToken: 't' },
           disabledEffects
         ),
-      'the sdk client, bare': () => throwTokenRefusal({ errorType: 'AccountDisabled' }),
-      'the sdk client, inside graphQLErrors': () =>
-        throwTokenRefusal({ graphQLErrors: [{ errorType: 'AccountDisabled' }] }),
     };
 
     for (const [name, call] of Object.entries(callsOfTheService)) {
@@ -101,9 +97,7 @@ describe('a disabled account stops every command', () => {
       ).rejects.toThrow(SIGNED_LINE);
     }
 
-    await expect(
-      handleClientError({ graphQLErrors: [{ errorType: 'AccountDisabled' }] })
-    ).rejects.toThrow(SIGNED_LINE);
+    await expect(handleClientError(new AccountDisabledError())).rejects.toThrow(SIGNED_LINE);
   });
 
   it('reads a refusal of a token as a refused token, not as a disabled account', async () => {
@@ -118,15 +112,13 @@ describe('a disabled account stops every command', () => {
     ).rejects.toThrow('Authentication failed');
   });
 
-  it('only the one request function turns AccountDisabled into an error', () => {
+  it('only the two doors to the server turn AccountDisabled into an error', () => {
     const allowedPlaces: Record<string, string> = {
       'helpers/accountDisabled.ts':
         'defines the error, and raises it for the error type a pose scripted',
-      'helpers/handleClientError.ts':
-        'the sdk client reports its error types itself, which this reads once for every caller',
-      'helpers/graphqlRequest.ts': 'the one request function every server call goes through',
-      'seams/serviceRefusedToken.ts':
-        'the sdk client door: the client throws its own error, there is no response to read here',
+      'helpers/graphqlRequest.ts': 'the door of the direct calls: the one request function',
+      'seams/serverCalls.ts':
+        'the door of the sdk client: the client throws its own error, so one wrapper of its calls reads it',
     };
 
     expect(sourceFilesMatching(/throwIfAccountDisabled\(|new AccountDisabledError/)).toEqual(

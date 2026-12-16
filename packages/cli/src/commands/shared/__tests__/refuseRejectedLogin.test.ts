@@ -197,12 +197,5 @@ describe('a disabled account', () => {
     const sentThrough = await refusalOf(() => handleClientError(new AccountDisabledError()));
 
     expect(sentThrough).toBe(new AccountDisabledError().message);
-
-    const clientRefusal = await refusalOf(() =>
-      handleClientError({ networkError: { statusCode: 401 }, errorType: 'AccountDisabled' })
-    );
-
-    expect(clientRefusal).toContain('Your Sherlo account is disabled.');
-    expect(clientRefusal).not.toContain('npx sherlo login');
   });
 });
