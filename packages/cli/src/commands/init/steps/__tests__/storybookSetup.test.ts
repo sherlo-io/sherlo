@@ -73,6 +73,18 @@ describe('the Storybook next step', () => {
     expect(printed).toContain('Run your first visual test');
   });
 
+  it('a registering call that sits only in a comment of the index does not count as a setup', () => {
+    appWith({
+      '.rnstorybook/index.ts': '// registerRootComponent(StorybookUIRoot);\n' + PLAIN_INDEX,
+    });
+    expect(storybookSetup()).toBe('not-started');
+  });
+
+  it('the first index file in extension order decides, though a later one registers the root', () => {
+    appWith({ '.rnstorybook/index.ts': PLAIN_INDEX, '.rnstorybook/index.js': REGISTERS_ROOT });
+    expect(storybookSetup()).toBe('not-started');
+  });
+
   it('asks to give Sherlo access in the app, or to switch to the default setup, when Storybook renders from the app', () => {
     appWith({
       '.rnstorybook/index.ts': PLAIN_INDEX,

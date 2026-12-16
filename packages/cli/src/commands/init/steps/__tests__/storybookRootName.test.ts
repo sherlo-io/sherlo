@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 const projectRoot = vi.hoisted(() => ({ path: '' }));
 vi.mock('../../../../helpers/getCwd', () => ({ default: () => projectRoot.path }));
 
+import { renderOpenStorybookSteps } from '../../../../render/initOpenStorybookSteps';
 import storybookRootName, { readStorybookRootName } from '../storybookRootName';
 
 /**
@@ -147,6 +148,29 @@ describe("a bare app that opens a name other than app.json's gets Storybook regi
 
     expect(readStorybookRootName('index.js')).toBe('Root');
     expect(readStorybookRootName('missing.js')).toBeNull();
+  });
+
+  it('writes the registration line the next steps print', () => {
+    appWith({
+      'app.json': JSON.stringify(pose.files['app.json']),
+      [MAIN_ACTIVITY]: 'override fun getMainComponentName(): String = "Acme\'Shop"\n',
+    });
+
+    const written = indexAfterSetup()
+      .split('\n')
+      .find((line) => line.startsWith('AppRegistry.registerComponent('));
+    const { notStartedStep } = renderOpenStorybookSteps({
+      storybookFolder: '.rnstorybook',
+      storybookIndexFile: INDEX,
+      hasStartFile: true,
+      storybookRootName: 'StorybookUIRoot',
+      rootRegistration: { registers: 'named', name: "Acme'Shop", inAppJson: false },
+      rootComponent: { file: 'App.tsx', found: true },
+      scenesAppEntry: null,
+    });
+
+    expect(written).toBe("AppRegistry.registerComponent('Acme\\'Shop', () => StorybookUIRoot);");
+    expect(notStartedStep.content).toContain(`     ${written}`);
   });
 
   it('a Storybook folder with no index is left without one', () => {

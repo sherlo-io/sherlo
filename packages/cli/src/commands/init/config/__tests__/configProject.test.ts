@@ -100,6 +100,33 @@ describe('what the config step writes', () => {
       expoConfig: new Error('expo is not installed'),
     });
     expect(failed.config.devices).toContainEqual({ id: 'pixel.7.pro', osVersion: '13' });
+
+    // The app.json plugins are read first: an app.config that spreads them needs no Expo command.
+    const spreadFromAppJson = await runConfigStep({
+      files: {
+        'app.json': {
+          expo: { plugins: [['expo-build-properties', { android: { minSdkVersion: 34 } }]] },
+        },
+        'app.config.js': 'module.exports = ({ config }) => config;\n',
+      },
+      projectToWrite: `${TEAM_ID}/4`,
+      expoConfig: new Error('expo is not installed'),
+    });
+    expect(spreadFromAppJson.config.devices).toEqual([{ id: 'pixel.8', osVersion: '14' }]);
+
+    const appJsonBeforeExpo = await runConfigStep({
+      files: {
+        'app.json': {
+          expo: { plugins: [['expo-build-properties', { android: { minSdkVersion: 34 } }]] },
+        },
+        'app.config.js': 'module.exports = ({ config }) => config;\n',
+      },
+      projectToWrite: `${TEAM_ID}/4`,
+      expoConfig: JSON.stringify({
+        plugins: [['expo-build-properties', { android: { minSdkVersion: 24 } }]],
+      }),
+    });
+    expect(appJsonBeforeExpo.config.devices).toEqual([{ id: 'pixel.8', osVersion: '14' }]);
   });
 
   it('an app whose lowest Android is 13 or below keeps the Pixel 7 Pro on Android 13', async () => {

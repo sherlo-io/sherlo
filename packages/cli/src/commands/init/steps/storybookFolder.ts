@@ -47,20 +47,34 @@ function storybookFolder(): string | null {
 export default storybookFolder;
 
 /**
- * The order a file of Storybook's folder is looked for in, the SDK's own
- * (packages/react-native-storybook/metro/sourceFiles.js): `index.ts` before `index.tsx`.
- */
-export const STORYBOOK_SOURCE_EXTENSIONS = ['.ts', '.tsx', '.js', '.jsx'];
-
-/**
  * The folder's `index` or `main` file as the app has it (`.storybook/main.js`), so a next step names
  * the file the person opens, never a guess. With none there yet, the `.ts` Storybook's installer
  * writes.
  */
 export function storybookFile(folder: string, baseName: 'index' | 'main'): string {
-  const extension =
-    STORYBOOK_SOURCE_EXTENSIONS.find((candidate) =>
-      fs.existsSync(path.join(getCwd(), folder, baseName + candidate))
-    ) ?? '.ts';
-  return path.posix.join(folder, baseName + extension);
+  const base = path.posix.join(folder, baseName);
+  return firstExistingFile(getCwd(), [base]) ?? `${base}.ts`;
+}
+
+/**
+ * The first file that exists in `root` among each of `baseNames` (from `root`, written with
+ * `/`), the base names in order, each found by the SDK's own search
+ * (packages/react-native-storybook/metro/sourceFiles.js, `index.ts` before `index.tsx`) in the
+ * `order` it names; the file as `base + extension` from `root`, or null when none exists. Only the
+ * answer is made relative here: the search is the SDK's.
+ */
+export function firstExistingFile(
+  root: string,
+  baseNames: string[],
+  order: 'typescript-first' | string[] = 'typescript-first'
+): string | null {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const sourceFiles = require('../../../../../react-native-storybook/metro/sourceFiles') as {
+    firstExistingSourceFile(basePath: string, order: 'typescript-first' | string[]): string | null;
+  };
+  for (const baseName of baseNames) {
+    const found = sourceFiles.firstExistingSourceFile(path.join(root, baseName), order);
+    if (found) return baseName + path.extname(found);
+  }
+  return null;
 }

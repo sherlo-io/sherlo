@@ -1,9 +1,10 @@
 import fs from 'fs';
 import path from 'path';
 import { workstation } from '../seams/workstation';
+import { readProjectJson } from './projectJson';
 
 /** The files of an app config written as code, which only Expo's own reader can run. */
-export const CODE_CONFIG_FILES = ['app.config.js', 'app.config.ts'];
+const CODE_CONFIG_FILES = ['app.config.js', 'app.config.ts'];
 
 /**
  * The Expo app config: the `expo` object of `app.json`, or, when the app
@@ -18,16 +19,8 @@ export default async function readAppConfig(
   );
 
   if (!hasCodeConfig) {
-    try {
-      const appJson = JSON.parse(
-        await fs.promises.readFile(path.join(projectRoot, 'app.json'), 'utf8')
-      );
-      // A bare React Native app.json (a `name` and `displayName`, no `expo` object) is not Expo's.
-      return appJson?.expo ?? null;
-    } catch {
-      // No static config, or one that is not JSON: the app has none to read.
-      return null;
-    }
+    // A bare React Native app.json (a `name` and `displayName`, no `expo` object) is not Expo's.
+    return readProjectJson(projectRoot, 'app.json')?.expo ?? null;
   }
 
   try {
@@ -36,4 +29,17 @@ export default async function readAppConfig(
     // Expo is not installed, or the config threw: the config cannot be read.
     return null;
   }
+}
+
+/** Whether a `plugins` entry (`'name'` or `['name', options]`) is the plugin called `name`. */
+export function isPlugin(plugin: unknown, name: string): boolean {
+  return (Array.isArray(plugin) ? plugin[0] : plugin) === name;
+}
+
+/** The options an app config gives the plugin called `name`; undefined when it gives none. */
+export function pluginOptions(plugins: unknown, name: string): any {
+  const entry = Array.isArray(plugins)
+    ? plugins.find((plugin) => isPlugin(plugin, name))
+    : undefined;
+  return Array.isArray(entry) ? entry[1] : undefined;
 }
