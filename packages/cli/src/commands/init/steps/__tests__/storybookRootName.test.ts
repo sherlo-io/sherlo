@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 const projectRoot = vi.hoisted(() => ({ path: '' }));
 vi.mock('../../../../helpers/getCwd', () => ({ default: () => projectRoot.path }));
 
-import storybookRootName from '../storybookRootName';
+import storybookRootName, { readStorybookRootName } from '../storybookRootName';
 
 /**
  * On a bare app with Expo modules, setup keeps the index Storybook's installer
@@ -140,5 +140,21 @@ describe("a bare app that opens a name other than app.json's gets Storybook regi
       [RENAMED_MAIN_ACTIVITY]: 'override fun getMainComponentName(): String = "AcmeShop"\n',
     });
     expect(indexAfterSetup()).toBe(plainAppIndex);
+  });
+
+  it('the index names the component it exports, and no index names none', () => {
+    appWith({ 'index.js': 'const Root = 1;\nexport default Root;\n' });
+
+    expect(readStorybookRootName('index.js')).toBe('Root');
+    expect(readStorybookRootName('missing.js')).toBeNull();
+  });
+
+  it('a Storybook folder with no index is left without one', () => {
+    appWith({ '.rnstorybook/main.ts': 'export default {};\n' });
+    fs.rmSync(path.join(projectRoot.path, INDEX));
+
+    storybookRootName();
+
+    expect(fs.existsSync(path.join(projectRoot.path, INDEX))).toBe(false);
   });
 });

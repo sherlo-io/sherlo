@@ -68,4 +68,20 @@ describe('the package manager is read off the lockfile and the yarnPath', () => 
       "Can't tell which package manager this app uses"
     );
   });
+
+  it('two lockfiles are settled by the packageManager field beside them', async () => {
+    const folder = projectWith({
+      'package.json': JSON.stringify({ packageManager: 'npm@10.0.0' }),
+      'yarn.lock': '# yarn lockfile v1\n',
+      'package-lock.json': '{}',
+    });
+    expect(await detectPackageManager(folder)).toBe('npm');
+  });
+
+  it('a package.json that is not JSON names no package manager', async () => {
+    const folder = projectWith({ 'package.json': '{ "packageManager": "pnpm@9.0.0"' });
+    await expect(detectPackageManager(folder)).rejects.toThrow(
+      "Can't tell which package manager this app uses"
+    );
+  });
 });
