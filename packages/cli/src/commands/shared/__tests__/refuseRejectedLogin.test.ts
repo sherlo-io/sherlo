@@ -190,7 +190,13 @@ describe('a disabled account', () => {
       );
       expect(refusal, command.name).not.toContain('npx sherlo login');
       expect(refusal, command.name).not.toContain('no longer accepts the login');
+      // The error itself reaches the top-level catch: wrapped again it would read ERROR: ERROR:.
+      expect(refusal, command.name).toBe(new AccountDisabledError().message);
     }
+
+    const sentThrough = await refusalOf(() => handleClientError(new AccountDisabledError()));
+
+    expect(sentThrough).toBe(new AccountDisabledError().message);
 
     const clientRefusal = await refusalOf(() =>
       handleClientError({ networkError: { statusCode: 401 }, errorType: 'AccountDisabled' })

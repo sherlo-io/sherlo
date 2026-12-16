@@ -4,7 +4,7 @@
  * the logged-in person belongs to, not one named team.
  */
 import { printSherloIntro, throwError } from '../../helpers';
-import { refuseIfAccountDisabled } from '../../helpers/accountDisabled';
+import { letAccountDisabledThrough } from '../../helpers/accountDisabled';
 import { emit } from '../../helpers/transcriptSink';
 import { refuseRejectedLogin, resolveLogin } from '../shared';
 import { ListTeamsAuthError } from './listTeamsRequest';
@@ -19,7 +19,7 @@ async function teamList(): Promise<void> {
   const list = await serverCalls()
     .listTeams({ personalToken: login.token })
     .catch((error: Error) => {
-      refuseIfAccountDisabled(error);
+      letAccountDisabledThrough(error);
       if (error instanceof ListTeamsAuthError) refuseRejectedLogin();
 
       throwError({ message: error.message, errorToReport: error });

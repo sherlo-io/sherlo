@@ -18,7 +18,7 @@
  * over is saved and never printed.
  */
 import { printSherloIntro, spinner, throwError } from '../../helpers';
-import { refuseIfAccountDisabled } from '../../helpers/accountDisabled';
+import { letAccountDisabledThrough } from '../../helpers/accountDisabled';
 import { getEndpointUrl } from '../../helpers/buildStatusRequest';
 import { emit } from '../../helpers/transcriptSink';
 import { renderLoginNotFinished } from '../../render/initAccountRefusals';
@@ -117,7 +117,7 @@ async function serviceAcceptsToken(personalToken: string): Promise<boolean> {
       () => true,
       (error: Error) => {
         // A disabled account is not a spent login: a new login would be refused the same way.
-        refuseIfAccountDisabled(error);
+        letAccountDisabledThrough(error);
         return false;
       }
     );

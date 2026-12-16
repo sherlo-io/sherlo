@@ -69,6 +69,10 @@ describe('what a failed service call says', () => {
 
     expect(said).toContain('Your Sherlo account is disabled. Contact us at contact@sherlo.io.');
     expect(said).not.toContain('Wait a few minutes.');
+    // The error itself reaches the top-level catch: wrapped again it would read ERROR: ERROR:.
+    expect(said.trim()).toBe(
+      'ERROR: Your Sherlo account is disabled. Contact us at contact@sherlo.io.'
+    );
   });
 
   it('a call that never reached the service names the network code, whether on the error or under it', async () => {

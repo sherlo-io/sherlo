@@ -2,8 +2,8 @@
  * A DISABLED ACCOUNT, in every way the tool calls the service.
  *
  * Each way is given the GraphQL error the API answers for a disabled person and must raise
- * {@link AccountDisabledError}; each command that turns a failed call into words must then print
- * the one signed line.
+ * {@link AccountDisabledError}; each command lets it through, and the top-level catch prints the
+ * one signed line.
  */
 import chalk from 'chalk';
 import fs from 'fs';
@@ -20,7 +20,7 @@ import {
   errorOfScriptedType,
   errorTypesOfClientError,
   isAccountDisabled,
-  refuseDisabledAccount,
+  letAccountDisabledThrough,
 } from '../accountDisabled';
 import handleClientError from '../handleClientError';
 
@@ -44,6 +44,22 @@ const disabledEffects = {
   })) as never,
   endpointUrl: () => 'https://api.example.test/graphql',
 };
+
+/** The source files of the cli (tests left out) whose text matches, as paths inside `src`. */
+function sourceFilesMatching(pattern: RegExp): string[] {
+  const sourceFolder = path.resolve(__dirname, '../..');
+  const sourceFiles = (folder: string): string[] =>
+    fs.readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
+      const entryPath = path.join(folder, entry.name);
+      if (entry.isDirectory()) return entry.name === '__tests__' ? [] : sourceFiles(entryPath);
+      return /\.tsx?$/.test(entry.name) ? [entryPath] : [];
+    });
+
+  return sourceFiles(sourceFolder)
+    .filter((file) => pattern.test(fs.readFileSync(file, 'utf8')))
+    .map((file) => path.relative(sourceFolder, file))
+    .sort();
+}
 
 async function failureOf(run: () => unknown): Promise<unknown> {
   try {
@@ -88,7 +104,6 @@ describe('a disabled account stops every command', () => {
     await expect(
       handleClientError({ graphQLErrors: [{ errorType: 'AccountDisabled' }] })
     ).rejects.toThrow(SIGNED_LINE);
-    expect(() => refuseDisabledAccount()).toThrow(SIGNED_LINE);
   });
 
   it('reads a refusal of a token as a refused token, not as a disabled account', async () => {
@@ -107,26 +122,45 @@ describe('a disabled account stops every command', () => {
     const allowedPlaces: Record<string, string> = {
       'helpers/accountDisabled.ts':
         'defines the error, and raises it for the error type a pose scripted',
+      'helpers/handleClientError.ts':
+        'the sdk client reports its error types itself, which this reads once for every caller',
       'helpers/graphqlRequest.ts': 'the one request function every server call goes through',
       'seams/serviceRefusedToken.ts':
         'the sdk client door: the client throws its own error, there is no response to read here',
     };
-    const sourceFolder = path.resolve(__dirname, '../..');
-    const sourceFiles = (folder: string): string[] =>
-      fs.readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
-        const entryPath = path.join(folder, entry.name);
-        if (entry.isDirectory()) return entry.name === '__tests__' ? [] : sourceFiles(entryPath);
-        return /\.tsx?$/.test(entry.name) ? [entryPath] : [];
-      });
 
-    const turnsIntoAnError = sourceFiles(sourceFolder)
-      .filter((file) =>
-        /throwIfAccountDisabled\(|new AccountDisabledError/.test(fs.readFileSync(file, 'utf8'))
+    expect(sourceFilesMatching(/throwIfAccountDisabled\(|new AccountDisabledError/)).toEqual(
+      Object.keys(allowedPlaces).sort()
+    );
+  });
+
+  it('only the top-level catch prints the disabled-account line', () => {
+    const allowedPlaces: Record<string, string> = {
+      'helpers/accountDisabled.ts':
+        'defines the line, which the error carries to the top-level catch that prints every error',
+      'helpers/waitForBuildResult.ts':
+        'the `--wait` loop cannot throw: it hands the words back as its result',
+    };
+
+    expect(
+      sourceFilesMatching(
+        /Your Sherlo account is disabled|ACCOUNT_DISABLED_MESSAGE|refuseDisabledAccount|refuseIfAccountDisabled/
       )
-      .map((file) => path.relative(sourceFolder, file))
-      .sort();
+    ).toEqual(Object.keys(allowedPlaces).sort());
+  });
 
-    expect(turnsIntoAnError).toEqual(Object.keys(allowedPlaces).sort());
+  it('lets a disabled account through a command untouched and any other error pass', () => {
+    const disabled = new AccountDisabledError();
+
+    expect(() => letAccountDisabledThrough(disabled)).toThrow(disabled);
+    expect(() => letAccountDisabledThrough(new Error('other'))).not.toThrow();
+  });
+
+  it('carries the one signed line, unreported, so the top-level catch prints it as it is', () => {
+    const error = new AccountDisabledError();
+
+    expect(error.message).toContain(SIGNED_LINE);
+    expect(error).toMatchObject({ skipReporting: true });
   });
 
   it('names the disabled-account error so a log tells it from a plain error', () => {
