@@ -56,6 +56,15 @@ describe("the Storybook entry's require of the app", () => {
     expect(read('.rnstorybook/index.tsx')).toContain("require('../src/main');");
   });
 
+  it('the Storybook entry keeps the extension of a module entry package.json names', () => {
+    write('package.json', JSON.stringify({ name: 'acme-app', main: 'src/main.mjs' }));
+    write('src/main.mjs', '');
+
+    writeStartFile(root, '.rnstorybook');
+
+    expect(read('.rnstorybook/index.tsx')).toContain("require('../src/main.mjs');");
+  });
+
   it('the Storybook entry is left as it is, answering why and printing nothing, when the app has no entry', () => {
     write('package.json', JSON.stringify({ name: 'acme-app' }));
     const log = vi.spyOn(console, 'log');

@@ -72,11 +72,12 @@ function refuseTwoLockfiles(folder: string): void {
 }
 
 /** What the folder's package.json holds in its `packageManager` field, as written. */
-export function packageManagerField(folder: string): unknown {
+function packageManagerField(folder: string): unknown {
   return readProjectJson(folder, 'package.json')?.packageManager;
 }
 
-function hasPackageManagerField(folder: string): boolean {
+/** Whether the folder's package.json names a package manager in its `packageManager` field. */
+export function hasPackageManagerField(folder: string): boolean {
   return typeof packageManagerField(folder) === 'string';
 }
 

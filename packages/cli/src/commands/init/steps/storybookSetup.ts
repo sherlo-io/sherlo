@@ -15,13 +15,14 @@ import fs from 'fs';
 import path from 'path';
 import { getCwd } from '../../../helpers';
 import { readTextIfThere } from '../../../helpers/installedPods';
+import { CODE_FILE_EXTENSION } from '../constants';
 import someAppFile from './someAppFile';
 import { storybookSetupReader } from '../storybookAccess/writeStartFile';
 import storybookFolder, { storybookFile } from './storybookFolder';
 
 export type StorybookSetup = 'registers-root' | 'sherlo-in-app' | 'renders-in-app' | 'not-started';
 
-const CODE_FILE = /\.(?:[cm]?[jt]sx?)$/;
+const CODE_FILE = new RegExp(`\\.${CODE_FILE_EXTENSION}$`);
 /** Way b)'s import, in any quotes and with any other names beside it. */
 const IMPORTS_STORYBOOK_MODE =
   /\bimport\s*\{[^}]*\bisStorybookMode\b[^}]*\}\s*from\s*['"]@sherlo\/react-native-storybook['"]/;

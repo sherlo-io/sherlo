@@ -18,9 +18,10 @@ import toPosixPath from '../../../helpers/toPosixPath';
 import { workstation } from '../../../seams/workstation';
 import type { StoryListUnreadable } from '../../../render/initNextSteps';
 import { importPath } from '../../../render/initLines';
+import { CODE_FILE_EXTENSION } from '../constants';
 import someAppFile from './someAppFile';
 
-const STORY_FILE = /\.stories\.(?:[cm]?[jt]sx?)$/;
+const STORY_FILE = new RegExp(`\\.stories\\.${CODE_FILE_EXTENSION}$`);
 
 /** The app's first story file, from the app's folder (`src/Button.stories.tsx`); null with none. */
 export function firstStoryFile(): string | null {

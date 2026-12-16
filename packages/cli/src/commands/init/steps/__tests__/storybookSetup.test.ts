@@ -100,4 +100,13 @@ describe('the Storybook next step', () => {
     expect(printed).toContain("a) Entry-point swapping (Storybook's default, recommended)");
     expect(printed).toContain('b) In-app integration');
   });
+
+  it('sees the app that renders Storybook from a module file such as App.mjs', () => {
+    appWith({
+      '.rnstorybook/index.ts': PLAIN_INDEX,
+      'App.mjs': "import StorybookUIRoot from './.rnstorybook';\nexport default StorybookUIRoot;\n",
+    });
+
+    expect(storybookSetup()).toBe('renders-in-app');
+  });
 });

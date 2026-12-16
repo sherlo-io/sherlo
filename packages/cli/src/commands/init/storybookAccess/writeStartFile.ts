@@ -124,6 +124,7 @@ function appEntryRequest(projectRoot: string, startFile: string): string | null 
   }
 
   // Found paths follow symlinks, so the start file's folder is resolved the same way.
+  // Not CODE_FILE_EXTENSION: that says which files are code, this says which extensions an import may leave off (.mjs and .cjs stay).
   const withoutExtension = entryPath.replace(/\.[jt]sx?$/, '');
   return importPath(
     toPosixPath(fs.realpathSync(path.dirname(startFile))),

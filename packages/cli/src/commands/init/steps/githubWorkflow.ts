@@ -28,7 +28,7 @@ import { surroundings } from '../../../seams/surroundings';
 import { workstation } from '../../../seams/workstation';
 import findPackageJsonPaths from '../requirements/findPackageJsonPaths';
 import { printLines, refuseFileAccess } from '../helpers';
-import detectPackageManager, { packageManagerField } from '../helpers/detectPackageManager';
+import detectPackageManager, { hasPackageManagerField } from '../helpers/detectPackageManager';
 import { readNodeSetup } from './workflowNode';
 
 /**
@@ -203,7 +203,7 @@ async function githubWorkflow(place: GithubWorkflowPlace): Promise<{ hasWorkflow
   // workflow's own steps read. Only a pnpm app without that field has the developer's own version
   // written into the workflow (Bun's has no read yet, and the workflow takes Bun's latest).
   const pnpmVersion =
-    packageManager === 'pnpm' && !packageManagerField(workspaceRoot)
+    packageManager === 'pnpm' && !hasPackageManagerField(workspaceRoot)
       ? await workstation().readPnpmVersion(workspaceRoot)
       : null;
 

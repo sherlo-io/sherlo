@@ -13,6 +13,7 @@
 import {
   AuthError,
   CodedRequestError,
+  GRAPHQL_ERRORS_PREFIX,
   joinGraphqlErrorMessages,
   postGraphql,
 } from '../../../helpers/graphqlRequest';
@@ -23,9 +24,6 @@ import {
   type ListTeamsEffects,
 } from '../../teamList/listTeamsRequest';
 import { SETUP_REQUEST_TIMEOUT_MS } from '../../../constants';
-
-/** How `postGraphql` begins the message of a failed GraphQL answer. */
-const GRAPHQL_ERRORS_PREFIX = 'GraphQL errors: ';
 
 /** `query whoAmI`. Has to stay the first (and only) selection - see the header above. */
 const WHO_AM_I_QUERY = `

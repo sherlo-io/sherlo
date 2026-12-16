@@ -4,6 +4,7 @@
  */
 import fetch from 'node-fetch';
 import { describe, expect, it, vi } from 'vitest';
+import { GRAPHQL_ERRORS_PREFIX, postGraphql } from '../../../../helpers/graphqlRequest';
 import { ListTeamsAuthError } from '../../../teamList/listTeamsRequest';
 import whoAmIRequest from '../whoAmIRequest';
 
@@ -89,6 +90,25 @@ describe('whoAmI response', () => {
         effectsAnswering({ errors: [{ errorType: 'UnauthorizedException', message: 'no' }] })
       )
     ).rejects.toBeInstanceOf(ListTeamsAuthError);
+  });
+
+  it("reads the service's errors through the prefix the request writes", async () => {
+    const errors = [{ message: 'one' }, { message: 'two' }];
+    const effects = effectsAnswering({ errors });
+
+    await expect(whoAmIRequest({ personalToken: PERSONAL_TOKEN }, effects)).rejects.toThrow(
+      /^one; two$/
+    );
+
+    effectsAnswering({ errors });
+    await expect(
+      postGraphql({
+        endpointUrl: ENDPOINT,
+        apiToken: PERSONAL_TOKEN,
+        query: 'query x { x }',
+        variables: {},
+      })
+    ).rejects.toThrow(`${GRAPHQL_ERRORS_PREFIX}${JSON.stringify(errors)}`);
   });
 
   it("joins the service's error messages the way the other requests do", async () => {
