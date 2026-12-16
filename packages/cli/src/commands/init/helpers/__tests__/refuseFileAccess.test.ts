@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { whatBlocks } from '../refuseFileAccess';
+import { refuseBlockedPath, whatBlocks } from '../refuseFileAccess';
 
 const madeFolders: string[] = [];
 
@@ -45,5 +45,19 @@ describe('what stands where a file setup writes goes', () => {
     const folder = emptyFolder();
     expect(whatBlocks(path.join(folder, 'file.txt'))).toBeNull();
     expect(whatBlocks(path.join(folder, 'missing', 'deeper', 'file.txt'))).toBeNull();
+  });
+});
+
+describe('a file setup will write later is checked while it checks the app', () => {
+  it('is refused when a folder stands where the file goes, naming it', () => {
+    const folder = emptyFolder();
+    const file = path.join(folder, 'metro.config.js');
+    fs.mkdirSync(file);
+    expect(() => refuseBlockedPath(file)).toThrow('is a folder: remove it');
+  });
+
+  it('is accepted when nothing stands in its way', () => {
+    const folder = emptyFolder();
+    expect(() => refuseBlockedPath(path.join(folder, 'metro.config.js'))).not.toThrow();
   });
 });

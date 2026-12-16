@@ -98,4 +98,25 @@ describe('the root is registered under the name the native code opens', () => {
     });
     expect(rootRegistration()).toEqual({ registers: 'named', name: 'AcmeShop', inAppJson: false });
   });
+
+  it('skips the same folders as the app file search', () => {
+    const opensBuilt = 'override fun getMainComponentName(): String = "Built"\n';
+    appWith({
+      'app.json': JSON.stringify({ name: 'AcmeShop' }),
+      'android/app/build/Built.kt': opensBuilt,
+      'android/.gradle/Built.kt': opensBuilt,
+      'android/node_modules/pkg/Built.kt': opensBuilt,
+      'ios/Pods/Built.swift': 'withModuleName: "Built"',
+      'android/app/notes.txt': 'getMainComponentName() = "Notes"',
+    });
+    // Nothing outside the skipped folders names a component, so app.json's name is taken.
+    expect(rootRegistration()).toEqual({ registers: 'named', name: 'AcmeShop', inAppJson: true });
+
+    fs.mkdirSync(path.join(projectRoot.path, 'android/app/src'), { recursive: true });
+    fs.writeFileSync(
+      path.join(projectRoot.path, 'android/app/src/Main.kt'),
+      'override fun getMainComponentName(): String = "Main"\n'
+    );
+    expect(rootRegistration()).toEqual({ registers: 'named', name: 'Main', inAppJson: false });
+  });
 });

@@ -10,10 +10,10 @@
  * is loaded without its subfolders (../../../render/initLines storiesGlob), so the list never
  * reaches node_modules.
  */
-import fs from 'fs';
 import path from 'path';
 import { EXPO_ROUTER_PACKAGE_NAME } from '../../../constants';
 import { getCwd } from '../../../helpers';
+import { isPathOfKind } from '../../../helpers/isFile';
 import getDeclaredPackageVersion from '../requirements/getDeclaredPackageVersion';
 import { firstStoryFile } from './hasStoriesOfItsOwn';
 import rootComponentFile from './rootComponentFile';
@@ -22,9 +22,7 @@ async function folderForStories(): Promise<string> {
   const firstStory = firstStoryFile();
   if (firstStory) return path.posix.dirname(firstStory);
 
-  if (fs.statSync(path.join(getCwd(), 'src'), { throwIfNoEntry: false })?.isDirectory()) {
-    return 'src';
-  }
+  if (isPathOfKind(path.join(getCwd(), 'src'), 'folder')) return 'src';
 
   const hasExpoRouter = !!(await getDeclaredPackageVersion(EXPO_ROUTER_PACKAGE_NAME));
   const rootComponent = await rootComponentFile(hasExpoRouter);

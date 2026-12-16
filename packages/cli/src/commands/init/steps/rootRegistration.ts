@@ -15,6 +15,7 @@
  */
 import fs from 'fs';
 import path from 'path';
+import findInFiles from '../../../helpers/findInFiles';
 import getCwd from '../../../helpers/getCwd';
 import { readProjectJson } from '../../../helpers/projectJson';
 import type { RootRegistration } from '../../../render/initOpenStorybookSteps';
@@ -59,18 +60,14 @@ function rootRegistration(appFolder = getCwd()): RootRegistration {
 
 /** The name `pattern` captures in the first file under `folder` whose name matches `fileName`. */
 function nameInFile(folder: string, fileName: RegExp, pattern: RegExp): string | null {
-  for (const entry of fs.readdirSync(folder, { withFileTypes: true })) {
-    const entryPath = path.join(folder, entry.name);
-    if (entry.isDirectory()) {
-      if (SKIPPED_NATIVE_FOLDERS.has(entry.name)) continue;
-      const found = nameInFile(entryPath, fileName, pattern);
-      if (found !== null) return found;
-    } else if (fileName.test(entry.name)) {
-      const match = pattern.exec(fs.readFileSync(entryPath, 'utf8'));
-      if (match) return match[1];
+  return findInFiles(
+    folder,
+    (folderPath) => SKIPPED_NATIVE_FOLDERS.has(path.basename(folderPath)),
+    (filePath) => {
+      if (!fileName.test(path.basename(filePath))) return null;
+      return pattern.exec(fs.readFileSync(filePath, 'utf8'))?.[1] ?? null;
     }
-  }
-  return null;
+  );
 }
 
 export default rootRegistration;

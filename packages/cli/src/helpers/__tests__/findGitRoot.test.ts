@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import findGitRoot from '../findGitRoot';
 
 let root: string;
@@ -11,6 +11,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   fs.rmSync(root, { recursive: true, force: true });
 });
 
@@ -27,5 +28,11 @@ describe('the repository root of a folder', () => {
   it('is null when no folder above it holds .git', () => {
     // The temp folder sits under no repository, so the walk reaches the file system's top.
     expect(findGitRoot(root)).toBeNull();
+  });
+
+  it('is the top of the disk when only the top of the disk holds .git', () => {
+    const rootGit = path.join(path.parse(root).root, '.git');
+    vi.spyOn(fs, 'existsSync').mockImplementation((file) => file === rootGit);
+    expect(findGitRoot(root)).toBe(path.parse(root).root);
   });
 });

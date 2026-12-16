@@ -46,4 +46,16 @@ describe('package files are found in the project', () => {
 
     expect(findInstalledPackageJsonPath('hoisted', app)).toBe(path.join(folder, 'package.json'));
   });
+
+  it('a package installed at the top of the disk is found there', async () => {
+    const topFile = path.join(path.parse(tmpDir).root, 'node_modules', 'hoisted', 'package.json');
+    const exists = vi.spyOn(fs, 'existsSync').mockImplementation((file) => file === topFile);
+    const { findInstalledPackageJsonPath } = await import('../findPackageJsonPaths');
+
+    try {
+      expect(findInstalledPackageJsonPath('hoisted', tmpDir)).toBe(topFile);
+    } finally {
+      exists.mockRestore();
+    }
+  });
 });

@@ -11,12 +11,12 @@
  * every yarn.lock (Yarn 1 never writes it), or the `yarnPath:` its .yarnrc.yml points at a
  * checked-in Yarn release with.
  */
-import fs from 'fs';
 import path from 'path';
 import { type Agent, detect, LOCKS } from 'package-manager-detector';
 import { getCwd, throwError } from '../../../helpers';
 import foldersUpToRoot from '../../../helpers/foldersUpToRoot';
 import isFile from '../../../helpers/isFile';
+import nearestFolderHolding from '../../../helpers/nearestFolderHolding';
 import { readProjectJson } from '../../../helpers/projectJson';
 import { renderNoPackageManager, renderTwoLockfiles } from '../../../render/initAppRefusals';
 import { readIfThere } from '../../../seams/iosConfiguration';
@@ -75,9 +75,7 @@ function hasPackageManagerField(folder: string): boolean {
  * project folder.
  */
 export function folderHoldingYarnLock(folder: string): string | undefined {
-  return foldersUpToRoot(path.resolve(folder))
-    .slice(0, -1)
-    .find((directory) => fs.existsSync(path.join(directory, 'yarn.lock')));
+  return nearestFolderHolding(path.resolve(folder), 'yarn.lock', { rootCounts: false });
 }
 
 function isModernYarnFolder(lockFolder: string): boolean {

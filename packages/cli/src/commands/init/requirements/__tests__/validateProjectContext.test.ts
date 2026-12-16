@@ -61,4 +61,31 @@ describe('setup checks the project it runs in', () => {
     expect(refusal).toContain('apps/mobile');
     expect(refusal).not.toContain('apps/web');
   });
+
+  it('a pnpm workspace file lists the workspace folders a refused monorepo root names', async () => {
+    writePackageJson({});
+    fs.writeFileSync(path.join(tmpDir, 'pnpm-workspace.yaml'), "packages:\n  - 'apps/*'\n");
+    fs.mkdirSync(path.join(tmpDir, 'apps', 'mobile'), { recursive: true });
+    fs.writeFileSync(
+      path.join(tmpDir, 'apps', 'mobile', 'package.json'),
+      JSON.stringify({ dependencies: { 'react-native': '0.76.0' } })
+    );
+    const { default: validateProjectContext } = await import('../validateProjectContext');
+
+    await expect(validateProjectContext()).rejects.toThrow('This folder is a monorepo root');
+    const { default: throwError } = await import('../../../../helpers/throwError');
+    expect(JSON.stringify(vi.mocked(throwError).mock.calls.at(-1))).toContain('apps/mobile');
+  });
+
+  it('a pnpm workspace file that is a folder is refused as a file setup cannot read', async () => {
+    writePackageJson({});
+    fs.mkdirSync(path.join(tmpDir, 'pnpm-workspace.yaml'));
+    const { default: validateProjectContext } = await import('../validateProjectContext');
+
+    await expect(validateProjectContext()).rejects.toThrow();
+    const { default: throwError } = await import('../../../../helpers/throwError');
+    expect(JSON.stringify(vi.mocked(throwError).mock.calls.at(-1))).toContain(
+      'pnpm-workspace.yaml is a folder: remove it'
+    );
+  });
 });

@@ -49,15 +49,9 @@ export default refuseFileAccess;
  * stands in the way of is refused then, before the login, rather than after a project was made.
  */
 export function refuseBlockedPath(file: string): void {
-  const blocker = whatBlocks(file);
-  if (!blocker) return;
-  throwError(
-    renderFileAccessFailed({
-      access: 'write',
-      file: path.relative(getCwd(), file),
-      cause: { blocker },
-    })
-  );
+  if (!whatBlocks(file)) return;
+  // A blocker was found, so refuseFileAccess names it and shows none of this error's words.
+  refuseFileAccess({ failedStep: null, access: 'write', file, error: new Error('blocked') });
 }
 
 /**
@@ -87,6 +81,7 @@ export function whatBlocks(file: string): string | null {
 /**
  * What is at the path, or null when nothing is. A path running through a file ("ENOTDIR") holds
  * nothing either; stat's `throwIfNoEntry` covers only a missing entry, so both are caught here.
+ * Kept apart from helpers/isFile: that one throws on ENOTDIR and EACCES, this one never throws.
  */
 function statOf(target: string): fs.Stats | null {
   try {
