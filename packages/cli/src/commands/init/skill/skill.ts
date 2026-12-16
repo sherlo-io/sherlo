@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { getCwd } from '../../../helpers';
+import { readTextIfThere } from '../../../helpers/installedPods';
 import { pointerFor, shippedSkillText } from '../../../seams/shippedSkill';
 import { workstation } from '../../../seams/workstation';
 
@@ -61,12 +62,12 @@ async function skill(repositoryRoot: string): Promise<void> {
   }
 
   const agentsFile = path.join(repositoryRoot, 'AGENTS.md');
-  const agents = fs.existsSync(agentsFile) ? fs.readFileSync(agentsFile, 'utf8') : '';
+  const agents = readTextIfThere(agentsFile) ?? '';
   fs.writeFileSync(agentsFile, withMarkedSection(agents, pointer, appFolder));
 
   const claudeFile = path.join(repositoryRoot, 'CLAUDE.md');
-  if (!fs.existsSync(claudeFile)) return;
-  const claude = fs.readFileSync(claudeFile, 'utf8');
+  const claude = readTextIfThere(claudeFile);
+  if (claude === undefined) return;
   if (IMPORTS_AGENTS_FILE.test(claude)) return;
   fs.writeFileSync(claudeFile, withMarkedSection(claude, pointer, appFolder));
 }

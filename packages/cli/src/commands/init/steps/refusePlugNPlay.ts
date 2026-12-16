@@ -4,8 +4,10 @@
 import fs from 'fs';
 import path from 'path';
 import { getCwd, throwError } from '../../../helpers';
+import foldersUpToRoot from '../../../helpers/foldersUpToRoot';
 import { renderPlugNPlay } from '../../../render/initAppRefusals';
-import { folderHoldingYarnLock, readText } from '../helpers/detectPackageManager';
+import { readIfThere } from '../../../seams/iosConfiguration';
+import { folderHoldingYarnLock } from '../helpers/detectPackageManager';
 
 /**
  * YARN 2+ INSTALLS WITH PLUG'N'PLAY UNLESS A .yarnrc.yml SAYS OTHERWISE. Yarn reads every
@@ -16,11 +18,9 @@ import { folderHoldingYarnLock, readText } from '../helpers/detectPackageManager
  * beside yarn.lock, in Yarn's project folder.
  */
 export function refusePlugNPlay(): void {
-  let directory = path.resolve(getCwd());
-  const { root } = path.parse(directory);
-  while (true) {
+  for (const directory of foldersUpToRoot(path.resolve(getCwd()))) {
     const yarnrc = path.join(directory, '.yarnrc.yml');
-    const line = readText(yarnrc).match(/^nodeLinker:.*$/m)?.[0];
+    const line = (readIfThere(yarnrc) ?? '').match(/^nodeLinker:.*$/m)?.[0];
     if (line) {
       if (!/^nodeLinker:\s*["']?pnp["']?\s*(#.*)?$/.test(line)) return;
       return throwError(
@@ -31,8 +31,6 @@ export function refusePlugNPlay(): void {
         })
       );
     }
-    if (directory === root) break;
-    directory = path.dirname(directory);
   }
 
   const yarnrc = path.join(folderHoldingYarnLock(getCwd()) ?? getCwd(), '.yarnrc.yml');

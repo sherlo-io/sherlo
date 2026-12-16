@@ -35,4 +35,15 @@ describe('package files are found in the project', () => {
     expect(findInstalledPackageJsonPath('storybook-alias')).toBe(path.join(folder, 'package.json'));
     expect(findInstalledPackageJsonPath('@storybook/react-native')).toBeNull();
   });
+
+  it('a package installed in a folder above the app is found, as a workspace hoists it', async () => {
+    const folder = path.join(tmpDir, 'node_modules', 'hoisted');
+    fs.mkdirSync(folder, { recursive: true });
+    fs.writeFileSync(path.join(folder, 'package.json'), '{}');
+    const app = path.join(tmpDir, 'apps', 'mobile');
+    fs.mkdirSync(app, { recursive: true });
+    const { findInstalledPackageJsonPath } = await import('../findPackageJsonPaths');
+
+    expect(findInstalledPackageJsonPath('hoisted', app)).toBe(path.join(folder, 'package.json'));
+  });
 });

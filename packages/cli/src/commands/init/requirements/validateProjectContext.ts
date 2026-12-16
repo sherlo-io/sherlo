@@ -9,7 +9,7 @@ import { dirname, join, relative } from 'path';
 import { REACT_NATIVE_PACKAGE_NAME } from '../../../constants';
 import getCwd from '../../../helpers/getCwd';
 import throwError from '../../../helpers/throwError';
-import { declaredDependencies } from '../../../helpers/projectJson';
+import { declaredDependencies, readProjectJson } from '../../../helpers/projectJson';
 import {
   renderFileAccessFailed,
   renderMonorepoRoot,
@@ -51,7 +51,7 @@ async function findAppFolders(rootFolder: string): Promise<string[]> {
 
   const appFolders: string[] = [];
   for (const folder of workspaceFolders.sort()) {
-    const packageJson = await readPackageJson(join(rootFolder, folder, 'package.json'));
+    const packageJson = readProjectJson(join(rootFolder, folder), 'package.json');
     if (REACT_NATIVE_PACKAGE_NAME in declaredDependencies(packageJson)) appFolders.push(folder);
   }
 
@@ -63,7 +63,7 @@ async function findAppFolders(rootFolder: string): Promise<string[]> {
  * no React Native app is in the workspace, sending the person to look for one that is there.
  */
 async function workspacePatterns(rootFolder: string): Promise<string[]> {
-  const { workspaces } = (await readPackageJson(join(rootFolder, 'package.json'))) ?? {};
+  const { workspaces }: PackageJson = readProjectJson(rootFolder, 'package.json') ?? {};
   const packageJsonPatterns =
     workspaces === undefined
       ? []
@@ -117,12 +117,3 @@ async function pnpmWorkspacePatterns(rootFolder: string): Promise<string[]> {
 type PackageJson = {
   workspaces?: string[] | { packages?: string[] };
 };
-
-/** A workspace with no package.json, or one that does not parse, is no app. */
-async function readPackageJson(packageJsonPath: string): Promise<PackageJson | null> {
-  try {
-    return JSON.parse(await readFile(packageJsonPath, 'utf-8')) as PackageJson;
-  } catch {
-    return null;
-  }
-}
