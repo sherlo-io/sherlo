@@ -6,6 +6,8 @@
  * the one signed line.
  */
 import chalk from 'chalk';
+import fs from 'fs';
+import path from 'path';
 import { describe, expect, it, vi } from 'vitest';
 import createProjectRequest from '../../commands/projectCreate/createProjectRequest';
 import listProjectsRequest from '../../commands/projectList/listProjectsRequest';
@@ -99,6 +101,32 @@ describe('a disabled account stops every command', () => {
     await expect(
       postGraphql({ endpointUrl: 'x', apiToken: 't', query: 'query q { q }', variables: {} })
     ).rejects.toThrow('Authentication failed');
+  });
+
+  it('only the one request function turns AccountDisabled into an error', () => {
+    const allowedPlaces: Record<string, string> = {
+      'helpers/accountDisabled.ts':
+        'defines the error, and raises it for the error type a pose scripted',
+      'helpers/graphqlRequest.ts': 'the one request function every server call goes through',
+      'seams/serviceRefusedToken.ts':
+        'the sdk client door: the client throws its own error, there is no response to read here',
+    };
+    const sourceFolder = path.resolve(__dirname, '../..');
+    const sourceFiles = (folder: string): string[] =>
+      fs.readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
+        const entryPath = path.join(folder, entry.name);
+        if (entry.isDirectory()) return entry.name === '__tests__' ? [] : sourceFiles(entryPath);
+        return /\.tsx?$/.test(entry.name) ? [entryPath] : [];
+      });
+
+    const turnsIntoAnError = sourceFiles(sourceFolder)
+      .filter((file) =>
+        /throwIfAccountDisabled\(|new AccountDisabledError/.test(fs.readFileSync(file, 'utf8'))
+      )
+      .map((file) => path.relative(sourceFolder, file))
+      .sort();
+
+    expect(turnsIntoAnError).toEqual(Object.keys(allowedPlaces).sort());
   });
 
   it('names the disabled-account error so a log tells it from a plain error', () => {
