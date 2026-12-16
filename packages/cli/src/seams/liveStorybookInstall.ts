@@ -19,10 +19,7 @@ import type { AsyncStorageRelease } from './asyncStorageRelease';
 import { findInstalledPackageJsonPath } from '../commands/init/requirements/findPackageJsonPaths';
 import getPackageVersion from '../commands/init/requirements/getPackageVersion';
 import rootRegistration from '../commands/init/steps/rootRegistration';
-import {
-  NEWEST_STORYBOOK_FOLDER,
-  STORYBOOK_SOURCE_EXTENSIONS,
-} from '../commands/init/steps/storybookFolder';
+import { firstExistingFile, NEWEST_STORYBOOK_FOLDER } from '../commands/init/steps/storybookFolder';
 import isPackageVersionCompatible, { hasCoreVersion } from '../helpers/isPackageVersionCompatible';
 import { declaredDependencies, dependsOnExpo, readProjectJson } from '../helpers/projectJson';
 import { runInstall } from './liveInstall';
@@ -67,10 +64,8 @@ function writeJson(file: string, content: unknown): void {
 
 /** The folder's file by its base name, whichever extension the installer gave it, or null. */
 function storybookFile(projectRoot: string, baseName: 'index' | 'main'): string | null {
-  const found = STORYBOOK_SOURCE_EXTENSIONS.map((extension) =>
-    path.join(projectRoot, NEWEST_STORYBOOK_FOLDER, baseName + extension)
-  ).find((file) => fs.existsSync(file));
-  return found ?? null;
+  const found = firstExistingFile(projectRoot, [`${NEWEST_STORYBOOK_FOLDER}/${baseName}`]);
+  return found && path.join(projectRoot, found);
 }
 
 function rewriteFile(file: string | null, rewrite: (content: string) => string): void {

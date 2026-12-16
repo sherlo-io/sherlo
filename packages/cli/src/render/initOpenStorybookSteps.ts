@@ -12,6 +12,7 @@ import {
   wholeStartFile,
 } from '../commands/init/storybookAccess/startFileBranch';
 import { importPath, renderCode, renderStorybookIndexFile } from './initLines';
+import { quoted } from './quotedText';
 
 /**
  * The file the app's root component is in, relative to the app's folder. `found` is false when the
@@ -31,6 +32,11 @@ export interface RootComponentFile {
 export type RootRegistration =
   | { registers: 'main' }
   | { registers: 'named'; name: string; inAppJson: boolean };
+
+/** The line registering `componentName` under the name the native code opens (`name`, written out). */
+export function namedRegistrationCall(name: string, componentName: string): string {
+  return `AppRegistry.registerComponent(${quoted(name)}, () => ${componentName});`;
+}
 
 /**
  * The two steps that let Sherlo open Storybook, for an app whose Storybook starts from its own code
@@ -82,7 +88,7 @@ export function renderOpenStorybookSteps({
           }
         : {
             imports: ["import { AppRegistry } from 'react-native';"],
-            call: `AppRegistry.registerComponent('${rootRegistration.name}', () => ${rootName});`,
+            call: namedRegistrationCall(rootRegistration.name, rootName),
           };
   // WITH SCENES ON, THE REGISTRATION IS BRANCHED, as setup writes it into a start file that has one
   // (../commands/init/storybookAccess/startFileBranch): a scene launches in testing mode and needs

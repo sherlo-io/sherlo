@@ -33,7 +33,10 @@ import fs from 'fs';
 import path from 'path';
 import { getCwd } from '../../../helpers';
 import { readTextIfThere } from '../../../helpers/installedPods';
-import type { RootRegistration } from '../../../render/initOpenStorybookSteps';
+import {
+  namedRegistrationCall,
+  type RootRegistration,
+} from '../../../render/initOpenStorybookSteps';
 import rootRegistration from './rootRegistration';
 import storybookFolder, { storybookFile } from './storybookFolder';
 
@@ -55,8 +58,7 @@ const APP_JSON_NAME_REGISTRATION =
 export function registeredUnderAppName(index: string, registration: RootRegistration): string {
   if (registration.registers === 'main') return index;
 
-  const name = registration.name.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-  const namedRegistration = `AppRegistry.registerComponent('${name}', () => StorybookUIRoot);`;
+  const namedRegistration = namedRegistrationCall(registration.name, 'StorybookUIRoot');
   if (EXPO_IMPORT.test(index) && EXPO_REGISTRATION.test(index)) {
     return index
       .replace(EXPO_IMPORT, "import { AppRegistry } from 'react-native';")

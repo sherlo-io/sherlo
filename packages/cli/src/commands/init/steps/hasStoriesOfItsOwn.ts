@@ -17,6 +17,7 @@ import { getCwd } from '../../../helpers';
 import toPosixPath from '../../../helpers/toPosixPath';
 import { workstation } from '../../../seams/workstation';
 import type { StoryListUnreadable } from '../../../render/initNextSteps';
+import { importPath } from '../../../render/initLines';
 import someAppFile from './someAppFile';
 
 const STORY_FILE = /\.stories\.(?:[cm]?[jt]sx?)$/;
@@ -81,8 +82,8 @@ async function storyFilesStorybookLoads(
       workingDir: appFolder,
     });
     return (filePath) => {
-      const importPath = `./${toPosixPath(path.relative(appFolder, filePath))}`;
-      return entries.some((entry) => entry.importPathMatcher.test(importPath));
+      const storyImport = importPath(toPosixPath(appFolder), toPosixPath(filePath));
+      return entries.some((entry) => entry.importPathMatcher.test(storyImport));
     };
   } catch (error) {
     // A folder with no main config: Storybook names that as its own error code.
