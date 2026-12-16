@@ -30,7 +30,6 @@
  */
 import { MAX_PROJECT_NAME_LENGTH, NAME_OPTION, TEAM_OPTION } from '../../constants';
 import { printSherloIntro, reporting, throwError } from '../../helpers';
-import { letAccountDisabledThrough } from '../../helpers/accountDisabled';
 import { emit } from '../../helpers/transcriptSink';
 import { projectPageUrl } from '../../render/testSteps';
 import { refuseRejectedLogin, resolveLogin, resolveTeamId } from '../shared';
@@ -60,7 +59,6 @@ async function projectCreate(passedOptions: ProjectCreateOptions): Promise<void>
   const project = await serverCalls()
     .createProject({ name, teamId, personalToken: login.token })
     .catch((error: Error) => {
-      letAccountDisabledThrough(error);
       if (error instanceof CreateProjectAuthError) refuseRejectedLogin();
 
       throwError({ message: error.message, errorToReport: error });

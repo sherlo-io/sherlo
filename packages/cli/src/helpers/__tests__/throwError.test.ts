@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { BLANKED } from '../blankSecrets';
 import reporting from '../reporting';
+import { AccountDisabledError } from '../accountDisabled';
 import throwError from '../throwError';
 
 const PROJECT_KEY = `${'a'.repeat(32)}k3j9x2ab4`;
@@ -15,6 +16,13 @@ function caught(run: () => never): Error {
 }
 
 describe('the error a command throws', () => {
+  it('throws a disabled account it is handed as that same error, not a new ERROR one', () => {
+    const disabled = new AccountDisabledError();
+
+    expect(caught(() => throwError({ message: 'other', errorToReport: disabled }))).toBe(disabled);
+    expect(caught(() => throwError({ type: 'unexpected', error: disabled }))).toBe(disabled);
+  });
+
   it('a project key inside the message is blanked while the rest of the text stays', () => {
     const error = caught(() =>
       throwError({

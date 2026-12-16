@@ -14,7 +14,7 @@
  * Only the login of the service address in use is touched.
  */
 import { printSherloIntro, throwError } from '../../helpers';
-import { letAccountDisabledThrough } from '../../helpers/accountDisabled';
+import { AccountDisabledError } from '../../helpers/accountDisabled';
 import { getEndpointUrl } from '../../helpers/buildStatusRequest';
 import { emit } from '../../helpers/transcriptSink';
 import { savedLogins } from '../../seams/savedLogins';
@@ -39,7 +39,7 @@ async function logout(): Promise<void> {
       () => true,
       (error: Error) => {
         // A disabled account keeps its saved login: logging out would only hide the reason.
-        letAccountDisabledThrough(error);
+        if (error instanceof AccountDisabledError) throw error;
         return error instanceof ServiceRefusedTokenError;
       }
     );

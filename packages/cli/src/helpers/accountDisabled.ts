@@ -5,8 +5,9 @@
  * `AccountDisabled`, for a web token and a personal token alike. It is not a dead login: logging in
  * again would be refused the same way. So every way the tool calls the service throws
  * {@link AccountDisabledError} when it sees the type, before it reads the error as a refused
- * token. A command lets it through untouched ({@link letAccountDisabledThrough}) and the one
- * top-level catch prints its message like any error's, so a new command needs no check.
+ * token. `throwError` passes it through untouched and the one top-level catch prints its message
+ * like any error's, so a command needs no check; only a place that must decide something
+ * differently for a disabled account names it.
  */
 import throwError from './throwError';
 
@@ -62,13 +63,4 @@ export function errorTypesOfClientError(error: unknown): Array<string | undefine
 /** The error a posed service raises for an error type the pose scripted, as the real requests do. */
 export function errorOfScriptedType(errorType: string): Error {
   return isAccountDisabled([errorType]) ? new AccountDisabledError() : new Error(errorType);
-}
-
-/**
- * Where a command turns a failed call into words of its own: a disabled account is let through
- * untouched, for the top-level catch to print. A disabled account cannot be fixed by logging in
- * again, so the words never suggest it.
- */
-export function letAccountDisabledThrough(error: unknown): void {
-  if (error instanceof AccountDisabledError) throw error;
 }

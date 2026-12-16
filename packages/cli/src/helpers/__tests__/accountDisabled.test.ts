@@ -2,8 +2,8 @@
  * A DISABLED ACCOUNT, in every way the tool calls the service.
  *
  * Each way is given the GraphQL error the API answers for a disabled person and must raise
- * {@link AccountDisabledError}; each command lets it through, and the top-level catch prints the
- * one signed line.
+ * {@link AccountDisabledError}; no command checks for it, `throwError` passes it through, and the
+ * top-level catch prints the one signed line.
  */
 import chalk from 'chalk';
 import fs from 'fs';
@@ -19,7 +19,6 @@ import {
   errorOfScriptedType,
   errorTypesOfClientError,
   isAccountDisabled,
-  letAccountDisabledThrough,
 } from '../accountDisabled';
 import handleClientError from '../handleClientError';
 
@@ -126,26 +125,29 @@ describe('a disabled account stops every command', () => {
     );
   });
 
-  it('only the top-level catch prints the disabled-account line', () => {
+  it('only the places that must decide something name a disabled account', () => {
     const allowedPlaces: Record<string, string> = {
       'helpers/accountDisabled.ts':
-        'defines the line, which the error carries to the top-level catch that prints every error',
+        'defines the error and its line, which the error carries to the top-level catch that prints every error',
+      'helpers/throwError.ts':
+        'the one error ending of every catch: it passes a disabled account through untouched',
+      'helpers/graphqlRequest.ts': 'the door of the direct calls: the one request function',
+      'seams/serverCalls.ts': 'the door of the sdk client: one wrapper of its calls reads the type',
+      'commands/feedback/feedback.ts':
+        'every other failure is worded as an unreachable service, which a disabled account is not',
+      'commands/login/login.ts':
+        'a disabled account is not a spent login: it must not start a new login',
+      'commands/logout/logout.ts':
+        'a disabled account keeps its saved login: logging out would only hide the reason',
       'helpers/waitForBuildResult.ts':
         'the `--wait` loop cannot throw: it hands the words back as its result',
     };
 
     expect(
       sourceFilesMatching(
-        /Your Sherlo account is disabled|ACCOUNT_DISABLED_MESSAGE|refuseDisabledAccount|refuseIfAccountDisabled/
+        /AccountDisabledError|letAccountDisabledThrough|Your Sherlo account is disabled|ACCOUNT_DISABLED_MESSAGE/
       )
     ).toEqual(Object.keys(allowedPlaces).sort());
-  });
-
-  it('lets a disabled account through a command untouched and any other error pass', () => {
-    const disabled = new AccountDisabledError();
-
-    expect(() => letAccountDisabledThrough(disabled)).toThrow(disabled);
-    expect(() => letAccountDisabledThrough(new Error('other'))).not.toThrow();
   });
 
   it('carries the one signed line, unreported, so the top-level catch prints it as it is', () => {

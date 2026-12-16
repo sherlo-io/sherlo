@@ -11,7 +11,6 @@
  * list tells them apart ({@link whyRefused}).
  */
 import { throwError } from '../../../helpers';
-import { letAccountDisabledThrough } from '../../../helpers/accountDisabled';
 import { getEndpointUrl } from '../../../helpers/buildStatusRequest';
 import { type InitRefusal } from '../../../render/initRefusal';
 import {
@@ -76,9 +75,6 @@ async function refuseFailedServiceCall(
 
   // LIKE EVERY STOP, the step that stopped is marked red above the error, whatever the error.
   printLines(renderFailedInitStepLine(failedStep));
-
-  // A disabled account is no refusal of the login: the service would refuse a new one the same way.
-  letAccountDisabledThrough(error);
 
   if (refusal === 'dead-login') {
     throwError({ ...renderLoginRejected(), errorToReport: error });

@@ -14,7 +14,7 @@
 import fs from 'fs';
 import path from 'path';
 import { printSherloIntro, throwError } from '../../helpers';
-import { letAccountDisabledThrough } from '../../helpers/accountDisabled';
+import { AccountDisabledError } from '../../helpers/accountDisabled';
 import { blankReportAndErrorLines } from '../../helpers/blankSecrets';
 import { getEndpointUrl } from '../../helpers/buildStatusRequest';
 import { emit } from '../../helpers/transcriptSink';
@@ -111,7 +111,8 @@ async function feedback(words: string[], options: FeedbackOptions): Promise<void
   const { reference } = await serverCalls()
     .sendFeedback({ personalToken: savedLogin.token, kind: kind.kind, ...sent })
     .catch((error: Error) => {
-      letAccountDisabledThrough(error);
+      // Every other failure is worded below as an unreachable service, which a disabled account is not.
+      if (error instanceof AccountDisabledError) throw error;
 
       if (error instanceof ServiceRefusedTokenError) {
         // As logout does: a refused token is already ended on the service, so it is deleted here.
