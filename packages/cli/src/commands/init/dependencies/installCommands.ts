@@ -11,8 +11,7 @@ export function withYarnJson(tool: Agent, command: string): string {
 
 /**
  * The package manager's own line, as a person types it: adding or removing these packages,
- * installing what package.json names (`npm i`), installing exactly what the lock file says
- * (`npm ci`), or running a package's command (`yarn dlx`, `npx`).
+ * installing what package.json names (`npm i`), or running a package's command (`yarn dlx`, `npx`).
  */
 export function managerCommand(
   tool: Agent,

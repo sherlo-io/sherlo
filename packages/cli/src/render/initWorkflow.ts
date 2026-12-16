@@ -29,6 +29,7 @@
  * failing every pull request. A workflow written by hand leaves it out, and a missing connection
  * fails there as it always did.
  */
+
 /** Where the workflow goes in the repository - one name for the step that writes it and the lines that name it. */
 export const GITHUB_WORKFLOW_PATH = '.github/workflows/sherlo.yml';
 
