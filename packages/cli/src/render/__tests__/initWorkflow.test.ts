@@ -5,6 +5,7 @@
  */
 import fs from 'fs';
 import path from 'path';
+import { LOCKS, resolveCommand } from 'package-manager-detector';
 import { describe, expect, it } from 'vitest';
 import { renderSherloWorkflow } from '../initWorkflow';
 
@@ -84,6 +85,22 @@ describe('the workflow sherlo init writes', () => {
     expect(installLine('yarn@berry')).toBe('yarn install --immutable');
     expect(installLine('pnpm')).toBe('pnpm install --frozen-lockfile');
     expect(installLine('bun')).toBe('bun install --frozen-lockfile');
+  });
+
+  it("takes each install command and lock file from the package manager's own table", () => {
+    for (const packageManager of ['npm', 'yarn', 'yarn@berry', 'pnpm', 'bun'] as const) {
+      const { command, args } = resolveCommand(packageManager, 'frozen', [])!;
+      const ownLine = `${command} ${args.join(' ')}`.replace(/^pnpm i /, 'pnpm install ');
+      expect(renderSherloWorkflow({ packageManager })).toContain(`run: ${ownLine}\n`);
+    }
+
+    // npm has two lock files in the table: the workflow names the first.
+    for (const agent of ['npm', 'yarn', 'pnpm'] as const) {
+      const firstLockFile = Object.keys(LOCKS).find((file) => LOCKS[file] === agent);
+      expect(renderSherloWorkflow({ packageManager: agent, installFolder: 'mobile' })).toContain(
+        `cache-dependency-path: mobile/${firstLockFile}\n`
+      );
+    }
   });
 
   it('puts the package managers GitHub lacks on the machine: pnpm and Bun before Node, Yarn 2+ through corepack after it', () => {

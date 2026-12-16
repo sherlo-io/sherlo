@@ -57,6 +57,15 @@ export function installProjectFiles(files: ProjectFiles): () => void {
  */
 export type PosedFiles = Record<string, string | Record<string, unknown>>;
 
+/** Write one posed file, its parent folders made: a string as is, an object as JSON. */
+export function writePosedFile(filePath: string, content: PosedFiles[string]): void {
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  fs.writeFileSync(
+    filePath,
+    typeof content === 'string' ? content : `${JSON.stringify(content, null, 2)}\n`
+  );
+}
+
 /** A folder laid out from a pose's `files`, plus the two things a posed run needs to know about it. */
 export type PosedProjectFiles = ProjectFiles & {
   /** The temporary folder the files were laid out in, which a working folder sits inside. */
@@ -79,12 +88,7 @@ export function posedProjectFiles(files: PosedFiles, workingFolder = ''): PosedP
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'sherlo-pose-')));
 
   for (const [relativePath, content] of Object.entries(files)) {
-    const filePath = path.join(root, relativePath);
-    fs.mkdirSync(path.dirname(filePath), { recursive: true });
-    fs.writeFileSync(
-      filePath,
-      typeof content === 'string' ? content : `${JSON.stringify(content, null, 2)}\n`
-    );
+    writePosedFile(path.join(root, relativePath), content);
   }
 
   const workingRoot = path.join(root, workingFolder);

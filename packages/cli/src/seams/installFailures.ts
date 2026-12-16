@@ -30,6 +30,13 @@ function installLogFile(): string {
   return path.join(runLogFolder, 'install.log');
 }
 
+/** The streams a command printed that hold text, in the order given, each as it was printed. */
+export function streamsWithText(streams: unknown[]): string[] {
+  return streams.filter(
+    (stream): stream is string => typeof stream === 'string' && stream.trim() !== ''
+  );
+}
+
 /**
  * A failed install as setup throws it. The output is what the package manager printed, in the order
  * it printed it (`printed`, which a real run's error carries): a warning on one stream never moves
@@ -41,7 +48,7 @@ export function installFailure(
 ): InstallFailure {
   const output = error.printed?.trim()
     ? error.printed.trim()
-    : [stdout, stderr].filter((stream) => stream && stream.trim() !== '').join('\n');
+    : streamsWithText([stdout, stderr]).join('\n');
   return Object.assign(error, { output, logFile: installLogFile() });
 }
 

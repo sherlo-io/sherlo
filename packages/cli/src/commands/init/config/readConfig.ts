@@ -1,8 +1,7 @@
 import { readFile } from 'fs/promises';
 import { DEFAULT_CONFIG_FILENAME } from '../../../constants';
-import { throwError } from '../../../helpers';
-import { renderInvalidJson } from '../../../render/initAppRefusals';
 import { InvalidatedConfig } from '../../../types';
+import parseJsonOrRefuse from '../helpers/parseJsonOrRefuse';
 import refuseFileAccess from '../helpers/refuseFileAccess';
 import getConfigPath from './getConfigPath';
 
@@ -20,17 +19,7 @@ async function readConfig(): Promise<InvalidatedConfig> {
     refuseFileAccess({ failedStep: null, access: 'read', file: configPath, error });
   }
 
-  let sherloConfig: InvalidatedConfig;
-  try {
-    sherloConfig = JSON.parse(configText);
-  } catch (error) {
-    // The person's own file is at fault, not Sherlo: the parser's line and column, never a bug report.
-    throwError(
-      renderInvalidJson({ path: DEFAULT_CONFIG_FILENAME, reason: (error as Error).message })
-    );
-  }
-
-  return sherloConfig;
+  return parseJsonOrRefuse<InvalidatedConfig>(configText, DEFAULT_CONFIG_FILENAME);
 }
 
 export default readConfig;

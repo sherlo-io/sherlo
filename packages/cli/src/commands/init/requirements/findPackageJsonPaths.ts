@@ -4,8 +4,7 @@ import { readFile } from 'fs/promises';
 import { dirname, join, relative } from 'path';
 import getCwd from '../../../helpers/getCwd';
 import nearestFolderHolding from '../../../helpers/nearestFolderHolding';
-import throwError from '../../../helpers/throwError';
-import { renderInvalidJson } from '../../../render/initAppRefusals';
+import parseJsonOrRefuse, { refuseInvalidJson } from '../helpers/parseJsonOrRefuse';
 
 async function findPackageJsonPaths(): Promise<{
   current: string | null;
@@ -53,19 +52,12 @@ export function findInstalledPackageJsonPath(
 const PACKAGE_JSON = 'package.json';
 
 async function isMonorepoRoot(packageJsonPath: string): Promise<boolean> {
-  let packageJson;
-
-  try {
-    packageJson = JSON.parse(await readFile(packageJsonPath, 'utf-8'));
-  } catch (error) {
-    // The person's own file is at fault, not Sherlo: the parser's line and column, never a bug report.
-    throwError(
-      renderInvalidJson({
-        path: relative(getCwd(), packageJsonPath) || packageJsonPath,
-        reason: (error as Error).message,
-      })
-    );
-  }
+  const shownPath = relative(getCwd(), packageJsonPath) || packageJsonPath;
+  // A file that cannot be read is refused the same way as one that cannot be parsed.
+  const text = await readFile(packageJsonPath, 'utf-8').catch((error) =>
+    refuseInvalidJson(shownPath, error)
+  );
+  const packageJson = parseJsonOrRefuse<{ workspaces?: unknown }>(text, shownPath);
 
   // Check for workspaces in package.json (npm/yarn/bun)
   if (packageJson.workspaces) return true;

@@ -29,27 +29,19 @@
  * failing every pull request. A workflow written by hand leaves it out, and a missing connection
  * fails there as it always did.
  */
+import { type Agent } from 'package-manager-detector';
+import { managerCommand } from '../commands/init/dependencies/installCommands';
+import { lockFileOf } from '../commands/init/helpers/detectPackageManager';
 
 /** Where the workflow goes in the repository - one name for the step that writes it and the lines that name it. */
 export const GITHUB_WORKFLOW_PATH = '.github/workflows/sherlo.yml';
 
 /**
  * The package managers the workflow knows, as package-manager-detector names their agents: Yarn 1
- * is `yarn`, Yarn 2 and later is `yarn@berry`, because the two install with different words.
+ * is `yarn`, Yarn 2 and later is `yarn@berry`, because the two install with different words. Setup
+ * writes npm's workflow for a Deno app and pnpm's for pnpm 6.
  */
-type PackageManager = 'npm' | 'yarn' | 'yarn@berry' | 'pnpm' | 'bun';
-
-/**
- * The line that installs the project's packages on a clean machine, per package manager. Each one
- * installs exactly what the lock file says or stops, so the machine gets the developer's versions.
- */
-const INSTALL_COMMAND: Record<PackageManager, string> = {
-  npm: 'npm ci',
-  yarn: 'yarn install --frozen-lockfile',
-  'yarn@berry': 'yarn install --immutable',
-  pnpm: 'pnpm install --frozen-lockfile',
-  bun: 'bun install --frozen-lockfile',
-};
+type PackageManager = Exclude<Agent, 'pnpm@6' | 'deno'>;
 
 /**
  * The package caches setup-node fills. Its cache step runs the package manager first, so only the
@@ -99,16 +91,6 @@ function packageManagerSetup(packageManager: PackageManager, pinnedVersion?: str
 }
 
 /**
- * The lock file setup-node's cache keys on. It looks only in the repository's root unless told, so
- * a workspace in a subfolder names its own.
- */
-const LOCK_FILE: Partial<Record<PackageManager, string>> = {
-  npm: 'package-lock.json',
-  yarn: 'yarn.lock',
-  pnpm: 'pnpm-lock.yaml',
-};
-
-/**
  * THE NODE THE JOB RUNS IS THE ONE THE APP NAMES: `file` is the app's pin file (`.nvmrc`,
  * `.node-version`), relative to the repository's root, which setup-node reads itself; `version` is
  * a major read from package.json (volta, devEngines, or the newest LTS inside engines.node). An app
@@ -141,7 +123,9 @@ export function renderSherloWorkflow({
   node?: NodeSetup;
 }): string {
   const cache = SETUP_NODE_CACHE[packageManager];
-  const lockFile = LOCK_FILE[packageManager];
+  // The lock file setup-node's cache keys on: it looks only in the repository's root unless told,
+  // so a workspace in a subfolder names its own.
+  const lockFile = lockFileOf(packageManager);
   const cacheLine = cache
     ? `\n          cache: ${cache}` +
       (installFolder && lockFile
@@ -204,7 +188,11 @@ ${setup.beforeNode}
           ${nodeVersionLine(node)}${cacheLine}
 ${setup.afterNode}
       - name: Install packages
-        run: ${INSTALL_COMMAND[packageManager]}${installFolderLine}
+        run: ${
+          // The package manager's own frozen install: exactly what the lock file says, or it stops.
+          // The detector spells pnpm's `pnpm i`; the workflow spells it out.
+          managerCommand(packageManager, 'frozen', []).replace(/^pnpm i /, 'pnpm install ')
+        }${installFolderLine}
 
       - name: Run Sherlo
         uses: sherlo-io/sherlo@v3

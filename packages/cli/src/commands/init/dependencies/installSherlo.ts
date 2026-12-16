@@ -27,6 +27,7 @@ import type { InstallFailure } from '../../../seams/installFailures';
 import { workstation } from '../../../seams/workstation';
 import { setupReader } from '../../feedback/runningAgent';
 import { declaredDependencies } from '../../../helpers/projectJson';
+import { versionOfSpecifier } from '../../test/lockfilePackages';
 import { printLines } from '../helpers';
 import detectPackageManager from '../helpers/detectPackageManager';
 import getDeclaredPackageVersion from '../requirements/getDeclaredPackageVersion';
@@ -198,7 +199,7 @@ async function installSherlo(): Promise<void> {
   // range that was asked for.
   const installedVersion =
     getPackageVersion(SHERLO_REACT_NATIVE_STORYBOOK_PACKAGE_NAME) ??
-    packageSpec.slice(SHERLO_REACT_NATIVE_STORYBOOK_PACKAGE_NAME.length + 1);
+    versionOfSpecifier(packageSpec);
 
   spinner.stop();
   // AN INSTALL THAT CHANGED NOTHING IS ALREADY DONE: on the day this CLI's version comes out, a

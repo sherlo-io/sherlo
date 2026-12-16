@@ -57,11 +57,13 @@ export const REACT_NATIVE_PACKAGE_NAME = 'react-native';
 export const SAFE_AREA_CONTEXT_PACKAGE_NAME = 'react-native-safe-area-context';
 export const SHERLO_REACT_NATIVE_STORYBOOK_PACKAGE_NAME = '@sherlo/react-native-storybook';
 export const STORYBOOK_REACT_NATIVE_PACKAGE_NAME = '@storybook/react-native';
+/** The Storybook version Sherlo tested: its packages and its installer both take it. */
+const STORYBOOK_VERSION = '11.0.1';
 /** Storybook's packages, each at the version Sherlo tested - never `@latest` at run time. */
 export const STORYBOOK_VERSIONS = {
-  '@storybook/react-native': '11.0.1',
-  '@storybook/react-native-ui-lite': '11.0.1',
-  storybook: '11.0.1',
+  '@storybook/react-native': STORYBOOK_VERSION,
+  '@storybook/react-native-ui-lite': STORYBOOK_VERSION,
+  storybook: STORYBOOK_VERSION,
 };
 /**
  * async-storage for a bare app that has none, at the version Sherlo tested - never `latest` at run
@@ -75,7 +77,7 @@ export const BARE_APP_ASYNC_STORAGE_VERSION = '3.2.1';
  * change.
  */
 export const STORYBOOK_INSTALLER = {
-  spec: 'create-storybook@11.0.1',
+  spec: `create-storybook@${STORYBOOK_VERSION}`,
   flags: ['--type', 'react_native', '--skip-install', '--yes', '--disable-telemetry'],
 };
 /** The how-to for writing stories, shipped in the SDK, so its path holds wherever the app is. */

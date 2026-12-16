@@ -25,6 +25,20 @@ import { installStorybookOnDisk } from './liveStorybookInstall';
 /** A package manager's setting or version prints at once; past this it is read as none. */
 const SETTING_READ_TIME_LIMIT_MS = 10_000;
 
+/** What a command printed, when it ran in time and `isValid` takes it; null when it failed or printed something else. */
+async function readSetting(
+  command: string,
+  projectRoot: string,
+  isValid: (printed: string) => boolean
+): Promise<string | null> {
+  const printed = await runShellCommand({
+    command,
+    projectRoot,
+    timeoutMs: SETTING_READ_TIME_LIMIT_MS,
+  }).catch(() => null);
+  return printed !== null && isValid(printed) ? printed : null;
+}
+
 /**
  * The shipped answers: the package manager and CocoaPods really run, and the keyboard is really
  * read.
@@ -81,22 +95,13 @@ export const liveWorkstation: Workstation = {
   // `yarn config get npmMinimalAgeGate` prints the setting in minutes; null when Yarn fails or
   // prints no number.
   readYarnAgeGateMinutes: async (projectRoot) => {
-    const printed = await runShellCommand({
-      command: 'yarn config get npmMinimalAgeGate',
-      projectRoot,
-      timeoutMs: SETTING_READ_TIME_LIMIT_MS,
-    }).catch(() => null);
-    return printed !== null && /^\d+$/.test(printed) ? Number(printed) : null;
+    const printed = await readSetting('yarn config get npmMinimalAgeGate', projectRoot, (text) =>
+      /^\d+$/.test(text)
+    );
+    return printed === null ? null : Number(printed);
   },
 
-  readPnpmVersion: async (folder) => {
-    const printed = await runShellCommand({
-      command: 'pnpm --version',
-      projectRoot: folder,
-      timeoutMs: SETTING_READ_TIME_LIMIT_MS,
-    }).catch(() => null);
-    return printed !== null && hasCoreVersion(printed) ? printed : null;
-  },
+  readPnpmVersion: (folder) => readSetting('pnpm --version', folder, hasCoreVersion),
 
   storybookLoader: (projectRoot) =>
     createRequire(path.join(projectRoot, 'package.json'))('storybook/internal/common'),

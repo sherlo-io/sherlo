@@ -5,11 +5,11 @@
 import fs from 'fs';
 import { createRequire } from 'module';
 import path from 'path';
-import { packageNameOfSpecifier } from '../commands/test/lockfilePackages';
+import { packageNameOfSpecifier, versionOfSpecifier } from '../commands/test/lockfilePackages';
 import { version as cliVersion } from '../../package.json';
 import { flagWord, readTeamFlags } from '../helpers/scenesFlag';
 import type { TeamFeatureFlags } from '../render/teamList';
-import type { PosedFiles } from './projectFiles';
+import { type PosedFiles, writePosedFile } from './projectFiles';
 import type { Workstation } from './workstation';
 import { installFailure, storybookInstallFailure } from './installFailures';
 
@@ -177,8 +177,8 @@ export function posedWorkstation(
       // NO VERSION THE REQUEST NEVER ALLOWED: a manager asked for `^3` cannot answer 2.0.2, so a
       // pose cannot draw it.
       const installedName = packageNameOfSpecifier(installedPackage);
-      const installedVersion = installedPackage.slice(installedName.length + 1) || sherloVersion;
-      const askedRange = packageSpec.slice(installedName.length + 1);
+      const installedVersion = versionOfSpecifier(installedPackage) || sherloVersion;
+      const askedRange = versionOfSpecifier(packageSpec);
       if (!rangeAllowsVersion(askedRange, installedVersion)) {
         refuse(
           'addPackage',
@@ -238,11 +238,7 @@ export function posedWorkstation(
           }
           updatedPnpmSettings = true;
         }
-        fs.mkdirSync(path.dirname(filePath), { recursive: true });
-        fs.writeFileSync(
-          filePath,
-          typeof content === 'string' ? content : `${JSON.stringify(content, null, 2)}\n`
-        );
+        writePosedFile(filePath, content);
       }
 
       if (failed?.step === 'packages') {

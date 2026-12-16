@@ -35,6 +35,11 @@ async function detectPackageManager(folder: string): Promise<Agent> {
 
 export default detectPackageManager;
 
+/** The lock file a package manager writes (npm's first, `package-lock.json`); none for Yarn 2+. */
+export function lockFileOf(agent: Agent): string | undefined {
+  return Object.keys(LOCKS).find((lockfile) => LOCKS[lockfile] === agent);
+}
+
 /* ========================================================================== */
 
 /**

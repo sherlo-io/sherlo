@@ -20,6 +20,7 @@ vi.mock('../../../../helpers/spinner', () => ({
 }));
 vi.mock('../../../../seams/workstation', () => ({ workstation: () => workstationAnswers }));
 
+import { versionOfSpecifier } from '../../../test/lockfilePackages';
 import { sherloSdkPackageSpec, sherloSdkVersionRange } from '../installCommands';
 import installSherlo from '../installSherlo';
 
@@ -44,6 +45,15 @@ describe('installSherlo packageSpec derivation', () => {
   it('SHERLO_SDK_PATH takes precedence over SHERLO_SDK_VERSION', () => {
     const spec = sherloSdkPackageSpec('/tmp/sdk.tgz', '9.9.9', '3.0.1');
     expect(spec).toBe(`${PKG}@file:/tmp/sdk.tgz`);
+  });
+});
+
+describe('the version in a package spec', () => {
+  it('cuts the version off a package spec the same way everywhere', () => {
+    expect(versionOfSpecifier(`${PKG}@^3`)).toBe('^3');
+    expect(versionOfSpecifier(`${PKG}@file:/tmp/sdk.tgz`)).toBe('file:/tmp/sdk.tgz');
+    expect(versionOfSpecifier('storybook@11.0.1')).toBe('11.0.1');
+    expect(versionOfSpecifier(PKG)).toBe('');
   });
 });
 
@@ -86,6 +96,19 @@ describe('installSherlo into an app with no SDK', () => {
     const [{ packageSpec, command }] = workstationAnswers.addPackage.mock.calls[0];
     expect(packageSpec).toBe(`${PKG}@^3`);
     expect(command).toBe(`npm i ${PKG}@^3`);
+  });
+
+  it('an install that leaves no node_modules names the range that was asked for', async () => {
+    fs.writeFileSync(
+      path.join(projectRoot.path, 'package.json'),
+      JSON.stringify({ devDependencies: { typescript: '^5.0.0' } })
+    );
+    const printed = vi.spyOn(console, 'log').mockImplementation(() => {});
+
+    await installSherlo();
+
+    expect(printed.mock.calls.flat().join('\n')).toContain('^3');
+    printed.mockRestore();
   });
 
   it('a Yarn 2+ app has its install command end with --json', async () => {
