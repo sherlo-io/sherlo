@@ -10,7 +10,12 @@
  * LOAD-BEARING: the lambda authorizer reads the operation name off the FIRST field of the
  * whitespace-stripped query document, so `whoAmI` is a ROUTING KEY, not a label.
  */
-import { AuthError, CodedRequestError, postGraphql } from '../../../helpers/graphqlRequest';
+import {
+  AuthError,
+  CodedRequestError,
+  joinGraphqlErrorMessages,
+  postGraphql,
+} from '../../../helpers/graphqlRequest';
 import type { PersonOfToken } from '../../../seams/serverCalls';
 import {
   ListTeamsAuthError,
@@ -59,7 +64,7 @@ async function whoAmIRequest(
         message?: string;
       }[];
 
-      throw new Error(errors.map((one) => one.message ?? 'unknown error').join('; '));
+      throw new Error(joinGraphqlErrorMessages(errors));
     }
 
     throw error;

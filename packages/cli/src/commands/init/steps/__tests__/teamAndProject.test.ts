@@ -1,6 +1,7 @@
 import path from 'path';
 import { format } from 'util';
 import { describe, expect, it, vi } from 'vitest';
+import getAppDomain from '../../../../helpers/getAppDomain';
 import {
   installProjectFiles,
   posedProjectFiles,
@@ -107,6 +108,7 @@ describe('which team and project setup uses', () => {
 
       expect(run.refusal).toBeUndefined();
       expect(run.settled?.projectId).toBe(`${ACME.id}/3`);
+      expect(run.settled?.projectPageUrl).toBe(`${getAppDomain()}/project?t=${ACME.id}&p=3`);
       expect(run.printed).toContain('Checkout');
     });
 
@@ -184,6 +186,93 @@ describe('which team and project setup uses', () => {
 
       expect(run.refusal).toContain("Anna can't create projects in Acme");
       expect(run.refusal).not.toMatch(/null|undefined/);
+    });
+  });
+
+  describe('a whoAmI the service fails', () => {
+    const WHO_AM_I_DOWN = {
+      call: 'whoAmI',
+      with: {},
+      answer: { error: 'service down' },
+    } as unknown as ScriptedCall;
+
+    it('stops the project lookup at its own step with the service words', async () => {
+      const run = await runTeamAndProject({
+        files: { 'sherlo.config.json': { projectId: `${ACME.id}/3` } },
+        api: () => [
+          {
+            call: 'listProjects',
+            with: { teamId: ACME.id },
+            answer: { error: 'no such team', errorName: 'TeamNotFoundError' },
+          },
+          WHO_AM_I_DOWN,
+        ],
+      });
+
+      expect(run.printed).toContain('Finding the project failed');
+      expect(run.refusal).toContain('service down');
+    });
+
+    it('stops the new team at its own step with the service words', async () => {
+      const run = await runTeamAndProject({
+        files: { 'package.json': { name: 'storefront' } },
+        api: () => [{ call: 'listTeams', with: {}, answer: { teams: [] } }, WHO_AM_I_DOWN],
+      });
+
+      expect(run.printed).toContain('Creating a team failed');
+      expect(run.refusal).toContain('service down');
+    });
+
+    it('reads a refused whoAmI in the project lookup and in the new team as a dead login', async () => {
+      const WHO_AM_I_REFUSED = {
+        call: 'whoAmI',
+        with: {},
+        answer: { error: 'who refused', errorName: 'ListTeamsAuthError' },
+      } as unknown as ScriptedCall;
+
+      const lookup = await runTeamAndProject({
+        files: { 'sherlo.config.json': { projectId: `${ACME.id}/3` } },
+        api: () => [
+          {
+            call: 'listProjects',
+            with: { teamId: ACME.id },
+            answer: { error: 'no such team', errorName: 'TeamNotFoundError' },
+          },
+          WHO_AM_I_REFUSED,
+        ],
+      });
+      const newTeam = await runTeamAndProject({
+        files: { 'package.json': { name: 'storefront' } },
+        api: () => [{ call: 'listTeams', with: {}, answer: { teams: [] } }, WHO_AM_I_REFUSED],
+      });
+
+      for (const run of [lookup, newTeam]) {
+        expect(run.refusal).toContain('Sherlo refused this login');
+        expect(run.refusal).not.toContain('who refused');
+      }
+    });
+
+    it('stops the new project at its own step, and reads a refused whoAmI there as the service words, not a dead login', async () => {
+      const run = await runTeamAndProject({
+        files: { 'package.json': { name: 'storefront' } },
+        api: () => [
+          listTeams(ACME),
+          {
+            call: 'createProject',
+            with: { teamId: ACME.id, name: 'storefront' },
+            answer: { error: 'refused', errorName: 'CreateProjectAuthError' },
+          },
+          listTeams(ACME),
+          {
+            call: 'whoAmI',
+            with: {},
+            answer: { error: 'who refused', errorName: 'ListTeamsAuthError' },
+          } as unknown as ScriptedCall,
+        ],
+      });
+
+      expect(run.printed).toContain('Creating the project failed');
+      expect(run.refusal).toContain('who refused');
     });
   });
 });

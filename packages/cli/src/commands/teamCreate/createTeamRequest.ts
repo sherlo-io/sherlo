@@ -12,11 +12,10 @@
  * `listTeams` (../teamList/listTeamsRequest).
  */
 import fetch from 'node-fetch';
+import { SETUP_REQUEST_TIMEOUT_MS } from '../../constants';
+import { joinGraphqlErrorMessages } from '../../helpers/graphqlRequest';
 import type { TeamCreated } from '../../render/teamCreated';
 import { isRefusalErrorType } from '../../seams/serviceRefusedToken';
-
-/** Bounded so a hung endpoint cannot leave the command waiting forever. */
-const REQUEST_TIMEOUT_MS = 30_000;
 
 /**
  * `mutation createTeam`.
@@ -70,7 +69,7 @@ async function createTeamRequest(
 ): Promise<TeamCreated> {
   const response = await effects.fetch(effects.endpointUrl(), {
     method: 'POST',
-    timeout: REQUEST_TIMEOUT_MS,
+    timeout: SETUP_REQUEST_TIMEOUT_MS,
     headers: {
       'Content-Type': 'application/json',
       Authorization: JSON.stringify({ authToken: personalToken }),
@@ -99,7 +98,7 @@ async function createTeamRequest(
 
     if (isAuthError) throw new CreateTeamAuthError('GraphQL authorization error');
 
-    throw new Error(json.errors.map((error) => error.message ?? 'unknown error').join('; '));
+    throw new Error(joinGraphqlErrorMessages(json.errors));
   }
 
   const team = json.data?.createTeam;

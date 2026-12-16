@@ -91,6 +91,15 @@ describe('whoAmI response', () => {
     ).rejects.toBeInstanceOf(ListTeamsAuthError);
   });
 
+  it("joins the service's error messages the way the other requests do", async () => {
+    await expect(
+      whoAmIRequest(
+        { personalToken: PERSONAL_TOKEN },
+        effectsAnswering({ errors: [{ message: 'first' }, {}, { message: 'third' }] })
+      )
+    ).rejects.toThrow(/^first; unknown error; third$/);
+  });
+
   it('fails with the service words for any other error, and for an answer naming no account', async () => {
     await expect(
       whoAmIRequest(

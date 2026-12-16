@@ -21,11 +21,10 @@
  * the process at all.
  */
 import fetch from 'node-fetch';
+import { SETUP_REQUEST_TIMEOUT_MS } from '../../constants';
+import { joinGraphqlErrorMessages } from '../../helpers/graphqlRequest';
 import type { ProjectCreated } from '../../render/projectCreated';
 import { isRefusalErrorType } from '../../seams/serviceRefusedToken';
-
-/** Bounded so a hung endpoint cannot leave the command waiting forever. */
-const REQUEST_TIMEOUT_MS = 30_000;
 
 /**
  * `mutation createProject`.
@@ -108,7 +107,7 @@ async function createProjectRequest(
 ): Promise<ProjectCreated> {
   const response = await effects.fetch(effects.endpointUrl(), {
     method: 'POST',
-    timeout: REQUEST_TIMEOUT_MS,
+    timeout: SETUP_REQUEST_TIMEOUT_MS,
     headers: {
       'Content-Type': 'application/json',
       // The lambda authorizer accepts either a bare string or this JSON
@@ -146,7 +145,7 @@ async function createProjectRequest(
 
     // The api's own words. They are the server's prose about the request the
     // user made (an empty name, a name over the limit), never a credential.
-    throw new Error(json.errors.map((error) => error.message ?? 'unknown error').join('; '));
+    throw new Error(joinGraphqlErrorMessages(json.errors));
   }
 
   const project = json.data?.createProject;

@@ -10,6 +10,7 @@
  * No network: the request's effects are injected.
  */
 import { describe, expect, it, vi } from 'vitest';
+import { SETUP_REQUEST_TIMEOUT_MS } from '../../../constants';
 import listProjectsRequest, {
   ListProjectsAuthError,
   type ListProjectsEffects,
@@ -66,6 +67,29 @@ function requestAt(effects: { fetch: ReturnType<typeof vi.fn> }, index: number) 
   const [url, init] = effects.fetch.mock.calls[index];
   return { url, init, body: JSON.parse(init.body as string) };
 }
+
+describe('the lists on the wire and in failure', () => {
+  it("waits the setup request timeout on the project call, and joins the service's error messages the way the other requests do", async () => {
+    const effects = effectsAnswering({
+      listTeams: { body: { data: { listTeams: TEAMS } } },
+      listProjects: { body: { data: { listProjects: PROJECTS } } },
+    });
+
+    await listProjectsRequest({ teamId: TEAM_ID, personalToken: PERSONAL_TOKEN }, effects);
+
+    expect(requestAt(effects, 1).init.timeout).toBe(SETUP_REQUEST_TIMEOUT_MS);
+
+    await expect(
+      listProjectsRequest(
+        { teamId: TEAM_ID, personalToken: PERSONAL_TOKEN },
+        effectsAnswering({
+          listTeams: { body: { data: { listTeams: TEAMS } } },
+          listProjects: { body: { errors: [{ message: 'first' }, {}, { message: 'third' }] } },
+        })
+      )
+    ).rejects.toThrow(/^first; unknown error; third$/);
+  });
+});
 
 describe('the listTeams lookup', () => {
   it('is called first, with no variables', async () => {
