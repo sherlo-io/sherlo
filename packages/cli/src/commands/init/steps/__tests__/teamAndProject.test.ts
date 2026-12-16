@@ -110,6 +110,22 @@ describe('which team and project setup uses', () => {
       expect(run.printed).toContain('Checkout');
     });
 
+    it('a given team makes a new project in that team, even when the config names one', async () => {
+      const run = await runTeamAndProject({
+        files: {
+          'package.json': { name: 'storefront' },
+          'sherlo.config.json': { projectId: `${ACME.id}/3` },
+        },
+        // The config's project is never looked up: no listProjects is scripted, so a read is refused.
+        api: () => [listTeams(ACME, SOLO), createProject(SOLO.id, 'storefront', 5)],
+        flags: { teamFlag: SOLO.id },
+      });
+
+      expect(run.refusal).toBeUndefined();
+      expect(run.settled?.projectId).toBe(`${SOLO.id}/5`);
+      expect(run.printed).not.toContain('Checkout');
+    });
+
     it("setup names a new project from app.json's expo.name, then package.json's name, then the folder", async () => {
       const fromExpo = await runTeamAndProject({
         files: { 'app.json': { expo: { name: 'Expo Name' } }, 'package.json': { name: 'pkg' } },

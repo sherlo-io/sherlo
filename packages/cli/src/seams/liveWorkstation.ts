@@ -5,7 +5,6 @@
 import { execFile } from 'child_process';
 import { createRequire } from 'module';
 import path from 'path';
-import { select } from '@inquirer/prompts';
 import { SETUP_REQUEST_TIMEOUT_MS } from '../constants';
 import { runningAgent } from '../commands/feedback/runningAgent';
 import { version as cliVersion } from '../../package.json';
@@ -118,7 +117,4 @@ export const liveWorkstation: Workstation = {
    * keyboard either.
    */
   somebodyIsAtTheKeyboard: () => Boolean(process.stdin.isTTY) && !process.env.CI && !runningAgent(),
-
-  // A person who presses Ctrl+C at one of these makes it reject, and the setup is cancelled.
-  chooseOne: ({ question, choices }) => select({ message: question, choices }),
 };

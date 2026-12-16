@@ -329,11 +329,5 @@ export function posedWorkstation(
 
       return posed.enter !== 'nobody';
     },
-
-    // A pose cannot state an answer to a question, so a posed run that reaches one is refused,
-    // the way `somebodyIsAtTheKeyboard` is with no `workstation`, and the setup is cancelled.
-    chooseOne: async ({ question }) => {
-      throw refuse('chooseOne', `the pose cannot answer the question "${question}"`);
-    },
   };
 }

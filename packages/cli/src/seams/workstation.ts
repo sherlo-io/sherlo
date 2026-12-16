@@ -33,10 +33,6 @@
  * THE QUESTION IS THE OTHER WAY ROUND. A pose with no `workstation` is a terminal nobody sits at,
  * so the question "is somebody there" THROWS its refusal.
  *
- * A CHOICE (`chooseOne`) is the person at the keyboard too, so it is here: the live half asks it
- * through `@inquirer/prompts`. A pose has no way to state an answer, so the posed half refuses it;
- * a test that needs an answer installs a workstation of its own.
- *
  * THE FILES: ./liveWorkstation is the live half, ./posedWorkstation the posed half, and
  * ./installFailures what a failed install throws in both. The live Storybook install is
  * ./liveStorybookInstall, with ./storybookTrim for the files it changes and ./asyncStorageRelease
@@ -167,12 +163,6 @@ export type Workstation = {
 
   /** Whether there is a person at the keyboard who could answer a question at all. */
   somebodyIsAtTheKeyboard(): boolean;
-
-  /** Ask the person to pick one of the choices, and answer the value of the one they picked. */
-  chooseOne<Value>(params: {
-    question: string;
-    choices: { name: string; value: Value }[];
-  }): Promise<Value>;
 };
 
 /**
