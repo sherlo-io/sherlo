@@ -16,7 +16,9 @@ import path from 'path';
 import { type Agent, detect, LOCKS } from 'package-manager-detector';
 import { getCwd, throwError } from '../../../helpers';
 import isFile from '../../../helpers/isFile';
+import { readProjectJson } from '../../../helpers/projectJson';
 import { renderNoPackageManager, renderTwoLockfiles } from '../../../render/initAppRefusals';
+import { readIfThere } from '../../../seams/iosConfiguration';
 
 async function detectPackageManager(folder: string): Promise<Agent> {
   refuseTwoLockfiles(folder);
@@ -49,7 +51,7 @@ function refuseTwoLockfiles(folder: string): void {
     );
     if (lockfiles.length > 0) {
       const managers = new Set(lockfiles.map((lockfile) => LOCKS[lockfile]));
-      if (managers.size > 1 && !hasPackageManagerField(path.join(directory, 'package.json'))) {
+      if (managers.size > 1 && !hasPackageManagerField(directory)) {
         throwError(
           renderTwoLockfiles({
             lockfiles: lockfiles.map((lockfile) =>
@@ -65,12 +67,8 @@ function refuseTwoLockfiles(folder: string): void {
   }
 }
 
-function hasPackageManagerField(packageJson: string): boolean {
-  try {
-    return typeof JSON.parse(readText(packageJson)).packageManager === 'string';
-  } catch {
-    return false;
-  }
+function hasPackageManagerField(folder: string): boolean {
+  return typeof readProjectJson(folder, 'package.json')?.packageManager === 'string';
 }
 
 /**
@@ -88,18 +86,9 @@ export function folderHoldingYarnLock(folder: string): string | undefined {
 }
 
 function isModernYarnFolder(lockFolder: string): boolean {
-  const lockText = readText(path.join(lockFolder, 'yarn.lock'));
+  const lockText = readIfThere(path.join(lockFolder, 'yarn.lock')) ?? '';
   if (/^__metadata:/m.test(lockText)) return true;
 
-  const yarnrcText = readText(path.join(lockFolder, '.yarnrc.yml'));
+  const yarnrcText = readIfThere(path.join(lockFolder, '.yarnrc.yml')) ?? '';
   return /^yarnPath:/m.test(yarnrcText);
-}
-
-/** A file's text, or '' when there is none to read. */
-export function readText(file: string): string {
-  try {
-    return fs.readFileSync(file, 'utf-8');
-  } catch {
-    return '';
-  }
 }

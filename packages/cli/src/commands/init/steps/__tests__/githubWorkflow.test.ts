@@ -90,6 +90,34 @@ describe('the GitHub workflow setup writes', () => {
     expect(printed).toContain('Added GitHub workflow');
   });
 
+  it('an app in a monorepo whose existing workflow tests another app folder gets the line naming that folder', async () => {
+    const repository = root;
+    const own = [
+      'jobs:',
+      '  sherlo:',
+      '    steps:',
+      '      - uses: sherlo-io/sherlo@v3',
+      '        working-directory: apps/web',
+      '',
+    ].join('\n');
+    fs.mkdirSync(path.join(repository, '.github', 'workflows'), { recursive: true });
+    fs.writeFileSync(path.join(repository, GITHUB_WORKFLOW_PATH), own);
+    root = path.join(repository, 'apps', 'mobile');
+    fs.mkdirSync(root, { recursive: true });
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+
+    try {
+      await githubWorkflow(await findGithubWorkflowPlace());
+    } finally {
+      root = repository;
+    }
+
+    expect(log.mock.calls.map((call) => String(call[0])).join('\n')).toContain(
+      'apps/web, not this app'
+    );
+    expect(fs.readFileSync(path.join(repository, GITHUB_WORKFLOW_PATH), 'utf8')).toBe(own);
+  });
+
   it('adds no workflow when the code lives on another host', async () => {
     remotes = ['https://gitlab.com/acme/app.git'];
     expect(await findGithubWorkflowPlace()).toBeNull();

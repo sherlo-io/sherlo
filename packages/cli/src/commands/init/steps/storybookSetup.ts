@@ -14,6 +14,7 @@
 import fs from 'fs';
 import path from 'path';
 import { getCwd } from '../../../helpers';
+import { readTextIfThere } from '../../../helpers/installedPods';
 import someAppFile from './someAppFile';
 import storybookFolder, { STORYBOOK_SOURCE_EXTENSIONS } from './storybookFolder';
 
@@ -49,7 +50,7 @@ function storybookSetup(): StorybookSetup {
 
   for (const fileName of folderName ? INDEX_FILES : []) {
     const indexPath = path.join(getCwd(), folderName!, fileName);
-    if (fs.existsSync(indexPath) && REGISTERS_A_ROOT.test(fs.readFileSync(indexPath, 'utf8'))) {
+    if (REGISTERS_A_ROOT.test(readTextIfThere(indexPath) ?? '')) {
       return 'registers-root';
     }
   }

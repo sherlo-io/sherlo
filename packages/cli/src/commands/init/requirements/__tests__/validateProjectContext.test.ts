@@ -40,4 +40,25 @@ describe('setup checks the project it runs in', () => {
 
     await expect(validateProjectContext()).rejects.toThrow('This folder is a monorepo root');
   });
+
+  it('a refused monorepo root names the workspace folder that depends on React Native', async () => {
+    writePackageJson({ workspaces: ['apps/*'] });
+    for (const [folder, dependencies] of [
+      ['mobile', { 'react-native': '0.76.0' }],
+      ['web', { react: '19.0.0' }],
+    ] as const) {
+      fs.mkdirSync(path.join(tmpDir, 'apps', folder), { recursive: true });
+      fs.writeFileSync(
+        path.join(tmpDir, 'apps', folder, 'package.json'),
+        JSON.stringify({ dependencies })
+      );
+    }
+    const { default: validateProjectContext } = await import('../validateProjectContext');
+
+    await expect(validateProjectContext()).rejects.toThrow('This folder is a monorepo root');
+    const { default: throwError } = await import('../../../../helpers/throwError');
+    const refusal = JSON.stringify(vi.mocked(throwError).mock.calls.at(-1));
+    expect(refusal).toContain('apps/mobile');
+    expect(refusal).not.toContain('apps/web');
+  });
 });
