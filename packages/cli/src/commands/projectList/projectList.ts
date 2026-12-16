@@ -6,7 +6,7 @@
  */
 import { TEAM_OPTION } from '../../constants';
 import { printSherloIntro, reporting, throwError } from '../../helpers';
-import { refuseIfAccountDisabled } from '../../helpers/accountDisabled';
+import { letAccountDisabledThrough } from '../../helpers/accountDisabled';
 import { emit } from '../../helpers/transcriptSink';
 import { refuseRejectedLogin, resolveLogin, resolveTeamId } from '../shared';
 import { ListProjectsAuthError } from './listProjectsRequest';
@@ -31,7 +31,7 @@ async function projectList(passedOptions: ProjectListOptions): Promise<void> {
   const list = await serverCalls()
     .listProjects({ teamId, personalToken: login.token })
     .catch((error: Error) => {
-      refuseIfAccountDisabled(error);
+      letAccountDisabledThrough(error);
       if (error instanceof ListProjectsAuthError) refuseRejectedLogin();
 
       throwError({ message: error.message, errorToReport: error });
