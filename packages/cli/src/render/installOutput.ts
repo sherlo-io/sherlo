@@ -29,6 +29,7 @@
  */
 
 import type { Agent } from 'package-manager-detector';
+import stripAnsi from '../helpers/stripAnsi';
 
 const ERROR_LINES_SHOWN = 15;
 const OTHER_LINES_SHOWN = 5;
@@ -65,10 +66,7 @@ function plainText(text: string): string {
 
 /** plainText with the line's indent kept, which pnpm 12's box needs to tell a wrap from a new line. */
 function plainTextKeepingIndent(text: string): string {
-  const withoutEscapes = text
-    .replace(/\u001b\]8;[^\u0007\u001b]*(?:\u0007|\u001b\\)/g, '')
-    .replace(/\u001b\[[0-9;?]*[A-Za-z]/g, '')
-    .replaceAll(THIN_SPACE, ' ');
+  const withoutEscapes = stripAnsi(text).replaceAll(THIN_SPACE, ' ');
   return withoutEscapes.slice(withoutEscapes.lastIndexOf('\r') + 1).trimEnd();
 }
 

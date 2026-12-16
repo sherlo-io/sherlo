@@ -6,10 +6,15 @@
  */
 import chalk from 'chalk';
 import type { Agent } from 'package-manager-detector';
-import typedInitCommand from '../commands/init/typedInitCommand';
 import { pickInstallOutput } from './installOutput';
 import type { InitRefusal } from './initRefusal';
-import { commandLine, plainWords, rerunLines, makeRefusal } from './initRefusal';
+import {
+  commandLine,
+  plainWords,
+  rerunLines,
+  commandsThenSetupLines,
+  makeRefusal,
+} from './initRefusal';
 
 /** A package install setup ran itself failed: what the screen needs of it. */
 export type FailedInstall = {
@@ -66,8 +71,7 @@ export function renderSherloNotPublished({
   return makeRefusal(`Sherlo ${version} isn't published yet`, [
     ...installOutput(failed),
     '',
-    plainWords('Run setup again later:'),
-    commandLine(typedInitCommand()),
+    ...commandsThenSetupLines('Run setup again later:'),
   ]);
 }
 
@@ -98,8 +102,7 @@ export function renderSherloHeldBackByYarn({
           : `Yarn holds new packages back for ${wait} (its npmMinimalAgeGate setting).`
       ),
       '',
-      plainWords('Run setup again then:'),
-      commandLine(typedInitCommand()),
+      ...commandsThenSetupLines('Run setup again then:'),
     ]
   );
 }
@@ -128,8 +131,7 @@ export function renderStorybookInstallerFailed(failed: FailedInstall): InitRefus
   return makeRefusal("Storybook's installer failed", [
     ...installOutput(failed),
     '',
-    plainWords('Fix the error shown above, then run setup again:'),
-    commandLine(typedInitCommand()),
+    ...commandsThenSetupLines('Fix the error shown above, then run setup again:'),
   ]);
 }
 

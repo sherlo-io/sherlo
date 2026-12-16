@@ -38,8 +38,18 @@ export const choiceName = (name: string): string => chalk.bold(name);
 export function rerunLines(backTo?: string): string[] {
   return [
     '',
-    plainWords('Then run setup again. It picks up where it stopped:'),
-    ...(backTo ? [commandLine(`cd ${backTo}`)] : []),
+    ...commandsThenSetupLines(
+      'Then run setup again. It picks up where it stopped:',
+      backTo ? [`cd ${backTo}`] : []
+    ),
+  ];
+}
+
+/** Plain words, then each command, then the setup command that carries on: the shape of nearly every fix. */
+export function commandsThenSetupLines(intro: string, commands: string[] = []): string[] {
+  return [
+    plainWords(intro),
+    ...commands.map((command) => commandLine(command)),
     commandLine(typedInitCommand()),
   ];
 }
@@ -50,9 +60,5 @@ export function makeRefusal(message: string, below: string[]): InitRefusal {
 
 /** Where setup runs, for every refusal that is about the folder. */
 export function goToFolderLines(folderWords: string, folder: string): string[] {
-  return [
-    plainWords(`Go to ${folderWords} and run setup again:`),
-    commandLine(`cd ${folder}`),
-    commandLine(typedInitCommand()),
-  ];
+  return commandsThenSetupLines(`Go to ${folderWords} and run setup again:`, [`cd ${folder}`]);
 }

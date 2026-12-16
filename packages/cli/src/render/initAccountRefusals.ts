@@ -9,7 +9,14 @@ import typedInitCommand from '../commands/init/typedInitCommand';
 import { LOGIN_COMMAND } from '../commands/login/constants';
 import { FULL_INIT_COMMAND, MAX_PROJECT_NAME_LENGTH, TEAM_OPTION } from '../constants';
 import type { InitRefusal } from './initRefusal';
-import { commandLine, plainWords, choiceName, rerunLines, makeRefusal } from './initRefusal';
+import {
+  commandLine,
+  plainWords,
+  choiceName,
+  rerunLines,
+  commandsThenSetupLines,
+  makeRefusal,
+} from './initRefusal';
 
 /**
  * The person is signed in but cannot reach the project the config or `--project` names: a teammate
@@ -112,7 +119,7 @@ export function renderTeamNotChosen({
  * `sentence` is the login's own, said once; the fix is the whole setup again, which starts a new one.
  */
 export function renderLoginNotFinished({ sentence }: { sentence: string }): InitRefusal {
-  return makeRefusal(sentence, [plainWords('Run setup again:'), commandLine(typedInitCommand())]);
+  return makeRefusal(sentence, commandsThenSetupLines('Run setup again:'));
 }
 
 /**
