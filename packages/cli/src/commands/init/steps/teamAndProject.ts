@@ -1,8 +1,9 @@
 /**
  * STEPS 3 AND 4 - WHICH TEAM AND PROJECT THIS APP BELONGS TO, with no question asked.
  *
- *   - A config that already names a project keeps it. Its team and project are looked up by name,
- *     which also checks early that this person can reach them (a teammate who cloned the repo).
+ *   - A config that already names a project keeps it, unless `--team` is given: then a new project
+ *     is made in that team. A kept project's team and project are looked up by name, which also
+ *     checks early that this person can reach them (a teammate who cloned the repo).
  *   - Otherwise the team is `--team`, or the one team the person is in, or a new one named after
  *     them ("Anna's team") when they are in none. A person in several teams is stopped and told how
  *     to name one: a guess could put the project where its team cannot see it, and a rerun costs

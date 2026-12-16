@@ -16,6 +16,7 @@
 import type * as babel from '@babel/types';
 import path from 'path';
 import parseBabelProgram from '../../helpers/parseBabelProgram';
+import toPosixPath from '../../helpers/toPosixPath';
 import type { ComponentProps, CoverageProps, PropFinding } from '../../render/coverage';
 import { MAX_NAMED_VALUES } from '../../render/coverage';
 import type { SourceFile } from './componentGaps';
@@ -314,7 +315,7 @@ export function literalValue(
 export function componentTypesFrom<Sym>(reader: TypeReader<Sym>, root: string): ComponentTypes {
   const isOwn = (file: string) =>
     file.startsWith(root + path.sep) && !file.split(/[\\/]/).includes('node_modules');
-  const relative = (file: string) => path.relative(root, file).split(path.sep).join('/');
+  const relative = (file: string) => toPosixPath(path.relative(root, file));
 
   return {
     componentAt(storyFile, position) {

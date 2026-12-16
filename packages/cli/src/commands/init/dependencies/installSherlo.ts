@@ -1,16 +1,10 @@
-import { readFile } from 'fs/promises';
 import { join } from 'path';
 import {
   SAFE_AREA_CONTEXT_PACKAGE_NAME,
   SHERLO_REACT_NATIVE_STORYBOOK_PACKAGE_NAME,
   STORYBOOK_REACT_NATIVE_PACKAGE_NAME,
 } from '../../../constants';
-import {
-  getCwd,
-  getErrorWithCustomMessage,
-  spinner as createSpinner,
-  throwError,
-} from '../../../helpers';
+import { getCwd, spinner as createSpinner, throwError } from '../../../helpers';
 import {
   renderInstallFailed,
   renderSherloHeldBackByYarn,
@@ -26,12 +20,12 @@ import {
 import type { InstallFailure } from '../../../seams/installFailures';
 import { workstation } from '../../../seams/workstation';
 import { setupReader } from '../../feedback/runningAgent';
-import { declaredDependencies } from '../../../helpers/projectJson';
 import { versionOfSpecifier } from '../../test/lockfilePackages';
 import { printLines } from '../helpers';
 import detectPackageManager from '../helpers/detectPackageManager';
 import getDeclaredPackageVersion from '../requirements/getDeclaredPackageVersion';
 import getPackageVersion from '../requirements/getPackageVersion';
+import { readAllDependencies } from '../requirements/hasDependency';
 import storybookUpgrade, { isStorybookPackage } from '../requirements/storybookUpgrade';
 import { compareCoreVersions, hasCoreVersion } from '../../../helpers/isPackageVersionCompatible';
 import {
@@ -63,27 +57,21 @@ export function storybookPinsExactPeers(version: string): boolean {
 async function installSherlo(): Promise<void> {
   const spinner = createSpinner(renderRunningInstallStep('installing-sherlo')).start();
 
-  let packageJson;
-  const packageJsonPath = join(getCwd(), 'package.json');
+  let dependencies;
   try {
-    packageJson = JSON.parse(await readFile(packageJsonPath, 'utf-8'));
+    dependencies = await readAllDependencies(join(getCwd(), 'package.json'));
   } catch (error) {
     spinner.fail();
 
     console.log();
 
-    throwError({
-      type: 'unexpected',
-      error: getErrorWithCustomMessage(error, `Invalid ${packageJsonPath}`),
-    });
+    throw error;
   }
 
   // An SDK the app already depends on (the step before this one left it alone when it is at this
   // tool's version) is at another version: it gets the newest its range allows, and the line says
   // Updated.
-  const hadSdk = Boolean(
-    declaredDependencies(packageJson)[SHERLO_REACT_NATIVE_STORYBOOK_PACKAGE_NAME]
-  );
+  const hadSdk = Boolean(dependencies[SHERLO_REACT_NATIVE_STORYBOOK_PACKAGE_NAME]);
   // A sibling app's SDK, hoisted to the monorepo root, is not this app's: not read as installed.
   const versionBeforeInstall = await getDeclaredPackageVersion(
     SHERLO_REACT_NATIVE_STORYBOOK_PACKAGE_NAME
