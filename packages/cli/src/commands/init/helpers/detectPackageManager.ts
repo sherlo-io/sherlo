@@ -15,8 +15,11 @@ import fs from 'fs';
 import path from 'path';
 import { type Agent, detect, LOCKS } from 'package-manager-detector';
 import { getCwd, throwError } from '../../../helpers';
+import foldersUpToRoot from '../../../helpers/foldersUpToRoot';
 import isFile from '../../../helpers/isFile';
+import { readProjectJson } from '../../../helpers/projectJson';
 import { renderNoPackageManager, renderTwoLockfiles } from '../../../render/initAppRefusals';
+import { readIfThere } from '../../../seams/iosConfiguration';
 
 async function detectPackageManager(folder: string): Promise<Agent> {
   refuseTwoLockfiles(folder);
@@ -41,15 +44,14 @@ export default detectPackageManager;
  * there settles it, as it settles it for the detector. bun.lock beside bun.lockb is one manager.
  */
 function refuseTwoLockfiles(folder: string): void {
-  let directory = path.resolve(folder);
-  const { root } = path.parse(directory);
-  while (directory !== root) {
+  // The root folder is not searched.
+  for (const directory of foldersUpToRoot(path.resolve(folder)).slice(0, -1)) {
     const lockfiles = Object.keys(LOCKS).filter((lockfile) =>
       isFile(path.join(directory, lockfile))
     );
     if (lockfiles.length > 0) {
       const managers = new Set(lockfiles.map((lockfile) => LOCKS[lockfile]));
-      if (managers.size > 1 && !hasPackageManagerField(path.join(directory, 'package.json'))) {
+      if (managers.size > 1 && !hasPackageManagerField(directory)) {
         throwError(
           renderTwoLockfiles({
             lockfiles: lockfiles.map((lockfile) =>
@@ -61,16 +63,11 @@ function refuseTwoLockfiles(folder: string): void {
       }
       return;
     }
-    directory = path.dirname(directory);
   }
 }
 
-function hasPackageManagerField(packageJson: string): boolean {
-  try {
-    return typeof JSON.parse(readText(packageJson)).packageManager === 'string';
-  } catch {
-    return false;
-  }
+function hasPackageManagerField(folder: string): boolean {
+  return typeof readProjectJson(folder, 'package.json')?.packageManager === 'string';
 }
 
 /**
@@ -78,28 +75,15 @@ function hasPackageManagerField(packageJson: string): boolean {
  * project folder.
  */
 export function folderHoldingYarnLock(folder: string): string | undefined {
-  let directory = path.resolve(folder);
-  const { root } = path.parse(directory);
-  while (directory !== root) {
-    if (fs.existsSync(path.join(directory, 'yarn.lock'))) return directory;
-    directory = path.dirname(directory);
-  }
-  return undefined;
+  return foldersUpToRoot(path.resolve(folder))
+    .slice(0, -1)
+    .find((directory) => fs.existsSync(path.join(directory, 'yarn.lock')));
 }
 
 function isModernYarnFolder(lockFolder: string): boolean {
-  const lockText = readText(path.join(lockFolder, 'yarn.lock'));
+  const lockText = readIfThere(path.join(lockFolder, 'yarn.lock')) ?? '';
   if (/^__metadata:/m.test(lockText)) return true;
 
-  const yarnrcText = readText(path.join(lockFolder, '.yarnrc.yml'));
+  const yarnrcText = readIfThere(path.join(lockFolder, '.yarnrc.yml')) ?? '';
   return /^yarnPath:/m.test(yarnrcText);
-}
-
-/** A file's text, or '' when there is none to read. */
-export function readText(file: string): string {
-  try {
-    return fs.readFileSync(file, 'utf-8');
-  } catch {
-    return '';
-  }
 }

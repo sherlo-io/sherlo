@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { getCwd, throwError } from '../../../helpers';
+import foldersUpToRoot from '../../../helpers/foldersUpToRoot';
 import { renderFileAccessFailed } from '../../../render/initAppRefusals';
 import { type FailedInitStep, renderFailedInitStepLine } from '../../../render/initSteps';
 import printLines from './printLines';
@@ -72,18 +73,15 @@ export function whatBlocks(file: string): string | null {
     return `${named(file)} is a folder: remove it`;
   }
 
-  let folder = path.dirname(file);
-  while (true) {
+  for (const folder of foldersUpToRoot(path.dirname(file))) {
     const stat = statOf(folder);
     if (stat) {
       return stat.isDirectory()
         ? null
         : `${named(folder)} is a file, not a folder: rename or remove it`;
     }
-    const parent = path.dirname(folder);
-    if (parent === folder) return null;
-    folder = parent;
   }
+  return null;
 }
 
 /**

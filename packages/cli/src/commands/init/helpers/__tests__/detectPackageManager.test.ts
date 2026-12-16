@@ -1,8 +1,8 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { afterEach, describe, expect, it } from 'vitest';
-import detectPackageManager from '../detectPackageManager';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import detectPackageManager, { folderHoldingYarnLock } from '../detectPackageManager';
 
 const madeFolders: string[] = [];
 
@@ -17,6 +17,7 @@ function projectWith(files: Record<string, string>): string {
 }
 
 afterEach(() => {
+  vi.restoreAllMocks();
   for (const folder of madeFolders.splice(0)) fs.rmSync(folder, { recursive: true, force: true });
 });
 
@@ -67,5 +68,31 @@ describe('the package manager is read off the lockfile and the yarnPath', () => 
     await expect(detectPackageManager(folder)).rejects.toThrow(
       "Can't tell which package manager this app uses"
     );
+  });
+
+  it('two lockfiles are settled by the packageManager field beside them', async () => {
+    const folder = projectWith({
+      'package.json': JSON.stringify({ packageManager: 'npm@10.0.0' }),
+      'yarn.lock': '# yarn lockfile v1\n',
+      'package-lock.json': '{}',
+    });
+    expect(await detectPackageManager(folder)).toBe('npm');
+  });
+
+  it('a package.json that is not JSON names no package manager', async () => {
+    const folder = projectWith({ 'package.json': '{ "packageManager": "pnpm@9.0.0"' });
+    await expect(detectPackageManager(folder)).rejects.toThrow(
+      "Can't tell which package manager this app uses"
+    );
+  });
+});
+
+describe('the folder holding the yarn.lock', () => {
+  it('never counts the top of the disk, where no project lives', () => {
+    const folder = projectWith({ 'package.json': PACKAGE_JSON });
+    const rootLock = path.join(path.parse(folder).root, 'yarn.lock');
+    const realExists = fs.existsSync;
+    vi.spyOn(fs, 'existsSync').mockImplementation((file) => file === rootLock || realExists(file));
+    expect(folderHoldingYarnLock(folder)).toBeUndefined();
   });
 });

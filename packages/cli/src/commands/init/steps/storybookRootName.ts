@@ -32,6 +32,7 @@
 import fs from 'fs';
 import path from 'path';
 import { getCwd } from '../../../helpers';
+import { readTextIfThere } from '../../../helpers/installedPods';
 import type { RootRegistration } from '../../../render/initOpenStorybookSteps';
 import rootRegistration from './rootRegistration';
 import storybookFolder, { storybookFile } from './storybookFolder';
@@ -83,9 +84,8 @@ export function registeredUnderAppName(index: string, registration: RootRegistra
  */
 export function readStorybookRootName(indexFile: string): string | null {
   const indexPath = path.join(getCwd(), indexFile);
-  if (!fs.existsSync(indexPath)) return null;
   const exported = /^export default ([A-Za-z_$][\w$]*);?[ \t]*$/m.exec(
-    fs.readFileSync(indexPath, 'utf8')
+    readTextIfThere(indexPath) ?? ''
   );
   return exported ? exported[1] : null;
 }
@@ -96,9 +96,8 @@ function storybookRootName(): void {
   if (!folder) return;
 
   const indexPath = path.join(getCwd(), storybookFile(folder, 'index'));
-  if (!fs.existsSync(indexPath)) return;
+  const index = readTextIfThere(indexPath) ?? '';
 
-  const index = fs.readFileSync(indexPath, 'utf8');
   const registered = registeredUnderAppName(index, rootRegistration());
   if (registered !== index) fs.writeFileSync(indexPath, registered);
 }
