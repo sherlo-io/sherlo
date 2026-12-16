@@ -5,7 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const app = vi.hoisted(() => ({ root: '', config: null as Record<string, unknown> | null }));
 vi.mock('../../../../helpers/getCwd', () => ({ default: () => app.root }));
-vi.mock('../../../../helpers/readAppConfig', () => ({ default: async () => app.config }));
+vi.mock('../../../../helpers/readAppConfig', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  default: async () => app.config,
+}));
 
 import rootComponentFile from '../rootComponentFile';
 
@@ -42,6 +45,12 @@ describe("the app's root component", () => {
     appWith(['src/App.jsx']);
 
     expect(await rootComponentFile(false)).toEqual({ file: 'src/App.jsx', found: true });
+  });
+
+  it('is the App file after passing over a folder named like a source file', async () => {
+    appWith(['App.tsx/inner.txt', 'App.js']);
+
+    expect(await rootComponentFile(false)).toEqual({ file: 'App.js', found: true });
   });
 
   it('names the most common file, not found, when the app has none', async () => {

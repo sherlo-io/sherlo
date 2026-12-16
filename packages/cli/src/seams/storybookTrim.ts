@@ -4,6 +4,7 @@
  * only reads and writes. The installer's own files stay as they are but for what is named here.
  */
 import { SAFE_AREA_CONTEXT_PACKAGE_NAME } from '../constants';
+import { isPlugin } from '../helpers/readAppConfig';
 
 export const ASYNC_STORAGE_PACKAGE = '@react-native-async-storage/async-storage';
 
@@ -49,10 +50,6 @@ export function withoutActionsAddon(main: string): string {
 }
 
 export type AppJson = { expo?: { plugins?: unknown[] } };
-
-function pluginName(plugin: unknown): unknown {
-  return Array.isArray(plugin) ? plugin[0] : plugin;
-}
 
 /**
  * The package.json without the packages, the `imports` entry and the storybook:ios and
@@ -127,12 +124,12 @@ export function withLiteMode(metroConfig: string): string {
  */
 export function withoutDatetimepickerPlugin(appJson: AppJson, appsAppJson: AppJson): AppJson {
   const plugins = appJson.expo?.plugins;
-  const appHadIt = appsAppJson.expo?.plugins?.some(
-    (plugin) => pluginName(plugin) === DATETIMEPICKER_PLUGIN
+  const appHadIt = appsAppJson.expo?.plugins?.some((plugin) =>
+    isPlugin(plugin, DATETIMEPICKER_PLUGIN)
   );
   if (!plugins || appHadIt) return appJson;
 
-  const kept = plugins.filter((plugin) => pluginName(plugin) !== DATETIMEPICKER_PLUGIN);
+  const kept = plugins.filter((plugin) => !isPlugin(plugin, DATETIMEPICKER_PLUGIN));
   if (kept.length === plugins.length) return appJson;
   const { plugins: _removed, ...expo } = appJson.expo!;
   return { ...appJson, expo: kept.length > 0 ? { ...expo, plugins: kept } : expo };

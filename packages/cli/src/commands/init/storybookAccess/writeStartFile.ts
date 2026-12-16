@@ -15,6 +15,7 @@
 import fs from 'fs';
 import path from 'path';
 import toPosixPath from '../../../helpers/toPosixPath';
+import { importPath } from '../../../render/initLines';
 import { detectEntryFile } from '../../test/detectBundler';
 import { modeImportLine, startFileBranch } from './startFileBranch';
 
@@ -88,7 +89,7 @@ function writeStartFile(projectRoot: string, storybookFolder: string): StartFile
 export default writeStartFile;
 
 /** The SDK's reader of the Storybook start file: a plain script, loaded only when asked. */
-function storybookSetupReader(): StorybookSetupReader {
+export function storybookSetupReader(): StorybookSetupReader {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   return require('../../../../../react-native-storybook/metro/detectStorybookSetup');
 }
@@ -124,8 +125,8 @@ function appEntryRequest(projectRoot: string, startFile: string): string | null 
 
   // Found paths follow symlinks, so the start file's folder is resolved the same way.
   const withoutExtension = entryPath.replace(/\.[jt]sx?$/, '');
-  const request = toPosixPath(
-    path.relative(fs.realpathSync(path.dirname(startFile)), withoutExtension)
+  return importPath(
+    toPosixPath(fs.realpathSync(path.dirname(startFile))),
+    toPosixPath(withoutExtension)
   );
-  return request.startsWith('.') ? request : `./${request}`;
 }

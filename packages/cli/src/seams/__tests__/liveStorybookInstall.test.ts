@@ -167,6 +167,21 @@ describe("setup's Storybook install on disk", () => {
     expect(readJson('package.json').dependencies.storybook).toBe('11.0.1');
   });
 
+  it('trims the main file after passing over a folder named like it', async () => {
+    writeApp(root, { name: 'app' });
+    run.layFiles = (projectRoot) => {
+      layInstallerFiles(projectRoot);
+      const main = path.join(projectRoot, '.rnstorybook/main.ts');
+      fs.renameSync(main, path.join(projectRoot, '.rnstorybook/main.js'));
+      fs.mkdirSync(main);
+    };
+
+    await install();
+
+    expect(read('.rnstorybook/main.js')).not.toContain('addon-ondevice-actions');
+    expect(read('.rnstorybook/main.js')).toContain('addon-ondevice-controls');
+  });
+
   it('puts the lite UI in the index of an Expo app only', async () => {
     writeApp(root, { name: 'app', dependencies: { expo: '~57.0.0' } });
     await install();
