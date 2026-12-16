@@ -36,7 +36,7 @@ export function hasCoreVersion(version: string): boolean {
  * Ignores pre-release tags and build metadata.
  * @returns -1 if version < minVersion, 0 if equal, 1 if version > minVersion
  */
-function compareCoreVersions(version: string, minVersion: string): number {
+export function compareCoreVersions(version: string, minVersion: string): number {
   const versionParts = parseCoreVersion(version);
   const minVersionParts = parseCoreVersion(minVersion);
 

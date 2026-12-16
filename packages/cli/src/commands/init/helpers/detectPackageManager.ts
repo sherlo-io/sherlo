@@ -66,7 +66,7 @@ function refuseTwoLockfiles(folder: string): void {
   }
 }
 
-function hasPackageManagerField(folder: string): boolean {
+export function hasPackageManagerField(folder: string): boolean {
   return typeof readProjectJson(folder, 'package.json')?.packageManager === 'string';
 }
 

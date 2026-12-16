@@ -39,7 +39,7 @@ import {
 } from '../../../render/initSteps';
 import type { StorybookInstallFailure } from '../../../seams/installFailures';
 import { workstation } from '../../../seams/workstation';
-import { addCommand, managerCommand } from '../dependencies/installCommands';
+import { managerCommand, withYarnJson } from '../dependencies/installCommands';
 import { printLines } from '../helpers';
 import detectPackageManager from '../helpers/detectPackageManager';
 import findPackageJsonPaths, { pnpmWorkspaceFile } from '../requirements/findPackageJsonPaths';
@@ -72,8 +72,9 @@ async function storybook({
     ...STORYBOOK_INSTALLER.flags,
   ]);
   // npm alone saves a named version with a caret unless told to keep it exact.
-  const command = `${addCommand(
+  const command = `${managerCommand(
     tool,
+    'add',
     Object.entries(STORYBOOK_VERSIONS).map(([name, version]) => `${name}@${version}`)
   )}${tool === 'npm' ? ' --save-exact' : ''}`;
 
@@ -88,10 +89,9 @@ async function storybook({
   // packages a lite setup needs, safe-area-context) are named, as every change setup makes is.
   let updatedPnpmSettings = false;
   try {
-    // Only `--json` lets Yarn 2+ tell an error from a warning (../../../render/installOutput).
     ({ updatedPnpmSettings } = await workstation().installStorybook({
       installerCommand,
-      command: tool === 'yarn@berry' ? `${command} --json` : command,
+      command: withYarnJson(tool, command),
       projectRoot,
       pnpmSettingsFile,
     }));

@@ -200,6 +200,16 @@ describe('what the workflow takes from the app', () => {
     expect((await runTheStep()).workflow).not.toContain('version: 10.4.1');
   });
 
+  it("reads the packageManager field with setup's one reader", async () => {
+    fs.rmSync(path.join(root, 'package-lock.json'));
+    fs.writeFileSync(path.join(root, 'pnpm-lock.yaml'), 'lockfileVersion: 9\n');
+    pnpmVersion = '10.4.1';
+    // A field that is no string names no package manager, as the detector reads it.
+    fs.writeFileSync(path.join(root, 'package.json'), '{"packageManager":5}');
+
+    expect((await runTheStep()).workflow).toContain('version: 10.4.1');
+  });
+
   it("gives a Deno app npm's workflow", async () => {
     fs.rmSync(path.join(root, 'package-lock.json'));
     fs.writeFileSync(path.join(root, 'deno.lock'), '{}');

@@ -203,4 +203,9 @@ describe('npm stopping on the exact versions some Storybook releases demand', ()
       )
     ).toEqual(['10.5.2', '10.6.0', '10.6.1']);
   });
+
+  it('a Storybook version that is no three numbers pins nothing, and a prerelease tag is not read', () => {
+    expect(['10.6', '10', 'latest', ''].filter(storybookPinsExactPeers)).toEqual([]);
+    expect(storybookPinsExactPeers('10.6.1-canary.3')).toBe(true);
+  });
 });

@@ -19,5 +19,10 @@ export default typedInitCommand;
 
 /** The value as one shell word: as typed when the shell reads it as is, quoted otherwise. */
 function shellWord(value: string): string {
-  return /^[\w@%+=:,./-]+$/.test(value) ? value : `'${value.replace(/'/g, `'\\''`)}'`;
+  return /^[\w@%+=:,./-]+$/.test(value) ? value : quotedShellWord(value);
+}
+
+/** The value inside single quotes, whatever it holds: each quote in it closed, escaped, reopened. */
+export function quotedShellWord(value: string): string {
+  return `'${value.replace(/'/g, `'\\''`)}'`;
 }

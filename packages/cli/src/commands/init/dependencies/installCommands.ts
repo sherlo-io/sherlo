@@ -1,9 +1,12 @@
 import { type Agent, resolveCommand } from 'package-manager-detector';
 import { SHERLO_REACT_NATIVE_STORYBOOK_PACKAGE_NAME } from '../../../constants';
 
-/** The package manager's own `add` command line for these packages, as a person types it. */
-export function addCommand(tool: Agent, packageSpecs: string[]): string {
-  return managerCommand(tool, 'add', packageSpecs);
+/**
+ * The command as the tool runs it: Yarn 2+ gets `--json`, which alone lets it tell an error from a
+ * warning (../../../render/installOutput). Every other manager runs the command as it is.
+ */
+export function withYarnJson(tool: Agent, command: string): string {
+  return tool === 'yarn@berry' ? `${command} --json` : command;
 }
 
 /**

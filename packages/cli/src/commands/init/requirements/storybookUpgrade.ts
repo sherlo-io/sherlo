@@ -21,6 +21,7 @@
 import { dirname, relative } from 'path';
 import { STORYBOOK_REACT_NATIVE_PACKAGE_NAME } from '../../../constants';
 import { getCwd } from '../../../helpers';
+import { compareCoreVersions, hasCoreVersion } from '../../../helpers/isPackageVersionCompatible';
 import type { StorybookUpgrade } from '../../../render/initStorybookRefusals';
 import { workstation } from '../../../seams/workstation';
 import { managerCommand } from '../dependencies/installCommands';
@@ -71,7 +72,7 @@ const PNPM_ALLOW_ESBUILD = '--allow-build=esbuild';
  * `pnpm add` takes `--allow-build` from pnpm 10.4.0 (pnpm's CHANGELOG, 10.4.0 Minor Changes); before
  * it the flag was dlx's and create's alone (10.2.0), so an older pnpm gets the add without it.
  */
-const PNPM_ADD_ALLOW_BUILD_SINCE = [10, 4, 0];
+const PNPM_ADD_ALLOW_BUILD_SINCE = '10.4.0';
 
 async function storybookUpgrade(): Promise<StorybookUpgrade> {
   const { current, monorepoRoot } = await findPackageJsonPaths();
@@ -82,7 +83,10 @@ async function storybookUpgrade(): Promise<StorybookUpgrade> {
 
   const tool = await detectPackageManager(holderFolder);
   const dependencyNames = Object.keys(holder ? await readAllDependencies(holder) : {});
-  const storybookPackages = dependencyNames.filter((name) => name.startsWith('@storybook/')).sort();
+  // `storybook` itself is handled apart below: it is removed only when held, added always.
+  const storybookPackages = dependencyNames
+    .filter((name) => isStorybookPackage(name) && name !== 'storybook')
+    .sort();
 
   const ended = storybookPackages.filter(
     (name) => !RELEASED_AT_10.has(name) && !OWN_VERSION_LINE.has(name)
@@ -107,12 +111,13 @@ async function storybookUpgrade(): Promise<StorybookUpgrade> {
 
 /** Null (pnpm's version unread) adds no flag: an unknown flag fails the whole add. */
 export function pnpmTakesAllowBuild(pnpmVersion: string | null): boolean {
-  if (pnpmVersion === null) return false;
-  const parts = pnpmVersion.split(/[.-]/).map(Number);
-  for (const [index, since] of PNPM_ADD_ALLOW_BUILD_SINCE.entries()) {
-    if (parts[index] !== since) return parts[index] > since;
-  }
-  return true;
+  if (pnpmVersion === null || !hasCoreVersion(pnpmVersion)) return false;
+  return compareCoreVersions(pnpmVersion, PNPM_ADD_ALLOW_BUILD_SINCE) >= 0;
+}
+
+/** Storybook's own packages: `storybook` and everything in the @storybook scope. */
+export function isStorybookPackage(name: string): boolean {
+  return name === 'storybook' || name.startsWith('@storybook/');
 }
 
 export default storybookUpgrade;
