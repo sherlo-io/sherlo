@@ -40,6 +40,7 @@ import { liveWorkstation } from '../workstation';
 
 const INSTALLER = 'npx create-storybook@11.0.1 --type react_native --skip-install --yes';
 const INSTALL = 'npm i storybook@11.0.1';
+const ASYNC_STORAGE = '@react-native-async-storage/async-storage';
 let root = '';
 let logFile: string | undefined;
 
@@ -105,6 +106,7 @@ describe("setup's Storybook install on disk", () => {
     expect(packageJson.scripts).toBeUndefined();
     expect(packageJson.devDependencies).toBeUndefined();
     expect(packageJson.dependencies).toEqual({
+      [ASYNC_STORAGE]: '3.2.1',
       '@storybook/react-native': '11.0.1',
       '@storybook/react-native-ui-lite': '11.0.1',
       expo: '~57.0.0',
@@ -335,11 +337,28 @@ describe("setup's Storybook install on disk", () => {
     expect(read('pnpm-workspace.yaml')).toBe('allowBuilds:\n  esbuild: true\n');
   });
 
-  it("the live workstation's install asks the workstation's own reader for the async-storage release", async () => {
+  it('a bare app with no async-storage gets the pinned async-storage and reads no registry', async () => {
     writeApp(root, { name: 'app', dependencies: { 'react-native': '0.85.0' } });
+    const reader = vi.fn(async () => ({ version: '9.9.9', iosMinimum: '13.0' }));
+
+    await install(reader);
+
+    expect(reader).not.toHaveBeenCalled();
+    expect(readJson('package.json').dependencies[ASYNC_STORAGE]).toBe('3.2.1');
+    expect(read('.rnstorybook/index.ts')).toContain('AsyncStorage');
+  });
+
+  it("the live workstation's install asks the workstation's own reader for the Expo SDK's async-storage release", async () => {
+    writeApp(root, { name: 'app', dependencies: { expo: '~57.0.0' } });
+    fs.mkdirSync(path.join(root, 'node_modules/expo'), { recursive: true });
+    fs.writeFileSync(path.join(root, 'node_modules/expo/package.json'), '{}');
+    fs.writeFileSync(
+      path.join(root, 'node_modules/expo/bundledNativeModules.json'),
+      JSON.stringify({ [ASYNC_STORAGE]: '2.5.0' })
+    );
     const reader = vi
       .spyOn(liveWorkstation, 'readAsyncStorageRelease')
-      .mockResolvedValue({ version: '9.9.9', iosMinimum: '15.0' });
+      .mockResolvedValue({ version: '2.5.0', iosMinimum: '15.0' });
 
     await liveWorkstation.installStorybook({
       installerCommand: INSTALLER,
@@ -348,10 +367,8 @@ describe("setup's Storybook install on disk", () => {
       pnpmSettingsFile: path.join(root, 'pnpm-workspace.yaml'),
     });
 
-    expect(reader).toHaveBeenCalledWith('latest');
-    expect(readJson('package.json').dependencies['@react-native-async-storage/async-storage']).toBe(
-      '^9.9.9'
-    );
+    expect(reader).toHaveBeenCalledWith('2.5.0');
+    expect(readJson('package.json').dependencies[ASYNC_STORAGE]).toBe('2.5.0');
     reader.mockRestore();
   });
 

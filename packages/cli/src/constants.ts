@@ -63,6 +63,11 @@ export const STORYBOOK_VERSIONS = {
   storybook: '11.0.1',
 };
 /**
+ * async-storage for a bare app that has none, at the version Sherlo tested - never `latest` at run
+ * time. Its podspec declares iOS 15.0, the first iOS Sherlo's simulators run it on.
+ */
+export const BARE_APP_ASYNC_STORAGE_VERSION = '3.2.1';
+/**
  * Storybook's installer at the version Sherlo tested, with the answers it would ask for: a React
  * Native project, no install of its own (setup installs once, after the trim), no questions. Each
  * flag is pinned in the installer's test: read `npx create-storybook@<version> --help` before a

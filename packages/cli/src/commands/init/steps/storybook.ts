@@ -7,7 +7,8 @@
  * and gives an app with `expo` the lite UI the installer gives only a bare app; on a
  * bare app with Expo modules, or one renamed in its native code, registers that index under the name
  * its native code opens (./storybookRootName); names
- * async-storage in package.json, which the index imports; then installs once with the project's
+ * async-storage in package.json, which the index imports (a bare app gets the version Sherlo
+ * tested, an Expo app its SDK's pick); then installs once with the project's
  * package manager. The installer's example stories, its preview.tsx and its `.gitignore`
  * lines stay: the first test photographs those stories until the project has stories of its own.
  *

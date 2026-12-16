@@ -8,7 +8,12 @@
  */
 import fs from 'fs';
 import path from 'path';
-import { EXPO_PACKAGE_NAME, REACT_NATIVE_PACKAGE_NAME, STORYBOOK_VERSIONS } from '../constants';
+import {
+  BARE_APP_ASYNC_STORAGE_VERSION,
+  EXPO_PACKAGE_NAME,
+  REACT_NATIVE_PACKAGE_NAME,
+  STORYBOOK_VERSIONS,
+} from '../constants';
 import type { AsyncStorageRelease } from './asyncStorageRelease';
 import { findInstalledPackageJsonPath } from '../commands/init/requirements/findPackageJsonPaths';
 import getPackageVersion from '../commands/init/requirements/getPackageVersion';
@@ -90,7 +95,8 @@ function reactNativeIsBelow0_87(projectRoot: string): boolean | null {
 
 /**
  * The packages setup names in package.json beside Storybook's own. async-storage only where the app
- * declares none and the release setup would add declares iOS 15 or higher; the animation packages
+ * declares none: the pinned version on a bare app, the SDK's pick on an Expo app when it declares
+ * iOS 15 or higher; the animation packages
  * only where the app has none. `skippedAsyncStorage` says the index must go without it.
  */
 async function packagesToAdd(
@@ -104,14 +110,18 @@ async function packagesToAdd(
   const added: Record<string, string> = {};
 
   // An app that declares async-storage keeps its line and its index, on every package manager.
-  // Otherwise an app with expo gets the version its SDK picks, a bare app the newest release.
+  // Otherwise an app with expo gets the version its SDK picks, a bare app the version Sherlo tested
+  // (the registry is not read for it).
   const appsAsyncStorage = ASYNC_STORAGE_PACKAGE in declared;
-  const wanted = bundled ? bundled[ASYNC_STORAGE_PACKAGE] : 'latest';
+  const wanted = bundled?.[ASYNC_STORAGE_PACKAGE];
   const release =
     !appsAsyncStorage && wanted ? await readRelease(wanted.replace(/^[~^]/, '')) : null;
-  const addsAsyncStorage =
-    release !== null && parseFloat(release.iosMinimum) >= MIN_ASYNC_STORAGE_IOS;
-  if (addsAsyncStorage) added[ASYNC_STORAGE_PACKAGE] = bundled ? wanted : `^${release.version}`;
+  const addsAsyncStorage = bundled
+    ? release !== null && parseFloat(release.iosMinimum) >= MIN_ASYNC_STORAGE_IOS
+    : !appsAsyncStorage;
+  if (addsAsyncStorage) {
+    added[ASYNC_STORAGE_PACKAGE] = wanted ?? BARE_APP_ASYNC_STORAGE_VERSION;
+  }
 
   const animation = bundled
     ? Object.fromEntries(

@@ -48,22 +48,33 @@ afterEach(() => {
   fs.rmSync(root, { recursive: true, force: true });
 });
 
-/** WHETHER SETUP ADDS ASYNC-STORAGE: only a release that declares iOS 15 or higher. */
+/** An Expo app whose installed SDK bundles async-storage at 2.2.0. */
+function writeExpoApp() {
+  writeApp(root, { name: 'app', dependencies: { expo: '~57.0.0' } });
+  fs.mkdirSync(path.join(root, 'node_modules/expo'), { recursive: true });
+  fs.writeFileSync(path.join(root, 'node_modules/expo/package.json'), '{}');
+  fs.writeFileSync(
+    path.join(root, 'node_modules/expo/bundledNativeModules.json'),
+    JSON.stringify({ [ASYNC_STORAGE_PACKAGE]: '2.2.0' })
+  );
+}
+
+/** WHETHER SETUP ADDS ASYNC-STORAGE: a bare app always, an Expo app only on a release declaring iOS 15 or higher. */
 describe('whether setup adds async-storage', () => {
-  it('a bare app gets async-storage only when its newest release declares iOS 15 or higher', async () => {
-    writeApp(root, { name: 'app', dependencies: { 'react-native': '0.85.0' } });
-    await install({ version: '3.0.2', iosMinimum: '15.0' });
-    expect(dependencies()[ASYNC_STORAGE_PACKAGE]).toBe('^3.0.2');
+  it('an Expo app gets its SDK pick only when that release declares iOS 15 or higher', async () => {
+    writeExpoApp();
+    await install({ version: '2.2.0', iosMinimum: '15.0' });
+    expect(dependencies()[ASYNC_STORAGE_PACKAGE]).toBe('2.2.0');
     expect(read('.rnstorybook/index.ts')).toContain('AsyncStorage.getItem');
 
     fs.rmSync(path.join(root, '.rnstorybook'), { recursive: true });
-    writeApp(root, { name: 'app', dependencies: { 'react-native': '0.85.0' } });
+    writeExpoApp();
     await install({ version: '2.2.0', iosMinimum: '13.4' });
     expect(dependencies()).not.toHaveProperty(ASYNC_STORAGE_PACKAGE);
   });
 
-  it('a bare app without it loses the AsyncStorage import and storage from the index, with shouldPersistSelection false', async () => {
-    writeApp(root, { name: 'app', dependencies: { 'react-native': '0.85.0' } });
+  it('an Expo app without it loses the AsyncStorage import and storage from the index, with shouldPersistSelection false', async () => {
+    writeExpoApp();
 
     await install({ version: '2.2.0', iosMinimum: '13.4' });
 
@@ -74,7 +85,7 @@ describe('whether setup adds async-storage', () => {
   });
 
   it('an unreadable iOS minimum skips async-storage and the run goes on', async () => {
-    writeApp(root, { name: 'app', dependencies: { 'react-native': '0.85.0' } });
+    writeExpoApp();
 
     await install(null);
 
