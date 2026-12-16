@@ -4,11 +4,17 @@
  * Pure, like everything under ./: state in, the `message` and `below` that `throwError` prints.
  * What every refusal ends on, and how it is built, is ./initRefusal.
  */
-import typedInitCommand from '../commands/init/typedInitCommand';
 import { renderCode } from './initLines';
 import type { FeedbackReader } from './initFeedback';
 import type { InitRefusal } from './initRefusal';
-import { commandLine, plainWords, rerunLines, makeRefusal, goToFolderLines } from './initRefusal';
+import {
+  commandLine,
+  plainWords,
+  rerunLines,
+  commandsThenSetupLines,
+  makeRefusal,
+  goToFolderLines,
+} from './initRefusal';
 
 /** The folder has no package.json at all. */
 export function renderNotInAnApp({ folder }: { folder: string }): InitRefusal {
@@ -32,17 +38,16 @@ export function renderMonorepoRoot({ appFolders }: { appFolders: string[] }): In
             plainWords('Apps found:'),
             ...appFolders.map((folder) => commandLine(folder)),
             '',
-            plainWords('Go to the one to test and run setup again:'),
             // A placeholder, not the first app: a real folder here reads as setup's own pick.
-            commandLine('cd <your app folder>'),
-            commandLine(typedInitCommand()),
+            ...commandsThenSetupLines('Go to the one to test and run setup again:', [
+              'cd <your app folder>',
+            ]),
           ]
         : // NO APP IN ANY WORKSPACE: a folder placeholder would send the reader looking for one
           // here, so the screen says none was found and where setup runs instead.
           [
             plainWords("No React Native app was found in this workspace's packages."),
-            plainWords("Run setup inside your React Native app's folder:"),
-            commandLine(typedInitCommand()),
+            ...commandsThenSetupLines("Run setup inside your React Native app's folder:"),
           ];
 
   return makeRefusal('This folder is a monorepo root', fix);
@@ -71,9 +76,7 @@ export function renderWorkspacesWrongShape({
     plainWords("Change it to a list of your apps' folders, like:"),
     commandLine('"workspaces": ["apps/*"]'),
     '',
-    plainWords('Install your dependencies, then run setup again:'),
-    commandLine(installCommand),
-    commandLine(typedInitCommand()),
+    ...commandsThenSetupLines('Install your dependencies, then run setup again:', [installCommand]),
   ]);
 }
 
@@ -136,9 +139,7 @@ export function renderPackagesNotInstalled({
   installCommand: string;
 }): InitRefusal {
   return makeRefusal(`${packageName} isn't installed`, [
-    plainWords('Install your dependencies, then run setup again:'),
-    commandLine(installCommand),
-    commandLine(typedInitCommand()),
+    ...commandsThenSetupLines('Install your dependencies, then run setup again:', [installCommand]),
   ]);
 }
 
@@ -166,9 +167,7 @@ export function renderPlugNPlay({
         : [plainWords(`Create ${yarnrc} with this line:`)]),
     commandLine('nodeLinker: node-modules'),
     '',
-    plainWords('Install your dependencies, then run setup again:'),
-    commandLine('yarn install'),
-    commandLine(typedInitCommand()),
+    ...commandsThenSetupLines('Install your dependencies, then run setup again:', ['yarn install']),
   ]);
 }
 
@@ -207,10 +206,10 @@ export function renderReactNativeTooOld({
       : []),
     ...(isExpo
       ? [
-          plainWords('Upgrade Expo, then run setup again:'),
-          commandLine(`npx expo install expo@^${minExpoSdk}.0.0`),
-          commandLine('npx expo install --fix'),
-          commandLine(typedInitCommand()),
+          ...commandsThenSetupLines('Upgrade Expo, then run setup again:', [
+            `npx expo install expo@^${minExpoSdk}.0.0`,
+            'npx expo install --fix',
+          ]),
         ]
       : [
           plainWords(
@@ -218,9 +217,9 @@ export function renderReactNativeTooOld({
           ),
           commandLine('https://react-native-community.github.io/upgrade-helper'),
           '',
-          plainWords('Then upgrade the package and run setup again:'),
-          commandLine(addReactNativeCommand),
-          commandLine(typedInitCommand()),
+          ...commandsThenSetupLines('Then upgrade the package and run setup again:', [
+            addReactNativeCommand,
+          ]),
         ]),
   ]);
 }
@@ -230,8 +229,7 @@ export function renderInvalidJson({ path, reason }: { path: string; reason: stri
   return makeRefusal(`${path} isn't valid JSON`, [
     plainWords(reason),
     '',
-    plainWords('Fix the file, then run setup again:'),
-    commandLine(typedInitCommand()),
+    ...commandsThenSetupLines('Fix the file, then run setup again:'),
   ]);
 }
 
@@ -259,8 +257,9 @@ export function renderFileAccessFailed({
       : [
           plainWords(cause.reason),
           '',
-          plainWords('Fix the error, then run setup again. It picks up where it stopped:'),
-          commandLine(typedInitCommand()),
+          ...commandsThenSetupLines(
+            'Fix the error, then run setup again. It picks up where it stopped:'
+          ),
         ]
   );
 }
@@ -286,8 +285,9 @@ export function renderInstalledPackageUnreadable({
   return makeRefusal(`Can't read ${unreadable}`, [
     plainWords(reason),
     '',
-    plainWords(`Delete the ${packageFolder} folder, then reinstall and run setup again:`),
-    commandLine(installCommand),
-    commandLine(typedInitCommand()),
+    ...commandsThenSetupLines(
+      `Delete the ${packageFolder} folder, then reinstall and run setup again:`,
+      [installCommand]
+    ),
   ]);
 }
