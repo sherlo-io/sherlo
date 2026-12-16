@@ -80,3 +80,31 @@ module.exports = getDefaultConfig(__dirname);`
     expect(state.alreadyWrapped).toBe(false);
   });
 });
+
+describe("the folder Storybook runs from is the Metro config's configPath", () => {
+  async function folderOf(metroConfig: string | null): Promise<string | null> {
+    if (metroConfig !== null) await setupTest('metro.config.js', metroConfig);
+    else {
+      const { default: getCwd } = await import('../../../../helpers/getCwd');
+      vi.mocked(getCwd).mockReturnValue(tmpDir);
+    }
+    const { default: storybookFolder } = await import('../../steps/storybookFolder');
+    return storybookFolder();
+  }
+
+  it('is the folder the config names as configPath, against the app folder', async () => {
+    expect(
+      await folderOf("module.exports = withStorybook(config, { configPath: 'custom/storybook' });")
+    ).toBe(path.join('custom', 'storybook'));
+  });
+
+  it('is the default folder the app has when the config names none', async () => {
+    await fs.promises.mkdir(path.join(tmpDir, '.storybook'));
+    expect(await folderOf('module.exports = withStorybook(config);')).toBe('.storybook');
+  });
+
+  it('is the default folder the app has when there is no Metro config', async () => {
+    await fs.promises.mkdir(path.join(tmpDir, '.rnstorybook'));
+    expect(await folderOf(null)).toBe('.rnstorybook');
+  });
+});

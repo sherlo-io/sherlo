@@ -59,6 +59,43 @@ module.exports = withSherloStorybook(defaultConfig, { enabled: true });`)
     await expect(check(`module.exports = getDefaultConfig(__dirname);`)).resolves.toBeUndefined();
   });
 
+  it('refuses exactly when the shared state read says unreadable', async () => {
+    const configs = [
+      null,
+      'module.exports = getDefaultConfig(__dirname);',
+      'export default config;',
+      'module.exports = async () => ({ resolver: {} });',
+      'export default () => config;',
+      'module.exports = {',
+      'const x = 1;',
+    ];
+
+    const outcomes = [];
+    for (const config of configs) {
+      const refused = await check(config).then(
+        () => false,
+        () => true
+      );
+      const { default: readMetroConfigState } =
+        await import('../../metroConfig/readMetroConfigState');
+      outcomes.push({ config, refused, unreadable: readMetroConfigState().unreadable });
+      await fs.promises.rm(path.join(tmpDir, 'metro.config.js'), { force: true });
+    }
+
+    expect(outcomes.map((outcome) => outcome.refused)).toEqual(
+      outcomes.map((outcome) => outcome.unreadable)
+    );
+    expect(outcomes.map((outcome) => outcome.refused)).toEqual([
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+    ]);
+  });
+
   it('refuses a config exported as a function, naming the file setup cannot edit', async () => {
     await expect(check(`module.exports = async () => ({ resolver: {} });`)).rejects.toThrow(
       "Setup can't edit metro.config.js"

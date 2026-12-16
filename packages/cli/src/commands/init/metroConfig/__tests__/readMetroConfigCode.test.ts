@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import readMetroConfigCode from '../readMetroConfigCode';
+import parseBabelProgram from '../../../../helpers/parseBabelProgram';
+import readMetroConfigCode, { isModuleSource } from '../readMetroConfigCode';
+import { rewriteMetroConfig } from '../writeMetroConfigUpdate';
 
 describe('the Metro config is read by its syntax tree', () => {
   it("reads Sherlo's withStorybook, required or imported, as wired", () => {
@@ -150,5 +152,77 @@ describe('the Metro config is read by its syntax tree', () => {
 
   it('code that does not parse is null', () => {
     expect(readMetroConfigCode('module.exports = {')).toBeNull();
+  });
+
+  it('a config exported with export default is read like module.exports', () => {
+    const body = '(env) => {\n  const config = getDefaultConfig(__dirname);\n  return config;\n}';
+    expect(readMetroConfigCode(`export default ${body};`)?.exportedFunctionReturns).toBe('config');
+    expect(readMetroConfigCode(`module.exports = ${body};`)?.exportedFunctionReturns).toBe(
+      'config'
+    );
+
+    expect(rewriteMetroConfig('export default config;\n')).toBe(
+      'import withStorybook from "@sherlo/react-native-storybook/withStorybook";\nexport default withStorybook(config);\n'
+    );
+    expect(rewriteMetroConfig('module.exports = config;\n')?.replace(/\s+/g, ' ')).toBe(
+      'const withStorybook = require( "@sherlo/react-native-storybook/withStorybook" ); module.exports = withStorybook(config); '
+    );
+    expect(rewriteMetroConfig('export default () => config;\n')).toBeNull();
+    expect(rewriteMetroConfig('module.exports = () => config;\n')).toBeNull();
+  });
+
+  it("a second require of Storybook's withStorybook, left after the rewrite, is removed", () => {
+    const rewritten = rewriteMetroConfig(
+      [
+        "const withStorybook = require('@storybook/react-native/metro/withStorybook');",
+        "const again = require('@storybook/react-native/withStorybook');",
+        'module.exports = withStorybook(config);',
+        '',
+      ].join('\n')
+    );
+
+    expect(rewritten).not.toContain('@storybook/react-native');
+    expect(rewritten).toContain('@sherlo/react-native-storybook/withStorybook');
+    expect(rewritten).not.toContain('again');
+  });
+
+  it("the added import or require goes under the file's own, never above them", () => {
+    const imports = rewriteMetroConfig(
+      "import a from 'a';\nimport b from 'b';\nexport default config;\n"
+    )!;
+    expect(imports.indexOf('@sherlo')).toBeGreaterThan(imports.search(/from ["']b["']/));
+
+    const requires = rewriteMetroConfig(
+      "const a = require('a');\nconst b = require('b');\nmodule.exports = config;\n"
+    )!;
+    expect(requires.indexOf('@sherlo')).toBeGreaterThan(requires.search(/require\(["']b["']\)/));
+  });
+
+  it('a config that does not parse reads as unreadable', () => {
+    expect(readMetroConfigCode('export default {')).toBeNull();
+    expect(rewriteMetroConfig('export default {')).toBeNull();
+  });
+
+  it('an import or a require of a path is read as that module source', () => {
+    const isSherlo = (value: unknown) => value === '@sherlo/react-native-storybook/withStorybook';
+    const [importNode, requireNode, memberRequireNode, variableRequireNode, plainCallNode] = [
+      "import w from '@sherlo/react-native-storybook/withStorybook';",
+      "require('@sherlo/react-native-storybook/withStorybook');",
+      "module.require('@sherlo/react-native-storybook/withStorybook');",
+      'require(name);',
+      "load('@sherlo/react-native-storybook/withStorybook');",
+    ].map((code) => {
+      const statement = parseBabelProgram(code)!.body[0] as any;
+      return statement.type === 'ExpressionStatement' ? statement.expression : statement;
+    });
+
+    expect(isModuleSource(importNode, isSherlo)).toBe(true);
+    expect(isModuleSource(requireNode, isSherlo)).toBe(true);
+    expect(isModuleSource(memberRequireNode, isSherlo)).toBe(true);
+    expect(isModuleSource(variableRequireNode, isSherlo)).toBe(false);
+    expect(isModuleSource(variableRequireNode, () => true)).toBe(true);
+    expect(isModuleSource(plainCallNode, () => true)).toBe(false);
+    expect(isModuleSource(importNode, () => false)).toBe(false);
+    expect(isModuleSource(null, () => true)).toBe(false);
   });
 });

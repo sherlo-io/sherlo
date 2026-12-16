@@ -12,8 +12,7 @@
 import fs from 'fs';
 import path from 'path';
 import getCwd from '../../../helpers/getCwd';
-import getMetroConfigPath from '../metroConfig/getMetroConfigPath';
-import readMetroConfigCode from '../metroConfig/readMetroConfigCode';
+import readMetroConfigState from '../metroConfig/readMetroConfigState';
 
 /** The folder Storybook 9 and later lays its files in, the one setup's installer writes. */
 export const NEWEST_STORYBOOK_FOLDER = '.rnstorybook';
@@ -32,10 +31,8 @@ export const DEFAULT_STORYBOOK_FOLDERS = [NEWEST_STORYBOOK_FOLDER, '.storybook']
  * running the config, so the defaults are tried as if none were given.
  */
 function storybookFolder(): string | null {
-  const metroConfigPath = getMetroConfigPath();
-  const configPath = metroConfigPath
-    ? readMetroConfigCode(fs.readFileSync(metroConfigPath, 'utf8'))?.configPath
-    : null;
+  const { path: metroConfigPath, code } = readMetroConfigState();
+  const configPath = code?.configPath;
   if (metroConfigPath && configPath) {
     const base = configPath.against === 'config-folder' ? path.dirname(metroConfigPath) : getCwd();
     return path.relative(getCwd(), path.resolve(base, configPath.path)) || '.';
