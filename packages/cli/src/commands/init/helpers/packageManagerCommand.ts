@@ -1,5 +1,5 @@
-import { resolveCommand } from 'package-manager-detector';
 import { getCwd } from '../../../helpers';
+import { managerCommand } from '../dependencies/installCommands';
 import detectPackageManager from './detectPackageManager';
 
 /**
@@ -10,13 +10,7 @@ async function packageManagerCommand(
   intent: 'install' | 'add',
   args: string[] = []
 ): Promise<string> {
-  // `install` and `add` resolve for every manager package-manager-detector knows.
-  const { command, args: commandArgs } = resolveCommand(
-    await detectPackageManager(getCwd()),
-    intent,
-    args
-  )!;
-  return [command, ...commandArgs].join(' ');
+  return managerCommand(await detectPackageManager(getCwd()), intent, args);
 }
 
 export default packageManagerCommand;
