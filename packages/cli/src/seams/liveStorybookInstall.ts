@@ -12,13 +12,17 @@ import {
   BARE_APP_ASYNC_STORAGE_VERSION,
   EXPO_PACKAGE_NAME,
   REACT_NATIVE_PACKAGE_NAME,
+  SAFE_AREA_CONTEXT_PACKAGE_NAME,
   STORYBOOK_VERSIONS,
 } from '../constants';
 import type { AsyncStorageRelease } from './asyncStorageRelease';
 import { findInstalledPackageJsonPath } from '../commands/init/requirements/findPackageJsonPaths';
 import getPackageVersion from '../commands/init/requirements/getPackageVersion';
 import rootRegistration from '../commands/init/steps/rootRegistration';
-import { NEWEST_STORYBOOK_FOLDER } from '../commands/init/steps/storybookFolder';
+import {
+  NEWEST_STORYBOOK_FOLDER,
+  STORYBOOK_SOURCE_EXTENSIONS,
+} from '../commands/init/steps/storybookFolder';
 import isPackageVersionCompatible, { hasCoreVersion } from '../helpers/isPackageVersionCompatible';
 import { declaredDependencies, dependsOnExpo, readProjectJson } from '../helpers/projectJson';
 import { runInstall } from './liveInstall';
@@ -43,8 +47,6 @@ const ANIMATION_PACKAGES_BELOW_RN_0_87 = {
   'react-native-reanimated': '4.3.4',
   'react-native-worklets': '0.8.3',
 };
-/** Storybook's peer that setup adds on an Expo app, at the version the Expo SDK bundles. */
-const SAFE_AREA_CONTEXT_PACKAGE = 'react-native-safe-area-context';
 
 type InstallParams = {
   installerCommand: string;
@@ -65,9 +67,9 @@ function writeJson(file: string, content: unknown): void {
 
 /** The folder's file by its base name, whichever extension the installer gave it, or null. */
 function storybookFile(projectRoot: string, baseName: 'index' | 'main'): string | null {
-  const found = ['.ts', '.tsx', '.js', '.jsx']
-    .map((extension) => path.join(projectRoot, NEWEST_STORYBOOK_FOLDER, baseName + extension))
-    .find((file) => fs.existsSync(file));
+  const found = STORYBOOK_SOURCE_EXTENSIONS.map((extension) =>
+    path.join(projectRoot, NEWEST_STORYBOOK_FOLDER, baseName + extension)
+  ).find((file) => fs.existsSync(file));
   return found ?? null;
 }
 
@@ -125,7 +127,7 @@ async function packagesToAdd(
 
   const animation = bundled
     ? Object.fromEntries(
-        [SAFE_AREA_CONTEXT_PACKAGE, ...Object.keys(ANIMATION_PACKAGES_BELOW_RN_0_87)].flatMap(
+        [SAFE_AREA_CONTEXT_PACKAGE_NAME, ...Object.keys(ANIMATION_PACKAGES_BELOW_RN_0_87)].flatMap(
           (name) => (bundled[name] ? [[name, bundled[name]]] : [])
         )
       )

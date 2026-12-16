@@ -9,6 +9,7 @@
  */
 import fs from 'fs';
 import path from 'path';
+import toPosixPath from '../helpers/toPosixPath';
 
 const BLOCK_MARKER = /^<!-- (\/?)(scenes|stories) -->$/;
 
@@ -19,8 +20,7 @@ const BLOCK_MARKER = /^<!-- (\/?)(scenes|stories) -->$/;
  */
 export function pointerFor(scenesAreOn: boolean, appFolder: string): string {
   const tests = scenesAreOn ? 'Sherlo stories or scenes' : 'Sherlo stories';
-  const where =
-    appFolder === '' ? '' : `, and run its commands in ${appFolder.split(path.sep).join('/')}`;
+  const where = appFolder === '' ? '' : `, and run its commands in ${toPosixPath(appFolder)}`;
   return `For finding untested screens or writing ${tests}, use the sherlo-tests skill first${where}.`;
 }
 

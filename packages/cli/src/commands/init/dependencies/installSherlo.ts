@@ -1,6 +1,7 @@
 import { readFile } from 'fs/promises';
 import { join } from 'path';
 import {
+  SAFE_AREA_CONTEXT_PACKAGE_NAME,
   SHERLO_REACT_NATIVE_STORYBOOK_PACKAGE_NAME,
   STORYBOOK_REACT_NATIVE_PACKAGE_NAME,
 } from '../../../constants';
@@ -25,6 +26,7 @@ import {
 import type { InstallFailure } from '../../../seams/installFailures';
 import { workstation } from '../../../seams/workstation';
 import { setupReader } from '../../feedback/runningAgent';
+import { declaredDependencies } from '../../../helpers/projectJson';
 import { printLines } from '../helpers';
 import detectPackageManager from '../helpers/detectPackageManager';
 import getDeclaredPackageVersion from '../requirements/getDeclaredPackageVersion';
@@ -37,7 +39,7 @@ import { addCommand, sherloSdkPackageSpec, sherloSdkVersionRange } from './insta
  * (react-native-safe-area-context 5.8.0, react-native-reanimated 4.5.1, per `npm view`); 10.6.2
  * made them loose again.
  */
-const STORYBOOK_EXACT_PEERS = ['react-native-safe-area-context', 'react-native-reanimated'];
+const STORYBOOK_EXACT_PEERS = [SAFE_AREA_CONTEXT_PACKAGE_NAME, 'react-native-reanimated'];
 
 /** How Yarn 4 ends the error when its day hold (npmMinimalAgeGate) blocks every version asked for. */
 const YARN_AGE_HOLD_TEXT = 'are quarantined';
@@ -72,8 +74,7 @@ async function installSherlo(): Promise<void> {
   // tool's version) is at another version: it gets the newest its range allows, and the line says
   // Updated.
   const hadSdk = Boolean(
-    packageJson.dependencies?.[SHERLO_REACT_NATIVE_STORYBOOK_PACKAGE_NAME] ??
-    packageJson.devDependencies?.[SHERLO_REACT_NATIVE_STORYBOOK_PACKAGE_NAME]
+    declaredDependencies(packageJson)[SHERLO_REACT_NATIVE_STORYBOOK_PACKAGE_NAME]
   );
   // A sibling app's SDK, hoisted to the monorepo root, is not this app's: not read as installed.
   const versionBeforeInstall = await getDeclaredPackageVersion(

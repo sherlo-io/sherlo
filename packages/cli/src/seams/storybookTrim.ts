@@ -3,6 +3,7 @@
  * and answers the content setup keeps. They are pure, so the live install (./liveStorybookInstall)
  * only reads and writes. The installer's own files stay as they are but for what is named here.
  */
+import { SAFE_AREA_CONTEXT_PACKAGE_NAME } from '../constants';
 
 export const ASYNC_STORAGE_PACKAGE = '@react-native-async-storage/async-storage';
 
@@ -23,7 +24,7 @@ const INSTALLER_DEPENDENCIES = [
   'react-dom',
   'react-native-gesture-handler',
   'react-native-reanimated',
-  'react-native-safe-area-context',
+  SAFE_AREA_CONTEXT_PACKAGE_NAME,
   'react-native-svg',
   'react-native-worklets',
 ];

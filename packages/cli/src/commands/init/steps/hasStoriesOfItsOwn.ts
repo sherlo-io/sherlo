@@ -14,6 +14,7 @@
  */
 import path from 'path';
 import { getCwd } from '../../../helpers';
+import toPosixPath from '../../../helpers/toPosixPath';
 import { workstation } from '../../../seams/workstation';
 import type { StoryListUnreadable } from '../../../render/initNextSteps';
 import someAppFile from './someAppFile';
@@ -25,7 +26,7 @@ export function firstStoryFile(): string | null {
   let firstStory: string | null = null;
   someAppFile((filePath) => {
     if (!STORY_FILE.test(filePath)) return false;
-    firstStory = path.relative(getCwd(), filePath).split(path.sep).join('/');
+    firstStory = toPosixPath(path.relative(getCwd(), filePath));
     return true;
   });
   return firstStory;
@@ -55,7 +56,7 @@ async function hasStoriesOfItsOwn(folder: string): Promise<OwnStories> {
   const found = someAppFile((filePath) => {
     if (!STORY_FILE.test(filePath)) return false;
     if (storybookLoads(filePath)) return true;
-    leftOut ??= path.relative(getCwd(), filePath).split(path.sep).join('/');
+    leftOut ??= toPosixPath(path.relative(getCwd(), filePath));
     return false;
   });
   return found ? { found: true } : { found: false, leftOut };
@@ -80,7 +81,7 @@ async function storyFilesStorybookLoads(
       workingDir: appFolder,
     });
     return (filePath) => {
-      const importPath = `./${path.relative(appFolder, filePath).split(path.sep).join('/')}`;
+      const importPath = `./${toPosixPath(path.relative(appFolder, filePath))}`;
       return entries.some((entry) => entry.importPathMatcher.test(importPath));
     };
   } catch (error) {

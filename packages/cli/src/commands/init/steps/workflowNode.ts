@@ -7,6 +7,7 @@
  */
 import fs from 'fs';
 import path from 'path';
+import toPosixPath from '../../../helpers/toPosixPath';
 import { readProjectJson } from '../../../helpers/projectJson';
 import type { NodeSetup } from '../../../render/initWorkflow';
 
@@ -27,7 +28,7 @@ export function readNodeSetup(place: AppPlace): NodeSetup | undefined {
     const pinFile = NODE_PIN_FILES.find((name) => fs.existsSync(path.join(folder, name)));
     if (pinFile) {
       const fromRepositoryRoot = path.relative(place.repositoryRoot, path.join(folder, pinFile));
-      return { file: fromRepositoryRoot.split(path.sep).join('/') };
+      return { file: toPosixPath(fromRepositoryRoot) };
     }
   }
 

@@ -15,6 +15,7 @@ import fs from 'fs';
 import path from 'path';
 import { type Agent, detect, LOCKS } from 'package-manager-detector';
 import { getCwd, throwError } from '../../../helpers';
+import isFile from '../../../helpers/isFile';
 import { renderNoPackageManager, renderTwoLockfiles } from '../../../render/initAppRefusals';
 
 async function detectPackageManager(folder: string): Promise<Agent> {
@@ -62,10 +63,6 @@ function refuseTwoLockfiles(folder: string): void {
     }
     directory = path.dirname(directory);
   }
-}
-
-function isFile(file: string): boolean {
-  return fs.statSync(file, { throwIfNoEntry: false })?.isFile() ?? false;
 }
 
 function hasPackageManagerField(packageJson: string): boolean {

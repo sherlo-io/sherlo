@@ -54,6 +54,7 @@ export const SETUP_REQUEST_TIMEOUT_MS = 30_000;
 export const EXPO_PACKAGE_NAME = 'expo';
 export const EXPO_ROUTER_PACKAGE_NAME = 'expo-router';
 export const REACT_NATIVE_PACKAGE_NAME = 'react-native';
+export const SAFE_AREA_CONTEXT_PACKAGE_NAME = 'react-native-safe-area-context';
 export const SHERLO_REACT_NATIVE_STORYBOOK_PACKAGE_NAME = '@sherlo/react-native-storybook';
 export const STORYBOOK_REACT_NATIVE_PACKAGE_NAME = '@storybook/react-native';
 /** Storybook's packages, each at the version Sherlo tested - never `@latest` at run time. */

@@ -9,6 +9,7 @@
 import fs from 'fs';
 import path from 'path';
 import getCwd from '../../../helpers/getCwd';
+import isFile from '../../../helpers/isFile';
 
 const EXTENSIONS = ['.js', '.cjs', '.mjs', '.json', '.ts', '.cts', '.mts'];
 const SEARCH_PLACES = ['metro.config', path.join('.config', 'metro')].flatMap((prefix) =>
@@ -32,10 +33,6 @@ function getMetroConfigPath(): string | null {
 }
 
 export default getMetroConfigPath;
-
-function isFile(file: string): boolean {
-  return fs.statSync(file, { throwIfNoEntry: false })?.isFile() ?? false;
-}
 
 function hasMetroKey(packageJson: string): boolean {
   try {
