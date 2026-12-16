@@ -14,7 +14,7 @@
 import fs from 'fs';
 import path from 'path';
 import { printSherloIntro, throwError } from '../../helpers';
-import { refuseIfAccountDisabled } from '../../helpers/accountDisabled';
+import { letAccountDisabledThrough } from '../../helpers/accountDisabled';
 import { blankReportAndErrorLines } from '../../helpers/blankSecrets';
 import { getEndpointUrl } from '../../helpers/buildStatusRequest';
 import { emit } from '../../helpers/transcriptSink';
@@ -111,7 +111,7 @@ async function feedback(words: string[], options: FeedbackOptions): Promise<void
   const { reference } = await serverCalls()
     .sendFeedback({ personalToken: savedLogin.token, kind: kind.kind, ...sent })
     .catch((error: Error) => {
-      refuseIfAccountDisabled(error);
+      letAccountDisabledThrough(error);
 
       if (error instanceof ServiceRefusedTokenError) {
         // As logout does: a refused token is already ended on the service, so it is deleted here.
