@@ -4,9 +4,9 @@
  * (./storybookFolder: `.rnstorybook`, or `.storybook` kept from Storybook 8), where Storybook keeps
  * its own files and example stories. Stops at the first match.
  */
-import fs from 'fs';
 import path from 'path';
 import { getCwd } from '../../../helpers';
+import findInFiles from '../../../helpers/findInFiles';
 import storybookFolder from './storybookFolder';
 
 const SKIPPED_FOLDERS = new Set(['node_modules', '.git', 'ios', 'android']);
@@ -16,16 +16,14 @@ function someAppFile(matches: (filePath: string) => boolean): boolean {
   const storybookFolderName = storybookFolder();
   const storybookPath = storybookFolderName ? path.join(appFolder, storybookFolderName) : null;
 
-  const walk = (folder: string): boolean =>
-    fs.readdirSync(folder, { withFileTypes: true }).some((entry) => {
-      const entryPath = path.join(folder, entry.name);
-      if (entry.isDirectory()) {
-        return !SKIPPED_FOLDERS.has(entry.name) && entryPath !== storybookPath && walk(entryPath);
-      }
-      return matches(entryPath);
-    });
-
-  return walk(appFolder);
+  return (
+    findInFiles(
+      appFolder,
+      (folderPath) =>
+        SKIPPED_FOLDERS.has(path.basename(folderPath)) || folderPath === storybookPath,
+      (filePath) => (matches(filePath) ? true : null)
+    ) === true
+  );
 }
 
 export default someAppFile;

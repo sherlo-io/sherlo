@@ -49,15 +49,9 @@ export default refuseFileAccess;
  * stands in the way of is refused then, before the login, rather than after a project was made.
  */
 export function refuseBlockedPath(file: string): void {
-  const blocker = whatBlocks(file);
-  if (!blocker) return;
-  throwError(
-    renderFileAccessFailed({
-      access: 'write',
-      file: path.relative(getCwd(), file),
-      cause: { blocker },
-    })
-  );
+  if (!whatBlocks(file)) return;
+  // A blocker was found, so refuseFileAccess names it and shows none of this error's words.
+  refuseFileAccess({ failedStep: null, access: 'write', file, error: new Error('blocked') });
 }
 
 /**

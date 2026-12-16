@@ -17,6 +17,7 @@ import {
   renderWorkspacesWrongShape,
 } from '../../../render/initAppRefusals';
 import { packageManagerCommand } from '../helpers';
+import refuseFileAccess from '../helpers/refuseFileAccess';
 import findPackageJsonPaths, { pnpmWorkspaceFile } from './findPackageJsonPaths';
 import hasDependency from './hasDependency';
 
@@ -89,9 +90,16 @@ async function pnpmWorkspacePatterns(rootFolder: string): Promise<string[]> {
   const file = pnpmWorkspaceFile(rootFolder);
   if (!existsSync(file)) return [];
 
+  let text: string;
+  try {
+    text = await readFile(file, 'utf-8');
+  } catch (error) {
+    return refuseFileAccess({ failedStep: null, access: 'read', file, error });
+  }
+
   let parsed: unknown;
   try {
-    parsed = load(await readFile(file, 'utf-8'));
+    parsed = load(text);
   } catch (error) {
     // js-yaml's own reason and place, without the code excerpt its message carries.
     const { reason, mark } = error as { reason?: string; mark?: { line: number; column: number } };

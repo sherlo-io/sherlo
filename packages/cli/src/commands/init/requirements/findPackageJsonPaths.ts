@@ -2,8 +2,8 @@ import { findUp } from 'find-up';
 import { existsSync } from 'fs';
 import { readFile } from 'fs/promises';
 import { dirname, join, relative } from 'path';
-import foldersUpToRoot from '../../../helpers/foldersUpToRoot';
 import getCwd from '../../../helpers/getCwd';
+import nearestFolderHolding from '../../../helpers/nearestFolderHolding';
 import throwError from '../../../helpers/throwError';
 import { renderInvalidJson } from '../../../render/initAppRefusals';
 
@@ -43,11 +43,9 @@ export function findInstalledPackageJsonPath(
   packageName: string,
   from: string = getCwd()
 ): string | null {
-  return (
-    foldersUpToRoot(from)
-      .map((directory) => join(directory, 'node_modules', packageName, PACKAGE_JSON))
-      .find((candidate) => existsSync(candidate)) ?? null
-  );
+  const installedFile = join('node_modules', packageName, PACKAGE_JSON);
+  const folder = nearestFolderHolding(from, installedFile, { rootCounts: true });
+  return folder === undefined ? null : join(folder, installedFile);
 }
 
 /* ========================================================================== */
