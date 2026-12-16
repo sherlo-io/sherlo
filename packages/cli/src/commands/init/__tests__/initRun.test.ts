@@ -134,6 +134,16 @@ describe('sherlo init, end to end', () => {
     }
   });
 
+  it('a React Native and a Storybook older than the minimum are each refused with a too-old message', async () => {
+    const reactNative = await runPose(poseNamed('react-native-too-old-bare'));
+    const storybook = await runPose(poseNamed('storybook-too-old'));
+
+    expect(plain(reactNative.screen)).toMatch(/React Native \S+ is too old/);
+    expect(reactNative.exitCode).toBe(1);
+    expect(plain(storybook.screen)).toMatch(/Storybook \S+ is too old/i);
+    expect(storybook.exitCode).toBe(1);
+  });
+
   it('a team the service refuses to create for lack of access, while it lists the teams, gets our own message', async () => {
     const pose = poseNamed('creating-team-failed');
     // The pose's own calls up to the team, then the team refused (401). A team refusal names no

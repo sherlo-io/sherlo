@@ -36,10 +36,9 @@ import { refuseBlockedPath } from '../helpers/refuseFileAccess';
 import folderForStories from './folderForStories';
 import { findGithubWorkflowPlace, type GithubWorkflowPlace } from './githubWorkflow';
 import detectPackageManager from '../helpers/detectPackageManager';
-import findPackageJsonPaths from '../requirements/findPackageJsonPaths';
 import getDeclaredPackageVersion from '../requirements/getDeclaredPackageVersion';
 import getPackageVersion from '../requirements/getPackageVersion';
-import hasDependency from '../requirements/hasDependency';
+import { isDeclared } from '../requirements/hasDependency';
 import storybookUpgrade from '../requirements/storybookUpgrade';
 import validateHasReactNative from '../requirements/validateHasReactNative';
 import refuseUnreadableMetroConfig from '../requirements/refuseUnreadableMetroConfig';
@@ -71,6 +70,22 @@ export default checkProject;
 
 /* ========================================================================== */
 
+/**
+ * The installed version of a package, or the refusal its caller renders when that is older than the
+ * minimum.
+ */
+async function refuseIfTooOld(
+  packageName: string,
+  minVersion: string,
+  renderRefusal: (installed: string) => Promise<Parameters<typeof throwError>[0]>
+): Promise<string> {
+  const version = await installedVersionOrRefuse(packageName);
+  if (!isPackageVersionCompatible({ version, minVersion })) {
+    throwError(await renderRefusal(version));
+  }
+  return version;
+}
+
 async function checkTheApp(): Promise<CheckedProject> {
   await validateProjectContext();
   await validateHasReactNative();
@@ -87,16 +102,12 @@ async function checkTheApp(): Promise<CheckedProject> {
   const expoMajor =
     expoVersion && hasCoreVersion(expoVersion) ? parseCoreVersion(expoVersion)[0] : undefined;
 
-  const reactNativeVersion = await installedVersionOrRefuse(REACT_NATIVE_PACKAGE_NAME);
-  if (
-    !isPackageVersionCompatible({
-      version: reactNativeVersion,
-      minVersion: MIN_REACT_NATIVE_VERSION,
-    })
-  ) {
-    throwError(
+  const reactNativeVersion = await refuseIfTooOld(
+    REACT_NATIVE_PACKAGE_NAME,
+    MIN_REACT_NATIVE_VERSION,
+    async (current) =>
       renderReactNativeTooOld({
-        current: reactNativeVersion,
+        current,
         min: MIN_REACT_NATIVE_VERSION,
         isExpo: !!expoVersion,
         expoSdk: expoMajor,
@@ -106,34 +117,25 @@ async function checkTheApp(): Promise<CheckedProject> {
         ]),
         reader: setupReader(),
       })
-    );
-  }
+  );
 
-  const { current, monorepoRoot } = await findPackageJsonPaths();
-  const hasStorybook =
-    (await hasDependency(current, STORYBOOK_REACT_NATIVE_PACKAGE_NAME)) ||
-    (await hasDependency(monorepoRoot, STORYBOOK_REACT_NATIVE_PACKAGE_NAME));
+  const hasStorybook = await isDeclared(STORYBOOK_REACT_NATIVE_PACKAGE_NAME);
 
   // A Metro config setup could not wire is refused HERE rather than at the Metro step: a refusal
   // after the login would leave a project made and the SDK installed for an app setup could not
   // finish. A project without Storybook gets its config from Storybook's installer.
   if (hasStorybook) {
-    const installedStorybook = await installedVersionOrRefuse(STORYBOOK_REACT_NATIVE_PACKAGE_NAME);
-    if (
-      !isPackageVersionCompatible({
-        version: installedStorybook,
-        minVersion: MIN_STORYBOOK_REACT_NATIVE_VERSION,
-      })
-    ) {
-      throwError(
+    await refuseIfTooOld(
+      STORYBOOK_REACT_NATIVE_PACKAGE_NAME,
+      MIN_STORYBOOK_REACT_NATIVE_VERSION,
+      async (current) =>
         renderStorybookTooOld({
-          current: installedStorybook,
+          current,
           min: MIN_STORYBOOK_REACT_NATIVE_VERSION,
           upgrade: await storybookUpgrade(),
           reader: setupReader(),
         })
-      );
-    }
+    );
     await refuseUnreadableMetroConfig();
     // A CONFIGPATH SETUP CANNOT FOLLOW is named, never guessed past: a default folder in its place
     // could be another Storybook's.

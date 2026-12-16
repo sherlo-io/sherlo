@@ -17,6 +17,7 @@
  * complete to be worth anything: one missed read and a posed run inherits the machine it ran on.
  * Swapping the environment itself is complete by construction, which is the property that matters.
  */
+import { quotedShellWord } from '../commands/init/typedInitCommand';
 import type { GitInfo } from '../helpers/getGitInfo';
 import { degradeGitInfo, readGitInfoFromDisk } from '../helpers/getGitInfo';
 import { LIVE_WEB_APP } from '../helpers/getAppDomain';
@@ -96,7 +97,7 @@ export const liveSurroundings: Surroundings = {
   },
   folderHistory: async (projectRoot, folder) => {
     const read = (command: string) => readGit({ command, projectRoot });
-    const quotedFolder = `'${folder.replace(/'/g, `'\\''`)}'`;
+    const quotedFolder = quotedShellWord(folder);
     try {
       // A folder outside a repository, or any git read that failed, is unknown.
       await read('git rev-parse --git-dir');

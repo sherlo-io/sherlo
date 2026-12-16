@@ -87,4 +87,18 @@ describe('installSherlo into an app with no SDK', () => {
     expect(packageSpec).toBe(`${PKG}@^3`);
     expect(command).toBe(`npm i ${PKG}@^3`);
   });
+
+  it('a Yarn 2+ app has its install command end with --json', async () => {
+    fs.rmSync(path.join(projectRoot.path, 'package-lock.json'));
+    fs.writeFileSync(path.join(projectRoot.path, 'yarn.lock'), '__metadata:\n  version: 8\n');
+    fs.writeFileSync(
+      path.join(projectRoot.path, 'package.json'),
+      '{"packageManager":"yarn@4.1.0"}'
+    );
+
+    await installSherlo();
+
+    const [{ command }] = workstationAnswers.addPackage.mock.calls[0];
+    expect(command).toBe(`yarn add ${PKG}@^3 --json`);
+  });
 });

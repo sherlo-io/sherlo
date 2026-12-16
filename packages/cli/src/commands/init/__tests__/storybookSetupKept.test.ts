@@ -202,6 +202,28 @@ describe("a Storybook setup installs is Storybook's own", () => {
     expect(untrimmed).toEqual([]);
   });
 
+  it('a Yarn 2+ app has its Storybook install command end with --json', async () => {
+    projectRoot.path = fs.mkdtempSync(path.join(os.tmpdir(), 'sherlo-storybook-berry-'));
+    fs.writeFileSync(
+      path.join(projectRoot.path, 'package.json'),
+      '{"packageManager":"yarn@4.1.0"}'
+    );
+    fs.writeFileSync(path.join(projectRoot.path, 'yarn.lock'), '__metadata:\n  version: 8\n');
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    try {
+      await storybook({ hasStorybook: false });
+    } finally {
+      vi.restoreAllMocks();
+      fs.rmSync(projectRoot.path, { recursive: true, force: true });
+    }
+
+    const [{ command }] = workstationAnswers.installStorybook.mock.calls.at(-1) as unknown as [
+      { command: string },
+    ];
+    expect(command.startsWith('yarn add ')).toBe(true);
+    expect(command.endsWith(' --json')).toBe(true);
+  });
+
   // async-storage beside them (only in an app with Expo 57 or newer) is asserted by the AsyncStorage tests above.
   it("of Storybook's own packages, package.json names only storybook, @storybook/react-native and @storybook/react-native-ui-lite", () => {
     const otherThanKept = setups.flatMap(({ name, wrote }) =>
