@@ -1,26 +1,21 @@
 import path from "path";
 import { getCwd } from "../../../helpers";
 import { readProjectJson } from "../../../helpers/projectJson";
+import readAppConfig, { pluginOptions } from "../../../helpers/readAppConfig";
 import { readIfThere } from "../../../seams/iosConfiguration";
-import { workstation } from "../../../seams/workstation";
 
 export const EVENT = "5_config";
 
-const IPHONE = {
-  id: "iphone.15.pro",
-  osVersion: "17",
-} as const;
-
+/** One Android phone: the first test needs one build, and an Android build works on any machine. */
 const DEFAULT_DEVICES = [
-  IPHONE,
   {
     id: "pixel.7.pro",
     osVersion: "13",
   } as const,
 ];
 
+/** The one Android phone for an app whose lowest Android is above 13. */
 const ANDROID_14_DEVICES = [
-  IPHONE,
   {
     id: "pixel.8",
     osVersion: "14",
@@ -37,31 +32,10 @@ const MIN_SDK_FILES = [
   "android/gradle.properties",
 ];
 
-/** The files that set an Expo app's config in code; Expo resolves them. */
-const EXPO_CONFIG_FILES = ["app.config.ts", "app.config.js"];
-
 /** The lowest Android the `expo-build-properties` plugin among `plugins` sets, if any. */
 function minSdkOfPlugins(plugins: unknown): number | undefined {
-  if (!Array.isArray(plugins)) return undefined;
-  for (const plugin of plugins) {
-    if (Array.isArray(plugin) && plugin[0] === "expo-build-properties") {
-      const level = Number(plugin[1]?.android?.minSdkVersion);
-      if (level) return level;
-    }
-  }
-
-  return undefined;
-}
-
-/** The lowest Android Expo's resolved config sets; undefined when the command fails or says none. */
-async function readMinSdkFromExpoConfig(root: string): Promise<number | undefined> {
-  try {
-    const resolved = JSON.parse(await workstation().readExpoConfig(root));
-    return minSdkOfPlugins(resolved?.plugins);
-  } catch {
-    // Expo is missing or the config does not resolve: init keeps today's devices.
-    return undefined;
-  }
+  const level = Number(pluginOptions(plugins, "expo-build-properties")?.android?.minSdkVersion);
+  return level || undefined;
 }
 
 /** The app's lowest Android API level (`minSdkVersion` or `minSdk`), or undefined when no source states a number. */
@@ -72,13 +46,10 @@ async function readMinSdk(root: string): Promise<number | undefined> {
     if (found) return Number(found);
   }
 
-  const fromAppJson = minSdkOfPlugins(readProjectJson(root, "app.json")?.expo?.plugins);
-  if (fromAppJson) return fromAppJson;
-
-  const hasExpoConfigFile = EXPO_CONFIG_FILES.some(
-    (file) => readIfThere(path.join(root, file)) !== undefined,
+  return (
+    minSdkOfPlugins(readProjectJson(root, "app.json")?.expo?.plugins) ??
+    minSdkOfPlugins((await readAppConfig(root))?.plugins)
   );
-  return hasExpoConfigFile ? readMinSdkFromExpoConfig(root) : undefined;
 }
 
 /** The devices setup writes: an app that needs Android 14 gets a phone on 14, every other app the defaults. */

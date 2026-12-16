@@ -20,9 +20,9 @@ import {
   PROFILE_OPTION,
   PROJECT_OPTION,
   PROJECT_ROOT_OPTION,
+  TEAM_OPTION,
   TEST_COMMAND,
   TEST_EAS_CLOUD_BUILD_COMMAND,
-  TOKEN_OPTION,
   VIEW_COMMAND,
   WAIT_FOR_EAS_BUILD_OPTION,
   WAIT_OPTION,
@@ -55,7 +55,7 @@ export type Config = {
    * number, such as `k3j9x2ab/4`. Not a secret. Its shape is checked where the credential is
    * resolved (helpers/getValidatedCommandParams/validateCommandParams/resolvePushCredential).
    */
-  project?: string;
+  projectId?: string;
   android?: string;
   ios?: string;
   include?: string[];
@@ -137,11 +137,11 @@ type CommandOptions = {
     [JSON_OPTION]?: boolean;
   };
   /**
-   * `sherlo init` names the project with `--project`, and spends the saved login to check it or to
-   * choose one (commands/init/project). `--token` is init's own: a push takes no token flag.
+   * `sherlo init` names the project with `--project` and the team with `--team`, and spends the
+   * saved login to check the project or to choose one (commands/init/project). It takes no token.
    */
   [INIT_COMMAND]: {
-    [TOKEN_OPTION]?: string;
+    [TEAM_OPTION]?: string;
     [PROJECT_OPTION]?: string;
   };
   any: Partial<
@@ -184,7 +184,7 @@ export type ProjectTokenCredential = {
   projectIndex: number;
 };
 
-/** The saved login, and the team and project the config's `project` names. */
+/** The saved login, and the team and project the config's `projectId` names. */
 export type PersonCredential = {
   kind: "person";
   token: string;

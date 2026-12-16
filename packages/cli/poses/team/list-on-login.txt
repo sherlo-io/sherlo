@@ -1,6 +1,6 @@
 [32m✔[39m  1 team
 
-  tm000001  Storefront  [2m2 projects[22m  [2mowner[22m
+  <TEAM_ID>  Storefront  [2m2 projects[22m  [2mowner[22m
 
 [2mNext: `npx sherlo project list --team <id>` shows a team's projects; `npx sherlo team create --name <name>` adds a team.[22m
 

@@ -1084,7 +1084,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@inquirer/prompts@npm:^7.8.4, @inquirer/prompts@npm:^7.8.6":
+"@inquirer/prompts@npm:^7.8.6":
   version: 7.10.1
   resolution: "@inquirer/prompts@npm:7.10.1"
   dependencies:
@@ -10766,7 +10766,6 @@ __metadata:
     "@babel/types": "npm:^7.29.0"
     "@expo/fingerprint": "npm:^0.11.0"
     "@inquirer/core": "npm:^10.3.2"
-    "@inquirer/prompts": "npm:^7.8.4"
     "@napi-rs/keyring": "npm:2.1.0"
     "@sentry/node": "npm:10.47.0"
     "@sherlo-io/time-limits": "npm:^1.4.0"

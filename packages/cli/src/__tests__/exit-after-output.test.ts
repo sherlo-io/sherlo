@@ -8,6 +8,7 @@
 import fs from "fs";
 import path from "path";
 import { describe, expect, it } from "vitest";
+import toPosixPath from "../helpers/toPosixPath";
 
 const SOURCE_ROOT = path.resolve(__dirname, "..");
 
@@ -31,7 +32,7 @@ function shippedSourceFiles(folder: string): string[] {
 describe("the exits of the shipped source", () => {
   it("no file calls process.exit bare unless it prints nothing before its exit", () => {
     const bare = shippedSourceFiles(SOURCE_ROOT)
-      .map((file) => path.relative(SOURCE_ROOT, file).split(path.sep).join("/"))
+      .map((file) => toPosixPath(path.relative(SOURCE_ROOT, file)))
       .filter((file) => !PRINTS_NOTHING_BEFORE_ITS_EXIT.has(file))
       .flatMap((file) =>
         fs

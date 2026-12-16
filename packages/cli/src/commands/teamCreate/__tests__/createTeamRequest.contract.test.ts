@@ -8,6 +8,7 @@
  * No network: the request's effects are injected.
  */
 import { describe, expect, it, vi } from "vitest";
+import { SETUP_REQUEST_TIMEOUT_MS } from "../../../constants";
 import createTeamRequest, {
   CreateTeamAuthError,
   type CreateTeamEffects,
@@ -37,6 +38,23 @@ function sentRequest(effects: { fetch: ReturnType<typeof vi.fn> }) {
   const [url, init] = effects.fetch.mock.calls[0];
   return { url, init, body: JSON.parse(init.body as string) };
 }
+
+describe("createTeam on the wire and in failure", () => {
+  it("waits the setup request timeout, and joins the service's error messages the way the other requests do", async () => {
+    const effects = effectsAnswering({ data: { createTeam: CREATED } });
+
+    await createTeamRequest({ name: CREATED.name, personalToken: PERSONAL_TOKEN }, effects);
+
+    expect(sentRequest(effects).init.timeout).toBe(SETUP_REQUEST_TIMEOUT_MS);
+
+    await expect(
+      createTeamRequest(
+        { name: CREATED.name, personalToken: PERSONAL_TOKEN },
+        effectsAnswering({ errors: [{ message: "first" }, {}, { message: "third" }] }),
+      ),
+    ).rejects.toThrow(/^first; unknown error; third$/);
+  });
+});
 
 describe("createTeam payload", () => {
   it("sends only the name as a variable", async () => {

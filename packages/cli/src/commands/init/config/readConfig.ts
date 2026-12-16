@@ -1,22 +1,25 @@
 import { readFile } from "fs/promises";
-import { getErrorWithCustomMessage, throwError } from "../../../helpers";
+import { DEFAULT_CONFIG_FILENAME } from "../../../constants";
 import { InvalidatedConfig } from "../../../types";
+import parseJsonOrRefuse from "../helpers/parseJsonOrRefuse";
+import refuseFileAccess from "../helpers/refuseFileAccess";
 import getConfigPath from "./getConfigPath";
 
+/**
+ * The first read is the app check's, which marks its own step red: a config setup can't read or
+ * parse stops the run there, before anything is logged in, made or installed.
+ */
 async function readConfig(): Promise<InvalidatedConfig> {
   const configPath = getConfigPath();
 
-  let sherloConfig: InvalidatedConfig;
+  let configText: string;
   try {
-    sherloConfig = JSON.parse(await readFile(configPath, "utf-8"));
+    configText = await readFile(configPath, "utf-8");
   } catch (error) {
-    throwError({
-      type: "unexpected",
-      error: getErrorWithCustomMessage(error, `Invalid ${configPath}`),
-    });
+    refuseFileAccess({ failedStep: null, access: "read", file: configPath, error });
   }
 
-  return sherloConfig;
+  return parseJsonOrRefuse<InvalidatedConfig>(configText, DEFAULT_CONFIG_FILENAME);
 }
 
 export default readConfig;

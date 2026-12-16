@@ -11,20 +11,20 @@
  * THE ONE THING THAT WILL BREAK IF IT IS "TIDIED": `teamId` MUST TRAVEL AS A
  * GRAPHQL VARIABLE. The api's personal-token authorizer reads the team it is
  * about to check the caller's role against from `requestContext.variables`
- * (sherlo-api `_personalTokenAuthorizer.ts`), not from the query text. Inline
+ * (the service's token check), not from the query text. Inline
  * the argument into the document and the request is denied with
  * `missingTeamIdVariable` - a refusal that looks exactly like a bad token.
  *
- * THE SELECTION SET IS THREE FIELDS AND IT IS DELIBERATELY SHORT. `Project`
+ * THE SELECTION SET IS TWO FIELDS AND IT IS DELIBERATELY SHORT. `Project`
  * also carries `apiTokenHash`, and a personal token could select it; asking for
  * only what is printed means a secret this command has no use for never enters
  * the process at all.
  */
 import fetch from "node-fetch";
+import { SETUP_REQUEST_TIMEOUT_MS } from "../../constants";
+import { joinGraphqlErrorMessages } from "../../helpers/graphqlRequest";
 import type { ProjectCreated } from "../../render/projectCreated";
-
-/** Bounded so a hung endpoint cannot leave the command waiting forever. */
-const REQUEST_TIMEOUT_MS = 30_000;
+import { isRefusalErrorType } from "../../seams/serviceRefusedToken";
 
 /**
  * `mutation createProject`.
@@ -40,7 +40,6 @@ const CREATE_PROJECT_MUTATION = `
     createProject(name: $name, teamId: $teamId) {
       name
       index
-      projectToken
     }
   }
 `;
@@ -50,6 +49,32 @@ export class CreateProjectAuthError extends Error {
     super(message);
     this.name = "CreateProjectAuthError";
   }
+}
+
+/**
+ * The service refused the project's name as longer than it takes. It
+ * carries the name and team the request sent, so a refusal can name both.
+ */
+export class CreateProjectNameTooLongError extends Error {
+  constructor(
+    message: string,
+    readonly asked: { name: string; teamId: string },
+  ) {
+    super(message);
+    this.name = "CreateProjectNameTooLongError";
+  }
+}
+
+/**
+ * The service's own code for a name over its limit. The service throws it as its log
+ * label (`resolvers:mutations:createProject:tooLongName`), the label alone
+ * on the error's first line: the code is read off that line's last two segments, never its prose.
+ */
+const NAME_TOO_LONG_CODE = ["createProject", "tooLongName"];
+
+function isNameTooLongCode(message: string | undefined): boolean {
+  const segments = (message ?? "").split("\n")[0].split(":");
+  return segments.slice(-2).join(":") === NAME_TOO_LONG_CODE.join(":");
 }
 
 /**
@@ -82,7 +107,7 @@ async function createProjectRequest(
 ): Promise<ProjectCreated> {
   const response = await effects.fetch(effects.endpointUrl(), {
     method: "POST",
-    timeout: REQUEST_TIMEOUT_MS,
+    timeout: SETUP_REQUEST_TIMEOUT_MS,
     headers: {
       "Content-Type": "application/json",
       // The lambda authorizer accepts either a bare string or this JSON
@@ -109,29 +134,32 @@ async function createProjectRequest(
   };
 
   if (json.errors?.length) {
-    const isAuthError = json.errors.some((error) =>
-      /unauthorized|forbidden|auth/i.test(error.errorType ?? ""),
-    );
+    const isAuthError = json.errors.some((error) => isRefusalErrorType(error.errorType));
 
     if (isAuthError) throw new CreateProjectAuthError("GraphQL authorization error");
 
+    const nameTooLong = json.errors.find((error) => isNameTooLongCode(error.message));
+    if (nameTooLong) {
+      throw new CreateProjectNameTooLongError(nameTooLong.message ?? "", { name, teamId });
+    }
+
     // The api's own words. They are the server's prose about the request the
     // user made (an empty name, a name over the limit), never a credential.
-    throw new Error(json.errors.map((error) => error.message ?? "unknown error").join("; "));
+    throw new Error(joinGraphqlErrorMessages(json.errors));
   }
 
   const project = json.data?.createProject;
 
   // A response the CLI cannot print is not a success. Better to say the project
-  // may exist than to print `undefined` where a token belongs.
-  if (!project?.name || project.index === undefined || !project.projectToken) {
+  // may exist than to print `undefined` where its name belongs.
+  if (!project?.name || project.index === undefined) {
     throw new Error(
       "The API answered without the project it created. Check the Sherlo web app before " +
-        "retrying - a project may exist whose token was never shown.",
+        "retrying - the project may exist.",
     );
   }
 
-  return { name: project.name, index: project.index, projectToken: project.projectToken };
+  return { name: project.name, index: project.index };
 }
 
 export default createProjectRequest;

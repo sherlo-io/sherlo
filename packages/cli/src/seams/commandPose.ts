@@ -45,6 +45,11 @@ export type CommandPose = {
    */
   files: PosedFiles;
   /**
+   * The folder of `files` the command runs in, when it is not their root: `"apps/mobile"` poses an
+   * app inside a monorepo whose root files (`pnpm-workspace.yaml`) sit two folders up.
+   */
+  workingFolder?: string;
+  /**
    * The settings the command reads from its surroundings, stated instead of inherited. An
    * unstated setting reads as unset - the pose says `SKIP_INTRO: "true"` or the logo prints. The
    * tool's own secret-bearing settings (a token in the environment) are posed here too, and
@@ -76,8 +81,8 @@ export type CommandPose = {
    * PLACEHOLDER -> THE LITERAL THE SCENARIO ITSELF PUT ON THE SCREEN, and nothing else.
    *
    * The tool folds every value only a machine knows on its own, by class and by shape: its
-   * temporary project folder to `<PROJECT_ROOT>`, the resolved config path to
-   * `<SHERLO_CONFIG_PATH>`, a token to `<MASKED>`, a build address, a size in megabytes, a
+   * temporary project folder to `<APP_FOLDER>`, the resolved config path to
+   * `<SHERLO_CONFIG_PATH>`, a token to `<TOKEN>`, a build address, a size in megabytes, a
    * duration, the time since a build, a commit id, a base fingerprint, and the progress lines a
    * `--wait` printed while it waited (`../commands/pose/maskScreen`). The same folding is
    * reachable from outside as `sherlo mask` (stdin in, folded text out), so a live run's screen is
@@ -167,4 +172,14 @@ export type CommandPose = {
    * changes only this list, for the rest of the run.
    */
   logins?: PosedLogins;
+  /**
+   * THE SCREEN WHILE THE COMMAND STILL WAITS. `true`: when the command asks the service a question
+   * the `api` script has no further answer for, or asks the phone for a capture the pose states no
+   * `capture` for, the run stops right there, still waiting, and the screen is what the terminal
+   * shows at that instant - no ending and no exit code. It draws a command whose ending another
+   * medium brings, such as `sherlo login` waiting while the person signs up in the browser, or
+   * `sherlo capture --scene` still capturing while the captures page shows Capturing. Absent: such
+   * a call is refused, as always.
+   */
+  stopsWhileWaiting?: true;
 };

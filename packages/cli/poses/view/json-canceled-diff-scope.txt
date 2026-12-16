@@ -2,7 +2,7 @@
   "runStatus": "canceled",
   "buildIndex": 12,
   "commit": {
-    "sha": "<SHA>",
+    "sha": "<COMMIT_SHA>",
     "branch": "feature/shared-button",
     "dirty": false
   },

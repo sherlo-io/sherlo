@@ -12,6 +12,8 @@
 import { parse } from '@babel/parser';
 import type * as babel from '@babel/types';
 import path from 'path';
+import parseBabelProgram from '../../helpers/parseBabelProgram';
+import walkNodes from '../../helpers/walkNodes';
 import type { CoverageFindings, CoverageGap } from '../../render/coverage';
 import { isExcludedStory, isStoryFile } from './storyPropValues';
 
@@ -118,16 +120,9 @@ function key({ file, name }: Export): string {
 /* ========================================================================== */
 
 export function parseFile(file: SourceFile): ParsedFile | undefined {
-  let program: babel.Program;
-  try {
-    program = parse(file.text, {
-      sourceType: 'unambiguous',
-      plugins: ['typescript', 'jsx'],
-    }).program;
-  } catch {
-    // A file that does not parse cannot be read for exports or imports; the scan carries on.
-    return undefined;
-  }
+  const program = parseBabelProgram(file.text);
+  // A file that does not parse cannot be read for exports or imports; the scan carries on.
+  if (!program) return undefined;
 
   const local = new Map<string, boolean>(); // top-level binding -> is a component
   for (const statement of program.body) {
@@ -252,19 +247,6 @@ function returnsJsx(value: babel.Node, local: Map<string, boolean>): boolean {
     return inner !== undefined && returnsJsx(inner, local);
   }
   return false;
-}
-
-/** Calls `visit` on every node of a Babel tree (or list of nodes), skipping `loc` and `extra`. */
-export function walkNodes(node: unknown, visit: (node: babel.Node) => void): void {
-  if (Array.isArray(node)) {
-    node.forEach((child) => walkNodes(child, visit));
-    return;
-  }
-  if (typeof node !== 'object' || node === null) return;
-  if (typeof (node as { type?: unknown }).type === 'string') visit(node as babel.Node);
-  for (const [property, child] of Object.entries(node)) {
-    if (property !== 'loc' && property !== 'extra') walkNodes(child, visit);
-  }
 }
 
 export function hasJsx(node: unknown): boolean {
