@@ -30,8 +30,8 @@
  */
 import { MAX_PROJECT_NAME_LENGTH, NAME_OPTION, TEAM_OPTION } from '../../constants';
 import { printSherloIntro, reporting, throwError } from '../../helpers';
-import getAppDomain from '../../helpers/getAppDomain';
 import { emit } from '../../helpers/transcriptSink';
+import { projectPageUrl } from '../../render/testSteps';
 import { refuseRejectedLogin, resolveLogin, resolveTeamId } from '../shared';
 import { CreateProjectAuthError } from './createProjectRequest';
 import { serverCalls } from '../../seams/serverCalls';
@@ -71,7 +71,7 @@ async function projectCreate(passedOptions: ProjectCreateOptions): Promise<void>
     project: {
       name: project.name,
       index: project.index,
-      projectPageUrl: `${getAppDomain()}/project?t=${teamId}&p=${project.index}`,
+      projectPageUrl: projectPageUrl({ teamId, projectIndex: project.index }),
     },
   });
 }

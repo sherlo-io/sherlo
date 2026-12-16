@@ -113,6 +113,11 @@ function isRefusedCall(error: unknown): boolean {
   return error instanceof ListProjectsAuthError || error instanceof CreateProjectAuthError;
 }
 
+/** The error itself and the `networkError` the Sherlo client keeps under it: both can carry the cause. */
+function raisedErrors(error: Error): unknown[] {
+  return [error, (error as { networkError?: unknown }).networkError];
+}
+
 /**
  * Whether the failure passes with time: a 5xx or a timeout. The team and project calls raise a
  * status the service answered as `HTTP <status>: <text>` (listTeamsRequest, listProjectsRequest,
@@ -123,8 +128,7 @@ function isRefusedCall(error: unknown): boolean {
  */
 function isPassingFailure(error: Error): boolean {
   if (/^HTTP 5\d\d\b/.test(error.message)) return true;
-  const raised = [error, (error as { networkError?: unknown }).networkError];
-  return raised.some((candidate) => {
+  return raisedErrors(error).some((candidate) => {
     const { type, statusCode } = (candidate ?? {}) as { type?: unknown; statusCode?: unknown };
     return type === 'request-timeout' || (typeof statusCode === 'number' && statusCode >= 500);
   });
@@ -138,8 +142,7 @@ function isPassingFailure(error: Error): boolean {
  * code on `code` (node-fetch 2 lib/index.js, FetchError).
  */
 function networkErrorCode(error: Error): string | undefined {
-  const raised = [error, (error as { networkError?: unknown }).networkError];
-  for (const candidate of raised) {
+  for (const candidate of raisedErrors(error)) {
     const { type, code } = (candidate ?? {}) as { type?: unknown; code?: unknown };
     if (type === 'system' && typeof code === 'string') return code;
   }

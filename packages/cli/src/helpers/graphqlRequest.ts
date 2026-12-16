@@ -25,6 +25,11 @@ export class CodedRequestError extends Error {
   }
 }
 
+/** The service's own messages of a failed GraphQL answer, as one line for the screen. */
+export function joinGraphqlErrorMessages(errors: { message?: string }[]): string {
+  return errors.map((error) => error.message ?? 'unknown error').join('; ');
+}
+
 /**
  * Post one query and answer its `data`. A refused token is an {@link AuthError}; any other failure
  * - HTTP, GraphQL - is an `Error` that says which.

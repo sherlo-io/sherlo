@@ -20,6 +20,7 @@
  * No network: the request's effects are injected.
  */
 import { describe, expect, it, vi } from 'vitest';
+import { SETUP_REQUEST_TIMEOUT_MS } from '../../../constants';
 import createProjectRequest, {
   CreateProjectAuthError,
   CreateProjectNameTooLongError,
@@ -53,6 +54,25 @@ function sentRequest(effects: { fetch: ReturnType<typeof vi.fn> }) {
   const [url, init] = effects.fetch.mock.calls[0];
   return { url, init, body: JSON.parse(init.body as string) };
 }
+
+describe('createProject on the wire and in failure', () => {
+  const ASKED = { name: CREATED.name, teamId: 'team1234', personalToken: PERSONAL_TOKEN };
+
+  it("waits the setup request timeout, and joins the service's error messages the way the other requests do", async () => {
+    const effects = effectsAnswering({ data: { createProject: CREATED } });
+
+    await createProjectRequest(ASKED, effects);
+
+    expect(sentRequest(effects).init.timeout).toBe(SETUP_REQUEST_TIMEOUT_MS);
+
+    await expect(
+      createProjectRequest(
+        ASKED,
+        effectsAnswering({ errors: [{ message: 'first' }, {}, { message: 'third' }] })
+      )
+    ).rejects.toThrow(/^first; unknown error; third$/);
+  });
+});
 
 describe('createProject payload', () => {
   it('sends teamId as a GraphQL VARIABLE and never inlines it into the query', async () => {

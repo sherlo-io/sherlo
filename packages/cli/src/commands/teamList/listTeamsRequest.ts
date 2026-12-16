@@ -17,11 +17,10 @@
  * routes the request to deny-by-default.
  */
 import fetch from 'node-fetch';
+import { SETUP_REQUEST_TIMEOUT_MS } from '../../constants';
+import { joinGraphqlErrorMessages } from '../../helpers/graphqlRequest';
 import type { TeamList } from '../../render/teamList';
 import { isRefusalErrorType } from '../../seams/serviceRefusedToken';
-
-/** Bounded so a hung endpoint cannot leave the command waiting forever. */
-const REQUEST_TIMEOUT_MS = 30_000;
 
 /** `query listTeams`. Has to stay the first (and only) selection - see the header above. */
 const LIST_TEAMS_QUERY = `
@@ -84,7 +83,7 @@ async function listTeamsRequest(
 ): Promise<TeamList> {
   const response = await effects.fetch(effects.endpointUrl(), {
     method: 'POST',
-    timeout: REQUEST_TIMEOUT_MS,
+    timeout: SETUP_REQUEST_TIMEOUT_MS,
     headers: {
       'Content-Type': 'application/json',
       Authorization: JSON.stringify({ authToken: personalToken }),
@@ -110,7 +109,7 @@ async function listTeamsRequest(
 
     if (isAuthError) throw new ListTeamsAuthError('GraphQL authorization error');
 
-    throw new Error(json.errors.map((error) => error.message ?? 'unknown error').join('; '));
+    throw new Error(joinGraphqlErrorMessages(json.errors));
   }
 
   const teams = json.data?.listTeams ?? [];

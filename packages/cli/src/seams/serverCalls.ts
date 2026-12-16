@@ -406,6 +406,15 @@ export function installServerCalls(next: ServerCalls): () => void {
 /* The posed server                                                           */
 /* ========================================================================== */
 
+/** The errors the service's answer names by kind, each made from the service's own words. */
+const NAMED_SERVER_ERRORS: Record<string, new (message: string) => Error> = {
+  TeamNotFoundError,
+  ListTeamsAuthError,
+  CreateTeamAuthError,
+  ListProjectsAuthError,
+  CreateProjectAuthError,
+};
+
 /** The error the server sends, as the tool's client surfaces it. */
 export type ApiError = {
   error: string;
@@ -895,24 +904,11 @@ export function posedServerCalls(
     const answer = next.answer as Record<string, unknown> | null;
     if (answer !== null && typeof answer === 'object' && 'error' in answer) {
       // A team the person is not in is its own kind, as the real client raises it, so setup can
-      // answer it as no access rather than with the service's words.
-      if (answer.errorName === 'TeamNotFoundError') {
-        throw new TeamNotFoundError(String(answer.error));
-      }
-      // A refusal is its own kind too: of the team list, a refused login; of a team's project list,
-      // a dead login or a team out of reach, which setup tells apart.
-      if (answer.errorName === 'ListTeamsAuthError') {
-        throw new ListTeamsAuthError(String(answer.error));
-      }
-      if (answer.errorName === 'CreateTeamAuthError') {
-        throw new CreateTeamAuthError(String(answer.error));
-      }
-      if (answer.errorName === 'ListProjectsAuthError') {
-        throw new ListProjectsAuthError(String(answer.error));
-      }
-      if (answer.errorName === 'CreateProjectAuthError') {
-        throw new CreateProjectAuthError(String(answer.error));
-      }
+      // answer it as no access rather than with the service's words. A refusal is its own kind
+      // too: of the team list, a refused login; of a team's project list, a dead login or a team
+      // out of reach, which setup tells apart.
+      const NamedError = NAMED_SERVER_ERRORS[String(answer.errorName)];
+      if (NamedError) throw new NamedError(String(answer.error));
       // A name over the service's limit: setup says the limit and how to give a shorter name.
       if (answer.errorName === 'CreateProjectNameTooLongError') {
         throw new CreateProjectNameTooLongError(String(answer.error), {

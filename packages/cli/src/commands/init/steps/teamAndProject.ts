@@ -10,7 +10,6 @@
  *   - The project is made in that team, named after the app.
  */
 import { throwError } from '../../../helpers';
-import getAppDomain from '../../../helpers/getAppDomain';
 import { parseConfigProject } from '../../../helpers/getValidatedCommandParams/validateCommandParams/resolvePushCredential';
 import {
   renderNoAccessToCreateProject,
@@ -18,7 +17,12 @@ import {
   renderNotInAnyTeam,
   renderTeamNotChosen,
 } from '../../../render/initAccountRefusals';
-import { renderFailedInitStepLine, renderInitStepLine } from '../../../render/initSteps';
+import {
+  renderFailedInitStepLine,
+  renderInitStepLine,
+  type FailedInitStep,
+} from '../../../render/initSteps';
+import { projectPageUrl } from '../../../render/testSteps';
 import type { TeamFeatureFlags } from '../../../render/teamList';
 import { serverCalls, type PersonOfToken } from '../../../seams/serverCalls';
 import type { SavedLogin } from '../../../seams/savedLogins';
@@ -103,15 +107,11 @@ async function showProjectInConfig(project: ProjectAddress, person: Person): Pro
   const projectInTeam = teamProjects?.projects.find(({ index }) => index === project.projectIndex);
   if (!teamProjects || !projectInTeam) {
     // The account is named: a person signed in with another account fixes it by signing out.
-    const person = await serverCalls()
-      .whoAmI({ personalToken })
-      .catch((error: Error) =>
-        refuseFailedServiceCall(error, 'finding-the-project', personalToken)
-      );
+    const account = await whoAmIOrRefuse(personalToken, 'finding-the-project', personalToken);
 
     printLines(renderFailedInitStepLine('finding-the-project'));
     return throwError(
-      renderNoAccessToProject({ project: asConfigProject(project), account: accountLabel(person) })
+      renderNoAccessToProject({ project: asConfigProject(project), account: accountLabel(account) })
     );
   }
   const { team } = teamProjects;
@@ -162,9 +162,7 @@ async function chooseTeam(
     throwError(renderTeamNotChosen({ teamFlag, teams }));
   }
 
-  const { name } = await serverCalls()
-    .whoAmI({ personalToken })
-    .catch((error: Error) => refuseFailedServiceCall(error, 'creating-a-team', personalToken));
+  const { name } = await whoAmIOrRefuse(personalToken, 'creating-a-team', personalToken);
 
   const newTeam = await serverCalls()
     .createTeam({ name: teamNameFor(name), personalToken })
@@ -187,15 +185,11 @@ async function createProject(
     .createProject({ name: projectName, teamId: team.id, personalToken })
     .catch((error: Error) =>
       refuseFailedServiceCall(error, 'creating-the-project', personalToken, async () => {
-        const person = await serverCalls()
-          .whoAmI({ personalToken })
-          .catch((whoAmIError: Error) =>
-            refuseFailedServiceCall(whoAmIError, 'creating-the-project', null)
-          );
+        const account = await whoAmIOrRefuse(personalToken, 'creating-the-project', null);
         return renderNoAccessToCreateProject({
           team: team.name,
           teamId: team.id,
-          account: accountLabel(person),
+          account: accountLabel(account),
         });
       })
     );
@@ -225,9 +219,23 @@ function accountLabel({ name, email }: PersonOfToken): string {
   return email ?? name;
 }
 
+/**
+ * Who the login belongs to, or the refusal of a failed call. `refusedToken` is the login the call
+ * spent, as `refuseFailedServiceCall` takes it: null when the caller already told the refusal apart.
+ */
+function whoAmIOrRefuse(
+  personalToken: string,
+  failedStep: FailedInitStep,
+  refusedToken: string | null
+): Promise<PersonOfToken> {
+  return serverCalls()
+    .whoAmI({ personalToken })
+    .catch((error: Error) => refuseFailedServiceCall(error, failedStep, refusedToken));
+}
+
 function settled(project: ProjectAddress): Omit<SettledProject, 'personalToken'> {
   return {
     projectId: asConfigProject(project),
-    projectPageUrl: `${getAppDomain()}/project?t=${project.teamId}&p=${project.projectIndex}`,
+    projectPageUrl: projectPageUrl(project),
   };
 }
