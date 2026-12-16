@@ -16,7 +16,7 @@ export function withYarnJson(tool: Agent, command: string): string {
  */
 export function managerCommand(
   tool: Agent,
-  intent: 'add' | 'uninstall' | 'install' | 'frozen' | 'execute',
+  intent: 'add' | 'uninstall' | 'install' | 'execute',
   packageSpecs: string[]
 ): string {
   // Each of these resolves for every manager package-manager-detector knows.

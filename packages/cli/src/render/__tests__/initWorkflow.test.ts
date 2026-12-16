@@ -103,6 +103,11 @@ describe('the workflow sherlo init writes', () => {
     }
   });
 
+  it('imports nothing, because the tester copies it as a contract', () => {
+    const source = fs.readFileSync(path.resolve(__dirname, '..', 'initWorkflow.ts'), 'utf8');
+    expect(source.split('\n').filter((line) => line.startsWith('import'))).toEqual([]);
+  });
+
   it('puts the package managers GitHub lacks on the machine: pnpm and Bun before Node, Yarn 2+ through corepack after it', () => {
     const pnpm = renderSherloWorkflow({ packageManager: 'pnpm' });
     expect(pnpm.indexOf('pnpm/action-setup@')).toBeGreaterThan(-1);
