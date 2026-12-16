@@ -53,7 +53,7 @@ describe("the init render layer", () => {
     ];
     const runningTheirShard = files.filter((file) => {
       const text = fs.readFileSync(path.join(__dirname, file), "utf8");
-      const firstImport = /^import [^;]*? from '([^']+)';$/ms.exec(text)?.[1];
+      const firstImport = /^import [^;]*? from ["']([^"']+)["'];$/ms.exec(text)?.[1];
       const firstCase = /^ {2}it\b.*$/m.exec(text)?.[0] ?? "";
       const shard = file === "catalogue.test.ts" ? "1" : "SHARD";
       return (
