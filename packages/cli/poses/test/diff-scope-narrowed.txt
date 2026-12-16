@@ -28,10 +28,10 @@ Test 15     [32m✔[39m Started: 77 of 384 stories on 1 device (Pixel 7)
 [2m═════════════[22m
 
 [1m1. Review Test 15 when it finishes[22m
-   🔗 Review: [36mhttps://<APP_HOST>/build?t=<TEAM>&p=<PROJECT>&b=<BUILD>[39m
+   🔗 Review: [36mhttps://<WEB_APP_HOST>/build?t=<TEAM_ID>&p=7&b=<BUILD_ID>[39m
    To wait for the result: [36mnpx sherlo view 15 --wait[39m
 
 [1m2. Run Sherlo on every pull request[22m
-   [36mhttps://<APP_HOST>/project?t=<TEAM>&p=<PROJECT>[39m
+   [36mhttps://<WEB_APP_HOST>/project?t=<TEAM_ID>&p=7[39m
 
 [exit 0]

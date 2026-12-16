@@ -13,7 +13,7 @@
 Testing your app...
 
 🤖 Android  [32m✔[39m Arrived from the other job
-🍎 iOS      [32m✔[39m Built in <DURATION> [2m(log: .sherlo/build-ios.log)[22m
+🍎 iOS      [32m✔[39m Built in <BUILD_DURATION> [2m(log: .sherlo/build-ios.log)[22m
 
 Test 1      [32m✔[39m Started: all 5 stories on 2 devices (Pixel 7, iPhone 15)
               [32m+[39m Storefront/ProductCard [2m(3 stories)[22m
@@ -24,7 +24,7 @@ Test 1      [32m✔[39m Started: all 5 stories on 2 devices (Pixel 7, iPhone 1
 [2m════════════[22m
 
 [1mReview Test 1 when it finishes[22m
-   🔗 Review: [36mhttps://<APP_HOST>/build?t=<TEAM>&p=<PROJECT>&b=<BUILD>[39m
+   🔗 Review: [36mhttps://<WEB_APP_HOST>/build?t=<TEAM_ID>&p=7&b=<BUILD_ID>[39m
    To wait for the result: [36mnpx sherlo view 1 --wait[39m
 
 [exit 0]

@@ -34,6 +34,11 @@
       "require": "./dist/index.js",
       "default": "./dist/index.js"
     },
+    "./withStorybook": {
+      "types": "./metro/withStorybook.d.ts",
+      "require": "./dist-metro/withStorybook.js",
+      "default": "./dist-metro/withStorybook.js"
+    },
     "./metro/withStorybook": {
       "types": "./metro/withStorybook.d.ts",
       "require": "./dist-metro/withStorybook.js",

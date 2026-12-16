@@ -20,8 +20,10 @@
  * No network: the request's effects are injected.
  */
 import { describe, expect, it, vi } from 'vitest';
+import { SETUP_REQUEST_TIMEOUT_MS } from '../../../constants';
 import createProjectRequest, {
   CreateProjectAuthError,
+  CreateProjectNameTooLongError,
   type CreateProjectEffects,
 } from '../createProjectRequest';
 
@@ -31,7 +33,6 @@ const PERSONAL_TOKEN = 'sht_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 const CREATED = {
   name: 'Design System',
   index: 12,
-  projectToken: 'p'.repeat(32) + 'team1234' + '12',
 };
 
 function effectsAnswering(
@@ -53,6 +54,25 @@ function sentRequest(effects: { fetch: ReturnType<typeof vi.fn> }) {
   const [url, init] = effects.fetch.mock.calls[0];
   return { url, init, body: JSON.parse(init.body as string) };
 }
+
+describe('createProject on the wire and in failure', () => {
+  const ASKED = { name: CREATED.name, teamId: 'team1234', personalToken: PERSONAL_TOKEN };
+
+  it("waits the setup request timeout, and joins the service's error messages the way the other requests do", async () => {
+    const effects = effectsAnswering({ data: { createProject: CREATED } });
+
+    await createProjectRequest(ASKED, effects);
+
+    expect(sentRequest(effects).init.timeout).toBe(SETUP_REQUEST_TIMEOUT_MS);
+
+    await expect(
+      createProjectRequest(
+        ASKED,
+        effectsAnswering({ errors: [{ message: 'first' }, {}, { message: 'third' }] })
+      )
+    ).rejects.toThrow(/^first; unknown error; third$/);
+  });
+});
 
 describe('createProject payload', () => {
   it('sends teamId as a GraphQL VARIABLE and never inlines it into the query', async () => {
@@ -97,7 +117,7 @@ describe('createProject payload', () => {
 
     const { body } = sentRequest(effects);
 
-    expect(body.query).toContain('projectToken');
+    expect(body.query).not.toContain('projectToken');
     expect(body.query).not.toContain('apiTokenHash');
   });
 
@@ -128,7 +148,7 @@ describe('createProject response', () => {
     );
 
     expect(project).toEqual(CREATED);
-    expect(Object.keys(project)).toEqual(['name', 'index', 'projectToken']);
+    expect(Object.keys(project)).toEqual(['name', 'index']);
   });
 
   it('refuses a response with no project rather than printing an absent token', async () => {
@@ -155,7 +175,7 @@ describe('createProject response', () => {
 
   it("passes a non-auth GraphQL error through in the api's own words", async () => {
     const effects = effectsAnswering({
-      errors: [{ errorType: 'BadRequest', message: 'createProject:tooLongName' }],
+      errors: [{ errorType: 'BadRequest', message: 'createProject:emptyName' }],
     });
 
     await expect(
@@ -163,6 +183,20 @@ describe('createProject response', () => {
         { name: CREATED.name, teamId: 'team1234', personalToken: PERSONAL_TOKEN },
         effects
       )
-    ).rejects.toThrow('createProject:tooLongName');
+    ).rejects.toThrow('createProject:emptyName');
+  });
+
+  it("raises a name over the service's limit as its own kind, by the service's code", async () => {
+    // The service throws its log label, the error's details after a blank line.
+    const effects = effectsAnswering({
+      errors: [{ message: 'resolvers:mutations:createProject:tooLongName\n\ndetails' }],
+    });
+
+    await expect(
+      createProjectRequest(
+        { name: CREATED.name, teamId: 'team1234', personalToken: PERSONAL_TOKEN },
+        effects
+      )
+    ).rejects.toBeInstanceOf(CreateProjectNameTooLongError);
   });
 });

@@ -67,8 +67,36 @@ describe('writeMetroConfigUpdate', () => {
     expect(result.applied).toBe(true);
 
     const output = await fs.promises.readFile(filePath, 'utf-8');
-    expect(output).toContain(`require('@sherlo/react-native-storybook/metro/withStorybook')`);
+    expect(output).toContain(`require('@sherlo/react-native-storybook/withStorybook')`);
     expect(output.endsWith(';\n')).toBe(true);
+  });
+
+  it("repoints a member require (module.require) of Storybook's withStorybook", async () => {
+    const content = `const withStorybook = module.require('@storybook/react-native/metro/withStorybook');
+
+module.exports = withStorybook(config);`;
+    const filePath = await writeFixture('metro.config.js', content);
+    const result = await writeMetroConfigUpdate({ path: filePath, content });
+
+    expect(result.applied).toBe(true);
+
+    const output = await fs.promises.readFile(filePath, 'utf-8');
+    expect(output).toContain(`require('@sherlo/react-native-storybook/withStorybook')`);
+    expect(output).not.toContain('@storybook/react-native/metro/withStorybook');
+  });
+
+  it("leaves a require of a path that only contains Storybook's withStorybook path untouched", async () => {
+    for (const other of [
+      '@storybook/react-native/withStorybook-extras',
+      'my-@storybook/react-native/metro/withStorybook',
+    ]) {
+      const content = `const withStorybook = require('${other}');\n\nmodule.exports = withStorybook(config);`;
+      const filePath = await writeFixture('metro.config.js', content);
+      await writeMetroConfigUpdate({ path: filePath, content });
+
+      const output = await fs.promises.readFile(filePath, 'utf-8');
+      expect(output).toContain(`require('${other}')`);
+    }
   });
 
   it('adds no final newline to a config that had none', async () => {
@@ -88,7 +116,7 @@ describe('writeMetroConfigUpdate', () => {
     expect(result.applied).toBe(true);
 
     const output = await fs.promises.readFile(filePath, 'utf-8');
-    expect(output).toContain(`require('@sherlo/react-native-storybook/metro/withStorybook')`);
+    expect(output).toContain(`require('@sherlo/react-native-storybook/withStorybook')`);
     expect(output).not.toContain(`require('@storybook/react-native/metro/withStorybook')`);
     expect(output).toMatch(/module\.exports = withStorybook\(defaultConfig\)/);
   });
@@ -100,7 +128,7 @@ describe('writeMetroConfigUpdate', () => {
     expect(result.applied).toBe(true);
 
     const output = await fs.promises.readFile(filePath, 'utf-8');
-    expect(output).toContain(`require('@sherlo/react-native-storybook/metro/withStorybook')`);
+    expect(output).toContain(`require('@sherlo/react-native-storybook/withStorybook')`);
     expect(output).not.toContain(`require('@storybook/react-native/metro/withStorybook')`);
     expect(output).toMatch(/module\.exports = withStorybook\([\s\S]*?\)/);
   });
@@ -112,7 +140,7 @@ describe('writeMetroConfigUpdate', () => {
     expect(result.applied).toBe(true);
 
     const output = await fs.promises.readFile(filePath, 'utf-8');
-    expect(output).toContain(`require('@sherlo/react-native-storybook/metro/withStorybook')`);
+    expect(output).toContain(`require('@sherlo/react-native-storybook/withStorybook')`);
     expect(output).toMatch(/module\.exports = withStorybook\([\s\S]*?\)/);
   });
 
@@ -123,7 +151,7 @@ describe('writeMetroConfigUpdate', () => {
     expect(result.applied).toBe(true);
 
     const output = await fs.promises.readFile(filePath, 'utf-8');
-    expect(output).toContain(`require('@sherlo/react-native-storybook/metro/withStorybook')`);
+    expect(output).toContain(`require('@sherlo/react-native-storybook/withStorybook')`);
     expect(output).not.toContain(`require('@storybook/react-native/withStorybook')`);
     expect(output).toMatch(/module\.exports = withStorybook\(defaultConfig\)/);
   });
@@ -135,7 +163,7 @@ describe('writeMetroConfigUpdate', () => {
     expect(result.applied).toBe(true);
 
     const output = await fs.promises.readFile(filePath, 'utf-8');
-    expect(output).toContain(`require('@sherlo/react-native-storybook/metro/withStorybook')`);
+    expect(output).toContain(`require('@sherlo/react-native-storybook/withStorybook')`);
     expect(output).not.toContain(`require('@storybook/react-native/withStorybook')`);
     expect(output).toMatch(/module\.exports = withStorybook\([\s\S]*?\)/);
   });
@@ -154,7 +182,7 @@ module.exports = withStorybook(getDefaultConfig(__dirname));`;
     expect(mtimeAfter).toBe(mtimeBefore);
   });
 
-  it('returns applied:false when module.exports is not a call expression', async () => {
+  it("points Storybook's require at Sherlo's whatever shape the export has", async () => {
     const nonCanonical = `const withStorybook = require('@storybook/react-native/metro/withStorybook');
 const config = withStorybook(getDefaultConfig(__dirname));
 module.exports = config;`;
@@ -162,8 +190,36 @@ module.exports = config;`;
     const filePath = await writeFixture('metro.config.js', nonCanonical);
     const result = await writeMetroConfigUpdate({ path: filePath, content: nonCanonical });
 
+    expect(result.applied).toBe(true);
+    const output = await fs.promises.readFile(filePath, 'utf-8');
+    expect(output).toContain(`require('@sherlo/react-native-storybook/withStorybook')`);
+    expect(output).toContain('module.exports = config;');
+  });
+
+  it('leaves a config exported as a function untouched', async () => {
+    const asFunction = `module.exports = async () => ({ resolver: {} });`;
+
+    const filePath = await writeFixture('metro.config.js', asFunction);
+    const result = await writeMetroConfigUpdate({ path: filePath, content: asFunction });
+
     expect(result.applied).toBe(false);
-    expect(await fs.promises.readFile(filePath, 'utf-8')).toBe(nonCanonical);
+    expect(await fs.promises.readFile(filePath, 'utf-8')).toBe(asFunction);
+  });
+
+  it("wraps an ES module config's default export and imports Sherlo's withStorybook", async () => {
+    const esModule = `import { getDefaultConfig } from 'expo/metro-config';
+const config = getDefaultConfig(__dirname);
+export default config;`;
+
+    const filePath = await writeFixture('metro.config.mjs', esModule);
+    const result = await writeMetroConfigUpdate({ path: filePath, content: esModule });
+
+    expect(result.applied).toBe(true);
+    const output = await fs.promises.readFile(filePath, 'utf-8');
+    expect(output).toContain(
+      `import withStorybook from '@sherlo/react-native-storybook/withStorybook'`
+    );
+    expect(output).toContain('export default withStorybook(config)');
   });
 
   it('uses double quotes when file predominantly uses double quotes', async () => {
@@ -173,7 +229,7 @@ module.exports = config;`;
 
     expect(result.applied).toBe(true);
     const output = await fs.promises.readFile(filePath, 'utf-8');
-    expect(output).toContain(`require("@sherlo/react-native-storybook/metro/withStorybook")`);
+    expect(output).toContain(`require("@sherlo/react-native-storybook/withStorybook")`);
   });
 
   it('handles TypeScript metro config gracefully (wraps or returns applied:false)', async () => {
@@ -199,21 +255,35 @@ module.exports = sb(getDefaultConfig(__dirname));`;
 
     expect(result.applied).toBe(true);
     const output = await fs.promises.readFile(filePath, 'utf-8');
-    expect(output).toContain(
-      `const sb = require('@sherlo/react-native-storybook/metro/withStorybook')`
-    );
+    expect(output).toContain(`const sb = require('@sherlo/react-native-storybook/withStorybook')`);
     expect(output).toContain('module.exports = sb(getDefaultConfig(__dirname))');
   });
 
-  it("returns applied:false, writing nothing, when the export is a call but Storybook's withStorybook is never required", async () => {
+  it("wraps the exported config in Sherlo's withStorybook when the config has none", async () => {
     const noStorybookRequire = `const x = require('./x');
 module.exports = x.y(getDefaultConfig(__dirname));`;
 
     const filePath = await writeFixture('metro.config.js', noStorybookRequire);
     const result = await writeMetroConfigUpdate({ path: filePath, content: noStorybookRequire });
 
+    expect(result.applied).toBe(true);
+    const output = await fs.promises.readFile(filePath, 'utf-8');
+    // The printer may wrap the long require over lines; it still comes after the file's own.
+    const sherloRequireAt = output.search(
+      /const withStorybook = require\(\s*'@sherlo\/react-native-storybook\/withStorybook'\s*\)/
+    );
+    expect(sherloRequireAt).toBeGreaterThan(output.indexOf("require('./x')"));
+    expect(output).toContain('module.exports = withStorybook(x.y(getDefaultConfig(__dirname)))');
+  });
+
+  it("leaves a withStorybook from the developer's own file untouched", async () => {
+    const ownWithStorybook = `const withStorybook = require('./tools/withStorybook');
+module.exports = withStorybook(getDefaultConfig(__dirname));`;
+
+    const filePath = await writeFixture('metro.config.js', ownWithStorybook);
+    const result = await writeMetroConfigUpdate({ path: filePath, content: ownWithStorybook });
+
     expect(result.applied).toBe(false);
-    expect(await fs.promises.readFile(filePath, 'utf-8')).toBe(noStorybookRequire);
   });
 
   it('keeps another plugin that wraps withStorybook', async () => {
@@ -236,7 +306,7 @@ module.exports = withNativeWind(
 
     expect(result.applied).toBe(true);
     const output = await fs.promises.readFile(filePath, 'utf-8');
-    expect(output).toContain(`require('@sherlo/react-native-storybook/metro/withStorybook')`);
+    expect(output).toContain(`require('@sherlo/react-native-storybook/withStorybook')`);
     expect(output).not.toContain('@storybook/react-native');
     expect(output).toMatch(
       /module\.exports = withNativeWind\(\s*withStorybook\(config, \{\s*enabled: true\s*\}\),\s*\{\s*input: '\.\/global\.css'\s*\}\s*\);/

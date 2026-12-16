@@ -392,7 +392,7 @@ describe('scenes by the team flag', () => {
   beforeEach(() => {
     forgetScenesFlag();
     folder = fs.mkdtempSync(path.join(os.tmpdir(), 'surface-'));
-    fs.writeFileSync(path.join(folder, 'sherlo.config.json'), '{"project":"k3j9x2ab/1"}');
+    fs.writeFileSync(path.join(folder, 'sherlo.config.json'), '{"projectId":"k3j9x2ab/1"}');
     restores = [
       installProjectFiles({ root: () => folder }),
       installSavedLogins({ ...liveSavedLogins, read: () => ({ token: 't', email: 'a@b.c' }) }),

@@ -41,7 +41,7 @@ describe("the Storybook entry's require of the app", () => {
     write('package.json', JSON.stringify({ name: 'acme-app' }));
     write('index.ts', '');
 
-    writeStartFile(root);
+    writeStartFile(root, '.rnstorybook');
 
     expect(read('.rnstorybook/index.tsx')).toContain("require('../index');");
   });
@@ -51,7 +51,7 @@ describe("the Storybook entry's require of the app", () => {
     write('src/main.js', '');
     write('index.ts', '');
 
-    writeStartFile(root);
+    writeStartFile(root, '.rnstorybook');
 
     expect(read('.rnstorybook/index.tsx')).toContain("require('../src/main');");
   });
@@ -60,29 +60,27 @@ describe("the Storybook entry's require of the app", () => {
     write('package.json', JSON.stringify({ name: 'acme-app', main: 'expo-router/entry' }));
     write('node_modules/expo-router/entry.js', '');
 
-    writeStartFile(root);
+    writeStartFile(root, '.rnstorybook');
 
     expect(read('.rnstorybook/index.tsx')).toContain("require('expo-router/entry');");
   });
 
-  it('the Storybook entry is left as it is, with one line said, when the app has no entry', () => {
-    write('package.json', JSON.stringify({ name: 'acme-app' }));
-    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+  it('the Storybook entry keeps the extension of a module entry package.json names', () => {
+    write('package.json', JSON.stringify({ name: 'acme-app', main: 'src/main.mjs' }));
+    write('src/main.mjs', '');
 
-    expect(writeStartFile(root)).toBeNull();
+    writeStartFile(root, '.rnstorybook');
 
-    expect(read('.rnstorybook/index.tsx')).toBe(START_FILE);
-    expect(log).toHaveBeenCalledTimes(1);
+    expect(read('.rnstorybook/index.tsx')).toContain("require('../src/main.mjs');");
   });
 
-  it("init says in content's words that it found no app entry", () => {
+  it('the Storybook entry is left as it is, answering why and printing nothing, when the app has no entry', () => {
     write('package.json', JSON.stringify({ name: 'acme-app' }));
-    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    const log = vi.spyOn(console, 'log');
 
-    writeStartFile(root);
+    expect(writeStartFile(root, '.rnstorybook')).toEqual({ left: 'no-app-entry' });
 
-    expect(log).toHaveBeenCalledWith(
-      'Sherlo init found no app entry: "main" in package.json names no file and the project root has no index file, so the Storybook entry file is unchanged. Set "main" to your app\'s entry file and run npx sherlo init again'
-    );
+    expect(read('.rnstorybook/index.tsx')).toBe(START_FILE);
+    expect(log).not.toHaveBeenCalled();
   });
 });

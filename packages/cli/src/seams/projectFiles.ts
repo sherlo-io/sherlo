@@ -15,7 +15,7 @@
  * same `fs` error codes. A map behind an interface would answer the reads and then have to
  * re-invent every path the tool speaks about. So the pose's files are written out, the tool reads
  * the disk exactly as it always does, and the one machine-only fact that leaves behind - the
- * temporary root's name - is folded to `<PROJECT_ROOT>` on the way out (see ../commands/pose/pose).
+ * temporary root's name - is folded to `<APP_FOLDER>` on the way out (see ../commands/pose/pose).
  */
 import fs from 'fs';
 import os from 'os';
@@ -57,8 +57,19 @@ export function installProjectFiles(files: ProjectFiles): () => void {
  */
 export type PosedFiles = Record<string, string | Record<string, unknown>>;
 
+/** Write one posed file, its parent folders made: a string as is, an object as JSON. */
+export function writePosedFile(filePath: string, content: PosedFiles[string]): void {
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  fs.writeFileSync(
+    filePath,
+    typeof content === 'string' ? content : `${JSON.stringify(content, null, 2)}\n`
+  );
+}
+
 /** A folder laid out from a pose's `files`, plus the two things a posed run needs to know about it. */
 export type PosedProjectFiles = ProjectFiles & {
+  /** The temporary folder the files were laid out in, which a working folder sits inside. */
+  layoutRoot(): string;
   /** Delete the temporary folder. */
   remove(): void;
 };
@@ -70,22 +81,22 @@ export type PosedProjectFiles = ProjectFiles & {
  * as the config file it depicts. Parent folders are created, so a pose states `builds/app.apk`
  * without also stating `builds/`. The root is REAL-PATHED: on macOS the system temporary folder is
  * reached through a symlink, and the tool prints the resolved path - so folding the unresolved one
- * out of the output would miss.
+ * out of the output would miss. A `workingFolder` makes the command run in that folder of the
+ * files rather than at their root.
  */
-export function posedProjectFiles(files: PosedFiles): PosedProjectFiles {
+export function posedProjectFiles(files: PosedFiles, workingFolder = ''): PosedProjectFiles {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'sherlo-pose-')));
 
   for (const [relativePath, content] of Object.entries(files)) {
-    const filePath = path.join(root, relativePath);
-    fs.mkdirSync(path.dirname(filePath), { recursive: true });
-    fs.writeFileSync(
-      filePath,
-      typeof content === 'string' ? content : `${JSON.stringify(content, null, 2)}\n`
-    );
+    writePosedFile(path.join(root, relativePath), content);
   }
 
+  const workingRoot = path.join(root, workingFolder);
+  fs.mkdirSync(workingRoot, { recursive: true });
+
   return {
-    root: () => root,
+    root: () => workingRoot,
+    layoutRoot: () => root,
     remove: () => fs.rmSync(root, { recursive: true, force: true }),
   };
 }

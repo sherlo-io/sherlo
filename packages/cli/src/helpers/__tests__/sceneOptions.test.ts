@@ -3,6 +3,7 @@
  * line naming `open` or `capture` asks the service at all.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { installProjectFiles, posedProjectFiles } from '../../seams/projectFiles';
 import { installWorkstation, posedWorkstation } from '../../seams/workstation';
 import { captureSceneOptions, decideScenesBeforeCommands, openSceneOptions } from '../sceneOptions';
 
@@ -49,5 +50,20 @@ describe('the scene options', () => {
 
     await decideScenesBeforeCommands(['node', 'sherlo', 'open', '--help']);
     expect(asked).toHaveBeenCalledTimes(1);
+  });
+
+  it('are asked for the team of the project the config names in projectId', async () => {
+    const asked = workstationSaying('on');
+    const files = posedProjectFiles({ 'sherlo.config.json': { projectId: 'tm000001/7' } });
+    const uninstall = installProjectFiles(files);
+
+    try {
+      await decideScenesBeforeCommands(['node', 'sherlo', 'open']);
+    } finally {
+      uninstall();
+      files.remove();
+    }
+
+    expect(asked).toHaveBeenCalledWith('tm000001/7');
   });
 });

@@ -271,10 +271,10 @@ describe('sherlo test builds what the gate refused, then pushes', () => {
     const firstScreen = stripAnsi((await runPose(nothingStored)).screen);
 
     expect(changedScreen).toContain(
-      '🤖 Android  ✔ Built in <DURATION>, native code changed since Test 12'
+      '🤖 Android  ✔ Built in <BUILD_DURATION>, native code changed since Test 12'
     );
     expect(firstScreen).toContain(
-      '🤖 Android  ✔ Built in <DURATION> (log: .sherlo/build-android.log)'
+      '🤖 Android  ✔ Built in <BUILD_DURATION> (log: .sherlo/build-android.log)'
     );
     expect(firstScreen).not.toContain('native code changed');
     expect(firstScreen).not.toContain('stored');
@@ -341,8 +341,10 @@ describe('sherlo test builds what the gate refused, then pushes', () => {
 
     expect(refusals).toEqual([]);
     expect(exitCode).toBe(1);
-    expect(stripAnsi(screen)).toContain("ERROR: Can't test: the bundle holds no stories.");
-    expect(screen).toContain('"build.env"');
+    expect(stripAnsi(screen)).toContain(
+      "ERROR: The app's bundle has no stories, so there's nothing to test"
+    );
+    expect(screen).toContain('"build": { "env"');
     expect(binaryPuts).toEqual([]);
     expect(operationsSent()).not.toContain('getStagedUploadUrls');
     expect(operationsSent()).not.toContain('openBuild');
