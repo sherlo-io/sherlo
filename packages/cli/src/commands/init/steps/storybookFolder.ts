@@ -58,9 +58,22 @@ export const STORYBOOK_SOURCE_EXTENSIONS = ['.ts', '.tsx', '.js', '.jsx'];
  * writes.
  */
 export function storybookFile(folder: string, baseName: 'index' | 'main'): string {
-  const extension =
-    STORYBOOK_SOURCE_EXTENSIONS.find((candidate) =>
-      fs.existsSync(path.join(getCwd(), folder, baseName + candidate))
-    ) ?? '.ts';
-  return path.posix.join(folder, baseName + extension);
+  const base = path.posix.join(folder, baseName);
+  return firstExistingFile(getCwd(), [base]) ?? `${base}.ts`;
+}
+
+/**
+ * The first file that exists in `root` among each of `baseNames` (from `root`, written with
+ * `/`) with each of `extensions` added, the base names in order and for each the extensions in
+ * order; the file as `base + extension`, or null when none exists.
+ */
+export function firstExistingFile(
+  root: string,
+  baseNames: string[],
+  extensions: string[] = STORYBOOK_SOURCE_EXTENSIONS
+): string | null {
+  const candidates = baseNames.flatMap((baseName) =>
+    extensions.map((extension) => baseName + extension)
+  );
+  return candidates.find((file) => fs.existsSync(path.join(root, file))) ?? null;
 }

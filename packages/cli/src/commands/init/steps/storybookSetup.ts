@@ -16,12 +16,11 @@ import path from 'path';
 import { getCwd } from '../../../helpers';
 import { readTextIfThere } from '../../../helpers/installedPods';
 import someAppFile from './someAppFile';
-import storybookFolder, { STORYBOOK_SOURCE_EXTENSIONS } from './storybookFolder';
+import { storybookSetupReader } from '../storybookAccess/writeStartFile';
+import storybookFolder, { storybookFile } from './storybookFolder';
 
 export type StorybookSetup = 'registers-root' | 'sherlo-in-app' | 'renders-in-app' | 'not-started';
 
-const INDEX_FILES = STORYBOOK_SOURCE_EXTENSIONS.map((extension) => `index${extension}`);
-const REGISTERS_A_ROOT = /\bregisterRootComponent\s*\(|\bAppRegistry\.registerComponent\s*\(/;
 const CODE_FILE = /\.(?:[cm]?[jt]sx?)$/;
 /** Way b)'s import, in any quotes and with any other names beside it. */
 const IMPORTS_STORYBOOK_MODE =
@@ -48,11 +47,10 @@ function importsTheFolder(filePath: string, storybookPath: string): boolean {
 function storybookSetup(): StorybookSetup {
   const folderName = storybookFolder();
 
-  for (const fileName of folderName ? INDEX_FILES : []) {
-    const indexPath = path.join(getCwd(), folderName!, fileName);
-    if (REGISTERS_A_ROOT.test(readTextIfThere(indexPath) ?? '')) {
-      return 'registers-root';
-    }
+  const indexSource =
+    folderName && readTextIfThere(path.join(getCwd(), storybookFile(folderName, 'index')));
+  if (indexSource && storybookSetupReader().detectStorybookSetup(indexSource) === 'default') {
+    return 'registers-root';
   }
 
   const asksSherlo = someAppFile(

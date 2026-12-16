@@ -5,7 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const app = vi.hoisted(() => ({ root: '', config: null as Record<string, unknown> | null }));
 vi.mock('../../../../helpers/getCwd', () => ({ default: () => app.root }));
-vi.mock('../../../../helpers/readAppConfig', () => ({ default: async () => app.config }));
+vi.mock('../../../../helpers/readAppConfig', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  default: async () => app.config,
+}));
 
 import rootComponentFile from '../rootComponentFile';
 
