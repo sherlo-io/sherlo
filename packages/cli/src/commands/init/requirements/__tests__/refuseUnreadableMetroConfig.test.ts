@@ -16,8 +16,8 @@ afterEach(async () => {
 
 vi.mock('../../../../helpers/getCwd', () => ({ default: vi.fn() }));
 vi.mock('../../../../helpers/throwError', () => ({
-  default: vi.fn((opts: { message: string }) => {
-    throw new Error(opts.message);
+  default: vi.fn((opts: { message: string; below: string }) => {
+    throw new Error(opts.message + opts.below);
   }),
 }));
 
@@ -57,6 +57,55 @@ module.exports = withSherloStorybook(defaultConfig, { enabled: true });`)
 
   it('passes a config with no withStorybook, which the Metro step wraps', async () => {
     await expect(check(`module.exports = getDefaultConfig(__dirname);`)).resolves.toBeUndefined();
+  });
+
+  it('refuses exactly when the shared state read says unreadable', async () => {
+    const configs = [
+      null,
+      'module.exports = getDefaultConfig(__dirname);',
+      'export default config;',
+      'module.exports = async () => ({ resolver: {} });',
+      'export default () => config;',
+      'module.exports = {',
+      'const x = 1;',
+    ];
+
+    const outcomes = [];
+    for (const config of configs) {
+      const refused = await check(config).then(
+        () => false,
+        () => true
+      );
+      const { default: readMetroConfigState } =
+        await import('../../metroConfig/readMetroConfigState');
+      outcomes.push({ config, refused, unreadable: readMetroConfigState().unreadable });
+      await fs.promises.rm(path.join(tmpDir, 'metro.config.js'), { force: true });
+    }
+
+    expect(outcomes.map((outcome) => outcome.refused)).toEqual(
+      outcomes.map((outcome) => outcome.unreadable)
+    );
+    expect(outcomes.map((outcome) => outcome.refused)).toEqual([
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+    ]);
+  });
+
+  it("refuses an ES module config with the lines in that file's own import form", async () => {
+    const refusal = await check(
+      "import { getDefaultConfig } from 'expo/metro-config';\nexport default () => getDefaultConfig(__dirname);"
+    ).then(
+      () => '',
+      (error: Error) => error.message
+    );
+
+    expect(refusal).toContain('import withStorybook from');
+    expect(refusal).not.toContain('require(');
   });
 
   it('refuses a config exported as a function, naming the file setup cannot edit', async () => {

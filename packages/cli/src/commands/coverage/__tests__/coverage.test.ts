@@ -94,6 +94,14 @@ describe('sherlo coverage lists what no story covers', () => {
     ]);
   });
 
+  it('carries on past a source file that does not parse', () => {
+    const broken = { path: 'src/Broken.tsx', text: 'export const Broken = (( => <View />;' };
+
+    expect(componentGaps({ files: [...SHOP, broken], tsconfig: TSCONFIG })).toEqual(
+      componentGaps({ files: SHOP, tsconfig: TSCONFIG })
+    );
+  });
+
   it('passes barrel re-exports when deciding a story imports a component', () => {
     const { gaps } = componentGaps({ files: SHOP, tsconfig: TSCONFIG });
     const names = gaps.map((gap) => gap.name);
@@ -276,6 +284,14 @@ describe('sherlo coverage --props lists the prop values no story file sets', () 
       { prop: 'tone', allowed: 3, set: 2, missing: ['"warn"'] },
       { prop: 'isDot', allowed: 2, set: 1, missing: ['false'] },
     ]);
+  });
+
+  it('carries on past a story file that does not parse', () => {
+    const broken = { path: 'src/Broken.stories.tsx', text: 'export default { component: (( };' };
+
+    const withBroken = storyPropValues({ files: [...TYPED_APP, broken], types });
+
+    expect(withBroken.components).toEqual(found.components);
   });
 
   it('does not follow a helper defined in another file', () => {

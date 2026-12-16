@@ -19,7 +19,7 @@ import writeMetroConfigUpdate from './writeMetroConfigUpdate';
 async function metroConfig(sessionId: string | null): Promise<void> {
   let state;
   try {
-    state = await readMetroConfigState();
+    state = readMetroConfigState();
   } catch (error) {
     await trackProgress({ event: EVENT, params: { status: 'failed', error }, sessionId });
     // The search found a file, so only the system refuses this read; its error names the file.

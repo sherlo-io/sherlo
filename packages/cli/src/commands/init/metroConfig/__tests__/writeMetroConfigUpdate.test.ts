@@ -71,6 +71,34 @@ describe('writeMetroConfigUpdate', () => {
     expect(output.endsWith(';\n')).toBe(true);
   });
 
+  it("repoints a member require (module.require) of Storybook's withStorybook", async () => {
+    const content = `const withStorybook = module.require('@storybook/react-native/metro/withStorybook');
+
+module.exports = withStorybook(config);`;
+    const filePath = await writeFixture('metro.config.js', content);
+    const result = await writeMetroConfigUpdate({ path: filePath, content });
+
+    expect(result.applied).toBe(true);
+
+    const output = await fs.promises.readFile(filePath, 'utf-8');
+    expect(output).toContain(`require('@sherlo/react-native-storybook/withStorybook')`);
+    expect(output).not.toContain('@storybook/react-native/metro/withStorybook');
+  });
+
+  it("leaves a require of a path that only contains Storybook's withStorybook path untouched", async () => {
+    for (const other of [
+      '@storybook/react-native/withStorybook-extras',
+      'my-@storybook/react-native/metro/withStorybook',
+    ]) {
+      const content = `const withStorybook = require('${other}');\n\nmodule.exports = withStorybook(config);`;
+      const filePath = await writeFixture('metro.config.js', content);
+      await writeMetroConfigUpdate({ path: filePath, content });
+
+      const output = await fs.promises.readFile(filePath, 'utf-8');
+      expect(output).toContain(`require('${other}')`);
+    }
+  });
+
   it('adds no final newline to a config that had none', async () => {
     const filePath = await writeFixture('metro.config.js', SINGLE_LINE);
     const result = await writeMetroConfigUpdate({ path: filePath, content: SINGLE_LINE });

@@ -4,7 +4,8 @@
  * here - whether it is wired for Sherlo, whether it names withStorybook, where it puts Storybook's
  * folder - so no two of them can read the same file two ways.
  */
-import { parse } from '@babel/parser';
+import parseBabelProgram from '../../../helpers/parseBabelProgram';
+import walkNodes from '../../../helpers/walkNodes';
 import { NEW_IMPORT_PACKAGE, OLD_IMPORT_PACKAGE } from './constants';
 
 /** A `configPath` given as a string: against the project root, or against the config's own folder. */
@@ -51,12 +52,8 @@ export type WithStorybookCall = { config: string; otherOptions: string[] };
 
 /** Null when the code does not parse. */
 function readMetroConfigCode(content: string): MetroConfigCode | null {
-  let program: unknown;
-  try {
-    program = parse(content, { sourceType: 'unambiguous', plugins: ['typescript', 'jsx'] }).program;
-  } catch {
-    return null;
-  }
+  const program = parseBabelProgram(content) as AstNode | null;
+  if (program === null) return null;
 
   const code: MetroConfigCode = {
     wiredForSherlo: false,
@@ -64,16 +61,16 @@ function readMetroConfigCode(content: string): MetroConfigCode | null {
     configPath: null,
     configPathUnread: null,
     withStorybookCall: null,
-    exportedFunctionReturns: exportedFunctionReturnsOf(program as AstNode),
+    exportedFunctionReturns: exportedFunctionReturnsOf(program),
   };
   const variables = variablesOf(program);
   let sawWithStorybookCall = false;
-  for (const node of allNodes(program)) {
+  walkNodes<AstNode>(program, (node) => {
     if (!sawWithStorybookCall && isCallOf(node, 'withStorybook')) {
       sawWithStorybookCall = true;
       code.withStorybookCall = withStorybookCallOf(node, content);
     }
-    if (isSherloWithStorybookSource(node) || isCallOf(node, 'createSherloStorybook')) {
+    if (isModuleSource(node, isSherloPath) || isCallOf(node, 'createSherloStorybook')) {
       code.wiredForSherlo = true;
     }
     if (node.type === 'Identifier' && node.name === 'withStorybook') {
@@ -90,7 +87,7 @@ function readMetroConfigCode(content: string): MetroConfigCode | null {
         code.configPathUnread = content.slice(node.value.start, node.value.end);
       }
     }
-  }
+  });
   return code;
 }
 
@@ -100,33 +97,28 @@ export default readMetroConfigCode;
 
 type AstNode = { type: string; [field: string]: any };
 
-/** Every node under this one, the node itself first. */
-function* allNodes(value: unknown): Generator<AstNode> {
-  if (Array.isArray(value)) {
-    for (const item of value) yield* allNodes(item);
-    return;
-  }
-  if (!value || typeof value !== 'object' || typeof (value as AstNode).type !== 'string') return;
-
-  yield value as AstNode;
-  for (const [field, child] of Object.entries(value)) {
-    if (field === 'loc' || field.endsWith('Comments')) continue;
-    if (child && typeof child === 'object') yield* allNodes(child);
-  }
-}
-
 /** Sherlo's withStorybook by its short path or by the path setup wrote before. */
 function isSherloPath(value: unknown): boolean {
   return value === NEW_IMPORT_PACKAGE || value === OLD_IMPORT_PACKAGE;
 }
 
-/** `import ... from '<Sherlo's withStorybook>'` or `require('<Sherlo's withStorybook>')`. */
-function isSherloWithStorybookSource(node: AstNode): boolean {
-  if (node.type === 'ImportDeclaration') return isSherloPath(node.source.value);
-  return (
-    isCallOf(node, 'require') &&
-    node.arguments[0]?.type === 'StringLiteral' &&
-    isSherloPath(node.arguments[0].value)
+/**
+ * `import ... from '<path>'` or `require('<path>')`, for a path `matchesPath` accepts. A require of
+ * anything but a string gives it `undefined`.
+ */
+export function isModuleSource(node: any, matchesPath: (path: unknown) => boolean): boolean {
+  if (!node) return false;
+  if (node.type === 'ImportDeclaration') return matchesPath(node.source?.value);
+  if (!isCallOf(node, 'require')) return false;
+  const argument = node.arguments[0];
+  const isString = argument?.type === 'StringLiteral' || argument?.type === 'Literal';
+  return matchesPath(isString ? argument.value : undefined);
+}
+
+/** A function a Metro config can export or declare; a return inside one is its own. */
+export function isFunctionNode(node: any): boolean {
+  return ['ArrowFunctionExpression', 'FunctionExpression', 'FunctionDeclaration'].includes(
+    node?.type
   );
 }
 
@@ -143,7 +135,7 @@ function isCallOf(node: AstNode, name: string): boolean {
 }
 
 /** `module.exports`. */
-export function isModuleExports(node: any): boolean {
+function isModuleExports(node: any): boolean {
   return (
     node.type === 'MemberExpression' &&
     node.object?.type === 'Identifier' &&
@@ -153,30 +145,42 @@ export function isModuleExports(node: any): boolean {
   );
 }
 
+/**
+ * Where a statement holds what `module.exports = <value>` or `export default <value>` exports: the
+ * node and the field of it, or null for any other statement.
+ */
+export function exportedValueSlotOf(
+  statement: any
+): { owner: AstNode; field: 'right' | 'declaration' } | null {
+  if (statement.type === 'ExportDefaultDeclaration') {
+    return { owner: statement, field: 'declaration' };
+  }
+  const assignment = statement.expression;
+  if (
+    statement.type === 'ExpressionStatement' &&
+    assignment.type === 'AssignmentExpression' &&
+    assignment.operator === '=' &&
+    isModuleExports(assignment.left)
+  ) {
+    return { owner: assignment, field: 'right' };
+  }
+  return null;
+}
+
 /** What `module.exports = <value>` or `export default <value>` exports, or null with neither. */
 function exportedValueOf(program: AstNode): AstNode | null {
   for (const statement of program.body as AstNode[]) {
-    if (statement.type === 'ExportDefaultDeclaration') return statement.declaration;
-    if (
-      statement.type === 'ExpressionStatement' &&
-      statement.expression.type === 'AssignmentExpression' &&
-      statement.expression.operator === '=' &&
-      isModuleExports(statement.expression.left)
-    ) {
-      return statement.expression.right;
-    }
+    const slot = exportedValueSlotOf(statement);
+    if (slot) return slot.owner[slot.field];
   }
   return null;
 }
 
 function exportedFunctionReturnsOf(program: AstNode): string | null {
   const exported = exportedValueOf(program);
-  const isFunction =
-    exported &&
-    ['ArrowFunctionExpression', 'FunctionExpression', 'FunctionDeclaration'].includes(
-      exported.type
-    );
-  if (!isFunction || exported.body.type !== 'BlockStatement') return null;
+  if (!exported || !isFunctionNode(exported) || exported.body.type !== 'BlockStatement') {
+    return null;
+  }
 
   const returns = ownReturnsOf(exported.body);
   if (returns.length !== 1 || returns[0].argument?.type !== 'Identifier') return null;
@@ -187,19 +191,13 @@ function exportedFunctionReturnsOf(program: AstNode): string | null {
  * Every return of the function the block belongs to, an `if` or a loop's included, a nested
  * function's not: a config returned on one path of several is not the one config to wrap.
  */
-function ownReturnsOf(node: AstNode): AstNode[] {
-  if (!node || typeof node.type !== 'string') return [];
-  if (node.type === 'ReturnStatement') return [node];
-  if (
-    ['ArrowFunctionExpression', 'FunctionExpression', 'FunctionDeclaration'].includes(node.type)
-  ) {
-    return [];
-  }
-  return Object.entries(node)
-    .filter(([key]) => !['loc', 'leadingComments', 'trailingComments'].includes(key))
-    .flatMap(([, value]) => (Array.isArray(value) ? value : [value]))
-    .filter((child) => child && typeof child === 'object')
-    .flatMap((child) => ownReturnsOf(child as AstNode));
+function ownReturnsOf(block: AstNode): AstNode[] {
+  const returns: AstNode[] = [];
+  walkNodes<AstNode>(block, (node) => {
+    if (node.type === 'ReturnStatement') returns.push(node);
+    if (isFunctionNode(node)) return false;
+  });
+  return returns;
 }
 
 function keyName(property: AstNode): string | undefined {
@@ -226,10 +224,10 @@ function withStorybookCallOf(call: AstNode, content: string): WithStorybookCall 
 /** Each variable the config declares with a value, by name; the first declaration of a name wins. */
 function variablesOf(program: unknown): Map<string, AstNode> {
   const variables = new Map<string, AstNode>();
-  for (const node of allNodes(program)) {
-    if (node.type !== 'VariableDeclarator' || node.id.type !== 'Identifier' || !node.init) continue;
+  walkNodes<AstNode>(program, (node) => {
+    if (node.type !== 'VariableDeclarator' || node.id.type !== 'Identifier' || !node.init) return;
     if (!variables.has(node.id.name)) variables.set(node.id.name, node.init);
-  }
+  });
   return variables;
 }
 
