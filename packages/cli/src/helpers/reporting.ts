@@ -19,6 +19,9 @@ const reporting = {
       dsn: dsn[ENV],
       environment: ENV,
       release: `sherlo-cli@${version}`,
+      // The CLI is one CJS bundle, so there is no ESM to instrument; the loader hook calls
+      // module.register(), which Node 26 deprecates (DEP0205) and prints on every command.
+      registerEsmLoaderHooks: false,
     }),
   setContext: Sentry.setContext,
   setTag: Sentry.setTag,
