@@ -6,15 +6,15 @@
  * road (and its sdk-client) along. Every literal it prints lives in ../../render,
  * reached through the segment sink.
  */
-import { Platform } from '@sherlo/api-types';
-import { emit } from '../../helpers/transcriptSink';
-import { reporting } from '../../helpers';
-import exitAfterOutput from '../../helpers/exitAfterOutput';
-import type { GateMetadataInput } from '../../helpers/fingerprint';
-import type { BundleResult } from './buildBundle';
-import type { BuildSettings } from './appBuild/buildSettings';
-import { bundler, liveBundler, type Bundler } from '../../seams/bundler';
-import { whileShowing } from '../shared/terminal';
+import { Platform } from "@sherlo/api-types";
+import { emit } from "../../helpers/transcriptSink";
+import { reporting } from "../../helpers";
+import exitAfterOutput from "../../helpers/exitAfterOutput";
+import type { GateMetadataInput } from "../../helpers/fingerprint";
+import type { BundleResult } from "./buildBundle";
+import type { BuildSettings } from "./appBuild/buildSettings";
+import { bundler, liveBundler, type Bundler } from "../../seams/bundler";
+import { whileShowing } from "../shared/terminal";
 
 /**
  * Build the production bundle + assets for every platform and, alongside each,
@@ -63,27 +63,27 @@ export async function buildBundles({
   for (const platform of platformsToTest) {
     try {
       // A spinner in a terminal, gone when the bundle is made; one plain line in a log.
-      const result = await whileShowing({ kind: 'platform-bundle-start', platform }, () =>
-        effects.bundleFor(projectRoot, platform, buildSettings)
+      const result = await whileShowing({ kind: "platform-bundle-start", platform }, () =>
+        effects.bundleFor(projectRoot, platform, buildSettings),
       );
       results[platform] = result;
 
       emit({
-        kind: 'platform-bundle-built',
+        kind: "platform-bundle-built",
         bundlePath: result.bundlePath,
         bundleSizeMb: result.bundleSizeMb,
         bundleFormat: result.bundleFormat,
         bundler: result.bundler,
       });
       if (result.assetsDest) {
-        emit({ kind: 'platform-bundle-assets', assetCount: result.assetInventory.length });
+        emit({ kind: "platform-bundle-assets", assetCount: result.assetInventory.length });
       }
 
       gateMetadata[platform] = await effects.gateMetadataFor(projectRoot, platform, result);
     } catch (err) {
       // buildBundleForPlatform throws user-facing messages.
       const message = err instanceof Error ? err.message : String(err);
-      emit({ kind: 'platform-bundle-failed', message });
+      emit({ kind: "platform-bundle-failed", message });
       await reporting.flush().finally(() => exitAfterOutput(1));
     }
   }

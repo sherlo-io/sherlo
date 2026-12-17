@@ -1,5 +1,5 @@
-import { NativeModules, TurboModule, TurboModuleRegistry } from 'react-native';
-import { LOOPBACK_HOSTS, isReactDevToolsAddress } from './developmentTraffic';
+import { NativeModules, TurboModule, TurboModuleRegistry } from "react-native";
+import { LOOPBACK_HOSTS, isReactDevToolsAddress } from "./developmentTraffic";
 
 /**
  * The address of the bundler this app's JavaScript came from, or null when it did not come from
@@ -11,10 +11,10 @@ export function bundlerOrigin(): string | null {
   // the new architecture may have no NativeModules entry, so that is asked first.
   type SourceCode = { getConstants?: () => { scriptURL?: string }; scriptURL?: string };
   const sourceCode =
-    TurboModuleRegistry.get<SourceCode & TurboModule>('SourceCode') ??
+    TurboModuleRegistry.get<SourceCode & TurboModule>("SourceCode") ??
     (NativeModules.SourceCode as SourceCode | undefined);
   const scriptURL = sourceCode?.getConstants?.().scriptURL ?? sourceCode?.scriptURL;
-  if (typeof scriptURL !== 'string') return null;
+  if (typeof scriptURL !== "string") return null;
 
   const origin = /^(https?:\/\/[^/]+)/.exec(scriptURL);
   return origin ? origin[1] : null;
@@ -35,7 +35,7 @@ export function isBundlerSocketUrl(url: string): boolean {
 
   const origin = bundlerOrigin();
   if (!origin) return false;
-  const bundler = origin.replace(/^https?:\/\//, '').toLowerCase();
+  const bundler = origin.replace(/^https?:\/\//, "").toLowerCase();
   if (socket === bundler) return true;
 
   const [, bundlerHost, bundlerPort] = split(bundler);

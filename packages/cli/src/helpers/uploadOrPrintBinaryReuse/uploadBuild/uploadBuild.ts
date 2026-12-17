@@ -1,14 +1,14 @@
-import { Platform } from '@sherlo/api-types';
-import http from 'http';
-import https from 'https';
-import fetch from 'node-fetch';
-import { whileShowing } from '../../../commands/shared/terminal';
-import { PLATFORM_LABEL } from '../../../constants';
-import { emit } from '../../transcriptSink';
-import reporting from '../../reporting';
-import throwError from '../../throwError';
-import getBuildData from './getBuildData';
-import getSizeInMB from './getSizeInMB';
+import { Platform } from "@sherlo/api-types";
+import http from "http";
+import https from "https";
+import fetch from "node-fetch";
+import { whileShowing } from "../../../commands/shared/terminal";
+import { PLATFORM_LABEL } from "../../../constants";
+import { emit } from "../../transcriptSink";
+import reporting from "../../reporting";
+import throwError from "../../throwError";
+import getBuildData from "./getBuildData";
+import getSizeInMB from "./getSizeInMB";
 
 const MAX_RETRIES = 3;
 /** The wait before the next try, longer each time: after the first failure, then after the second. */
@@ -29,11 +29,11 @@ export type BinaryUploadEffects = {
   readBinary: (
     buildPath: string,
     platform: Platform,
-    projectRoot: string
+    projectRoot: string,
   ) => Promise<{ data: Buffer; sizeMb: string }>;
   putBinary: (
     uploadUrl: string,
-    data: Buffer
+    data: Buffer,
   ) => Promise<{ ok: boolean; status: number; text: () => Promise<string> }>;
   /** Waits this many milliseconds before a new try; a builder that leaves it out waits for real. */
   wait?: (ms: number) => Promise<void>;
@@ -47,16 +47,16 @@ export const REAL_BINARY_UPLOAD_EFFECTS: BinaryUploadEffects = {
   wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   putBinary: (uploadUrl, data) => {
     // Use protocol-appropriate agent (HTTP for local S3, HTTPS for AWS)
-    const agent = uploadUrl.startsWith('https')
+    const agent = uploadUrl.startsWith("https")
       ? new https.Agent({ keepAlive: true, timeout: TIMEOUT })
       : new http.Agent({ keepAlive: true, timeout: TIMEOUT });
 
     return fetch(uploadUrl, {
-      method: 'PUT',
+      method: "PUT",
       body: data,
       headers: {
-        'Content-Length': data.length.toString(),
-        'Content-Type': 'application/octet-stream',
+        "Content-Length": data.length.toString(),
+        "Content-Type": "application/octet-stream",
       },
       timeout: TIMEOUT,
       agent,
@@ -80,26 +80,26 @@ async function uploadBuild({
   const { data: buildData, sizeMb: buildSizeMB } = await effects.readBinary(
     buildPath,
     platform,
-    projectRoot
+    projectRoot,
   );
 
   reporting.addBreadcrumb({
-    category: 'api',
-    message: 'Uploading build to S3',
+    category: "api",
+    message: "Uploading build to S3",
     data: { platform, buildSizeMB, buildPath },
-    level: 'info',
+    level: "info",
   });
 
   // An upload is only a wait: a spinner in a terminal that leaves no line, one plain line in a log.
   // The step a person reads is the test it starts.
-  await whileShowing({ kind: 'binary-uploading', sizeMb: buildSizeMB, platform }, () =>
+  await whileShowing({ kind: "binary-uploading", sizeMb: buildSizeMB, platform }, () =>
     putWithRetries({
       what: `${PLATFORM_LABEL[platform]} build`,
       uploadUrl,
       buildData,
       effects,
-      onRetry: (attempt) => emit({ kind: 'binary-upload-retry', attempt, maxRetries: MAX_RETRIES }),
-    })
+      onRetry: (attempt) => emit({ kind: "binary-upload-retry", attempt, maxRetries: MAX_RETRIES }),
+    }),
   );
 }
 
@@ -118,7 +118,7 @@ export async function putWithRetries({
   what: string;
   uploadUrl: string;
   buildData: Buffer;
-  effects: Pick<BinaryUploadEffects, 'putBinary' | 'wait'>;
+  effects: Pick<BinaryUploadEffects, "putBinary" | "wait">;
   onRetry?: (attempt: number) => void;
 }): Promise<void> {
   let attempt = 0;
@@ -136,9 +136,9 @@ export async function putWithRetries({
       attempt++;
 
       // The upload link is a signed secret and a fetch error's message repeats it: never print it.
-      const message = String(error.message).split(uploadUrl).join('<upload link>');
+      const message = String(error.message).split(uploadUrl).join("<upload link>");
 
-      console.error('Upload error details:', {
+      console.error("Upload error details:", {
         code: error.code,
         message,
         attempt,
@@ -147,10 +147,10 @@ export async function putWithRetries({
 
       if (attempt === MAX_RETRIES) {
         throwError({
-          type: 'unexpected',
+          type: "unexpected",
           error: new Error(
             `Failed to upload ${what} after ${MAX_RETRIES} attempts. ` +
-              `Last error (${error.code}): ${message}`
+              `Last error (${error.code}): ${message}`,
           ),
         });
       }

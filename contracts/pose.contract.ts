@@ -210,8 +210,8 @@ export type PosedFiles = Record<string, string | Record<string, unknown>>;
  * tool asks for.
  */
 export type PosedGit =
-  | 'none'
-  | 'unavailable'
+  | "none"
+  | "unavailable"
   | {
       branch: string;
       commit: string;
@@ -235,8 +235,8 @@ export type PosedGit =
 export type PosedBundle = {
   bundlePath: string;
   bundleSizeMb: number;
-  bundleFormat: 'plain-js' | 'hermes-bytecode';
-  bundler: 'expo' | 'metro';
+  bundleFormat: "plain-js" | "hermes-bytecode";
+  bundler: "expo" | "metro";
   assets: string[];
   /**
    * The story-file source paths the bundler's module manifest closes over - what the plan's "of N
@@ -264,17 +264,17 @@ export type PosedBundle = {
  */
 export type ScriptedCall =
   | {
-      call: 'getBuildStatus';
+      call: "getBuildStatus";
       with: {
         buildIndex: number;
       };
       answer: ApiError | BuildStatusAnswer | null;
     }
   | {
-      call: 'getStoriesDiffScope';
+      call: "getStoriesDiffScope";
       with: {
         buildIndex: number;
-        platform: 'android' | 'ios';
+        platform: "android" | "ios";
         after?: string;
       };
       answer:
@@ -282,7 +282,7 @@ export type ScriptedCall =
         | {
             isCut: boolean;
             nextAfter?: string | null;
-            quickCheck?: 'NOT_NEEDED' | 'RUNNING' | 'FINISHED' | 'FAILED' | null;
+            quickCheck?: "NOT_NEEDED" | "RUNNING" | "FINISHED" | "FAILED" | null;
             stories: Array<{
               storyId: string;
               deviceId: string;
@@ -323,7 +323,7 @@ export type ScriptedCall =
         | null;
     }
   | {
-      call: 'createProject';
+      call: "createProject";
       with: {
         teamId: string;
         name: string;
@@ -341,7 +341,7 @@ export type ScriptedCall =
           };
     }
   | {
-      call: 'createTeam';
+      call: "createTeam";
       with: {
         name: string;
       };
@@ -353,7 +353,7 @@ export type ScriptedCall =
           };
     }
   | {
-      call: 'listTeams';
+      call: "listTeams";
       with: Record<string, never>;
       /**
        * `role` is the caller's membership role, or null when the API does not say. `featureFlags` is
@@ -376,7 +376,7 @@ export type ScriptedCall =
     }
   | {
       /** Who the personal token belongs to: their name as they signed up with it, and their email. */
-      call: 'whoAmI';
+      call: "whoAmI";
       with: Record<string, never>;
       answer:
         | ApiError
@@ -386,7 +386,7 @@ export type ScriptedCall =
           };
     }
   | {
-      call: 'listProjects';
+      call: "listProjects";
       with: {
         teamId: string;
       };
@@ -407,7 +407,7 @@ export type ScriptedCall =
           };
     }
   | {
-      call: 'openBuild';
+      call: "openBuild";
       /** `pushFacts`: what the push reports about itself; a pose that states it is checked against it. */
       with: {
         platforms: string[];
@@ -430,7 +430,7 @@ export type ScriptedCall =
        * the key the jobs share and this job's platform; the answer is the run and the platforms it
        * still waits for - none, and the run is starting, with `startedRun`.
        */
-      call: 'joinBuild';
+      call: "joinBuild";
       with: {
         joinKey: string;
         platform: string;
@@ -450,7 +450,7 @@ export type ScriptedCall =
        * platform; the answer says whether that was the last platform the run waited for, and then the
        * started run.
        */
-      call: 'asyncUpload';
+      call: "asyncUpload";
       with: {
         buildIndex: number;
         platform: string;
@@ -465,7 +465,7 @@ export type ScriptedCall =
     }
   | {
       /** A run closed before it started, and why (`user_easCloudBuild`: the EAS build failed). */
-      call: 'closeBuild';
+      call: "closeBuild";
       with: {
         buildIndex: number;
         runError: string;
@@ -474,7 +474,7 @@ export type ScriptedCall =
     }
   | {
       /** A real push's first question: has the server seen these binaries, and which build is next. */
-      call: 'getNextBuildInfo';
+      call: "getNextBuildInfo";
       with: {
         platforms: string[];
       };
@@ -485,7 +485,7 @@ export type ScriptedCall =
        * The staged slots a fresh bundle is uploaded into. Scripted so the pose says the call was made;
        * the answer holds nothing a pose could state, because nothing the tool prints reads it.
        */
-      call: 'getStagedUploadUrls';
+      call: "getStagedUploadUrls";
       with: {
         platforms: string[];
       };
@@ -501,7 +501,7 @@ export type ScriptedCall =
        * question again with the bundle's real identity, so a bare push scripts it TWICE per platform
        * when the first answer is `fast`.
        */
-      call: 'checkStagedGate';
+      call: "checkStagedGate";
       with: {
         platform: string;
         baseFingerprint: string;
@@ -515,7 +515,7 @@ export type ScriptedCall =
        * which the command carries into the next report - so a pose of an `init` scripts one of these
        * per step, in order, and a step the pose did not script is refused.
        */
-      call: 'trackCliInit';
+      call: "trackCliInit";
       with: {
         event: string;
       };
@@ -530,7 +530,7 @@ export type ScriptedCall =
        * `sherlo login` starts a pending login. The answer is the login's id, the page to open and when
        * the login expires; the poll secret is the run's own and never posed.
        */
-      call: 'startCliLogin';
+      call: "startCliLogin";
       with: Record<string, never>;
       answer:
         | ApiError
@@ -546,32 +546,32 @@ export type ScriptedCall =
        * token and the person's email, or `cancelled`, `expired` or `used`. A login that waited scripts
        * one `pending` per poll before its answer.
        */
-      call: 'pollCliLogin';
+      call: "pollCliLogin";
       with: {
         loginId: string;
       };
       answer:
         | ApiError
         | {
-            status: 'pending' | 'cancelled' | 'expired' | 'used';
+            status: "pending" | "cancelled" | "expired" | "used";
           }
         | {
-            status: 'approved';
+            status: "approved";
             email: string;
             token: string;
           };
     }
   | {
       /** `sherlo logout` ends the saved login on the service. An error is a service it could not reach. */
-      call: 'logOutCli';
+      call: "logOutCli";
       with: Record<string, never>;
       answer: ApiError | Record<string, never>;
     }
   | {
       /** `sherlo feedback` stores the report; the context is composed by the command, not posed. */
-      call: 'sendFeedback';
+      call: "sendFeedback";
       with: {
-        kind: 'bug' | 'missing' | 'unclear' | 'other';
+        kind: "bug" | "missing" | "unclear" | "other";
         report: string;
       };
       answer:
@@ -585,7 +585,7 @@ export type ScriptedCall =
        * GitHub Actions: the job's ID token traded for a credential, or the repository is not
        * connected.
        */
-      call: 'tradeGitHubIdToken';
+      call: "tradeGitHubIdToken";
       with: {
         repository: string;
         teamId: string;
@@ -593,11 +593,11 @@ export type ScriptedCall =
       answer:
         | ApiError
         | {
-            status: 'signed-in';
+            status: "signed-in";
             token: string;
           }
         | {
-            status: 'not-connected';
+            status: "not-connected";
             teamName: string;
           };
     };
@@ -627,7 +627,7 @@ export type PosedPush = {
 /** What building on the machine came to, as a pose states it. */
 export type PosedAppBuild = {
   /** The operating system the run was on. */
-  host: 'macos' | 'linux';
+  host: "macos" | "linux";
   /** The build tools the machine had (`android-sdk`, `xcode`). A tool not listed is missing. */
   tools: BuildTool[];
   /** The major version of the machine's Java, or null for a machine with none. */
@@ -698,7 +698,7 @@ export type PosedWorkstation = {
      * trim failing: `wrote` is laid first, as the files are written before that install.
      */
     failed?: {
-      step: 'installer' | 'packages';
+      step: "installer" | "packages";
       stdout: string;
       stderr: string;
     };
@@ -709,21 +709,21 @@ export type PosedWorkstation = {
    * is a refusal of the pose: a Podfile and no `pods`, or `pods` and no Podfile. `"current"` says
    * the installed pods already match the lockfile, so setup skips `pod install` and never asks it.
    */
-  pods?: 'installed' | 'current';
+  pods?: "installed" | "current";
   /**
    * Whether the service has scenes on for the project's team, for a command that asks nothing
    * (open, capture). Left out: nothing answers. Setup asks the pose's `api` instead (its team
    * list), so a setup that reaches the team's flags with this stated is a refusal of the pose.
    */
-  scenes?: 'on' | 'off';
+  scenes?: "on" | "off";
   /**
    * HOW `pod install` WAS RUN, when the pose states it: `through: 'bundler'` is `bundle exec pod
    * install` (a Gemfile names cocoapods), `sherloBuild: 'unset'` is the environment without
    * SHERLO_BUILD. Stated, the command must have run so; a mismatch is a refusal of the pose.
    */
   podInstall?: {
-    through: 'bundler';
-    sherloBuild: 'unset';
+    through: "bundler";
+    sherloBuild: "unset";
   };
   /**
    * Whether somebody was at the keyboard: `nobody` is no terminal, or `CI` set, as when an agent
@@ -731,7 +731,7 @@ export type PosedWorkstation = {
    *
    * Optional: setup asks nothing, so a pose of it states none.
    */
-  enter?: 'pressed' | 'closed' | 'nobody';
+  enter?: "pressed" | "closed" | "nobody";
   /**
    * What this machine's SSH config maps each host name to, as `ssh -G <host>` prints it in its
    * `hostname` line: `{ "github-work": "github.com" }` for a remote
@@ -757,8 +757,8 @@ export type PosedWorkstation = {
  * back about the story it was asked for. The tool prints whatever it prints for that.
  */
 export type PosedLetterbox =
-  | 'no-bundler'
-  | 'no-app'
+  | "no-bundler"
+  | "no-app"
   | {
       /** Every story the running app's Storybook knows, by id, in the order it lists them. */
       stories: string[];
@@ -766,7 +766,7 @@ export type PosedLetterbox =
        * What the app reported for the story it was asked for: that it is on screen, or that it never
        * got there before the wait ran out. Absent for a post that did not ask to wait.
        */
-      rendered?: 'yes' | 'timed-out';
+      rendered?: "yes" | "timed-out";
       /**
        * What the story the app was asked for threw while rendering, in the story's own words. A story
        * only reports its own breakage once it has painted, so this is stated alongside `rendered:
@@ -792,8 +792,8 @@ export type PosedLetterbox =
  * prints whatever it prints for that.
  */
 export type PosedCapture =
-  | 'no-bundler'
-  | 'no-app'
+  | "no-bundler"
+  | "no-app"
   | {
       /** Every story the running app's Storybook knows, by id. */
       stories: string[];
@@ -820,7 +820,7 @@ export type PosedCapture =
       stories: string[];
       /** How the stabilization ended: settled after so long over so many frames, or gave up. */
       settled:
-        | 'timed-out'
+        | "timed-out"
         | {
             ms: number;
             frames: number;
@@ -859,7 +859,7 @@ export type PosedCapture =
   | {
       scenes: string[];
       bundleFailure: {
-        kind: 'other' | 'syntax' | 'unresolved-import';
+        kind: "other" | "syntax" | "unresolved-import";
         /** The bundler's own words: what went wrong, without its code frame. */
         message: string;
         /** The file the bundler names, relative to the project root when it lies under it. */
@@ -898,7 +898,7 @@ export type PosedCapture =
           }
         | {
             swipe: string;
-            direction: 'left' | 'right' | 'up' | 'down';
+            direction: "left" | "right" | "up" | "down";
             limitMs: number;
           };
     }
@@ -917,7 +917,7 @@ export type PosedCapture =
       play: PosedPlayStep[];
       /** How the stabilization ended: settled after so long over so many frames, or gave up. */
       settled:
-        | 'timed-out'
+        | "timed-out"
         | {
             ms: number;
             frames: number;
@@ -950,7 +950,7 @@ export type PosedCapture =
       /** The module fakes the scene declared and the app never used. */
       mockNotApplied?: Array<{
         module: string;
-        why?: 'bundler-had-not-seen-it';
+        why?: "bundler-had-not-seen-it";
       }>;
       /** The requests a rule of the scene let reach the real network. */
       letThrough?: UnansweredRequest[];
@@ -990,7 +990,7 @@ export type PosedCapture =
       /** The module fakes the scene declared and the app never used. */
       mockNotApplied?: Array<{
         module: string;
-        why?: 'bundler-had-not-seen-it';
+        why?: "bundler-had-not-seen-it";
       }>;
       /** The requests a rule of the scene let reach the real network. */
       letThrough?: UnansweredRequest[];
@@ -1004,7 +1004,7 @@ export type PosedCapture =
       };
       /** How the last run of the same scene ended, to say what changed. */
       lastRun?: {
-        ending: 'captured' | 'never-reached' | 'never-settled';
+        ending: "captured" | "never-reached" | "never-settled";
         route: string[];
         refused: number;
       };
@@ -1016,7 +1016,7 @@ export type PosedCapture =
       /** The capture gave up `afterMs` in, because the app was still on a consent or sign-in screen. */
       endedEarly?: {
         afterMs: number;
-        stuckOn: 'consent' | 'sign-in';
+        stuckOn: "consent" | "sign-in";
         button?: string;
       };
     };
@@ -1106,12 +1106,12 @@ export type ApiError = {
    * project name over the service's limit.
    */
   errorName?:
-    | 'TeamNotFoundError'
-    | 'ListTeamsAuthError'
-    | 'CreateTeamAuthError'
-    | 'ListProjectsAuthError'
-    | 'CreateProjectAuthError'
-    | 'CreateProjectNameTooLongError';
+    | "TeamNotFoundError"
+    | "ListTeamsAuthError"
+    | "CreateTeamAuthError"
+    | "ListProjectsAuthError"
+    | "CreateProjectAuthError"
+    | "CreateProjectNameTooLongError";
   /** A call that never reached the service: the network's own code, as fetch puts it on the error. */
   cause?: {
     code: string;
@@ -1125,7 +1125,7 @@ export type ApiError = {
  * never occur, which is why this is the wire's type and not a copy of it.
  */
 export type BuildStatusAnswer = {
-  runStatus: 'canceled' | 'error' | 'finished' | 'inProgress' | 'queued' | 'waiting';
+  runStatus: "canceled" | "error" | "finished" | "inProgress" | "queued" | "waiting";
   /**
    * THE GATE, and the CLI does not decide it - the server does.
    *
@@ -1162,7 +1162,7 @@ export type BuildStatusAnswer = {
    * Absent on an older API -> the gated path degrades to today's count-based logic rather than
    * inventing a verdict from a field nobody sent.
    */
-  status?: 'approved' | 'noChanges' | 'reported' | 'unreviewed';
+  status?: "approved" | "noChanges" | "reported" | "unreviewed";
   viewStatusesCount?: {
     approved: number;
     noChanges: number;
@@ -1178,9 +1178,9 @@ export type BuildStatusAnswer = {
    * The platform whose failure ended the run - beside `runError`. Absent or `null` when the error
    * is not one platform's.
    */
-  runErrorPlatform?: 'android' | 'ios' | null;
+  runErrorPlatform?: "android" | "ios" | null;
   /** Why a `user_runner` run ended: `appFailedToStart` when the app could not start. */
-  runErrorReason?: 'appFailedToStart' | null;
+  runErrorReason?: "appFailedToStart" | null;
   /** The error the app raised; the closer prints its first line. */
   runErrorMessage?: string | null;
   /**
@@ -1235,7 +1235,7 @@ export type BuildStatusAnswer = {
   devices?: Array<{
     id: string;
     osVersion: string;
-    platform: 'android' | 'ios';
+    platform: "android" | "ios";
   }> | null;
   /**
    * Per platform the run was asked for, what it did with it. A platform it was not asked for is
@@ -1285,7 +1285,7 @@ export type BuildStatusAnswer = {
    * reason.
    */
   noPicture?: Array<{
-    kind: 'scene' | 'story';
+    kind: "scene" | "story";
     name: string;
     device: string;
     reason: string;
@@ -1364,12 +1364,12 @@ export type PushFactsPlatform = {
    * made by the project's own build `command`, or by `eas`. Absent when the push sent no app build
    * (it took a stored one).
    */
-  madeBy?: 'compiled' | 'build-cache' | 'command' | 'eas';
+  madeBy?: "compiled" | "build-cache" | "command" | "eas";
   /**
    * Why a new app build was made: `nothing-stored` for this platform yet, or `native-changed`
    * since the stored one.
    */
-  why?: 'nothing-stored' | 'native-changed';
+  why?: "nothing-stored" | "native-changed";
   /**
    * The native files and modules that changed since the stored app build, with `why:
    * native-changed`.
@@ -1392,49 +1392,49 @@ export type PushFactsPlatform = {
 export type StartedRun = {
   devices: Array<{
     id:
-      | 'ipad.10.gen'
-      | 'ipad.9.gen'
-      | 'ipad.air.11.m2'
-      | 'ipad.air.13.m2'
-      | 'ipad.air.5.gen'
-      | 'ipad.mini.6.gen'
-      | 'ipad.pro.11.4.gen'
-      | 'ipad.pro.11.m4'
-      | 'ipad.pro.12.9.6.gen'
-      | 'ipad.pro.13.m4'
-      | 'iphone.13'
-      | 'iphone.13.mini'
-      | 'iphone.13.pro'
-      | 'iphone.13.pro.max'
-      | 'iphone.14'
-      | 'iphone.14.plus'
-      | 'iphone.14.pro'
-      | 'iphone.14.pro.max'
-      | 'iphone.15'
-      | 'iphone.15.plus'
-      | 'iphone.15.pro'
-      | 'iphone.15.pro.max'
-      | 'iphone.se.3.gen'
-      | 'pixel.4'
-      | 'pixel.4.xl'
-      | 'pixel.4a'
-      | 'pixel.5'
-      | 'pixel.6'
-      | 'pixel.6.pro'
-      | 'pixel.6a'
-      | 'pixel.7'
-      | 'pixel.7.pro'
-      | 'pixel.7a'
-      | 'pixel.8'
-      | 'pixel.8.pro'
-      | 'pixel.tablet';
+      | "ipad.10.gen"
+      | "ipad.9.gen"
+      | "ipad.air.11.m2"
+      | "ipad.air.13.m2"
+      | "ipad.air.5.gen"
+      | "ipad.mini.6.gen"
+      | "ipad.pro.11.4.gen"
+      | "ipad.pro.11.m4"
+      | "ipad.pro.12.9.6.gen"
+      | "ipad.pro.13.m4"
+      | "iphone.13"
+      | "iphone.13.mini"
+      | "iphone.13.pro"
+      | "iphone.13.pro.max"
+      | "iphone.14"
+      | "iphone.14.plus"
+      | "iphone.14.pro"
+      | "iphone.14.pro.max"
+      | "iphone.15"
+      | "iphone.15.plus"
+      | "iphone.15.pro"
+      | "iphone.15.pro.max"
+      | "iphone.se.3.gen"
+      | "pixel.4"
+      | "pixel.4.xl"
+      | "pixel.4a"
+      | "pixel.5"
+      | "pixel.6"
+      | "pixel.6.pro"
+      | "pixel.6a"
+      | "pixel.7"
+      | "pixel.7.pro"
+      | "pixel.7a"
+      | "pixel.8"
+      | "pixel.8.pro"
+      | "pixel.tablet";
     osVersion: string;
-    theme: 'dark' | 'light';
+    theme: "dark" | "light";
     locale: string;
     fontScale: string;
   }>;
   capture: Array<{
-    platform: 'android' | 'ios';
+    platform: "android" | "ios";
     /** Every story is captured. Read FIRST: a full capture's story list is empty and means "all". */
     full: boolean;
     /** How many stories a partial capture takes. Ignored on a full capture. */
@@ -1506,15 +1506,15 @@ export type NextBuildInfoAnswer = {
 
 /** What the staged gate answers, exactly as the tool's client surfaces it. */
 export type StagedGateAnswer = {
-  outcome: 'fast' | 'full-build-needed' | 'not-stageable';
+  outcome: "fast" | "full-build-needed" | "not-stageable";
   /** The layers of the bundle's identity that moved - named on a refusal, empty otherwise. */
   diff: Array<
-    | 'engineClass'
-    | 'assetInventory'
-    | 'expoUpdatesEnabled'
-    | 'sdkProtocolVersion'
-    | 'buildMetadata'
-    | 'bundleFormat'
+    | "engineClass"
+    | "assetInventory"
+    | "expoUpdatesEnabled"
+    | "sdkProtocolVersion"
+    | "buildMetadata"
+    | "bundleFormat"
   >;
   /**
    * What the platform's stored app build was built from - handed back with `full-build-needed`
@@ -1537,7 +1537,7 @@ export type StagedGateAnswer = {
    * Why a refused platform needs a new app build - the service's own words, absent on a fast
    * answer.
    */
-  buildReason?: 'nothing-stored' | 'native-changed';
+  buildReason?: "nothing-stored" | "native-changed";
   /**
    * The structured detail of a refusal, in the service's own shape - absent unless the gate
    * refused.
@@ -1545,22 +1545,22 @@ export type StagedGateAnswer = {
   refusalReasons?: Array<
     | {
         dimension:
-          | 'engineClass'
-          | 'assetInventory'
-          | 'expoUpdatesEnabled'
-          | 'sdkProtocolVersion'
-          | 'buildMetadata'
-          | 'bundleFormat';
-        incomingDerivation: 'binary' | 'none' | 'source';
-        kind: 'identity-diff';
-        storedDerivation: 'binary' | 'none' | 'source';
+          | "engineClass"
+          | "assetInventory"
+          | "expoUpdatesEnabled"
+          | "sdkProtocolVersion"
+          | "buildMetadata"
+          | "bundleFormat";
+        incomingDerivation: "binary" | "none" | "source";
+        kind: "identity-diff";
+        storedDerivation: "binary" | "none" | "source";
       }
     | {
-        code: 'sdk-protocol-incompatible';
-        kind: 'compatibility';
+        code: "sdk-protocol-incompatible";
+        kind: "compatibility";
       }
     | {
-        kind: 'base-file-missing';
+        kind: "base-file-missing";
       }
   >;
 };
@@ -1583,7 +1583,7 @@ export type PosedBinary = {
    */
   hasEmbeddedBundle: boolean;
   /** The bundle's format, as the gate reads it off the embedded bundle's header. */
-  bundleFormat: 'plain-js' | 'hermes-bytecode' | 'ram';
+  bundleFormat: "plain-js" | "hermes-bytecode" | "ram";
   /** Whether expo-updates is enabled in the binary - an Android binary with it cannot be a base. */
   expoUpdatesEnabled: boolean;
   /** Whether the binary carries expo-dev-client. */
@@ -1598,7 +1598,7 @@ export type PosedBinary = {
 };
 
 /** The build tools a platform needs on the machine, apart from Java, whose version matters too. */
-export type BuildTool = 'android-sdk' | 'xcode';
+export type BuildTool = "android-sdk" | "xcode";
 
 /**
  * One platform's build as a pose states it: found in the cache, compiled, failed, or started on
@@ -1653,8 +1653,8 @@ export type UnansweredRequest = {
   contentType?: string;
   operation?: string;
   bodyExcerpt?: string;
-  scope?: 'background' | 'screen';
-  rule?: 'emulator-proxy' | 'fake-refused' | 'native-android' | 'native-ios' | 'no-fake-matched';
+  scope?: "background" | "screen";
+  rule?: "emulator-proxy" | "fake-refused" | "native-android" | "native-ios" | "no-fake-matched";
   fakeAt?: string;
   stack?: string;
   /** The npm package whose code made the request, when the app's call stack names one. */
@@ -1702,7 +1702,7 @@ export type PosedPlayStep =
     }
   | {
       swipe: string;
-      direction: 'left' | 'right' | 'up' | 'down';
+      direction: "left" | "right" | "up" | "down";
     }
   | {
       open: string;
@@ -1714,7 +1714,7 @@ export type PosedPlayStep =
  */
 export type PosedSceneRun = {
   sceneId: string;
-  ending: 'captured' | 'never-settled' | 'never-reached' | 'crashed-at-boot';
+  ending: "captured" | "never-settled" | "never-reached" | "crashed-at-boot";
   /** How long the fresh boot took, for a scene that came up. */
   bootMs?: number;
   /** How long the stabilization took to settle, for a scene that held still. */
@@ -1744,12 +1744,12 @@ export type PosedRefused = {
 /** What the SDK finds wrong in a faked GraphQL answer, as the app lists it. */
 export type AnswerFinding = {
   kind:
-    | 'field-missing'
-    | 'typename-missing'
-    | 'typename-matches-no-fragment'
-    | 'no-query-text'
-    | 'field-extra'
-    | 'field-wrong-type';
+    | "field-missing"
+    | "typename-missing"
+    | "typename-matches-no-fragment"
+    | "no-query-text"
+    | "field-extra"
+    | "field-wrong-type";
   operation?: string;
   path?: string;
   expected?: string;
@@ -1759,7 +1759,7 @@ export type AnswerFinding = {
 export type PhoneNotApplied = {
   setting: string;
   wanted: string;
-  why: 'app-not-installed' | 'phone-refused';
+  why: "app-not-installed" | "phone-refused";
 };
 
 /**
@@ -1792,23 +1792,23 @@ export type BuildStatusPlatform = {
     storiesReused?: number | null;
     /** The paths of the files the change touched. */
     changedFiles?: string[];
-    quickCheck?: 'NOT_NEEDED' | 'RUNNING' | 'FINISHED' | 'FAILED';
+    quickCheck?: "NOT_NEEDED" | "RUNNING" | "FINISHED" | "FAILED";
     /** Why the quick check failed, when it did. */
     quickCheckFault?: string;
   } | null;
   /** Where the app build came from. `null` before the platform arrived. */
   appBuild?: {
     /** `uploaded`: this run sent an app build. `stored`: it took one Sherlo already held. */
-    from: 'uploaded' | 'stored';
+    from: "uploaded" | "stored";
     /** The test the stored app build was first uploaded in. Only with `from: stored`. */
     storedFromTest?: number | null;
     /**
      * How the push made the app build it uploaded, as the push reported it. Only with `from:
      * uploaded`.
      */
-    madeBy?: 'compiled' | 'build-cache' | 'command' | 'eas' | null;
+    madeBy?: "compiled" | "build-cache" | "command" | "eas" | null;
     /** Why a new app build was made, as the push reported it. */
-    why?: 'nothing-stored' | 'native-changed' | null;
+    why?: "nothing-stored" | "native-changed" | null;
     /**
      * What changed natively since the stored app build, as the push reported it, with `why:
      * native-changed`.
@@ -1867,7 +1867,7 @@ export type PlatformDiffScope = {
   storiesReused?: number | null;
   /** The paths of the files the change touched. */
   changedFiles?: string[];
-  quickCheck?: 'NOT_NEEDED' | 'RUNNING' | 'FINISHED' | 'FAILED';
+  quickCheck?: "NOT_NEEDED" | "RUNNING" | "FINISHED" | "FAILED";
   /** Why the quick check failed, when it did. */
   quickCheckFault?: string;
   reason?: string;
@@ -1927,7 +1927,7 @@ export type DiffScopeNumbers = {
   storiesReused?: number | null;
   /** The paths of the files the change touched. */
   changedFiles?: string[];
-  quickCheck?: 'NOT_NEEDED' | 'RUNNING' | 'FINISHED' | 'FAILED';
+  quickCheck?: "NOT_NEEDED" | "RUNNING" | "FINISHED" | "FAILED";
   /** Why the quick check failed, when it did. */
   quickCheckFault?: string;
 };

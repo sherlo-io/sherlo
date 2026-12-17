@@ -1,4 +1,4 @@
-'use strict';
+"use strict";
 
 // ---------------------------------------------------------------------------
 // The module a mock names, as its story wrote it, handed over at transform time
@@ -16,18 +16,18 @@
 // serves - and the few files of React Native and Expo that reach native code, where it lays in
 // the roads of the recorder of a test run (markNativeRoads below).
 
-var crypto = require('crypto');
-var fs = require('fs');
-var path = require('path');
+var crypto = require("crypto");
+var fs = require("fs");
+var path = require("path");
 
-var mockScan = require('./mockScan');
-var projectRootOf = require('./projectPaths').projectRootOf;
-var projectTransformerFile = require('./projectPaths').projectTransformerFile;
-var sherloCacheFolder = require('./projectPaths').sherloCacheFolder;
+var mockScan = require("./mockScan");
+var projectRootOf = require("./projectPaths").projectRootOf;
+var projectTransformerFile = require("./projectPaths").projectTransformerFile;
+var sherloCacheFolder = require("./projectPaths").sherloCacheFolder;
 
 // This file as the generated transformer requires it: beside the published bundle in dist-metro,
 // or this very source when the SDK runs unbuilt.
-var THIS_FILE = path.join(__dirname, 'mockSpecifierTransformer.js');
+var THIS_FILE = path.join(__dirname, "mockSpecifierTransformer.js");
 
 /**
  * `source` with each `mock(() => import('x'), definition)` call given `'x'` as a third argument.
@@ -41,19 +41,19 @@ var THIS_FILE = path.join(__dirname, 'mockSpecifierTransformer.js');
  */
 function markMockSpecifiers(filename, source) {
   if (!mockScan.mayDeclareMocks(filename, source)) return source;
-  if (source.indexOf('mock') === -1 || !/\bimport\s*\(/.test(source)) return source;
+  if (source.indexOf("mock") === -1 || !/\bimport\s*\(/.test(source)) return source;
 
   var ast = mockScan.parseScanTarget(source);
   if (!ast) return source;
 
   var insertions = [];
   mockScan.walkNodes(ast.program || ast, function (node) {
-    if (node.type !== 'CallExpression' || !mockScan.isMockCallee(node.callee)) return;
+    if (node.type !== "CallExpression" || !mockScan.isMockCallee(node.callee)) return;
     if (node.arguments.length !== 2) return;
 
     var specifier = mockScan.soleImportedSpecifier(node.arguments[0]);
     if (specifier === null) return;
-    insertions.push({ at: node.arguments[1].end, text: ', ' + JSON.stringify(specifier) });
+    insertions.push({ at: node.arguments[1].end, text: ", " + JSON.stringify(specifier) });
   });
 
   insertions.sort(function (first, second) {
@@ -71,8 +71,8 @@ function markMockSpecifiers(filename, source) {
 // global.__sherloNativeRoad) as it finishes running. The line does nothing where there is no
 // recorder: outside a test run and on the old architecture.
 var NATIVE_ROAD_FILES = [
-  'react-native/Libraries/BatchedBridge/NativeModules.js',
-  'react-native/Libraries/Core/registerCallableModule.js',
+  "react-native/Libraries/BatchedBridge/NativeModules.js",
+  "react-native/Libraries/Core/registerCallableModule.js",
 ];
 
 // The Fabric renderers take native code's two entries on lines of their own as they load: the
@@ -82,24 +82,24 @@ var NATIVE_ROAD_FILES = [
 // never wrapped: native code reads it back as its own on every event. A renderer whose line is not
 // found is left as it is, and the recorder marks the story blind.
 var RENDERER_FILES = [
-  'react-native/Libraries/Renderer/implementations/ReactFabric-prod.js',
-  'react-native/Libraries/Renderer/implementations/ReactFabric-profiling.js',
-  'react-native/Libraries/Renderer/implementations/ReactFabric-dev.js',
+  "react-native/Libraries/Renderer/implementations/ReactFabric-prod.js",
+  "react-native/Libraries/Renderer/implementations/ReactFabric-profiling.js",
+  "react-native/Libraries/Renderer/implementations/ReactFabric-dev.js",
 ];
 var RENDERER_LINES = [
   {
-    line: 'completeRoot = _nativeFabricUIManage.completeRoot,',
+    line: "completeRoot = _nativeFabricUIManage.completeRoot,",
     rewritten:
       "completeRoot = typeof global.__sherloCommitRoad === 'function' ? " +
-      'global.__sherloCommitRoad(_nativeFabricUIManage.completeRoot) : ' +
-      '_nativeFabricUIManage.completeRoot,',
+      "global.__sherloCommitRoad(_nativeFabricUIManage.completeRoot) : " +
+      "_nativeFabricUIManage.completeRoot,",
   },
   {
-    line: 'registerEventHandler && registerEventHandler(dispatchEvent);',
+    line: "registerEventHandler && registerEventHandler(dispatchEvent);",
     rewritten:
-      'registerEventHandler && registerEventHandler(' +
+      "registerEventHandler && registerEventHandler(" +
       "typeof global.__sherloViewEventRoad === 'function' ? " +
-      'global.__sherloViewEventRoad(dispatchEvent) : dispatchEvent);',
+      "global.__sherloViewEventRoad(dispatchEvent) : dispatchEvent);",
   },
 ];
 
@@ -114,9 +114,9 @@ var RENDERER_LINES = [
  * @returns {string}
  */
 function markNativeRoads(filename, source) {
-  var slashed = filename.split(path.sep).join('/');
+  var slashed = filename.split(path.sep).join("/");
   var isFile = function (candidate) {
-    return slashed === candidate || slashed.endsWith('/' + candidate);
+    return slashed === candidate || slashed.endsWith("/" + candidate);
   };
   if (RENDERER_FILES.some(isFile)) {
     return RENDERER_LINES.reduce(function (marked, rendererLine) {
@@ -129,7 +129,7 @@ function markNativeRoads(filename, source) {
     source +
     "\n;if (typeof global.__sherloNativeRoad === 'function') global.__sherloNativeRoad(" +
     JSON.stringify(road) +
-    ', module);\n'
+    ", module);\n"
   );
 }
 
@@ -143,37 +143,37 @@ function markNativeRoads(filename, source) {
  * @returns {string}
  */
 function mockSpecifierTransformerSource(projectTransformer) {
-  var markerHash = crypto.createHash('sha256').update(fs.readFileSync(THIS_FILE)).digest('hex');
+  var markerHash = crypto.createHash("sha256").update(fs.readFileSync(THIS_FILE)).digest("hex");
   return (
     "'use strict';\n" +
     "// Generated by Sherlo's withStorybook: hands each story file's mocks the module they import,\n" +
     "// as the file wrote it, and lays the test run recorder's roads into the files that reach native\n" +
     "// code. Every file then goes to the project's own transformer.\n" +
-    'var projectTransformer = require(' +
+    "var projectTransformer = require(" +
     JSON.stringify(projectTransformer) +
-    ');\n' +
-    'var markMockSpecifiers = require(' +
+    ");\n" +
+    "var markMockSpecifiers = require(" +
     JSON.stringify(THIS_FILE) +
-    ').markMockSpecifiers;\n' +
-    'var markNativeRoads = require(' +
+    ").markMockSpecifiers;\n" +
+    "var markNativeRoads = require(" +
     JSON.stringify(THIS_FILE) +
-    ').markNativeRoads;\n' +
-    'var MARKER_HASH = ' +
+    ").markNativeRoads;\n" +
+    "var MARKER_HASH = " +
     JSON.stringify(markerHash) +
-    ';\n' +
-    '\n' +
-    'module.exports = Object.assign({}, projectTransformer, {\n' +
-    '  transform: function (args) {\n' +
-    '    var src = markNativeRoads(args.filename, markMockSpecifiers(args.filename, args.src));\n' +
-    '    return projectTransformer.transform(Object.assign({}, args, { src: src }));\n' +
-    '  },\n' +
-    '  getCacheKey: function () {\n' +
+    ";\n" +
+    "\n" +
+    "module.exports = Object.assign({}, projectTransformer, {\n" +
+    "  transform: function (args) {\n" +
+    "    var src = markNativeRoads(args.filename, markMockSpecifiers(args.filename, args.src));\n" +
+    "    return projectTransformer.transform(Object.assign({}, args, { src: src }));\n" +
+    "  },\n" +
+    "  getCacheKey: function () {\n" +
     "    var projectKey = typeof projectTransformer.getCacheKey === 'function'\n" +
-    '      ? projectTransformer.getCacheKey.apply(projectTransformer, arguments)\n' +
+    "      ? projectTransformer.getCacheKey.apply(projectTransformer, arguments)\n" +
     "      : '';\n" +
     "    return projectKey + ':sherlo-mock-specifiers:' + MARKER_HASH;\n" +
-    '  },\n' +
-    '});\n'
+    "  },\n" +
+    "});\n"
   );
 }
 
@@ -187,12 +187,12 @@ function mockSpecifierTransformerSource(projectTransformer) {
 function writeMockSpecifierTransformer(config) {
   var cacheDir = sherloCacheFolder(projectRootOf(config));
   fs.mkdirSync(cacheDir, { recursive: true });
-  var transformerPath = path.join(cacheDir, 'mock-specifier-transformer.js');
+  var transformerPath = path.join(cacheDir, "mock-specifier-transformer.js");
   var projectTransformer = projectTransformerFile(config);
   // A config already wrapped once keeps the transformer it has, never one handing files to itself.
   if (projectTransformer === transformerPath) return transformerPath;
 
-  fs.writeFileSync(transformerPath, mockSpecifierTransformerSource(projectTransformer), 'utf8');
+  fs.writeFileSync(transformerPath, mockSpecifierTransformerSource(projectTransformer), "utf8");
   return transformerPath;
 }
 

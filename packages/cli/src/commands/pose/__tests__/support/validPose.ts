@@ -2,12 +2,12 @@
 export function validPose(): Record<string, unknown> {
   return {
     pose: 1,
-    argv: ['view', '7'],
+    argv: ["view", "7"],
     files: {},
     env: {},
-    git: 'none',
+    git: "none",
     bundles: {},
-    api: [{ call: 'getBuildStatus', with: { buildIndex: 7 }, answer: { runStatus: 'finished' } }],
+    api: [{ call: "getBuildStatus", with: { buildIndex: 7 }, answer: { runStatus: "finished" } }],
     masks: {},
   };
 }

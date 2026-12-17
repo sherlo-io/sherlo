@@ -3,8 +3,8 @@
  * build, and the preference that keeps the developer menu's first-run sheet away. ./liveScene uses
  * both when it boots the app on a scene.
  */
-import { DEFAULT_BUNDLER_PORT } from '../constants';
-import type { deviceState } from './deviceState';
+import { DEFAULT_BUNDLER_PORT } from "../constants";
+import type { deviceState } from "./deviceState";
 
 /**
  * Write one shared_prefs file into an app's private data through `run-as`. The XML goes through
@@ -14,16 +14,16 @@ async function writeAndroidPreferences(
   adb: (...args: string[]) => Promise<string>,
   appId: string,
   fileName: string,
-  xml: string
+  xml: string,
 ): Promise<void> {
-  const encoded = Buffer.from(xml, 'utf-8').toString('base64');
+  const encoded = Buffer.from(xml, "utf-8").toString("base64");
   const dir = `/data/data/${appId}/shared_prefs`;
   await adb(
-    'run-as',
+    "run-as",
     appId,
-    'sh',
-    '-c',
-    `'mkdir -p ${dir} && echo ${encoded} | base64 -d > ${dir}/${fileName}'`
+    "sh",
+    "-c",
+    `'mkdir -p ${dir} && echo ${encoded} | base64 -d > ${dir}/${fileName}'`,
   );
 }
 
@@ -34,14 +34,14 @@ async function writeAndroidPreferences(
  */
 export async function prepareAndroidDevMenuForCapture(
   adb: (...args: string[]) => Promise<string>,
-  appId: string
+  appId: string,
 ): Promise<void> {
   const xml =
     `<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>\n` +
     `    <boolean name="isOnboardingFinished" value="true" />\n` +
     `    <boolean name="showsAtLaunch" value="false" />\n` +
     `    <boolean name="showFab" value="false" />\n</map>\n`;
-  await writeAndroidPreferences(adb, appId, 'expo.modules.devmenu.sharedpreferences.xml', xml);
+  await writeAndroidPreferences(adb, appId, "expo.modules.devmenu.sharedpreferences.xml", xml);
 }
 
 /**
@@ -52,16 +52,16 @@ export async function prepareAndroidDevMenuForCapture(
  * commands still open the menu.
  */
 export async function prepareIosDevMenuForCapture(
-  run: ReturnType<typeof deviceState>['run'],
+  run: ReturnType<typeof deviceState>["run"],
   udid: string,
-  appId: string
+  appId: string,
 ): Promise<void> {
   for (const [key, value] of [
-    ['EXDevMenuIsOnboardingFinished', 'YES'],
-    ['EXDevMenuShowsAtLaunch', 'NO'],
-    ['EXDevMenuShowFloatingActionButton', 'NO'],
+    ["EXDevMenuIsOnboardingFinished", "YES"],
+    ["EXDevMenuShowsAtLaunch", "NO"],
+    ["EXDevMenuShowFloatingActionButton", "NO"],
   ]) {
-    await run('xcrun', ['simctl', 'spawn', udid, 'defaults', 'write', appId, key, '-bool', value]);
+    await run("xcrun", ["simctl", "spawn", udid, "defaults", "write", appId, key, "-bool", value]);
   }
 }
 
@@ -80,10 +80,10 @@ export function developmentLauncherLink(listing: string, port: number): string |
 export async function androidDevelopmentLauncherLink(
   adb: (...args: string[]) => Promise<string>,
   appId: string,
-  port: number
+  port: number,
 ): Promise<string | undefined> {
-  const listing = await adb('dumpsys', 'package', appId).catch(() => '');
-  if (!listing.includes('expo.modules.devlauncher')) return undefined;
+  const listing = await adb("dumpsys", "package", appId).catch(() => "");
+  if (!listing.includes("expo.modules.devlauncher")) return undefined;
   return developmentLauncherLink(listing, port);
 }
 
@@ -93,14 +93,14 @@ export async function androidDevelopmentLauncherLink(
  * adds to an app.
  */
 export async function iosDevelopmentLauncherLink(
-  run: ReturnType<typeof deviceState>['run'],
+  run: ReturnType<typeof deviceState>["run"],
   udid: string,
   appId: string,
-  port: number
+  port: number,
 ): Promise<string | undefined> {
-  const container = (await run('xcrun', ['simctl', 'get_app_container', udid, appId])).trim();
+  const container = (await run("xcrun", ["simctl", "get_app_container", udid, appId])).trim();
   if (!container) return undefined;
-  const plist = await run('xcrun', ['plutil', '-p', `${container}/Info.plist`]).catch(() => '');
+  const plist = await run("xcrun", ["plutil", "-p", `${container}/Info.plist`]).catch(() => "");
   return developmentLauncherLink(plist, port);
 }
 
@@ -111,14 +111,14 @@ export async function iosDevelopmentLauncherLink(
  * the daemon too (./deviceStateRestore).
  */
 export async function pointIosAppAtBundler(
-  run: ReturnType<typeof deviceState>['run'],
+  run: ReturnType<typeof deviceState>["run"],
   udid: string,
   appId: string,
-  port: number
+  port: number,
 ): Promise<void> {
   if (port === DEFAULT_BUNDLER_PORT) return;
-  const spawned = ['simctl', 'spawn', udid, 'defaults', 'write', appId];
-  await run('xcrun', [...spawned, 'RCT_jsLocation', `localhost:${port}`]);
+  const spawned = ["simctl", "spawn", udid, "defaults", "write", appId];
+  await run("xcrun", [...spawned, "RCT_jsLocation", `localhost:${port}`]);
 }
 
 /**
@@ -132,7 +132,7 @@ export async function pointIosAppAtBundler(
 export async function pointAndroidAppAtBundler(
   adb: (...args: string[]) => Promise<string>,
   appId: string,
-  port: number
+  port: number,
 ): Promise<void> {
   if (port === DEFAULT_BUNDLER_PORT) return;
   const xml = `<map>\n    <string name="debug_http_host">localhost:${port}</string>\n</map>\n`;

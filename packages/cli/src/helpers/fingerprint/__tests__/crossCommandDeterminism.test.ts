@@ -30,33 +30,33 @@
  *      @expo/fingerprint path-form footgun), and
  *   3. a per-command ambient-env difference at Layer 1 (SHERLO-1746).
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createFingerprintAsync } from '@expo/fingerprint';
-import { execFileSync } from 'child_process';
-import fs from 'fs';
-import os from 'os';
-import path from 'path';
-import runShellCommand from '../../runShellCommand';
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createFingerprintAsync } from "@expo/fingerprint";
+import { execFileSync } from "child_process";
+import fs from "fs";
+import os from "os";
+import path from "path";
+import runShellCommand from "../../runShellCommand";
 
 // Layer 1 mocked to a fixed hash - keeps the test fast and focuses it on the
 // Layer-2 autolinking subprocess (the divergent input).
-vi.mock('@expo/fingerprint', () => ({
-  createFingerprintAsync: vi.fn().mockResolvedValue({ hash: 'layer1-fixed-hash' }),
+vi.mock("@expo/fingerprint", () => ({
+  createFingerprintAsync: vi.fn().mockResolvedValue({ hash: "layer1-fixed-hash" }),
   SourceSkips: { None: 0, ExpoConfigVersions: 1, ExpoConfigRuntimeVersionIfString: 2 },
 }));
 
 // The Layer-2 subprocess runs for REAL in the SHERLO-1744 block, whose whole subject it is. The
 // Layer-1 blocks below are not about it, so they answer it with what the fixture's stub prints
 // under the pinned env, instead of paying for an `npx` start in every compute.
-vi.mock('../../runShellCommand', async (importOriginal) => {
-  const real = await importOriginal<typeof import('../../runShellCommand')>();
+vi.mock("../../runShellCommand", async (importOriginal) => {
+  const real = await importOriginal<typeof import("../../runShellCommand")>();
   return { ...real, default: vi.fn(real.default) };
 });
 
 /** What the fixture's autolinking stub prints under the pinned env (NODE_ENV=production, SHERLO_BUILD=storybook). */
 const AUTOLINKED_UNDER_THE_PINNED_ENV = JSON.stringify({
   dependencies: {
-    'native-module-production-storybook': { name: 'native-module-production-storybook' },
+    "native-module-production-storybook": { name: "native-module-production-storybook" },
   },
 });
 
@@ -68,19 +68,19 @@ function answerAutolinkingWithoutAProcess(): void {
 
 const RUN_TIMEOUT_MS = 60_000;
 
-let computeBaseFingerprint: typeof import('../baseFingerprint').computeBaseFingerprint;
+let computeBaseFingerprint: typeof import("../baseFingerprint").computeBaseFingerprint;
 let fixtureDir: string;
 let originalCwd: string;
 let originalNodeEnv: string | undefined;
 let originalNpmLifecycleEvent: string | undefined;
 
 /** Fixed hash the Layer-1 mock resolves to for the (env-insensitive) 1744 tests. */
-const LAYER1_FIXED_HASH = 'layer1-fixed-hash';
+const LAYER1_FIXED_HASH = "layer1-fixed-hash";
 
 function writeFile(dir: string, rel: string, content: string): void {
   const full = path.join(dir, rel);
   fs.mkdirSync(path.dirname(full), { recursive: true });
-  fs.writeFileSync(full, content, 'utf8');
+  fs.writeFileSync(full, content, "utf8");
 }
 
 /**
@@ -93,37 +93,37 @@ function writeFile(dir: string, rel: string, content: string): void {
  * between two commands run under different ambient environments.
  */
 function buildFixture(): string {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sherlo-1744-xcmd-'));
-  writeFile(dir, 'package.json', JSON.stringify({ name: 'xcmd-app', version: '1.0.0' }));
-  writeFile(dir, 'yarn.lock', '# yarn lockfile v1\nxcmd@1.0.0:\n  version "1.0.0"\n');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sherlo-1744-xcmd-"));
+  writeFile(dir, "package.json", JSON.stringify({ name: "xcmd-app", version: "1.0.0" }));
+  writeFile(dir, "yarn.lock", '# yarn lockfile v1\nxcmd@1.0.0:\n  version "1.0.0"\n');
   writeFile(
     dir,
-    'android/app/build.gradle',
-    'android {\n    versionCode 1\n    versionName "1.0.0"\n    applicationId "com.xcmd"\n}\n'
+    "android/app/build.gradle",
+    'android {\n    versionCode 1\n    versionName "1.0.0"\n    applicationId "com.xcmd"\n}\n',
   );
-  const bin = path.join(dir, 'node_modules', '.bin', 'react-native');
+  const bin = path.join(dir, "node_modules", ".bin", "react-native");
   fs.mkdirSync(path.dirname(bin), { recursive: true });
   fs.writeFileSync(
     bin,
     [
-      '#!/usr/bin/env node',
+      "#!/usr/bin/env node",
       "const name = 'native-module-' + (process.env.NODE_ENV || 'unset') + '-' + (process.env.SHERLO_BUILD || 'unset');",
-      'process.stdout.write(JSON.stringify({',
-      '  dependencies: { [name]: { name } },',
-      '}));',
-      '',
-    ].join('\n'),
-    { mode: 0o755 }
+      "process.stdout.write(JSON.stringify({",
+      "  dependencies: { [name]: { name } },",
+      "}));",
+      "",
+    ].join("\n"),
+    { mode: 0o755 },
   );
   return dir;
 }
 
 /** Run the fixture's autolinking stub directly under one ambient env. */
 function runStubUnderEnv(dir: string, nodeEnv: string): string {
-  const bin = path.join(dir, 'node_modules', '.bin', 'react-native');
-  return execFileSync(process.execPath, [bin, 'config'], {
+  const bin = path.join(dir, "node_modules", ".bin", "react-native");
+  return execFileSync(process.execPath, [bin, "config"], {
     cwd: dir,
-    encoding: 'utf8',
+    encoding: "utf8",
     env: { ...process.env, NODE_ENV: nodeEnv },
   });
 }
@@ -135,13 +135,13 @@ beforeEach(async () => {
   vi.mocked(createFingerprintAsync).mockResolvedValue({ hash: LAYER1_FIXED_HASH } as never);
   // Layer 2 back to the real subprocess; the blocks that are not about it answer it themselves.
   const real =
-    await vi.importActual<typeof import('../../runShellCommand')>('../../runShellCommand');
+    await vi.importActual<typeof import("../../runShellCommand")>("../../runShellCommand");
   vi.mocked(runShellCommand).mockImplementation(real.default);
   originalCwd = process.cwd();
   originalNodeEnv = process.env.NODE_ENV;
   originalNpmLifecycleEvent = process.env.npm_lifecycle_event;
   fixtureDir = buildFixture();
-  computeBaseFingerprint = (await import('../baseFingerprint')).computeBaseFingerprint;
+  computeBaseFingerprint = (await import("../baseFingerprint")).computeBaseFingerprint;
 });
 
 afterEach(() => {
@@ -153,35 +153,35 @@ afterEach(() => {
   fs.rmSync(fixtureDir, { recursive: true, force: true });
 });
 
-describe('cross-command base fingerprint determinism (SHERLO-1744 AC4)', () => {
+describe("cross-command base fingerprint determinism (SHERLO-1744 AC4)", () => {
   it(
-    'sanity: the fixture autolinking subprocess IS ambient-env-sensitive',
+    "sanity: the fixture autolinking subprocess IS ambient-env-sensitive",
     () => {
       // Proves the test is meaningful: without sanitization, the raw subprocess
       // output genuinely differs per ambient env, so the fingerprint WOULD
       // diverge across commands if the env leaked through.
-      const dev = runStubUnderEnv(fixtureDir, 'development');
-      const prod = runStubUnderEnv(fixtureDir, 'production');
+      const dev = runStubUnderEnv(fixtureDir, "development");
+      const prod = runStubUnderEnv(fixtureDir, "production");
       expect(dev).not.toBe(prod);
     },
-    RUN_TIMEOUT_MS
+    RUN_TIMEOUT_MS,
   );
 
   it(
-    'registration and probe paths agree despite a per-command ambient-env difference',
+    "registration and probe paths agree despite a per-command ambient-env difference",
     async () => {
       // Registration path runs under one ambient env; the probe under another -
       // exactly the CI condition that broke the staged gate.
-      process.env.NODE_ENV = 'development';
-      const registration = await computeBaseFingerprint(fixtureDir, { command: 'test' });
+      process.env.NODE_ENV = "development";
+      const registration = await computeBaseFingerprint(fixtureDir, { command: "test" });
 
-      process.env.NODE_ENV = 'production';
-      const probe = await computeBaseFingerprint(fixtureDir, { command: 'staged:check' });
+      process.env.NODE_ENV = "production";
+      const probe = await computeBaseFingerprint(fixtureDir, { command: "staged:check" });
 
       expect(registration.android.hash).toMatch(/^[a-f0-9]{64}$/);
       expect(registration.android.hash).toBe(probe.android.hash);
     },
-    RUN_TIMEOUT_MS
+    RUN_TIMEOUT_MS,
   );
 
   it(
@@ -190,18 +190,18 @@ describe('cross-command base fingerprint determinism (SHERLO-1744 AC4)', () => {
       // Registration passes an absolute projectRoot; the probe passes '.'-form
       // from the same cwd. @expo/fingerprint is path-form-sensitive, so without
       // normalization these could disagree.
-      const registration = await computeBaseFingerprint(fixtureDir, { command: 'test' });
+      const registration = await computeBaseFingerprint(fixtureDir, { command: "test" });
 
       process.chdir(fixtureDir);
-      const probe = await computeBaseFingerprint('.', { command: 'staged:check' });
+      const probe = await computeBaseFingerprint(".", { command: "staged:check" });
 
       expect(registration.android.hash).toBe(probe.android.hash);
     },
-    RUN_TIMEOUT_MS
+    RUN_TIMEOUT_MS,
   );
 });
 
-describe('cross-command Layer-1 env determinism (SHERLO-1746)', () => {
+describe("cross-command Layer-1 env determinism (SHERLO-1746)", () => {
   /**
    * Make the Layer-1 mock ENV-SENSITIVE: its hash reflects the ambient
    * `NODE_ENV`, `npm_lifecycle_event` and `SHERLO_BUILD`. This stands in for an
@@ -215,25 +215,25 @@ describe('cross-command Layer-1 env determinism (SHERLO-1746)', () => {
     vi.mocked(createFingerprintAsync).mockImplementation(
       async () =>
         ({
-          hash: `layer1-${process.env.NODE_ENV ?? 'unset'}-${
-            process.env.npm_lifecycle_event ?? 'unset'
-          }-${process.env.SHERLO_BUILD ?? 'unset'}`,
-        }) as never
+          hash: `layer1-${process.env.NODE_ENV ?? "unset"}-${
+            process.env.npm_lifecycle_event ?? "unset"
+          }-${process.env.SHERLO_BUILD ?? "unset"}`,
+        }) as never,
     );
   });
 
   it(
-    'registration and probe paths agree whether the shell says SHERLO_BUILD off or storybook',
+    "registration and probe paths agree whether the shell says SHERLO_BUILD off or storybook",
     async () => {
       // A developer's shell that switches Sherlo off, and a CI job that builds for it:
       // both name the app build Sherlo makes, so both must find the same stored base.
       const saved = process.env.SHERLO_BUILD;
       try {
-        process.env.SHERLO_BUILD = 'off';
-        const registration = await computeBaseFingerprint(fixtureDir, { command: 'test' });
+        process.env.SHERLO_BUILD = "off";
+        const registration = await computeBaseFingerprint(fixtureDir, { command: "test" });
 
-        process.env.SHERLO_BUILD = 'storybook';
-        const probe = await computeBaseFingerprint(fixtureDir, { command: 'staged:check' });
+        process.env.SHERLO_BUILD = "storybook";
+        const probe = await computeBaseFingerprint(fixtureDir, { command: "staged:check" });
 
         expect(registration.android.hash).toMatch(/^[a-f0-9]{64}$/);
         expect(registration.android.hash).toBe(probe.android.hash);
@@ -243,58 +243,58 @@ describe('cross-command Layer-1 env determinism (SHERLO-1746)', () => {
         else process.env.SHERLO_BUILD = saved;
       }
     },
-    RUN_TIMEOUT_MS
+    RUN_TIMEOUT_MS,
   );
 
-  it('sanity: the Layer-1 mock IS ambient-env-sensitive', async () => {
+  it("sanity: the Layer-1 mock IS ambient-env-sensitive", async () => {
     // Proves the regression test is meaningful: without the env-swap the mock
     // genuinely returns a different hash per ambient env, so the fingerprint
     // WOULD diverge across commands if that env leaked into the compute.
-    process.env.NODE_ENV = 'development';
-    process.env.npm_lifecycle_event = 'test:standard';
+    process.env.NODE_ENV = "development";
+    process.env.npm_lifecycle_event = "test:standard";
     const dev = await createFingerprintAsync(fixtureDir, {});
 
-    process.env.NODE_ENV = 'production';
-    process.env.npm_lifecycle_event = 'test:bundled';
+    process.env.NODE_ENV = "production";
+    process.env.npm_lifecycle_event = "test:bundled";
     const prod = await createFingerprintAsync(fixtureDir, {});
 
     expect(dev.hash).not.toBe(prod.hash);
   });
 
   it(
-    'registration and probe paths agree despite a per-command Layer-1 ambient-env difference',
+    "registration and probe paths agree despite a per-command Layer-1 ambient-env difference",
     async () => {
       // Registration path runs under a package-manager ambient env; the probe
       // under the test:bundled one - exactly the CI condition that broke the
       // staged gate. Without the swap the two Layer-1 hashes (and the finals)
       // diverge; with it both see the pinned NODE_ENV='production'.
-      process.env.NODE_ENV = 'development';
-      process.env.npm_lifecycle_event = 'test:standard';
-      const registration = await computeBaseFingerprint(fixtureDir, { command: 'test' });
+      process.env.NODE_ENV = "development";
+      process.env.npm_lifecycle_event = "test:standard";
+      const registration = await computeBaseFingerprint(fixtureDir, { command: "test" });
 
-      process.env.NODE_ENV = 'production';
-      process.env.npm_lifecycle_event = 'test:bundled';
-      const probe = await computeBaseFingerprint(fixtureDir, { command: 'test:bundled' });
+      process.env.NODE_ENV = "production";
+      process.env.npm_lifecycle_event = "test:bundled";
+      const probe = await computeBaseFingerprint(fixtureDir, { command: "test:bundled" });
 
       expect(registration.android.hash).toMatch(/^[a-f0-9]{64}$/);
       expect(registration.android.hash).toBe(probe.android.hash);
     },
-    RUN_TIMEOUT_MS
+    RUN_TIMEOUT_MS,
   );
 
   it(
-    'is fail-soft on a Layer-1 throw and fully restores process.env (no allowlist leak)',
+    "is fail-soft on a Layer-1 throw and fully restores process.env (no allowlist leak)",
     async () => {
       // A pre-existing, non-allowlisted ambient var and a distinctive NODE_ENV
       // must both survive the compute untouched - proving the env-swap restores
       // the EXACT original env on the throwing path, leaking nothing.
-      const marker = 'sherlo-1746-marker-should-survive';
+      const marker = "sherlo-1746-marker-should-survive";
       process.env.SHERLO_1746_CANARY = marker;
-      process.env.NODE_ENV = 'development';
+      process.env.NODE_ENV = "development";
 
-      vi.mocked(createFingerprintAsync).mockRejectedValue(new Error('boom'));
+      vi.mocked(createFingerprintAsync).mockRejectedValue(new Error("boom"));
 
-      const result = await computeBaseFingerprint(fixtureDir, { command: 'test' });
+      const result = await computeBaseFingerprint(fixtureDir, { command: "test" });
 
       // (a) fail-soft: unrecoverable Layer-1 error degrades to a null hash.
       expect(result.android.hash).toBeNull();
@@ -302,16 +302,16 @@ describe('cross-command Layer-1 env determinism (SHERLO-1746)', () => {
 
       // (b) env fully restored: the pinned production value did not leak out and
       // the arbitrary pre-existing var is intact.
-      expect(process.env.NODE_ENV).toBe('development');
+      expect(process.env.NODE_ENV).toBe("development");
       expect(process.env.SHERLO_1746_CANARY).toBe(marker);
 
       delete process.env.SHERLO_1746_CANARY;
     },
-    RUN_TIMEOUT_MS
+    RUN_TIMEOUT_MS,
   );
 });
 
-describe('registration pre-step ordering determinism (SHERLO-1756)', () => {
+describe("registration pre-step ordering determinism (SHERLO-1756)", () => {
   /**
    * SHERLO-1756: on the registration path the consumer used to run a SECOND,
    * RAW `createFingerprintAsync` (a standalone native pre-compute) BEFORE
@@ -330,7 +330,7 @@ describe('registration pre-step ordering determinism (SHERLO-1756)', () => {
    */
   // An ALLOWLISTED env var, so pollution survives the deterministic-env
   // sanitization (a non-allowlisted var would be stripped and mask the hazard).
-  const POLLUTABLE_ENV_KEY = 'LANG';
+  const POLLUTABLE_ENV_KEY = "LANG";
   let savedLang: string | undefined;
 
   beforeEach(() => {
@@ -341,8 +341,8 @@ describe('registration pre-step ordering determinism (SHERLO-1756)', () => {
     // env-swap that mutation is reverted, but a RAW (unswapped) pre-compute leaks
     // it into the ambient env, skewing any base compute whose snapshot follows.
     vi.mocked(createFingerprintAsync).mockImplementation(async () => {
-      const variant = process.env[POLLUTABLE_ENV_KEY] ?? 'unset';
-      process.env[POLLUTABLE_ENV_KEY] = 'polluted-by-config-load';
+      const variant = process.env[POLLUTABLE_ENV_KEY] ?? "unset";
+      process.env[POLLUTABLE_ENV_KEY] = "polluted-by-config-load";
       return { hash: `layer1-${variant}` } as never;
     });
   });
@@ -353,35 +353,35 @@ describe('registration pre-step ordering determinism (SHERLO-1756)', () => {
   });
 
   it(
-    'sanity: a raw native pre-compute leaks pollution that survives sanitization',
+    "sanity: a raw native pre-compute leaks pollution that survives sanitization",
     async () => {
       // Proves the fixture is meaningful: a RAW createFingerprintAsync (no env
       // swap) persistently mutates the allowlisted var, so a base compute run
       // afterward sees a different sanitized env than one run from a clean env.
-      process.env[POLLUTABLE_ENV_KEY] = 'clean';
-      const clean = await computeBaseFingerprint(fixtureDir, { command: 'staged:check' });
+      process.env[POLLUTABLE_ENV_KEY] = "clean";
+      const clean = await computeBaseFingerprint(fixtureDir, { command: "staged:check" });
 
-      process.env[POLLUTABLE_ENV_KEY] = 'clean';
+      process.env[POLLUTABLE_ENV_KEY] = "clean";
       await createFingerprintAsync(fixtureDir); // raw, unswapped - leaks pollution
-      const afterRaw = await computeBaseFingerprint(fixtureDir, { command: 'test' });
+      const afterRaw = await computeBaseFingerprint(fixtureDir, { command: "test" });
 
       expect(afterRaw.android.hash).not.toBe(clean.android.hash);
     },
-    RUN_TIMEOUT_MS
+    RUN_TIMEOUT_MS,
   );
 
   it(
-    'registration and probe base hashes agree over the full pre-step sequence',
+    "registration and probe base hashes agree over the full pre-step sequence",
     async () => {
       // Probe path (staged:check): no native pre-compute, clean env.
-      process.env[POLLUTABLE_ENV_KEY] = 'clean';
-      const probe = await computeBaseFingerprint(fixtureDir, { command: 'staged:check' });
+      process.env[POLLUTABLE_ENV_KEY] = "clean";
+      const probe = await computeBaseFingerprint(fixtureDir, { command: "staged:check" });
 
       // Registration path (sherlo test --android): the base compute is the ONLY
       // createFingerprintAsync invocation - no native pre-call touches the config
       // before it, so nothing pollutes the env it snapshots.
-      process.env[POLLUTABLE_ENV_KEY] = 'clean';
-      const registration = await computeBaseFingerprint(fixtureDir, { command: 'test' });
+      process.env[POLLUTABLE_ENV_KEY] = "clean";
+      const registration = await computeBaseFingerprint(fixtureDir, { command: "test" });
 
       // The base hash (which folds in Layer-1) must match the probe's...
       expect(registration.android.hash).toMatch(/^[a-f0-9]{64}$/);
@@ -390,6 +390,6 @@ describe('registration pre-step ordering determinism (SHERLO-1756)', () => {
       // that same compute and likewise matches the probe's.
       expect(registration.android.nativeFingerprint).toBe(probe.android.nativeFingerprint);
     },
-    RUN_TIMEOUT_MS
+    RUN_TIMEOUT_MS,
   );
 });

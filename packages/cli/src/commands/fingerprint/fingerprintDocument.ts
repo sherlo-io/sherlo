@@ -17,18 +17,18 @@
  * a committed baseline diffs cleanly in git. Every list is sorted by the code
  * that produced it (the same code that hashed it), so nothing is re-sorted here.
  */
-import fs from 'fs';
-import { Platform } from '@sherlo/api-types';
+import fs from "fs";
+import { Platform } from "@sherlo/api-types";
 import type {
   AppSourceFileDigest,
   DependencyClosureSource,
   PackageVersions,
-} from '../test/bundleSidecar';
+} from "../test/bundleSidecar";
 import type {
   FingerprintSourceDigest,
   LockfileDigest,
   Workflow,
-} from '../../helpers/fingerprint/baseFingerprint';
+} from "../../helpers/fingerprint/baseFingerprint";
 
 /**
  * Bump ONLY on a breaking change to the shape below. A reader refuses any other.
@@ -110,7 +110,7 @@ export function serializeFingerprintDocument(document: FingerprintDocument): str
 }
 
 export function writeFingerprintDocument(filePath: string, document: FingerprintDocument): void {
-  fs.writeFileSync(filePath, serializeFingerprintDocument(document), 'utf8');
+  fs.writeFileSync(filePath, serializeFingerprintDocument(document), "utf8");
 }
 
 /**
@@ -123,7 +123,7 @@ export function writeFingerprintDocument(filePath: string, document: Fingerprint
 export function readFingerprintDocument(filePath: string): FingerprintDocument {
   let raw: string;
   try {
-    raw = fs.readFileSync(filePath, 'utf8');
+    raw = fs.readFileSync(filePath, "utf8");
   } catch {
     throw new Error(`The baseline file could not be read at ${filePath}`);
   }
@@ -139,12 +139,12 @@ export function readFingerprintDocument(filePath: string): FingerprintDocument {
     throw new Error(
       `The baseline file at ${filePath} has format version ${String(parsed?.formatVersion)}, ` +
         `but this CLI reads format version ${FINGERPRINT_DOCUMENT_FORMAT_VERSION}. ` +
-        'Write a new baseline with `npx sherlo fingerprint --write <file>` using this CLI version.'
+        "Write a new baseline with `npx sherlo fingerprint --write <file>` using this CLI version.",
     );
   }
 
-  for (const layer of ['native', 'dependencies', 'js', 'base']) {
-    if (typeof parsed[layer] !== 'object' || parsed[layer] === null) {
+  for (const layer of ["native", "dependencies", "js", "base"]) {
+    if (typeof parsed[layer] !== "object" || parsed[layer] === null) {
       throw new Error(`The baseline file at ${filePath} is missing its "${layer}" layer`);
     }
   }

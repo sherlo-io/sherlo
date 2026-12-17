@@ -20,23 +20,23 @@
  * than degrading it. The bundling loop prints its own refusal and exits; every
  * other failure throws to the caller.
  */
-import { Platform } from '@sherlo/api-types';
-import { buildBundles, type BundlingEffects } from '../commands/test/bundleAndPreview';
-import { bundler } from '../seams/bundler';
-import type { PhoneSide } from '../seams/phoneSide';
-import type { BundleResult } from '../commands/test/buildBundle';
-import { resolveSuppliedBundles } from '../commands/test/suppliedBundle';
+import { Platform } from "@sherlo/api-types";
+import { buildBundles, type BundlingEffects } from "../commands/test/bundleAndPreview";
+import { bundler } from "../seams/bundler";
+import type { PhoneSide } from "../seams/phoneSide";
+import type { BundleResult } from "../commands/test/buildBundle";
+import { resolveSuppliedBundles } from "../commands/test/suppliedBundle";
 import {
   realBundleUploadEffects,
   uploadBundles,
   type BundleUploadEffects,
-} from '../commands/test/uploadBundles';
-import type { StagedUploadKeys } from '../commands/test/uploadStagedArtifacts';
-import type { BuildSettings } from '../commands/test/appBuild/buildSettings';
-import { countBundleScenes, countBundleStories } from '../commands/test/readModuleManifest';
-import { renderBundleHoldsNoStories } from '../render/appBuild';
-import throwError from './throwError';
-import type { GateMetadataInput } from './fingerprint';
+} from "../commands/test/uploadBundles";
+import type { StagedUploadKeys } from "../commands/test/uploadStagedArtifacts";
+import type { BuildSettings } from "../commands/test/appBuild/buildSettings";
+import { countBundleScenes, countBundleStories } from "../commands/test/readModuleManifest";
+import { renderBundleHoldsNoStories } from "../render/appBuild";
+import throwError from "./throwError";
+import type { GateMetadataInput } from "./fingerprint";
 
 /**
  * One platform's uploaded bundle: where it landed, how big it is, and its module map - which the
@@ -46,7 +46,7 @@ export type UploadedFreshBundle = {
   keys: StagedUploadKeys;
   bundleSizeMb: number;
   bundleHash: string;
-  moduleManifest?: BundleResult['moduleManifest'];
+  moduleManifest?: BundleResult["moduleManifest"];
   /**
    * The gate facts derived from this bundle, the staged road's way - set only for a platform that
    * keeps its stored app build, which the service checks this bundle fits.
@@ -69,7 +69,7 @@ export type FreshBundleEffects = {
  * wanted for it. The loops are handed the "I derive nothing" marker instead of a
  * computation whose result would be thrown away.
  */
-const NO_BUNDLE_DERIVED_GATE_METADATA: GateMetadataInput = { derivedFrom: 'none' };
+const NO_BUNDLE_DERIVED_GATE_METADATA: GateMetadataInput = { derivedFrom: "none" };
 
 export function realFreshBundleEffects(token: string): FreshBundleEffects {
   return {
@@ -197,7 +197,7 @@ function refuseABundleWithNoStories(bundles: Partial<Record<Platform, BundleResu
     (bundle) =>
       bundle?.moduleManifest &&
       countBundleStories(bundle.moduleManifest) === 0 &&
-      countBundleScenes(bundle.moduleManifest) === 0
+      countBundleScenes(bundle.moduleManifest) === 0,
   );
   if (holdsNoStories) throwError(renderBundleHoldsNoStories());
 }

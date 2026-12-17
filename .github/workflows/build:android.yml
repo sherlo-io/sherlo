@@ -1,17 +1,17 @@
-name: 'build:android'
+name: "build:android"
 
 on:
   workflow_call:
     inputs:
       project:
-        description: 'Project to build'
+        description: "Project to build"
         required: true
         type: string # 'expo' or 'react-native'
-        default: 'expo'
+        default: "expo"
       profile:
         required: true
         type: string
-        description: 'Build profile to use (development, preview)'
+        description: "Build profile to use (development, preview)"
 
 jobs:
   android_build:
@@ -21,7 +21,7 @@ jobs:
       GITHUB_PACKAGES_TOKEN: ${{ github.token }}
       JAVA_TOOL_OPTIONS: -Xmx4g -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8
       GRADLE_OPTS: -Dorg.gradle.daemon=false -Dorg.gradle.workers.max=2 -Dorg.gradle.parallel=false
-      CMAKE_BUILD_PARALLEL_LEVEL: '2'
+      CMAKE_BUILD_PARALLEL_LEVEL: "2"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,14 +31,14 @@ jobs:
         if: ${{ !inputs.skip_build }}
         uses: actions/setup-node@v4
         with:
-          node-version: '24'
+          node-version: "24"
 
       - name: Setup Java Environment
         if: ${{ !inputs.skip_build }}
         uses: actions/setup-java@v2
         with:
-          java-version: '17'
-          distribution: 'temurin'
+          java-version: "17"
+          distribution: "temurin"
 
       - name: Install with the sherlo libraries
         uses: ./.github/actions/install-with-libs

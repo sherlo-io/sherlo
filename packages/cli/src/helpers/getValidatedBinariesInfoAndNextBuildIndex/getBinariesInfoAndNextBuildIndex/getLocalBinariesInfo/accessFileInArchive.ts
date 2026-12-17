@@ -1,15 +1,15 @@
-import runShellCommand from '../../../runShellCommand';
-import throwError from '../../../throwError';
+import runShellCommand from "../../../runShellCommand";
+import throwError from "../../../throwError";
 
 type Options = ReadOptions | ExistsOptions;
 type BaseOptions = {
   archive: string;
   file: string;
-  type: 'tar' | 'unzip';
+  type: "tar" | "unzip";
   projectRoot: string;
 };
-type ReadOptions = BaseOptions & { operation: 'read' };
-type ExistsOptions = BaseOptions & { operation: 'exists' };
+type ReadOptions = BaseOptions & { operation: "read" };
+type ExistsOptions = BaseOptions & { operation: "exists" };
 
 async function accessFileInArchive(options: ReadOptions): Promise<string | undefined>;
 async function accessFileInArchive(options: ExistsOptions): Promise<boolean>;
@@ -28,23 +28,23 @@ async function accessFileInArchive({
     result = await runShellCommand({ command, projectRoot });
   } catch (error) {
     if (isUnexpectedError({ type, error, tarVersion })) {
-      throwError({ type: 'unexpected', error });
+      throwError({ type: "unexpected", error });
     }
 
-    if (operation === 'read') {
+    if (operation === "read") {
       return undefined;
     }
 
-    if (operation === 'exists') {
+    if (operation === "exists") {
       return false;
     }
   }
 
-  if (operation === 'read') {
+  if (operation === "read") {
     return result;
   }
 
-  if (operation === 'exists') {
+  if (operation === "exists") {
     return true;
   }
 }
@@ -73,11 +73,11 @@ export async function listApkLibEntries({
   } catch (error) {
     // exit code 11 = no matching entries; APK has no native libraries
     if ((error as any)?.code === 11) return [];
-    throwError({ type: 'unexpected', error });
+    throwError({ type: "unexpected", error });
   }
 
   const entries: string[] = [];
-  for (const line of output!.split('\n')) {
+  for (const line of output!.split("\n")) {
     // Each content line in `unzip -l` output ends with the entry path after <length> <date> <time>
     const match = line.match(/\s+(lib\/.*)$/);
     if (match) entries.push(match[1]);
@@ -87,19 +87,19 @@ export async function listApkLibEntries({
 
 /* ========================================================================== */
 
-type TarVersion = 'GNU' | 'BSD';
+type TarVersion = "GNU" | "BSD";
 
-const DEFAULT_TAR_VERSION = 'BSD';
+const DEFAULT_TAR_VERSION = "BSD";
 
 async function detectTarVersion(projectRoot: string): Promise<TarVersion> {
   let result;
   try {
-    result = await runShellCommand({ command: 'tar --version', projectRoot });
+    result = await runShellCommand({ command: "tar --version", projectRoot });
   } catch (error) {
-    throwError({ type: 'unexpected', error });
+    throwError({ type: "unexpected", error });
   }
 
-  return result.toUpperCase().includes('GNU') ? 'GNU' : DEFAULT_TAR_VERSION;
+  return result.toUpperCase().includes("GNU") ? "GNU" : DEFAULT_TAR_VERSION;
 }
 
 async function getCommand({
@@ -108,7 +108,7 @@ async function getCommand({
   operation,
   tarVersion,
   type,
-}: Pick<Options, 'archive' | 'file' | 'operation' | 'type'> & {
+}: Pick<Options, "archive" | "file" | "operation" | "type"> & {
   tarVersion: TarVersion;
 }): Promise<string> {
   const commands = {
@@ -126,11 +126,11 @@ async function getTarCommands({
   archive,
   file,
   tarVersion,
-}: Pick<Options, 'archive' | 'file'> & { tarVersion: TarVersion }): Promise<{
+}: Pick<Options, "archive" | "file"> & { tarVersion: TarVersion }): Promise<{
   read: string;
   exists: string;
 }> {
-  const useWildcards = tarVersion === 'BSD' ? '' : '--wildcards ';
+  const useWildcards = tarVersion === "BSD" ? "" : "--wildcards ";
 
   return {
     read: `tar ${useWildcards}-xOf "${archive}" "${file}"`,
@@ -142,20 +142,20 @@ function isUnexpectedError({
   error,
   tarVersion,
   type,
-}: Pick<Options, 'type'> & {
+}: Pick<Options, "type"> & {
   error: { code: number };
   tarVersion: TarVersion;
 }): boolean {
   // https://man.openbsd.org/tar.1#EXIT_STATUS
-  const isExpectedBsdTarError = type === 'tar' && tarVersion === 'BSD' && error.code === 1;
+  const isExpectedBsdTarError = type === "tar" && tarVersion === "BSD" && error.code === 1;
 
   // https://man7.org/linux/man-pages/man1/tar.1.html#RETURN_VALUE
-  const isExpectedGnuTarError = type === 'tar' && tarVersion === 'GNU' && error.code === 2;
+  const isExpectedGnuTarError = type === "tar" && tarVersion === "GNU" && error.code === 2;
 
   const isExpectedTarError = isExpectedBsdTarError || isExpectedGnuTarError;
 
   // https://linux.die.net/man/1/unzip
-  const isExpectedUnzipError = type === 'unzip' && error.code === 11;
+  const isExpectedUnzipError = type === "unzip" && error.code === 11;
 
   const isExpectedError = isExpectedTarError || isExpectedUnzipError;
 

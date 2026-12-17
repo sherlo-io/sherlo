@@ -1,65 +1,65 @@
-import { join } from 'path';
+import { join } from "path";
 import {
   SAFE_AREA_CONTEXT_PACKAGE_NAME,
   SHERLO_REACT_NATIVE_STORYBOOK_PACKAGE_NAME,
   STORYBOOK_REACT_NATIVE_PACKAGE_NAME,
-} from '../../../constants';
-import { getCwd, spinner as createSpinner, throwError } from '../../../helpers';
+} from "../../../constants";
+import { getCwd, spinner as createSpinner, throwError } from "../../../helpers";
 import {
   renderInstallFailed,
   renderSherloHeldBackByYarn,
   renderSherloNotPublished,
-} from '../../../render/initInstallRefusals';
-import { renderStorybookPinsExactVersions } from '../../../render/initStorybookRefusals';
-import { saysVersionNotPublished } from '../../../render/installOutput';
+} from "../../../render/initInstallRefusals";
+import { renderStorybookPinsExactVersions } from "../../../render/initStorybookRefusals";
+import { saysVersionNotPublished } from "../../../render/installOutput";
 import {
   renderFailedInitStepLine,
   renderInitStepLine,
   renderRunningInstallStep,
-} from '../../../render/initSteps';
-import type { InstallFailure } from '../../../seams/installFailures';
-import { workstation } from '../../../seams/workstation';
-import { setupReader } from '../../feedback/runningAgent';
-import { versionOfSpecifier } from '../../test/lockfilePackages';
-import { printLines } from '../helpers';
-import detectPackageManager from '../helpers/detectPackageManager';
-import getDeclaredPackageVersion from '../requirements/getDeclaredPackageVersion';
-import getPackageVersion from '../requirements/getPackageVersion';
-import { readAllDependencies } from '../requirements/hasDependency';
-import storybookUpgrade, { isStorybookPackage } from '../requirements/storybookUpgrade';
-import { compareCoreVersions, hasCoreVersion } from '../../../helpers/isPackageVersionCompatible';
+} from "../../../render/initSteps";
+import type { InstallFailure } from "../../../seams/installFailures";
+import { workstation } from "../../../seams/workstation";
+import { setupReader } from "../../feedback/runningAgent";
+import { versionOfSpecifier } from "../../test/lockfilePackages";
+import { printLines } from "../helpers";
+import detectPackageManager from "../helpers/detectPackageManager";
+import getDeclaredPackageVersion from "../requirements/getDeclaredPackageVersion";
+import getPackageVersion from "../requirements/getPackageVersion";
+import { readAllDependencies } from "../requirements/hasDependency";
+import storybookUpgrade, { isStorybookPackage } from "../requirements/storybookUpgrade";
+import { compareCoreVersions, hasCoreVersion } from "../../../helpers/isPackageVersionCompatible";
 import {
   managerCommand,
   sherloSdkPackageSpec,
   sherloSdkVersionRange,
   withYarnJson,
-} from './installCommands';
+} from "./installCommands";
 
 /**
  * Storybook for React Native 10.5.2 to 10.6.1 demand these peers at one exact version each
  * (react-native-safe-area-context 5.8.0, react-native-reanimated 4.5.1, per `npm view`); 10.6.2
  * made them loose again.
  */
-const STORYBOOK_EXACT_PEERS = [SAFE_AREA_CONTEXT_PACKAGE_NAME, 'react-native-reanimated'];
+const STORYBOOK_EXACT_PEERS = [SAFE_AREA_CONTEXT_PACKAGE_NAME, "react-native-reanimated"];
 
 /** How Yarn 4 ends the error when its day hold (npmMinimalAgeGate) blocks every version asked for. */
-const YARN_AGE_HOLD_TEXT = 'are quarantined';
+const YARN_AGE_HOLD_TEXT = "are quarantined";
 
 export function storybookPinsExactPeers(version: string): boolean {
   // A version that is no three numbers names no release; a prerelease tag after them is not read.
   return (
     hasCoreVersion(version) &&
-    compareCoreVersions(version, '10.5.2') >= 0 &&
-    compareCoreVersions(version, '10.6.1') <= 0
+    compareCoreVersions(version, "10.5.2") >= 0 &&
+    compareCoreVersions(version, "10.6.1") <= 0
   );
 }
 
 async function installSherlo(): Promise<void> {
-  const spinner = createSpinner(renderRunningInstallStep('installing-sherlo')).start();
+  const spinner = createSpinner(renderRunningInstallStep("installing-sherlo")).start();
 
   let dependencies;
   try {
-    dependencies = await readAllDependencies(join(getCwd(), 'package.json'));
+    dependencies = await readAllDependencies(join(getCwd(), "package.json"));
   } catch (error) {
     spinner.fail();
 
@@ -74,20 +74,20 @@ async function installSherlo(): Promise<void> {
   const hadSdk = Boolean(dependencies[SHERLO_REACT_NATIVE_STORYBOOK_PACKAGE_NAME]);
   // A sibling app's SDK, hoisted to the monorepo root, is not this app's: not read as installed.
   const versionBeforeInstall = await getDeclaredPackageVersion(
-    SHERLO_REACT_NATIVE_STORYBOOK_PACKAGE_NAME
+    SHERLO_REACT_NATIVE_STORYBOOK_PACKAGE_NAME,
   );
 
   const sherloVersion = workstation().sherloVersion();
   const packageSpec = sherloSdkPackageSpec(
     process.env.SHERLO_SDK_PATH,
     process.env.SHERLO_SDK_VERSION,
-    sherloVersion
+    sherloVersion,
   );
 
   // Detected FROM THE PROJECT, not from wherever the process happens to be standing - the project
   // is what the manager will be run in, and it is what a pose lays out in `files`.
   const tool = await detectPackageManager(getCwd());
-  const commandToRun = managerCommand(tool, 'add', [packageSpec]);
+  const commandToRun = managerCommand(tool, "add", [packageSpec]);
 
   try {
     // Through the workstation seam - the one place `sherlo init` acts on the machine it runs on -
@@ -96,11 +96,11 @@ async function installSherlo(): Promise<void> {
       packageSpec,
       command: withYarnJson(tool, commandToRun),
       projectRoot: getCwd(),
-      env: tool.startsWith('yarn') ? { YARN_ENABLE_IMMUTABLE_INSTALLS: 'false' } : undefined,
+      env: tool.startsWith("yarn") ? { YARN_ENABLE_IMMUTABLE_INSTALLS: "false" } : undefined,
     });
   } catch (error) {
     spinner.stop();
-    printLines(renderFailedInitStepLine('installing-sherlo'));
+    printLines(renderFailedInitStepLine("installing-sherlo"));
 
     const { output, logFile } = error as InstallFailure;
 
@@ -109,7 +109,7 @@ async function installSherlo(): Promise<void> {
     // stop the same way: the way out is Storybook's. Only when npm itself names a Storybook package
     // as the one demanding the peer - any other conflict is the usual install refusal.
     const storybookVersion = await getDeclaredPackageVersion(STORYBOOK_REACT_NATIVE_PACKAGE_NAME);
-    const unmetPeer = tool === 'npm' ? unmetPeerOfNpm(output) : null;
+    const unmetPeer = tool === "npm" ? unmetPeerOfNpm(output) : null;
     if (
       unmetPeer !== null &&
       isStorybookPackage(unmetPeer.requirer) &&
@@ -136,7 +136,7 @@ async function installSherlo(): Promise<void> {
     // YN0082 "No candidates found" is a range nothing was ever published for (the not-published
     // screen below).
     if (
-      tool === 'yarn@berry' &&
+      tool === "yarn@berry" &&
       packageSpec.endsWith(`@${sherloSdkVersionRange(sherloVersion)}`) &&
       output.includes(YARN_AGE_HOLD_TEXT)
     ) {
@@ -195,8 +195,8 @@ async function installSherlo(): Promise<void> {
   const versionUnchanged = versionBeforeInstall === installedVersion;
   printLines([
     renderInitStepLine({
-      step: hadSdk && !versionUnchanged ? 'updated-sherlo' : 'installed-sherlo',
-      outcome: versionUnchanged ? 'already' : 'done',
+      step: hadSdk && !versionUnchanged ? "updated-sherlo" : "installed-sherlo",
+      outcome: versionUnchanged ? "already" : "done",
       detail: installedVersion,
     }),
   ]);
@@ -210,7 +210,7 @@ async function installSherlo(): Promise<void> {
  */
 export function unmetPeerOfNpm(output: string): { peer: string; requirer: string } | null {
   const match = output.match(
-    /Could not resolve dependency:\r?\n(?:npm (?:error|ERR!) )?(?:peer|peerOptional) (\S+?)@"[^"]*" from (\S+?)@\S+/
+    /Could not resolve dependency:\r?\n(?:npm (?:error|ERR!) )?(?:peer|peerOptional) (\S+?)@"[^"]*" from (\S+?)@\S+/,
   );
   return match ? { peer: match[1], requirer: match[2] } : null;
 }

@@ -1,3 +1,3 @@
-export const EVENT = '2_dependencies';
+export const EVENT = "2_dependencies";
 
-export const IOS_DIR = 'ios';
+export const IOS_DIR = "ios";

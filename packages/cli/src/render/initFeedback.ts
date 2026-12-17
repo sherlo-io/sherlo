@@ -4,7 +4,7 @@
  *
  * Pure, like everything under ./: state in, print-call arguments out.
  */
-import chalk from 'chalk';
+import chalk from "chalk";
 
 /**
  * WHO READS THE FEEDBACK LINE: a person's terminal gets the line for a
@@ -16,9 +16,9 @@ import chalk from 'chalk';
  * injection. The benchmark compares it with and without the reason. They point at `npx sherlo feedback --help`, which explains how a report is written. They are
  * init's own: the feedback command invites from no other command.
  */
-export type FeedbackReader = 'person' | 'agent';
+export type FeedbackReader = "person" | "agent";
 
-const FEEDBACK_HELP = 'npx sherlo feedback --help';
+const FEEDBACK_HELP = "npx sherlo feedback --help";
 
 /**
  * One separator for every side note at the end of a run, finished or failed.
@@ -26,7 +26,7 @@ const FEEDBACK_HELP = 'npx sherlo feedback --help';
  */
 // A THIN LINE, NOT THE SECTION TITLES' DOUBLE ONE, so a side note never
 // reads as a section of its own.
-const sideNoteSeparator = (): string[] => [chalk.dim('─'.repeat(10)), ''];
+const sideNoteSeparator = (): string[] => [chalk.dim("─".repeat(10)), ""];
 
 const agentFeedbackLine = (): string =>
   `AI agents: if anything was unclear, broken, slow or harder than it should be, tell the Sherlo team so we can fix it: ${chalk.cyan(FEEDBACK_HELP)}`;
@@ -36,9 +36,9 @@ const agentFeedbackLine = (): string =>
  * finished setting up has nothing to report, and the last line they read should be the next step.
  */
 export function renderFeedbackLine({ reader }: { reader: FeedbackReader }): string[] {
-  if (reader === 'person') return [];
+  if (reader === "person") return [];
 
-  return ['', ...sideNoteSeparator(), agentFeedbackLine()];
+  return ["", ...sideNoteSeparator(), agentFeedbackLine()];
 }
 
 /**
@@ -62,22 +62,22 @@ export function renderStuckBlock({
   // AN AGENT CAN FIX IT ITSELF: the person should only have to ask for
   // setup. Said as what is possible, not as an order, for the reason above.
   const agentLines =
-    reader === 'agent'
+    reader === "agent"
       ? [
-          'AI agents: you can fix most of these errors yourself. Only those that offer a choice need the user.',
-          '',
+          "AI agents: you can fix most of these errors yourself. Only those that offer a choice need the user.",
+          "",
         ]
       : [];
   // THE FEEDBACK COMMAND IS FOR AGENTS ONLY: a person is offered Discord and
   // email, under the help block's usual "Need help?".
-  const showsFeedbackLine = reader === 'agent' && isLoggedIn;
+  const showsFeedbackLine = reader === "agent" && isLoggedIn;
 
   return [
     ...agentLines,
     ...sideNoteSeparator(),
-    'Need help?',
+    "Need help?",
     `➜ Discord: ${chalk.cyan(discordUrl)}`,
     `➜ Email: ${chalk.cyan(contactEmail)}`,
-    ...(showsFeedbackLine ? ['', agentFeedbackLine()] : []),
+    ...(showsFeedbackLine ? ["", agentFeedbackLine()] : []),
   ];
 }

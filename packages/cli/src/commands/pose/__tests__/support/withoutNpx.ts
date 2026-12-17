@@ -15,14 +15,14 @@
  * folder. Every other command (the `git` reads) runs as it does. The committed screens still hold:
  * the catalogue compares the bytes.
  */
-import { createRequire } from 'module';
+import { createRequire } from "module";
 
-const childProcess = createRequire(import.meta.url)('child_process') as Record<string, unknown>;
-const FAILS_AT_ONCE = ['-e', 'process.exit(1)'];
+const childProcess = createRequire(import.meta.url)("child_process") as Record<string, unknown>;
+const FAILS_AT_ONCE = ["-e", "process.exit(1)"];
 
-const startsNpx = (file: unknown): boolean => file === 'npx' || String(file).startsWith('npx ');
+const startsNpx = (file: unknown): boolean => file === "npx" || String(file).startsWith("npx ");
 
-for (const name of ['spawn', 'execFile'] as const) {
+for (const name of ["spawn", "execFile"] as const) {
   const original = childProcess[name] as (...args: unknown[]) => unknown;
 
   childProcess[name] = (file: unknown, ...rest: unknown[]) => {
@@ -41,6 +41,6 @@ childProcess.exec = (command: unknown, ...rest: unknown[]) =>
     ? (childProcess.execFile as (...args: unknown[]) => unknown)(
         process.execPath,
         FAILS_AT_ONCE,
-        ...rest
+        ...rest,
       )
     : originalExec(command, ...rest);

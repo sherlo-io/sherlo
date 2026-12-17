@@ -1,45 +1,45 @@
-name: 'Sherlo Builds'
+name: "Sherlo Builds"
 
 on:
   workflow_dispatch:
     inputs:
       rn_preview_android:
-        description: 'React Native Preview | Android'
+        description: "React Native Preview | Android"
         required: false
         default: false
         type: boolean
       rn_preview_ios:
-        description: 'React Native Preview | iOS'
+        description: "React Native Preview | iOS"
         required: false
         default: false
         type: boolean
       rn_development_android:
-        description: 'React Native Dev | Android'
+        description: "React Native Dev | Android"
         required: false
         default: false
         type: boolean
       rn_development_ios:
-        description: 'React Native Dev | iOS'
+        description: "React Native Dev | iOS"
         required: false
         default: false
         type: boolean
       expo_preview_ios:
-        description: 'Expo Preview | iOS'
+        description: "Expo Preview | iOS"
         required: false
         default: false
         type: boolean
       expo_preview_android:
-        description: 'Expo Preview | Android'
+        description: "Expo Preview | Android"
         required: false
         default: false
         type: boolean
       expo_development_android:
-        description: 'Expo Dev | Android'
+        description: "Expo Dev | Android"
         required: false
         default: false
         type: boolean
       expo_development_ios:
-        description: 'Expo Dev | iOS'
+        description: "Expo Dev | iOS"
         required: false
         default: false
         type: boolean
@@ -51,8 +51,8 @@ jobs:
     name: RN Preview iOS Build
     secrets: inherit
     with:
-      profile: 'preview'
-      project: 'react-native'
+      profile: "preview"
+      project: "react-native"
 
   rn_preview_android:
     uses: ./.github/workflows/build:android.yml
@@ -60,8 +60,8 @@ jobs:
     name: RN Preview Android Build
     secrets: inherit
     with:
-      profile: 'preview'
-      project: 'react-native'
+      profile: "preview"
+      project: "react-native"
 
   rn_development_ios:
     uses: ./.github/workflows/build:ios.yml
@@ -69,8 +69,8 @@ jobs:
     name: RN Development iOS Build
     secrets: inherit
     with:
-      profile: 'development'
-      project: 'react-native'
+      profile: "development"
+      project: "react-native"
 
   rn_development_android:
     uses: ./.github/workflows/build:android.yml
@@ -78,8 +78,8 @@ jobs:
     name: RN Development Android Build
     secrets: inherit
     with:
-      profile: 'development'
-      project: 'react-native'
+      profile: "development"
+      project: "react-native"
 
   expo_preview_ios:
     uses: ./.github/workflows/build:ios.yml
@@ -87,8 +87,8 @@ jobs:
     name: Expo Preview iOS Build
     secrets: inherit
     with:
-      profile: 'preview'
-      project: 'expo'
+      profile: "preview"
+      project: "expo"
 
   expo_preview_android:
     uses: ./.github/workflows/build:android.yml
@@ -96,8 +96,8 @@ jobs:
     name: Expo Preview Android Build
     secrets: inherit
     with:
-      profile: 'preview'
-      project: 'expo'
+      profile: "preview"
+      project: "expo"
 
   expo_development_ios:
     uses: ./.github/workflows/build:ios.yml
@@ -105,8 +105,8 @@ jobs:
     name: Expo Development iOS Build
     secrets: inherit
     with:
-      profile: 'development'
-      project: 'expo'
+      profile: "development"
+      project: "expo"
 
   expo_development_android:
     uses: ./.github/workflows/build:android.yml
@@ -114,5 +114,5 @@ jobs:
     name: Expo Development Android Build
     secrets: inherit
     with:
-      profile: 'development'
-      project: 'expo'
+      profile: "development"
+      project: "expo"

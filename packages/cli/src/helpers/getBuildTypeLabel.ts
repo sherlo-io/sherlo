@@ -1,11 +1,11 @@
-import { TEST_COMMAND } from '../constants';
-import { Command } from '../types';
+import { TEST_COMMAND } from "../constants";
+import { Command } from "../types";
 
 function getBuildTypeLabel(command: Command): string {
   if (command === TEST_COMMAND) {
-    return 'preview simulator';
+    return "preview simulator";
   }
-  return '';
+  return "";
 }
 
 export default getBuildTypeLabel;

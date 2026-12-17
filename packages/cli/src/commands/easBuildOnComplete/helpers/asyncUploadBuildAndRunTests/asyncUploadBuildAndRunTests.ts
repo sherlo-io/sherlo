@@ -1,5 +1,5 @@
-import path from 'path';
-import { Platform } from '@sherlo/api-types';
+import path from "path";
+import { Platform } from "@sherlo/api-types";
 import {
   getAppBuildUrl,
   getCwd,
@@ -9,21 +9,21 @@ import {
   logWarning,
   uploadOrPrintBinaryReuse,
   reporting,
-} from '../../../../helpers';
+} from "../../../../helpers";
 import {
   registerBase,
   type BaseFingerprints,
   type GateMetadataInput,
-} from '../../../../helpers/fingerprint';
-import { emit } from '../../../../helpers/transcriptSink';
-import { nativeBuild } from '../../../../seams/nativeBuild';
-import { serverCalls } from '../../../../seams/serverCalls';
-import { rowsAbove, printPlatformRowInALog } from '../../../test/platformRows';
-import { pushFactsPlatformOf } from '../../../test/appBuild/pushFacts';
-import { countBundleStories, readValidatedModuleManifest } from '../../../test/readModuleManifest';
-import { stageTheModuleMap } from '../../../test/stageTheModuleMap';
-import { THIS_COMMAND } from '../../constants';
-import getBuildPath from './getBuildPath';
+} from "../../../../helpers/fingerprint";
+import { emit } from "../../../../helpers/transcriptSink";
+import { nativeBuild } from "../../../../seams/nativeBuild";
+import { serverCalls } from "../../../../seams/serverCalls";
+import { rowsAbove, printPlatformRowInALog } from "../../../test/platformRows";
+import { pushFactsPlatformOf } from "../../../test/appBuild/pushFacts";
+import { countBundleStories, readValidatedModuleManifest } from "../../../test/readModuleManifest";
+import { stageTheModuleMap } from "../../../test/stageTheModuleMap";
+import { THIS_COMMAND } from "../../constants";
+import getBuildPath from "./getBuildPath";
 
 /**
  * ONE EAS BUILD DELIVERS ITS PLATFORM into the run `sherlo test` opened for it on EAS: upload (or
@@ -71,8 +71,8 @@ async function asyncUploadBuildAndRunTests({
   await uploadOrPrintBinaryReuse({
     binariesInfo,
     projectRoot,
-    android: platform === 'android' ? buildPath : undefined,
-    ios: platform === 'ios' ? buildPath : undefined,
+    android: platform === "android" ? buildPath : undefined,
+    ios: platform === "ios" ? buildPath : undefined,
     uploadEffects: {
       readBinary: (binaryPath, binaryPlatform, root) =>
         machine.readBinaryForUpload(binaryPath, binaryPlatform, root),
@@ -98,7 +98,7 @@ async function asyncUploadBuildAndRunTests({
 
     // Extract gate metadata for this single platform (fail-soft).
     try {
-      const bundlePath = platform === 'android' ? 'assets/index.android.bundle' : 'main.jsbundle';
+      const bundlePath = platform === "android" ? "assets/index.android.bundle" : "main.jsbundle";
       const binaryBuildType = binariesInfo[platform]?.buildType;
 
       const result = await registerBase(
@@ -107,11 +107,11 @@ async function asyncUploadBuildAndRunTests({
           platform,
           projectRoot,
           bundlePath,
-          buildType: binaryBuildType ?? 'preview',
+          buildType: binaryBuildType ?? "preview",
           baseFingerprint: fingerprint,
           command: THIS_COMMAND,
         },
-        { extractGateMetadataFor: (params) => machine.extractGateMetadataFor(params) }
+        { extractGateMetadataFor: (params) => machine.extractGateMetadataFor(params) },
       );
 
       if (result.gateMetadata) {
@@ -123,16 +123,16 @@ async function asyncUploadBuildAndRunTests({
   } else {
     logWarning({
       message: `Staged uploads unavailable - ${
-        fingerprint.debugMessage ?? 'fingerprint computation failed'
+        fingerprint.debugMessage ?? "fingerprint computation failed"
       }`,
     });
   }
 
   reporting.addBreadcrumb({
-    category: 'api',
-    message: 'Calling asyncUpload API',
+    category: "api",
+    message: "Calling asyncUpload API",
     data: { buildIndex, teamId, projectIndex, platform },
-    level: 'info',
+    level: "info",
   });
 
   const moduleMap = readValidatedModuleManifest(projectRoot);
@@ -163,11 +163,11 @@ async function asyncUploadBuildAndRunTests({
         : {}),
       ...(manifestS3Key ? { manifestS3Key } : {}),
       pushFacts: pushFactsPlatformOf({
-        appBuild: { madeBy: 'eas' },
+        appBuild: { madeBy: "eas" },
         storiesInBundle: moduleMap ? countBundleStories(moduleMap) : undefined,
-        ...(platform === 'android' ? { androidAbis } : {}),
+        ...(platform === "android" ? { androidAbis } : {}),
       }),
-    } as Parameters<ReturnType<typeof serverCalls>['asyncUpload']>[0])
+    } as Parameters<ReturnType<typeof serverCalls>["asyncUpload"]>[0])
     .catch((error) => handleClientError(error, ticket));
 
   const url = getAppBuildUrl({ buildIndex, projectIndex, teamId });
@@ -176,28 +176,28 @@ async function asyncUploadBuildAndRunTests({
   // Started row; the whole test's devices and capture come from the service's answer, since this
   // build knows only its own platform. A build that is not the last says the other one is still
   // building on EAS.
-  const otherPlatform: Platform = platform === 'android' ? 'ios' : 'android';
-  const platformRows = [printPlatformRowInALog({ platform, appBuild: 'built-on-eas' })];
+  const otherPlatform: Platform = platform === "android" ? "ios" : "android";
+  const platformRows = [printPlatformRowInALog({ platform, appBuild: "built-on-eas" })];
 
   if (couldRunThisBuildRightNow) {
     if (getPlatformsToTest(startedRun?.devices ?? []).includes(otherPlatform)) {
       platformRows.push(
-        printPlatformRowInALog({ platform: otherPlatform, appBuild: 'built-on-eas' })
+        printPlatformRowInALog({ platform: otherPlatform, appBuild: "built-on-eas" }),
       );
     }
-    emit({ kind: 'test-started', buildIndex, ...startedRun, rowsAbove: rowsAbove(platformRows) });
+    emit({ kind: "test-started", buildIndex, ...startedRun, rowsAbove: rowsAbove(platformRows) });
   } else {
     platformRows.push(
-      printPlatformRowInALog({ platform: otherPlatform, appBuild: 'still-building-on-eas' })
+      printPlatformRowInALog({ platform: otherPlatform, appBuild: "still-building-on-eas" }),
     );
     emit({
-      kind: 'run-waits-for-builds',
+      kind: "run-waits-for-builds",
       buildIndex,
       waitingFor: { easBuild: otherPlatform },
       rowsAbove: rowsAbove(platformRows),
     });
   }
-  emit({ kind: 'results-url', url });
+  emit({ kind: "results-url", url });
 
   return { buildIndex, url };
 }

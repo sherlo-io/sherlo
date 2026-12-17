@@ -12,45 +12,45 @@
  *     Android  the app's data folder, as a tar the app's own user writes (`run-as`, so a debuggable
  *              build); the three animation scales; whether notifications are granted.
  */
-import fs from 'fs';
-import path from 'path';
-import { deviceState } from './deviceState';
-import type { SceneApp, SceneDevice } from './deviceState';
+import fs from "fs";
+import path from "path";
+import { deviceState } from "./deviceState";
+import type { SceneApp, SceneDevice } from "./deviceState";
 
 /** The parts of an iOS app's data container that hold the app's own data. */
-export const IOS_DATA_PARTS = ['Documents', 'Library', 'tmp'] as const;
+export const IOS_DATA_PARTS = ["Documents", "Library", "tmp"] as const;
 
 /** The three Android settings that animate, all set to 0 on a clean device. */
 export const ANIMATION_SCALES = [
-  'window_animation_scale',
-  'transition_animation_scale',
-  'animator_duration_scale',
+  "window_animation_scale",
+  "transition_animation_scale",
+  "animator_duration_scale",
 ] as const;
 
 /** The Android global setting that names the proxy every request goes through. */
-export const PROXY_SETTING = 'http_proxy';
+export const PROXY_SETTING = "http_proxy";
 
 /** Where a simulator keeps every app's notification settings, under its own data folder. */
-export const BULLETIN_BOARD = 'Library/BulletinBoard/VersionedSectionInfo.plist';
+export const BULLETIN_BOARD = "Library/BulletinBoard/VersionedSectionInfo.plist";
 
-export const POST_NOTIFICATIONS = 'android.permission.POST_NOTIFICATIONS';
+export const POST_NOTIFICATIONS = "android.permission.POST_NOTIFICATIONS";
 
 /** What one run saved, and where. `null` is a setting the device did not have before. */
 export type SavedDevice =
   | {
-      platform: 'ios';
+      platform: "ios";
       folder: string;
       container: string;
       /** The parts of the container that existed, each copied to `<folder>/data/<part>`. */
       parts: string[];
-      reduceMotion: '1' | '0' | null;
+      reduceMotion: "1" | "0" | null;
       /** Whether the simulator had a BulletinBoard file, copied to `<folder>/bulletins.plist`. */
       hadBulletins: boolean;
       /** The user default `RCT_jsLocation` (where the app looks for the bundler) the app had, or null. */
       jsLocation: string | null;
     }
   | {
-      platform: 'android';
+      platform: "android";
       folder: string;
       /** The app's data folder, as a tar at this path. */
       dataTar: string;
@@ -61,7 +61,7 @@ export type SavedDevice =
        */
       proxy?: string | null;
       /** `not-asked`: the app does not ask for notifications on this Android, so nothing is changed. */
-      notifications: 'granted' | 'not-granted' | 'not-asked';
+      notifications: "granted" | "not-granted" | "not-asked";
       /**
        * The phone's `adb reverse` mappings, each `tcp:<on the phone> tcp:<on this machine>`; null
        * when the phone would not say, and then the restore touches no mapping.
@@ -74,26 +74,26 @@ export async function saveDeviceState(
   device: SceneDevice,
   app: SceneApp,
   folder: string,
-  setsProxy = false
+  setsProxy = false,
 ): Promise<SavedDevice> {
   const { run, simulatorFolder } = deviceState();
   await stopTheApp(device, app);
 
-  if (device.platform === 'ios') {
+  if (device.platform === "ios") {
     const container = (
-      await run('xcrun', ['simctl', 'get_app_container', device.udid, app.id, 'data'])
+      await run("xcrun", ["simctl", "get_app_container", device.udid, app.id, "data"])
     ).trim();
     const parts = IOS_DATA_PARTS.filter((part) => fs.existsSync(path.join(container, part)));
     for (const part of parts) {
-      fs.cpSync(path.join(container, part), path.join(folder, 'data', part), { recursive: true });
+      fs.cpSync(path.join(container, part), path.join(folder, "data", part), { recursive: true });
     }
 
     const bulletins = path.join(simulatorFolder(device.udid), BULLETIN_BOARD);
     const hadBulletins = fs.existsSync(bulletins);
-    if (hadBulletins) fs.copyFileSync(bulletins, path.join(folder, 'bulletins.plist'));
+    if (hadBulletins) fs.copyFileSync(bulletins, path.join(folder, "bulletins.plist"));
 
     return {
-      platform: 'ios',
+      platform: "ios",
       folder,
       container,
       parts,
@@ -103,18 +103,18 @@ export async function saveDeviceState(
     };
   }
 
-  const adb = (...args: string[]) => run('adb', ['-s', device.serial, ...args]);
-  const dataTar = path.join(folder, 'data.tar');
+  const adb = (...args: string[]) => run("adb", ["-s", device.serial, ...args]);
+  const dataTar = path.join(folder, "data.tar");
   await run(
-    'adb',
-    ['-s', device.serial, 'exec-out', 'run-as', app.id, 'tar', '-cf', '-', '--exclude=./lib', '.'],
-    { stdoutTo: dataTar }
+    "adb",
+    ["-s", device.serial, "exec-out", "run-as", app.id, "tar", "-cf", "-", "--exclude=./lib", "."],
+    { stdoutTo: dataTar },
   );
 
   // `null` and, for the proxy, `:0` are how Android says a setting is not there.
   const readGlobal = async (name: string): Promise<string | null> => {
-    const value = (await adb('shell', 'settings', 'get', 'global', name)).trim();
-    return value === 'null' || value === '' || (name === PROXY_SETTING && value === ':0')
+    const value = (await adb("shell", "settings", "get", "global", name)).trim();
+    return value === "null" || value === "" || (name === PROXY_SETTING && value === ":0")
       ? null
       : value;
   };
@@ -124,10 +124,10 @@ export async function saveDeviceState(
 
   const granted = (await androidPermissionStates(device.serial, app))[POST_NOTIFICATIONS];
   const notifications =
-    granted === true ? 'granted' : granted === false ? 'not-granted' : 'not-asked';
+    granted === true ? "granted" : granted === false ? "not-granted" : "not-asked";
 
   return {
-    platform: 'android',
+    platform: "android",
     folder,
     dataTar,
     scales,
@@ -139,10 +139,10 @@ export async function saveDeviceState(
 
 /** The phone's `adb reverse` mappings, each `tcp:<on the phone> tcp:<on this machine>`. */
 export async function reverseMappings(
-  adb: (...args: string[]) => Promise<string>
+  adb: (...args: string[]) => Promise<string>,
 ): Promise<string[] | null> {
   try {
-    const listed = await adb('reverse', '--list');
+    const listed = await adb("reverse", "--list");
     return [...listed.matchAll(/(tcp:\d+)\s+(tcp:\d+)/g)].map((match) => `${match[1]} ${match[2]}`);
   } catch {
     // The phone would not list its mappings: say so, never pass it off as an empty list.
@@ -153,19 +153,19 @@ export async function reverseMappings(
 /** Each runtime permission the app's manifest declares on an Android phone, and whether it is granted. */
 export async function androidPermissionStates(
   serial: string,
-  app: SceneApp
+  app: SceneApp,
 ): Promise<Record<string, boolean>> {
-  const dump = await deviceState().run('adb', [
-    '-s',
+  const dump = await deviceState().run("adb", [
+    "-s",
     serial,
-    'shell',
-    'dumpsys',
-    'package',
+    "shell",
+    "dumpsys",
+    "package",
     app.id,
   ]);
   const states: Record<string, boolean> = {};
   for (const match of dump.matchAll(/(android\.permission\.[A-Z_]+): granted=(true|false)/g)) {
-    states[match[1]] = match[2] === 'true';
+    states[match[1]] = match[2] === "true";
   }
   return states;
 }
@@ -177,15 +177,15 @@ export async function androidPermissionStates(
 export async function setIosNotifications(
   udid: string,
   app: SceneApp,
-  granted: boolean | 'unset'
+  granted: boolean | "unset",
 ): Promise<void> {
-  await deviceState().run('applesimutils', [
-    '--byId',
+  await deviceState().run("applesimutils", [
+    "--byId",
     udid,
-    '--bundle',
+    "--bundle",
     app.id,
-    '--setPermissions',
-    `notifications=${granted === 'unset' ? 'unset' : granted ? 'YES' : 'NO'}`,
+    "--setPermissions",
+    `notifications=${granted === "unset" ? "unset" : granted ? "YES" : "NO"}`,
   ]);
 }
 
@@ -201,38 +201,38 @@ export async function cleanTheDevice(
   saved: SavedDevice,
   keepIosData = false,
   /** Where the emulator's global proxy is to point (10.0.2.2 is this computer to it). */
-  proxyPort?: number
+  proxyPort?: number,
 ): Promise<void> {
   const { run } = deviceState();
 
-  if (device.platform === 'ios' && saved.platform === 'ios') {
+  if (device.platform === "ios" && saved.platform === "ios") {
     if (!keepIosData) emptyTheContainer(saved.container, saved.parts);
     await setIosNotifications(device.udid, app, true);
-    await run('xcrun', [
-      'simctl',
-      'spawn',
+    await run("xcrun", [
+      "simctl",
+      "spawn",
       device.udid,
-      'defaults',
-      'write',
-      'com.apple.Accessibility',
-      'ReduceMotionEnabled',
-      '-bool',
-      'true',
+      "defaults",
+      "write",
+      "com.apple.Accessibility",
+      "ReduceMotionEnabled",
+      "-bool",
+      "true",
     ]);
     return;
   }
 
-  if (device.platform === 'android' && saved.platform === 'android') {
-    const adb = (...args: string[]) => run('adb', ['-s', device.serial, ...args]);
+  if (device.platform === "android" && saved.platform === "android") {
+    const adb = (...args: string[]) => run("adb", ["-s", device.serial, ...args]);
     await emptyTheAndroidData(device.serial, app);
-    if (saved.notifications === 'not-granted') {
-      await adb('shell', 'pm', 'grant', app.id, POST_NOTIFICATIONS);
+    if (saved.notifications === "not-granted") {
+      await adb("shell", "pm", "grant", app.id, POST_NOTIFICATIONS);
     }
     for (const scale of ANIMATION_SCALES) {
-      await adb('shell', 'settings', 'put', 'global', scale, '0');
+      await adb("shell", "settings", "put", "global", scale, "0");
     }
     if (saved.proxy !== undefined && proxyPort !== undefined) {
-      await adb('shell', 'settings', 'put', 'global', PROXY_SETTING, `10.0.2.2:${proxyPort}`);
+      await adb("shell", "settings", "put", "global", PROXY_SETTING, `10.0.2.2:${proxyPort}`);
     }
   }
 }
@@ -242,12 +242,12 @@ export async function cleanTheDevice(
 /** Close the app, so its data is not written while it is copied. */
 export async function stopTheApp(device: SceneDevice, app: SceneApp): Promise<void> {
   const { run } = deviceState();
-  if (device.platform === 'android') {
-    await run('adb', ['-s', device.serial, 'shell', 'am', 'force-stop', app.id]);
+  if (device.platform === "android") {
+    await run("adb", ["-s", device.serial, "shell", "am", "force-stop", app.id]);
     return;
   }
   try {
-    await run('xcrun', ['simctl', 'terminate', device.udid, app.id]);
+    await run("xcrun", ["simctl", "terminate", device.udid, app.id]);
   } catch {
     // simctl refuses to terminate an app that is not running, which is the state wanted here.
   }
@@ -266,10 +266,10 @@ export function emptyTheContainer(container: string, parts: string[]): void {
 
 /** Empty the app's Android data folder as the app's own user, keeping its native library link. */
 export async function emptyTheAndroidData(serial: string, app: SceneApp): Promise<void> {
-  await deviceState().run('adb', [
-    '-s',
+  await deviceState().run("adb", [
+    "-s",
     serial,
-    'shell',
+    "shell",
     `run-as ${app.id} find . -mindepth 1 -maxdepth 1 ! -name lib -exec rm -rf {} +`,
   ]);
 }
@@ -281,28 +281,28 @@ export async function emptyTheAndroidData(serial: string, app: SceneApp): Promis
  */
 export async function readJsLocation(udid: string, appId: string): Promise<string | null> {
   try {
-    const args = ['simctl', 'spawn', udid, 'defaults', 'read', appId, 'RCT_jsLocation'];
-    return (await deviceState().run('xcrun', args)).trim() || null;
+    const args = ["simctl", "spawn", udid, "defaults", "read", appId, "RCT_jsLocation"];
+    return (await deviceState().run("xcrun", args)).trim() || null;
   } catch {
     // `defaults read` fails on a key the app never had.
     return null;
   }
 }
 
-async function readReduceMotion(udid: string): Promise<'1' | '0' | null> {
+async function readReduceMotion(udid: string): Promise<"1" | "0" | null> {
   try {
     const value = (
-      await deviceState().run('xcrun', [
-        'simctl',
-        'spawn',
+      await deviceState().run("xcrun", [
+        "simctl",
+        "spawn",
         udid,
-        'defaults',
-        'read',
-        'com.apple.Accessibility',
-        'ReduceMotionEnabled',
+        "defaults",
+        "read",
+        "com.apple.Accessibility",
+        "ReduceMotionEnabled",
       ])
     ).trim();
-    return value === '1' ? '1' : '0';
+    return value === "1" ? "1" : "0";
   } catch {
     // `defaults read` fails on a key the simulator never had: Reduce Motion was never set.
     return null;

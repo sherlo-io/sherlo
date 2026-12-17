@@ -1,4 +1,4 @@
-'use strict';
+"use strict";
 
 // ---------------------------------------------------------------------------
 // Module Mocking - shim emission + resolver map (SHERLO-1734 Phase 2)
@@ -15,26 +15,26 @@
 // requires createMockable from the installed/compiled Sherlo package (never the
 // TS source) so it runs correctly at bundle time.
 
-var crypto = require('crypto');
-var fs = require('fs');
-var path = require('path');
+var crypto = require("crypto");
+var fs = require("fs");
+var path = require("path");
 
-var scan = require('./mockScan');
-var toRelativePath = require('./projectPaths').toRelativePath;
-var createResolveLikeMetro = require('./resolveLikeMetro').createResolveLikeMetro;
+var scan = require("./mockScan");
+var toRelativePath = require("./projectPaths").toRelativePath;
+var createResolveLikeMetro = require("./resolveLikeMetro").createResolveLikeMetro;
 
 // Mirror of src/mocking/denyList.ts MOCK_DENY_LIST. Kept as a literal here
 // because this file runs at Metro-config time (plain JS, before any tsc build);
 // a unit test asserts it stays in sync with the TypeScript source of truth.
-var MOCK_DENY_LIST = ['react', 'react-native', '@storybook/*', '@sherlo/*'];
+var MOCK_DENY_LIST = ["react", "react-native", "@storybook/*", "@sherlo/*"];
 
 // The specifier the emitted shim uses to reach createMockable. Points at the
 // package's `./mocking` export (compiled dist), which resolves from anywhere in
 // the dependency tree - including from inside <cacheDir>/mocks/.
-var CREATE_MOCKABLE_SPECIFIER = '@sherlo/react-native-storybook/mocking';
+var CREATE_MOCKABLE_SPECIFIER = "@sherlo/react-native-storybook/mocking";
 
 // Platform suffixes Metro layers on top of the base extension.
-var PLATFORM_SUFFIXES = ['ios', 'android', 'native', 'web'];
+var PLATFORM_SUFFIXES = ["ios", "android", "native", "web"];
 
 // A deny-list entry is either an exact specifier ('react') or a scope glob
 // ('@storybook/*'). Both forms deny the entry itself AND everything under it, so
@@ -44,14 +44,14 @@ var PLATFORM_SUFFIXES = ['ios', 'android', 'native', 'web'];
 function isDeniedKey(key) {
   for (var i = 0; i < MOCK_DENY_LIST.length; i++) {
     var entry = MOCK_DENY_LIST[i];
-    var base = entry.slice(-2) === '/*' ? entry.slice(0, -2) : entry;
-    if (key === base || key.indexOf(base + '/') === 0) return true;
+    var base = entry.slice(-2) === "/*" ? entry.slice(0, -2) : entry;
+    if (key === base || key.indexOf(base + "/") === 0) return true;
   }
   return false;
 }
 
 function isRelativeKey(key) {
-  return key.charAt(0) === '.';
+  return key.charAt(0) === ".";
 }
 
 function isRelativeOrAbsolute(key) {
@@ -74,7 +74,7 @@ function realFilePath(filePath) {
 function resolvesToFile(resolution, realFile) {
   return (
     !!resolution &&
-    resolution.type === 'sourceFile' &&
+    resolution.type === "sourceFile" &&
     realFilePath(resolution.filePath) === realFile
   );
 }
@@ -110,15 +110,15 @@ function canonicalizeModulePath(absPath) {
 // Returns the found absolute file path, or null when nothing exists.
 function resolveAppModuleFile(basePath) {
   // Not SOURCE_EXTENSIONS: this order is the one Metro resolves an extensionless import in.
-  var extensions = ['.tsx', '.ts', '.jsx', '.js'];
+  var extensions = [".tsx", ".ts", ".jsx", ".js"];
 
   var candidates = [];
   for (var e = 0; e < extensions.length; e++) {
     candidates.push(basePath + extensions[e]);
     for (var p = 0; p < PLATFORM_SUFFIXES.length; p++) {
-      candidates.push(basePath + '.' + PLATFORM_SUFFIXES[p] + extensions[e]);
+      candidates.push(basePath + "." + PLATFORM_SUFFIXES[p] + extensions[e]);
     }
-    candidates.push(path.join(basePath, 'index' + extensions[e]));
+    candidates.push(path.join(basePath, "index" + extensions[e]));
   }
 
   for (var c = 0; c < candidates.length; c++) {
@@ -147,8 +147,8 @@ function appModuleResult(file, moduleKey) {
 
 // The package a bare key names: 'pkg/sub' -> 'pkg', '@scope/name/sub' -> '@scope/name'.
 function packageNameOf(key) {
-  var parts = key.split('/');
-  return key.charAt(0) === '@' ? parts.slice(0, 2).join('/') : parts[0];
+  var parts = key.split("/");
+  return key.charAt(0) === "@" ? parts.slice(0, 2).join("/") : parts[0];
 }
 
 // A bare key is a package ROOT (not a subpath) when it has no path segment past
@@ -156,8 +156,8 @@ function packageNameOf(key) {
 // '@scope/name/submodule'. Only roots need alternate-entry registration below -
 // subpath keys resolve to one concrete file that Node and Metro agree on.
 function isPackageRootKey(key) {
-  if (key.charAt(0) === '@') return key.split('/').length === 2;
-  return key.indexOf('/') === -1;
+  if (key.charAt(0) === "@") return key.split("/").length === 2;
+  return key.indexOf("/") === -1;
 }
 
 // Walk up from a resolved file to the directory of the package that owns it,
@@ -168,7 +168,7 @@ function findPackageDir(fromFile, key) {
   var dir = path.dirname(fromFile);
   while (true) {
     try {
-      var pkg = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'));
+      var pkg = JSON.parse(fs.readFileSync(path.join(dir, "package.json"), "utf8"));
       if (pkg && pkg.name === key) return { dir: dir, pkg: pkg };
     } catch (_) {
       /* no package.json here (or unreadable) - keep walking up */
@@ -188,11 +188,11 @@ function findPackageDir(fromFile, key) {
 function collectExportsRootLeaves(exportsField) {
   if (!exportsField) return [];
   var rootEntry;
-  if (typeof exportsField === 'string') {
+  if (typeof exportsField === "string") {
     rootEntry = exportsField;
-  } else if (Object.prototype.hasOwnProperty.call(exportsField, '.')) {
-    rootEntry = exportsField['.'];
-  } else if (Object.keys(exportsField).some((k) => k.charAt(0) === '.')) {
+  } else if (Object.prototype.hasOwnProperty.call(exportsField, ".")) {
+    rootEntry = exportsField["."];
+  } else if (Object.keys(exportsField).some((k) => k.charAt(0) === ".")) {
     // Has subpath keys but no '.' entry -> no root entry to register.
     return [];
   } else {
@@ -203,8 +203,8 @@ function collectExportsRootLeaves(exportsField) {
 }
 
 function collectStringLeaves(node) {
-  if (typeof node === 'string') return [node];
-  if (node && typeof node === 'object') {
+  if (typeof node === "string") return [node];
+  if (node && typeof node === "object") {
     var out = [];
     for (var k of Object.keys(node)) {
       out = out.concat(collectStringLeaves(node[k]));
@@ -227,15 +227,15 @@ function packageRootAlternateCanonicalPaths(key, resolved, primaryCanonicalPath)
   var located = findPackageDir(resolved, key);
   if (!located) return [];
 
-  var candidates = [located.pkg.main, located.pkg['react-native']].concat(
-    collectExportsRootLeaves(located.pkg.exports)
+  var candidates = [located.pkg.main, located.pkg["react-native"]].concat(
+    collectExportsRootLeaves(located.pkg.exports),
   );
 
   var seen = {};
   var alternates = [];
   for (var i = 0; i < candidates.length; i++) {
     var candidate = candidates[i];
-    if (!candidate || typeof candidate !== 'string') continue;
+    if (!candidate || typeof candidate !== "string") continue;
     // Resolve the candidate (a package-relative specifier) to a concrete file,
     // probing extensions/index the same way an app module is resolved.
     var abs = path.resolve(located.dir, candidate);
@@ -283,7 +283,7 @@ function resolveMockKey(key, projectRoot, importedFromFile, resolveLikeMetro) {
     var namedBesideFile = !!importedFromFile && isRelativeKey(key);
     var fromDir = namedBesideFile ? path.dirname(importedFromFile) : projectRoot;
     var file = resolveAppModuleFile(path.resolve(fromDir, key));
-    if (!file) throw new Error('cannot resolve app module');
+    if (!file) throw new Error("cannot resolve app module");
     return appModuleResult(file, namedBesideFile ? canonicalizeModulePath(file) : key);
   }
 
@@ -328,15 +328,15 @@ function resolveMockKey(key, projectRoot, importedFromFile, resolveLikeMetro) {
     if (viaMetro) return appModuleResult(viaMetro, key);
     var appFile = resolveAppModuleFile(path.resolve(projectRoot, key));
     if (appFile) return appModuleResult(appFile, key);
-    throw new Error('cannot resolve mock key');
+    throw new Error("cannot resolve mock key");
   }
 }
 
 // Deterministic shim filename: a short hash of the module's name. Same name -> same file,
 // so shim content only changes when the set of mocked modules changes.
 function shimFileName(moduleKey) {
-  var hash = crypto.createHash('sha1').update(moduleKey).digest('hex').slice(0, 16);
-  return 'mock-' + hash + '.js';
+  var hash = crypto.createHash("sha1").update(moduleKey).digest("hex").slice(0, 16);
+  return "mock-" + hash + ".js";
 }
 
 // The shim body: one createLazyMockable call that loads the real module on first use. The stand-in
@@ -346,13 +346,13 @@ function shimFileName(moduleKey) {
 function generateShimContent(moduleKey, requireSpecifier) {
   return (
     "'use strict';\n" +
-    'module.exports = require(' +
+    "module.exports = require(" +
     JSON.stringify(CREATE_MOCKABLE_SPECIFIER) +
-    ').createLazyMockable(' +
+    ").createLazyMockable(" +
     JSON.stringify(moduleKey) +
-    ', function () { return require(' +
+    ", function () { return require(" +
     JSON.stringify(requireSpecifier) +
-    '); });\n'
+    "); });\n"
   );
 }
 
@@ -394,7 +394,7 @@ function setupMocks(opts) {
     // A key the option names sits in no file, so it is read from the project root.
     declaredMocks.push({
       key: mockModules[m],
-      file: '<mockModules option>',
+      file: "<mockModules option>",
       namedByImport: false,
     });
   }
@@ -410,7 +410,7 @@ function setupMocks(opts) {
 
   // 2. Rewrite the mocks directory from scratch so no stale shims survive. A project that
   // declares no mock gets no directory at all, so it pays nothing for a layer it does not use.
-  var mocksDir = path.join(cacheDir, 'mocks');
+  var mocksDir = path.join(cacheDir, "mocks");
   fs.rmSync(mocksDir, { recursive: true, force: true });
   if (mocksByModulePath.size > 0) fs.mkdirSync(mocksDir, { recursive: true });
 
@@ -440,10 +440,10 @@ function setupMocks(opts) {
           key +
           '" in ' +
           declaredIn +
-          ': react, react-native, @storybook/*, and @sherlo/* cannot be mocked directly. ' +
+          ": react, react-native, @storybook/*, and @sherlo/* cannot be mocked directly. " +
           'Create a wrapper module in your own code that re-exports what you need from "' +
           key +
-          '", then mock the wrapper\'s path instead.'
+          "\", then mock the wrapper's path instead.",
       );
       return;
     }
@@ -457,8 +457,8 @@ function setupMocks(opts) {
           key +
           '" in ' +
           declaredIn +
-          ': it did not resolve to a real module. Check for a typo, confirm the package is installed, ' +
-          'or write the path relative to the project root (with or without a leading "./").'
+          ": it did not resolve to a real module. Check for a typo, confirm the package is installed, " +
+          'or write the path relative to the project root (with or without a leading "./").',
       );
       return;
     }
@@ -467,7 +467,7 @@ function setupMocks(opts) {
     fs.writeFileSync(
       shimPath,
       generateShimContent(resolved.moduleKey, resolved.requireSpecifier),
-      'utf8'
+      "utf8",
     );
 
     // Register the primary identity plus any alternate package-root entries
@@ -489,7 +489,7 @@ function setupMocks(opts) {
 
   // One line at every bundler start that reads mocks, so a log always says which mocks can apply.
   if (mocksByModulePath.size > 0) {
-    console.log('[Sherlo] mocks shimmed: ' + (shimmedKeys.join(', ') || 'none'));
+    console.log("[Sherlo] mocks shimmed: " + (shimmedKeys.join(", ") || "none"));
   }
 
   return {
@@ -525,7 +525,7 @@ function modulePathOf(declared) {
 function writeDeclaredImportsPolyfill(cacheDir, projectRoot, declaredMocks, moduleKeyByModulePath) {
   var storyFiles = {};
   declaredMocks.forEach(function (declared) {
-    var storyPath = declared.file.charAt(0) !== '<' && toRelativePath(declared.file, projectRoot);
+    var storyPath = declared.file.charAt(0) !== "<" && toRelativePath(declared.file, projectRoot);
     if (!declared.namedByImport || !storyPath) return;
     var imports = storyFiles[storyPath] || (storyFiles[storyPath] = []);
     var written = imports.some(function (declaredImport) {
@@ -543,11 +543,11 @@ function writeDeclaredImportsPolyfill(cacheDir, projectRoot, declaredMocks, modu
   };
 
   fs.mkdirSync(cacheDir, { recursive: true });
-  var polyfillPath = path.join(cacheDir, 'declared-imports.js');
+  var polyfillPath = path.join(cacheDir, "declared-imports.js");
   fs.writeFileSync(
     polyfillPath,
-    "'use strict';\nglobal.__sherloDeclaredImports = " + JSON.stringify(declaredImports) + ';\n',
-    'utf8'
+    "'use strict';\nglobal.__sherloDeclaredImports = " + JSON.stringify(declaredImports) + ";\n",
+    "utf8",
   );
   return polyfillPath;
 }
@@ -583,9 +583,9 @@ function shimMatchingRequest(mockSetup, moduleName, resolvedFilePath) {
       moduleName +
       '", but the bundler resolved that import to ' +
       resolvedFilePath +
-      ', outside the package Sherlo mocks (' +
+      ", outside the package Sherlo mocks (" +
       mockedPackage.dir +
-      '), so this import is NOT mocked. Make sure only one copy of the package is installed.'
+      "), so this import is NOT mocked. Make sure only one copy of the package is installed.",
   );
   return undefined;
 }
@@ -595,11 +595,11 @@ function shimMatchingRequest(mockSetup, moduleName, resolvedFilePath) {
 // serializer calls it, the one point Metro gives where every import has been resolved.
 function warnUnreachedMocks(mockSetup) {
   mockSetup.bareKeyShims.forEach(function (shimPath, key) {
-    if (mockSetup.reachedShims.has(shimPath) || mockSetup.warnedKeys.has('unreached:' + key)) {
+    if (mockSetup.reachedShims.has(shimPath) || mockSetup.warnedKeys.has("unreached:" + key)) {
       return;
     }
-    mockSetup.warnedKeys.add('unreached:' + key);
-    console.warn('[Sherlo] mock of ' + key + ' was declared but no import reached it');
+    mockSetup.warnedKeys.add("unreached:" + key);
+    console.warn("[Sherlo] mock of " + key + " was declared but no import reached it");
   });
 }
 

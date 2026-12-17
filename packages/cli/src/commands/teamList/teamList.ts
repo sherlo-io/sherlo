@@ -3,12 +3,12 @@
  * credential (the saved login), no `--team` flag: it answers with every team
  * the logged-in person belongs to, not one named team.
  */
-import { printSherloIntro, throwError } from '../../helpers';
-import { emit } from '../../helpers/transcriptSink';
-import { refuseRejectedLogin, resolveLogin } from '../shared';
-import { ListTeamsAuthError } from './listTeamsRequest';
-import { serverCalls } from '../../seams/serverCalls';
-import { THIS_COMMAND } from './constants';
+import { printSherloIntro, throwError } from "../../helpers";
+import { emit } from "../../helpers/transcriptSink";
+import { refuseRejectedLogin, resolveLogin } from "../shared";
+import { ListTeamsAuthError } from "./listTeamsRequest";
+import { serverCalls } from "../../seams/serverCalls";
+import { THIS_COMMAND } from "./constants";
 
 async function teamList(): Promise<void> {
   printSherloIntro();
@@ -23,7 +23,7 @@ async function teamList(): Promise<void> {
       throwError({ message: error.message, errorToReport: error });
     });
 
-  emit({ kind: 'team-list', list });
+  emit({ kind: "team-list", list });
 }
 
 export default teamList;

@@ -1,4 +1,4 @@
-import logWarning from './logWarning';
+import logWarning from "./logWarning";
 
 /**
  * `--wait-timeout <minutes>`, as the wait loop wants it.

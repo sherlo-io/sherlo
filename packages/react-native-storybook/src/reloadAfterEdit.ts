@@ -8,8 +8,8 @@
  * The phone's log says the edit reached the app, so a screen that still shows the old code names
  * which side it stopped on.
  */
-import { logTheLine, onMessage } from './connection/appLine';
-import SherloModule from './SherloModule';
+import { logTheLine, onMessage } from "./connection/appLine";
+import SherloModule from "./SherloModule";
 
 let stopHearing: (() => void) | null = null;
 
@@ -18,7 +18,7 @@ export function startReloadingAfterAnEdit(): void {
   if (stopHearing) return;
 
   stopHearing = onMessage((heard) => {
-    if (heard.action !== 'reload-after-edit') return;
+    if (heard.action !== "reload-after-edit") return;
     logTheLine(`scene ${heard.sceneId} reloaded after an edit`);
     SherloModule.reloadJavaScript();
   });

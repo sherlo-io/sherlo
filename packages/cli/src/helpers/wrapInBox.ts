@@ -1,4 +1,4 @@
-import { type BoxType, renderBox } from '../render/box';
+import { type BoxType, renderBox } from "../render/box";
 
 /** A box drawn by ../render/box at the width of the terminal this process prints to. */
 function wrapInBox({

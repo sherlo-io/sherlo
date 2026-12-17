@@ -1,4 +1,4 @@
-'use strict';
+"use strict";
 
 // Tells Storybook's default setup from its old one by reading the Storybook entry file (the
 // index inside the Storybook config folder) and nothing else. No version number is read.
@@ -10,16 +10,16 @@
 // The file is parsed and only real calls count, so the same words written inside a comment, a
 // string or a template literal are ignored.
 
-var path = require('path');
-var resolveConfigDir = require('./ensureStorybookRequires').resolveConfigDir;
-var getBabelParser = require('./babelParser');
-var sourceFileCandidates = require('./sourceFiles').sourceFileCandidates;
-var firstExistingSourceFile = require('./sourceFiles').firstExistingSourceFile;
+var path = require("path");
+var resolveConfigDir = require("./ensureStorybookRequires").resolveConfigDir;
+var getBabelParser = require("./babelParser");
+var sourceFileCandidates = require("./sourceFiles").sourceFileCandidates;
+var firstExistingSourceFile = require("./sourceFiles").firstExistingSourceFile;
 
 // The Storybook entry file is `index` in the config folder, with a source extension, TypeScript
 // first. findStorybookEntry reads the disk by this rule, and the module graph's side
 // (applySherloTransforms.js) asks storybookEntryCandidates, by the same rule.
-var STORYBOOK_ENTRY_EXTENSION_ORDER = 'typescript-first';
+var STORYBOOK_ENTRY_EXTENSION_ORDER = "typescript-first";
 
 /**
  * The paths the Storybook entry file can have in a config folder, best first.
@@ -28,7 +28,7 @@ var STORYBOOK_ENTRY_EXTENSION_ORDER = 'typescript-first';
  * @returns {string[]}
  */
 function storybookEntryCandidates(configFolder) {
-  return sourceFileCandidates(path.join(configFolder, 'index'), STORYBOOK_ENTRY_EXTENSION_ORDER);
+  return sourceFileCandidates(path.join(configFolder, "index"), STORYBOOK_ENTRY_EXTENSION_ORDER);
 }
 
 /**
@@ -41,29 +41,29 @@ function findStorybookEntry(projectRoot, configPath) {
   var configFolder = resolveConfigDir(projectRoot, { configPath: configPath });
   if (!configFolder) return null;
 
-  return firstExistingSourceFile(path.join(configFolder, 'index'), STORYBOOK_ENTRY_EXTENSION_ORDER);
+  return firstExistingSourceFile(path.join(configFolder, "index"), STORYBOOK_ENTRY_EXTENSION_ORDER);
 }
 
 // `registerRootComponent(...)`
 function isRegisterRootComponentCall(callee) {
-  return callee.type === 'Identifier' && callee.name === 'registerRootComponent';
+  return callee.type === "Identifier" && callee.name === "registerRootComponent";
 }
 
 // `AppRegistry.registerComponent(...)`
 function isAppRegistryRegisterComponentCall(callee) {
   return (
-    callee.type === 'MemberExpression' &&
+    callee.type === "MemberExpression" &&
     !callee.computed &&
-    callee.object.type === 'Identifier' &&
-    callee.object.name === 'AppRegistry' &&
-    callee.property.type === 'Identifier' &&
-    callee.property.name === 'registerComponent'
+    callee.object.type === "Identifier" &&
+    callee.object.name === "AppRegistry" &&
+    callee.property.type === "Identifier" &&
+    callee.property.name === "registerComponent"
   );
 }
 
 function registersRootComponent(node) {
   if (
-    node.type === 'CallExpression' &&
+    node.type === "CallExpression" &&
     (isRegisterRootComponentCall(node.callee) || isAppRegistryRegisterComponentCall(node.callee))
   ) {
     return true;
@@ -75,7 +75,7 @@ function registersRootComponent(node) {
     var children = Array.isArray(value) ? value : [value];
     for (var j = 0; j < children.length; j++) {
       var child = children[j];
-      if (child && typeof child.type === 'string' && registersRootComponent(child)) {
+      if (child && typeof child.type === "string" && registersRootComponent(child)) {
         return true;
       }
     }
@@ -90,9 +90,9 @@ function registersRootComponent(node) {
 function parseStorybookEntry(storybookEntrySource) {
   try {
     return getBabelParser().parse(storybookEntrySource, {
-      sourceType: 'unambiguous',
+      sourceType: "unambiguous",
       errorRecovery: true,
-      plugins: ['typescript', 'jsx'],
+      plugins: ["typescript", "jsx"],
     }).program;
   } catch (_) {
     // Not parseable even with error recovery: the caller reads it as registering nothing.
@@ -106,7 +106,7 @@ function parseStorybookEntry(storybookEntrySource) {
  */
 function detectStorybookSetup(storybookEntrySource) {
   var program = parseStorybookEntry(storybookEntrySource);
-  return program && registersRootComponent(program) ? 'default' : 'old';
+  return program && registersRootComponent(program) ? "default" : "old";
 }
 
 /**
@@ -124,13 +124,13 @@ function findRootRegistrations(storybookEntrySource) {
   return {
     registrations: program.body
       .filter(function (statement) {
-        return statement.type === 'ExpressionStatement' && registersRootComponent(statement);
+        return statement.type === "ExpressionStatement" && registersRootComponent(statement);
       })
       .map(function (statement) {
         return { start: statement.start, end: statement.end };
       }),
     usesImports: program.body.some(function (statement) {
-      return statement.type === 'ImportDeclaration';
+      return statement.type === "ImportDeclaration";
     }),
   };
 }

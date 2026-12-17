@@ -12,40 +12,40 @@ import {
   MIN_STORYBOOK_REACT_NATIVE_VERSION,
   REACT_NATIVE_PACKAGE_NAME,
   STORYBOOK_REACT_NATIVE_PACKAGE_NAME,
-} from '../../../constants';
-import { setupReader } from '../../feedback/runningAgent';
-import { getCwd, isPackageVersionCompatible, throwError } from '../../../helpers';
-import { hasCoreVersion, parseCoreVersion } from '../../../helpers/isPackageVersionCompatible';
-import fs from 'fs';
-import path from 'path';
-import { parseConfigProject } from '../../../helpers/getValidatedCommandParams/validateCommandParams/resolvePushCredential';
-import { renderReactNativeTooOld } from '../../../render/initAppRefusals';
+} from "../../../constants";
+import { setupReader } from "../../feedback/runningAgent";
+import { getCwd, isPackageVersionCompatible, throwError } from "../../../helpers";
+import { hasCoreVersion, parseCoreVersion } from "../../../helpers/isPackageVersionCompatible";
+import fs from "fs";
+import path from "path";
+import { parseConfigProject } from "../../../helpers/getValidatedCommandParams/validateCommandParams/resolvePushCredential";
+import { renderReactNativeTooOld } from "../../../render/initAppRefusals";
 import {
   renderStorybookConfigPathUnread,
   renderStorybookFolderMissing,
   renderStorybookTooOld,
-} from '../../../render/initStorybookRefusals';
-import { renderFailedInitStepLine, renderInitStepLine } from '../../../render/initSteps';
-import { type FolderHistory, surroundings } from '../../../seams/surroundings';
-import hasConfigFile from '../config/hasConfigFile';
-import readConfig from '../config/readConfig';
-import getMetroConfigPath from '../metroConfig/getMetroConfigPath';
-import readMetroConfigState from '../metroConfig/readMetroConfigState';
-import { packageManagerCommand, printLines } from '../helpers';
-import { refuseBlockedPath } from '../helpers/refuseFileAccess';
-import folderForStories from './folderForStories';
-import { findGithubWorkflowPlace, type GithubWorkflowPlace } from './githubWorkflow';
-import detectPackageManager from '../helpers/detectPackageManager';
-import getDeclaredPackageVersion from '../requirements/getDeclaredPackageVersion';
-import getPackageVersion from '../requirements/getPackageVersion';
-import { isDeclared } from '../requirements/hasDependency';
-import storybookUpgrade from '../requirements/storybookUpgrade';
-import validateHasReactNative from '../requirements/validateHasReactNative';
-import refuseUnreadableMetroConfig from '../requirements/refuseUnreadableMetroConfig';
-import validateProjectContext from '../requirements/validateProjectContext';
-import { installedVersionOrRefuse } from './installedVersionOrRefuse';
-import { refusePlugNPlay } from './refusePlugNPlay';
-import storybookFolder, { DEFAULT_STORYBOOK_FOLDERS } from './storybookFolder';
+} from "../../../render/initStorybookRefusals";
+import { renderFailedInitStepLine, renderInitStepLine } from "../../../render/initSteps";
+import { type FolderHistory, surroundings } from "../../../seams/surroundings";
+import hasConfigFile from "../config/hasConfigFile";
+import readConfig from "../config/readConfig";
+import getMetroConfigPath from "../metroConfig/getMetroConfigPath";
+import readMetroConfigState from "../metroConfig/readMetroConfigState";
+import { packageManagerCommand, printLines } from "../helpers";
+import { refuseBlockedPath } from "../helpers/refuseFileAccess";
+import folderForStories from "./folderForStories";
+import { findGithubWorkflowPlace, type GithubWorkflowPlace } from "./githubWorkflow";
+import detectPackageManager from "../helpers/detectPackageManager";
+import getDeclaredPackageVersion from "../requirements/getDeclaredPackageVersion";
+import getPackageVersion from "../requirements/getPackageVersion";
+import { isDeclared } from "../requirements/hasDependency";
+import storybookUpgrade from "../requirements/storybookUpgrade";
+import validateHasReactNative from "../requirements/validateHasReactNative";
+import refuseUnreadableMetroConfig from "../requirements/refuseUnreadableMetroConfig";
+import validateProjectContext from "../requirements/validateProjectContext";
+import { installedVersionOrRefuse } from "./installedVersionOrRefuse";
+import { refusePlugNPlay } from "./refusePlugNPlay";
+import storybookFolder, { DEFAULT_STORYBOOK_FOLDERS } from "./storybookFolder";
 
 export type CheckedProject = {
   /** Whether the project already has Storybook for React Native among its dependencies. */
@@ -61,7 +61,7 @@ async function checkProject(projectFlag: string | undefined): Promise<CheckedPro
     if (projectFlag) parseConfigProject(projectFlag);
     return await checkTheApp();
   } catch (error) {
-    printLines(renderFailedInitStepLine('checking-the-app'));
+    printLines(renderFailedInitStepLine("checking-the-app"));
     throw error;
   }
 }
@@ -77,7 +77,7 @@ export default checkProject;
 async function refuseIfTooOld(
   packageName: string,
   minVersion: string,
-  renderRefusal: (installed: string) => Promise<Parameters<typeof throwError>[0]>
+  renderRefusal: (installed: string) => Promise<Parameters<typeof throwError>[0]>,
 ): Promise<string> {
   const version = await installedVersionOrRefuse(packageName);
   if (!isPackageVersionCompatible({ version, minVersion })) {
@@ -94,7 +94,7 @@ async function checkTheApp(): Promise<CheckedProject> {
   const packageManager = await detectPackageManager(getCwd());
   // Before any installed package is read: with Plug'n'Play an install leaves no node_modules, so
   // "install your dependencies" would change nothing.
-  if (packageManager === 'yarn@berry') refusePlugNPlay();
+  if (packageManager === "yarn@berry") refusePlugNPlay();
 
   const expoVersion = await getDeclaredPackageVersion(EXPO_PACKAGE_NAME);
   // The major of the Expo the app declares and node_modules holds; a version that is no three
@@ -112,11 +112,11 @@ async function checkTheApp(): Promise<CheckedProject> {
         isExpo: !!expoVersion,
         expoSdk: expoMajor,
         minExpoSdk: MIN_EXPO_SDK,
-        addReactNativeCommand: await packageManagerCommand('add', [
+        addReactNativeCommand: await packageManagerCommand("add", [
           `${REACT_NATIVE_PACKAGE_NAME}@${MIN_REACT_NATIVE_VERSION}`,
         ]),
         reader: setupReader(),
-      })
+      }),
   );
 
   const hasStorybook = await isDeclared(STORYBOOK_REACT_NATIVE_PACKAGE_NAME);
@@ -134,7 +134,7 @@ async function checkTheApp(): Promise<CheckedProject> {
           min: MIN_STORYBOOK_REACT_NATIVE_VERSION,
           upgrade: await storybookUpgrade(),
           reader: setupReader(),
-        })
+        }),
     );
     await refuseUnreadableMetroConfig();
     // A CONFIGPATH SETUP CANNOT FOLLOW is named, never guessed past: a default folder in its place
@@ -145,7 +145,7 @@ async function checkTheApp(): Promise<CheckedProject> {
         renderStorybookConfigPathUnread({
           metroConfig: path.relative(getCwd(), metroConfigPath),
           configPath: metroConfigCode.configPathUnread,
-        })
+        }),
       );
     }
     // THE FOLDER STORYBOOK RUNS FROM must be there: which setup the app uses, which stories are its
@@ -166,7 +166,7 @@ async function checkTheApp(): Promise<CheckedProject> {
               }
             : null,
           storiesFolder: await folderForStories(),
-        })
+        }),
       );
     }
   }
@@ -177,7 +177,7 @@ async function checkTheApp(): Promise<CheckedProject> {
 
   // FILES SETUP WRITES LATER are checked HERE too: a folder named metro.config.js, or a .github
   // that is a file, stops the run before the login rather than after a project was made.
-  if (!getMetroConfigPath()) refuseBlockedPath(path.join(getCwd(), 'metro.config.js'));
+  if (!getMetroConfigPath()) refuseBlockedPath(path.join(getCwd(), "metro.config.js"));
   const githubWorkflowPlace = await findGithubWorkflowPlace();
   if (githubWorkflowPlace) refuseBlockedPath(githubWorkflowPlace.workflowFile);
 
@@ -189,15 +189,15 @@ async function checkTheApp(): Promise<CheckedProject> {
 
   printLines([
     renderInitStepLine({
-      step: 'checked-the-app',
-      outcome: 'done',
+      step: "checked-the-app",
+      outcome: "done",
       detail: [
         expoMajor === undefined ? null : `Expo ${expoMajor}`,
         `React Native ${minorOf(reactNativeVersion)}`,
         storybookVersion ? `Storybook ${minorOf(storybookVersion)}` : null,
       ]
         .filter(Boolean)
-        .join(', '),
+        .join(", "),
     }),
   ]);
 
@@ -210,16 +210,16 @@ async function checkTheApp(): Promise<CheckedProject> {
  * whole answer unknown, as the same repository answers for every folder.
  */
 async function storybookFolderHistory(
-  folders: string[]
+  folders: string[],
 ): Promise<{ folder: string; history: FolderHistory }> {
   for (const folder of folders) {
     const history = await surroundings().folderHistory(getCwd(), folder);
-    if (history.held !== 'never') return { folder, history };
+    if (history.held !== "never") return { folder, history };
   }
-  return { folder: folders[0], history: { held: 'never' } };
+  return { folder: folders[0], history: { held: "never" } };
 }
 
 /** `0.81.5` -> `0.81`. */
 function minorOf(version: string): string {
-  return parseCoreVersion(version).slice(0, 2).join('.');
+  return parseCoreVersion(version).slice(0, 2).join(".");
 }

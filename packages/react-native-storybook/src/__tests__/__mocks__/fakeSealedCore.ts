@@ -8,15 +8,15 @@
  * that makes a fresh fake (`fakeSealedCoreSource`). So the SDK evaluates, checks and installs it the
  * way an app does the shipped core, and each fresh import of the SDK gets a core of its own.
  */
-import * as path from 'node:path';
-import { seamTheSdkSpeaksIn } from '../../../scripts/sdkSeam.js';
-import type { Metadata, SealedCore, SealedCoreHost } from '../../sealedCore/seam';
+import * as path from "node:path";
+import { seamTheSdkSpeaksIn } from "../../../scripts/sdkSeam.js";
+import type { Metadata, SealedCore, SealedCoreHost } from "../../sealedCore/seam";
 
-export const FAKE_CORE_VERSION = '0.0.0-fake';
+export const FAKE_CORE_VERSION = "0.0.0-fake";
 
 /** The seam number this SDK speaks, as its loader states it (SEAM_THIS_SDK_SPEAKS). */
 export function seamThisSdkSpeaks(): number {
-  return seamTheSdkSpeaksIn(path.join(__dirname, '..', '..', '..'));
+  return seamTheSdkSpeaksIn(path.join(__dirname, "..", "..", ".."));
 }
 
 export type FakeSealedCore = SealedCore & {
@@ -34,37 +34,37 @@ export function makeFakeSealedCore(seam: number): FakeSealedCore {
     seam,
     calls: [],
     install: (host) => {
-      fake.calls.push({ method: 'install', args: [host] });
+      fake.calls.push({ method: "install", args: [host] });
       fake.installedWith = host;
     },
     mergeGenerations: (roots) => {
-      fake.calls.push({ method: 'mergeGenerations', args: [roots] });
+      fake.calls.push({ method: "mergeGenerations", args: [roots] });
       return NO_METADATA;
     },
     startTestSession: async () => {
-      fake.calls.push({ method: 'startTestSession', args: [] });
+      fake.calls.push({ method: "startTestSession", args: [] });
     },
     testStory: async (story) => {
-      fake.calls.push({ method: 'testStory', args: [story] });
+      fake.calls.push({ method: "testStory", args: [story] });
     },
     startStoryRenderedTracking: (channel) => {
-      fake.calls.push({ method: 'startStoryRenderedTracking', args: [channel] });
+      fake.calls.push({ method: "startStoryRenderedTracking", args: [channel] });
       return channel !== null;
     },
     startCaptureTransport: (start) => {
-      fake.calls.push({ method: 'startCaptureTransport', args: [start] });
+      fake.calls.push({ method: "startCaptureTransport", args: [start] });
     },
     stopCaptureTransport: () => {
-      fake.calls.push({ method: 'stopCaptureTransport', args: [] });
+      fake.calls.push({ method: "stopCaptureTransport", args: [] });
     },
     startOpenStoryChannel: (start) => {
-      fake.calls.push({ method: 'startOpenStoryChannel', args: [start] });
+      fake.calls.push({ method: "startOpenStoryChannel", args: [start] });
     },
     stopOpenStoryChannel: () => {
-      fake.calls.push({ method: 'stopOpenStoryChannel', args: [] });
+      fake.calls.push({ method: "stopOpenStoryChannel", args: [] });
     },
     startWaitingAsTheApp: (start) => {
-      fake.calls.push({ method: 'startWaitingAsTheApp', args: [start] });
+      fake.calls.push({ method: "startWaitingAsTheApp", args: [start] });
     },
   };
   return fake;
@@ -80,5 +80,5 @@ export function fakeSealedCoreSource(seam: number): string {
   return [
     `// sherlo-core {"version":"${FAKE_CORE_VERSION}","seam":${seam}}`,
     `globalThis.__SHERLO_CORE__ = globalThis.__sherloTestMakeFakeCore(${seam});`,
-  ].join('\n');
+  ].join("\n");
 }

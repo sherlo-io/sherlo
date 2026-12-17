@@ -7,9 +7,9 @@
  * phone, and the plain `emulator-NNNN` or USB entry is the one kept. A phone that does not answer
  * is kept as it is.
  */
-import type { SceneDevice } from './deviceState';
+import type { SceneDevice } from "./deviceState";
 
-type RunAdb = (tool: 'adb', args: string[], options?: { timeoutMs?: number }) => Promise<string>;
+type RunAdb = (tool: "adb", args: string[], options?: { timeoutMs?: number }) => Promise<string>;
 
 /** How long a phone has to say its own serial before it is taken as not answering. */
 export const SERIAL_LOOKUP_LIMIT_MS = 5000;
@@ -18,34 +18,34 @@ export const SERIAL_LOOKUP_LIMIT_MS = 5000;
 async function ownSerial(run: RunAdb, serial: string): Promise<string | undefined> {
   let timer: NodeJS.Timeout | undefined;
   const tooSlow = new Promise<string>((resolve) => {
-    timer = setTimeout(() => resolve(''), SERIAL_LOOKUP_LIMIT_MS);
+    timer = setTimeout(() => resolve(""), SERIAL_LOOKUP_LIMIT_MS);
   });
   // The run is also told the limit, so a real adb that hangs is killed, not just left behind.
-  const asked = run('adb', ['-s', serial, 'shell', 'getprop', 'ro.serialno'], {
+  const asked = run("adb", ["-s", serial, "shell", "getprop", "ro.serialno"], {
     timeoutMs: SERIAL_LOOKUP_LIMIT_MS,
-  }).catch(() => '');
+  }).catch(() => "");
   const answer = await Promise.race([asked, tooSlow]);
   clearTimeout(timer);
-  return answer.trim().split('\n')[0]?.trim() || undefined;
+  return answer.trim().split("\n")[0]?.trim() || undefined;
 }
 
 /** A wireless entry: an mDNS name or an `ip:port`. */
 function isWireless(serial: string): boolean {
-  return serial.includes('_adb-tls-') || serial.includes(':');
+  return serial.includes("_adb-tls-") || serial.includes(":");
 }
 
 /** Every connected Android phone once; when ANDROID_SERIAL is set, only the phone it names. */
 export async function connectedAndroids(
   run: RunAdb,
-  androidSerial = process.env.ANDROID_SERIAL
+  androidSerial = process.env.ANDROID_SERIAL,
 ): Promise<SceneDevice[]> {
   try {
-    const listed = await run('adb', ['devices']);
+    const listed = await run("adb", ["devices"]);
     const serials = listed
-      .split('\n')
+      .split("\n")
       .slice(1)
       .map((line) => line.trim().split(/\s+/))
-      .filter(([serial, state]) => serial && state === 'device')
+      .filter(([serial, state]) => serial && state === "device")
       .map(([serial]) => serial);
 
     // Plain entries first, so a plain entry is the one a wireless twin folds into.
@@ -63,7 +63,7 @@ export async function connectedAndroids(
     }
 
     const wanted = androidSerial ? phones.filter((p) => p.names.includes(androidSerial)) : phones;
-    return wanted.map((phone) => ({ platform: 'android', serial: phone.serial }));
+    return wanted.map((phone) => ({ platform: "android", serial: phone.serial }));
   } catch {
     // No Android tools on this machine: it has no emulator to clean.
     return [];

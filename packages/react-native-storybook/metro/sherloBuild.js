@@ -1,4 +1,4 @@
-'use strict';
+"use strict";
 
 // The one parser of the SHERLO_BUILD setting. The bundler reads it here (metro/withStorybook.js),
 // and so does the native build (the package's own react-native.config.js, run by CocoaPods and
@@ -10,7 +10,7 @@
 //   app-and-storybook  the app, with Storybook and Sherlo beside it
 //   off                the app alone: no Sherlo, no Storybook
 
-var SHERLO_BUILD_VALUES = ['storybook', 'app-and-storybook', 'off'];
+var SHERLO_BUILD_VALUES = ["storybook", "app-and-storybook", "off"];
 
 // The CLI reads the start of this message in the bundler's output (BUNDLER_SETUP_ERROR_MARKERS).
 function unknownSherloBuildMessage(value) {
@@ -29,7 +29,7 @@ function unknownSherloBuildMessage(value) {
  */
 function readSherloBuild(env) {
   var value = env.SHERLO_BUILD;
-  if (value === undefined || value === '') return null;
+  if (value === undefined || value === "") return null;
 
   if (SHERLO_BUILD_VALUES.indexOf(value) === -1) {
     throw new Error(unknownSherloBuildMessage(value));
@@ -54,15 +54,15 @@ function whatThisBuildCarries(env, isReleaseBuild, storybookEnabledOption) {
   var sherloBuild = readSherloBuild(env);
 
   if (sherloBuild !== null) {
-    return { sherloBuild: sherloBuild, storybookEnabled: sherloBuild !== 'off' };
+    return { sherloBuild: sherloBuild, storybookEnabled: sherloBuild !== "off" };
   }
-  if (env.STORYBOOK_ENABLED === 'true') {
-    return { sherloBuild: 'storybook', storybookEnabled: true };
+  if (env.STORYBOOK_ENABLED === "true") {
+    return { sherloBuild: "storybook", storybookEnabled: true };
   }
   if (isReleaseBuild) {
-    return { sherloBuild: 'off', storybookEnabled: false };
+    return { sherloBuild: "off", storybookEnabled: false };
   }
-  return { sherloBuild: 'app-and-storybook', storybookEnabled: storybookEnabledOption };
+  return { sherloBuild: "app-and-storybook", storybookEnabled: storybookEnabledOption };
 }
 
 module.exports = {

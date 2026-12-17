@@ -1,17 +1,17 @@
-name: 'Install with the sherlo libraries'
+name: "Install with the sherlo libraries"
 description: >-
   Builds or restores the @sherlo/* libraries and installs the dependencies. Run after checkout
   and Node setup. Shared by the pull request check and the push that warms its caches.
 
 inputs:
   app-id:
-    description: 'App id that may clone the private library source'
+    description: "App id that may clone the private library source"
     required: true
   private-key:
-    description: 'Private key of that app'
+    description: "Private key of that app"
     required: true
   package-token:
-    description: 'Token init-env.sh reads package storage with'
+    description: "Token init-env.sh reads package storage with"
     required: true
 
 runs:

@@ -3,11 +3,11 @@
  * `code` (`'ENOENT'`), which `process.exit` refuses with a TypeError, so only a numeric code is
  * passed on and everything else exits 1.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { reportingInit } = vi.hoisted(() => ({ reportingInit: vi.fn() }));
 
-vi.mock('../helpers/reporting', () => ({
+vi.mock("../helpers/reporting", () => ({
   default: {
     init: reportingInit,
     setContext: vi.fn(),
@@ -20,27 +20,27 @@ vi.mock('../helpers/reporting', () => ({
 
 const { recordLastCommand } = vi.hoisted(() => ({ recordLastCommand: vi.fn() }));
 
-vi.mock('../helpers/lastCommandRecord', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../helpers/lastCommandRecord')>()),
+vi.mock("../helpers/lastCommandRecord", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../helpers/lastCommandRecord")>()),
   recordLastCommand,
 }));
-vi.mock('../commands', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../commands')>()),
+vi.mock("../commands", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../commands")>()),
   logout: vi.fn(),
   feedback: vi.fn(),
 }));
-vi.mock('../commands/pose/pose', () => ({ pose: vi.fn() }));
-vi.mock('../commands/pose/maskScreen', () => ({ mask: vi.fn() }));
+vi.mock("../commands/pose/pose", () => ({ pose: vi.fn() }));
+vi.mock("../commands/pose/maskScreen", () => ({ mask: vi.fn() }));
 
-import start from '../start';
+import start from "../start";
 
 let exitCodes: unknown[];
 
 beforeEach(() => {
   exitCodes = [];
-  vi.spyOn(console, 'log').mockImplementation(() => {});
-  vi.spyOn(console, 'error').mockImplementation(() => {});
-  vi.spyOn(process, 'exit').mockImplementation(((code?: unknown) => {
+  vi.spyOn(console, "log").mockImplementation(() => {});
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.spyOn(process, "exit").mockImplementation(((code?: unknown) => {
     exitCodes.push(code);
   }) as never);
 });
@@ -59,26 +59,26 @@ async function exitCodeOfFailure(failure: Error & { code?: unknown }) {
   return exitCodes[0];
 }
 
-describe('the exit of a failed command', () => {
-  it('a failure whose code is not a number exits 1', async () => {
+describe("the exit of a failed command", () => {
+  it("a failure whose code is not a number exits 1", async () => {
     const fsError = Object.assign(new Error("ENOENT: no such file or directory, lstat 'x'"), {
-      code: 'ENOENT',
+      code: "ENOENT",
     });
     expect(await exitCodeOfFailure(fsError)).toBe(1);
   });
 
-  it('a failure that carries a numeric code exits with it, and one with no code exits 1', async () => {
-    expect(await exitCodeOfFailure(Object.assign(new Error('timed out'), { code: 3 }))).toBe(3);
+  it("a failure that carries a numeric code exits with it, and one with no code exits 1", async () => {
+    expect(await exitCodeOfFailure(Object.assign(new Error("timed out"), { code: 3 }))).toBe(3);
     exitCodes = [];
-    expect(await exitCodeOfFailure(new Error('plain'))).toBe(1);
+    expect(await exitCodeOfFailure(new Error("plain"))).toBe(1);
   });
 });
 
-describe('which commands leave a record of how they ended', () => {
+describe("which commands leave a record of how they ended", () => {
   async function commandsRecordedWhenRunning(...argv: string[]) {
-    vi.stubEnv('SHERLO_DEVTOOLS', '1');
+    vi.stubEnv("SHERLO_DEVTOOLS", "1");
     const argvBefore = process.argv;
-    process.argv = ['node', 'sherlo', ...argv];
+    process.argv = ["node", "sherlo", ...argv];
     reportingInit.mockReset();
     recordLastCommand.mockClear();
     await start();
@@ -86,16 +86,16 @@ describe('which commands leave a record of how they ended', () => {
     return recordLastCommand.mock.calls.map(([command]) => command);
   }
 
-  it('another command is recorded', async () => {
-    expect(await commandsRecordedWhenRunning('logout')).toEqual(['logout']);
+  it("another command is recorded", async () => {
+    expect(await commandsRecordedWhenRunning("logout")).toEqual(["logout"]);
   });
 
-  it('feedback is not recorded, so it never replaces the record it reports', async () => {
-    expect(await commandsRecordedWhenRunning('feedback', '--dry-run')).toEqual([]);
+  it("feedback is not recorded, so it never replaces the record it reports", async () => {
+    expect(await commandsRecordedWhenRunning("feedback", "--dry-run")).toEqual([]);
   });
 
-  it('pose and mask are not recorded', async () => {
-    expect(await commandsRecordedWhenRunning('pose', 'some-pose.md')).toEqual([]);
-    expect(await commandsRecordedWhenRunning('mask')).toEqual([]);
+  it("pose and mask are not recorded", async () => {
+    expect(await commandsRecordedWhenRunning("pose", "some-pose.md")).toEqual([]);
+    expect(await commandsRecordedWhenRunning("mask")).toEqual([]);
   });
 });

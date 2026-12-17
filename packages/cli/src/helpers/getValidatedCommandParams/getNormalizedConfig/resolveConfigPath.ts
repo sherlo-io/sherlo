@@ -1,6 +1,6 @@
-import path from 'path';
-import { DEFAULT_CONFIG_FILENAME, DEFAULT_PROJECT_ROOT } from '../../../constants';
-import { projectFiles } from '../../../seams/projectFiles';
+import path from "path";
+import { DEFAULT_CONFIG_FILENAME, DEFAULT_PROJECT_ROOT } from "../../../constants";
+import { projectFiles } from "../../../seams/projectFiles";
 
 /**
  * WHERE THE CONFIG FILE IS, for a command line - the one answer, for every road that asks.
@@ -18,7 +18,7 @@ import { projectFiles } from '../../../seams/projectFiles';
 export function resolveConfigPath(options: { config?: string; projectRoot?: string }): string {
   const projectRoot = path.resolve(
     projectFiles().root(),
-    options.projectRoot || DEFAULT_PROJECT_ROOT
+    options.projectRoot || DEFAULT_PROJECT_ROOT,
   );
 
   return path.resolve(projectRoot, options.config || DEFAULT_CONFIG_FILENAME);

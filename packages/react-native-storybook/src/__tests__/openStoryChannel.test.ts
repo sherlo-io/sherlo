@@ -10,14 +10,14 @@
  * core's loop does when a story is waiting: put it on screen through Storybook's channel at once.
  * The Storybook is a small stand-in that draws whatever story it is told to.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { startOpenStoryChannel, stopOpenStoryChannel } from '../openStoryChannel';
-import { getSealedCore } from '../sealedCore/loadSealedCore';
-import type { StorybookChannel } from '../sealedCore/seam';
-import type { FakeSealedCore } from './__mocks__/fakeSealedCore';
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { startOpenStoryChannel, stopOpenStoryChannel } from "../openStoryChannel";
+import { getSealedCore } from "../sealedCore/loadSealedCore";
+import type { StorybookChannel } from "../sealedCore/seam";
+import type { FakeSealedCore } from "./__mocks__/fakeSealedCore";
 
-const OPENED_STORY = 'typography--scales';
-const STORYBOOKS_OWN_PICK = 'typography--dense';
+const OPENED_STORY = "typography--scales";
+const STORYBOOKS_OWN_PICK = "typography--dense";
 
 /** A letterbox the test never reaches: the fake core does not ask it. */
 const letterbox = { waitForStory: () => new Promise<never>(() => {}) };
@@ -50,16 +50,16 @@ function makeStorybook() {
     /** Storybook's own start: it names its story, then draws it. */
     pickItsOwnFirstStory(storyId: string) {
       storybook.preview.selectionStore.selectionSpecifier = { storySpecifier: storyId };
-      channel.emit('setCurrentStory', { storyId });
+      channel.emit("setCurrentStory", { storyId });
     },
   };
   storybook.view = { _preview: storybook.preview } as never;
 
-  channel.on('setCurrentStory', (selection) => {
+  channel.on("setCurrentStory", (selection) => {
     const { storyId } = selection as { storyId: string };
     storybook.preview.currentSelection = { storyId };
     storybook.onScreen = storyId;
-    channel.emit('storyRendered', storyId);
+    channel.emit("storyRendered", storyId);
   });
 
   return storybook;
@@ -78,7 +78,7 @@ beforeEach(() => {
   // the story it is handed on screen through Storybook's channel.
   theFakeCore().startOpenStoryChannel = (start) => {
     fakeCoreStart(start);
-    start.channel.emit('setCurrentStory', { storyId: OPENED_STORY });
+    start.channel.emit("setCurrentStory", { storyId: OPENED_STORY });
   };
 });
 
@@ -88,10 +88,10 @@ afterEach(() => {
 });
 
 function theCoreStarted(): boolean {
-  return theFakeCore().calls.some((call) => call.method === 'startOpenStoryChannel');
+  return theFakeCore().calls.some((call) => call.method === "startOpenStoryChannel");
 }
 
-describe('an app that restarted into the story browser for `sherlo open`', () => {
+describe("an app that restarted into the story browser for `sherlo open`", () => {
   it("a story opened by a restart is not replaced by Storybook's own first pick", () => {
     const storybook = makeStorybook();
 
@@ -106,7 +106,7 @@ describe('an app that restarted into the story browser for `sherlo open`', () =>
     expect(storybook.onScreen).toBe(OPENED_STORY);
   });
 
-  it('starts collecting once Storybook says the story it named is missing', () => {
+  it("starts collecting once Storybook says the story it named is missing", () => {
     const storybook = makeStorybook();
     startOpenStoryChannel({
       view: storybook.view,
@@ -116,15 +116,15 @@ describe('an app that restarted into the story browser for `sherlo open`', () =>
     });
 
     // Storybook says this once while it is still starting, before it has named any story.
-    storybook.channel.emit('storyMissing');
+    storybook.channel.emit("storyMissing");
     expect(theCoreStarted()).toBe(false);
 
-    storybook.preview.selectionStore.selectionSpecifier = { storySpecifier: 'no--such-story' };
-    storybook.channel.emit('storyMissing', 'no--such-story');
+    storybook.preview.selectionStore.selectionSpecifier = { storySpecifier: "no--such-story" };
+    storybook.channel.emit("storyMissing", "no--such-story");
     expect(theCoreStarted()).toBe(true);
   });
 
-  it('starts collecting at once when Storybook already shows a story', () => {
+  it("starts collecting at once when Storybook already shows a story", () => {
     const storybook = makeStorybook();
     storybook.pickItsOwnFirstStory(STORYBOOKS_OWN_PICK);
 
@@ -138,7 +138,7 @@ describe('an app that restarted into the story browser for `sherlo open`', () =>
     expect(storybook.onScreen).toBe(OPENED_STORY);
   });
 
-  it('starts collecting after 10 seconds when Storybook never says it showed a story', () => {
+  it("starts collecting after 10 seconds when Storybook never says it showed a story", () => {
     vi.useFakeTimers();
     try {
       const storybook = makeStorybook();
@@ -159,7 +159,7 @@ describe('an app that restarted into the story browser for `sherlo open`', () =>
     }
   });
 
-  it('starts nothing once it is stopped before Storybook showed its first story', () => {
+  it("starts nothing once it is stopped before Storybook showed its first story", () => {
     const storybook = makeStorybook();
     startOpenStoryChannel({
       view: storybook.view,
@@ -176,8 +176,8 @@ describe('an app that restarted into the story browser for `sherlo open`', () =>
   });
 });
 
-describe('an app showing itself', () => {
-  it('starts collecting at once: it has no Storybook pick to wait for', () => {
+describe("an app showing itself", () => {
+  it("starts collecting at once: it has no Storybook pick to wait for", () => {
     const storybook = makeStorybook();
 
     startOpenStoryChannel({

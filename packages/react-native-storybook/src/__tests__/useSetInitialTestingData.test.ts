@@ -4,8 +4,8 @@
  * facts, never Storybook's view, and only for a launch a runner drives. The core is the suite's fake
  * (./__mocks__/fakeSealedCore).
  */
-vi.mock('react', async () => {
-  const actual = await vi.importActual<typeof import('react')>('react');
+vi.mock("react", async () => {
+  const actual = await vi.importActual<typeof import("react")>("react");
   return {
     ...actual,
     useEffect: (fn: () => void | (() => void), _deps?: any[]) => {
@@ -14,17 +14,17 @@ vi.mock('react', async () => {
   };
 });
 
-import useSetInitialTestingData from '../getStorybook/components/TestingMode/useTestAllStories/useSetInitialTestingData';
-import { getSealedCore } from '../sealedCore/loadSealedCore';
+import useSetInitialTestingData from "../getStorybook/components/TestingMode/useTestAllStories/useSetInitialTestingData";
+import { getSealedCore } from "../sealedCore/loadSealedCore";
 
-const startTestSession = vi.spyOn(getSealedCore()!, 'startTestSession');
+const startTestSession = vi.spyOn(getSealedCore()!, "startTestSession");
 
 beforeEach(() => {
   vi.clearAllMocks();
   startTestSession.mockResolvedValue(undefined);
 });
 
-describe('useSetInitialTestingData', () => {
+describe("useSetInitialTestingData", () => {
   it("starts the core's test session, handing it no Storybook view", () => {
     useSetInitialTestingData({});
 
@@ -32,7 +32,7 @@ describe('useSetInitialTestingData', () => {
     expect(startTestSession).toHaveBeenCalledWith();
   });
 
-  it('returns early and does NOT send START when enabled is false, even with no lastState', () => {
+  it("returns early and does NOT send START when enabled is false, even with no lastState", () => {
     // The state a capture with no storyId handed over is in: no lastState to stop the session on
     // its own, so `enabled` (decided in useTestAllStories) is the one thing standing between this
     // and sending START to a runner that was never there to answer it.

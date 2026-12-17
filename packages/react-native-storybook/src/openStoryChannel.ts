@@ -9,17 +9,17 @@
  *
  * With no core installed there is no `sherlo open`: `startOpenStoryChannel` starts nothing.
  */
-import { isDrivenByRunner } from './runnerWalk';
-import { bundlerCapture } from './captureTransport';
-import { startReloadingAfterAnEdit } from './reloadAfterEdit';
-import { sendAndAwaitAnswer } from './connection/appLine';
-import { getSealedCore } from './sealedCore/loadSealedCore';
+import { isDrivenByRunner } from "./runnerWalk";
+import { bundlerCapture } from "./captureTransport";
+import { startReloadingAfterAnEdit } from "./reloadAfterEdit";
+import { sendAndAwaitAnswer } from "./connection/appLine";
+import { getSealedCore } from "./sealedCore/loadSealedCore";
 import {
   readStorybooksCurrentStory,
   readWhetherStorybookNamedItsStory,
-} from './getStorybook/storybookReads';
-import type { BundlerLetterbox, StorybookChannel } from './sealedCore/seam';
-import type { StorybookView } from './types';
+} from "./getStorybook/storybookReads";
+import type { BundlerLetterbox, StorybookChannel } from "./sealedCore/seam";
+import type { StorybookView } from "./types";
 
 /**
  * How long the app waits for the letterbox's answer before it gives up on it. Longer than the
@@ -33,10 +33,10 @@ const ANSWER_TIMEOUT_MS = 25000;
  * threw, or the story it looked for is not there.
  */
 const STORYBOOK_LANDED_EVENTS = [
-  'storyRendered',
-  'storyErrored',
-  'storyThrewException',
-  'storyMissing',
+  "storyRendered",
+  "storyErrored",
+  "storyThrewException",
+  "storyMissing",
 ];
 
 /**
@@ -101,7 +101,7 @@ export function startOpenStoryChannel({
     () => {
       stopWaitingForStorybooksFirstStory = null;
       startTheCore();
-    }
+    },
   );
 }
 
@@ -127,12 +127,12 @@ export function whenStorybookShowsAStory(
     channel,
     timeoutMs,
   }: { view: StorybookView; channel: StorybookChannel; timeoutMs: number },
-  then: () => void
+  then: () => void,
 ): () => void {
   const listeners = STORYBOOK_LANDED_EVENTS.map((event) => {
     const listener = () => {
       const storybookHasNamedItsStory = readWhetherStorybookNamedItsStory(view).value === true;
-      if (event === 'storyMissing' && !storybookHasNamedItsStory) return;
+      if (event === "storyMissing" && !storybookHasNamedItsStory) return;
       stopWaiting();
       then();
     };
@@ -185,9 +185,9 @@ export function bundlerLetterbox(): BundlerLetterbox | null {
   return {
     waitForStory: (saying) =>
       sendAndAwaitAnswer(
-        { action: 'waitForStory', ...saying },
-        'letterboxAnswer',
-        ANSWER_TIMEOUT_MS
+        { action: "waitForStory", ...saying },
+        "letterboxAnswer",
+        ANSWER_TIMEOUT_MS,
       ),
   };
 }

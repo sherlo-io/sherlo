@@ -1,10 +1,10 @@
-import { findUp } from 'find-up';
-import { existsSync } from 'fs';
-import { readFile } from 'fs/promises';
-import { dirname, join, relative } from 'path';
-import getCwd from '../../../helpers/getCwd';
-import nearestFolderHolding from '../../../helpers/nearestFolderHolding';
-import parseJsonOrRefuse, { refuseInvalidJson } from '../helpers/parseJsonOrRefuse';
+import { findUp } from "find-up";
+import { existsSync } from "fs";
+import { readFile } from "fs/promises";
+import { dirname, join, relative } from "path";
+import getCwd from "../../../helpers/getCwd";
+import nearestFolderHolding from "../../../helpers/nearestFolderHolding";
+import parseJsonOrRefuse, { refuseInvalidJson } from "../helpers/parseJsonOrRefuse";
 
 async function findPackageJsonPaths(): Promise<{
   current: string | null;
@@ -22,7 +22,7 @@ async function findPackageJsonPaths(): Promise<{
 
   // If not, look for monorepo root in parent directories
   const parentPath = await findUp(PACKAGE_JSON, {
-    cwd: join(cwd, '..'),
+    cwd: join(cwd, ".."),
   });
 
   const monorepoRoot = parentPath && (await isMonorepoRoot(parentPath)) ? parentPath : null;
@@ -40,22 +40,22 @@ export default findPackageJsonPaths;
  */
 export function findInstalledPackageJsonPath(
   packageName: string,
-  from: string = getCwd()
+  from: string = getCwd(),
 ): string | null {
-  const installedFile = join('node_modules', packageName, PACKAGE_JSON);
+  const installedFile = join("node_modules", packageName, PACKAGE_JSON);
   const folder = nearestFolderHolding(from, installedFile, { rootCounts: true });
   return folder === undefined ? null : join(folder, installedFile);
 }
 
 /* ========================================================================== */
 
-const PACKAGE_JSON = 'package.json';
+const PACKAGE_JSON = "package.json";
 
 async function isMonorepoRoot(packageJsonPath: string): Promise<boolean> {
   const shownPath = relative(getCwd(), packageJsonPath) || packageJsonPath;
   // A file that cannot be read is refused the same way as one that cannot be parsed.
-  const text = await readFile(packageJsonPath, 'utf-8').catch((error) =>
-    refuseInvalidJson(shownPath, error)
+  const text = await readFile(packageJsonPath, "utf-8").catch((error) =>
+    refuseInvalidJson(shownPath, error),
   );
   const packageJson = parseJsonOrRefuse<{ workspaces?: unknown }>(text, shownPath);
 
@@ -67,5 +67,5 @@ async function isMonorepoRoot(packageJsonPath: string): Promise<boolean> {
 
 /** pnpm lists a monorepo's workspaces in this file beside the root package.json, not in it. */
 export function pnpmWorkspaceFile(rootFolder: string): string {
-  return join(rootFolder, 'pnpm-workspace.yaml');
+  return join(rootFolder, "pnpm-workspace.yaml");
 }

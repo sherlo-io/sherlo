@@ -10,32 +10,32 @@
  *     one command.
  *   - The project is made in that team, named after the app.
  */
-import { throwError } from '../../../helpers';
-import { parseConfigProject } from '../../../helpers/getValidatedCommandParams/validateCommandParams/resolvePushCredential';
+import { throwError } from "../../../helpers";
+import { parseConfigProject } from "../../../helpers/getValidatedCommandParams/validateCommandParams/resolvePushCredential";
 import {
   renderNoAccessToCreateProject,
   renderNoAccessToProject,
   renderNotInAnyTeam,
   renderTeamNotChosen,
-} from '../../../render/initAccountRefusals';
+} from "../../../render/initAccountRefusals";
 import {
   renderFailedInitStepLine,
   renderInitStepLine,
   type FailedInitStep,
-} from '../../../render/initSteps';
-import { projectPageUrl } from '../../../render/testSteps';
-import type { TeamFeatureFlags } from '../../../render/teamList';
-import { serverCalls, type PersonOfToken } from '../../../seams/serverCalls';
-import type { SavedLogin } from '../../../seams/savedLogins';
-import hasConfigFile from '../config/hasConfigFile';
-import readConfig from '../config/readConfig';
-import { printLines } from '../helpers';
-import { asConfigProject, type ProjectAddress } from '../project/projectAddress';
-import refuseFailedServiceCall, { whyRefused } from '../project/refuseFailedServiceCall';
-import { TeamNotFoundError } from '../../projectList/listProjectsRequest';
-import { ListTeamsAuthError } from '../../teamList/listTeamsRequest';
-import { spendTheLogin, type Person } from './logIn';
-import { appName, teamNameFor } from './projectNaming';
+} from "../../../render/initSteps";
+import { projectPageUrl } from "../../../render/testSteps";
+import type { TeamFeatureFlags } from "../../../render/teamList";
+import { serverCalls, type PersonOfToken } from "../../../seams/serverCalls";
+import type { SavedLogin } from "../../../seams/savedLogins";
+import hasConfigFile from "../config/hasConfigFile";
+import readConfig from "../config/readConfig";
+import { printLines } from "../helpers";
+import { asConfigProject, type ProjectAddress } from "../project/projectAddress";
+import refuseFailedServiceCall, { whyRefused } from "../project/refuseFailedServiceCall";
+import { TeamNotFoundError } from "../../projectList/listProjectsRequest";
+import { ListTeamsAuthError } from "../../teamList/listTeamsRequest";
+import { spendTheLogin, type Person } from "./logIn";
+import { appName, teamNameFor } from "./projectNaming";
 
 /**
  * The project setup settled, as the config holds it, and its page in the web app. `listedFlags`
@@ -52,7 +52,7 @@ export type SettledProject = {
 
 async function teamAndProject(
   person: Person,
-  { teamFlag, projectFlag }: { teamFlag: string | undefined; projectFlag: string | undefined }
+  { teamFlag, projectFlag }: { teamFlag: string | undefined; projectFlag: string | undefined },
 ): Promise<SettledProject> {
   // `--project` is how the web app's setup line connects init to a project made there; it wins over
   // a config's, which it then replaces. Either is looked up, never made again. A typed `--team` wins
@@ -96,30 +96,33 @@ async function showProjectInConfig(project: ProjectAddress, person: Person): Pro
         .catch(async (error: Error) => {
           if (error instanceof TeamNotFoundError) return null;
           const refusal = await whyRefused(error, token);
-          if (refusal === 'no-access') return null;
+          if (refusal === "no-access") return null;
           // Already told apart: spendTheLogin reads this one as dead without asking again.
-          if (refusal === 'dead-login') throw new ListTeamsAuthError(error.message);
+          if (refusal === "dead-login") throw new ListTeamsAuthError(error.message);
           throw error;
         }),
-    'finding-the-project'
+    "finding-the-project",
   );
   const personalToken = login.token;
 
   const projectInTeam = teamProjects?.projects.find(({ index }) => index === project.projectIndex);
   if (!teamProjects || !projectInTeam) {
     // The account is named: a person signed in with another account fixes it by signing out.
-    const account = await whoAmIOrRefuse(personalToken, 'finding-the-project', personalToken);
+    const account = await whoAmIOrRefuse(personalToken, "finding-the-project", personalToken);
 
-    printLines(renderFailedInitStepLine('finding-the-project'));
+    printLines(renderFailedInitStepLine("finding-the-project"));
     return throwError(
-      renderNoAccessToProject({ project: asConfigProject(project), account: accountLabel(account) })
+      renderNoAccessToProject({
+        project: asConfigProject(project),
+        account: accountLabel(account),
+      }),
     );
   }
   const { team } = teamProjects;
 
   printLines([
-    renderInitStepLine({ step: 'using-team', outcome: 'done', detail: team.name }),
-    renderInitStepLine({ step: 'using-project', outcome: 'done', detail: projectInTeam.name }),
+    renderInitStepLine({ step: "using-team", outcome: "done", detail: team.name }),
+    renderInitStepLine({ step: "using-project", outcome: "done", detail: projectInTeam.name }),
   ]);
   return login;
 }
@@ -127,7 +130,7 @@ async function showProjectInConfig(project: ProjectAddress, person: Person): Pro
 /** `--team`, the one team the person is in, or a new one named after them. */
 async function chooseTeam(
   person: Person,
-  teamFlag: string | undefined
+  teamFlag: string | undefined,
 ): Promise<{
   team: { id: string; name: string; featureFlags?: TeamFeatureFlags };
   login: SavedLogin;
@@ -138,7 +141,7 @@ async function chooseTeam(
   } = await spendTheLogin(
     person,
     ({ token }) => serverCalls().listTeams({ personalToken: token }),
-    'choosing-a-team'
+    "choosing-a-team",
   );
   const personalToken = login.token;
 
@@ -147,29 +150,29 @@ async function chooseTeam(
   const team = namedTeam ?? (teamFlag ? undefined : onlyTeam);
 
   if (team) {
-    printLines([renderInitStepLine({ step: 'using-team', outcome: 'done', detail: team.name })]);
+    printLines([renderInitStepLine({ step: "using-team", outcome: "done", detail: team.name })]);
     return { team, login };
   }
 
   // IN NO TEAM, A TEAM ID CAN'T BE RIGHT: there is no list to pick from, and setup without `--team`
   // makes the person's first team itself.
   if (teamFlag && teams.length === 0) {
-    printLines(renderFailedInitStepLine('choosing-a-team'));
+    printLines(renderFailedInitStepLine("choosing-a-team"));
     throwError(renderNotInAnyTeam());
   }
 
   if (teamFlag || teams.length > 1) {
-    printLines(renderFailedInitStepLine('choosing-a-team'));
+    printLines(renderFailedInitStepLine("choosing-a-team"));
     throwError(renderTeamNotChosen({ teamFlag, teams }));
   }
 
-  const { name } = await whoAmIOrRefuse(personalToken, 'creating-a-team', personalToken);
+  const { name } = await whoAmIOrRefuse(personalToken, "creating-a-team", personalToken);
 
   const newTeam = await serverCalls()
     .createTeam({ name: teamNameFor(name), personalToken })
-    .catch((error: Error) => refuseFailedServiceCall(error, 'creating-a-team', personalToken));
+    .catch((error: Error) => refuseFailedServiceCall(error, "creating-a-team", personalToken));
 
-  printLines([renderInitStepLine({ step: 'created-team', outcome: 'done', detail: newTeam.name })]);
+  printLines([renderInitStepLine({ step: "created-team", outcome: "done", detail: newTeam.name })]);
   return { team: newTeam, login };
 }
 
@@ -179,20 +182,20 @@ async function chooseTeam(
  */
 async function createProject(
   team: { id: string; name: string },
-  { token: personalToken }: SavedLogin
+  { token: personalToken }: SavedLogin,
 ): Promise<ProjectAddress> {
   const projectName = await appName();
   const newProject = await serverCalls()
     .createProject({ name: projectName, teamId: team.id, personalToken })
     .catch((error: Error) =>
-      refuseFailedServiceCall(error, 'creating-the-project', personalToken, async () => {
-        const account = await whoAmIOrRefuse(personalToken, 'creating-the-project', null);
+      refuseFailedServiceCall(error, "creating-the-project", personalToken, async () => {
+        const account = await whoAmIOrRefuse(personalToken, "creating-the-project", null);
         return renderNoAccessToCreateProject({
           team: team.name,
           teamId: team.id,
           account: accountLabel(account),
         });
-      })
+      }),
     );
 
   const project = { teamId: team.id, projectIndex: newProject.index };
@@ -201,7 +204,7 @@ async function createProject(
   // person reads names. The project token the service hands back is never printed: a token for CI
   // is made in the web app, where the next steps point.
   printLines([
-    renderInitStepLine({ step: 'created-project', outcome: 'done', detail: newProject.name }),
+    renderInitStepLine({ step: "created-project", outcome: "done", detail: newProject.name }),
   ]);
 
   return project;
@@ -227,14 +230,14 @@ function accountLabel({ name, email }: PersonOfToken): string {
 function whoAmIOrRefuse(
   personalToken: string,
   failedStep: FailedInitStep,
-  refusedToken: string | null
+  refusedToken: string | null,
 ): Promise<PersonOfToken> {
   return serverCalls()
     .whoAmI({ personalToken })
     .catch((error: Error) => refuseFailedServiceCall(error, failedStep, refusedToken));
 }
 
-function settled(project: ProjectAddress): Omit<SettledProject, 'personalToken'> {
+function settled(project: ProjectAddress): Omit<SettledProject, "personalToken"> {
   return {
     projectId: asConfigProject(project),
     projectPageUrl: projectPageUrl(project),

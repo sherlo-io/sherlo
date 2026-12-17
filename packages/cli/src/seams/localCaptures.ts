@@ -11,19 +11,19 @@
  * The record is kept and read back whole; only its `sceneId` (or `storyId`) is read, to tell the id
  * as it was given, because the folder's name has the id cleaned (`Inbox/Full` is `Inbox-Full` there).
  */
-import fs from 'fs';
-import path from 'path';
-import { EXIT_SIGINT, EXIT_SIGTERM } from '../helpers/exitCodes';
-import type { SceneLeft } from '../render/capturedScene';
-import { ENDING_WORDS } from '../render/sinceLastRunLines';
-import type { LocalDevice } from './localDevice';
+import fs from "fs";
+import path from "path";
+import { EXIT_SIGINT, EXIT_SIGTERM } from "../helpers/exitCodes";
+import type { SceneLeft } from "../render/capturedScene";
+import { ENDING_WORDS } from "../render/sinceLastRunLines";
+import type { LocalDevice } from "./localDevice";
 
-export const CAPTURES_FOLDER = path.join('.sherlo', 'captures');
-const RECORD_FILE = 'record.json';
-export const SCREEN_FILE = 'screen.png';
-export const ENDED_ON_FILE = 'ended-on.png';
-const DEVICE_FILE = 'device.json';
-const CAPTURING_FILE = 'capturing';
+export const CAPTURES_FOLDER = path.join(".sherlo", "captures");
+const RECORD_FILE = "record.json";
+export const SCREEN_FILE = "screen.png";
+export const ENDED_ON_FILE = "ended-on.png";
+const DEVICE_FILE = "device.json";
+const CAPTURING_FILE = "capturing";
 const STALE_MARKER_MS = 15 * 60 * 1000;
 
 /** One capture's folder, made and waiting to be filled. */
@@ -50,8 +50,8 @@ export type KeptCapture = {
  * capture running now.
  */
 export function newCapture(root: string, id: string, now = new Date()): NewCapture {
-  const time = now.toISOString().replace(/:/g, '-');
-  const folder = path.join(root, CAPTURES_FOLDER, `${time}_${id.replace(/[^\w.-]/g, '-')}`);
+  const time = now.toISOString().replace(/:/g, "-");
+  const folder = path.join(root, CAPTURES_FOLDER, `${time}_${id.replace(/[^\w.-]/g, "-")}`);
   fs.mkdirSync(folder, { recursive: true });
   fs.writeFileSync(path.join(folder, CAPTURING_FILE), id);
   return {
@@ -67,7 +67,7 @@ export function newCapture(root: string, id: string, now = new Date()): NewCaptu
  */
 export function keepCapture(
   capture: NewCapture,
-  kept: { record: unknown; device?: LocalDevice }
+  kept: { record: unknown; device?: LocalDevice },
 ): void {
   const write = (file: string, value: unknown) =>
     fs.writeFileSync(path.join(capture.folder, file), `${JSON.stringify(value, null, 2)}\n`);
@@ -88,7 +88,7 @@ export function dropCapture(capture: NewCapture): void {
  */
 export async function guardCapture<T>(
   capture: NewCapture | undefined,
-  run: () => Promise<T>
+  run: () => Promise<T>,
 ): Promise<T> {
   if (!capture) return run();
   const exitCodes = { SIGINT: EXIT_SIGINT, SIGTERM: EXIT_SIGTERM } as const;
@@ -122,7 +122,7 @@ export function readCapturingIds(root: string, now = Date.now()): string[] {
       const markerFile = path.join(captures, name, CAPTURING_FILE);
       if (now - fs.statSync(markerFile).mtimeMs >= STALE_MARKER_MS) return [];
       // The marker holds the id as given; one that holds nothing falls back to the folder's name.
-      return [fs.readFileSync(markerFile, 'utf8') || idOfFolder(name)];
+      return [fs.readFileSync(markerFile, "utf8") || idOfFolder(name)];
     } catch {
       // No marker in this folder (or the entry is not a folder): it is not being captured.
       return [];
@@ -141,7 +141,7 @@ export function samePicture(first: string, second: string): boolean {
 
 /** The story or scene id a capture folder's name carries after its time. */
 function idOfFolder(name: string): string {
-  return name.split('_').slice(1).join('_');
+  return name.split("_").slice(1).join("_");
 }
 
 /**
@@ -152,7 +152,7 @@ function idOfFolder(name: string): string {
 function idOfRecord(record: unknown): string | undefined {
   const named = record as { sceneId?: unknown; storyId?: unknown } | null;
   const id = named?.sceneId ?? named?.storyId;
-  return typeof id === 'string' && id !== '' ? id : undefined;
+  return typeof id === "string" && id !== "" ? id : undefined;
 }
 
 /** Every kept capture of the project, oldest first; a folder that is not a capture is left out. */
@@ -165,8 +165,8 @@ export function readKeptCaptures(root: string): KeptCapture[] {
     .flatMap((name): KeptCapture[] => {
       const folder = path.join(captures, name);
       if (!fs.existsSync(path.join(folder, RECORD_FILE))) return [];
-      const time = name.split('_')[0];
-      const read = (file: string) => JSON.parse(fs.readFileSync(path.join(folder, file), 'utf8'));
+      const time = name.split("_")[0];
+      const read = (file: string) => JSON.parse(fs.readFileSync(path.join(folder, file), "utf8"));
       const screenPath = path.join(folder, SCREEN_FILE);
       const endedPath = path.join(folder, ENDED_ON_FILE);
       try {
@@ -175,7 +175,7 @@ export function readKeptCaptures(root: string): KeptCapture[] {
           {
             folder,
             // The folder's `2026-11-01T09-30-00.000Z` is the time `2026-11-01T09:30:00.000Z`.
-            at: time.replace(/T(\d+)-(\d+)-/, 'T$1:$2:'),
+            at: time.replace(/T(\d+)-(\d+)-/, "T$1:$2:"),
             id: idOfRecord(record) ?? idOfFolder(name),
             record,
             ...(fs.existsSync(screenPath) && { screenPath }),
@@ -193,10 +193,10 @@ export function readKeptCaptures(root: string): KeptCapture[] {
     });
 }
 
-type LastRun = NonNullable<SceneLeft['lastRun']>;
+type LastRun = NonNullable<SceneLeft["lastRun"]>;
 
 /** The endings a scene can be compared by, from the one that got least far to the one that got furthest. */
-const FURTHEST_LAST: LastRun['ending'][] = ['never-reached', 'never-settled', 'captured'];
+const FURTHEST_LAST: LastRun["ending"][] = ["never-reached", "never-settled", "captured"];
 
 /**
  * How the scene ended the last time it was kept, set against how it ended now. `lastRun` is that
@@ -206,7 +206,7 @@ const FURTHEST_LAST: LastRun['ending'][] = ['never-reached', 'never-settled', 'c
 export function changeSinceLastKeptRun(
   root: string,
   sceneId: string,
-  now: LastRun
+  now: LastRun,
 ): { lastRun?: LastRun; change?: string } {
   const last = readKeptCaptures(root)
     .filter((kept) => kept.id === sceneId)
@@ -218,20 +218,20 @@ export function changeSinceLastKeptRun(
   return {
     lastRun: last,
     ...(gotLessFar && {
-      change: `${sceneId} got less far than its last kept run: was ${ENDING_WORDS[last.ending]} on ${last.route.join(' › ')}, now ${ENDING_WORDS[now.ending]} on ${now.route.join(' › ')}`,
+      change: `${sceneId} got less far than its last kept run: was ${ENDING_WORDS[last.ending]} on ${last.route.join(" › ")}, now ${ENDING_WORDS[now.ending]} on ${now.route.join(" › ")}`,
     }),
   };
 }
 
 /** Whether an ending is a scene that came up and kept its picture, whether or not a request was refused. */
 export function sceneCameUp<Answer extends { kind?: string }>(
-  answer: Answer | null | undefined
-): answer is Extract<Answer, { kind: 'scene' | 'incomplete' }> {
-  return answer?.kind === 'scene' || answer?.kind === 'incomplete';
+  answer: Answer | null | undefined,
+): answer is Extract<Answer, { kind: "scene" | "incomplete" }> {
+  return answer?.kind === "scene" || answer?.kind === "incomplete";
 }
 
 /** How an ending stands with the picture: captured, ended on the red error screen, or not captured at all. */
-export type PictureEnding = 'captured' | 'threw' | 'not-captured';
+export type PictureEnding = "captured" | "threw" | "not-captured";
 
 /**
  * Whether a capture's frame is saved as the scene's picture, and what stands in its place when it
@@ -242,11 +242,11 @@ export type PictureEnding = 'captured' | 'threw' | 'not-captured';
 export function pictureKeptFor(
   root: string,
   id: string,
-  ending: { kind?: string; threw?: unknown }
+  ending: { kind?: string; threw?: unknown },
 ): { saves: boolean; ending: PictureEnding; lastPicture?: string } {
   const threw = (ending as { threw?: unknown }).threw;
-  const how: PictureEnding = !sceneCameUp(ending) ? 'not-captured' : threw ? 'threw' : 'captured';
-  if (how === 'captured') return { saves: true, ending: how };
+  const how: PictureEnding = !sceneCameUp(ending) ? "not-captured" : threw ? "threw" : "captured";
+  if (how === "captured") return { saves: true, ending: how };
   const lastPicture = readKeptCaptures(root)
     .filter((kept) => kept.id === id && kept.screenPath)
     .pop()?.screenPath;
@@ -261,8 +261,8 @@ export function lastRunOf(record: unknown): LastRun | undefined {
     stayedOn?: string[];
     unanswered?: unknown[];
   } | null;
-  const ending = sceneCameUp(kept) ? 'captured' : kept?.kind;
-  if (ending !== 'captured' && ending !== 'never-settled' && ending !== 'never-reached') {
+  const ending = sceneCameUp(kept) ? "captured" : kept?.kind;
+  if (ending !== "captured" && ending !== "never-settled" && ending !== "never-reached") {
     return undefined;
   }
   return {

@@ -11,9 +11,9 @@
  * `team:write` for exactly that reason - the same shape `team:read` gets for
  * `listTeams` (../teamList/listTeamsRequest).
  */
-import fetch from 'node-fetch';
-import { postSetupGraphql } from '../../helpers/graphqlRequest';
-import type { TeamCreated } from '../../render/teamCreated';
+import fetch from "node-fetch";
+import { postSetupGraphql } from "../../helpers/graphqlRequest";
+import type { TeamCreated } from "../../render/teamCreated";
 
 /**
  * `mutation createTeam`.
@@ -34,7 +34,7 @@ const CREATE_TEAM_MUTATION = `
 export class CreateTeamAuthError extends Error {
   constructor(message: string) {
     super(message);
-    this.name = 'CreateTeamAuthError';
+    this.name = "CreateTeamAuthError";
   }
 }
 
@@ -50,7 +50,7 @@ export type CreateTeamEffects = {
 export const REAL_CREATE_TEAM_EFFECTS: CreateTeamEffects = {
   fetch,
   endpointUrl: () => {
-    const sdkEnv = require('@sherlo/sdk-client/dist/env.json');
+    const sdkEnv = require("@sherlo/sdk-client/dist/env.json");
     return process.env.SHERLO_API_URL ?? sdkEnv.endpoints.url;
   },
 };
@@ -63,7 +63,7 @@ export const REAL_CREATE_TEAM_EFFECTS: CreateTeamEffects = {
  */
 async function createTeamRequest(
   { name, personalToken }: { name: string; personalToken: string },
-  effects: CreateTeamEffects = REAL_CREATE_TEAM_EFFECTS
+  effects: CreateTeamEffects = REAL_CREATE_TEAM_EFFECTS,
 ): Promise<TeamCreated> {
   const data = await postSetupGraphql<{ createTeam?: Partial<TeamCreated> | null }>({
     effects,
@@ -77,8 +77,8 @@ async function createTeamRequest(
 
   if (!team?.name || !team.id) {
     throw new Error(
-      'The API answered without the team it created. Check the Sherlo web app before ' +
-        'retrying - a team may exist whose id was never shown.'
+      "The API answered without the team it created. Check the Sherlo web app before " +
+        "retrying - a team may exist whose id was never shown.",
     );
   }
 

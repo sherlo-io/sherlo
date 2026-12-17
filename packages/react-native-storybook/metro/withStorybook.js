@@ -1,30 +1,30 @@
-'use strict';
+"use strict";
 
-var fs = require('fs');
-var path = require('path');
+var fs = require("fs");
+var path = require("path");
 
-var applySherloTransforms = require('./applySherloTransforms');
-var ensureStorybookRequires = require('./ensureStorybookRequires');
+var applySherloTransforms = require("./applySherloTransforms");
+var ensureStorybookRequires = require("./ensureStorybookRequires");
 var resolveConfigDir = ensureStorybookRequires.resolveConfigDir;
-var whatThisBuildCarries = require('./sherloBuild').whatThisBuildCarries;
-var detectStorybookSetup = require('./detectStorybookSetup').detectStorybookSetup;
-var findStorybookEntry = require('./detectStorybookSetup').findStorybookEntry;
-var applyLaunchTimeEntry = require('./launchTimeEntry').applyLaunchTimeEntry;
-var applyCodeStampPolyfill = require('./launchTimeEntry').applyCodeStampPolyfill;
-var writeBundledScenesModule = require('./sceneFiles').writeBundledScenesModule;
-var keepSceneListCurrent = require('./sceneFiles').keepSceneListCurrent;
-var fileWatcherOfMetro = require('./sceneFiles').fileWatcherOfMetro;
-var projectRootOf = require('./projectPaths').projectRootOf;
-var sherloCacheFolder = require('./projectPaths').sherloCacheFolder;
-var resolvesToFile = require('./mockShims').resolvesToFile;
+var whatThisBuildCarries = require("./sherloBuild").whatThisBuildCarries;
+var detectStorybookSetup = require("./detectStorybookSetup").detectStorybookSetup;
+var findStorybookEntry = require("./detectStorybookSetup").findStorybookEntry;
+var applyLaunchTimeEntry = require("./launchTimeEntry").applyLaunchTimeEntry;
+var applyCodeStampPolyfill = require("./launchTimeEntry").applyCodeStampPolyfill;
+var writeBundledScenesModule = require("./sceneFiles").writeBundledScenesModule;
+var keepSceneListCurrent = require("./sceneFiles").keepSceneListCurrent;
+var fileWatcherOfMetro = require("./sceneFiles").fileWatcherOfMetro;
+var projectRootOf = require("./projectPaths").projectRootOf;
+var sherloCacheFolder = require("./projectPaths").sherloCacheFolder;
+var resolvesToFile = require("./mockShims").resolvesToFile;
 
-var SDK_PACKAGE_NAME = '@sherlo/react-native-storybook';
-var STAND_IN_MODULE = '@sherlo/react-native-storybook/dist/offStandIn.js';
+var SDK_PACKAGE_NAME = "@sherlo/react-native-storybook";
+var STAND_IN_MODULE = "@sherlo/react-native-storybook/dist/offStandIn.js";
 
 // Storybook's two Metro wrappers: the older one in its metro folder, on the versions that have it,
 // and the newer one at its package root.
-var OLDER_STORYBOOK_WRAPPER = '@storybook/react-native/metro/withStorybook';
-var NEWER_STORYBOOK_WRAPPER = '@storybook/react-native/withStorybook';
+var OLDER_STORYBOOK_WRAPPER = "@storybook/react-native/metro/withStorybook";
+var NEWER_STORYBOOK_WRAPPER = "@storybook/react-native/withStorybook";
 
 // A Storybook wrapper module, however it exports its withStorybook.
 function storybookWrapperOf(wrapperModule) {
@@ -43,7 +43,7 @@ function storybookWrapperOf(wrapperModule) {
  * @returns {Function}
  */
 function loadStorybookWrapper(requiringFile, wrapperModuleNames) {
-  var requireFromThere = require('module').createRequire(requiringFile);
+  var requireFromThere = require("module").createRequire(requiringFile);
   for (var i = 0; i < wrapperModuleNames.length; i++) {
     var isLastName = i === wrapperModuleNames.length - 1;
     try {
@@ -67,7 +67,7 @@ function loadOldSetupStorybookWrapper() {
  * newer one, else the older one Storybook 9.0 still ships alone.
  */
 function loadNewerStorybookWrapper(projectRoot) {
-  return loadStorybookWrapper(path.join(projectRoot, 'package.json'), [
+  return loadStorybookWrapper(path.join(projectRoot, "package.json"), [
     NEWER_STORYBOOK_WRAPPER,
     OLDER_STORYBOOK_WRAPPER,
   ]);
@@ -85,12 +85,12 @@ function loadNewerStorybookWrapper(projectRoot) {
  *   the config loads in the bundling process itself, whose arguments hold `--dev false`.
  */
 function isReleaseBundle() {
-  if (process.env.NODE_ENV === 'production') return true;
+  if (process.env.NODE_ENV === "production") return true;
 
   var commandLine = process.argv;
   for (var i = 0; i < commandLine.length; i++) {
-    if (commandLine[i] === '--dev=false') return true;
-    if (commandLine[i] === '--dev' && commandLine[i + 1] === 'false') return true;
+    if (commandLine[i] === "--dev=false") return true;
+    if (commandLine[i] === "--dev" && commandLine[i + 1] === "false") return true;
   }
   return false;
 }
@@ -108,7 +108,7 @@ function isReleaseBundle() {
 function withoutSherloOrStorybook(config, opts, storybookWrapper) {
   var configWithoutStorybook = storybookWrapper(
     config,
-    Object.assign({}, opts, { enabled: false, onDisabledRemoveStorybook: true })
+    Object.assign({}, opts, { enabled: false, onDisabledRemoveStorybook: true }),
   );
   var resolveAsTheProjectDoes = applySherloTransforms.resolveThroughConfig(configWithoutStorybook);
   var storybookConfigDir = resolveConfigDir(projectRootOf(config), opts);
@@ -120,9 +120,9 @@ function withoutSherloOrStorybook(config, opts, storybookWrapper) {
     var resolution = resolveAsTheProjectDoes(context, moduleName, platform);
     var isInsideStorybookConfigDir =
       resolution &&
-      resolution.type === 'sourceFile' &&
+      resolution.type === "sourceFile" &&
       applySherloTransforms.isInsideFolder(resolution.filePath, storybookConfigDir);
-    return isInsideStorybookConfigDir ? { type: 'empty' } : resolution;
+    return isInsideStorybookConfigDir ? { type: "empty" } : resolution;
   }
 
   return Object.assign({}, configWithoutStorybook, {
@@ -140,8 +140,8 @@ function defaultSetupStorybookEntry(projectRoot, opts) {
   var storybookEntry = findStorybookEntry(projectRoot, opts && opts.configPath);
   if (!storybookEntry) return null;
 
-  var setup = detectStorybookSetup(fs.readFileSync(storybookEntry, 'utf8'));
-  return setup === 'default' ? storybookEntry : null;
+  var setup = detectStorybookSetup(fs.readFileSync(storybookEntry, "utf8"));
+  return setup === "default" ? storybookEntry : null;
 }
 
 /**
@@ -181,10 +181,10 @@ function hasNoStorybook(projectRoot, opts) {
  * with only the app's side. No Storybook wrapper is loaded and no setup file is written.
  */
 function withScenesOnly(config, opts, sherloBuild) {
-  if (sherloBuild === 'off') return config;
+  if (sherloBuild === "off") return config;
   return withSceneBoot(
     applyLaunchTimeEntry(applySherloTransforms(config, opts), null, sherloBuild),
-    true
+    true,
   );
 }
 
@@ -194,10 +194,10 @@ function withScenesOnly(config, opts, sherloBuild) {
  */
 function sdkFileOfProject(projectRoot, relativePath) {
   try {
-    var requireFromProject = require('module').createRequire(
-      path.join(projectRoot, 'package.json')
+    var requireFromProject = require("module").createRequire(
+      path.join(projectRoot, "package.json"),
     );
-    var sdkFolder = path.dirname(requireFromProject.resolve(SDK_PACKAGE_NAME + '/package.json'));
+    var sdkFolder = path.dirname(requireFromProject.resolve(SDK_PACKAGE_NAME + "/package.json"));
     return fs.realpathSync(path.join(sdkFolder, relativePath));
   } catch (_) {
     return null;
@@ -226,9 +226,9 @@ function sdkFileOfProject(projectRoot, relativePath) {
  */
 function withSceneBoot(config, installWithNoScene) {
   var projectRoot = projectRootOf(config);
-  var sceneBootModule = sdkFileOfProject(projectRoot, 'dist/sceneBoot.js');
-  var emptySceneList = sdkFileOfProject(projectRoot, 'dist/bundledScenes.js');
-  var emptySceneBootSlot = sdkFileOfProject(projectRoot, 'dist/sceneBootSlot.js');
+  var sceneBootModule = sdkFileOfProject(projectRoot, "dist/sceneBoot.js");
+  var emptySceneList = sdkFileOfProject(projectRoot, "dist/bundledScenes.js");
+  var emptySceneBootSlot = sdkFileOfProject(projectRoot, "dist/sceneBootSlot.js");
   if (!sceneBootModule || !emptySceneList) return config;
   var cacheDir = sherloCacheFolder(projectRoot);
   var sceneList = writeBundledScenesModule(projectRoot, cacheDir, installWithNoScene);
@@ -241,13 +241,13 @@ function withSceneBoot(config, installWithNoScene) {
       return (
         !!emptyFile &&
         !!resolution &&
-        resolution.type === 'sourceFile' &&
+        resolution.type === "sourceFile" &&
         path.basename(resolution.filePath) === path.basename(emptyFile) &&
         resolvesToFile(resolution, emptyFile)
       );
     }
-    if (isTheFile(emptySceneList)) return { type: 'sourceFile', filePath: sceneList };
-    if (isTheFile(emptySceneBootSlot)) return { type: 'sourceFile', filePath: sceneBootModule };
+    if (isTheFile(emptySceneList)) return { type: "sourceFile", filePath: sceneList };
+    if (isTheFile(emptySceneBootSlot)) return { type: "sourceFile", filePath: sceneBootModule };
     return resolution;
   }
 
@@ -291,9 +291,9 @@ function withStorybook(config, opts) {
   // A config another wrapper made lazy - Metro's function form (withRozenite returns
   // `async () => config`) or a promise - is not an object yet: copying it would keep nothing.
   // Hand Metro the same function form back, applying Sherlo once the config is known.
-  if (typeof config === 'function' || isPromise(config)) {
+  if (typeof config === "function" || isPromise(config)) {
     return function withStorybookOnceResolved() {
-      var lazyConfig = typeof config === 'function' ? config.apply(this, arguments) : config;
+      var lazyConfig = typeof config === "function" ? config.apply(this, arguments) : config;
       return Promise.resolve(lazyConfig).then(function (resolved) {
         return withStorybook(resolved, opts);
       });
@@ -308,7 +308,7 @@ function withStorybook(config, opts) {
     return withScenesOnly(config, opts, thisBuild.sherloBuild);
   }
 
-  if (thisBuild.sherloBuild === 'off') {
+  if (thisBuild.sherloBuild === "off") {
     var storybookWrapper = defaultSetupEntry
       ? loadNewerStorybookWrapper(projectRoot)
       : loadOldSetupStorybookWrapper();
@@ -331,7 +331,7 @@ function withStorybook(config, opts) {
 }
 
 function isPromise(value) {
-  return !!value && typeof value.then === 'function';
+  return !!value && typeof value.then === "function";
 }
 
 module.exports = withStorybook;

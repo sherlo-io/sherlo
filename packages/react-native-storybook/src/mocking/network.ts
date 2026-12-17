@@ -1,13 +1,13 @@
-import { NetworkMocks, NO_NETWORK_MOCKS } from './networkDeclaration';
-import { mockedFetchOf } from './networkFetch';
-import { mockedXhrOf, XhrClass } from './networkXhr';
-import { RecordRefusal, setNetworkMocks, unmatchedRequestVerdict } from './networkRules';
-import { TurboModule, TurboModuleRegistry } from 'react-native';
-import { holdNativeSockets, NativeSocketModule } from './networkSocket';
-import { isACapture } from './stillReal';
-import { handRulesToNative, listenForNativeUnanswered } from './networkNative';
-import { isBundlerSocketUrl } from '../bundlerOrigin';
-import SherloModule from '../SherloModule';
+import { NetworkMocks, NO_NETWORK_MOCKS } from "./networkDeclaration";
+import { mockedFetchOf } from "./networkFetch";
+import { mockedXhrOf, XhrClass } from "./networkXhr";
+import { RecordRefusal, setNetworkMocks, unmatchedRequestVerdict } from "./networkRules";
+import { TurboModule, TurboModuleRegistry } from "react-native";
+import { holdNativeSockets, NativeSocketModule } from "./networkSocket";
+import { isACapture } from "./stillReal";
+import { handRulesToNative, listenForNativeUnanswered } from "./networkNative";
+import { isBundlerSocketUrl } from "../bundlerOrigin";
+import SherloModule from "../SherloModule";
 
 /**
  * WHERE THE RULES MEET THE APP - the one place `fetch` and `XMLHttpRequest` are replaced, and the
@@ -42,7 +42,7 @@ let stopListeningToNative: () => void = () => {};
  */
 export function activateNetworkMocks(mocks: NetworkMocks, recordRefusal: RecordRefusal): void {
   const mode = SherloModule.getMode();
-  if (mode !== 'testing' && mode !== 'storybook') return;
+  if (mode !== "testing" && mode !== "storybook") return;
 
   holdWebSockets();
   const storyDeclaredNetworkMocks =
@@ -54,16 +54,16 @@ export function activateNetworkMocks(mocks: NetworkMocks, recordRefusal: RecordR
   // listed and let through there, held by the story's socket rules (or refused) in a story that
   // declared network mocks, the app's own everywhere else.
   if (!storyDeclaredNetworkMocks && isACapture()) {
-    setNetworkMocks({ rules: [], passthrough: true, sockets: [] }, recordRefusal, 'listed');
-    handRulesToNative([], 'passthrough');
+    setNetworkMocks({ rules: [], passthrough: true, sockets: [] }, recordRefusal, "listed");
+    handRulesToNative([], "passthrough");
     install();
     return;
   }
 
-  setNetworkMocks(mocks, recordRefusal, storyDeclaredNetworkMocks ? 'held' : 'untouched');
+  setNetworkMocks(mocks, recordRefusal, storyDeclaredNetworkMocks ? "held" : "untouched");
   handRulesToNative(
     mocks.rules,
-    storyDeclaredNetworkMocks ? unmatchedRequestVerdict() : 'passthrough'
+    storyDeclaredNetworkMocks ? unmatchedRequestVerdict() : "passthrough",
   );
   if (storyDeclaredNetworkMocks) install();
   else restore();
@@ -82,13 +82,13 @@ let releaseSockets: (() => void) | null = null;
  */
 export function holdWebSockets(): void {
   const mode = SherloModule.getMode();
-  if (mode !== 'testing' && mode !== 'storybook') return;
+  if (mode !== "testing" && mode !== "storybook") return;
   if (releaseSockets) return;
 
   const nativeSockets = TurboModuleRegistry.get<NativeSocketModule & TurboModule>(
-    'WebSocketModule'
+    "WebSocketModule",
   );
-  if (!nativeSockets || typeof nativeSockets.connect !== 'function') return;
+  if (!nativeSockets || typeof nativeSockets.connect !== "function") return;
 
   releaseSockets = holdNativeSockets(nativeSockets, isBundlerSocketUrl);
 }
@@ -108,7 +108,7 @@ export function __releaseWebSocketsForTests(): void {
  */
 export function sherloFetch(
   input: Parameters<typeof fetch>[0],
-  init?: Parameters<typeof fetch>[1]
+  init?: Parameters<typeof fetch>[1],
 ): Promise<Response> {
   return (realNetwork?.fetch ?? globalThis.fetch)(input, init);
 }
@@ -116,7 +116,7 @@ export function sherloFetch(
 /** Put the real fetch and XMLHttpRequest back, and leave no rules in effect. */
 export function clearNetworkMocks(): void {
   setNetworkMocks(NO_NETWORK_MOCKS, () => {});
-  handRulesToNative([], 'passthrough');
+  handRulesToNative([], "passthrough");
   restore();
 }
 

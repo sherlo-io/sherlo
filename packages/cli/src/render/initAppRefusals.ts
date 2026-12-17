@@ -4,9 +4,9 @@
  * Pure, like everything under ./: state in, the `message` and `below` that `throwError` prints.
  * What every refusal ends on, and how it is built, is ./initRefusal.
  */
-import { renderCode } from './initLines';
-import type { FeedbackReader } from './initFeedback';
-import type { InitRefusal } from './initRefusal';
+import { renderCode } from "./initLines";
+import type { FeedbackReader } from "./initFeedback";
+import type { InitRefusal } from "./initRefusal";
 import {
   commandLine,
   plainWords,
@@ -14,13 +14,13 @@ import {
   commandsThenSetupLines,
   makeRefusal,
   goToFolderLines,
-} from './initRefusal';
+} from "./initRefusal";
 
 /** The folder has no package.json at all. */
 export function renderNotInAnApp({ folder }: { folder: string }): InitRefusal {
   return makeRefusal(
     `No package.json in ${folder}`,
-    goToFolderLines("your app's folder", '<your app folder>')
+    goToFolderLines("your app's folder", "<your app folder>"),
   );
 }
 
@@ -35,12 +35,12 @@ export function renderMonorepoRoot({ appFolders }: { appFolders: string[] }): In
       ? goToFolderLines("the app's folder", appFolders[0])
       : appFolders.length > 1
         ? [
-            plainWords('Apps found:'),
+            plainWords("Apps found:"),
             ...appFolders.map((folder) => commandLine(folder)),
-            '',
+            "",
             // A placeholder, not the first app: a real folder here reads as setup's own pick.
-            ...commandsThenSetupLines('Go to the one to test and run setup again:', [
-              'cd <your app folder>',
+            ...commandsThenSetupLines("Go to the one to test and run setup again:", [
+              "cd <your app folder>",
             ]),
           ]
         : // NO APP IN ANY WORKSPACE: a folder placeholder would send the reader looking for one
@@ -50,7 +50,7 @@ export function renderMonorepoRoot({ appFolders }: { appFolders: string[] }): In
             ...commandsThenSetupLines("Run setup inside your React Native app's folder:"),
           ];
 
-  return makeRefusal('This folder is a monorepo root', fix);
+  return makeRefusal("This folder is a monorepo root", fix);
 }
 
 /**
@@ -71,12 +71,12 @@ export function renderWorkspacesWrongShape({
   installCommand: string;
 }): InitRefusal {
   return makeRefusal(`"workspaces" in ${file} isn't a list of folders`, [
-    plainWords('It holds:'),
+    plainWords("It holds:"),
     commandLine(`"workspaces": ${JSON.stringify(value)}`),
     plainWords("Change it to a list of your apps' folders, like:"),
     commandLine('"workspaces": ["apps/*"]'),
-    '',
-    ...commandsThenSetupLines('Install your dependencies, then run setup again:', [installCommand]),
+    "",
+    ...commandsThenSetupLines("Install your dependencies, then run setup again:", [installCommand]),
   ]);
 }
 
@@ -84,7 +84,7 @@ export function renderWorkspacesWrongShape({
 export function renderNoReactNative(): InitRefusal {
   return makeRefusal(
     "package.json doesn't list react-native",
-    goToFolderLines("your React Native app's folder", '<your app folder>')
+    goToFolderLines("your React Native app's folder", "<your app folder>"),
   );
 }
 
@@ -94,7 +94,7 @@ export function renderNoReactNative(): InitRefusal {
  */
 export function renderNoPackageManager(): InitRefusal {
   return makeRefusal("Can't tell which package manager this app uses", [
-    plainWords('Install your dependencies with your package manager, so it writes its lockfile.'),
+    plainWords("Install your dependencies with your package manager, so it writes its lockfile."),
     ...rerunLines(),
   ]);
 }
@@ -115,13 +115,13 @@ export function renderTwoLockfiles({
   managers: string[];
 }): InitRefusal {
   return makeRefusal("Can't tell which package manager this app uses", [
-    plainWords('Lockfiles of more than one package manager:'),
+    plainWords("Lockfiles of more than one package manager:"),
     ...lockfiles.map((lockfile) => commandLine(lockfile)),
-    '',
+    "",
     plainWords("Delete the lockfile of the one you don't use, or name yours in package.json:"),
     ...managers.map((manager) => `  ${renderCode(`"packageManager": "${manager}@<version>"`)}`),
     plainWords(
-      `<version> is what ${managers.map((manager) => `\`${manager} --version\``).join(' or ')} prints.`
+      `<version> is what ${managers.map((manager) => `\`${manager} --version\``).join(" or ")} prints.`,
     ),
     ...rerunLines(),
   ]);
@@ -139,7 +139,7 @@ export function renderPackagesNotInstalled({
   installCommand: string;
 }): InitRefusal {
   return makeRefusal(`${packageName} isn't installed`, [
-    ...commandsThenSetupLines('Install your dependencies, then run setup again:', [installCommand]),
+    ...commandsThenSetupLines("Install your dependencies, then run setup again:", [installCommand]),
   ]);
 }
 
@@ -161,13 +161,13 @@ export function renderPlugNPlay({
 }): InitRefusal {
   return makeRefusal("Setup can't read packages installed with Yarn Plug'n'Play", [
     ...(pnpLine
-      ? [plainWords(`Change this line in ${yarnrc}:`), commandLine(pnpLine), plainWords('to:')]
+      ? [plainWords(`Change this line in ${yarnrc}:`), commandLine(pnpLine), plainWords("to:")]
       : yarnrcExists
         ? [plainWords(`Add this line to ${yarnrc}:`)]
         : [plainWords(`Create ${yarnrc} with this line:`)]),
-    commandLine('nodeLinker: node-modules'),
-    '',
-    ...commandsThenSetupLines('Install your dependencies, then run setup again:', ['yarn install']),
+    commandLine("nodeLinker: node-modules"),
+    "",
+    ...commandsThenSetupLines("Install your dependencies, then run setup again:", ["yarn install"]),
   ]);
 }
 
@@ -184,7 +184,7 @@ export function renderReactNativeTooOld({
   expoSdk,
   minExpoSdk,
   addReactNativeCommand,
-  reader = 'person',
+  reader = "person",
 }: {
   current: string;
   min: string;
@@ -201,23 +201,23 @@ export function renderReactNativeTooOld({
       ? `Expo SDK ${expoSdk} is too old: Sherlo needs Expo SDK ${minExpoSdk} or newer`
       : `React Native ${current} is too old: Sherlo needs ${min} or newer`;
   return makeRefusal(title, [
-    ...(reader === 'agent'
-      ? [plainWords("AI agents upgrade it only with the user's OK."), '']
+    ...(reader === "agent"
+      ? [plainWords("AI agents upgrade it only with the user's OK."), ""]
       : []),
     ...(isExpo
       ? [
-          ...commandsThenSetupLines('Upgrade Expo, then run setup again:', [
+          ...commandsThenSetupLines("Upgrade Expo, then run setup again:", [
             `npx expo install expo@^${minExpoSdk}.0.0`,
-            'npx expo install --fix',
+            "npx expo install --fix",
           ]),
         ]
       : [
           plainWords(
-            "Make the native changes React Native's Upgrade Helper lists for your versions:"
+            "Make the native changes React Native's Upgrade Helper lists for your versions:",
           ),
-          commandLine('https://react-native-community.github.io/upgrade-helper'),
-          '',
-          ...commandsThenSetupLines('Then upgrade the package and run setup again:', [
+          commandLine("https://react-native-community.github.io/upgrade-helper"),
+          "",
+          ...commandsThenSetupLines("Then upgrade the package and run setup again:", [
             addReactNativeCommand,
           ]),
         ]),
@@ -228,8 +228,8 @@ export function renderReactNativeTooOld({
 export function renderInvalidJson({ path, reason }: { path: string; reason: string }): InitRefusal {
   return makeRefusal(`${path} isn't valid JSON`, [
     plainWords(reason),
-    '',
-    ...commandsThenSetupLines('Fix the file, then run setup again:'),
+    "",
+    ...commandsThenSetupLines("Fix the file, then run setup again:"),
   ]);
 }
 
@@ -246,21 +246,21 @@ export function renderFileAccessFailed({
   file,
   cause,
 }: {
-  access: 'read' | 'write';
+  access: "read" | "write";
   file: string;
   cause: { blocker: string } | { reason: string };
 }): InitRefusal {
   return makeRefusal(
     `Setup can't ${access} ${file}`,
-    'blocker' in cause
+    "blocker" in cause
       ? [plainWords(cause.blocker), ...rerunLines()]
       : [
           plainWords(cause.reason),
-          '',
+          "",
           ...commandsThenSetupLines(
-            'Fix the error, then run setup again. It picks up where it stopped:'
+            "Fix the error, then run setup again. It picks up where it stopped:",
           ),
-        ]
+        ],
   );
 }
 
@@ -284,10 +284,10 @@ export function renderInstalledPackageUnreadable({
 }): InitRefusal {
   return makeRefusal(`Can't read ${unreadable}`, [
     plainWords(reason),
-    '',
+    "",
     ...commandsThenSetupLines(
       `Delete the ${packageFolder} folder, then reinstall and run setup again:`,
-      [installCommand]
+      [installCommand],
     ),
   ]);
 }

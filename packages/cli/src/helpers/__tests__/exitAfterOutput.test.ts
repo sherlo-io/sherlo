@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import exitAfterOutput, { OUTPUT_WAIT_LIMIT_MS } from '../exitAfterOutput';
+import { afterEach, describe, expect, it, vi } from "vitest";
+import exitAfterOutput, { OUTPUT_WAIT_LIMIT_MS } from "../exitAfterOutput";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -12,21 +12,21 @@ function pipesThatTakeTheirTime() {
     if (callback) releases.push(callback);
     return true;
   }) as unknown as () => never;
-  vi.spyOn(process.stdout, 'write').mockImplementation(hold());
-  vi.spyOn(process.stderr, 'write').mockImplementation(hold());
+  vi.spyOn(process.stdout, "write").mockImplementation(hold());
+  vi.spyOn(process.stderr, "write").mockImplementation(hold());
   return releases;
 }
 
-describe('the exit that waits for the output', () => {
-  it('ends the process only after stdout and stderr have taken every queued byte', async () => {
+describe("the exit that waits for the output", () => {
+  it("ends the process only after stdout and stderr have taken every queued byte", async () => {
     const releases = pipesThatTakeTheirTime();
-    const exit = vi.spyOn(process, 'exit').mockImplementation((() => undefined) as never);
+    const exit = vi.spyOn(process, "exit").mockImplementation((() => undefined) as never);
 
     const ended = exitAfterOutput(3);
     await new Promise((resolve) => setImmediate(resolve));
     expect(
       exit,
-      'the bytes are still queued, so the process must still be alive'
+      "the bytes are still queued, so the process must still be alive",
     ).not.toHaveBeenCalled();
 
     releases.forEach((release) => release());
@@ -34,11 +34,11 @@ describe('the exit that waits for the output', () => {
     expect(exit).toHaveBeenCalledExactlyOnceWith(3);
   });
 
-  it('ends the process with the same code when a reader never takes the bytes', async () => {
+  it("ends the process with the same code when a reader never takes the bytes", async () => {
     vi.useFakeTimers();
     try {
       pipesThatTakeTheirTime();
-      const exit = vi.spyOn(process, 'exit').mockImplementation((() => undefined) as never);
+      const exit = vi.spyOn(process, "exit").mockImplementation((() => undefined) as never);
 
       const ended = exitAfterOutput(4);
       await vi.advanceTimersByTimeAsync(OUTPUT_WAIT_LIMIT_MS - 1);

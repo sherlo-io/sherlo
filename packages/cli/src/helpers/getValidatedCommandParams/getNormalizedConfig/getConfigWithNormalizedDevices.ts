@@ -2,9 +2,9 @@ import {
   DEFAULT_DEVICE_OS_FONT_SCALE,
   DEFAULT_DEVICE_OS_LOCALE,
   DEFAULT_DEVICE_OS_THEME,
-} from '@sherlo/shared';
-import { Config, InvalidatedConfig } from '../../../types';
-import logWarning from '../../logWarning';
+} from "@sherlo/shared";
+import { Config, InvalidatedConfig } from "../../../types";
+import logWarning from "../../logWarning";
 
 function getConfigWithNormalizedDevices(config: InvalidatedConfig): InvalidatedConfig {
   let devices = removeDuplicatedDevices(config.devices);
@@ -26,8 +26,8 @@ export default getConfigWithNormalizedDevices;
  * Validation of devices will be performed at a later stage.
  */
 function removeDuplicatedDevices(
-  devices: InvalidatedConfig['devices']
-): InvalidatedConfig['devices'] {
+  devices: InvalidatedConfig["devices"],
+): InvalidatedConfig["devices"] {
   if (!devices || !Array.isArray(devices)) {
     return devices;
   }
@@ -53,7 +53,7 @@ function removeDuplicatedDevices(
   });
 }
 
-function getDeviceKey(device: Partial<Config['devices'][number]>) {
+function getDeviceKey(device: Partial<Config["devices"][number]>) {
   const { id, osVersion, theme, locale, fontScale } = device;
 
   const parts = [
@@ -64,12 +64,12 @@ function getDeviceKey(device: Partial<Config['devices'][number]>) {
     fontScale && `fontScale: ${fontScale}`,
   ].filter(Boolean);
 
-  return parts.join(', ');
+  return parts.join(", ");
 }
 
 function getDevicesWithDefaults(
-  devices: InvalidatedConfig['devices']
-): InvalidatedConfig['devices'] {
+  devices: InvalidatedConfig["devices"],
+): InvalidatedConfig["devices"] {
   if (!Array.isArray(devices)) {
     return devices;
   }

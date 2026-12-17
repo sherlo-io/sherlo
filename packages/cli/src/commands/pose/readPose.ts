@@ -29,8 +29,8 @@
  * name rather than ignored, and the refusal lists everything it found - both halves append to one
  * list of problems, and the refusal is raised once at the end.
  */
-import type { CommandPose } from '../../seams/commandPose';
-import { readPoseShape } from './readPose.generated';
+import type { CommandPose } from "../../seams/commandPose";
+import { readPoseShape } from "./readPose.generated";
 import {
   PoseRefusal,
   at,
@@ -39,12 +39,12 @@ import {
   describe,
   formatWhere,
   isPlainObject,
-} from './poseProblems';
+} from "./poseProblems";
 
-export { PoseRefusal } from './poseProblems';
+export { PoseRefusal } from "./poseProblems";
 
 /** The platforms the tool bundles for, builds for and captures on - the only keys a pose may use. */
-const PLATFORMS = ['android', 'ios'];
+const PLATFORMS = ["android", "ios"];
 
 /**
  * Read a pose from the text of a JSON document. Invalid JSON is itself one problem, named the
@@ -87,7 +87,7 @@ function readPoseMeaning(pose: Record<string, unknown>, problems: string[]): voi
 }
 
 function isWord(value: unknown): boolean {
-  return typeof value === 'string';
+  return typeof value === "string";
 }
 
 /* -------------------------------------------------------------------------- *
@@ -100,42 +100,42 @@ function isWord(value: unknown): boolean {
 
 /** `sherlo test` bundles on both its roads; a refusal, a `view`, a `project create` never does. */
 function commandBundles(argv: string[]): boolean {
-  return argv[0] === 'test';
+  return argv[0] === "test";
 }
 
 /** `sherlo test` builds a platform that needs a new app build, and `sherlo build` builds and nothing else. */
 function commandBuildsApps(argv: string[]): boolean {
-  return argv[0] === 'test' || argv[0] === 'build';
+  return argv[0] === "test" || argv[0] === "build";
 }
 
 /** `sherlo init` is the only command that installs a package and stops for a key. */
 function commandActsOnTheMachine(argv: string[]): boolean {
-  return argv[0] === 'init';
+  return argv[0] === "init";
 }
 
 /** `sherlo open` is the only command that posts to the bundler's letterbox. */
 function commandReachesTheLetterbox(argv: string[]): boolean {
-  return argv[0] === 'open';
+  return argv[0] === "open";
 }
 
 /** `sherlo capture` is the only command that asks the running app for a capture. */
 function commandAsksForACapture(argv: string[]): boolean {
-  return argv[0] === 'capture';
+  return argv[0] === "capture";
 }
 
 /** `sherlo coverage` is the only command that scans the app for what its stories leave out. */
 function commandScansTheApp(argv: string[]): boolean {
-  return argv[0] === 'coverage';
+  return argv[0] === "coverage";
 }
 
 /** `sherlo login` opens the browser, and so does `sherlo init` when it runs the login itself. */
 function commandOpensTheBrowser(argv: string[]): boolean {
-  return argv[0] === 'login' || argv[0] === 'init' || argv[0] === 'preview';
+  return argv[0] === "login" || argv[0] === "init" || argv[0] === "preview";
 }
 
 /** `sherlo preview` is the only command that serves a page. */
 function commandServesAPage(argv: string[]): boolean {
-  return argv[0] === 'preview';
+  return argv[0] === "preview";
 }
 
 /**
@@ -143,93 +143,93 @@ function commandServesAPage(argv: string[]): boolean {
  * it. The five that send no credential at all never read one.
  */
 function commandReadsSavedLogins(argv: string[]): boolean {
-  return !['open', 'capture', 'preview', 'coverage', 'fingerprint', 'show-error'].includes(
-    argv[0] ?? ''
+  return !["open", "capture", "preview", "coverage", "fingerprint", "show-error"].includes(
+    argv[0] ?? "",
   );
 }
 
 function reportRoadsThisCommandDoesNotTake(
   pose: Record<string, unknown>,
   argv: string[],
-  problems: string[]
+  problems: string[],
 ): void {
-  const command = argv[0] ?? '';
+  const command = argv[0] ?? "";
   const bundles = isPlainObject(pose.bundles) ? Object.keys(pose.bundles) : [];
 
   if (bundles.length > 0 && !commandBundles(argv)) {
     problems.push(
       `\`bundles\`: \`${command}\` never reaches a bundler, so there is no bundling step for ` +
-        `${bundles.map((platform) => `\`${platform}\``).join(', ')} to answer. Use \`{}\`.`
+        `${bundles.map((platform) => `\`${platform}\``).join(", ")} to answer. Use \`{}\`.`,
     );
   }
 
   // `sherlo build` reads the machine too: the base fingerprint its cache key is made of. So does
   // the EAS hook: the app build EAS made, and the base fingerprint it registers.
   if (
-    'push' in pose &&
+    "push" in pose &&
     !commandBundles(argv) &&
     !commandBuildsApps(argv) &&
-    argv[0] !== 'eas-build-on-complete'
+    argv[0] !== "eas-build-on-complete"
   ) {
     problems.push(
       `\`push\`: \`${command}\` never reads a native build, so there is no push for it to ` +
-        'describe. Leave the field out.'
+        "describe. Leave the field out.",
     );
   }
 
-  if ('appBuild' in pose && !commandBuildsApps(argv)) {
+  if ("appBuild" in pose && !commandBuildsApps(argv)) {
     problems.push(
       `\`appBuild\`: \`${command}\` never builds an app, so there is no build for it to ` +
-        'describe. Leave the field out.'
+        "describe. Leave the field out.",
     );
   }
 
-  if ('workstation' in pose && !commandActsOnTheMachine(argv)) {
+  if ("workstation" in pose && !commandActsOnTheMachine(argv)) {
     problems.push(
       `\`workstation\`: \`${command}\` never installs a package or waits for a key, so ` +
-        'there is no workstation for it to describe. Leave the field out.'
+        "there is no workstation for it to describe. Leave the field out.",
     );
   }
 
-  if ('letterbox' in pose && !commandReachesTheLetterbox(argv)) {
+  if ("letterbox" in pose && !commandReachesTheLetterbox(argv)) {
     problems.push(
       `\`letterbox\`: \`${command}\` never posts to the bundler, so there is no letterbox ` +
-        'for it to describe. Leave the field out.'
+        "for it to describe. Leave the field out.",
     );
   }
 
-  if ('capture' in pose && !commandAsksForACapture(argv)) {
+  if ("capture" in pose && !commandAsksForACapture(argv)) {
     problems.push(
       `\`capture\`: \`${command}\` never asks the app for a capture, so there is nothing ` +
-        'for it to describe. Leave the field out.'
+        "for it to describe. Leave the field out.",
     );
   }
 
-  if ('coverage' in pose && !commandScansTheApp(argv)) {
+  if ("coverage" in pose && !commandScansTheApp(argv)) {
     problems.push(
       `\`coverage\`: \`${command}\` never scans the app, so there is nothing ` +
-        'for it to describe. Leave the field out.'
+        "for it to describe. Leave the field out.",
     );
   }
 
-  if ('browser' in pose && !commandOpensTheBrowser(argv)) {
+  if ("browser" in pose && !commandOpensTheBrowser(argv)) {
     problems.push(
       `\`browser\`: \`${command}\` never opens a browser, so there is no browser for it to ` +
-        'describe. Leave the field out.'
+        "describe. Leave the field out.",
     );
   }
 
-  if ('localServer' in pose && !commandServesAPage(argv)) {
+  if ("localServer" in pose && !commandServesAPage(argv)) {
     problems.push(
       `\`localServer\`: \`${command}\` never serves a page, so there is no server for it to ` +
-        'describe. Leave the field out.'
+        "describe. Leave the field out.",
     );
   }
 
-  if ('logins' in pose && !commandReadsSavedLogins(argv)) {
+  if ("logins" in pose && !commandReadsSavedLogins(argv)) {
     problems.push(
       `\`logins\`: \`${command}\` sends no credential, so it never reads a saved login. ` +
-        'Leave the field out.'
+        "Leave the field out.",
     );
   }
 }
@@ -242,12 +242,12 @@ function reportRoadsThisCommandDoesNotTake(
  * -------------------------------------------------------------------------- */
 
 function reportForeignPlatforms(pose: Record<string, unknown>, problems: string[]): void {
-  reportForeignKeys(pose.bundles, 'bundles', problems);
+  reportForeignKeys(pose.bundles, "bundles", problems);
 
-  if (isPlainObject(pose.push)) reportForeignKeys(pose.push.binaries, 'push.binaries', problems);
+  if (isPlainObject(pose.push)) reportForeignKeys(pose.push.binaries, "push.binaries", problems);
 
   if (isPlainObject(pose.appBuild)) {
-    reportForeignKeys(pose.appBuild.platforms, 'appBuild.platforms', problems);
+    reportForeignKeys(pose.appBuild.platforms, "appBuild.platforms", problems);
   }
 
   for (const decision of captureDecisionsIn(pose)) {
@@ -258,29 +258,29 @@ function reportForeignPlatforms(pose: Record<string, unknown>, problems: string[
 function reportForeignKeys(map: unknown, path: string, problems: string[]): void {
   if (!isPlainObject(map)) return;
 
-  const known = PLATFORMS.map((platform) => `\`${platform}\``).join(' and ');
+  const known = PLATFORMS.map((platform) => `\`${platform}\``).join(" and ");
 
   for (const key of Object.keys(map)) {
     if (PLATFORMS.includes(key)) continue;
     problems.push(
-      `${formatWhere(atKey(path, key))}: \`${key}\` is not a platform - the tool knows ${known}`
+      `${formatWhere(atKey(path, key))}: \`${key}\` is not a platform - the tool knows ${known}`,
     );
   }
 }
 
 /** Every capture decision a pose scripts, with where in the `api` list it was scripted. */
 function captureDecisionsIn(
-  pose: Record<string, unknown>
+  pose: Record<string, unknown>,
 ): Array<{ path: string; platforms: unknown }> {
   if (!Array.isArray(pose.api)) return [];
 
   return pose.api.flatMap((entry, index) => {
-    if (!isPlainObject(entry) || entry.call !== 'openBuild') return [];
+    if (!isPlainObject(entry) || entry.call !== "openBuild") return [];
     if (!isPlainObject(entry.answer) || !isPlainObject(entry.answer.captureDecision)) return [];
 
     return [
       {
-        path: at(`api[${index}]`, 'answer.captureDecision'),
+        path: at(`api[${index}]`, "answer.captureDecision"),
         platforms: entry.answer.captureDecision.platforms,
       },
     ];
@@ -294,20 +294,20 @@ function captureDecisionsIn(
  * -------------------------------------------------------------------------- */
 
 function reportNonInstants(pose: Record<string, unknown>, problems: string[]): void {
-  if (isPlainObject(pose.push) && typeof pose.push.now === 'string' && !isInstant(pose.push.now)) {
+  if (isPlainObject(pose.push) && typeof pose.push.now === "string" && !isInstant(pose.push.now)) {
     problems.push(
-      `${formatWhere(at('push', 'now'))}: expected an ISO 8601 instant, ` +
-        `got ${describe(pose.push.now)}`
+      `${formatWhere(at("push", "now"))}: expected an ISO 8601 instant, ` +
+        `got ${describe(pose.push.now)}`,
     );
   }
 
   if (!Array.isArray(pose.clock)) return;
 
   pose.clock.forEach((instant, index) => {
-    if (typeof instant === 'string' && !isInstant(instant)) {
+    if (typeof instant === "string" && !isInstant(instant)) {
       problems.push(
-        `${formatWhere(atIndex('clock', index))}: expected an ISO 8601 instant, ` +
-          `got ${describe(instant)}`
+        `${formatWhere(atIndex("clock", index))}: expected an ISO 8601 instant, ` +
+          `got ${describe(instant)}`,
       );
     }
   });

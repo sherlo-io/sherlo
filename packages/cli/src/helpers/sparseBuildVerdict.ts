@@ -54,9 +54,9 @@
  *     green today and stays green: it records a full set of `noChanges` entries,
  *     so the server's status is `noChanges` and no new arm is involved.
  */
-import type { BuildStatus } from './waitForBuildResult';
-import type { TranscriptSegment } from '../render/segments';
-import { EXIT_BLOCK, EXIT_GREEN, exitCodeForUnfinishedReview } from './exitCodes';
+import type { BuildStatus } from "./waitForBuildResult";
+import type { TranscriptSegment } from "../render/segments";
+import { EXIT_BLOCK, EXIT_GREEN, exitCodeForUnfinishedReview } from "./exitCodes";
 
 /** What the sparse verdict decided, and the bytes it prints to say so. */
 export type SparseBuildVerdict = {
@@ -65,7 +65,7 @@ export type SparseBuildVerdict = {
    * reads it. Carried through rather than re-labelled so that a reader of this
    * verdict is looking at the same word both surfaces are looking at.
    */
-  checkState: NonNullable<BuildStatus['status']>;
+  checkState: NonNullable<BuildStatus["status"]>;
   /** The process exit code, under the same contract the shipped loop uses. */
   exitCode: number;
   /** The closer, WITHOUT its framing blank lines - the caller emits those. */
@@ -141,7 +141,7 @@ export function countNoPicture(build: BuildStatus): { tested: number; count: num
  * accident.
  */
 export function decideSparseBuildVerdict(build: BuildStatus): SparseBuildVerdict | null {
-  if (build.runStatus !== 'finished') return null;
+  if (build.runStatus !== "finished") return null;
 
   const counts = build.viewStatusesCount;
   if (!counts) return null;
@@ -149,13 +149,13 @@ export function decideSparseBuildVerdict(build: BuildStatus): SparseBuildVerdict
   const checkState = build.status;
   if (checkState === undefined) return null;
 
-  if (checkState === 'noChanges' || checkState === 'approved') {
+  if (checkState === "noChanges" || checkState === "approved") {
     const noPicture = countNoPicture(build);
     return {
       checkState,
       exitCode: EXIT_GREEN,
       segments: [
-        noPicture ? { kind: 'verdict-passed', noPicture } : { kind: 'verdict-no-changes' },
+        noPicture ? { kind: "verdict-passed", noPicture } : { kind: "verdict-no-changes" },
         ...captureAccounting(build),
       ],
     };
@@ -172,7 +172,7 @@ export function decideSparseBuildVerdict(build: BuildStatus): SparseBuildVerdict
     return {
       checkState,
       exitCode: EXIT_BLOCK,
-      segments: [{ kind: 'verdict-nothing-recorded' }],
+      segments: [{ kind: "verdict-nothing-recorded" }],
     };
   }
 
@@ -181,7 +181,7 @@ export function decideSparseBuildVerdict(build: BuildStatus): SparseBuildVerdict
     exitCode: exitCodeForUnfinishedReview(counts.reported),
     segments: [
       {
-        kind: 'verdict-review-required',
+        kind: "verdict-review-required",
         screens: build.stories ?? undefined,
         counts: { unreviewed: counts.unreviewed, reported: counts.reported },
       },
@@ -201,7 +201,7 @@ function captureAccounting(build: BuildStatus): TranscriptSegment[] {
 
   return [
     {
-      kind: 'verdict-capture-accounting',
+      kind: "verdict-capture-accounting",
       captured: info.capturedSnapshotCount,
       inherited: info.inheritedSnapshotCount ?? 0,
     },

@@ -1,8 +1,8 @@
-'use strict';
+"use strict";
 
-var fs = require('fs');
-var path = require('path');
-var childProcess = require('child_process');
+var fs = require("fs");
+var path = require("path");
+var childProcess = require("child_process");
 
 // ---------------------------------------------------------------------------
 // storybook.requires race guard
@@ -28,19 +28,19 @@ var childProcess = require('child_process');
 // do nothing at all - upstream's own unawaited rewrite still runs, and the
 // common committed-file case behaves exactly as it did before.
 
-var REQUIRES_BASENAME = 'storybook.requires';
+var REQUIRES_BASENAME = "storybook.requires";
 
 // Both extensions count as "present": Metro resolves the extensionless
 // `./storybook.requires` import against either one, so a project on --use-js is
 // no more racy than a project on TypeScript. Not SOURCE_EXTENSIONS: Storybook's generator writes
 // only these two.
-var REQUIRES_EXTENSIONS = ['.ts', '.js'];
+var REQUIRES_EXTENSIONS = [".ts", ".js"];
 
 // Upstream's default config directory, newest first. Only consulted when the
 // caller passed no explicit configPath - we pick the one that actually exists on
 // disk rather than hardcoding a default, because upstream's own default moved
 // from .storybook (v8) to .rnstorybook (v9+) and this wrapper supports both.
-var DEFAULT_CONFIG_DIRNAMES = ['.rnstorybook', '.storybook'];
+var DEFAULT_CONFIG_DIRNAMES = [".rnstorybook", ".storybook"];
 
 /**
  * Resolves the Storybook config directory the same way upstream does.
@@ -51,7 +51,7 @@ var DEFAULT_CONFIG_DIRNAMES = ['.rnstorybook', '.storybook'];
  * @returns {string|null} absolute path, or null when no config directory exists
  */
 function resolveConfigDir(projectRoot, opts) {
-  if (opts && typeof opts.configPath === 'string' && opts.configPath) {
+  if (opts && typeof opts.configPath === "string" && opts.configPath) {
     return path.resolve(projectRoot, opts.configPath);
   }
 
@@ -95,25 +95,25 @@ function runGeneratorSynchronously(generateOptions) {
   // Resolved through createRequire, not a literal require.resolve: the published build is bundled,
   // and a bundler turns a literal require.resolve of an external package into a module id instead
   // of a file path. createRequire(__filename) resolves from this file's own folder either way.
-  var generateModulePath = require('module')
+  var generateModulePath = require("module")
     .createRequire(__filename)
-    .resolve('@storybook/react-native/scripts/generate');
+    .resolve("@storybook/react-native/scripts/generate");
 
   var script =
-    'var generateModule = require(' +
+    "var generateModule = require(" +
     JSON.stringify(generateModulePath) +
-    ');' +
-    'Promise.resolve(generateModule.generate(' +
+    ");" +
+    "Promise.resolve(generateModule.generate(" +
     JSON.stringify(generateOptions) +
-    ')).then(null, function (error) {' +
-    'console.error(error && error.stack ? error.stack : error);' +
-    'process.exit(1);' +
-    '});';
+    ")).then(null, function (error) {" +
+    "console.error(error && error.stack ? error.stack : error);" +
+    "process.exit(1);" +
+    "});";
 
-  childProcess.execFileSync(process.execPath, ['-e', script], {
+  childProcess.execFileSync(process.execPath, ["-e", script], {
     // The working folder, as upstream's own generate() runs in it: only the config folder (an absolute configPath) comes from projectRoot.
     cwd: process.cwd(),
-    stdio: 'inherit',
+    stdio: "inherit",
     timeout: 120000,
   });
 }
@@ -154,14 +154,14 @@ function ensureStorybookRequires(projectRoot, opts, runGenerator) {
     // generate() still runs after we return, so a build that would have worked
     // before still can. Say why, once, so the cause is not invisible.
     console.warn(
-      '[Sherlo] Could not pre-generate ' +
+      "[Sherlo] Could not pre-generate " +
         REQUIRES_BASENAME +
-        ' in ' +
+        " in " +
         configDir +
-        '. Metro may fail to resolve ./' +
+        ". Metro may fail to resolve ./" +
         REQUIRES_BASENAME +
-        ' on this build. Cause: ' +
-        (error && error.message ? error.message : error)
+        " on this build. Cause: " +
+        (error && error.message ? error.message : error),
     );
     return false;
   }

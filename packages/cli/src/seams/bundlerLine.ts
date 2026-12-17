@@ -12,14 +12,14 @@
  * The questions and replies are the SDK's own types (`metro/sherloLine.d.ts`), never declared again
  * here. The seams read the reply into their own named endings.
  */
-import WebSocket from 'ws';
-import { LINE_PATH, PROTOCOL_VERSION } from '../../../react-native-storybook/metro/sherloLine';
+import WebSocket from "ws";
+import { LINE_PATH, PROTOCOL_VERSION } from "../../../react-native-storybook/metro/sherloLine";
 import type {
   Question,
   QuestionMessage,
   ReplyMessage,
   ReplyTo,
-} from '../../../react-native-storybook/metro/sherloLine';
+} from "../../../react-native-storybook/metro/sherloLine";
 
 /**
  * The stabilization settings a capture sends, as the runner sends them today.
@@ -50,19 +50,19 @@ export const STABILIZATION_SETTINGS = {
 /** What came back from asking the line one question. */
 export type BundlerLineAnswer<AskedQuestion extends Question> =
   /** Nothing accepted a connection. */
-  | { kind: 'nothing-on-the-port' }
+  | { kind: "nothing-on-the-port" }
   /** Something answered, and not in words this tool can read: a bundler nobody routed through
    * Sherlo, a line speaking another protocol, a different server on the port entirely, or a line
    * that broke. `detail` is the line's own account: the fetch error, the status, the close code. */
-  | { kind: 'not-in-sherlos-words'; detail: string }
+  | { kind: "not-in-sherlos-words"; detail: string }
   /** Nothing answered before the tool stopped listening. */
-  | { kind: 'gave-up-waiting' }
+  | { kind: "gave-up-waiting" }
   /** The app's stamp is not the running bundler's, or it has none: it runs code built into it, or
    * served by an earlier bundler, and no picture of it is of the code being served now. `appStamp`
    * is what the app said, none when it said none. */
-  | { kind: 'old-code'; appStamp: string | null }
+  | { kind: "old-code"; appStamp: string | null }
   /** The line answered, and here is what it said. */
-  | { kind: 'said'; reply: ReplyTo<AskedQuestion> };
+  | { kind: "said"; reply: ReplyTo<AskedQuestion> };
 
 /**
  * Ask the line on the bundler at `port` one question, and wait up to `patienceMs` for its reply.
@@ -81,7 +81,7 @@ export async function askTheBundlerLine<AskedQuestion extends Question>({
   giveUp?: AbortSignal;
 }): Promise<BundlerLineAnswer<AskedQuestion>> {
   const lineWoken = await wakeTheLine(port, patienceMs);
-  if (lineWoken.kind !== 'awake') return lineWoken;
+  if (lineWoken.kind !== "awake") return lineWoken;
 
   return askOverTheWebSocket({ port, question, patienceMs, giveUp });
 }
@@ -92,12 +92,12 @@ export async function askTheBundlerLine<AskedQuestion extends Question>({
  */
 async function wakeTheLine(
   port: number,
-  patienceMs: number
+  patienceMs: number,
 ): Promise<
-  | { kind: 'awake' }
-  | { kind: 'nothing-on-the-port' }
-  | { kind: 'not-in-sherlos-words'; detail: string }
-  | { kind: 'gave-up-waiting' }
+  | { kind: "awake" }
+  | { kind: "nothing-on-the-port" }
+  | { kind: "not-in-sherlos-words"; detail: string }
+  | { kind: "gave-up-waiting" }
 > {
   let response: Response;
 
@@ -106,29 +106,29 @@ async function wakeTheLine(
     // fetch otherwise keeps the connection open and reuses it for the next ask, and a bundler closes
     // an idle one: the next ask would go out on a dead connection and end as "the GET failed".
     response = await fetch(`http://localhost:${port}${LINE_PATH}`, {
-      headers: { Connection: 'close' },
+      headers: { Connection: "close" },
       signal: AbortSignal.timeout(patienceMs),
     });
   } catch (error) {
-    if (isNothingOnThePort(error)) return { kind: 'nothing-on-the-port' };
-    if ((error as Error | undefined)?.name === 'TimeoutError') return { kind: 'gave-up-waiting' };
-    return { kind: 'not-in-sherlos-words', detail: `the GET failed: ${describeError(error)}` };
+    if (isNothingOnThePort(error)) return { kind: "nothing-on-the-port" };
+    if ((error as Error | undefined)?.name === "TimeoutError") return { kind: "gave-up-waiting" };
+    return { kind: "not-in-sherlos-words", detail: `the GET failed: ${describeError(error)}` };
   }
 
   if (!response.ok) {
-    return { kind: 'not-in-sherlos-words', detail: `the GET answered ${response.status}` };
+    return { kind: "not-in-sherlos-words", detail: `the GET answered ${response.status}` };
   }
 
   try {
     const said = (await response.json()) as { protocolVersion?: unknown } | null;
     return said?.protocolVersion === PROTOCOL_VERSION
-      ? { kind: 'awake' }
+      ? { kind: "awake" }
       : {
-          kind: 'not-in-sherlos-words',
+          kind: "not-in-sherlos-words",
           detail: `the line speaks protocol ${String(said?.protocolVersion)}, not ${PROTOCOL_VERSION}`,
         };
   } catch (_error) {
-    return { kind: 'not-in-sherlos-words', detail: 'the GET answered in words that are not JSON' };
+    return { kind: "not-in-sherlos-words", detail: "the GET answered in words that are not JSON" };
   }
 }
 
@@ -146,10 +146,10 @@ function askOverTheWebSocket<AskedQuestion extends Question>({
 }): Promise<BundlerLineAnswer<AskedQuestion>> {
   return new Promise((resolve) => {
     const socket = new WebSocket(`ws://localhost:${port}${LINE_PATH}`);
-    const askId = 'the-one-question';
+    const askId = "the-one-question";
 
-    const patience = setTimeout(() => finish({ kind: 'gave-up-waiting' }), patienceMs);
-    giveUp?.addEventListener('abort', () => finish({ kind: 'gave-up-waiting' }), { once: true });
+    const patience = setTimeout(() => finish({ kind: "gave-up-waiting" }), patienceMs);
+    giveUp?.addEventListener("abort", () => finish({ kind: "gave-up-waiting" }), { once: true });
 
     /** The first ending wins; later ones (the socket closing after we closed it) change nothing. */
     function finish(answer: BundlerLineAnswer<AskedQuestion>): void {
@@ -158,39 +158,42 @@ function askOverTheWebSocket<AskedQuestion extends Question>({
       resolve(answer);
     }
 
-    socket.on('open', () => {
+    socket.on("open", () => {
       const message: QuestionMessage = { ...question, askId };
       socket.send(JSON.stringify(message));
     });
 
-    socket.on('message', (data) => {
+    socket.on("message", (data) => {
       const reply = readReply(data.toString(), askId);
       if (!reply) return;
       // The line compares the app's stamp with its own, which only it knows, and says the result.
-      if ('appStamp' in reply && reply.kind === 'old-code') {
-        finish({ kind: 'old-code', appStamp: reply.appStamp });
+      if ("appStamp" in reply && reply.kind === "old-code") {
+        finish({ kind: "old-code", appStamp: reply.appStamp });
         return;
       }
-      finish({ kind: 'said', reply: reply as ReplyTo<AskedQuestion> });
+      finish({ kind: "said", reply: reply as ReplyTo<AskedQuestion> });
     });
 
-    socket.on('error', (error) =>
-      finish({ kind: 'not-in-sherlos-words', detail: `the socket failed: ${describeError(error)}` })
-    );
-    socket.on('close', (code, reason) =>
+    socket.on("error", (error) =>
       finish({
-        kind: 'not-in-sherlos-words',
-        detail: `the socket closed with code ${code}${reason.length > 0 ? ` (${reason})` : ''}`,
-      })
+        kind: "not-in-sherlos-words",
+        detail: `the socket failed: ${describeError(error)}`,
+      }),
+    );
+    socket.on("close", (code, reason) =>
+      finish({
+        kind: "not-in-sherlos-words",
+        detail: `the socket closed with code ${code}${reason.length > 0 ? ` (${reason})` : ""}`,
+      }),
     );
   });
 }
 
 /** The reply to the question with this `askId`, or nothing when the frame is any other message. */
-function readReply(frame: string, askId: string): ReplyMessage['reply'] | undefined {
+function readReply(frame: string, askId: string): ReplyMessage["reply"] | undefined {
   try {
     const message = JSON.parse(frame) as Partial<ReplyMessage> | null;
-    return message?.action === 'reply' && message.askId === askId ? message.reply : undefined;
+    return message?.action === "reply" && message.askId === askId ? message.reply : undefined;
   } catch (_error) {
     return undefined;
   }
@@ -205,13 +208,13 @@ function isNothingOnThePort(error: unknown): boolean {
     ?.cause;
   const codes = [cause?.code, ...(cause?.errors ?? []).map((one) => one.code)];
 
-  return codes.some((code) => code === 'ECONNREFUSED' || code === 'ENOTFOUND');
+  return codes.some((code) => code === "ECONNREFUSED" || code === "ENOTFOUND");
 }
 
 /** An error in a few words: its own message, and the code of what caused it when it has one. */
 function describeError(error: unknown): string {
   const failure = error as { message?: unknown; cause?: { code?: unknown } } | undefined;
   const code = failure?.cause?.code;
-  const message = typeof failure?.message === 'string' ? failure.message : String(error);
-  return typeof code === 'string' ? `${message} (${code})` : message;
+  const message = typeof failure?.message === "string" ? failure.message : String(error);
+  return typeof code === "string" ? `${message} (${code})` : message;
 }

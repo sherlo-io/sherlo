@@ -1,6 +1,6 @@
-import { BuildRun, Device, Platform } from '@sherlo/api-types';
-import { ASYNC_UPLOAD_S3_KEY_PLACEHOLDER, getPlatformFromDeviceId } from '@sherlo/shared';
-import { CommandParams, Config } from '../types';
+import { BuildRun, Device, Platform } from "@sherlo/api-types";
+import { ASYNC_UPLOAD_S3_KEY_PLACEHOLDER, getPlatformFromDeviceId } from "@sherlo/shared";
+import { CommandParams, Config } from "../types";
 
 function getBuildRunConfig({
   commandParams,
@@ -14,12 +14,12 @@ function getBuildRunConfig({
    * job's, so the test waits for the platform the other job brings instead of leaving it out.
    */
   wholeTest?: boolean;
-}): BuildRun<'withS3KeyNoDebug'>['config'] & { diagnostics?: string[] } {
+}): BuildRun<"withS3KeyNoDebug">["config"] & { diagnostics?: string[] } {
   const { include, exclude, diagnostics } = commandParams;
   const devices = wholeTest ? testDevicesOf(commandParams) : commandParams.devices;
 
-  const androidDevices = getPlatformDevices(devices, 'android');
-  const iosDevices = getPlatformDevices(devices, 'ios');
+  const androidDevices = getPlatformDevices(devices, "android");
+  const iosDevices = getPlatformDevices(devices, "ios");
 
   return {
     include,
@@ -50,13 +50,13 @@ export default getBuildRunConfig;
  * The config's whole device list, which ./getValidatedCommandParams/getCommandParams keeps beside
  * the job's own `devices` (cut to `--platform`).
  */
-function testDevicesOf(commandParams: CommandParams): Config['devices'] {
+function testDevicesOf(commandParams: CommandParams): Config["devices"] {
   return (
-    (commandParams as { testDevices?: Config['devices'] }).testDevices ?? commandParams.devices
+    (commandParams as { testDevices?: Config["devices"] }).testDevices ?? commandParams.devices
   );
 }
 
-function getPlatformDevices(configDevices: Config['devices'], platform: Platform): Device[] {
+function getPlatformDevices(configDevices: Config["devices"], platform: Platform): Device[] {
   return configDevices
     .filter(({ id }) => getPlatformFromDeviceId(id) === platform)
     .map(({ theme, locale, fontScale, ...rest }) => ({

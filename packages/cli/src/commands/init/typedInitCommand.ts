@@ -1,5 +1,5 @@
-import { FULL_INIT_COMMAND, PROJECT_OPTION, TEAM_OPTION } from '../../constants';
-import flagValue from '../shared/flagValue';
+import { FULL_INIT_COMMAND, PROJECT_OPTION, TEAM_OPTION } from "../../constants";
+import flagValue from "../shared/flagValue";
 
 /**
  * The setup command a refusal tells the reader to run again: `npx sherlo init` with every flag
@@ -12,7 +12,7 @@ function typedInitCommand(argv: string[] = process.argv): string {
     return value === undefined ? [] : [`--${name} ${shellWord(value)}`];
   });
 
-  return [FULL_INIT_COMMAND, ...typedFlags].join(' ');
+  return [FULL_INIT_COMMAND, ...typedFlags].join(" ");
 }
 
 export default typedInitCommand;

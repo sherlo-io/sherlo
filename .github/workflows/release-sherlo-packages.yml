@@ -4,15 +4,15 @@ on:
   workflow_dispatch:
     inputs:
       NEW_VERSION_NUMBER:
-        description: 'New version number (e.g., 1.0.1)'
+        description: "New version number (e.g., 1.0.1)"
         required: false
       BUMP_REQUIRED_SDK_VERSION:
-        description: 'SDK contains breaking changes'
+        description: "SDK contains breaking changes"
         required: false
         default: false
         type: boolean
       IS_ALPHA:
-        description: 'Is alpha release'
+        description: "Is alpha release"
         required: false
         default: false
         type: boolean
@@ -110,8 +110,8 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '24'
-          registry-url: 'https://registry.npmjs.org'
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
 
       # The version every step below sets and publishes: the input for a public release, and
       # <input>-alpha.N for an alpha, N one past the highest alpha of that version either package
@@ -198,7 +198,7 @@ jobs:
       - name: Stamp Sherlo's public key into the native loaders
         run: node packages/react-native-storybook/scripts/sealedCoreKey.js stamp
         env:
-          SHERLO_PUBLIC_RELEASE: 'true'
+          SHERLO_PUBLIC_RELEASE: "true"
           SHERLO_CORE_PUBLIC_KEY: ${{ vars.SHERLO_CORE_PUBLIC_KEY }}
 
       # A version npm already has, from an earlier press whose later steps failed, is not published
@@ -213,7 +213,7 @@ jobs:
           fi
           npx lerna publish from-package --no-private --yes --dist-tag ${{ github.event.inputs.IS_ALPHA == 'true' && 'alpha' || 'latest' }}
         env:
-          SHERLO_RELEASE_BUILD: 'true'
+          SHERLO_RELEASE_BUILD: "true"
           # The SDK's prepack fetches the pinned core from package storage with it.
           PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
 

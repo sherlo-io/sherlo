@@ -5,8 +5,8 @@
  * that imports this mocks React and the components Sherlo's decorator draws with first
  * (storyMockActivation.test.ts shows how).
  */
-import { composeConfigs, composeStory } from 'storybook/internal/preview-api';
-import sherloAnnotation from '../../getStorybook/sherloAnnotation';
+import { composeConfigs, composeStory } from "storybook/internal/preview-api";
+import sherloAnnotation from "../../getStorybook/sherloAnnotation";
 
 /**
  * The story `exportName` of the file titled `title`, as Storybook composes it with the project's
@@ -18,7 +18,7 @@ export function storyAsStorybookComposesIt(
   title: string,
   exportName: string,
   mockable: { label: string },
-  labelsRendered: string[]
+  labelsRendered: string[],
 ) {
   return storyComposedFrom([sherloAnnotation], title, exportName, mockable, labelsRendered);
 }
@@ -33,7 +33,7 @@ export function storyComposedFrom(
   title: string,
   exportName: string,
   mockable: { label: string },
-  labelsRendered: string[]
+  labelsRendered: string[],
 ) {
   const rendersTheLabel = {
     render: () => {
@@ -46,6 +46,6 @@ export function storyComposedFrom(
     { title },
     composeConfigs([rendersTheLabel, ...annotationsHanded] as never[]),
     {},
-    exportName
+    exportName,
   );
 }

@@ -1,11 +1,11 @@
 import {
   REQUIRED_MIN_NATIVE_VERSION,
   JS_MODULE_VERSION as jsVersion,
-} from './sdk-compatibility.json';
-import SherloModule from './SherloModule';
-import { loadSealedCore } from './sealedCore/loadSealedCore';
+} from "./sdk-compatibility.json";
+import SherloModule from "./SherloModule";
+import { loadSealedCore } from "./sealedCore/loadSealedCore";
 
-const ERROR_CODE = 'ERROR_SDK_COMPATIBILITY';
+const ERROR_CODE = "ERROR_SDK_COMPATIBILITY";
 
 // Cached result so sendNativeError is only called once even if checkSdkCompatibility
 // is invoked multiple times (e.g., from index.ts early-check and from getStorybook.tsx).
@@ -40,7 +40,7 @@ function checkSdkCompatibility(): boolean {
   // the newer JavaScript expects of the native side may be missing, so say so.
   if (compareCoreVersions(nativeVersion, jsVersion) < 0) {
     console.warn(
-      `Sherlo: this app was built with SDK ${nativeVersion}, older than the installed package ${jsVersion}. Rebuild the app.`
+      `Sherlo: this app was built with SDK ${nativeVersion}, older than the installed package ${jsVersion}. Rebuild the app.`,
     );
   }
 
@@ -75,7 +75,7 @@ function isVersionCompatible(version: string, minVersion: string): boolean {
 }
 
 export function compareCoreVersions(version: string, minVersion: string): number {
-  const parse = (v: string) => v.split(/[-+]/)[0].split('.').map(Number);
+  const parse = (v: string) => v.split(/[-+]/)[0].split(".").map(Number);
 
   const vParts = parse(version);
   const mParts = parse(minVersion);

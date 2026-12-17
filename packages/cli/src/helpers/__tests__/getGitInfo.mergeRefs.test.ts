@@ -1,15 +1,15 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 // The REAL git read, not the seam's dispatcher (../../seams/surroundings): this suite is
 // about what the tool asks a real repository.
-import { readGitInfoFromDisk as getGitInfo } from '../getGitInfo';
-import GitFixture, { mergeStep } from './support/gitFixture';
+import { readGitInfoFromDisk as getGitInfo } from "../getGitInfo";
+import GitFixture, { mergeStep } from "./support/gitFixture";
 import {
   isolateEachCase,
   type MergedPullRequest,
   mergePullRequest,
   ownRepository,
   writeGitHubEvent,
-} from './support/gitInfoRepositories';
+} from "./support/gitInfoRepositories";
 
 /**
  * Real-git tests for getGitInfo on a pull request merge ref (`refs/pull/N/merge`), full and
@@ -28,7 +28,7 @@ let mergedOnMain: MergedPullRequest & { shallow: GitFixture };
 
 beforeAll(() => {
   const merged = mergePullRequest();
-  mergedOnMain = { ...merged, shallow: merged.repository.shallowClone(1, 'main') };
+  mergedOnMain = { ...merged, shallow: merged.repository.shallowClone(1, "main") };
 
   // The same history, cloned (one git process, where building it again takes many) and checked
   // out detached at the merge.
@@ -46,11 +46,11 @@ afterAll(() => {
 // PR merge ref – canonicalisation
 // ---------------------------------------------------------------------------
 
-describe('getGitInfo - PR merge ref (refs/pull/N/merge)', () => {
-  it('sets commitHash to the PR head (second parent), not the synthetic merge commit', async () => {
+describe("getGitInfo - PR merge ref (refs/pull/N/merge)", () => {
+  it("sets commitHash to the PR head (second parent), not the synthetic merge commit", async () => {
     const { prHead, mergeSha } = prMergeRef;
 
-    process.env.GITHUB_REF_NAME = '123/merge';
+    process.env.GITHUB_REF_NAME = "123/merge";
 
     const info = await getGitInfo(prMergeRef.repository.dir);
 
@@ -59,10 +59,10 @@ describe('getGitInfo - PR merge ref (refs/pull/N/merge)', () => {
     expect(info.commitHash).not.toBe(mergeSha);
   });
 
-  it('sets parentCommitHashes and ancestorCommitHashes relative to the PR head', async () => {
+  it("sets parentCommitHashes and ancestorCommitHashes relative to the PR head", async () => {
     const { base } = prMergeRef;
 
-    process.env.GITHUB_REF_NAME = '123/merge';
+    process.env.GITHUB_REF_NAME = "123/merge";
 
     const info = await getGitInfo(prMergeRef.repository.dir);
 
@@ -72,10 +72,10 @@ describe('getGitInfo - PR merge ref (refs/pull/N/merge)', () => {
     expect(info.ancestorCommitHashes).toEqual([base]);
   });
 
-  it('sets prHeadCommitHash to the PR head SHA as a merge-ref signal', async () => {
+  it("sets prHeadCommitHash to the PR head SHA as a merge-ref signal", async () => {
     const { prHead } = prMergeRef;
 
-    process.env.GITHUB_REF_NAME = '42/merge';
+    process.env.GITHUB_REF_NAME = "42/merge";
 
     const info = await getGitInfo(prMergeRef.repository.dir);
 
@@ -85,31 +85,31 @@ describe('getGitInfo - PR merge ref (refs/pull/N/merge)', () => {
     expect(info.commitHash).toBe(prHead);
   });
 
-  it('computes mergeBaseSha as the true fork-point, not the base-branch tip', async () => {
+  it("computes mergeBaseSha as the true fork-point, not the base-branch tip", async () => {
     const fixture = ownRepository();
     const { forkPoint, baseTip, mergeSha } = fixture.buildHistory([
-      { mark: 'forkPoint', branch: 'main', message: 'fork point', parents: [] },
+      { mark: "forkPoint", branch: "main", message: "fork point", parents: [] },
       // Feature branch forks from forkPoint.
       {
-        mark: 'prHead',
-        branch: 'feature',
-        message: 'pr head',
-        file: 'feature.txt',
-        parents: ['forkPoint'],
+        mark: "prHead",
+        branch: "feature",
+        message: "pr head",
+        file: "feature.txt",
+        parents: ["forkPoint"],
       },
       // Main advances AFTER the fork (so base tip != fork point).
       {
-        mark: 'baseTip',
-        branch: 'main',
-        message: 'base advances after fork',
-        parents: ['forkPoint'],
+        mark: "baseTip",
+        branch: "main",
+        message: "base advances after fork",
+        parents: ["forkPoint"],
       },
       // The synthetic merge commit.
-      mergeStep('mergeSha', ['baseTip', 'prHead']),
+      mergeStep("mergeSha", ["baseTip", "prHead"]),
     ]);
     fixture.detach(mergeSha);
 
-    process.env.GITHUB_REF_NAME = '7/merge';
+    process.env.GITHUB_REF_NAME = "7/merge";
 
     const info = await getGitInfo(fixture.dir);
 
@@ -118,7 +118,7 @@ describe('getGitInfo - PR merge ref (refs/pull/N/merge)', () => {
     expect(info.mergeBaseSha).not.toBe(baseTip);
   });
 
-  it('does not canonicalise for a normal merge outside a PR merge ref env', async () => {
+  it("does not canonicalise for a normal merge outside a PR merge ref env", async () => {
     const { mergeSha } = mergedOnMain;
 
     // No GITHUB_REF_NAME set -> not a PR merge ref.
@@ -142,12 +142,12 @@ describe('getGitInfo - PR merge ref (refs/pull/N/merge)', () => {
 // payload (GITHUB_EVENT_PATH -> pull_request.head.sha) instead.
 // ---------------------------------------------------------------------------
 
-describe('getGitInfo - PR merge ref shallow clone (event-payload PR-head recovery)', () => {
-  it('recovers the real PR head from the GitHub event payload when HEAD^2 is unavailable', async () => {
+describe("getGitInfo - PR merge ref shallow clone (event-payload PR-head recovery)", () => {
+  it("recovers the real PR head from the GitHub event payload when HEAD^2 is unavailable", async () => {
     // depth=1 clone of the merge commit: HEAD^2 (the PR head) is grafted away.
     const { prHead, mergeSha, shallow } = mergedOnMain;
 
-    process.env.GITHUB_REF_NAME = '123/merge';
+    process.env.GITHUB_REF_NAME = "123/merge";
     // The runner exposes the pull_request event, whose payload carries the PR head.
     process.env.GITHUB_EVENT_PATH = writeGitHubEvent({ pull_request: { head: { sha: prHead } } });
 
@@ -162,10 +162,10 @@ describe('getGitInfo - PR merge ref shallow clone (event-payload PR-head recover
     expect(info.isShallow).toBe(true);
   });
 
-  it('omits prHeadCommitHash (never the merge SHA) on a shallow merge ref with no event payload', async () => {
+  it("omits prHeadCommitHash (never the merge SHA) on a shallow merge ref with no event payload", async () => {
     const { mergeSha, shallow } = mergedOnMain;
 
-    process.env.GITHUB_REF_NAME = '123/merge';
+    process.env.GITHUB_REF_NAME = "123/merge";
     // No GITHUB_EVENT_PATH: neither HEAD^2 nor a CI signal is available.
 
     const info = await getGitInfo(shallow.dir);
@@ -176,13 +176,13 @@ describe('getGitInfo - PR merge ref shallow clone (event-payload PR-head recover
     expect(info.isShallow).toBe(true);
   });
 
-  it('prefers the local HEAD^2 over the event payload on a full clone', async () => {
+  it("prefers the local HEAD^2 over the event payload on a full clone", async () => {
     const { prHead } = prMergeRef;
 
-    process.env.GITHUB_REF_NAME = '123/merge';
+    process.env.GITHUB_REF_NAME = "123/merge";
     // A deliberately wrong event payload must NOT override the authoritative local HEAD^2.
     process.env.GITHUB_EVENT_PATH = writeGitHubEvent({
-      pull_request: { head: { sha: 'deadbeefdeadbeefdeadbeefdeadbeefdeadbeef' } },
+      pull_request: { head: { sha: "deadbeefdeadbeefdeadbeefdeadbeefdeadbeef" } },
     });
 
     const info = await getGitInfo(prMergeRef.repository.dir);

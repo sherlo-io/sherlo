@@ -1,10 +1,10 @@
-import fs from 'fs';
-import path from 'path';
-import { workstation } from '../seams/workstation';
-import { readProjectJson } from './projectJson';
+import fs from "fs";
+import path from "path";
+import { workstation } from "../seams/workstation";
+import { readProjectJson } from "./projectJson";
 
 /** The files of an app config written as code, which only Expo's own reader can run. */
-const CODE_CONFIG_FILES = ['app.config.js', 'app.config.ts'];
+const CODE_CONFIG_FILES = ["app.config.js", "app.config.ts"];
 
 /**
  * The Expo app config: the `expo` object of `app.json`, or, when the app
@@ -12,15 +12,15 @@ const CODE_CONFIG_FILES = ['app.config.js', 'app.config.ts'];
  * running it. Null when the app has neither or the config cannot be read.
  */
 export default async function readAppConfig(
-  projectRoot: string
+  projectRoot: string,
 ): Promise<Record<string, any> | null> {
   const hasCodeConfig = CODE_CONFIG_FILES.some((file) =>
-    fs.existsSync(path.join(projectRoot, file))
+    fs.existsSync(path.join(projectRoot, file)),
   );
 
   if (!hasCodeConfig) {
     // A bare React Native app.json (a `name` and `displayName`, no `expo` object) is not Expo's.
-    return readProjectJson(projectRoot, 'app.json')?.expo ?? null;
+    return readProjectJson(projectRoot, "app.json")?.expo ?? null;
   }
 
   try {

@@ -5,8 +5,8 @@
  * never its session id. Setup asks it too: a terminal an agent drives has nobody to press Enter
  * (../../seams/workstation `somebodyIsAtTheKeyboard`).
  */
-import { detectAgent } from 'agent-cli-detector';
-import type { FeedbackReader } from '../../render/initFeedback';
+import { detectAgent } from "agent-cli-detector";
+import type { FeedbackReader } from "../../render/initFeedback";
 
 export function runningAgent(): string | undefined {
   return detectAgent().agent?.name;
@@ -17,5 +17,5 @@ export function runningAgent(): string | undefined {
  * missing terminal, which a person piping into `tee` has too.
  */
 export function setupReader(): FeedbackReader {
-  return runningAgent() ? 'agent' : 'person';
+  return runningAgent() ? "agent" : "person";
 }

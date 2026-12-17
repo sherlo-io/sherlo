@@ -12,19 +12,19 @@
  * whole file, from the same text, ./startFileBranch), and one setup cannot rewrite.
  * Tested in ./__tests__/writeStartFile.
  */
-import fs from 'fs';
-import path from 'path';
-import toPosixPath from '../../../helpers/toPosixPath';
-import { importPath } from '../../../render/initLines';
-import { detectEntryFile } from '../../test/detectBundler';
-import { modeImportLine, startFileBranch } from './startFileBranch';
+import fs from "fs";
+import path from "path";
+import toPosixPath from "../../../helpers/toPosixPath";
+import { importPath } from "../../../render/initLines";
+import { detectEntryFile } from "../../test/detectBundler";
+import { modeImportLine, startFileBranch } from "./startFileBranch";
 
 // What detectEntryFile answers when package.json names no main.
-const DEFAULT_MAIN = 'index.js';
+const DEFAULT_MAIN = "index.js";
 
 type StorybookSetupReader = {
   findStorybookEntry(projectRoot: string, configPath: string): string | null;
-  detectStorybookSetup(source: string): 'default' | 'old';
+  detectStorybookSetup(source: string): "default" | "old";
   findRootRegistrations(source: string): {
     registrations: { start: number; end: number }[];
     usesImports: boolean;
@@ -45,7 +45,7 @@ export type StartFileOutcome =
   | { already: string }
   | { unregistered: string; appRequest: string }
   | { missing: string; appRequest: string }
-  | { left: 'not-one-registration' | 'no-app-entry' };
+  | { left: "not-one-registration" | "no-app-entry" };
 
 /**
  * Rewrite the start file in `storybookFolder` (from the app's folder, one the app has) to branch on
@@ -56,32 +56,32 @@ function writeStartFile(projectRoot: string, storybookFolder: string): StartFile
   const startFile = reader.findStorybookEntry(projectRoot, storybookFolder);
   if (!startFile) {
     // The name Storybook's installer writes; the app request is the same from any name in the folder.
-    const missing = path.join(projectRoot, storybookFolder, 'index.ts');
+    const missing = path.join(projectRoot, storybookFolder, "index.ts");
     const appRequest = appEntryRequest(projectRoot, missing);
-    return appRequest ? { missing, appRequest } : { left: 'no-app-entry' };
+    return appRequest ? { missing, appRequest } : { left: "no-app-entry" };
   }
 
-  const source = fs.readFileSync(startFile, 'utf8');
+  const source = fs.readFileSync(startFile, "utf8");
   if (/\bisStorybookMode\b/.test(source)) return { already: startFile };
 
   const appRequest = appEntryRequest(projectRoot, startFile);
-  if (reader.detectStorybookSetup(source) !== 'default') {
-    return appRequest ? { unregistered: startFile, appRequest } : { left: 'no-app-entry' };
+  if (reader.detectStorybookSetup(source) !== "default") {
+    return appRequest ? { unregistered: startFile, appRequest } : { left: "no-app-entry" };
   }
 
   const found = reader.findRootRegistrations(source);
   // The registration is a statement of its own at the top of the file; anything else is the
   // person's own shape, which setup does not guess at.
-  if (!found || found.registrations.length !== 1) return { left: 'not-one-registration' };
-  if (!appRequest) return { left: 'no-app-entry' };
+  if (!found || found.registrations.length !== 1) return { left: "not-one-registration" };
+  if (!appRequest) return { left: "no-app-entry" };
   const [registration] = found.registrations;
 
   fs.writeFileSync(
     startFile,
     `${modeImportLine(found.usesImports)}\n` +
       source.slice(0, registration.start) +
-      startFileBranch(source.slice(registration.start, registration.end), appRequest).join('\n') +
-      source.slice(registration.end)
+      startFileBranch(source.slice(registration.start, registration.end), appRequest).join("\n") +
+      source.slice(registration.end),
   );
   return { written: startFile };
 }
@@ -91,7 +91,7 @@ export default writeStartFile;
 /** The SDK's reader of the Storybook start file: a plain script, loaded only when asked. */
 export function storybookSetupReader(): StorybookSetupReader {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  return require('../../../../../react-native-storybook/metro/detectStorybookSetup');
+  return require("../../../../../react-native-storybook/metro/detectStorybookSetup");
 }
 
 /**
@@ -105,18 +105,18 @@ function appEntryRequest(projectRoot: string, startFile: string): string | null 
   const main = detectEntryFile(projectRoot);
   const mainPath = path.join(fs.realpathSync(projectRoot), main);
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const sourceFiles = require('../../../../../react-native-storybook/metro/sourceFiles');
+  const sourceFiles = require("../../../../../react-native-storybook/metro/sourceFiles");
   const isProjectFile =
     sourceFiles.isExistingFile(mainPath) ||
-    sourceFiles.firstExistingSourceFile(mainPath, 'javascript-first') !== null;
-  const isPackageEntry = !isProjectFile && main !== DEFAULT_MAIN && !main.startsWith('.');
+    sourceFiles.firstExistingSourceFile(mainPath, "javascript-first") !== null;
+  const isPackageEntry = !isProjectFile && main !== DEFAULT_MAIN && !main.startsWith(".");
   if (isPackageEntry) return main;
 
   let entryPath = mainPath;
   if (!isProjectFile) {
     try {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const launchTimeEntry = require('../../../../../react-native-storybook/metro/launchTimeEntry');
+      const launchTimeEntry = require("../../../../../react-native-storybook/metro/launchTimeEntry");
       entryPath = launchTimeEntry.findAppEntry(projectRoot);
     } catch {
       return null;
@@ -125,9 +125,9 @@ function appEntryRequest(projectRoot: string, startFile: string): string | null 
 
   // Found paths follow symlinks, so the start file's folder is resolved the same way.
   // Not CODE_FILE_EXTENSION: that says which files are code, this says which extensions an import may leave off (.mjs and .cjs stay).
-  const withoutExtension = entryPath.replace(/\.[jt]sx?$/, '');
+  const withoutExtension = entryPath.replace(/\.[jt]sx?$/, "");
   return importPath(
     toPosixPath(fs.realpathSync(path.dirname(startFile))),
-    toPosixPath(withoutExtension)
+    toPosixPath(withoutExtension),
   );
 }

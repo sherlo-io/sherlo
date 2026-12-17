@@ -2,17 +2,17 @@
  * The wait for the quick check: the status is asked until no platform runs one, a limit ends it,
  * and one line shows while it waits.
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { BuildStatus } from '../../../helpers/buildStatusRequest';
-import { describeWhatRuns } from '../../../render/testSteps';
-import type { OpenBuildAnswer } from '../../../seams/serverCalls';
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { BuildStatus } from "../../../helpers/buildStatusRequest";
+import { describeWhatRuns } from "../../../render/testSteps";
+import type { OpenBuildAnswer } from "../../../seams/serverCalls";
 import {
   captureWithTheAnswer,
   nothingToCaptureWords,
   QUICK_CHECK_WAIT_LIMIT_SECONDS,
   QUICK_CHECK_WAITING_WORDS,
   waitForQuickCheck,
-} from '../waitForQuickCheck';
+} from "../waitForQuickCheck";
 
 const { getBuildStatus, sleep, whileShowing } = vi.hoisted(() => ({
   getBuildStatus: vi.fn(),
@@ -20,13 +20,13 @@ const { getBuildStatus, sleep, whileShowing } = vi.hoisted(() => ({
   whileShowing: vi.fn(async (_step: unknown, work: () => Promise<unknown>) => work()),
 }));
 
-vi.mock('../../../seams/serverCalls', () => ({ serverCalls: () => ({ getBuildStatus }) }));
-vi.mock('../../../seams/surroundings', () => ({ surroundings: () => ({ sleep }) }));
-vi.mock('../../shared/terminal', () => ({ whileShowing }));
+vi.mock("../../../seams/serverCalls", () => ({ serverCalls: () => ({ getBuildStatus }) }));
+vi.mock("../../../seams/surroundings", () => ({ surroundings: () => ({ sleep }) }));
+vi.mock("../../shared/terminal", () => ({ whileShowing }));
 
-const ASK = { token: 'token', projectIndex: 3, teamId: 'team' };
+const ASK = { token: "token", projectIndex: 3, teamId: "team" };
 
-function openedWith(quickCheck?: 'NOT_NEEDED' | 'RUNNING' | 'FINISHED'): OpenBuildAnswer {
+function openedWith(quickCheck?: "NOT_NEEDED" | "RUNNING" | "FINISHED"): OpenBuildAnswer {
   return {
     build: {
       index: 15,
@@ -35,9 +35,9 @@ function openedWith(quickCheck?: 'NOT_NEEDED' | 'RUNNING' | 'FINISHED'): OpenBui
   } as unknown as OpenBuildAnswer;
 }
 
-function statusWith(quickCheck: 'RUNNING' | 'FINISHED'): BuildStatus {
+function statusWith(quickCheck: "RUNNING" | "FINISHED"): BuildStatus {
   return {
-    runStatus: 'inProgress',
+    runStatus: "inProgress",
     platforms: {
       android: {
         arrived: true,
@@ -51,25 +51,25 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
-describe('the command waits for the quick check', () => {
+describe("the command waits for the quick check", () => {
   it("asks for the test's status until no platform is running its quick check", async () => {
     getBuildStatus
-      .mockResolvedValueOnce(statusWith('RUNNING'))
-      .mockResolvedValueOnce(statusWith('RUNNING'))
-      .mockResolvedValueOnce(statusWith('FINISHED'));
+      .mockResolvedValueOnce(statusWith("RUNNING"))
+      .mockResolvedValueOnce(statusWith("RUNNING"))
+      .mockResolvedValueOnce(statusWith("FINISHED"));
 
-    const answer = await waitForQuickCheck({ openBuildReturn: openedWith('RUNNING'), ...ASK });
+    const answer = await waitForQuickCheck({ openBuildReturn: openedWith("RUNNING"), ...ASK });
 
     expect(getBuildStatus).toHaveBeenCalledTimes(3);
     expect(getBuildStatus).toHaveBeenCalledWith(expect.objectContaining({ buildIndex: 15 }));
-    expect(answer?.platforms?.android?.capture?.quickCheck).toBe('FINISHED');
+    expect(answer?.platforms?.android?.capture?.quickCheck).toBe("FINISHED");
   });
 
-  it('stops asking after the wait limit and returns the last answer', async () => {
-    const running = statusWith('RUNNING');
+  it("stops asking after the wait limit and returns the last answer", async () => {
+    const running = statusWith("RUNNING");
     getBuildStatus.mockResolvedValue(running);
 
-    const answer = await waitForQuickCheck({ openBuildReturn: openedWith('RUNNING'), ...ASK });
+    const answer = await waitForQuickCheck({ openBuildReturn: openedWith("RUNNING"), ...ASK });
 
     const secondsSlept = sleep.mock.calls.reduce((total, [ms]) => total + ms / 1000, 0);
     expect(secondsSlept).toBeLessThanOrEqual(QUICK_CHECK_WAIT_LIMIT_SECONDS);
@@ -77,37 +77,37 @@ describe('the command waits for the quick check', () => {
     expect(answer).toBe(running);
   });
 
-  it('shows one waiting line while it waits and none when no quick check runs', async () => {
-    getBuildStatus.mockResolvedValueOnce(statusWith('FINISHED'));
-    await waitForQuickCheck({ openBuildReturn: openedWith('RUNNING'), ...ASK });
+  it("shows one waiting line while it waits and none when no quick check runs", async () => {
+    getBuildStatus.mockResolvedValueOnce(statusWith("FINISHED"));
+    await waitForQuickCheck({ openBuildReturn: openedWith("RUNNING"), ...ASK });
     expect(whileShowing).toHaveBeenCalledTimes(1);
     expect(whileShowing.mock.calls[0][0]).toEqual({
-      kind: 'quick-check-waiting',
+      kind: "quick-check-waiting",
       words: QUICK_CHECK_WAITING_WORDS,
     });
 
     whileShowing.mockClear();
-    await waitForQuickCheck({ openBuildReturn: openedWith('FINISHED'), ...ASK });
+    await waitForQuickCheck({ openBuildReturn: openedWith("FINISHED"), ...ASK });
     await waitForQuickCheck({ openBuildReturn: openedWith(), ...ASK });
     expect(whileShowing).not.toHaveBeenCalled();
   });
 
-  it('never waits when the quick check is not needed', async () => {
-    const answer = await waitForQuickCheck({ openBuildReturn: openedWith('NOT_NEEDED'), ...ASK });
+  it("never waits when the quick check is not needed", async () => {
+    const answer = await waitForQuickCheck({ openBuildReturn: openedWith("NOT_NEEDED"), ...ASK });
 
     expect(answer).toBeUndefined();
     expect(getBuildStatus).not.toHaveBeenCalled();
     expect(sleep).not.toHaveBeenCalled();
   });
 
-  it('ends the wait with the last answer when a status read fails', async () => {
+  it("ends the wait with the last answer when a status read fails", async () => {
     getBuildStatus
-      .mockResolvedValueOnce(statusWith('RUNNING'))
-      .mockRejectedValueOnce(new Error('network down'));
+      .mockResolvedValueOnce(statusWith("RUNNING"))
+      .mockRejectedValueOnce(new Error("network down"));
 
-    const answer = await waitForQuickCheck({ openBuildReturn: openedWith('RUNNING'), ...ASK });
+    const answer = await waitForQuickCheck({ openBuildReturn: openedWith("RUNNING"), ...ASK });
 
-    expect(answer?.platforms?.android?.capture?.quickCheck).toBe('RUNNING');
+    expect(answer?.platforms?.android?.capture?.quickCheck).toBe("RUNNING");
     expect(getBuildStatus).toHaveBeenCalledTimes(2);
   });
 });
@@ -120,16 +120,16 @@ const NUMBERS = {
   storiesReused: 384,
 };
 
-describe('the words the finished answer gives the test', () => {
-  it('names the three lines of a test with nothing to capture from the answer', () => {
+describe("the words the finished answer gives the test", () => {
+  it("names the three lines of a test with nothing to capture from the answer", () => {
     const answer: BuildStatus = {
-      runStatus: 'finished',
+      runStatus: "finished",
       platforms: {
         android: {
           arrived: true,
           capture: {
             full: false,
-            reason: 'src/utils/analytics.ts changed',
+            reason: "src/utils/analytics.ts changed",
             storyFiles: [],
             ...NUMBERS,
           },
@@ -139,22 +139,22 @@ describe('the words the finished answer gives the test', () => {
 
     expect(nothingToCaptureWords(answer)).toBe(
       [
-        'nothing to capture',
-        '384 checked, after src/utils/analytics.ts changed',
-        '0 captured: 0 look different, 0 could not be checked',
-        '384 reuse their last picture, no devices started',
-      ].join('\n')
+        "nothing to capture",
+        "384 checked, after src/utils/analytics.ts changed",
+        "0 captured: 0 look different, 0 could not be checked",
+        "384 reuse their last picture, no devices started",
+      ].join("\n"),
     );
-    expect(nothingToCaptureWords({ runStatus: 'finished' })).toBeUndefined();
+    expect(nothingToCaptureWords({ runStatus: "finished" })).toBeUndefined();
   });
 
-  it('puts the finished numbers over the open answer and leaves a platform without them', () => {
+  it("puts the finished numbers over the open answer and leaves a platform without them", () => {
     const capture = [
-      { platform: 'android' as const, full: false, capturedStories: 90 },
-      { platform: 'ios' as const, full: false, capturedStories: 5 },
+      { platform: "android" as const, full: false, capturedStories: 90 },
+      { platform: "ios" as const, full: false, capturedStories: 5 },
     ];
     const answer: BuildStatus = {
-      runStatus: 'inProgress',
+      runStatus: "inProgress",
       platforms: {
         android: {
           arrived: true,
@@ -177,16 +177,16 @@ describe('the words the finished answer gives the test', () => {
     expect(ios).toBe(capture[1]);
   });
 
-  it('a partial answer with no story files and a module map counts no stories and no scenes', () => {
+  it("a partial answer with no story files and a module map counts no stories and no scenes", () => {
     const capture = [
-      { platform: 'ios' as const, full: false, capturedStories: 0, capturedScenes: 2 },
+      { platform: "ios" as const, full: false, capturedStories: 0, capturedScenes: 2 },
     ];
     const manifest = {
-      raw: Buffer.from('{}'),
+      raw: Buffer.from("{}"),
       parsed: { version: 1, header: {}, moduleHashes: {}, storyClosures: {}, storyCounts: {} },
     } as any;
     const answer: BuildStatus = {
-      runStatus: 'inProgress',
+      runStatus: "inProgress",
       platforms: {
         ios: {
           arrived: true,
@@ -201,10 +201,10 @@ describe('the words the finished answer gives the test', () => {
     expect(ios.capturedScenes).toBe(0);
   });
 
-  it('an answer that captures a story and two scenes counts one story and two scenes', () => {
+  it("an answer that captures a story and two scenes counts one story and two scenes", () => {
     const capture = [
       {
-        platform: 'ios' as const,
+        platform: "ios" as const,
         full: false,
         capturedStories: 0,
         capturedScenes: 0,
@@ -212,25 +212,25 @@ describe('the words the finished answer gives the test', () => {
         scenesInBundle: 7,
       },
     ];
-    const storyFiles = ['src/Home.stories.tsx', 'src/a.scenes.tsx', 'src/b.scenes.tsx'];
+    const storyFiles = ["src/Home.stories.tsx", "src/a.scenes.tsx", "src/b.scenes.tsx"];
     const manifest = {
-      raw: Buffer.from('{}'),
+      raw: Buffer.from("{}"),
       parsed: {
         version: 1,
         header: {},
         moduleHashes: {},
         storyClosures: {},
         storyCounts: {
-          'src/Home.stories.tsx': 1,
-          'src/a.scenes.tsx': 1,
-          'src/b.scenes.tsx': 1,
-          'src/c.scenes.tsx': 5,
+          "src/Home.stories.tsx": 1,
+          "src/a.scenes.tsx": 1,
+          "src/b.scenes.tsx": 1,
+          "src/c.scenes.tsx": 5,
         },
-        sceneIds: ['1', '2', '3', '4', '5', '6', '7'],
+        sceneIds: ["1", "2", "3", "4", "5", "6", "7"],
       },
     } as any;
     const answer: BuildStatus = {
-      runStatus: 'inProgress',
+      runStatus: "inProgress",
       platforms: {
         ios: {
           arrived: true,
@@ -241,13 +241,13 @@ describe('the words the finished answer gives the test', () => {
 
     const answered = captureWithTheAnswer(capture, answer, { ios: manifest });
 
-    expect(describeWhatRuns({ capture: answered })).toBe('1 of 1 story and 2 of 7 scenes');
+    expect(describeWhatRuns({ capture: answered })).toBe("1 of 1 story and 2 of 7 scenes");
   });
 
-  it('keeps the open answer captured stories when a failed answer has null counts', () => {
-    const capture = [{ platform: 'android' as const, full: false, capturedStories: 90 }];
+  it("keeps the open answer captured stories when a failed answer has null counts", () => {
+    const capture = [{ platform: "android" as const, full: false, capturedStories: 90 }];
     const answer = {
-      runStatus: 'inProgress',
+      runStatus: "inProgress",
       platforms: {
         android: {
           arrived: true,
@@ -255,7 +255,7 @@ describe('the words the finished answer gives the test', () => {
             full: false,
             reason: null,
             storyFiles: [],
-            quickCheck: 'FAILED',
+            quickCheck: "FAILED",
             storiesChecked: null,
             storiesCaptured: null,
             storiesReused: null,
@@ -267,7 +267,7 @@ describe('the words the finished answer gives the test', () => {
     const [android] = captureWithTheAnswer(capture, answer);
 
     expect(android.capturedStories).toBe(90);
-    expect(android.diffScope?.quickCheck).toBe('FAILED');
+    expect(android.diffScope?.quickCheck).toBe("FAILED");
     expect(android.diffScope?.storiesCaptured).toBeUndefined();
   });
 });

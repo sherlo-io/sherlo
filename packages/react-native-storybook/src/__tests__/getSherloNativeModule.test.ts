@@ -10,22 +10,22 @@
  * start, once the ERROR_STORYBOOK_NOT_DISPLAYED timer calls getSherloNativeModule()
  * and probes 1-2 (TurboModuleProxy / nativeModuleProxy) both miss.
  */
-import * as fs from 'fs';
-import * as path from 'path';
+import * as fs from "fs";
+import * as path from "path";
 
-const POLYFILL_PATH = path.join(__dirname, '../../metro/polyfill.js');
-const polyfillSource = fs.readFileSync(POLYFILL_PATH, 'utf8');
+const POLYFILL_PATH = path.join(__dirname, "../../metro/polyfill.js");
+const polyfillSource = fs.readFileSync(POLYFILL_PATH, "utf8");
 
 function runPolyfill(fakeGlobal: Record<string, any>) {
   // eslint-disable-next-line no-new-func
-  const fn = new Function('global', `"use strict";\n${polyfillSource}`);
+  const fn = new Function("global", `"use strict";\n${polyfillSource}`);
   fn(fakeGlobal);
 }
 
-describe('metro/polyfill.js - getSherloNativeModule release-build safety', () => {
+describe("metro/polyfill.js - getSherloNativeModule release-build safety", () => {
   it(
-    'does not call global.__r and does not trigger a fatal error when probes 1-2 ' +
-      'miss in a release bundle (__DEV__ false, string module ids unresolved)',
+    "does not call global.__r and does not trigger a fatal error when probes 1-2 " +
+      "miss in a release bundle (__DEV__ false, string module ids unresolved)",
     () => {
       vi.useFakeTimers();
       try {
@@ -35,7 +35,7 @@ describe('metro/polyfill.js - getSherloNativeModule release-build safety', () =>
         // through to guardedLoadModule's catch -> ErrorUtils.reportFatalError, with no
         // throw and no return value.
         const releaseModeRequire = vi.fn((moduleId: unknown) => {
-          if (typeof moduleId === 'string') {
+          if (typeof moduleId === "string") {
             reportFatalError(new Error(`Requiring unknown module "${moduleId}".`));
             return undefined;
           }
@@ -65,6 +65,6 @@ describe('metro/polyfill.js - getSherloNativeModule release-build safety', () =>
       } finally {
         vi.useRealTimers();
       }
-    }
+    },
   );
 });

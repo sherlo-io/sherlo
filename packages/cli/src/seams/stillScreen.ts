@@ -7,11 +7,11 @@
  * ready screen is not excluded by name: a ready screen is answered within the stabilization, long
  * before the limit, so a screen still for the limit is not one.
  */
-import type { SceneEnding } from '../render/capturedScene';
-import type { SceneStop } from '../render/sceneStop';
-import type { SceneDevice } from './deviceState';
-import { lookAtScreen } from './screenLook';
-import type { ScreenLook } from './screenLook';
+import type { SceneEnding } from "../render/capturedScene";
+import type { SceneStop } from "../render/sceneStop";
+import type { SceneDevice } from "./deviceState";
+import { lookAtScreen } from "./screenLook";
+import type { ScreenLook } from "./screenLook";
 
 /** How long a screen may sit still before the scene ends, and how often the screen is looked at. */
 export type StillLimit = {
@@ -39,9 +39,9 @@ export async function waitForStillScreen(
   device: SceneDevice,
   limit: StillLimit,
   stop: AbortSignal,
-  bundleLoaded: () => Promise<boolean> = async () => true
+  bundleLoaded: () => Promise<boolean> = async () => true,
 ): Promise<StillScreen | undefined> {
-  if (device.platform !== 'android') return undefined;
+  if (device.platform !== "android") return undefined;
   let startedAt: number | undefined;
   let seen: string | undefined;
   let sameSince = 0;
@@ -66,7 +66,7 @@ export async function waitForStillScreen(
 }
 
 /** What stands where the ready view is named: the watcher looks at a screen, never at the scene's file. */
-const READY_VIEW_NOT_KNOWN = 'the scene waits for';
+const READY_VIEW_NOT_KNOWN = "the scene waits for";
 
 /** How many of the first words on a screen name the place the app stopped. */
 const PLACE_WORDS = 3;
@@ -77,7 +77,7 @@ const PLACE_WORDS = 3;
  */
 function placeOf(look: ScreenLook): string[] {
   if (look.permission) return [`the ${look.permission} permission dialog`];
-  return look.words.length > 0 ? look.words.slice(0, PLACE_WORDS) : ['a blank screen'];
+  return look.words.length > 0 ? look.words.slice(0, PLACE_WORDS) : ["a blank screen"];
 }
 
 /**
@@ -87,17 +87,17 @@ function placeOf(look: ScreenLook): string[] {
  */
 export function endingOfStillScreen(
   sceneId: string,
-  still: StillScreen
-): Extract<SceneEnding, { kind: 'never-reached' }> & { permission?: string } {
+  still: StillScreen,
+): Extract<SceneEnding, { kind: "never-reached" }> & { permission?: string } {
   const { words, views, permission } = still.look;
   const screen = { words, views };
   const stop: SceneStop = permission
-    ? { kind: 'covered', early: { afterMs: still.afterMs, stuckOn: 'consent' }, screen }
+    ? { kind: "covered", early: { afterMs: still.afterMs, stuckOn: "consent" }, screen }
     : views === 0
-      ? { kind: 'blank', screen }
-      : { kind: 'on-another-screen', screen };
+      ? { kind: "blank", screen }
+      : { kind: "on-another-screen", screen };
   return {
-    kind: 'never-reached',
+    kind: "never-reached",
     sceneId,
     ready: READY_VIEW_NOT_KNOWN,
     stayedOn: placeOf(still.look),

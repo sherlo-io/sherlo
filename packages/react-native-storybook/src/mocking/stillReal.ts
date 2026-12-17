@@ -1,4 +1,4 @@
-import { activeMockLookups } from './registry';
+import { activeMockLookups } from "./registry";
 
 /**
  * What the polyfill's recording stand-ins (metro/polyfill.js) saw while a story rendered: the
@@ -80,15 +80,15 @@ export function stillRealModulesOfStory(): string[] {
 // A mock key names an app module as the story wrote it ('./src/chat', 'src/chat') or, when the
 // bundler resolved it beside a file, by the absolute path without extension.
 function isMockedBy(modulePath: string, key: string): boolean {
-  const bare = key.replace(/^\.\//, '');
-  const names = modulePath.endsWith('/index')
+  const bare = key.replace(/^\.\//, "");
+  const names = modulePath.endsWith("/index")
     ? [modulePath, modulePath.slice(0, -6)]
     : [modulePath];
-  return names.some((name) => bare === name || (bare.startsWith('/') && bare.endsWith(`/${name}`)));
+  return names.some((name) => bare === name || (bare.startsWith("/") && bare.endsWith(`/${name}`)));
 }
 
 function withoutExtension(path: string): string {
-  return path.replace(/(\.(android|ios|native|web))?\.[cm]?[jt]sx?$/, '');
+  return path.replace(/(\.(android|ios|native|web))?\.[cm]?[jt]sx?$/, "");
 }
 
 /**

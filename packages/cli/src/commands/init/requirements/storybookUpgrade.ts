@@ -18,18 +18,18 @@
  * Proven on a Storybook 8.6.4 app with the web addons, on npm, pnpm 12, Yarn 1, Yarn 4 and Bun, by
  * install plus an Android Storybook export; and from 10.6.1 on npm.
  */
-import { dirname, relative } from 'path';
-import { STORYBOOK_REACT_NATIVE_PACKAGE_NAME } from '../../../constants';
-import { getCwd } from '../../../helpers';
-import { compareCoreVersions, coreVersionParts } from '../../../helpers/isPackageVersionCompatible';
-import type { StorybookUpgrade } from '../../../render/initStorybookRefusals';
-import { workstation } from '../../../seams/workstation';
-import { managerCommand } from '../dependencies/installCommands';
-import detectPackageManager from '../helpers/detectPackageManager';
-import findPackageJsonPaths from './findPackageJsonPaths';
-import hasDependency, { readAllDependencies } from './hasDependency';
+import { dirname, relative } from "path";
+import { STORYBOOK_REACT_NATIVE_PACKAGE_NAME } from "../../../constants";
+import { getCwd } from "../../../helpers";
+import { compareCoreVersions, coreVersionParts } from "../../../helpers/isPackageVersionCompatible";
+import type { StorybookUpgrade } from "../../../render/initStorybookRefusals";
+import { workstation } from "../../../seams/workstation";
+import { managerCommand } from "../dependencies/installCommands";
+import detectPackageManager from "../helpers/detectPackageManager";
+import findPackageJsonPaths from "./findPackageJsonPaths";
+import hasDependency, { readAllDependencies } from "./hasDependency";
 
-const STORYBOOK_UPGRADE_RANGE = '^10';
+const STORYBOOK_UPGRADE_RANGE = "^10";
 
 /**
  * The @storybook packages that have a 10.x release. Held here, not asked of the registry, so a
@@ -38,41 +38,41 @@ const STORYBOOK_UPGRADE_RANGE = '^10';
  * blocks stopped at 8.6.
  */
 const RELEASED_AT_10 = new Set([
-  '@storybook/addon-a11y',
-  '@storybook/addon-docs',
-  '@storybook/addon-links',
-  '@storybook/addon-ondevice-actions',
-  '@storybook/addon-ondevice-backgrounds',
-  '@storybook/addon-ondevice-controls',
-  '@storybook/addon-ondevice-notes',
-  '@storybook/addon-onboarding',
-  '@storybook/addon-themes',
-  '@storybook/addon-vitest',
-  '@storybook/builder-vite',
-  '@storybook/builder-webpack5',
-  '@storybook/react',
-  '@storybook/react-dom-shim',
-  '@storybook/react-native',
-  '@storybook/react-native-theming',
-  '@storybook/react-native-ui',
-  '@storybook/react-native-ui-common',
-  '@storybook/react-native-ui-lite',
-  '@storybook/react-native-web-vite',
-  '@storybook/react-vite',
-  '@storybook/react-webpack5',
+  "@storybook/addon-a11y",
+  "@storybook/addon-docs",
+  "@storybook/addon-links",
+  "@storybook/addon-ondevice-actions",
+  "@storybook/addon-ondevice-backgrounds",
+  "@storybook/addon-ondevice-controls",
+  "@storybook/addon-ondevice-notes",
+  "@storybook/addon-onboarding",
+  "@storybook/addon-themes",
+  "@storybook/addon-vitest",
+  "@storybook/builder-vite",
+  "@storybook/builder-webpack5",
+  "@storybook/react",
+  "@storybook/react-dom-shim",
+  "@storybook/react-native",
+  "@storybook/react-native-theming",
+  "@storybook/react-native-ui",
+  "@storybook/react-native-ui-common",
+  "@storybook/react-native-ui-lite",
+  "@storybook/react-native-web-vite",
+  "@storybook/react-vite",
+  "@storybook/react-webpack5",
 ]);
 
 /** Storybook packages versioned on their own line, not Storybook's: the upgrade leaves them alone. */
-const OWN_VERSION_LINE = new Set(['@storybook/addon-react-native-web']);
+const OWN_VERSION_LINE = new Set(["@storybook/addon-react-native-web"]);
 
 /** pnpm 12 runs no package's build script unless told; Storybook 10's esbuild needs its own. */
-const PNPM_ALLOW_ESBUILD = '--allow-build=esbuild';
+const PNPM_ALLOW_ESBUILD = "--allow-build=esbuild";
 
 /**
  * `pnpm add` takes `--allow-build` from pnpm 10.4.0 (pnpm's CHANGELOG, 10.4.0 Minor Changes); before
  * it the flag was dlx's and create's alone (10.2.0), so an older pnpm gets the add without it.
  */
-const PNPM_ADD_ALLOW_BUILD_SINCE = '10.4.0';
+const PNPM_ADD_ALLOW_BUILD_SINCE = "10.4.0";
 
 async function storybookUpgrade(): Promise<StorybookUpgrade> {
   const { current, monorepoRoot } = await findPackageJsonPaths();
@@ -85,26 +85,26 @@ async function storybookUpgrade(): Promise<StorybookUpgrade> {
   const dependencyNames = Object.keys(holder ? await readAllDependencies(holder) : {});
   // `storybook` itself is handled apart below: it is removed only when held, added always.
   const storybookPackages = dependencyNames
-    .filter((name) => isStorybookPackage(name) && name !== 'storybook')
+    .filter((name) => isStorybookPackage(name) && name !== "storybook")
     .sort();
 
   const ended = storybookPackages.filter(
-    (name) => !RELEASED_AT_10.has(name) && !OWN_VERSION_LINE.has(name)
+    (name) => !RELEASED_AT_10.has(name) && !OWN_VERSION_LINE.has(name),
   );
-  const added = [...storybookPackages.filter((name) => RELEASED_AT_10.has(name)), 'storybook'].map(
-    (name) => `${name}@${STORYBOOK_UPGRADE_RANGE}`
+  const added = [...storybookPackages.filter((name) => RELEASED_AT_10.has(name)), "storybook"].map(
+    (name) => `${name}@${STORYBOOK_UPGRADE_RANGE}`,
   );
 
   // `storybook` goes only when held: Yarn refuses to remove a package the folder does not list.
-  const removed = [...ended, ...(dependencyNames.includes('storybook') ? ['storybook'] : [])];
+  const removed = [...ended, ...(dependencyNames.includes("storybook") ? ["storybook"] : [])];
   const allowsBuildFlag =
-    tool === 'pnpm' && pnpmTakesAllowBuild(await workstation().readPnpmVersion(holderFolder));
+    tool === "pnpm" && pnpmTakesAllowBuild(await workstation().readPnpmVersion(holderFolder));
   const add =
-    managerCommand(tool, 'add', added) + (allowsBuildFlag ? ` ${PNPM_ALLOW_ESBUILD}` : '');
+    managerCommand(tool, "add", added) + (allowsBuildFlag ? ` ${PNPM_ALLOW_ESBUILD}` : "");
 
   const there = relative(getCwd(), holderFolder);
   return {
-    commands: ended.length > 0 ? [managerCommand(tool, 'uninstall', removed), add] : [add],
+    commands: ended.length > 0 ? [managerCommand(tool, "uninstall", removed), add] : [add],
     folder: there ? { there, back: relative(holderFolder, getCwd()) } : null,
   };
 }
@@ -121,15 +121,15 @@ export function pnpmTakesAllowBuild(pnpmVersion: string | null): boolean {
   // A version short of three numbers (`11`, `10.5`) is read with zeros after it, and one that only
   // reaches the minimum that way (`10.4`) does not take it: its patch is unsaid.
   const compared = compareCoreVersions(
-    [...numbers, 0, 0].slice(0, 3).join('.'),
-    PNPM_ADD_ALLOW_BUILD_SINCE
+    [...numbers, 0, 0].slice(0, 3).join("."),
+    PNPM_ADD_ALLOW_BUILD_SINCE,
   );
   return compared > 0 || (compared === 0 && numbers.length === 3);
 }
 
 /** Storybook's own packages: `storybook` and everything in the @storybook scope. */
 export function isStorybookPackage(name: string): boolean {
-  return name === 'storybook' || name.startsWith('@storybook/');
+  return name === "storybook" || name.startsWith("@storybook/");
 }
 
 export default storybookUpgrade;

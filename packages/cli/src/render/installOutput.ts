@@ -28,8 +28,8 @@
  * Pure: the tool and its output in, the lines out.
  */
 
-import type { Agent } from 'package-manager-detector';
-import stripAnsi from '../helpers/stripAnsi';
+import type { Agent } from "package-manager-detector";
+import stripAnsi from "../helpers/stripAnsi";
 
 const ERROR_LINES_SHOWN = 15;
 const OTHER_LINES_SHOWN = 5;
@@ -66,8 +66,8 @@ function plainText(text: string): string {
 
 /** plainText with the line's indent kept, which pnpm 12's box needs to tell a wrap from a new line. */
 function plainTextKeepingIndent(text: string): string {
-  const withoutEscapes = stripAnsi(text).replaceAll(THIN_SPACE, ' ');
-  return withoutEscapes.slice(withoutEscapes.lastIndexOf('\r') + 1).trimEnd();
+  const withoutEscapes = stripAnsi(text).replaceAll(THIN_SPACE, " ");
+  return withoutEscapes.slice(withoutEscapes.lastIndexOf("\r") + 1).trimEnd();
 }
 
 /** One printed line, and whether the tool marked it as an error. */
@@ -78,7 +78,7 @@ function readLines(tool: Agent, output: string): PrintedLine[] {
   // to nothing.
   const rawLines = output.split(/\r?\n/);
 
-  if (tool === 'yarn@berry') {
+  if (tool === "yarn@berry") {
     return rawLines.map((rawLine) => {
       try {
         const record = JSON.parse(rawLine) as {
@@ -89,13 +89,13 @@ function readLines(tool: Agent, output: string): PrintedLine[] {
         };
         // A record's first line is its message; the rest is the stack Node attached to it (Yarn 4
         // on Node 26: `Error [ERR_SOCKET_CLOSED_BEFORE_CONNECTION]: ...\n    at TLSSocket.onClose`).
-        const text = plainText(String(record.data ?? '').split('\n')[0]);
+        const text = plainText(String(record.data ?? "").split("\n")[0]);
         // The closing frame is an `error` record with its `·` in the indent, not in the data:
         // `{"type":"error","displayName":"YN0000","indent":"· ","data":"Failed with errors in 0s"}`.
-        if (YARN_STEP_FRAME.test(text) || YARN_STEP_FRAME.test(record.indent ?? '')) {
-          return { text: '', isError: false };
+        if (YARN_STEP_FRAME.test(text) || YARN_STEP_FRAME.test(record.indent ?? "")) {
+          return { text: "", isError: false };
         }
-        if (record.type === 'error') {
+        if (record.type === "error") {
           return { text: `${record.displayName}: ${text}`, isError: true };
         }
         return { text, isError: false };
@@ -108,14 +108,14 @@ function readLines(tool: Agent, output: string): PrintedLine[] {
 
   const lines = rawLines.map(plainText);
 
-  if (tool === 'pnpm' || tool === 'pnpm@6') {
+  if (tool === "pnpm" || tool === "pnpm@6") {
     // pnpm 10 opens its block with ` ERR_PNPM_<CODE>  <message>`; pnpm 12 with `Error: ERR_PNPM_<CODE>`
     // alone on its line, then a box that holds the message.
     const errorBlockStart = lines.findIndex((line) =>
-      /^(?:Error: )?(?:ERR_PNPM_\w+|ERROR)(?:\s|$)/.test(line)
+      /^(?:Error: )?(?:ERR_PNPM_\w+|ERROR)(?:\s|$)/.test(line),
     );
     if (errorBlockStart === -1) return lines.map((text) => ({ text, isError: false }));
-    const errorBlock = lines[errorBlockStart].startsWith('Error: ')
+    const errorBlock = lines[errorBlockStart].startsWith("Error: ")
       ? [lines[errorBlockStart], ...unboxedLines(rawLines.slice(errorBlockStart + 1))]
       : lines.slice(errorBlockStart);
     return [
@@ -126,7 +126,7 @@ function readLines(tool: Agent, output: string): PrintedLine[] {
 
   // npm 11 marks a blank line of its error with a bare `npm error`, no space after it.
   const errorLine =
-    tool === 'npm' ? /^npm (?:error|ERR!)(?:\s|$)/ : tool === 'yarn' ? /^error / : /^error:/;
+    tool === "npm" ? /^npm (?:error|ERR!)(?:\s|$)/ : tool === "yarn" ? /^error / : /^error:/;
   return lines.map((text) => ({ text, isError: errorLine.test(text) }));
 }
 
@@ -160,15 +160,15 @@ function unboxedLines(rawBoxLines: string[]): string[] {
     if (start) {
       const marker = start[0].trim();
       messages.push(
-        `${marker === 'help:' ? 'help: ' : ''}${boxLine.slice(start[0].length).trim()}`
+        `${marker === "help:" ? "help: " : ""}${boxLine.slice(start[0].length).trim()}`,
       );
       joinColumn = start[0].length;
       continue;
     }
     // The cause chain's gutter is not part of the text.
-    const line = boxLine.replace(/^(\s*)│/, '$1 ');
+    const line = boxLine.replace(/^(\s*)│/, "$1 ");
     const text = line.trim();
-    if (text === '') {
+    if (text === "") {
       joinColumn = -1;
       continue;
     }
@@ -195,14 +195,14 @@ export function pickInstallOutput({
   /** Both streams the tool printed, in the order it printed them. */
   output: string;
 }): { lines: string[]; toolLogFiles: string[] } {
-  const printed = readLines(tool, output).filter(({ text }) => text !== '');
+  const printed = readLines(tool, output).filter(({ text }) => text !== "");
   const toolLogFiles = [...new Set(printed.flatMap(({ text }) => text.match(TOOL_LOG_FILE) ?? []))];
 
   const errorLines = [
     ...new Set(
       printed
         .filter(({ text, isError }) => isError && !NOISE.some((noise) => noise.test(text)))
-        .map(({ text }) => text)
+        .map(({ text }) => text),
     ),
   ].slice(0, ERROR_LINES_SHOWN);
 
@@ -218,7 +218,7 @@ export function pickInstallOutput({
     ...new Set(
       printed
         .filter(({ text, isError }) => !isError && !NOISE.some((noise) => noise.test(text)))
-        .map(({ text }) => text)
+        .map(({ text }) => text),
     ),
   ].slice(-OTHER_LINES_SHOWN);
 
@@ -234,7 +234,7 @@ export function pickInstallOutput({
 const VERSION_NOT_PUBLISHED: Partial<Record<Agent, RegExp>> = {
   npm: /^npm (?:error|ERR!) notarget No matching version found for (@?[^@\s]+)@/,
   yarn: /^error Couldn't find any versions for "([^"]+)"/,
-  'yarn@berry': /^YN0082: (@?[^@\s]+)@/,
+  "yarn@berry": /^YN0082: (@?[^@\s]+)@/,
   bun: /^error: No version matching "[^"]*" found for specifier "([^"]+)"/,
 };
 
@@ -265,9 +265,9 @@ export function saysVersionNotPublished({
     .filter(({ isError }) => isError)
     .map(({ text }) => text);
 
-  if (tool === 'pnpm' || tool === 'pnpm@6') {
+  if (tool === "pnpm" || tool === "pnpm@6") {
     return (
-      PNPM_NOT_PUBLISHED_CODE.test(errorLines[0] ?? '') &&
+      PNPM_NOT_PUBLISHED_CODE.test(errorLines[0] ?? "") &&
       errorLines.some((line) => PNPM_NOT_PUBLISHED_PACKAGE.exec(line)?.[1] === packageName)
     );
   }

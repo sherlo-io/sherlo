@@ -41,13 +41,13 @@
  * starting over) has no screen to show, so it is left out; the previous capture of that screen
  * stays the latest.
  */
-import type { PlayStep } from '../../render/capturedScene';
-import type { SceneEnding } from '../../render/capturedScene';
-import type { CaptureResult } from '../../seams/captureSocket';
-import type { IncompleteScene } from '../../seams/liveScene';
-import { sceneCameUp } from '../../seams/localCaptures';
-import type { KeptCapture } from '../../seams/localCaptures';
-import type { LocalDevice } from '../../seams/localDevice';
+import type { PlayStep } from "../../render/capturedScene";
+import type { SceneEnding } from "../../render/capturedScene";
+import type { CaptureResult } from "../../seams/captureSocket";
+import type { IncompleteScene } from "../../seams/liveScene";
+import { sceneCameUp } from "../../seams/localCaptures";
+import type { KeptCapture } from "../../seams/localCaptures";
+import type { LocalDevice } from "../../seams/localDevice";
 
 export type Report = { captures: Capture[]; summary: ReportSummary };
 
@@ -64,7 +64,7 @@ export type Capture = {
   changed: boolean;
   device: CaptureDevice;
   id: string;
-  kind: 'scene' | 'story';
+  kind: "scene" | "story";
   picture: string;
   record: SceneDetailsRecord;
   /** The picture of the capture before this one; present only when this one is marked changed. */
@@ -77,7 +77,7 @@ export type LocalSimulator = {
   model: string;
   osVersion: string;
   /** Left out when the device could not be read: no system is claimed for a phone nobody read. */
-  platform?: 'ios' | 'android';
+  platform?: "ios" | "android";
   screenHeight: number;
   screenSizeInInches: number;
   screenWidth: number;
@@ -100,12 +100,12 @@ export type SceneDetailsRecord = {
 };
 
 type Ending =
-  | { kind: 'captured' }
-  | { kind: 'never-reached'; stayedOn: string }
-  | { kind: 'never-settled'; stillMoving: string[] }
-  | { at: string; error: string; kind: 'crashed-at-boot' }
-  | { error: string; kind: 'crashed-mid-capture' }
-  | { kind: 'play-target-missing'; step: string };
+  | { kind: "captured" }
+  | { kind: "never-reached"; stayedOn: string }
+  | { kind: "never-settled"; stillMoving: string[] }
+  | { at: string; error: string; kind: "crashed-at-boot" }
+  | { error: string; kind: "crashed-mid-capture" }
+  | { kind: "play-target-missing"; step: string };
 
 /** What building the report needs from the outside: the clock-free facts, and how to tell two pictures apart. */
 export type ReportInput = {
@@ -117,14 +117,14 @@ export type ReportInput = {
   /** The CLI keeps running and will rewrite the report. */
   isLive: boolean;
   /** How the picture of a capture is named in the report. */
-  pictureOf: (capture: KeptCapture, kind: 'screen' | 'ended') => string;
+  pictureOf: (capture: KeptCapture, kind: "screen" | "ended") => string;
   /** The time zone the clock time is told in; absent, this computer's own. */
   timeZone?: string;
 };
 
 /** Whether the scene's own ending is "captured" (a finished picture, not a failure's). */
 function endedCaptured(record: SceneDetailsRecord): boolean {
-  return record.ending.kind === 'captured';
+  return record.ending.kind === "captured";
 }
 
 /** The report: the latest capture of each screen on each device, the failed ones first. */
@@ -148,27 +148,27 @@ export function buildReport({
       .reverse()
       .find(
         (before) =>
-          sceneKey(before) === key && before.screenPath && endedCaptured(reading(before)!.record)
+          sceneKey(before) === key && before.screenPath && endedCaptured(reading(before)!.record),
       );
     const reported = reading(capture);
     const changed = Boolean(
       endedCaptured(reported!.record) &&
       earlier?.screenPath &&
       capture.screenPath &&
-      !samePicture(earlier.screenPath, capture.screenPath)
+      !samePicture(earlier.screenPath, capture.screenPath),
     );
     return {
       id: capture.id,
-      kind: reported?.kind ?? 'scene',
+      kind: reported?.kind ?? "scene",
       device: captureDevice(capture.device, reported?.screen),
       // A stopped scene has no picture of its own: the page shows the frame the app ended on instead.
       picture: capture.screenPath
-        ? pictureOf(capture, 'screen')
+        ? pictureOf(capture, "screen")
         : capture.endedPath
-          ? pictureOf(capture, 'ended')
-          : '',
+          ? pictureOf(capture, "ended")
+          : "",
       changed,
-      ...(changed && earlier && { previousPicture: pictureOf(earlier, 'screen') }),
+      ...(changed && earlier && { previousPicture: pictureOf(earlier, "screen") }),
       capturing: capturingIds.includes(capture.id),
       record: {
         ...reported!.record,
@@ -182,7 +182,7 @@ export function buildReport({
     (a, b) =>
       Number(captured(a)) - Number(captured(b)) ||
       a.id.localeCompare(b.id) ||
-      JSON.stringify(a.device).localeCompare(JSON.stringify(b.device))
+      JSON.stringify(a.device).localeCompare(JSON.stringify(b.device)),
   );
 
   const newest = seen.length > 0 ? seen[seen.length - 1] : undefined;
@@ -201,10 +201,10 @@ export function buildReport({
 /** "10:24" - the capture's time on this computer's clock, or on `timeZone`'s when one is named. */
 function clockTime(iso: string, timeZone: string | undefined): string {
   const time = (zone: string | undefined) =>
-    new Date(iso).toLocaleTimeString('en-GB', {
-      hour: '2-digit',
-      minute: '2-digit',
-      hourCycle: 'h23',
+    new Date(iso).toLocaleTimeString("en-GB", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
       timeZone: zone,
     });
   try {
@@ -227,15 +227,15 @@ function deviceKey(device: LocalDevice | undefined): string {
 /** `deviceId` names a Sherlo device; any other device is a local simulator, drawn bare. */
 function captureDevice(
   device: LocalDevice | undefined,
-  screen: { width: number; height: number } | undefined
+  screen: { width: number; height: number } | undefined,
 ): CaptureDevice {
-  if (device && 'deviceId' in device) return { sherloDeviceId: device.deviceId };
-  const system = device?.os ?? '';
+  if (device && "deviceId" in device) return { sherloDeviceId: device.deviceId };
+  const system = device?.os ?? "";
   return {
-    model: device && 'local' in device ? device.model : 'Unknown device',
-    ...(system.startsWith('Android') && { platform: 'android' as const }),
-    ...(system.startsWith('iOS') && { platform: 'ios' as const }),
-    osVersion: system.replace(/^\S+\s*/, ''),
+    model: device && "local" in device ? device.model : "Unknown device",
+    ...(system.startsWith("Android") && { platform: "android" as const }),
+    ...(system.startsWith("iOS") && { platform: "ios" as const }),
+    osVersion: system.replace(/^\S+\s*/, ""),
     screenWidth: screen?.width ?? 0,
     screenHeight: screen?.height ?? 0,
     screenSizeInInches: 0,
@@ -247,18 +247,18 @@ function captureDevice(
 /* ========================================================================== */
 
 type Reading = {
-  kind: 'scene' | 'story';
+  kind: "scene" | "story";
   record: SceneDetailsRecord;
   screen?: { width: number; height: number };
 };
 
-const SEPARATOR = ' › ';
+const SEPARATOR = " › ";
 
 /** The phone's clock gives fractions of a millisecond; the report keeps whole ones. */
-function wholeMilliseconds(timings: SceneDetailsRecord['timings']): SceneDetailsRecord['timings'] {
+function wholeMilliseconds(timings: SceneDetailsRecord["timings"]): SceneDetailsRecord["timings"] {
   return Object.fromEntries(
-    Object.entries(timings).map(([name, ms]) => [name, Math.round(ms)])
-  ) as SceneDetailsRecord['timings'];
+    Object.entries(timings).map(([name, ms]) => [name, Math.round(ms)]),
+  ) as SceneDetailsRecord["timings"];
 }
 
 /** What a kept record says about the screen, or nothing when the app never showed one. */
@@ -267,18 +267,18 @@ function reading(capture: KeptCapture): Reading | undefined {
     | ((SceneEnding & { waitedMs?: number }) | IncompleteScene | CaptureResult)
     | null;
   const sceneId = capture.id;
-  const empty = { fakes: [], sceneId, start: { params: [], route: '', storedData: [] } };
+  const empty = { fakes: [], sceneId, start: { params: [], route: "", storedData: [] } };
 
   if (sceneCameUp(said)) {
     const route = said.reached.route.join(SEPARATOR);
     return {
-      kind: 'scene',
+      kind: "scene",
       screen: said.tree.size,
       record: {
         ...empty,
-        ending: { kind: 'captured' },
+        ending: { kind: "captured" },
         play: said.play.map((step) => ({ ok: true, step: stepText(step) })),
-        ready: { ok: true, reached: route, rule: '' },
+        ready: { ok: true, reached: route, rule: "" },
         start: { ...empty.start, route },
         timings: {
           totalMs: said.bootMs + said.reached.ms + said.settled.ms,
@@ -290,69 +290,69 @@ function reading(capture: KeptCapture): Reading | undefined {
   }
 
   switch (said?.kind) {
-    case 'never-reached': {
+    case "never-reached": {
       const stayedOn = said.stayedOn.join(SEPARATOR);
       return {
-        kind: 'scene',
+        kind: "scene",
         record: {
           ...empty,
-          ending: { kind: 'never-reached', stayedOn },
+          ending: { kind: "never-reached", stayedOn },
           play: [],
           ready: { ok: false, reached: stayedOn, rule: said.ready },
           // The time the capture waited before it gave up, as the command timed it; a record without it names none.
-          timings: typeof said.waitedMs === 'number' ? { totalMs: said.waitedMs } : {},
+          timings: typeof said.waitedMs === "number" ? { totalMs: said.waitedMs } : {},
         },
       };
     }
-    case 'play-target-missing': {
+    case "play-target-missing": {
       const route = said.route.join(SEPARATOR);
       return {
-        kind: 'scene',
+        kind: "scene",
         record: {
           ...empty,
-          ending: { kind: 'play-target-missing', step: stepText(said.missing) },
+          ending: { kind: "play-target-missing", step: stepText(said.missing) },
           play: [
             ...said.done.map((step) => ({ ok: true, step: stepText(step) })),
             { ok: false, step: stepText(said.missing) },
           ],
-          ready: { ok: false, reached: route, rule: '' },
+          ready: { ok: false, reached: route, rule: "" },
           start: { ...empty.start, route },
           timings: {},
         },
       };
     }
-    case 'crashed-at-boot':
-      return failed('scene', empty, {
-        kind: 'crashed-at-boot',
+    case "crashed-at-boot":
+      return failed("scene", empty, {
+        kind: "crashed-at-boot",
         at: `${said.error.file}:${said.error.line}`,
         error: `${said.error.name}: ${said.error.message}`,
       });
-    case 'crashed-mid-capture':
-      return failed('scene', empty, {
-        kind: 'crashed-mid-capture',
-        error: said.error ? `${said.error.name}: ${said.error.message}` : 'The app crashed',
+    case "crashed-mid-capture":
+      return failed("scene", empty, {
+        kind: "crashed-mid-capture",
+        error: said.error ? `${said.error.name}: ${said.error.message}` : "The app crashed",
       });
-    case 'crashed':
-      return failed('story', empty, {
-        kind: 'crashed-mid-capture',
-        error: said.error ? `${said.error.name}: ${said.error.message}` : 'The app crashed',
+    case "crashed":
+      return failed("story", empty, {
+        kind: "crashed-mid-capture",
+        error: said.error ? `${said.error.name}: ${said.error.message}` : "The app crashed",
       });
-    case 'captured': {
+    case "captured": {
       const story = { ...empty, sceneId: said.storyId };
-      const settledMs = said.settled === 'timed-out' ? undefined : said.settled.ms;
+      const settledMs = said.settled === "timed-out" ? undefined : said.settled.ms;
       const ending: Ending = said.threw
-        ? { kind: 'crashed-mid-capture', error: `${said.threw.name}: ${said.threw.message}` }
-        : said.settled === 'timed-out'
-          ? { kind: 'never-settled', stillMoving: said.changing ?? [] }
-          : { kind: 'captured' };
+        ? { kind: "crashed-mid-capture", error: `${said.threw.name}: ${said.threw.message}` }
+        : said.settled === "timed-out"
+          ? { kind: "never-settled", stillMoving: said.changing ?? [] }
+          : { kind: "captured" };
       return {
-        kind: 'story',
+        kind: "story",
         screen: said.tree.size,
         record: {
           ...story,
           ending,
           play: [],
-          ready: { ok: ending.kind === 'captured', reached: '', rule: '' },
+          ready: { ok: ending.kind === "captured", reached: "", rule: "" },
           timings: {
             ...(settledMs !== undefined && { totalMs: settledMs, toStillMs: settledMs }),
           },
@@ -366,9 +366,9 @@ function reading(capture: KeptCapture): Reading | undefined {
 
 /** A capture that ended before the screen was read: it has an ending and nothing else to say. */
 function failed(
-  kind: Reading['kind'],
-  empty: Pick<SceneDetailsRecord, 'fakes' | 'sceneId' | 'start'>,
-  ending: Ending
+  kind: Reading["kind"],
+  empty: Pick<SceneDetailsRecord, "fakes" | "sceneId" | "start">,
+  ending: Ending,
 ): Reading {
   return {
     kind,
@@ -376,7 +376,7 @@ function failed(
       ...empty,
       ending,
       play: [],
-      ready: { ok: false, reached: '', rule: '' },
+      ready: { ok: false, reached: "", rule: "" },
       timings: {},
     },
   };
@@ -384,9 +384,9 @@ function failed(
 
 /** A play step in words: what was done, and to which view. */
 function stepText(step: PlayStep): string {
-  if ('tap' in step) return `Tap ${step.tap}`;
-  if ('longPress' in step) return `Long-press ${step.longPress}`;
-  if ('type' in step) return `Type into ${step.type}`;
-  if ('swipe' in step) return `Swipe ${step.direction} on ${step.swipe}`;
+  if ("tap" in step) return `Tap ${step.tap}`;
+  if ("longPress" in step) return `Long-press ${step.longPress}`;
+  if ("type" in step) return `Type into ${step.type}`;
+  if ("swipe" in step) return `Swipe ${step.direction} on ${step.swipe}`;
   return `Open ${step.open}`;
 }

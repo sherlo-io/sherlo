@@ -3,30 +3,30 @@
  * launchTimeEntryAlias.test.ts): projects laid out on disk, Sherlo's withStorybook on their config,
  * and a stand-in for Metro's own resolver to ask the wrapped resolveRequest through.
  */
-import * as fs from 'fs';
-import * as path from 'path';
+import * as fs from "fs";
+import * as path from "path";
 
-import { createFixtureRoot, fixtureFileWriter } from './bundle/fixtureMetroConfig';
-import { enterBundlingProcess } from './bundlingProcess';
+import { createFixtureRoot, fixtureFileWriter } from "./bundle/fixtureMetroConfig";
+import { enterBundlingProcess } from "./bundlingProcess";
 
 export type Resolution = { type: string; filePath?: string };
 export type ResolveRequest = (
   context: { originModulePath: string; resolveRequest: unknown },
   moduleName: string,
-  platform: string | null
+  platform: string | null,
 ) => Resolution;
 
 const withStorybook: (
   config: object,
-  opts: object
-) => { resolver: { resolveRequest: ResolveRequest } } = require('../../metro/withStorybook');
+  opts: object,
+) => { resolver: { resolveRequest: ResolveRequest } } = require("../../metro/withStorybook");
 
 /** The projects made since they were last removed (removeCreatedProjects). */
 export const createdProjectRoots: string[] = [];
 
 /** A project on disk with `files` in it, by their path in the project. */
 export function createProject(files: Record<string, string>): string {
-  const root = createFixtureRoot('sherlo-launch-entry-');
+  const root = createFixtureRoot("sherlo-launch-entry-");
   createdProjectRoots.push(root);
   const write = fixtureFileWriter(root);
   for (const [relativePath, content] of Object.entries(files)) write(relativePath, content);
@@ -52,7 +52,7 @@ export function wrapConfig(
     resolver = {},
     commandLine = [],
     options = {},
-  }: { resolver?: object; commandLine?: string[]; options?: object } = {}
+  }: { resolver?: object; commandLine?: string[]; options?: object } = {},
 ) {
   const leaveBundlingProcess = enterBundlingProcess(env, commandLine);
   try {
@@ -68,17 +68,17 @@ export function wrapConfig(
  */
 export function resolveRelativeFile(
   context: { originModulePath: string },
-  moduleName: string
+  moduleName: string,
 ): Resolution {
   const basePath = path.resolve(path.dirname(context.originModulePath), moduleName);
-  const candidates = ['', '.js', '.ts', '/index.js'].map((ending) => basePath + ending);
+  const candidates = ["", ".js", ".ts", "/index.js"].map((ending) => basePath + ending);
   const filePath = candidates.find(
-    (candidate) => fs.existsSync(candidate) && fs.statSync(candidate).isFile()
+    (candidate) => fs.existsSync(candidate) && fs.statSync(candidate).isFile(),
   );
   if (!filePath) {
     throw new Error(`Unable to resolve "${moduleName}" from "${context.originModulePath}"`);
   }
-  return { type: 'sourceFile', filePath: fs.realpathSync(filePath) };
+  return { type: "sourceFile", filePath: fs.realpathSync(filePath) };
 }
 
 /** Asks `resolveRequest` for `moduleName` from `importer`, as Metro does. */
@@ -86,11 +86,11 @@ export function resolveFrom(
   resolveRequest: ResolveRequest,
   importer: string,
   moduleName: string,
-  platform: string | null = 'ios'
+  platform: string | null = "ios",
 ): Resolution {
   return resolveRequest(
     { originModulePath: importer, resolveRequest: resolveRelativeFile },
     moduleName,
-    platform
+    platform,
   );
 }

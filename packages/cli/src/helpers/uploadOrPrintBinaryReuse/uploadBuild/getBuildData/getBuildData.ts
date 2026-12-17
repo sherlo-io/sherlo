@@ -1,8 +1,8 @@
-import { Platform } from '@sherlo/api-types';
-import fs from 'fs';
-import throwError from '../../../throwError';
-import compressDirectoryToTarGzip from './compressDirectoryToTarGzip';
-import compressFileToGzip from './compressFileToGzip';
+import { Platform } from "@sherlo/api-types";
+import fs from "fs";
+import throwError from "../../../throwError";
+import compressDirectoryToTarGzip from "./compressDirectoryToTarGzip";
+import compressFileToGzip from "./compressFileToGzip";
 
 async function getBuildData({
   buildPath,
@@ -13,21 +13,21 @@ async function getBuildData({
   platform: Platform;
   projectRoot: string;
 }): Promise<Buffer> {
-  if (platform === 'android') {
+  if (platform === "android") {
     /**
      * .apk file
      */
     return fs.promises.readFile(buildPath);
   }
 
-  if (platform === 'ios') {
-    if (buildPath.endsWith('.tar.gz')) {
+  if (platform === "ios") {
+    if (buildPath.endsWith(".tar.gz")) {
       /**
        * .tar.gz file
        */
       return fs.promises.readFile(buildPath);
     } else {
-      if (buildPath.endsWith('.tar')) {
+      if (buildPath.endsWith(".tar")) {
         /**
          * .tar file
          */
@@ -42,7 +42,7 @@ async function getBuildData({
   }
 
   throwError({
-    type: 'unexpected',
+    type: "unexpected",
     error: new Error(`Platform ${platform} is not supported`),
   });
 }

@@ -1,9 +1,9 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 // The REAL git read, not the seam's dispatcher (../../seams/surroundings): this suite is
 // about what the tool asks a real repository.
-import { ANCESTOR_LIMIT, readGitInfoFromDisk as getGitInfo } from '../getGitInfo';
-import { captureTranscript } from '../transcriptSink';
-import GitFixture from './support/gitFixture';
+import { ANCESTOR_LIMIT, readGitInfoFromDisk as getGitInfo } from "../getGitInfo";
+import { captureTranscript } from "../transcriptSink";
+import GitFixture from "./support/gitFixture";
 import {
   isolateEachCase,
   type MergedPullRequest,
@@ -12,7 +12,7 @@ import {
   type ThreeCommits,
   threeCommitRepository,
   writeGitHubEvent,
-} from './support/gitInfoRepositories';
+} from "./support/gitInfoRepositories";
 
 /**
  * Real-git tests for getGitInfo on a commit's history: parents and ancestors, shallow clones
@@ -34,10 +34,10 @@ let mergedOnMain: MergedPullRequest & { shallow: GitFixture };
 
 beforeAll(() => {
   threeCommits = threeCommitRepository();
-  threeCommitsShallow = threeCommits.repository.shallowClone(1, 'main');
+  threeCommitsShallow = threeCommits.repository.shallowClone(1, "main");
 
   const merged = mergePullRequest();
-  mergedOnMain = { ...merged, shallow: merged.repository.shallowClone(1, 'main') };
+  mergedOnMain = { ...merged, shallow: merged.repository.shallowClone(1, "main") };
 });
 
 afterAll(() => {
@@ -55,8 +55,8 @@ afterAll(() => {
 // Parents and ancestors
 // ---------------------------------------------------------------------------
 
-describe('getGitInfo - parents and ancestors', () => {
-  it('captures the single parent and the bounded ancestor chain', async () => {
+describe("getGitInfo - parents and ancestors", () => {
+  it("captures the single parent and the bounded ancestor chain", async () => {
     const { c1, c2, c3 } = threeCommits;
 
     const info = await getGitInfo(threeCommits.repository.dir);
@@ -67,7 +67,7 @@ describe('getGitInfo - parents and ancestors', () => {
     expect(info.ancestorCommitHashes).toEqual([c2, c1]);
   });
 
-  it('bounds the ancestor list to ANCESTOR_LIMIT (200) entries', async () => {
+  it("bounds the ancestor list to ANCESTOR_LIMIT (200) entries", async () => {
     const fixture = ownRepository();
     fixture.commitMany(Array.from({ length: ANCESTOR_LIMIT + 6 }, (_, i) => `commit ${i}`));
 
@@ -82,8 +82,8 @@ describe('getGitInfo - parents and ancestors', () => {
 // Shallow clone
 // ---------------------------------------------------------------------------
 
-describe('getGitInfo - shallow clone', () => {
-  it('flags a depth-1 shallow clone as shallow', async () => {
+describe("getGitInfo - shallow clone", () => {
+  it("flags a depth-1 shallow clone as shallow", async () => {
     // A depth-1 clone of main, whose history holds three commits.
     const info = await getGitInfo(threeCommitsShallow.dir);
 
@@ -97,24 +97,24 @@ describe('getGitInfo - shallow clone', () => {
     });
 
     const warningLines = stderr
-      .split('\n')
+      .split("\n")
       .filter((line) => line.includes("Couldn't fetch the git history"));
     expect(warningLines).toHaveLength(1);
     expect(warningLines[0].length).toBeGreaterThan("! Couldn't fetch the git history: ".length);
     expect(info?.isShallow).toBe(true);
   });
 
-  it('degrades gracefully on a shallow merge-ref clone: no crash, base fields populated', async () => {
+  it("degrades gracefully on a shallow merge-ref clone: no crash, base fields populated", async () => {
     // depth=1 → only the merge commit is available; parent commits are truncated.
     const { shallow } = mergedOnMain;
 
-    process.env.GITHUB_REF_NAME = '5/merge';
+    process.env.GITHUB_REF_NAME = "5/merge";
     const info = await getGitInfo(shallow.dir);
 
     // Must not fall back to the 'unknown' sentinel - we're inside a valid repo.
-    expect(info.commitName).not.toBe('unknown');
-    expect(info.commitHash).not.toBe('unknown');
-    expect(info.branchName).not.toBe('unknown');
+    expect(info.commitName).not.toBe("unknown");
+    expect(info.commitHash).not.toBe("unknown");
+    expect(info.branchName).not.toBe("unknown");
     expect(info.isShallow).toBe(true);
   });
 });
@@ -123,16 +123,16 @@ describe('getGitInfo - shallow clone', () => {
 // The commit a job names
 // ---------------------------------------------------------------------------
 
-describe('getGitInfo - the commit a job of a pull request run names', () => {
-  it('two jobs of one pull request run name the same commit, on a shallow or a deepened checkout', async () => {
+describe("getGitInfo - the commit a job of a pull request run names", () => {
+  it("two jobs of one pull request run name the same commit, on a shallow or a deepened checkout", async () => {
     // One pull_request run: both jobs check out the same synthetic merge commit at depth 1
     // (actions/checkout's default) and read the same event payload. One job's checkout is
     // deepened by the action before the CLI runs; the other's stays shallow.
     const { repository, prHead } = mergePullRequest();
-    const shallowJob = repository.shallowClone(1, 'main');
-    const deepenedJob = repository.shallowClone(1, 'main');
-    deepenedJob.git(['fetch', '--deepen=200', '--quiet']);
-    process.env.GITHUB_REF_NAME = '7/merge';
+    const shallowJob = repository.shallowClone(1, "main");
+    const deepenedJob = repository.shallowClone(1, "main");
+    deepenedJob.git(["fetch", "--deepen=200", "--quiet"]);
+    process.env.GITHUB_REF_NAME = "7/merge";
     process.env.GITHUB_EVENT_PATH = writeGitHubEvent({ pull_request: { head: { sha: prHead } } });
 
     try {

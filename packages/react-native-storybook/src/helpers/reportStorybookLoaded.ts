@@ -1,5 +1,5 @@
-import { send } from '../connection/appLine';
-import SherloModule from '../SherloModule';
+import { send } from "../connection/appLine";
+import SherloModule from "../SherloModule";
 
 /**
  * Tells the runner the app can take a story: the runner sends the story to show only once it hears
@@ -9,8 +9,8 @@ import SherloModule from '../SherloModule';
  */
 export default function reportStorybookLoaded(): void {
   try {
-    if (SherloModule.getMode() === 'testing') {
-      send({ action: 'STORYBOOK_LOADED' });
+    if (SherloModule.getMode() === "testing") {
+      send({ action: "STORYBOOK_LOADED" });
     }
   } catch (_e) {
     // The line is not up: the runner then learns the app's state from its hello.

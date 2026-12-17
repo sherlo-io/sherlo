@@ -20,9 +20,9 @@
  * only what is printed means a secret this command has no use for never enters
  * the process at all.
  */
-import fetch from 'node-fetch';
-import { postSetupGraphql, ServiceAnswerError } from '../../helpers/graphqlRequest';
-import type { ProjectCreated } from '../../render/projectCreated';
+import fetch from "node-fetch";
+import { postSetupGraphql, ServiceAnswerError } from "../../helpers/graphqlRequest";
+import type { ProjectCreated } from "../../render/projectCreated";
 
 /**
  * `mutation createProject`.
@@ -45,7 +45,7 @@ const CREATE_PROJECT_MUTATION = `
 export class CreateProjectAuthError extends Error {
   constructor(message: string) {
     super(message);
-    this.name = 'CreateProjectAuthError';
+    this.name = "CreateProjectAuthError";
   }
 }
 
@@ -56,10 +56,10 @@ export class CreateProjectAuthError extends Error {
 export class CreateProjectNameTooLongError extends Error {
   constructor(
     message: string,
-    readonly asked: { name: string; teamId: string }
+    readonly asked: { name: string; teamId: string },
   ) {
     super(message);
-    this.name = 'CreateProjectNameTooLongError';
+    this.name = "CreateProjectNameTooLongError";
   }
 }
 
@@ -68,11 +68,11 @@ export class CreateProjectNameTooLongError extends Error {
  * label (`resolvers:mutations:createProject:tooLongName`), the label alone
  * on the error's first line: the code is read off that line's last two segments, never its prose.
  */
-const NAME_TOO_LONG_CODE = ['createProject', 'tooLongName'];
+const NAME_TOO_LONG_CODE = ["createProject", "tooLongName"];
 
 function isNameTooLongCode(message: string | undefined): boolean {
-  const segments = (message ?? '').split('\n')[0].split(':');
-  return segments.slice(-2).join(':') === NAME_TOO_LONG_CODE.join(':');
+  const segments = (message ?? "").split("\n")[0].split(":");
+  return segments.slice(-2).join(":") === NAME_TOO_LONG_CODE.join(":");
 }
 
 /**
@@ -87,7 +87,7 @@ export type CreateProjectEffects = {
 export const REAL_CREATE_PROJECT_EFFECTS: CreateProjectEffects = {
   fetch,
   endpointUrl: () => {
-    const sdkEnv = require('@sherlo/sdk-client/dist/env.json');
+    const sdkEnv = require("@sherlo/sdk-client/dist/env.json");
     return process.env.SHERLO_API_URL ?? sdkEnv.endpoints.url;
   },
 };
@@ -101,7 +101,7 @@ export const REAL_CREATE_PROJECT_EFFECTS: CreateProjectEffects = {
  */
 async function createProjectRequest(
   { name, teamId, personalToken }: { name: string; teamId: string; personalToken: string },
-  effects: CreateProjectEffects = REAL_CREATE_PROJECT_EFFECTS
+  effects: CreateProjectEffects = REAL_CREATE_PROJECT_EFFECTS,
 ): Promise<ProjectCreated> {
   let data: { createProject?: Partial<ProjectCreated> | null } | undefined;
 
@@ -120,7 +120,7 @@ async function createProjectRequest(
       const nameTooLong = error.errors.find((answered) => isNameTooLongCode(answered.message));
 
       if (nameTooLong) {
-        throw new CreateProjectNameTooLongError(nameTooLong.message ?? '', { name, teamId });
+        throw new CreateProjectNameTooLongError(nameTooLong.message ?? "", { name, teamId });
       }
     }
 
@@ -133,8 +133,8 @@ async function createProjectRequest(
   // may exist than to print `undefined` where its name belongs.
   if (!project?.name || project.index === undefined) {
     throw new Error(
-      'The API answered without the project it created. Check the Sherlo web app before ' +
-        'retrying - the project may exist.'
+      "The API answered without the project it created. Check the Sherlo web app before " +
+        "retrying - the project may exist.",
     );
   }
 

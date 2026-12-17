@@ -1,5 +1,5 @@
-import fs from 'fs';
-import type runShellCommandType from './runShellCommand';
+import fs from "fs";
+import type runShellCommandType from "./runShellCommand";
 
 /**
  * The shell runner, handed in by getGitInfo (the live half that owns the shell): this file reads
@@ -11,7 +11,7 @@ type RunShellCommand = typeof runShellCommandType;
 export const HOST_ASK_TIMEOUT_MS = 10_000;
 
 /** Every git command that talks to the host runs with prompts off: terminal prompts off, askpass a program that fails. */
-export const PROMPT_OFF_ENV = { GIT_TERMINAL_PROMPT: '0', GIT_ASKPASS: 'false' };
+export const PROMPT_OFF_ENV = { GIT_TERMINAL_PROMPT: "0", GIT_ASKPASS: "false" };
 
 /**
  * The repository's default branch as reported by GitHub Actions.
@@ -30,9 +30,9 @@ function getDefaultBranchFromGitHubEvent(): string | undefined {
   const eventPath = process.env.GITHUB_EVENT_PATH;
   if (!eventPath) return undefined;
   try {
-    const payload = JSON.parse(fs.readFileSync(eventPath, 'utf8'));
+    const payload = JSON.parse(fs.readFileSync(eventPath, "utf8"));
     const branch = payload?.repository?.default_branch;
-    return typeof branch === 'string' && branch.length > 0 ? branch : undefined;
+    return typeof branch === "string" && branch.length > 0 ? branch : undefined;
   } catch {
     return undefined;
   }
@@ -46,17 +46,17 @@ function getDefaultBranchFromGitHubEvent(): string | undefined {
 async function getDefaultBranchFromHost(
   runShellCommand: RunShellCommand,
   projectRoot: string,
-  timeoutMs: number
+  timeoutMs: number,
 ): Promise<string | undefined> {
   try {
     const answer = await runShellCommand({
-      command: 'git ls-remote --symref origin HEAD',
+      command: "git ls-remote --symref origin HEAD",
       projectRoot,
       env: PROMPT_OFF_ENV,
       timeoutMs,
     });
-    const line = answer.split('\n').find((candidate) => candidate.startsWith('ref: refs/heads/'));
-    const branch = line?.split('\t')[0].replace('ref: refs/heads/', '').trim();
+    const line = answer.split("\n").find((candidate) => candidate.startsWith("ref: refs/heads/"));
+    const branch = line?.split("\t")[0].replace("ref: refs/heads/", "").trim();
     return branch ? branch : undefined;
   } catch {
     return undefined;
@@ -80,7 +80,7 @@ async function getDefaultBranchFromHost(
 export default async function getDefaultBranch(
   runShellCommand: RunShellCommand,
   projectRoot: string,
-  hostTimeoutMs: number = HOST_ASK_TIMEOUT_MS
+  hostTimeoutMs: number = HOST_ASK_TIMEOUT_MS,
 ): Promise<string | undefined> {
   const fromEvent = getDefaultBranchFromGitHubEvent();
   if (fromEvent) return fromEvent;
@@ -88,10 +88,10 @@ export default async function getDefaultBranch(
   try {
     // e.g. "refs/remotes/origin/main" -> "main"
     const ref = await runShellCommand({
-      command: 'git symbolic-ref refs/remotes/origin/HEAD',
+      command: "git symbolic-ref refs/remotes/origin/HEAD",
       projectRoot,
     });
-    const branch = ref.trim().replace(/^refs\/remotes\/origin\//, '');
+    const branch = ref.trim().replace(/^refs\/remotes\/origin\//, "");
     if (branch.length > 0 && branch !== ref.trim()) return branch;
   } catch {
     // No local origin/HEAD: the git host is asked next.

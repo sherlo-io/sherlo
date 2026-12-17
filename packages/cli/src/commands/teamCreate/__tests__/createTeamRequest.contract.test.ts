@@ -7,26 +7,26 @@
  *
  * No network: the request's effects are injected.
  */
-import { describe, expect, it, vi } from 'vitest';
-import { SETUP_REQUEST_TIMEOUT_MS } from '../../../constants';
+import { describe, expect, it, vi } from "vitest";
+import { SETUP_REQUEST_TIMEOUT_MS } from "../../../constants";
 import createTeamRequest, {
   CreateTeamAuthError,
   type CreateTeamEffects,
-} from '../createTeamRequest';
+} from "../createTeamRequest";
 
-const ENDPOINT = 'https://api.example.test/graphql';
-const PERSONAL_TOKEN = 'sht_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+const ENDPOINT = "https://api.example.test/graphql";
+const PERSONAL_TOKEN = "sht_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 
-const CREATED = { id: 'team1234', name: 'Acme' };
+const CREATED = { id: "team1234", name: "Acme" };
 
 function effectsAnswering(
   response: unknown,
-  status = 200
+  status = 200,
 ): CreateTeamEffects & { fetch: ReturnType<typeof vi.fn> } {
   const fetchSpy = vi.fn().mockResolvedValue({
     status,
     ok: status >= 200 && status < 300,
-    statusText: 'OK',
+    statusText: "OK",
     json: async () => response,
   });
 
@@ -39,7 +39,7 @@ function sentRequest(effects: { fetch: ReturnType<typeof vi.fn> }) {
   return { url, init, body: JSON.parse(init.body as string) };
 }
 
-describe('createTeam on the wire and in failure', () => {
+describe("createTeam on the wire and in failure", () => {
   it("waits the setup request timeout, and joins the service's error messages the way the other requests do", async () => {
     const effects = effectsAnswering({ data: { createTeam: CREATED } });
 
@@ -50,14 +50,14 @@ describe('createTeam on the wire and in failure', () => {
     await expect(
       createTeamRequest(
         { name: CREATED.name, personalToken: PERSONAL_TOKEN },
-        effectsAnswering({ errors: [{ message: 'first' }, {}, { message: 'third' }] })
-      )
+        effectsAnswering({ errors: [{ message: "first" }, {}, { message: "third" }] }),
+      ),
     ).rejects.toThrow(/^first; unknown error; third$/);
   });
 });
 
-describe('createTeam payload', () => {
-  it('sends only the name as a variable', async () => {
+describe("createTeam payload", () => {
+  it("sends only the name as a variable", async () => {
     const effects = effectsAnswering({ data: { createTeam: CREATED } });
 
     await createTeamRequest({ name: CREATED.name, personalToken: PERSONAL_TOKEN }, effects);
@@ -67,18 +67,18 @@ describe('createTeam payload', () => {
     expect(body.variables).toEqual({ name: CREATED.name });
   });
 
-  it('names createTeam as the first field, which is how the authorizer routes it', async () => {
+  it("names createTeam as the first field, which is how the authorizer routes it", async () => {
     const effects = effectsAnswering({ data: { createTeam: CREATED } });
 
     await createTeamRequest({ name: CREATED.name, personalToken: PERSONAL_TOKEN }, effects);
 
     const { body } = sentRequest(effects);
-    const firstField = body.query.replace(/\s+/g, '').match(/{(\w+)\(/)?.[1];
+    const firstField = body.query.replace(/\s+/g, "").match(/{(\w+)\(/)?.[1];
 
-    expect(firstField).toBe('createTeam');
+    expect(firstField).toBe("createTeam");
   });
 
-  it('carries the personal token in the Authorization envelope and in nothing else', async () => {
+  it("carries the personal token in the Authorization envelope and in nothing else", async () => {
     const effects = effectsAnswering({ data: { createTeam: CREATED } });
 
     await createTeamRequest({ name: CREATED.name, personalToken: PERSONAL_TOKEN }, effects);
@@ -90,44 +90,44 @@ describe('createTeam payload', () => {
   });
 });
 
-describe('createTeam response', () => {
-  it('answers exactly the two fields the CLI prints, dropping anything else', async () => {
+describe("createTeam response", () => {
+  it("answers exactly the two fields the CLI prints, dropping anything else", async () => {
     const effects = effectsAnswering({
-      data: { createTeam: { ...CREATED, ownerUserId: 'u1', inviteToken: 'LEAK' } },
+      data: { createTeam: { ...CREATED, ownerUserId: "u1", inviteToken: "LEAK" } },
     });
 
     const team = await createTeamRequest(
       { name: CREATED.name, personalToken: PERSONAL_TOKEN },
-      effects
+      effects,
     );
 
     expect(team).toEqual(CREATED);
-    expect(Object.keys(team).sort()).toEqual(['id', 'name'].sort());
+    expect(Object.keys(team).sort()).toEqual(["id", "name"].sort());
   });
 
-  it('refuses a response with no team rather than printing an absent id', async () => {
+  it("refuses a response with no team rather than printing an absent id", async () => {
     const effects = effectsAnswering({ data: { createTeam: null } });
 
     await expect(
-      createTeamRequest({ name: CREATED.name, personalToken: PERSONAL_TOKEN }, effects)
+      createTeamRequest({ name: CREATED.name, personalToken: PERSONAL_TOKEN }, effects),
     ).rejects.toThrow(/answered without the team/);
   });
 
-  it('maps a 401 to an auth error so the command can name the credential', async () => {
+  it("maps a 401 to an auth error so the command can name the credential", async () => {
     const effects = effectsAnswering({}, 401);
 
     await expect(
-      createTeamRequest({ name: CREATED.name, personalToken: PERSONAL_TOKEN }, effects)
+      createTeamRequest({ name: CREATED.name, personalToken: PERSONAL_TOKEN }, effects),
     ).rejects.toBeInstanceOf(CreateTeamAuthError);
   });
 
   it("passes a non-auth GraphQL error through in the api's own words", async () => {
     const effects = effectsAnswering({
-      errors: [{ errorType: 'BadRequest', message: 'createTeam:tooLongName' }],
+      errors: [{ errorType: "BadRequest", message: "createTeam:tooLongName" }],
     });
 
     await expect(
-      createTeamRequest({ name: CREATED.name, personalToken: PERSONAL_TOKEN }, effects)
-    ).rejects.toThrow('createTeam:tooLongName');
+      createTeamRequest({ name: CREATED.name, personalToken: PERSONAL_TOKEN }, effects),
+    ).rejects.toThrow("createTeam:tooLongName");
   });
 });

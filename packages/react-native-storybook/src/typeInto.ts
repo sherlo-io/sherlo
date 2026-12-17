@@ -7,21 +7,21 @@
  * architecture through the text input's own `setTextAndSelection` command, as React Native's
  * TextInput does, on the old one through the instance's `setNativeProps`.
  */
-import type { WalkedFiber } from './sealedCore/seam';
-import { nativeTagOf, publicInstanceOf } from './tapReach';
-import { textInputCommandsFor } from './textInputCommands';
+import type { WalkedFiber } from "./sealedCore/seam";
+import { nativeTagOf, publicInstanceOf } from "./tapReach";
+import { textInputCommandsFor } from "./textInputCommands";
 
 export const TEXT_FIELD_HOSTS = [
-  'RCTSinglelineTextInputView',
-  'RCTMultilineTextInputView',
-  'AndroidTextInput',
+  "RCTSinglelineTextInputView",
+  "RCTMultilineTextInputView",
+  "AndroidTextInput",
 ];
 
 /** The text field at `fiber`: the view itself, else the first one below it. */
 function textFieldIn(fiber: WalkedFiber): WalkedFiber | undefined {
   const pending: WalkedFiber[] = [fiber];
   for (let node = pending.pop(); node; node = pending.pop()) {
-    if (typeof node.type === 'string' && TEXT_FIELD_HOSTS.includes(node.type)) return node;
+    if (typeof node.type === "string" && TEXT_FIELD_HOSTS.includes(node.type)) return node;
     if (node.sibling && node !== fiber) pending.push(node.sibling);
     if (node.child) pending.push(node.child);
   }
@@ -38,7 +38,7 @@ export function typeInto(fiber: WalkedFiber, text: string): void {
   const field = textFieldIn(fiber);
   if (!field) {
     throw new Error(
-      "not a text field, so nothing could be typed. Point the step at the text field's testID."
+      "not a text field, so nothing could be typed. Point the step at the text field's testID.",
     );
   }
   const props = field.memoizedProps;
@@ -47,11 +47,11 @@ export function typeInto(fiber: WalkedFiber, text: string): void {
   const commands = onNewArchitecture() ? textInputCommandsFor(field.type as string) : undefined;
   if (commands) {
     commands.setTextAndSelection(instance, eventCount, text, -1, -1);
-  } else if (typeof instance.setNativeProps === 'function') {
+  } else if (typeof instance.setNativeProps === "function") {
     instance.setNativeProps({ text });
   } else {
     throw new Error(
-      'this text field takes no native text, so nothing could be typed. Update React Native or point the step at another field.'
+      "this text field takes no native text, so nothing could be typed. Update React Native or point the step at another field.",
     );
   }
   props.onChange?.({ nativeEvent: { text, eventCount, target: nativeTagOf(field) } });

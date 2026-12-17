@@ -7,8 +7,8 @@
  * `is-scrollable` is answered with the native module's own answer, and `scroll-to` moves the scene
  * to the asked position and answers where it got to. Nothing else is touched.
  */
-import { onMessage, send } from './connection/appLine';
-import SherloModule from './SherloModule';
+import { onMessage, send } from "./connection/appLine";
+import SherloModule from "./SherloModule";
 
 let stopHearing: (() => void) | null = null;
 
@@ -17,14 +17,14 @@ export function startLocalScroll(): void {
   if (stopHearing) return;
 
   stopHearing = onMessage((heard) => {
-    if (heard.action === 'is-scrollable') {
+    if (heard.action === "is-scrollable") {
       void SherloModule.isScrollable().then((answer) =>
-        send({ action: 'scroll-answer', askId: heard.askId, ...answer })
+        send({ action: "scroll-answer", askId: heard.askId, ...answer }),
       );
     }
-    if (heard.action === 'scroll-to') {
+    if (heard.action === "scroll-to") {
       void SherloModule.scrollToCheckpoint(heard.index, heard.offset, heard.maxIndex).then(
-        (answer) => send({ action: 'scroll-answer', askId: heard.askId, ...answer })
+        (answer) => send({ action: "scroll-answer", askId: heard.askId, ...answer }),
       );
     }
   });

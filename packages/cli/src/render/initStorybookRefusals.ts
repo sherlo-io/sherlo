@@ -4,12 +4,12 @@
  * Pure, like everything under ./: state in, the `message` and `below` that `throwError` prints.
  * What every refusal ends on, and how it is built, is ./initRefusal.
  */
-import type { WithStorybookCall } from '../commands/init/metroConfig/readMetroConfigCode';
-import type { FolderHistory } from '../seams/surroundings';
-import { renderCode, renderStorybookIndexFile, renderStorybookMainFile } from './initLines';
-import type { FeedbackReader } from './initFeedback';
-import type { InitRefusal } from './initRefusal';
-import { commandLine, plainWords, choiceName, rerunLines, makeRefusal } from './initRefusal';
+import type { WithStorybookCall } from "../commands/init/metroConfig/readMetroConfigCode";
+import type { FolderHistory } from "../seams/surroundings";
+import { renderCode, renderStorybookIndexFile, renderStorybookMainFile } from "./initLines";
+import type { FeedbackReader } from "./initFeedback";
+import type { InitRefusal } from "./initRefusal";
+import { commandLine, plainWords, choiceName, rerunLines, makeRefusal } from "./initRefusal";
 
 /**
  * The Storybook upgrade both Storybook refusals end on (../commands/init/requirements/storybookUpgrade):
@@ -31,14 +31,16 @@ export type StorybookUpgrade = {
  */
 function upgradeStorybook(
   { commands, folder }: StorybookUpgrade,
-  reader: FeedbackReader
+  reader: FeedbackReader,
 ): string[] {
   return [
-    ...(reader === 'agent'
-      ? [plainWords("AI agents upgrade it only with the user's OK."), '']
+    ...(reader === "agent"
+      ? [plainWords("AI agents upgrade it only with the user's OK."), ""]
       : []),
     plainWords(
-      folder ? 'Upgrade Storybook in the folder whose package.json holds it:' : 'Upgrade Storybook:'
+      folder
+        ? "Upgrade Storybook in the folder whose package.json holds it:"
+        : "Upgrade Storybook:",
     ),
     ...(folder ? [commandLine(`cd ${folder.there}`)] : []),
     ...commands.map((command) => commandLine(command)),
@@ -55,7 +57,7 @@ export function renderStorybookTooOld({
   current,
   min,
   upgrade,
-  reader = 'person',
+  reader = "person",
 }: {
   current: string;
   min: string;
@@ -64,7 +66,7 @@ export function renderStorybookTooOld({
 }): InitRefusal {
   return makeRefusal(
     `Storybook ${current} is too old: Sherlo needs ${min} or newer`,
-    upgradeStorybook(upgrade, reader)
+    upgradeStorybook(upgrade, reader),
   );
 }
 
@@ -77,7 +79,7 @@ export function renderStorybookPinsExactVersions({
   current,
   pinnedPackages,
   upgrade,
-  reader = 'person',
+  reader = "person",
 }: {
   current: string;
   /** The packages those releases pin, e.g. react-native-safe-area-context. */
@@ -86,8 +88,8 @@ export function renderStorybookPinsExactVersions({
   reader?: FeedbackReader;
 }): InitRefusal {
   return makeRefusal(
-    `Storybook ${current} demands exact versions of ${pinnedPackages.join(' and ')}`,
-    upgradeStorybook(upgrade, reader)
+    `Storybook ${current} demands exact versions of ${pinnedPackages.join(" and ")}`,
+    upgradeStorybook(upgrade, reader),
   );
 }
 
@@ -105,7 +107,7 @@ export function renderMetroConfigUnreadable({
 }: {
   path: string;
   /** How the config loads modules, read from its text; 'unknown' when it uses both or neither. */
-  moduleStyle: 'require' | 'import' | 'unknown';
+  moduleStyle: "require" | "import" | "unknown";
   /** Whether the config loads Storybook's own withStorybook, which Sherlo's replaces. */
   hasStorybooksWithStorybook: boolean;
   /**
@@ -114,7 +116,7 @@ export function renderMetroConfigUnreadable({
    */
   exportedFunctionReturns: string | null;
 }): InitRefusal {
-  const showsBoth = moduleStyle === 'unknown';
+  const showsBoth = moduleStyle === "unknown";
   const wrappedLine = (exportLine: string) =>
     exportedFunctionReturns === null
       ? exportLine
@@ -122,26 +124,26 @@ export function renderMetroConfigUnreadable({
   return makeRefusal(`Setup can't edit ${path}`, [
     plainWords(
       showsBoth
-        ? 'Add these lines, in the form your file uses:'
-        : "Wrap its export in Sherlo's withStorybook, the way your file loads modules:"
+        ? "Add these lines, in the form your file uses:"
+        : "Wrap its export in Sherlo's withStorybook, the way your file loads modules:",
     ),
-    '',
-    ...(showsBoth ? [choiceName('a) With require')] : []),
-    ...(moduleStyle !== 'import'
+    "",
+    ...(showsBoth ? [choiceName("a) With require")] : []),
+    ...(moduleStyle !== "import"
       ? [
           `   ${renderCode("const withStorybook = require('@sherlo/react-native-storybook/withStorybook');")}`,
-          `   ${renderCode(wrappedLine('module.exports = withStorybook(config);'))}`,
+          `   ${renderCode(wrappedLine("module.exports = withStorybook(config);"))}`,
         ]
       : []),
-    ...(showsBoth ? ['', choiceName('b) With import')] : []),
-    ...(moduleStyle !== 'require'
+    ...(showsBoth ? ["", choiceName("b) With import")] : []),
+    ...(moduleStyle !== "require"
       ? [
           `   ${renderCode("import withStorybook from '@sherlo/react-native-storybook/withStorybook';")}`,
-          `   ${renderCode(wrappedLine('export default withStorybook(config);'))}`,
+          `   ${renderCode(wrappedLine("export default withStorybook(config);"))}`,
         ]
       : []),
     ...(hasStorybooksWithStorybook
-      ? ['', plainWords("It loads Storybook's own withStorybook: swap it for Sherlo's.")]
+      ? ["", plainWords("It loads Storybook's own withStorybook: swap it for Sherlo's.")]
       : []),
     ...rerunLines(),
   ]);
@@ -163,7 +165,7 @@ export function renderStorybookConfigPathUnread({
 }): InitRefusal {
   return makeRefusal(`Setup can't tell which folder configPath names in ${metroConfig}`, [
     `  ${renderCode(`configPath: ${configPath}`)}`,
-    '',
+    "",
     plainWords("Write it as your Storybook folder's path from the app's folder:"),
     `  ${renderCode("configPath: './<your Storybook folder>'")}`,
     ...rerunLines(),
@@ -210,15 +212,15 @@ export function renderStorybookFolderMissing({
 }): InitRefusal {
   const message = named
     ? `Storybook is installed, but its folder ${named} is missing`
-    : 'Storybook is installed, but its folder is missing (.rnstorybook or .storybook)';
-  if (history.held === 'in-last-commit') {
+    : "Storybook is installed, but its folder is missing (.rnstorybook or .storybook)";
+  if (history.held === "in-last-commit") {
     return makeRefusal(message, [
       plainWords(`Your last commit still has ${folder}. Restore it from there:`),
       commandLine(`git checkout HEAD -- ${folder}`),
       ...rerunLines(),
     ]);
   }
-  if (history.held === 'deleted') {
+  if (history.held === "deleted") {
     return makeRefusal(message, [
       plainWords(`Commit ${history.commit} deleted ${folder}. Restore it from the commit before:`),
       commandLine(`git checkout ${history.commit}^ -- ${folder}`),
@@ -227,16 +229,16 @@ export function renderStorybookFolderMissing({
   }
 
   return makeRefusal(message, [
-    ...(history.held === 'never'
+    ...(history.held === "never"
       ? [
           plainWords(
-            `Git never held ${named ?? '.rnstorybook or .storybook'}, so there is nothing to restore.`
+            `Git never held ${named ?? ".rnstorybook or .storybook"}, so there is nothing to restore.`,
           ),
         ]
       : []),
     // BOTH FILES WHOLE, so creating the folder needs nothing looked up: the main file loads the
     // stories in a folder the app has, the index file starts Storybook.
-    ...storybookFolderFiles({ storybookFolder: named ?? '.rnstorybook', storiesFolder }),
+    ...storybookFolderFiles({ storybookFolder: named ?? ".rnstorybook", storiesFolder }),
     ...pointConfigPath(metroConfig),
     ...rerunLines(),
   ]);
@@ -250,16 +252,16 @@ function storybookFolderFiles({
   storybookFolder: string;
   storiesFolder: string;
 }): string[] {
-  const indented = (line: string): string => (line === '' ? '' : `    ${line}`);
+  const indented = (line: string): string => (line === "" ? "" : `    ${line}`);
   return [
     plainWords(`Create ${storybookFolder} with two files:`),
     plainWords(`  ${storybookFolder}/main.ts:`),
     ...renderStorybookMainFile({ storybookFolder, storiesFolder }).map(indented),
     // A BLANK LINE AFTER EACH FILE, so where one ends and the next part starts is seen at once.
-    '',
+    "",
     plainWords(`  ${storybookFolder}/index.ts:`),
     ...renderStorybookIndexFile().map(indented),
-    '',
+    "",
   ];
 }
 
@@ -273,13 +275,13 @@ function pointConfigPath(metroConfig: FolderMissingMetroConfig | null): string[]
   if (!metroConfig) {
     return [
       plainWords(
-        'There is no Metro config to change: setup writes metro.config.js, which runs Storybook from .rnstorybook.'
+        "There is no Metro config to change: setup writes metro.config.js, which runs Storybook from .rnstorybook.",
       ),
     ];
   }
   const call = metroConfig.withStorybookCall;
   if (!call) return [];
-  const options = [...call.otherOptions, "configPath: './<your Storybook folder>'"].join(', ');
+  const options = [...call.otherOptions, "configPath: './<your Storybook folder>'"].join(", ");
   return [
     plainWords(`Or point configPath in ${metroConfig.file} at your Storybook folder:`),
     `  ${renderCode(`withStorybook(${call.config}, { ${options} })`)}`,

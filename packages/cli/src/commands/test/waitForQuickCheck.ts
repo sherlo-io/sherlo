@@ -7,20 +7,20 @@
  * It waits for no more than {@link QUICK_CHECK_WAIT_LIMIT_SECONDS}; a quick check still running
  * then is the service's to finish, and the row prints from the last answer it gave.
  */
-import type { Platform } from '@sherlo/api-types';
-import type { BuildStatus } from '../../helpers/buildStatusRequest';
-import { hasDiffScopeNumbers, renderDiffScopeLines } from '../../render/diffScopeLines';
-import type { PlatformCapture } from '../../render/testSteps';
-import { serverCalls, type DiffScopeNumbers, type OpenBuildAnswer } from '../../seams/serverCalls';
-import { surroundings } from '../../seams/surroundings';
-import { whileShowing } from '../shared/terminal';
-import { countScenesIn, countStoriesIn, type ValidatedModuleManifest } from './readModuleManifest';
+import type { Platform } from "@sherlo/api-types";
+import type { BuildStatus } from "../../helpers/buildStatusRequest";
+import { hasDiffScopeNumbers, renderDiffScopeLines } from "../../render/diffScopeLines";
+import type { PlatformCapture } from "../../render/testSteps";
+import { serverCalls, type DiffScopeNumbers, type OpenBuildAnswer } from "../../seams/serverCalls";
+import { surroundings } from "../../seams/surroundings";
+import { whileShowing } from "../shared/terminal";
+import { countScenesIn, countStoriesIn, type ValidatedModuleManifest } from "./readModuleManifest";
 
 /** The longest the command line waits for the quick check, in seconds. */
 export const QUICK_CHECK_WAIT_LIMIT_SECONDS = 120;
 
 /** The one line shown while the command waits. */
-export const QUICK_CHECK_WAITING_WORDS = 'Checking which stories may look different';
+export const QUICK_CHECK_WAITING_WORDS = "Checking which stories may look different";
 
 const SECONDS_BETWEEN_ASKS = 3;
 
@@ -42,10 +42,10 @@ export async function waitForQuickCheck({
   teamId: string;
 }): Promise<BuildStatus | undefined> {
   const openedPlatforms = Object.values(openBuildReturn.build.diffScopeInfo?.platforms ?? {});
-  if (!openedPlatforms.some((platform) => platform?.quickCheck === 'RUNNING')) return undefined;
+  if (!openedPlatforms.some((platform) => platform?.quickCheck === "RUNNING")) return undefined;
 
   return whileShowing(
-    { kind: 'quick-check-waiting', words: QUICK_CHECK_WAITING_WORDS },
+    { kind: "quick-check-waiting", words: QUICK_CHECK_WAITING_WORDS },
     async () => {
       let lastAnswer: BuildStatus | undefined;
       for (
@@ -70,9 +70,9 @@ export async function waitForQuickCheck({
         // moment later (the status reads inProgress meanwhile): keep asking until the test is finished.
         const stillRunning =
           Object.values(lastAnswer?.platforms ?? {}).some(
-            (platform) => platform?.capture?.quickCheck === 'RUNNING'
+            (platform) => platform?.capture?.quickCheck === "RUNNING",
           ) ||
-          (quickCheckClearedEveryStory(lastAnswer) && lastAnswer?.runStatus !== 'finished');
+          (quickCheckClearedEveryStory(lastAnswer) && lastAnswer?.runStatus !== "finished");
         if (!stillRunning) return lastAnswer;
         // The last ask is the limit's: nothing is slept after it.
         if (waitedSeconds + SECONDS_BETWEEN_ASKS < QUICK_CHECK_WAIT_LIMIT_SECONDS) {
@@ -80,7 +80,7 @@ export async function waitForQuickCheck({
         }
       }
       return lastAnswer;
-    }
+    },
   );
 }
 
@@ -95,7 +95,7 @@ export function quickCheckClearedEveryStory(answer: BuildStatus | undefined): bo
     answered.length > 0 &&
     answered.every(
       (platform) =>
-        platform?.capture?.quickCheck === 'FINISHED' && platform.capture.storiesCaptured === 0
+        platform?.capture?.quickCheck === "FINISHED" && platform.capture.storiesCaptured === 0,
     )
   );
 }
@@ -112,7 +112,7 @@ export function quickCheckClearedEveryStory(answer: BuildStatus | undefined): bo
 export function captureWithTheAnswer(
   capture: PlatformCapture[],
   answer: BuildStatus | undefined,
-  moduleManifests: Partial<Record<Platform, ValidatedModuleManifest>> = {}
+  moduleManifests: Partial<Record<Platform, ValidatedModuleManifest>> = {},
 ): PlatformCapture[] {
   return capture.map((platformCapture) => {
     const answered = answer?.platforms?.[platformCapture.platform];
@@ -120,12 +120,12 @@ export function captureWithTheAnswer(
     if (!answeredCapture) return platformCapture;
     if (!hasDiffScopeNumbers(answeredCapture)) {
       // A failed check without counts keeps the open answer's counts and says it failed.
-      if (answeredCapture.quickCheck !== 'FAILED') return platformCapture;
+      if (answeredCapture.quickCheck !== "FAILED") return platformCapture;
       return {
         ...platformCapture,
         diffScope: {
           ...platformCapture.diffScope,
-          quickCheck: 'FAILED',
+          quickCheck: "FAILED",
           quickCheckFault: answeredCapture.quickCheckFault,
         },
       };
@@ -160,7 +160,7 @@ export function captureWithTheAnswer(
  */
 export function nothingToCaptureWords(answer: BuildStatus): string | undefined {
   const capture: PlatformCapture[] = [];
-  for (const platform of ['android', 'ios'] as Platform[]) {
+  for (const platform of ["android", "ios"] as Platform[]) {
     const answered = answer.platforms?.[platform]?.capture;
     if (!answered || !hasDiffScopeNumbers(answered)) continue;
     capture.push({
@@ -172,9 +172,9 @@ export function nothingToCaptureWords(answer: BuildStatus): string | undefined {
   }
 
   const lines = renderDiffScopeLines(capture).map((line) =>
-    line.endsWith('reuse their last picture') ? `${line}, no devices started` : line
+    line.endsWith("reuse their last picture") ? `${line}, no devices started` : line,
   );
-  return lines.length > 0 ? ['nothing to capture', ...lines].join('\n') : undefined;
+  return lines.length > 0 ? ["nothing to capture", ...lines].join("\n") : undefined;
 }
 
 /** The quick check's state and counts of one platform's answer, and nothing else it holds. */

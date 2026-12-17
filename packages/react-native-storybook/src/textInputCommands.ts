@@ -9,7 +9,7 @@ export type TextInputCommands = {
     eventCount: number,
     text: string | null,
     start: number,
-    end: number
+    end: number,
   ) => void;
 };
 
@@ -17,13 +17,13 @@ export type TextInputCommands = {
 export function textInputCommandsFor(hostType: string): TextInputCommands | undefined {
   try {
     const component =
-      hostType === 'AndroidTextInput'
-        ? require('react-native/Libraries/Components/TextInput/AndroidTextInputNativeComponent')
-        : hostType === 'RCTMultilineTextInputView'
-          ? require('react-native/Libraries/Components/TextInput/RCTMultilineTextInputNativeComponent')
-          : require('react-native/Libraries/Components/TextInput/RCTSingelineTextInputNativeComponent');
+      hostType === "AndroidTextInput"
+        ? require("react-native/Libraries/Components/TextInput/AndroidTextInputNativeComponent")
+        : hostType === "RCTMultilineTextInputView"
+          ? require("react-native/Libraries/Components/TextInput/RCTMultilineTextInputNativeComponent")
+          : require("react-native/Libraries/Components/TextInput/RCTSingelineTextInputNativeComponent");
     const commands = component?.Commands;
-    return typeof commands?.setTextAndSelection === 'function' ? commands : undefined;
+    return typeof commands?.setTextAndSelection === "function" ? commands : undefined;
   } catch {
     // This react-native does not ship that component: the caller then has no command and says so.
     return undefined;

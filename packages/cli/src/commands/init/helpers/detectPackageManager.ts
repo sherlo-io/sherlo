@@ -11,26 +11,26 @@
  * every yarn.lock (Yarn 1 never writes it), or the `yarnPath:` its .yarnrc.yml points at a
  * checked-in Yarn release with.
  */
-import path from 'path';
-import { type Agent, detect, LOCKS } from 'package-manager-detector';
-import { getCwd, throwError } from '../../../helpers';
-import foldersUpToRoot from '../../../helpers/foldersUpToRoot';
-import isFile from '../../../helpers/isFile';
-import nearestFolderHolding from '../../../helpers/nearestFolderHolding';
-import { readProjectJson } from '../../../helpers/projectJson';
-import { renderNoPackageManager, renderTwoLockfiles } from '../../../render/initAppRefusals';
-import { readIfThere } from '../../../seams/iosConfiguration';
+import path from "path";
+import { type Agent, detect, LOCKS } from "package-manager-detector";
+import { getCwd, throwError } from "../../../helpers";
+import foldersUpToRoot from "../../../helpers/foldersUpToRoot";
+import isFile from "../../../helpers/isFile";
+import nearestFolderHolding from "../../../helpers/nearestFolderHolding";
+import { readProjectJson } from "../../../helpers/projectJson";
+import { renderNoPackageManager, renderTwoLockfiles } from "../../../render/initAppRefusals";
+import { readIfThere } from "../../../seams/iosConfiguration";
 
 async function detectPackageManager(folder: string): Promise<Agent> {
   refuseTwoLockfiles(folder);
 
   const agent = (await detect({ cwd: folder }))?.agent;
   if (agent === undefined) return throwError(renderNoPackageManager());
-  if (agent !== 'yarn') return agent;
+  if (agent !== "yarn") return agent;
 
   const lockFolder = folderHoldingYarnLock(folder);
   if (lockFolder === undefined) return agent;
-  return isModernYarnFolder(lockFolder) ? 'yarn@berry' : agent;
+  return isModernYarnFolder(lockFolder) ? "yarn@berry" : agent;
 }
 
 export default detectPackageManager;
@@ -47,7 +47,7 @@ function refuseTwoLockfiles(folder: string): void {
   // The root folder is not searched.
   for (const directory of foldersUpToRoot(path.resolve(folder)).slice(0, -1)) {
     const lockfiles = Object.keys(LOCKS).filter((lockfile) =>
-      isFile(path.join(directory, lockfile))
+      isFile(path.join(directory, lockfile)),
     );
     if (lockfiles.length > 0) {
       const managers = new Set(lockfiles.map((lockfile) => LOCKS[lockfile]));
@@ -55,10 +55,10 @@ function refuseTwoLockfiles(folder: string): void {
         throwError(
           renderTwoLockfiles({
             lockfiles: lockfiles.map((lockfile) =>
-              path.relative(getCwd(), path.join(directory, lockfile))
+              path.relative(getCwd(), path.join(directory, lockfile)),
             ),
             managers: [...managers],
-          })
+          }),
         );
       }
       return;
@@ -68,12 +68,12 @@ function refuseTwoLockfiles(folder: string): void {
 
 /** What the folder's package.json holds in its `packageManager` field, as written. */
 function packageManagerField(folder: string): unknown {
-  return readProjectJson(folder, 'package.json')?.packageManager;
+  return readProjectJson(folder, "package.json")?.packageManager;
 }
 
 /** Whether the folder's package.json names a package manager in its `packageManager` field. */
 export function hasPackageManagerField(folder: string): boolean {
-  return typeof packageManagerField(folder) === 'string';
+  return typeof packageManagerField(folder) === "string";
 }
 
 /**
@@ -81,13 +81,13 @@ export function hasPackageManagerField(folder: string): boolean {
  * project folder.
  */
 export function folderHoldingYarnLock(folder: string): string | undefined {
-  return nearestFolderHolding(path.resolve(folder), 'yarn.lock', { rootCounts: false });
+  return nearestFolderHolding(path.resolve(folder), "yarn.lock", { rootCounts: false });
 }
 
 function isModernYarnFolder(lockFolder: string): boolean {
-  const lockText = readIfThere(path.join(lockFolder, 'yarn.lock')) ?? '';
+  const lockText = readIfThere(path.join(lockFolder, "yarn.lock")) ?? "";
   if (/^__metadata:/m.test(lockText)) return true;
 
-  const yarnrcText = readIfThere(path.join(lockFolder, '.yarnrc.yml')) ?? '';
+  const yarnrcText = readIfThere(path.join(lockFolder, ".yarnrc.yml")) ?? "";
   return /^yarnPath:/m.test(yarnrcText);
 }

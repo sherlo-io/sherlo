@@ -12,14 +12,14 @@
  * (../requirements, storybook-no-folder), and every supported Storybook (9.0 and later) has its
  * `storybook` package and a main config.
  */
-import path from 'path';
-import { getCwd } from '../../../helpers';
-import toPosixPath from '../../../helpers/toPosixPath';
-import { workstation } from '../../../seams/workstation';
-import type { StoryListUnreadable } from '../../../render/initNextSteps';
-import { importPath } from '../../../render/initLines';
-import { CODE_FILE_EXTENSION } from '../constants';
-import someAppFile from './someAppFile';
+import path from "path";
+import { getCwd } from "../../../helpers";
+import toPosixPath from "../../../helpers/toPosixPath";
+import { workstation } from "../../../seams/workstation";
+import type { StoryListUnreadable } from "../../../render/initNextSteps";
+import { importPath } from "../../../render/initLines";
+import { CODE_FILE_EXTENSION } from "../constants";
+import someAppFile from "./someAppFile";
 
 const STORY_FILE = new RegExp(`\\.stories\\.${CODE_FILE_EXTENSION}$`);
 
@@ -48,10 +48,10 @@ async function hasStoriesOfItsOwn(folder: string): Promise<OwnStories> {
   const storybookLoads = await storyFilesStorybookLoads(folder);
   // NO MAIN FILE LISTS NOTHING, so every story file of the app is left out: the first one is named,
   // so the main file the next step shows lists a folder the app has stories in, never a guessed one.
-  if (storybookLoads === 'main-file-missing') {
+  if (storybookLoads === "main-file-missing") {
     return { unreadable: storybookLoads, leftOut: firstStoryFile() };
   }
-  if (typeof storybookLoads !== 'function') return { unreadable: storybookLoads, leftOut: null };
+  if (typeof storybookLoads !== "function") return { unreadable: storybookLoads, leftOut: null };
   // The walk stops at the first story Storybook loads; with none it has seen every story file,
   // so the first one left out is known whenever it is needed.
   let leftOut: string | null = null;
@@ -71,7 +71,7 @@ async function hasStoriesOfItsOwn(folder: string): Promise<OwnStories> {
  * not be read.
  */
 async function storyFilesStorybookLoads(
-  folder: string
+  folder: string,
 ): Promise<((filePath: string) => boolean) | StoryListUnreadable> {
   const appFolder = getCwd();
   const configDir = path.resolve(appFolder, folder);
@@ -88,16 +88,16 @@ async function storyFilesStorybookLoads(
     };
   } catch (error) {
     // A folder with no main config: Storybook names that as its own error code.
-    if (isMainConfigMissing(error)) return 'main-file-missing';
+    if (isMainConfigMissing(error)) return "main-file-missing";
     // Storybook wraps the main config's own error (`data.error`), and its first line names it.
     const cause = (error as { data?: { error?: unknown } }).data?.error ?? error;
-    return { loadError: String(cause).split('\n')[0] };
+    return { loadError: String(cause).split("\n")[0] };
   }
 }
 
 /** Storybook's MainFileMissingError, by its public code (its class name is not exported stably). */
 function isMainConfigMissing(error: unknown): boolean {
-  return (error as { fullErrorCode?: string }).fullErrorCode === 'SB_CORE-SERVER_0006';
+  return (error as { fullErrorCode?: string }).fullErrorCode === "SB_CORE-SERVER_0006";
 }
 
 export default hasStoriesOfItsOwn;

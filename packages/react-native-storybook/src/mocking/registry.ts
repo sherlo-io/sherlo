@@ -1,10 +1,10 @@
-import { clearNetworkMocks } from './network';
-import { rulesInEffect, unmatchedRules } from './networkRules';
-import { MockSet, ModuleExports } from './types';
-import SherloModule from '../SherloModule';
-import { restoreClock } from './clock';
-import { forgetLackedFields } from './mergeMocks';
-import { restoreRandom } from './random';
+import { clearNetworkMocks } from "./network";
+import { rulesInEffect, unmatchedRules } from "./networkRules";
+import { MockSet, ModuleExports } from "./types";
+import SherloModule from "../SherloModule";
+import { restoreClock } from "./clock";
+import { forgetLackedFields } from "./mergeMocks";
+import { restoreRandom } from "./random";
 
 /**
  * What one story's mocks met while the story was on screen: the mocked modules a read reached, and
@@ -52,7 +52,7 @@ type Activation = {
 };
 
 // The name both failures of a mock carry, the one the CLI prints its own screen for.
-const MOCKED_MODULE_ERROR_NAME = 'MockedModuleError';
+const MOCKED_MODULE_ERROR_NAME = "MockedModuleError";
 
 let activeActivation: Activation | null = null;
 
@@ -60,13 +60,13 @@ let activeActivation: Activation | null = null;
 // it never meet the mocks the first copy was handed, and every mock silently misses. An app gets
 // two copies when package exports are off and the SDK's files resolve once by "main" and once by
 // "exports"; loading says so here instead of failing story by story.
-const REGISTRY_LOADED_FLAG = '__sherloMockRegistryLoaded';
+const REGISTRY_LOADED_FLAG = "__sherloMockRegistryLoaded";
 {
   const host = globalThis as Record<string, unknown>;
   if (host[REGISTRY_LOADED_FLAG]) {
     throw new Error(
-      'Sherlo loaded its mock registry twice, so no mock can reach the module it names. This happens ' +
-        'when package exports are off: set resolver.unstable_enablePackageExports to true in metro.config.js'
+      "Sherlo loaded its mock registry twice, so no mock can reach the module it names. This happens " +
+        "when package exports are off: set resolver.unstable_enablePackageExports to true in metro.config.js",
     );
   }
   host[REGISTRY_LOADED_FLAG] = true;
@@ -93,7 +93,7 @@ const builtBeforeMock = new Set<string>();
 // which reports 'default' - never installs any of it.
 function isMockingModeActive(): boolean {
   const mode = SherloModule.getMode();
-  return mode === 'testing' || mode === 'storybook';
+  return mode === "testing" || mode === "storybook";
 }
 
 // `lookups` is the record the reads of this activation go to: the caller hands the same one back
@@ -174,7 +174,7 @@ function clearMocks(): void {
 function resolveMockExports(
   key: string,
   realModule: ModuleExports | undefined,
-  loadRealModule?: () => ModuleExports
+  loadRealModule?: () => ModuleExports,
 ): ModuleExports | undefined {
   if (!activeActivation) {
     return undefined;
@@ -196,7 +196,7 @@ function resolveMockExports(
 
   const definition = mocks[key];
   const exports =
-    typeof definition === 'function'
+    typeof definition === "function"
       ? definition(loadRealModule ? loadRealModule() : (realModule as ModuleExports))
       : definition;
   resolved.set(key, exports);

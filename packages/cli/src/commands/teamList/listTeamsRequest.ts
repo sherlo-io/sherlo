@@ -16,9 +16,9 @@
  * KEY, not a label. Renaming it, or putting another field before it, silently
  * routes the request to deny-by-default.
  */
-import fetch from 'node-fetch';
-import { postSetupGraphql } from '../../helpers/graphqlRequest';
-import type { TeamList } from '../../render/teamList';
+import fetch from "node-fetch";
+import { postSetupGraphql } from "../../helpers/graphqlRequest";
+import type { TeamList } from "../../render/teamList";
 
 /** `query listTeams`. Has to stay the first (and only) selection - see the header above. */
 const LIST_TEAMS_QUERY = `
@@ -39,7 +39,7 @@ const LIST_TEAMS_QUERY = `
 export class ListTeamsAuthError extends Error {
   constructor(message: string) {
     super(message);
-    this.name = 'ListTeamsAuthError';
+    this.name = "ListTeamsAuthError";
   }
 }
 
@@ -55,7 +55,7 @@ export type ListTeamsEffects = {
 export const REAL_LIST_TEAMS_EFFECTS: ListTeamsEffects = {
   fetch,
   endpointUrl: () => {
-    const sdkEnv = require('@sherlo/sdk-client/dist/env.json');
+    const sdkEnv = require("@sherlo/sdk-client/dist/env.json");
     return process.env.SHERLO_API_URL ?? sdkEnv.endpoints.url;
   },
 };
@@ -77,7 +77,7 @@ type ApiTeamSummary = {
  */
 async function listTeamsRequest(
   { personalToken }: { personalToken: string },
-  effects: ListTeamsEffects = REAL_LIST_TEAMS_EFFECTS
+  effects: ListTeamsEffects = REAL_LIST_TEAMS_EFFECTS,
 ): Promise<TeamList> {
   const data = await postSetupGraphql<{ listTeams?: ApiTeamSummary[] | null }>({
     effects,

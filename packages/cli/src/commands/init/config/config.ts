@@ -6,15 +6,15 @@
  * An app whose lowest Android is above 13 gets an Android 14 phone instead.
  * A file that already names this project and has devices is left as it is.
  */
-import { DEFAULT_CONFIG_FILENAME } from '../../../constants';
-import { renderConfigLine } from '../../../render/initSteps';
-import { InvalidatedConfig } from '../../../types';
-import { printLines, refuseFileAccess, trackProgress } from '../helpers';
-import { defaultDevicesFor, EVENT } from './constants';
-import getConfigPath from './getConfigPath';
-import hasConfigFile from './hasConfigFile';
-import readConfig from './readConfig';
-import writeConfig from './writeConfig';
+import { DEFAULT_CONFIG_FILENAME } from "../../../constants";
+import { renderConfigLine } from "../../../render/initSteps";
+import { InvalidatedConfig } from "../../../types";
+import { printLines, refuseFileAccess, trackProgress } from "../helpers";
+import { defaultDevicesFor, EVENT } from "./constants";
+import getConfigPath from "./getConfigPath";
+import hasConfigFile from "./hasConfigFile";
+import readConfig from "./readConfig";
+import writeConfig from "./writeConfig";
 
 async function config({
   sessionId,
@@ -32,12 +32,12 @@ async function config({
       // No project id: the team and project lines above already name them.
       printLines([
         renderConfigLine({
-          outcome: 'already',
+          outcome: "already",
           existed: true,
           file: DEFAULT_CONFIG_FILENAME,
         }),
       ]);
-      await trackProgress({ event: EVENT, params: { action: 'already_created' }, sessionId });
+      await trackProgress({ event: EVENT, params: { action: "already_created" }, sessionId });
       return;
     }
 
@@ -49,16 +49,16 @@ async function config({
     };
     await writeConfig(newConfig).catch((error: unknown) =>
       refuseFileAccess({
-        failedStep: existingConfig ? 'updating-config' : 'creating-config',
-        access: 'write',
+        failedStep: existingConfig ? "updating-config" : "creating-config",
+        access: "write",
         file: getConfigPath(),
         error,
-      })
+      }),
     );
 
     printLines([
       renderConfigLine({
-        outcome: 'done',
+        outcome: "done",
         existed: !!existingConfig,
         file: DEFAULT_CONFIG_FILENAME,
       }),
@@ -69,11 +69,11 @@ async function config({
     delete configWithoutToken.token;
     await trackProgress({
       event: EVENT,
-      params: { action: existingConfig ? 'updated' : 'created', configWithoutToken },
+      params: { action: existingConfig ? "updated" : "created", configWithoutToken },
       sessionId,
     });
   } catch (error) {
-    await trackProgress({ event: EVENT, params: { status: 'failed', error }, sessionId });
+    await trackProgress({ event: EVENT, params: { status: "failed", error }, sessionId });
     throw error;
   }
 }

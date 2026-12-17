@@ -13,14 +13,14 @@
  * ONE PLACE FINDS THE POSES AND ONE PLACE RENDERS THEM, so the law and the re-mint can never
  * disagree about which files are in the catalogue or about how a screen is produced.
  */
-import fs from 'fs';
-import path from 'path';
-import { runPose } from './pose';
-import { formatRefusals } from './poseProblems';
-import { readPoseDocument } from './readPose';
+import fs from "fs";
+import path from "path";
+import { runPose } from "./pose";
+import { formatRefusals } from "./poseProblems";
+import { readPoseDocument } from "./readPose";
 
 /** The catalogue's root, relative to this file's home in `src/commands/pose`. */
-export const POSES_ROOT = path.join(__dirname, '..', '..', '..', 'poses');
+export const POSES_ROOT = path.join(__dirname, "..", "..", "..", "poses");
 
 /** One pose in the catalogue: where it lives, and where its committed screen lives. */
 export type CataloguedPose = {
@@ -37,20 +37,20 @@ export type CataloguedPose = {
 };
 
 /** Who reads a rendered pose: a person at a terminal, or an AI agent reading a pipe. */
-export type PoseReader = 'person' | 'agent';
+export type PoseReader = "person" | "agent";
 
 /** Every pose under `poses/`, in a stable order so two runs list them the same way. */
 export function catalogue(root: string = POSES_ROOT): CataloguedPose[] {
   return findPoseFiles(root)
     .sort()
     .map((posePath) => {
-      const name = path.relative(root, posePath).replace(/\.pose\.json$/, '');
+      const name = path.relative(root, posePath).replace(/\.pose\.json$/, "");
       return {
         name,
         posePath,
-        screenPath: posePath.replace(/\.pose\.json$/, '.txt'),
+        screenPath: posePath.replace(/\.pose\.json$/, ".txt"),
         agentLogPath: name.startsWith(`init${path.sep}`)
-          ? posePath.replace(/\.pose\.json$/, '.log.txt')
+          ? posePath.replace(/\.pose\.json$/, ".log.txt")
           : null,
       };
     });
@@ -65,18 +65,18 @@ export function catalogue(root: string = POSES_ROOT): CataloguedPose[] {
  * changed from 0 to 1 is a product change of exactly the kind a CI notices and a reader does not,
  * so it is written where a reader cannot miss it rather than kept in a second file.
  */
-export async function renderPose(posePath: string, reader: PoseReader = 'person'): Promise<string> {
-  const pose = readPoseDocument(fs.readFileSync(posePath, 'utf8'));
+export async function renderPose(posePath: string, reader: PoseReader = "person"): Promise<string> {
+  const pose = readPoseDocument(fs.readFileSync(posePath, "utf8"));
   const { screen, exitCode, refusals } =
-    reader === 'agent'
-      ? await runPose({ ...pose, env: { ...pose.env, CLAUDECODE: '1' } }, { terminal: false })
+    reader === "agent"
+      ? await runPose({ ...pose, env: { ...pose.env, CLAUDECODE: "1" } }, { terminal: false })
       : await runPose(pose);
 
-  const refusalBlock = refusals.length > 0 ? formatRefusals(refusals) : '';
+  const refusalBlock = refusals.length > 0 ? formatRefusals(refusals) : "";
 
   // A pose that stops while the command still waits has no exit to write: it says so instead.
   const ending =
-    refusals.length > 0 ? '[exit 1]' : exitCode === null ? '[still waiting]' : `[exit ${exitCode}]`;
+    refusals.length > 0 ? "[exit 1]" : exitCode === null ? "[still waiting]" : `[exit ${exitCode}]`;
 
   return `${screen}${refusalBlock}\n${ending}\n`;
 }
@@ -87,6 +87,6 @@ function findPoseFiles(directory: string): string[] {
   return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     const entryPath = path.join(directory, entry.name);
     if (entry.isDirectory()) return findPoseFiles(entryPath);
-    return entry.name.endsWith('.pose.json') ? [entryPath] : [];
+    return entry.name.endsWith(".pose.json") ? [entryPath] : [];
   });
 }

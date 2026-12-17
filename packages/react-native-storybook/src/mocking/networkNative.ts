@@ -1,12 +1,12 @@
-import base64 from 'base-64';
-import utf8 from 'utf8';
-import type { NetworkRule } from './networkDeclaration';
-import { NativeEventEmitter } from 'react-native';
-import { bodyOf, statusOf, urlPrefixOf, verdictForNativeUnanswered } from './networkRules';
-import { NATIVE_BLOCK_RULES } from './refusedRequest';
-import { bundlerOrigin } from '../bundlerOrigin';
-import SherloModule from '../SherloModule';
-import NativeSherloModule from '../specs/NativeSherloModule';
+import base64 from "base-64";
+import utf8 from "utf8";
+import type { NetworkRule } from "./networkDeclaration";
+import { NativeEventEmitter } from "react-native";
+import { bodyOf, statusOf, urlPrefixOf, verdictForNativeUnanswered } from "./networkRules";
+import { NATIVE_BLOCK_RULES } from "./refusedRequest";
+import { bundlerOrigin } from "../bundlerOrigin";
+import SherloModule from "../SherloModule";
+import NativeSherloModule from "../specs/NativeSherloModule";
 
 /**
  * THE RULES, HANDED TO NATIVE CODE.
@@ -50,7 +50,7 @@ import NativeSherloModule from '../specs/NativeSherloModule';
 /** One rule as native code reads it. */
 interface NativeRule {
   method?: string;
-  url?: { kind: 'exact' | 'prefix' | 'regex'; value: string; ignoreCase?: boolean };
+  url?: { kind: "exact" | "prefix" | "regex"; value: string; ignoreCase?: boolean };
   status: number;
   headers: Record<string, string>;
   bodyBase64: string;
@@ -65,10 +65,10 @@ interface NativeRule {
  */
 export function handRulesToNative(
   rules: NetworkRule[],
-  unmatched: 'passthrough' | 'held' | 'refusal'
+  unmatched: "passthrough" | "held" | "refusal",
 ): void {
   const mode = SherloModule.getMode();
-  if (mode !== 'testing' && mode !== 'storybook') return;
+  if (mode !== "testing" && mode !== "storybook") return;
 
   // Native code answers with the first rule that matches, JavaScript with the last: handed last
   // first, both pick the same rule.
@@ -91,29 +91,29 @@ export function handRulesToNative(
  * The event native code raises for each request it met that no rule matches, with its JSON. The
  * polyfill's recorder knows it by name too (metro/polyfill.js, SHERLO_OWN_DEVICE_EVENTS).
  */
-export const UNANSWERED_EVENT = 'SherloUnansweredRequest';
+export const UNANSWERED_EVENT = "SherloUnansweredRequest";
 
 /**
  * Record every request native code tells of from now on as one no rule answers; the answer stops
  * listening. A native build from before the event raises none.
  */
 export function listenForNativeUnanswered(): () => void {
-  if (typeof NativeSherloModule?.addListener !== 'function') return () => {};
+  if (typeof NativeSherloModule?.addListener !== "function") return () => {};
 
   const subscription = new NativeEventEmitter(NativeSherloModule).addListener(
     UNANSWERED_EVENT,
     (requestJson: string) => {
       const { method, url, contentType, rule } = JSON.parse(requestJson) as Record<string, unknown>;
-      if (typeof method !== 'string' || typeof url !== 'string') return;
+      if (typeof method !== "string" || typeof url !== "string") return;
       verdictForNativeUnanswered(
         {
           method: method.toUpperCase(),
           url,
-          ...(typeof contentType === 'string' && { contentType }),
+          ...(typeof contentType === "string" && { contentType }),
         },
-        NATIVE_BLOCK_RULES.find((one) => one === rule)
+        NATIVE_BLOCK_RULES.find((one) => one === rule),
       );
-    }
+    },
   );
   return () => subscription.remove();
 }
@@ -129,15 +129,15 @@ function nativeRuleOf({ matcher, answer }: NetworkRule): NativeRule {
   };
 }
 
-function nativeUrlOf(pattern: string | RegExp): NativeRule['url'] {
+function nativeUrlOf(pattern: string | RegExp): NativeRule["url"] {
   if (pattern instanceof RegExp) {
     return {
-      kind: 'regex',
+      kind: "regex",
       value: pattern.source,
       ...(pattern.ignoreCase && { ignoreCase: true }),
     };
   }
   const prefix = urlPrefixOf(pattern);
-  if (prefix !== undefined) return { kind: 'prefix', value: prefix };
-  return { kind: 'exact', value: pattern };
+  if (prefix !== undefined) return { kind: "prefix", value: prefix };
+  return { kind: "exact", value: pattern };
 }

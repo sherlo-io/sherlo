@@ -1,7 +1,7 @@
-import fs from 'fs';
-import getMetroConfigPath from './getMetroConfigPath';
-import readMetroConfigCode, { type MetroConfigCode } from './readMetroConfigCode';
-import { rewriteMetroConfig } from './writeMetroConfigUpdate';
+import fs from "fs";
+import getMetroConfigPath from "./getMetroConfigPath";
+import readMetroConfigCode, { type MetroConfigCode } from "./readMetroConfigCode";
+import { rewriteMetroConfig } from "./writeMetroConfigUpdate";
 
 type MetroConfigState =
   | {
@@ -30,7 +30,7 @@ function readMetroConfigState(): MetroConfigState {
     return { path: null, content: null, code: null, alreadyWrapped: false, unreadable: false };
   }
 
-  const content = fs.readFileSync(configPath, 'utf-8');
+  const content = fs.readFileSync(configPath, "utf-8");
   const code = readMetroConfigCode(content);
 
   return {

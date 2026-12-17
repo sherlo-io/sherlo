@@ -5,10 +5,10 @@ import {
   recordRealRead,
   registerShimmedKey,
   resolveMockExports,
-} from './registry';
-import { recordThrownByStandIn } from './mockDeclaration';
-import { hasOwn, isObjectOrFunction, overlay, writeUndoably } from './overlay';
-import { ModuleExports, MOCKED_MODULE_KEY } from './types';
+} from "./registry";
+import { recordThrownByStandIn } from "./mockDeclaration";
+import { hasOwn, isObjectOrFunction, overlay, writeUndoably } from "./overlay";
+import { ModuleExports, MOCKED_MODULE_KEY } from "./types";
 
 // A Proxy must keep every non-configurable own key of its target in its ownKeys answer and report
 // that key's real descriptor, or the engine throws. The stand-in targets below are meant to own
@@ -16,7 +16,7 @@ import { ModuleExports, MOCKED_MODULE_KEY } from './types';
 // fixes.
 const fixedKeysOf = (target: ModuleExports): Array<string | symbol> =>
   Reflect.ownKeys(target).filter(
-    (key) => !Reflect.getOwnPropertyDescriptor(target, key)?.configurable
+    (key) => !Reflect.getOwnPropertyDescriptor(target, key)?.configurable,
   );
 
 // The descriptor a shim reports for `prop`: the target's own when it is fixed there, else the
@@ -24,7 +24,7 @@ const fixedKeysOf = (target: ModuleExports): Array<string | symbol> =>
 function reportDescriptor(
   target: ModuleExports,
   prop: PropertyKey,
-  wanted: PropertyDescriptor | undefined
+  wanted: PropertyDescriptor | undefined,
 ): PropertyDescriptor | undefined {
   const own = Reflect.getOwnPropertyDescriptor(target, prop);
   if (own && !own.configurable) return own;
@@ -35,7 +35,7 @@ function reportDescriptor(
 function refuseFixedProperty(key: string, prop: PropertyKey, descriptor: PropertyDescriptor): void {
   if (descriptor.configurable === false) {
     throw new TypeError(
-      `Sherlo: cannot define ${String(prop)} on the mocked module "${key}" with configurable: false`
+      `Sherlo: cannot define ${String(prop)} on the mocked module "${key}" with configurable: false`,
     );
   }
 }
@@ -52,14 +52,14 @@ function createForwardingDefault(key: string, realModule: ModuleExports): Module
   // A callable default needs a callable target (a bound function, as for the shim delegate in
   // createMockable); an object default gets a plain object so it still compares like one.
   const delegate =
-    typeof realDefault === 'function'
+    typeof realDefault === "function"
       ? // eslint-disable-next-line no-extra-bind
         (function sherloDefaultDelegate() {}.bind(null) as unknown as ModuleExports)
       : {};
 
   const activeDefault = (): ModuleExports => {
     const mock = resolveMockExports(key, realModule);
-    return mock && hasOwn(mock, 'default') && isObjectOrFunction(mock.default)
+    return mock && hasOwn(mock, "default") && isObjectOrFunction(mock.default)
       ? (overlay(mock.default, () => realDefault, true) as ModuleExports)
       : realDefault;
   };
@@ -78,7 +78,7 @@ function createForwardingDefault(key: string, realModule: ModuleExports): Module
     defineProperty(_target, prop, descriptor) {
       refuseFixedProperty(key, prop, descriptor);
       return writeUndoably(activeDefault(), prop, () =>
-        Reflect.defineProperty(activeDefault(), prop, descriptor)
+        Reflect.defineProperty(activeDefault(), prop, descriptor),
       );
     },
     deleteProperty: (_target, prop) =>
@@ -89,7 +89,7 @@ function createForwardingDefault(key: string, realModule: ModuleExports): Module
       Reflect.construct(
         activeDefault() as unknown as new (...ctorArgs: unknown[]) => object,
         args,
-        newTarget
+        newTarget,
       ),
   });
 }
@@ -153,7 +153,7 @@ type FatalErrorReporter = { reportFatalError?: (error: unknown) => void };
 function loadThrowingWhatItThrew<T>(load: () => T): T {
   const errorUtils = (globalThis as { ErrorUtils?: FatalErrorReporter }).ErrorUtils;
   const reportFatalError = errorUtils?.reportFatalError;
-  if (!errorUtils || typeof reportFatalError !== 'function') return load();
+  if (!errorUtils || typeof reportFatalError !== "function") return load();
 
   let reported: { error: unknown } | undefined;
   errorUtils.reportFatalError = (error: unknown) => {
@@ -178,7 +178,7 @@ function realImportFailure(key: string, thrown: unknown): unknown {
   }
 
   const failure = new Error(
-    `${moduleName} could not be mocked: its real import threw "${thrownMessage}"`
+    `${moduleName} could not be mocked: its real import threw "${thrownMessage}"`,
   );
   failure.name = MOCKED_MODULE_ERROR_NAME;
   (failure as Error & { cause?: unknown }).cause = thrown;
@@ -192,7 +192,7 @@ function buildMockable<T extends ModuleExports>(
   key: string,
   real: () => T,
   eagerReal: T | undefined,
-  realForInterop: () => T = real
+  realForInterop: () => T = real,
 ): T {
   const mockOf = (): ModuleExports | undefined =>
     resolveMockExports(key, eagerReal, eagerReal ? undefined : real);
@@ -237,7 +237,7 @@ function buildMockable<T extends ModuleExports>(
       // absent from `ownKeys`, so nothing enumerating the module ever sees it.
       if (prop === MOCKED_MODULE_KEY) return key;
 
-      if (prop === 'default') {
+      if (prop === "default") {
         const forwarded = forwardingDefaultOf();
         if (forwarded) return forwarded;
       }
@@ -247,7 +247,7 @@ function buildMockable<T extends ModuleExports>(
 
       // An import's interop and a promise settling with the module look at these two; they take
       // nothing out of the module.
-      const byInterop = prop === 'then' || prop === '__esModule';
+      const byInterop = prop === "then" || prop === "__esModule";
       if (!byInterop) recordRealRead(key);
       const mock = mockOf();
       if (mock && hasOwn(mock, prop)) return overlay(mock[prop], () => real()[prop], !!eagerReal);
@@ -310,17 +310,17 @@ function buildMockable<T extends ModuleExports>(
     // function" / "not a constructor" error at the call site, exactly as the real module would.
     apply(_target, thisArg, args) {
       const mock = mockOf();
-      const callee = typeof mock === 'function' ? mock : real();
+      const callee = typeof mock === "function" ? mock : real();
       return Reflect.apply(callee as unknown as (...fnArgs: unknown[]) => unknown, thisArg, args);
     },
 
     construct(_target, args, newTarget) {
       const mock = mockOf();
-      const ctor = typeof mock === 'function' ? mock : real();
+      const ctor = typeof mock === "function" ? mock : real();
       return Reflect.construct(
         ctor as unknown as new (...ctorArgs: unknown[]) => object,
         args,
-        newTarget
+        newTarget,
       );
     },
   }) as T;

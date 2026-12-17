@@ -9,37 +9,37 @@
  * GateMetadataInput - it no longer re-sniffs the binary for RAM or embedded
  * bundle checks.  Tests control behavior through the metadata fields directly.
  */
-import { describe, expect, it } from 'vitest';
-import { checkStageable } from '../notStageable';
-import type { GateMetadataInput } from '../gateMetadata';
+import { describe, expect, it } from "vitest";
+import { checkStageable } from "../notStageable";
+import type { GateMetadataInput } from "../gateMetadata";
 
 // ---------------------------------------------------------------------------
 // Minimal valid metadata used as the "passing" baseline.
 // ---------------------------------------------------------------------------
 
 const PASSING_METADATA: GateMetadataInput = {
-  derivedFrom: 'binary',
-  engineClass: 'hermes',
-  bundleFormat: 'hbc',
+  derivedFrom: "binary",
+  engineClass: "hermes",
+  bundleFormat: "hbc",
   hasEmbeddedBundle: true,
-  assetInventory: ['assets/index.android.bundle'],
+  assetInventory: ["assets/index.android.bundle"],
   expoUpdatesEnabled: false,
-  sdkProtocolVersion: '1.0.0',
-  buildMetadata: { buildMode: 'release' },
+  sdkProtocolVersion: "1.0.0",
+  buildMetadata: { buildMode: "release" },
 };
 
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
 
-describe('checkStageable', () => {
+describe("checkStageable", () => {
   // --- AC3a: expo-updates-enabled Android APK → failReason: expo-updates-enabled-android ---
 
-  it('refuses stageable on expo-updates-enabled Android APK (AC3a)', async () => {
+  it("refuses stageable on expo-updates-enabled Android APK (AC3a)", async () => {
     const result = await checkStageable({
-      platform: 'android',
+      platform: "android",
       gateMetadata: { ...PASSING_METADATA, expoUpdatesEnabled: true },
-      buildType: 'preview',
+      buildType: "preview",
     });
 
     expect(result.stageable).toBe(false);
@@ -48,11 +48,11 @@ describe('checkStageable', () => {
   });
 
   // expo-updates on iOS is NOT a refusal (only Android is gated by AC3a).
-  it('allows expo-updates on iOS (no expo-updates refusal)', async () => {
+  it("allows expo-updates on iOS (no expo-updates refusal)", async () => {
     const result = await checkStageable({
-      platform: 'ios',
+      platform: "ios",
       gateMetadata: { ...PASSING_METADATA, expoUpdatesEnabled: true },
-      buildType: 'preview',
+      buildType: "preview",
     });
 
     // On iOS with hasEmbeddedBundle: true and bundleFormat: 'hbc', should pass.
@@ -61,11 +61,11 @@ describe('checkStageable', () => {
 
   // --- AC3b: RAM bundle → failReason: ram-bundle ---
 
-  it('refuses stageable on RAM bundle (AC3b)', async () => {
+  it("refuses stageable on RAM bundle (AC3b)", async () => {
     const result = await checkStageable({
-      platform: 'android',
-      gateMetadata: { ...PASSING_METADATA, bundleFormat: 'ram' },
-      buildType: 'preview',
+      platform: "android",
+      gateMetadata: { ...PASSING_METADATA, bundleFormat: "ram" },
+      buildType: "preview",
     });
 
     expect(result.stageable).toBe(false);
@@ -75,11 +75,11 @@ describe('checkStageable', () => {
 
   // --- AC3c: Debug build without an embedded bundle → failReason: missing-embedded-bundle ---
 
-  it('refuses stageable on development build without embedded bundle (AC3c)', async () => {
+  it("refuses stageable on development build without embedded bundle (AC3c)", async () => {
     const result = await checkStageable({
-      platform: 'ios',
+      platform: "ios",
       gateMetadata: { ...PASSING_METADATA, hasEmbeddedBundle: false },
-      buildType: 'development',
+      buildType: "development",
     });
 
     expect(result.stageable).toBe(false);
@@ -89,11 +89,11 @@ describe('checkStageable', () => {
 
   // --- AC3d: Preview build without an embedded bundle → failReason: missing-embedded-bundle (brownfield wording) ---
 
-  it('refuses stageable on preview build without embedded bundle - brownfield (AC3d)', async () => {
+  it("refuses stageable on preview build without embedded bundle - brownfield (AC3d)", async () => {
     const result = await checkStageable({
-      platform: 'android',
+      platform: "android",
       gateMetadata: { ...PASSING_METADATA, hasEmbeddedBundle: false },
-      buildType: 'preview',
+      buildType: "preview",
     });
 
     expect(result.stageable).toBe(false);
@@ -103,11 +103,11 @@ describe('checkStageable', () => {
 
   // --- All checks pass ---
 
-  it('passes stageable check when all conditions are met', async () => {
+  it("passes stageable check when all conditions are met", async () => {
     const result = await checkStageable({
-      platform: 'android',
+      platform: "android",
       gateMetadata: PASSING_METADATA,
-      buildType: 'preview',
+      buildType: "preview",
     });
 
     expect(result.stageable).toBe(true);

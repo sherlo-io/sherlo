@@ -1,5 +1,5 @@
-import chalk from 'chalk';
-import { streamsWithText } from '../../../seams/installFailures';
+import chalk from "chalk";
+import { streamsWithText } from "../../../seams/installFailures";
 
 const LINES_SHOWN = 15;
 
@@ -14,11 +14,11 @@ function getFailedCommandOutput(error: unknown): string | undefined {
   const { stdout, stderr } = (error ?? {}) as { stdout?: unknown; stderr?: unknown };
 
   const lastLinesOfEachStream = streamsWithText([stdout, stderr]).map((stream) =>
-    stream.trimEnd().split('\n').slice(-LINES_SHOWN).join('\n')
+    stream.trimEnd().split("\n").slice(-LINES_SHOWN).join("\n"),
   );
   if (lastLinesOfEachStream.length === 0) return undefined;
 
-  return chalk.dim(lastLinesOfEachStream.join('\n'));
+  return chalk.dim(lastLinesOfEachStream.join("\n"));
 }
 
 export default getFailedCommandOutput;

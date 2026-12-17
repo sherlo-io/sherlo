@@ -6,7 +6,7 @@
  * source and no secret. The service reads `version` first and refuses a shape it does not know
  * (it then answers cannot-vouch).
  */
-import type { Platform } from '@sherlo/api-types';
+import type { Platform } from "@sherlo/api-types";
 
 export const PHONE_SIDE_VERSION = 1;
 
@@ -16,7 +16,7 @@ export type PhoneSide = {
   /** The app identity of the platform: `bundleIdentifier` on iOS, `packageName` on Android. */
   app: { bundleIdentifier?: string; packageName?: string };
   /** The SDK's sherlo-core.js, whole. */
-  core: { fileName: 'sherlo-core.js'; source: string };
+  core: { fileName: "sherlo-core.js"; source: string };
 };
 
 export function buildPhoneSide({
@@ -31,7 +31,7 @@ export function buildPhoneSide({
   return {
     version: PHONE_SIDE_VERSION,
     platform,
-    app: platform === 'ios' ? { bundleIdentifier: appIdentity } : { packageName: appIdentity },
-    core: { fileName: 'sherlo-core.js', source: coreSource },
+    app: platform === "ios" ? { bundleIdentifier: appIdentity } : { packageName: appIdentity },
+    core: { fileName: "sherlo-core.js", source: coreSource },
   };
 }

@@ -21,23 +21,23 @@
  * On a bundler's line the app also waits for `sherlo open` and `sherlo capture`: those waits and
  * their answers are typed beside the line's server half (../../metro/sherloLine.d.ts).
  */
-import { NativeEventEmitter, NativeModules } from 'react-native';
+import { NativeEventEmitter, NativeModules } from "react-native";
 import type {
   MessageFromTheAppToTheLine,
   MessageFromTheLineToTheApp,
-} from '../../metro/sherloLine';
-import { bundlerOrigin } from '../bundlerOrigin';
-import { BUNDLER_LINE_PATH } from '../constants';
-import { JS_MODULE_VERSION } from '../sdk-compatibility.json';
-import { SHERLO_PROTOCOL_VERSION } from '../sealedCore/seam';
-import SherloModule from '../SherloModule';
-import TurboModule from '../specs/NativeSherloModule';
+} from "../../metro/sherloLine";
+import { bundlerOrigin } from "../bundlerOrigin";
+import { BUNDLER_LINE_PATH } from "../constants";
+import { JS_MODULE_VERSION } from "../sdk-compatibility.json";
+import { SHERLO_PROTOCOL_VERSION } from "../sealedCore/seam";
+import SherloModule from "../SherloModule";
+import TurboModule from "../specs/NativeSherloModule";
 
 /**
  * The event native code raises for each message the connection brings, with its JSON. The
  * polyfill's recorder knows it by name too (metro/polyfill.js, SHERLO_OWN_DEVICE_EVENTS).
  */
-export const MESSAGE_EVENT = 'SherloMessage';
+export const MESSAGE_EVENT = "SherloMessage";
 
 const nativeModule = TurboModule ?? NativeModules.SherloModule ?? null;
 
@@ -59,7 +59,7 @@ export function logTheLine(what: string): void {
   // over the connection as a log message, where the capture reads it. Native code queues a send
   // until its hello, and `send` drops one only when the native calls are absent. Only a testing
   // run sends it, as RunnerBridge.log does: an app outside one sends nothing but its hello.
-  if (SherloModule.getMode() === 'testing') send({ action: 'log', line });
+  if (SherloModule.getMode() === "testing") send({ action: "log", line });
 }
 
 /**
@@ -67,7 +67,7 @@ export function logTheLine(what: string): void {
  * waits, and goes out after the hello, so a request refused as the app launches still arrives.
  */
 export function send(message: MessageFromTheAppToTheLine): void {
-  if (typeof nativeModule?.sendMessage !== 'function') return;
+  if (typeof nativeModule?.sendMessage !== "function") return;
   const json = JSON.stringify(message);
   if (hasStarted) nativeModule.sendMessage(json);
   else if (waitingForTheLine.length < MAX_WAITING) waitingForTheLine.push(json);
@@ -75,11 +75,11 @@ export function send(message: MessageFromTheAppToTheLine): void {
 
 /** Hear every message the connection brings from now on; the answer stops hearing them. */
 export function onMessage(listener: (message: MessageFromTheLineToTheApp) => void): () => void {
-  if (typeof nativeModule?.sendMessage !== 'function') return () => {};
+  if (typeof nativeModule?.sendMessage !== "function") return () => {};
 
   const subscription = new NativeEventEmitter(nativeModule).addListener(
     MESSAGE_EVENT,
-    (messageJson: string) => listener(JSON.parse(messageJson) as MessageFromTheLineToTheApp)
+    (messageJson: string) => listener(JSON.parse(messageJson) as MessageFromTheLineToTheApp),
   );
   return () => subscription.remove();
 }
@@ -90,11 +90,11 @@ export function onMessage(listener: (message: MessageFromTheLineToTheApp) => voi
  * itself is gone, rather than there simply being nothing to hand over, since the line answers every
  * wait sooner.
  */
-export function sendAndAwaitAnswer<AnswerAction extends MessageFromTheLineToTheApp['action']>(
+export function sendAndAwaitAnswer<AnswerAction extends MessageFromTheLineToTheApp["action"]>(
   message: MessageFromTheAppToTheLine,
   answerAction: AnswerAction,
-  timeoutMs: number
-): Promise<Omit<Extract<MessageFromTheLineToTheApp, { action: AnswerAction }>, 'action'>> {
+  timeoutMs: number,
+): Promise<Omit<Extract<MessageFromTheLineToTheApp, { action: AnswerAction }>, "action">> {
   return new Promise((resolve, reject) => {
     const giveUp = setTimeout(() => {
       stopListening();
@@ -119,7 +119,7 @@ export function sendAndAwaitAnswer<AnswerAction extends MessageFromTheLineToTheA
 
 /** Ask native code to open the connection to `address`, the bundler's Sherlo address. */
 export function dialBundler(address: string): void {
-  if (typeof nativeModule?.dialBundler !== 'function') return;
+  if (typeof nativeModule?.dialBundler !== "function") return;
   nativeModule.dialBundler(address);
 }
 
@@ -133,18 +133,18 @@ export function startTheLine(): void {
   hasStarted = true;
 
   send({
-    action: 'hello',
+    action: "hello",
     protocolVersion: SHERLO_PROTOCOL_VERSION,
-    nativeVersion: SherloModule.getNativeVersion() ?? '',
+    nativeVersion: SherloModule.getNativeVersion() ?? "",
     jsVersion: JS_MODULE_VERSION,
   });
-  logTheLine('sent its hello');
+  logTheLine("sent its hello");
   for (const waiting of waitingForTheLine) nativeModule?.sendMessage?.(waiting);
   waitingForTheLine = [];
 
   const origin = bundlerOrigin();
   if (origin === null) return;
-  const address = `${origin.replace(/^http/, 'ws')}${BUNDLER_LINE_PATH}`;
+  const address = `${origin.replace(/^http/, "ws")}${BUNDLER_LINE_PATH}`;
   logTheLine(`dials ${address}`);
   dialBundler(address);
   const stopWaitingForAnAnswer = onMessage((heard) => {

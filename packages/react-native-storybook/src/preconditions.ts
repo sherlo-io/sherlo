@@ -1,13 +1,13 @@
-import type { MockDeclaration, StoryMocks } from './mocking/mockDeclaration';
-import type { StartState } from './mocking/startState';
-import type { SceneDevice, SceneMember } from './sceneDeviceTypes';
+import type { MockDeclaration, StoryMocks } from "./mocking/mockDeclaration";
+import type { StartState } from "./mocking/startState";
+import type { SceneDevice, SceneMember } from "./sceneDeviceTypes";
 
 /**
  * Where a precondition was written: in the scene file itself, or in a file the team shares between
  * scene files. A fake the scene file itself lists must be reached by the scene; a shared one is a
  * default the scene may leave alone.
  */
-export type PreconditionOrigin = 'scene file' | 'shared';
+export type PreconditionOrigin = "scene file" | "shared";
 
 /**
  * What a scene starts from, as a plain function result the team writes once and imports into the
@@ -34,11 +34,11 @@ export type Precondition = PreconditionParts | MockDeclaration | StartState;
 export type Given = Precondition | Given[];
 
 function isFake(entry: Precondition): entry is MockDeclaration {
-  return 'kind' in entry;
+  return "kind" in entry;
 }
 
 function isStartState(entry: Precondition): entry is StartState {
-  return 'activate' in entry;
+  return "activate" in entry;
 }
 
 /**
@@ -55,14 +55,14 @@ export type SharedMark = boolean | SharedMark[];
 export function partsOf(
   list: Given,
   origin: PreconditionOrigin,
-  shared: SharedMark = false
+  shared: SharedMark = false,
 ): PreconditionParts[] {
   if (Array.isArray(list)) {
     return list.flatMap((entry, index) =>
-      partsOf(entry, origin, Array.isArray(shared) ? shared[index] : shared)
+      partsOf(entry, origin, Array.isArray(shared) ? shared[index] : shared),
     );
   }
-  const where = shared === true ? 'shared' : origin;
+  const where = shared === true ? "shared" : origin;
   if (isFake(list)) return [{ mocks: [list], origin: where }];
   if (isStartState(list)) return [{ startStates: [list], origin: where }];
   return [{ ...list, origin: list.origin ?? where }];
@@ -74,15 +74,15 @@ export function partsOf(
  * marked as shared; the scene reads the list as it was handed.
  */
 export function given(...parts: Given[]): PreconditionParts[] {
-  return partsOf(parts, 'shared');
+  return partsOf(parts, "shared");
 }
 
 /** The member is signed out: the app starts at its signed-out screens. */
 export function signedOut(): PreconditionParts {
-  return { member: 'signed-out' };
+  return { member: "signed-out" };
 }
 
 /** The member is on a fresh install: no sign-in, no saved data, no answered permission dialog. */
 export function freshInstall(): PreconditionParts {
-  return { member: 'fresh-install' };
+  return { member: "fresh-install" };
 }

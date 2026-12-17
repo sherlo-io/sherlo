@@ -3,53 +3,53 @@
  * carries its component stack and stack comes back with both; the words the terminal prints stay
  * the name and message alone.
  */
-import { describe, expect, it } from 'vitest';
-import { readCaptureAnswer } from '../../seams/captureSocket';
+import { describe, expect, it } from "vitest";
+import { readCaptureAnswer } from "../../seams/captureSocket";
 
-const STORY = 'components-button--primary';
+const STORY = "components-button--primary";
 
-describe('a capture record tells the truth', () => {
-  it('--json carries the component stack and top frames', () => {
+describe("a capture record tells the truth", () => {
+  it("--json carries the component stack and top frames", () => {
     const stack = [
-      'TypeError: x is undefined',
+      "TypeError: x is undefined",
       ...[1, 2, 3, 4, 5, 6].map((n) => `    at fn${n} (app.js:${n}:1)`),
-    ].join('\n');
-    const componentStack = '\n    at Button\n    at Screen';
+    ].join("\n");
+    const componentStack = "\n    at Button\n    at Screen";
 
     const read = readCaptureAnswer(
       {
-        kind: 'captured',
+        kind: "captured",
         storyId: STORY,
         settled: { ms: 10, frames: 3 },
-        threw: { name: 'TypeError', message: 'x is undefined', stack, componentStack },
-        tree: { tag: 'View', children: [] },
+        threw: { name: "TypeError", message: "x is undefined", stack, componentStack },
+        tree: { tag: "View", children: [] },
       },
-      STORY
+      STORY,
     );
 
     expect(read).toMatchObject({
-      kind: 'captured',
+      kind: "captured",
       threw: {
-        name: 'TypeError',
-        message: 'x is undefined',
+        name: "TypeError",
+        message: "x is undefined",
         componentStack,
         topFrames: [1, 2, 3, 4, 5].map((n) => `at fn${n} (app.js:${n}:1)`),
       },
     });
   });
 
-  it('a crash carries its component stack too, and an error without them stays two fields', () => {
+  it("a crash carries its component stack too, and an error without them stays two fields", () => {
     const crashed = readCaptureAnswer(
-      { kind: 'crashed', error: { name: 'E', message: 'm', componentStack: 'at A' } },
-      STORY
+      { kind: "crashed", error: { name: "E", message: "m", componentStack: "at A" } },
+      STORY,
     );
-    const plain = readCaptureAnswer({ kind: 'crashed', error: { name: 'E', message: 'm' } }, STORY);
+    const plain = readCaptureAnswer({ kind: "crashed", error: { name: "E", message: "m" } }, STORY);
 
     expect(crashed).toEqual({
-      kind: 'crashed',
+      kind: "crashed",
       storyId: STORY,
-      error: { name: 'E', message: 'm', componentStack: 'at A' },
+      error: { name: "E", message: "m", componentStack: "at A" },
     });
-    expect(plain).toEqual({ kind: 'crashed', storyId: STORY, error: { name: 'E', message: 'm' } });
+    expect(plain).toEqual({ kind: "crashed", storyId: STORY, error: { name: "E", message: "m" } });
   });
 });

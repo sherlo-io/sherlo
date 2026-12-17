@@ -6,13 +6,13 @@ import {
   RequestMatcher,
   SocketAnswer,
   SocketRule,
-} from './networkDeclaration';
-import { bodyExcerptOf, operationNameOf } from './networkRequestText';
-import { graphqlOperationOf } from './graphqlQueryText';
-import { graphqlAnswerFindings } from './graphqlAnswerCheck';
-import type { AnswerFinding, UnansweredRequest } from '../sealedCore/seam';
-import { providerFirstRenderedAt } from '../appMetadata';
-import type { NativeBlockRule, RefusedRequest } from './refusedRequest';
+} from "./networkDeclaration";
+import { bodyExcerptOf, operationNameOf } from "./networkRequestText";
+import { graphqlOperationOf } from "./graphqlQueryText";
+import { graphqlAnswerFindings } from "./graphqlAnswerCheck";
+import type { AnswerFinding, UnansweredRequest } from "../sealedCore/seam";
+import { providerFirstRenderedAt } from "../appMetadata";
+import type { NativeBlockRule, RefusedRequest } from "./refusedRequest";
 
 /**
  * THE RULES IN EFFECT, AND WHAT THEY SAY ABOUT ONE REQUEST.
@@ -28,7 +28,7 @@ import type { NativeBlockRule, RefusedRequest } from './refusedRequest';
 export class UnmockedRequestError extends Error {
   constructor(message: string) {
     super(message);
-    this.name = 'UnmockedRequestError';
+    this.name = "UnmockedRequestError";
   }
 }
 
@@ -45,10 +45,10 @@ export interface MockedRequest {
 
 /** What the rules in effect say about one request. */
 export type Verdict =
-  | { kind: 'answer'; answer: RequestAnswer }
-  | { kind: 'passthrough' }
-  | { kind: 'held' }
-  | { kind: 'refusal'; refusal: UnmockedRequestError };
+  | { kind: "answer"; answer: RequestAnswer }
+  | { kind: "passthrough" }
+  | { kind: "held" }
+  | { kind: "refusal"; refusal: UnmockedRequestError };
 
 /** How a refusal is told to whoever is keeping the story's record. */
 export type RecordRefusal = (refusal: UnmockedRequestError) => void;
@@ -59,16 +59,16 @@ export type RecordRefusal = (refusal: UnmockedRequestError) => void;
  * - 'listed': a capture's story that declared no network mock; it reaches the network, listed.
  * - 'held': a story declared network mocks; a socket rule answers it, or it is refused.
  */
-export type SocketPolicy = 'untouched' | 'listed' | 'held';
+export type SocketPolicy = "untouched" | "listed" | "held";
 
 /** What a WebSocket being opened gets. */
 export type SocketVerdict =
-  | { kind: 'answer'; answer: SocketAnswer }
-  | { kind: 'real' }
-  | { kind: 'refusal'; refusal: UnmockedRequestError };
+  | { kind: "answer"; answer: SocketAnswer }
+  | { kind: "real" }
+  | { kind: "refusal"; refusal: UnmockedRequestError };
 
 let mocksInEffect: NetworkMocks = NO_NETWORK_MOCKS;
-let socketPolicy: SocketPolicy = 'untouched';
+let socketPolicy: SocketPolicy = "untouched";
 let recordRefusal: RecordRefusal = () => {};
 
 // A discover launch: a request no rule names waits forever, so every request the app makes is listed.
@@ -104,7 +104,7 @@ export function setDiscover(on: boolean): void {
 export function setNetworkMocks(
   mocks: NetworkMocks,
   recordTheRefusal: RecordRefusal,
-  policyForSockets: SocketPolicy = 'untouched'
+  policyForSockets: SocketPolicy = "untouched",
 ): void {
   mocksInEffect = mocks;
   socketPolicy = policyForSockets;
@@ -122,33 +122,33 @@ export function setNetworkMocks(
  * `passthrough` lets requests through, never a socket.
  */
 export function socketVerdictFor(url: string): SocketVerdict {
-  if (socketPolicy === 'untouched') return { kind: 'real' };
+  if (socketPolicy === "untouched") return { kind: "real" };
 
   const rule = mocksInEffect.sockets.findLast(
-    (candidate) => candidate.matcher.url === undefined || urlMatches(candidate.matcher.url, url)
+    (candidate) => candidate.matcher.url === undefined || urlMatches(candidate.matcher.url, url),
   );
   if (rule) {
     matchedRules.add(rule);
-    if (rule.answer === 'refuse') {
+    if (rule.answer === "refuse") {
       unanswered.push({
-        method: 'WS',
+        method: "WS",
         url,
-        ...refusalMarks('fake-refused'),
-        fakeAt: rule.declaredAt ?? 'unknown',
+        ...refusalMarks("fake-refused"),
+        fakeAt: rule.declaredAt ?? "unknown",
       });
     }
-    return { kind: 'answer', answer: rule.answer };
+    return { kind: "answer", answer: rule.answer };
   }
 
-  if (socketPolicy === 'listed') {
-    unanswered.push({ method: 'WS', url });
-    return { kind: 'real' };
+  if (socketPolicy === "listed") {
+    unanswered.push({ method: "WS", url });
+    return { kind: "real" };
   }
-  unanswered.push({ method: 'WS', url, ...refusalMarks('no-fake-matched') });
+  unanswered.push({ method: "WS", url, ...refusalMarks("no-fake-matched") });
 
   const refusal = new UnmockedRequestError(`no mock rule matches WS ${url}. Add a rule for it.`);
   recordRefusal(refusal);
-  return { kind: 'refusal', refusal };
+  return { kind: "refusal", refusal };
 }
 
 /** Every request no rule answered under the rules in effect, in the order made. */
@@ -172,11 +172,11 @@ export function unmatchedRules(): string[] {
     ...mocksInEffect.rules
       .filter((rule) => !matchedRules.has(rule))
       .map(({ matcher: { method, url, operationName } }) =>
-        requestWords(method ?? 'ANY', url === undefined ? '*' : String(url), operationName)
+        requestWords(method ?? "ANY", url === undefined ? "*" : String(url), operationName),
       ),
     ...mocksInEffect.sockets
       .filter((rule) => !matchedRules.has(rule))
-      .map(({ matcher: { url } }) => `WS ${url === undefined ? '*' : String(url)}`),
+      .map(({ matcher: { url } }) => `WS ${url === undefined ? "*" : String(url)}`),
   ];
 }
 
@@ -190,12 +190,12 @@ export function answerFor(request: MockedRequest): Verdict {
     graphqlAnswerFindings(request.url, request.body, rule.answer.body)
       .filter((found) => !answerCheckFindings.some((kept) => sameFinding(kept, found)))
       .forEach((found) => answerCheckFindings.push(found));
-    return { kind: 'answer', answer: rule.answer };
+    return { kind: "answer", answer: rule.answer };
   }
 
   const verdict = verdictForUnanswered(request);
   // Let through, it reaches native code, which tells JavaScript of it again: that echo is dropped.
-  if (verdict.kind === 'passthrough') {
+  if (verdict.kind === "passthrough") {
     expectedNativeEchoes.set(echoKeyOf(request), Date.now() + ECHO_WINDOW_MS);
   }
   return verdict;
@@ -207,7 +207,7 @@ export function answerFor(request: MockedRequest): Verdict {
  */
 export function verdictForNativeUnanswered(
   request: MockedRequest,
-  blockedBy?: NativeBlockRule
+  blockedBy?: NativeBlockRule,
 ): Verdict | undefined {
   // Native code that blocked it itself says so: it is refused and listed whatever the story lets through.
   if (blockedBy) return verdictForUnanswered(request, true, blockedBy);
@@ -239,8 +239,8 @@ export function sentByFetch(): boolean {
 
 /** Method and address as native code tells them: no fragment, and a bare host ends in a slash. */
 function echoKeyOf({ method, url }: MockedRequest): string {
-  const withoutFragment = url.replace(/#.*$/, '');
-  return `${method} ${withoutFragment.replace(/^(https?:\/\/[^/?]+)(?=\?|$)/i, '$1/')}`;
+  const withoutFragment = url.replace(/#.*$/, "");
+  return `${method} ${withoutFragment.replace(/^(https?:\/\/[^/?]+)(?=\?|$)/i, "$1/")}`;
 }
 
 /**
@@ -251,28 +251,28 @@ function echoKeyOf({ method, url }: MockedRequest): string {
 export function verdictForUnanswered(
   request: MockedRequest,
   fromNative = false,
-  blockedBy?: NativeBlockRule
+  blockedBy?: NativeBlockRule,
 ): Verdict {
-  const unmatched = blockedBy ? 'refusal' : unmatchedRequestVerdict();
+  const unmatched = blockedBy ? "refusal" : unmatchedRequestVerdict();
   // A request native code met has no JavaScript stack to keep.
   unanswered.push({
     ...recordOf(request),
-    ...(unmatched === 'refusal' && refusalMarks(blockedBy ?? 'no-fake-matched', !fromNative)),
+    ...(unmatched === "refusal" && refusalMarks(blockedBy ?? "no-fake-matched", !fromNative)),
   });
-  if (unmatched !== 'refusal') return { kind: unmatched };
+  if (unmatched !== "refusal") return { kind: unmatched };
 
   const refusal = new UnmockedRequestError(
-    `no mock rule matches ${requestWords(request.method, request.url, operationNameOf(request.body))}. Add a rule for it, or let it through.`
+    `no mock rule matches ${requestWords(request.method, request.url, operationNameOf(request.body))}. Add a rule for it, or let it through.`,
   );
   recordRefusal(refusal);
-  return { kind: 'refusal', refusal };
+  return { kind: "refusal", refusal };
 }
 
 /** What a request no rule in effect matches gets: let through, held for good, or refused. */
-export function unmatchedRequestVerdict(): 'passthrough' | 'held' | 'refusal' {
-  if (mocksInEffect.passthrough) return 'passthrough';
-  if (discover) return 'held';
-  return 'refusal';
+export function unmatchedRequestVerdict(): "passthrough" | "held" | "refusal" {
+  if (mocksInEffect.passthrough) return "passthrough";
+  if (discover) return "held";
+  return "refusal";
 }
 
 /** The answer's status, which is 200 unless the rule said otherwise. */
@@ -287,12 +287,12 @@ export function statusOf(answer: RequestAnswer): number {
 export function bodyOf(answer: RequestAnswer): { text: string; headers: Record<string, string> } {
   const declaredHeaders = { ...answer.headers };
 
-  if (answer.body === undefined) return { text: '', headers: declaredHeaders };
-  if (typeof answer.body === 'string') return { text: answer.body, headers: declaredHeaders };
+  if (answer.body === undefined) return { text: "", headers: declaredHeaders };
+  if (typeof answer.body === "string") return { text: answer.body, headers: declaredHeaders };
 
   return {
     text: JSON.stringify(answer.body),
-    headers: { 'content-type': 'application/json', ...declaredHeaders },
+    headers: { "content-type": "application/json", ...declaredHeaders },
   };
 }
 
@@ -320,12 +320,12 @@ function urlMatches(pattern: string | RegExp, url: string): boolean {
 
 /** The start every matching address shares when `pattern` ends in `*`; undefined for an exact address. */
 export function urlPrefixOf(pattern: string): string | undefined {
-  return pattern.endsWith('*') ? pattern.slice(0, -1) : undefined;
+  return pattern.endsWith("*") ? pattern.slice(0, -1) : undefined;
 }
 
 /** A request told by method, address and, when it has one, GraphQL operation: how a rule and a refusal name it. */
 function requestWords(method: string, url: string, operationName: string | undefined): string {
-  return [method, url, operationName].filter((part) => part !== undefined).join(' ');
+  return [method, url, operationName].filter((part) => part !== undefined).join(" ");
 }
 
 function sameFinding(kept: AnswerFinding, found: AnswerFinding): boolean {
@@ -337,16 +337,16 @@ const STACK_LINES = 20;
 
 /** What a refusal says beyond its address: whose it is, which rule refused it, and where from. */
 function refusalMarks(
-  rule: NonNullable<RefusedRequest['rule']>,
-  withStack = true
-): Pick<RefusedRequest, 'scope' | 'rule' | 'stack'> {
+  rule: NonNullable<RefusedRequest["rule"]>,
+  withStack = true,
+): Pick<RefusedRequest, "scope" | "rule" | "stack"> {
   const stack = withStack
-    ? (new Error().stack ?? '').split('\n').slice(1, STACK_LINES).join('\n')
-    : '';
+    ? (new Error().stack ?? "").split("\n").slice(1, STACK_LINES).join("\n")
+    : "";
   return {
-    scope: providerFirstRenderedAt() === undefined ? 'background' : 'screen',
+    scope: providerFirstRenderedAt() === undefined ? "background" : "screen",
     rule,
-    ...(stack !== '' && { stack }),
+    ...(stack !== "" && { stack }),
   };
 }
 

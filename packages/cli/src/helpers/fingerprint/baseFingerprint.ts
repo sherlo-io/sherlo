@@ -29,24 +29,24 @@
  * fresh-vs-warm installs.  A pure version/buildNumber/versionCode bump MUST
  * NOT change the output.
  */
-import crypto from 'crypto';
-import fs from 'fs';
-import path from 'path';
+import crypto from "crypto";
+import fs from "fs";
+import path from "path";
 import type {
   FileHookTransformFunction,
   FileHookTransformSource,
   Fingerprint,
   FingerprintSource,
   Options as FingerprintOptions,
-} from '@expo/fingerprint';
-import type { BaseSourceFile, Platform } from '@sherlo/api-types';
-import { PLATFORMS } from '../../constants';
-import { readProjectJson } from '../projectJson';
-import reporting from '../reporting';
-import runShellCommand from '../runShellCommand';
-import { buildDeterministicEnv, withDeterministicEnv } from './deterministicEnv';
-import { installedVersionOf } from './installedVersion';
-import { WRITTEN_BY_A_BUILD } from './writtenByABuild';
+} from "@expo/fingerprint";
+import type { BaseSourceFile, Platform } from "@sherlo/api-types";
+import { PLATFORMS } from "../../constants";
+import { readProjectJson } from "../projectJson";
+import reporting from "../reporting";
+import runShellCommand from "../runShellCommand";
+import { buildDeterministicEnv, withDeterministicEnv } from "./deterministicEnv";
+import { installedVersionOf } from "./installedVersion";
+import { WRITTEN_BY_A_BUILD } from "./writtenByABuild";
 
 /**
  * `@expo/fingerprint` is an EXTERNAL runtime dependency: it is declared in
@@ -68,10 +68,10 @@ import { WRITTEN_BY_A_BUILD } from './writtenByABuild';
  * unavailable fingerprint library degrades only this one function to
  * `hash: null` (staged flow unavailable) and NEVER crashes a push.
  */
-type ExpoFingerprintModule = typeof import('@expo/fingerprint');
+type ExpoFingerprintModule = typeof import("@expo/fingerprint");
 
 function loadExpoFingerprint(): Promise<ExpoFingerprintModule> {
-  return import('@expo/fingerprint');
+  return import("@expo/fingerprint");
 }
 
 // ---------------------------------------------------------------------------
@@ -91,7 +91,7 @@ function loadExpoFingerprint(): Promise<ExpoFingerprintModule> {
  * `file`/`dir` sources: the PATH and the hash, never the bytes.
  */
 export type FingerprintSourceDigest = {
-  type: 'file' | 'dir' | 'contents';
+  type: "file" | "dir" | "contents";
   /** The path for a `file`/`dir` source, the source id for a `contents` source. */
   id: string;
   /** `@expo/fingerprint`'s hash of this source; null when it excluded the source. */
@@ -195,13 +195,13 @@ export type ComputeBaseFingerprintOptions = {
  */
 export async function computeBaseFingerprint(
   projectRoot: string,
-  options: ComputeBaseFingerprintOptions = {}
+  options: ComputeBaseFingerprintOptions = {},
 ): Promise<BaseFingerprints> {
   reporting.addBreadcrumb({
-    category: 'fingerprint',
-    message: 'Computing base fingerprint',
-    data: { command: options.command ?? 'unknown', projectRoot },
-    level: 'info',
+    category: "fingerprint",
+    message: "Computing base fingerprint",
+    data: { command: options.command ?? "unknown", projectRoot },
+    level: "info",
   });
 
   // Determinism fix #1: normalize the project root to an absolute canonical
@@ -224,7 +224,7 @@ export async function computeBaseFingerprint(
   if (uninstalledDependency) {
     return unavailableOnEveryPlatform(
       `package.json declares "${uninstalledDependency}", which is not installed in ` +
-        'node_modules; the native identity cannot be honestly computed until dependencies are installed.'
+        "node_modules; the native identity cannot be honestly computed until dependencies are installed.",
     );
   }
 
@@ -253,18 +253,18 @@ export async function computeBaseFingerprint(
         expoFingerprint,
         projectRoot: resolvedProjectRoot,
         workflow,
-        platform: 'android',
+        platform: "android",
       }),
       ios: await createPlatformFingerprint({
         expoFingerprint,
         projectRoot: resolvedProjectRoot,
         workflow,
-        platform: 'ios',
+        platform: "ios",
       }),
     }));
 
     if (PLATFORMS.some((platform) => !layer1[platform].hash)) {
-      return unavailableOnEveryPlatform('@expo/fingerprint returned an empty hash');
+      return unavailableOnEveryPlatform("@expo/fingerprint returned an empty hash");
     }
 
     const nativeFingerprint = nativeFingerprintOf({
@@ -303,7 +303,7 @@ export async function computeBaseFingerprint(
     return fingerprints;
   } catch (err) {
     return unavailableOnEveryPlatform(
-      `the fingerprint failed: ${err instanceof Error ? err.message : String(err)}`
+      `the fingerprint failed: ${err instanceof Error ? err.message : String(err)}`,
     );
   }
 }
@@ -374,21 +374,21 @@ function createPlatformFingerprint({
   const { createFingerprintAsync, SourceSkips } = expoFingerprint;
 
   const versionSuppression: FingerprintOptions =
-    workflow === 'managed'
+    workflow === "managed"
       ? {
           sourceSkips:
             SourceSkips.ExpoConfigVersions | SourceSkips.ExpoConfigRuntimeVersionIfString,
         }
       : {};
-  const stripVersionLinesFromFiles = workflow === 'bare' ? createVersionStrippingTransform() : null;
+  const stripVersionLinesFromFiles = workflow === "bare" ? createVersionStrippingTransform() : null;
 
   const transformForThisPlatform: FileHookTransformFunction = (
     source,
     chunk,
     isEndOfFile,
-    encoding
+    encoding,
   ) => {
-    if (source.type === 'contents' && source.id === EXPO_CONFIG_SOURCE_ID) {
+    if (source.type === "contents" && source.id === EXPO_CONFIG_SOURCE_ID) {
       return expoConfigWithoutOtherPlatform(chunk, platform);
     }
     if (stripVersionLinesFromFiles) {
@@ -407,7 +407,7 @@ function createPlatformFingerprint({
 }
 
 /** The id `@expo/fingerprint` gives the resolved Expo config (`expo config --json`). */
-const EXPO_CONFIG_SOURCE_ID = 'expoConfig';
+const EXPO_CONFIG_SOURCE_ID = "expoConfig";
 
 /**
  * The resolved Expo config as one platform's build reads it: without the other platform's
@@ -419,7 +419,7 @@ const EXPO_CONFIG_SOURCE_ID = 'expoConfig';
  */
 function expoConfigWithoutOtherPlatform(
   resolvedConfig: Buffer | string | null,
-  platform: Platform
+  platform: Platform,
 ): string | null {
   if (resolvedConfig === null) return null;
   const config = JSON.parse(resolvedConfig.toString());
@@ -427,7 +427,7 @@ function expoConfigWithoutOtherPlatform(
   return JSON.stringify(config);
 }
 
-const OTHER_PLATFORM: Record<Platform, Platform> = { android: 'ios', ios: 'android' };
+const OTHER_PLATFORM: Record<Platform, Platform> = { android: "ios", ios: "android" };
 
 /**
  * The sources `@expo/fingerprint` already computed, reduced to identifier + hash.
@@ -439,7 +439,7 @@ const OTHER_PLATFORM: Record<Platform, Platform> = { android: 'ios', ios: 'andro
 function sourceDigestsOf(fingerprint: Fingerprint): FingerprintSourceDigest[] {
   return (fingerprint.sources ?? []).map((source: FingerprintSource) => ({
     type: source.type,
-    id: source.type === 'contents' ? source.id : source.filePath,
+    id: source.type === "contents" ? source.id : source.filePath,
     hash: source.hash,
   }));
 }
@@ -466,7 +466,7 @@ function nativeFolderFilesOf(fingerprint: Fingerprint): BaseSourceFile[] {
 
   for (const source of fingerprint.sources ?? []) {
     const isNativeFolder =
-      source.type === 'dir' && (PLATFORMS as readonly string[]).includes(source.filePath);
+      source.type === "dir" && (PLATFORMS as readonly string[]).includes(source.filePath);
     if (isNativeFolder) collect(source.debugInfo as DebugInfoEntry | undefined);
   }
 
@@ -478,11 +478,11 @@ function nativeFolderFilesOf(fingerprint: Fingerprint): BaseSourceFile[] {
  * fixed order. One number, so Diff Scope can tell that native code moved anywhere.
  */
 function nativeFingerprintOf(layer1Hashes: Record<Platform, string>): string {
-  const combined = crypto.createHash('sha256');
+  const combined = crypto.createHash("sha256");
   for (const platform of PLATFORMS) {
     combined.update(`${platform}:${layer1Hashes[platform]}|`);
   }
-  return combined.digest('hex');
+  return combined.digest("hex");
 }
 
 /** One platform's base fingerprint: its three layers combined into a single stable hash. */
@@ -497,23 +497,23 @@ function combineLayers({
   autolinkedModules: string[];
   workflow: Workflow;
 }): string {
-  const combined = crypto.createHash('sha256');
+  const combined = crypto.createHash("sha256");
 
-  combined.update('layer1:');
+  combined.update("layer1:");
   combined.update(layer1Hash);
 
-  combined.update('|lockfiles:');
+  combined.update("|lockfiles:");
   for (const lockfile of lockfiles) {
     combined.update(lockfileHashLine(lockfile));
   }
 
-  combined.update('|autolinked:');
-  combined.update(autolinkedModules.join('\n'));
+  combined.update("|autolinked:");
+  combined.update(autolinkedModules.join("\n"));
 
-  combined.update('|workflow:');
+  combined.update("|workflow:");
   combined.update(workflow);
 
-  return combined.digest('hex');
+  return combined.digest("hex");
 }
 
 // ---------------------------------------------------------------------------
@@ -531,7 +531,7 @@ function combineLayers({
 function findInstalledPackageFolder(fromDir: string, name: string): string | null {
   let dir = fromDir;
   while (true) {
-    const candidate = path.join(dir, 'node_modules', name);
+    const candidate = path.join(dir, "node_modules", name);
     if (fs.existsSync(candidate)) return candidate;
     const parent = path.dirname(dir);
     if (parent === dir) return null;
@@ -548,7 +548,7 @@ function findInstalledPackageFolder(fromDir: string, name: string): string | nul
 function findUninstalledDependency(projectRoot: string): string | null {
   const packageJson: { dependencies?: Record<string, string> } | undefined = readProjectJson(
     projectRoot,
-    'package.json'
+    "package.json",
   );
   if (!packageJson) return null;
 
@@ -562,7 +562,7 @@ function findUninstalledDependency(projectRoot: string): string | null {
 // Layer 3 - workflow detection
 // ---------------------------------------------------------------------------
 
-export type Workflow = 'managed' | 'bare';
+export type Workflow = "managed" | "bare";
 
 /**
  * Bare when the project has a native project of its own: an Android app module or
@@ -573,22 +573,22 @@ export type Workflow = 'managed' | 'bare';
  */
 async function detectWorkflow(projectRoot: string): Promise<Workflow> {
   const nativeFoldersPresent = PLATFORMS.filter((folder) => hasNativeProject(projectRoot, folder));
-  if (nativeFoldersPresent.length === 0) return 'managed';
+  if (nativeFoldersPresent.length === 0) return "managed";
 
   const committedFolders = await nativeFoldersTheProjectCommits(projectRoot);
-  if (committedFolders === null) return 'bare';
+  if (committedFolders === null) return "bare";
 
   return nativeFoldersPresent.some((folder) => committedFolders.includes(folder))
-    ? 'bare'
-    : 'managed';
+    ? "bare"
+    : "managed";
 }
 
 /** Whether `folder` (`android` or `ios`) holds a native project on disk. */
 function hasNativeProject(projectRoot: string, folder: Platform): boolean {
-  if (folder === 'ios') return fs.existsSync(path.join(projectRoot, 'ios'));
+  if (folder === "ios") return fs.existsSync(path.join(projectRoot, "ios"));
   return (
-    fs.existsSync(path.join(projectRoot, 'android', 'app', 'build.gradle')) ||
-    fs.existsSync(path.join(projectRoot, 'android', 'app', 'build.gradle.kts'))
+    fs.existsSync(path.join(projectRoot, "android", "app", "build.gradle")) ||
+    fs.existsSync(path.join(projectRoot, "android", "app", "build.gradle.kts"))
   );
 }
 
@@ -602,12 +602,12 @@ function hasNativeProject(projectRoot: string, folder: Platform): boolean {
 async function nativeFoldersTheProjectCommits(projectRoot: string): Promise<string[] | null> {
   try {
     const output = await runShellCommand({
-      command: `git ls-tree --name-only HEAD -- package.json ${PLATFORMS.join(' ')}`,
+      command: `git ls-tree --name-only HEAD -- package.json ${PLATFORMS.join(" ")}`,
       projectRoot,
     });
-    const committedPaths = output.split('\n').filter((line) => line.length > 0);
-    if (!committedPaths.includes('package.json')) return null;
-    return committedPaths.filter((committedPath) => committedPath !== 'package.json');
+    const committedPaths = output.split("\n").filter((line) => line.length > 0);
+    if (!committedPaths.includes("package.json")) return null;
+    return committedPaths.filter((committedPath) => committedPath !== "package.json");
   } catch {
     return null;
   }
@@ -643,10 +643,10 @@ function createVersionStrippingTransform(): FileHookTransformFunction {
     source: FileHookTransformSource,
     chunk: Buffer | string | null,
     isEndOfFile: boolean,
-    _encoding: BufferEncoding
+    _encoding: BufferEncoding,
   ): Buffer | string | null => {
     // Only transform file sources - pass contents sources through.
-    if (source.type !== 'file') {
+    if (source.type !== "file") {
       return chunk;
     }
 
@@ -664,8 +664,8 @@ function createVersionStrippingTransform(): FileHookTransformFunction {
         buf = [];
         buffers.set(filePath, buf);
       }
-      buf.push(typeof chunk === 'string' ? chunk : chunk.toString('utf8'));
-      return '';
+      buf.push(typeof chunk === "string" ? chunk : chunk.toString("utf8"));
+      return "";
     }
 
     // End of file - apply version stripping.
@@ -677,7 +677,7 @@ function createVersionStrippingTransform(): FileHookTransformFunction {
       return chunk;
     }
 
-    const content = stored.join('');
+    const content = stored.join("");
     const transformed = stripVersionLines(filePath, content);
     return transformed;
   };
@@ -696,21 +696,21 @@ export function stripVersionLines(filePath: string, content: string): string {
   if (/\.plist$/i.test(filePath)) {
     const result: string[] = [];
     let skipNext = false;
-    for (const line of content.split('\n')) {
-      const isVersionKey = line.includes('CFBundleVersion') || line.includes('MARKETING_VERSION');
+    for (const line of content.split("\n")) {
+      const isVersionKey = line.includes("CFBundleVersion") || line.includes("MARKETING_VERSION");
       // A version key is skipped AND the value line after it.
       if (!skipNext && !isVersionKey) result.push(line);
       skipNext = !skipNext && isVersionKey;
     }
-    return result.join('\n');
+    return result.join("\n");
   }
 
   if (/build\.gradle(\.kts)?$/i.test(filePath)) {
     // versionName "…" / versionCode … at the start of a logical line.
     return content
-      .split('\n')
+      .split("\n")
       .filter((line) => !/^\s*(versionName|versionCode)\s+/i.test(line))
-      .join('\n');
+      .join("\n");
   }
 
   if (/Podfile\.lock$/.test(filePath)) return stripCocoapodsLine(content);
@@ -723,7 +723,7 @@ export function stripVersionLines(filePath: string, content: string): string {
  * the lock and moves with the machine's install, not the app. Every other line stays hashed.
  */
 export function stripCocoapodsLine(lockText: string): string {
-  return lockText.replace(/^COCOAPODS:.*\r?\n?/m, '');
+  return lockText.replace(/^COCOAPODS:.*\r?\n?/m, "");
 }
 
 // ---------------------------------------------------------------------------
@@ -739,7 +739,7 @@ export function stripCocoapodsLine(lockText: string): string {
  */
 const NATIVE_LOCKFILES: Record<Platform, string[]> = {
   android: [],
-  ios: ['Gemfile.lock', 'ios/Podfile.lock'],
+  ios: ["Gemfile.lock", "ios/Podfile.lock"],
 };
 
 /**
@@ -756,9 +756,9 @@ async function hashLockfiles(projectRoot: string, platform: Platform): Promise<L
   for (const lockfile of NATIVE_LOCKFILES[platform]) {
     const lockPath = path.join(projectRoot, lockfile);
     try {
-      const content = await fs.promises.readFile(lockPath, 'utf8');
-      const hashed = lockfile === 'ios/Podfile.lock' ? stripCocoapodsLine(content) : content;
-      const digest = crypto.createHash('sha256').update(hashed).digest('hex');
+      const content = await fs.promises.readFile(lockPath, "utf8");
+      const hashed = lockfile === "ios/Podfile.lock" ? stripCocoapodsLine(content) : content;
+      const digest = crypto.createHash("sha256").update(hashed).digest("hex");
       results.push({ file: lockfile, digest });
     } catch {
       // Lockfile absent - skip.
@@ -795,14 +795,14 @@ const NO_MODULES: ModulesByPlatform = { android: [], ios: [] };
  */
 async function getAutolinkedModules(
   projectRoot: string,
-  workflow: Workflow
+  workflow: Workflow,
 ): Promise<ModulesByPlatform> {
-  if (workflow === 'bare') {
+  if (workflow === "bare") {
     return getBareAutolinkedModules(projectRoot);
   }
   return {
-    android: await getManagedAutolinkedModules(projectRoot, 'android'),
-    ios: await getManagedAutolinkedModules(projectRoot, 'ios'),
+    android: await getManagedAutolinkedModules(projectRoot, "android"),
+    ios: await getManagedAutolinkedModules(projectRoot, "ios"),
   };
 }
 
@@ -813,10 +813,10 @@ async function getAutolinkedModules(
 async function getBareAutolinkedModules(projectRoot: string): Promise<ModulesByPlatform> {
   try {
     const output = await runShellCommand({
-      command: 'npx react-native config',
+      command: "npx react-native config",
       projectRoot,
       env: buildDeterministicEnv(),
-      envMode: 'replace',
+      envMode: "replace",
     });
     const config = JSON.parse(output);
     const dependencies: {
@@ -835,7 +835,7 @@ async function getBareAutolinkedModules(projectRoot: string): Promise<ModulesByP
         })
         .sort();
 
-    return { android: modulesOf('android'), ios: modulesOf('ios') };
+    return { android: modulesOf("android"), ios: modulesOf("ios") };
   } catch {
     return NO_MODULES;
   }
@@ -843,7 +843,7 @@ async function getBareAutolinkedModules(projectRoot: string): Promise<ModulesByP
 
 async function getManagedAutolinkedModules(
   projectRoot: string,
-  platform: Platform
+  platform: Platform,
 ): Promise<string[]> {
   try {
     // expo-modules-autolinking resolve answers `{ modules: [...] }`, one
@@ -852,7 +852,7 @@ async function getManagedAutolinkedModules(
       command: `npx expo-modules-autolinking resolve --json --platform ${platform}`,
       projectRoot,
       env: buildDeterministicEnv(),
-      envMode: 'replace',
+      envMode: "replace",
     });
     const modules: { packageName?: string }[] = JSON.parse(output)?.modules ?? [];
 
@@ -860,17 +860,17 @@ async function getManagedAutolinkedModules(
       .flatMap((module) => (module.packageName ? [module.packageName] : []))
       .map(
         (name) =>
-          `${name}@${installedVersionOf(name, findInstalledPackageFolder(projectRoot, name))}`
+          `${name}@${installedVersionOf(name, findInstalledPackageFolder(projectRoot, name))}`,
       )
       .sort();
   } catch {
     // Fall back to expo config approach (older Expo SDKs).
     try {
       const output = await runShellCommand({
-        command: 'npx expo config --json',
+        command: "npx expo config --json",
         projectRoot,
         env: buildDeterministicEnv(),
-        envMode: 'replace',
+        envMode: "replace",
       });
       const config = JSON.parse(output);
       const modules: string[] = config?.expo?.plugins ?? [];

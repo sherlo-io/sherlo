@@ -1,12 +1,12 @@
-import { DEVICES_OPTION, DEVICES_OPTION_LABEL } from '../../constants';
-import { Command, CommandParams, Options, PushCredential } from '../../types';
-import getCommandParams from './getCommandParams';
-import getNormalizedConfig from './getNormalizedConfig';
-import getNormalizedOptions from './getNormalizedOptions';
-import getOptionsWithDefaults from './getOptionsWithDefaults';
-import validateCommandParams from './validateCommandParams';
-import resolvePushCredential from './validateCommandParams/resolvePushCredential';
-import validateRequiredOptions from './validateRequiredOptions';
+import { DEVICES_OPTION, DEVICES_OPTION_LABEL } from "../../constants";
+import { Command, CommandParams, Options, PushCredential } from "../../types";
+import getCommandParams from "./getCommandParams";
+import getNormalizedConfig from "./getNormalizedConfig";
+import getNormalizedOptions from "./getNormalizedOptions";
+import getOptionsWithDefaults from "./getOptionsWithDefaults";
+import validateCommandParams from "./validateCommandParams";
+import resolvePushCredential from "./validateCommandParams/resolvePushCredential";
+import validateRequiredOptions from "./validateRequiredOptions";
 
 async function getValidatedCommandParams<C extends Command>({
   command,
@@ -32,7 +32,7 @@ async function getValidatedCommandParams<C extends Command>({
   validateCommandParams(
     commandParams,
     config,
-    options[DEVICES_OPTION] !== undefined ? DEVICES_OPTION_LABEL : 'config'
+    options[DEVICES_OPTION] !== undefined ? DEVICES_OPTION_LABEL : "config",
   );
 
   return commandParams;

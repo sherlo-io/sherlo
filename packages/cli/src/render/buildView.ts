@@ -6,16 +6,16 @@
  * WHICH of these happen and in what order; this decides what each one looks
  * like.
  */
-import chalk from 'chalk';
-import type { BuildStatus } from '../helpers/buildStatusRequest';
-import type { StoriesOfDiffScopeOfPlatform } from '../helpers/readStoriesDiffScope';
+import chalk from "chalk";
+import type { BuildStatus } from "../helpers/buildStatusRequest";
+import type { StoriesOfDiffScopeOfPlatform } from "../helpers/readStoriesDiffScope";
 import {
   storyStatusWord,
   renderVerdictNoChanges,
   renderVerdictPassed,
   renderVerdictReviewRequired,
-} from './verdictCloser';
-import type { ScreenKind } from './testSteps';
+} from "./verdictCloser";
+import type { ScreenKind } from "./testSteps";
 
 /* ========================================================================== */
 /* `sherlo view`'s own lines                                                  */
@@ -27,12 +27,12 @@ import type { ScreenKind } from './testSteps';
  * information, not nothing.
  */
 const RUN_STATUS_WORD: Record<string, string> = {
-  queued: 'queued',
-  waiting: 'waiting',
-  inProgress: 'running',
-  finished: 'finished',
-  error: 'failed',
-  canceled: 'canceled',
+  queued: "queued",
+  waiting: "waiting",
+  inProgress: "running",
+  finished: "finished",
+  error: "failed",
+  canceled: "canceled",
 };
 
 /** The run status in plain words: `running`, `queued`, `waiting`. */
@@ -56,7 +56,7 @@ export function renderBuildViewHeader(buildIndex: number, runStatus: string): st
 export function renderBuildViewTally(counts: ReviewCounts): string {
   return chalk.dim(
     `${counts.approved} approved · ${counts.reported} reported · ` +
-      `${counts.unreviewed} unreviewed · ${counts.noChanges} no changes`
+      `${counts.unreviewed} unreviewed · ${counts.noChanges} no changes`,
   );
 }
 
@@ -83,21 +83,21 @@ export function renderBuildViewStatus({
   noPicture,
 }: {
   runStatus: string;
-  status?: 'approved' | 'noChanges' | 'reported' | 'unreviewed';
+  status?: "approved" | "noChanges" | "reported" | "unreviewed";
   counts?: ReviewCounts;
   /** What the build holds (`stories` when absent); its screens are worded as that. */
   holds?: ScreenKind;
   /** Screens tested and screens with no picture: a green verdict then never says all passed. */
   noPicture?: { tested: number; count: number };
 }): string[] {
-  if (runStatus !== 'finished') return [];
+  if (runStatus !== "finished") return [];
 
-  if (noPicture && (status === 'noChanges' || status === 'approved')) {
+  if (noPicture && (status === "noChanges" || status === "approved")) {
     return renderVerdictPassed(holds, noPicture);
   }
-  if (status === 'noChanges') return renderVerdictNoChanges();
-  if (status === 'approved') return renderVerdictPassed(holds);
-  if ((status === 'unreviewed' || status === 'reported') && counts) {
+  if (status === "noChanges") return renderVerdictNoChanges();
+  if (status === "approved") return renderVerdictPassed(holds);
+  if ((status === "unreviewed" || status === "reported") && counts) {
     return renderVerdictReviewRequired(undefined, counts, holds);
   }
   return [];
@@ -143,10 +143,10 @@ export type ViewJson = {
   /** The CI run that pushed the build. `null` for a push from a person's machine. */
   ciRun?: { provider: string; runId: string } | null;
   /** Why the run ended in `error`: the service's code, and the platform when it was one platform's. */
-  runError?: { code: string; platform?: 'android' | 'ios' };
+  runError?: { code: string; platform?: "android" | "ios" };
   /** The devices the run was asked for. */
-  devices?: BuildStatus['devices'];
-  viewStatusesCount?: BuildStatus['viewStatusesCount'];
+  devices?: BuildStatus["devices"];
+  viewStatusesCount?: BuildStatus["viewStatusesCount"];
   /** `null` is what the wire sends for a build whose run errored before any view row existed. */
   stories?: ViewStory[] | null;
   /**
@@ -155,7 +155,7 @@ export type ViewJson = {
    * `ancestorBuildIndex` is the build this decision diffed against (`null` when there was none).
    * Absent whenever the API sent no `diffScope` (an older API, or a gate-off build).
    */
-  diffScope?: BuildStatus['diffScope'];
+  diffScope?: BuildStatus["diffScope"];
   /**
    * Per platform the run was asked for: whether its app build `arrived`, where the app build came
    * from (`appBuild`), the capture plan (`capture`, read off the stored decision, so a canceled
@@ -164,8 +164,8 @@ export type ViewJson = {
    * `diffScopeStories`, or why the list is not whole or not available.
    */
   platforms?: {
-    android?: NonNullable<BuildStatus['platforms']>['android'] & StoriesOfDiffScopeOfPlatform;
-    ios?: NonNullable<BuildStatus['platforms']>['ios'] & StoriesOfDiffScopeOfPlatform;
+    android?: NonNullable<BuildStatus["platforms"]>["android"] & StoriesOfDiffScopeOfPlatform;
+    ios?: NonNullable<BuildStatus["platforms"]>["ios"] & StoriesOfDiffScopeOfPlatform;
   } | null;
 };
 
@@ -208,17 +208,17 @@ export function renderStoriesTable(stories: ViewStory[]): string[] {
   const statusWidth = Math.max(...rows.map((row) => row.status.length)) + 2;
 
   return [
-    'STORY'.padEnd(nameWidth) + 'STATUS'.padEnd(statusWidth) + 'BASELINE',
+    "STORY".padEnd(nameWidth) + "STATUS".padEnd(statusWidth) + "BASELINE",
     ...rows.map(
-      (row) => row.name.padEnd(nameWidth) + row.status.padEnd(statusWidth) + row.baseline
+      (row) => row.name.padEnd(nameWidth) + row.status.padEnd(statusWidth) + row.baseline,
     ),
   ];
 }
 
 function baselineCell(story: ViewStory): string {
   if (story.baseline) return `Test ${story.baseline.buildIndex}`;
-  if (story.reason === 'two-baselines' && story.candidates) {
-    return `two baselines (${story.candidates.map((c) => `Test ${c.buildIndex}`).join(', ')})`;
+  if (story.reason === "two-baselines" && story.candidates) {
+    return `two baselines (${story.candidates.map((c) => `Test ${c.buildIndex}`).join(", ")})`;
   }
-  return '-';
+  return "-";
 }

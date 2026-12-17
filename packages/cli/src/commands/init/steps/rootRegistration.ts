@@ -13,18 +13,18 @@
  * and opens its own name (proven on device: registerRootComponent crashed it, AppRegistry opened
  * Storybook).
  */
-import fs from 'fs';
-import path from 'path';
-import findInFiles from '../../../helpers/findInFiles';
-import getCwd from '../../../helpers/getCwd';
-import { readProjectJson } from '../../../helpers/projectJson';
-import type { RootRegistration } from '../../../render/initOpenStorybookSteps';
+import fs from "fs";
+import path from "path";
+import findInFiles from "../../../helpers/findInFiles";
+import getCwd from "../../../helpers/getCwd";
+import { readProjectJson } from "../../../helpers/projectJson";
+import type { RootRegistration } from "../../../render/initOpenStorybookSteps";
 
 /** The name Expo's `registerRootComponent` registers and Expo's native projects open. */
-const EXPO_MAIN_COMPONENT = 'main';
+const EXPO_MAIN_COMPONENT = "main";
 
 /** Folders of a native project that hold built or installed code, never the app's own. */
-const SKIPPED_NATIVE_FOLDERS = new Set(['build', '.gradle', 'Pods', 'node_modules']);
+const SKIPPED_NATIVE_FOLDERS = new Set(["build", ".gradle", "Pods", "node_modules"]);
 
 /** `getMainComponentName(): String = "X"` (Kotlin) or `getMainComponentName() { return "X"; }` (Java). */
 const ANDROID_NAME = /getMainComponentName\s*\(\s*\)[^"}]*"([^"]+)"/;
@@ -38,24 +38,24 @@ const ANDROID_SOURCE_FILE = /\.(?:kt|java)$/;
 const IOS_SOURCE_FILE = /\.(?:swift|mm|m)$/;
 
 function rootRegistration(appFolder = getCwd()): RootRegistration {
-  const androidFolder = path.join(appFolder, 'android');
-  const iosFolder = path.join(appFolder, 'ios');
+  const androidFolder = path.join(appFolder, "android");
+  const iosFolder = path.join(appFolder, "ios");
   const hasAndroid = fs.existsSync(androidFolder);
   const hasIos = fs.existsSync(iosFolder);
-  if (!hasAndroid && !hasIos) return { registers: 'main' };
+  if (!hasAndroid && !hasIos) return { registers: "main" };
 
   const nativeName =
     (hasAndroid ? nameInFile(androidFolder, ANDROID_SOURCE_FILE, ANDROID_NAME) : null) ??
     (hasIos ? nameInFile(iosFolder, IOS_SOURCE_FILE, IOS_NAME) : null);
-  if (nativeName === EXPO_MAIN_COMPONENT) return { registers: 'main' };
+  if (nativeName === EXPO_MAIN_COMPONENT) return { registers: "main" };
 
-  const appJsonName: unknown = readProjectJson(appFolder, 'app.json')?.name;
+  const appJsonName: unknown = readProjectJson(appFolder, "app.json")?.name;
   // Native code that names no component at all is taken to open app.json's name, as React
   // Native's template writes it in both.
   if (nativeName === null) {
-    return { registers: 'named', name: String(appJsonName ?? ''), inAppJson: true };
+    return { registers: "named", name: String(appJsonName ?? ""), inAppJson: true };
   }
-  return { registers: 'named', name: nativeName, inAppJson: appJsonName === nativeName };
+  return { registers: "named", name: nativeName, inAppJson: appJsonName === nativeName };
 }
 
 /** The name `pattern` captures in the first file under `folder` whose name matches `fileName`. */
@@ -65,8 +65,8 @@ function nameInFile(folder: string, fileName: RegExp, pattern: RegExp): string |
     (folderPath) => SKIPPED_NATIVE_FOLDERS.has(path.basename(folderPath)),
     (filePath) => {
       if (!fileName.test(path.basename(filePath))) return null;
-      return pattern.exec(fs.readFileSync(filePath, 'utf8'))?.[1] ?? null;
-    }
+      return pattern.exec(fs.readFileSync(filePath, "utf8"))?.[1] ?? null;
+    },
   );
 }
 

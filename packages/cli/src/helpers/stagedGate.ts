@@ -15,23 +15,23 @@
  * This is pure mapping and wording. It performs NO gate check itself - the gate
  * check is `sdkClient.checkStagedGate`.
  */
-import { GateDiffSource, GateOutcome } from '@sherlo/api-types';
+import { GateDiffSource, GateOutcome } from "@sherlo/api-types";
 
 /**
  * The three routing outcomes surfaced to CI. Mirrors the server's GateOutcome
  * but uses the shorter `full` label the CLI and its exit-code contract use.
  */
-export type StagedMode = 'fast' | 'full' | 'not-stageable';
+export type StagedMode = "fast" | "full" | "not-stageable";
 
 /** Map a single server GateOutcome to its CLI StagedMode. */
 export function outcomeToMode(outcome: GateOutcome): StagedMode {
   switch (outcome) {
-    case 'fast':
-      return 'fast';
-    case 'full-build-needed':
-      return 'full';
-    case 'not-stageable':
-      return 'not-stageable';
+    case "fast":
+      return "fast";
+    case "full-build-needed":
+      return "full";
+    case "not-stageable":
+      return "not-stageable";
   }
 }
 
@@ -43,7 +43,7 @@ export function outcomeToMode(outcome: GateOutcome): StagedMode {
 const MODE_SEVERITY: Record<StagedMode, number> = {
   fast: 0,
   full: 1,
-  'not-stageable': 2,
+  "not-stageable": 2,
 };
 
 /**
@@ -52,9 +52,9 @@ const MODE_SEVERITY: Record<StagedMode, number> = {
  * not-stageable - there is nothing to stage against.
  */
 export function resolveOverallMode(modes: StagedMode[]): StagedMode {
-  let worst: StagedMode = 'fast';
+  let worst: StagedMode = "fast";
 
-  if (modes.length === 0) return 'not-stageable';
+  if (modes.length === 0) return "not-stageable";
 
   for (const mode of modes) {
     if (MODE_SEVERITY[mode] > MODE_SEVERITY[worst]) {
@@ -67,12 +67,12 @@ export function resolveOverallMode(modes: StagedMode[]): StagedMode {
 
 /** Human-readable labels for the machine-readable gate diff sources. */
 export const GATE_DIFF_LABELS: Record<GateDiffSource, string> = {
-  engineClass: 'JS engine (Hermes/JSC)',
-  assetInventory: 'bundled assets',
-  expoUpdatesEnabled: 'expo-updates configuration',
-  sdkProtocolVersion: 'Sherlo SDK protocol version',
-  buildMetadata: 'native build metadata',
-  bundleFormat: 'JS bundle format (hbc/plain-js/ram)',
+  engineClass: "JS engine (Hermes/JSC)",
+  assetInventory: "bundled assets",
+  expoUpdatesEnabled: "expo-updates configuration",
+  sdkProtocolVersion: "Sherlo SDK protocol version",
+  buildMetadata: "native build metadata",
+  bundleFormat: "JS bundle format (hbc/plain-js/ram)",
 };
 
 /**
@@ -81,5 +81,5 @@ export const GATE_DIFF_LABELS: Record<GateDiffSource, string> = {
  * Returns an empty string when nothing changed.
  */
 export function describeDiffSources(diff: GateDiffSource[]): string {
-  return diff.map((source) => GATE_DIFF_LABELS[source] ?? source).join(', ');
+  return diff.map((source) => GATE_DIFF_LABELS[source] ?? source).join(", ");
 }

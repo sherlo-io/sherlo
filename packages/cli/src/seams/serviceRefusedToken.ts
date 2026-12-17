@@ -1,4 +1,4 @@
-import { errorTypesOfClientError } from '../helpers/accountDisabled';
+import { errorTypesOfClientError } from "../helpers/accountDisabled";
 
 /**
  * Rethrow a service's refusal of the token as {@link ServiceRefusedTokenError}, any other error as
@@ -12,8 +12,8 @@ export function throwTokenRefusal(error: unknown): never {
 /** The service answered, and refused the token it was sent. */
 export class ServiceRefusedTokenError extends Error {
   constructor() {
-    super('Sherlo refused the token.');
-    this.name = 'ServiceRefusedTokenError';
+    super("Sherlo refused the token.");
+    this.name = "ServiceRefusedTokenError";
   }
 }
 
@@ -37,5 +37,5 @@ function serviceRefusedTheToken(error: unknown): boolean {
  * answer, not a refused token.
  */
 export function isRefusalErrorType(errorType: string | undefined): boolean {
-  return /unauthori[sz]ed|forbidden/i.test(errorType ?? '');
+  return /unauthori[sz]ed|forbidden/i.test(errorType ?? "");
 }

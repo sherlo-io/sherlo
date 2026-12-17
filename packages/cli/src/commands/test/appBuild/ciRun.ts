@@ -28,19 +28,19 @@ export function ciRunKey(env: NodeJS.ProcessEnv, runIdFlag?: string): string | n
   if (explicit) return `run:${explicit}`;
 
   const joined = (...values: Array<string | undefined>): string | null =>
-    values.every(Boolean) ? values.join('/') : null;
+    values.every(Boolean) ? values.join("/") : null;
 
-  if (env.GITHUB_ACTIONS === 'true') {
-    return prefixed('github', joined(env.GITHUB_REPOSITORY, env.GITHUB_RUN_ID));
+  if (env.GITHUB_ACTIONS === "true") {
+    return prefixed("github", joined(env.GITHUB_REPOSITORY, env.GITHUB_RUN_ID));
   }
-  if (env.GITLAB_CI) return prefixed('gitlab', joined(env.CI_PIPELINE_ID));
-  if (env.CIRCLECI) return prefixed('circleci', joined(env.CIRCLE_WORKFLOW_WORKSPACE_ID));
-  if (env.BITRISE_IO) return prefixed('bitrise', joined(env.BITRISEIO_PIPELINE_ID));
-  if (env.BUILDKITE) return prefixed('buildkite', joined(env.BUILDKITE_BUILD_ID));
-  if (env.TF_BUILD) return prefixed('azure', joined(env.SYSTEM_COLLECTIONID, env.BUILD_BUILDID));
-  if (env.JENKINS_URL) return prefixed('jenkins', joined(env.BUILD_TAG));
-  if (env.BITBUCKET_BUILD_NUMBER) return prefixed('bitbucket', joined(env.BITBUCKET_PIPELINE_UUID));
-  if (env.TRAVIS) return prefixed('travis', joined(env.TRAVIS_REPO_SLUG, env.TRAVIS_BUILD_ID));
+  if (env.GITLAB_CI) return prefixed("gitlab", joined(env.CI_PIPELINE_ID));
+  if (env.CIRCLECI) return prefixed("circleci", joined(env.CIRCLE_WORKFLOW_WORKSPACE_ID));
+  if (env.BITRISE_IO) return prefixed("bitrise", joined(env.BITRISEIO_PIPELINE_ID));
+  if (env.BUILDKITE) return prefixed("buildkite", joined(env.BUILDKITE_BUILD_ID));
+  if (env.TF_BUILD) return prefixed("azure", joined(env.SYSTEM_COLLECTIONID, env.BUILD_BUILDID));
+  if (env.JENKINS_URL) return prefixed("jenkins", joined(env.BUILD_TAG));
+  if (env.BITBUCKET_BUILD_NUMBER) return prefixed("bitbucket", joined(env.BITBUCKET_PIPELINE_UUID));
+  if (env.TRAVIS) return prefixed("travis", joined(env.TRAVIS_REPO_SLUG, env.TRAVIS_BUILD_ID));
 
   return null;
 }

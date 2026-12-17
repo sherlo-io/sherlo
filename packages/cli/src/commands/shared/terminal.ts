@@ -12,10 +12,10 @@
  * guesses the CLI made (`stdout.isTTY`, `stderr.isTTY`, and ora's own); `sherlo login` and
  * setup's login step ask it, and the rest of `sherlo init` does not yet.
  */
-import { renderStepInProgress, type StepInProgress } from '../../render/stepInProgress';
-import printSherloIntro from '../../helpers/printSherloIntro';
-import spinner from '../../helpers/spinner';
-import { emit } from '../../helpers/transcriptSink';
+import { renderStepInProgress, type StepInProgress } from "../../render/stepInProgress";
+import printSherloIntro from "../../helpers/printSherloIntro";
+import spinner from "../../helpers/spinner";
+import { emit } from "../../helpers/transcriptSink";
 
 /**
  * True for a person's terminal: both streams are one (a spinner draws on stderr while the steps
@@ -27,7 +27,7 @@ export function printsToATerminal(): boolean {
   return (
     Boolean(process.stdout.isTTY) &&
     Boolean(process.stderr.isTTY) &&
-    process.env.TERM !== 'dumb' &&
+    process.env.TERM !== "dumb" &&
     !process.env.CI
   );
 }
@@ -60,7 +60,7 @@ export type SayMore = (words: string) => void;
 export async function whileShowing<Result>(
   step: StepInProgress,
   work: (sayMore: SayMore) => Promise<Result>,
-  { forJson = false }: { forJson?: boolean } = {}
+  { forJson = false }: { forJson?: boolean } = {},
 ): Promise<Result> {
   const showsSpinner = forJson ? Boolean(process.stderr.isTTY) : printsToATerminal();
 

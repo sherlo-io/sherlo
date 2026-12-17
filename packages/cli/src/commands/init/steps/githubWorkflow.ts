@@ -13,23 +13,23 @@
  * step runs in the app's folder. Proved on GitHub.
  * A plain app, whose folder is the repository, gets the file exactly as before.
  */
-import fs from 'fs';
-import path from 'path';
-import { getCwd } from '../../../helpers';
-import findGitRoot from '../../../helpers/findGitRoot';
+import fs from "fs";
+import path from "path";
+import { getCwd } from "../../../helpers";
+import findGitRoot from "../../../helpers/findGitRoot";
 import {
   renderInitStepLine,
   renderNoGithubWorkflowLine,
   renderWorkflowTestsAnotherAppLine,
-} from '../../../render/initSteps';
-import { GITHUB_WORKFLOW_PATH, renderSherloWorkflow } from '../../../render/initWorkflow';
-import { readIfThere } from '../../../seams/iosConfiguration';
-import { surroundings } from '../../../seams/surroundings';
-import { workstation } from '../../../seams/workstation';
-import findPackageJsonPaths from '../requirements/findPackageJsonPaths';
-import { printLines, refuseFileAccess } from '../helpers';
-import detectPackageManager, { hasPackageManagerField } from '../helpers/detectPackageManager';
-import { readNodeSetup } from './workflowNode';
+} from "../../../render/initSteps";
+import { GITHUB_WORKFLOW_PATH, renderSherloWorkflow } from "../../../render/initWorkflow";
+import { readIfThere } from "../../../seams/iosConfiguration";
+import { surroundings } from "../../../seams/surroundings";
+import { workstation } from "../../../seams/workstation";
+import findPackageJsonPaths from "../requirements/findPackageJsonPaths";
+import { printLines, refuseFileAccess } from "../helpers";
+import detectPackageManager, { hasPackageManagerField } from "../helpers/detectPackageManager";
+import { readNodeSetup } from "./workflowNode";
 
 /**
  * A SKIPPED WORKFLOW SAYS WHY, in one step line: a person sees why no workflow came, and an agent
@@ -45,7 +45,7 @@ function printWhyNoWorkflow(): void {
  * GitHub's own SSH hosts: `ssh.github.com` is GitHub's SSH over the HTTPS port
  * (docs.github.com, "Using SSH over the HTTPS port").
  */
-const GITHUB_HOSTS = ['github.com', 'ssh.github.com'];
+const GITHUB_HOSTS = ["github.com", "ssh.github.com"];
 
 /**
  * Where one remote's code lives. AN SSH HOST NICKNAME IS ASKED, NOT GUESSED:
@@ -54,21 +54,21 @@ const GITHUB_HOSTS = ['github.com', 'ssh.github.com'];
  * ssh is missing or fails, or the remote names no host (a local folder), where it lives is
  * 'unknown', and an unknown never skips the workflow.
  */
-async function whereRemoteLives(remote: string): Promise<'github' | 'elsewhere' | 'unknown'> {
+async function whereRemoteLives(remote: string): Promise<"github" | "elsewhere" | "unknown"> {
   // `ssh://git@github-work/acme/app.git`, `https://github.com/acme/app.git`, or the scp-like
   // `git@github-work:acme/app.git`; anything else (a local folder) names no host.
   const urlMatch = /^([a-z][a-z0-9+.-]*):\/\/(?:[^@/]+@)?([^:/]+)/i.exec(remote);
   const scpLikeMatch = urlMatch ? null : /^(?:[^@/]+@)?([^:/]+):(?!\/\/)/.exec(remote);
   const host = urlMatch?.[2] ?? scpLikeMatch?.[1];
-  if (!host) return 'unknown';
-  if (GITHUB_HOSTS.includes(host)) return 'github';
+  if (!host) return "unknown";
+  if (GITHUB_HOSTS.includes(host)) return "github";
 
-  const overSsh = scpLikeMatch !== null || /ssh/i.test(urlMatch?.[1] ?? '');
-  if (!overSsh) return 'elsewhere';
-  if (host.startsWith('-')) return 'unknown';
+  const overSsh = scpLikeMatch !== null || /ssh/i.test(urlMatch?.[1] ?? "");
+  if (!overSsh) return "elsewhere";
+  if (host.startsWith("-")) return "unknown";
   const realHost = await workstation().readSshHostName(host);
-  if (realHost === null) return 'unknown';
-  return GITHUB_HOSTS.includes(realHost) ? 'github' : 'elsewhere';
+  if (realHost === null) return "unknown";
+  return GITHUB_HOSTS.includes(realHost) ? "github" : "elsewhere";
 }
 
 /** Where Sherlo's workflow goes; null when every remote lives elsewhere and none is written. */
@@ -90,7 +90,7 @@ export async function findGithubWorkflowPlace(): Promise<GithubWorkflowPlace> {
   // known to live elsewhere. One on GitHub, or one whose host cannot be told, writes it.
   const remotes = await surroundings().readGitRemotes(projectRoot);
   const places = await Promise.all(remotes.map(whereRemoteLives));
-  if (places.length > 0 && places.every((place) => place === 'elsewhere')) return null;
+  if (places.length > 0 && places.every((place) => place === "elsewhere")) return null;
 
   const { monorepoRoot } = await findPackageJsonPaths();
   const workspaceRoot = monorepoRoot ? path.dirname(monorepoRoot) : projectRoot;
@@ -104,7 +104,7 @@ export async function findGithubWorkflowPlace(): Promise<GithubWorkflowPlace> {
 
 /** A folder as a workflow writes it, from the repository's root: `./apps/mobile/` is `apps/mobile`, `.` is ''. */
 function asFolder(word: string): string {
-  return word.replace(/^\.\/?/, '').replace(/\/+$/, '');
+  return word.replace(/^\.\/?/, "").replace(/\/+$/, "");
 }
 
 /**
@@ -116,10 +116,10 @@ function asFolder(word: string): string {
  */
 function readWorkflowTests(
   workflowFile: string,
-  appFolder: string
+  appFolder: string,
 ): { testsThisApp: boolean; testedFolders: string[] } {
   // Unreadable: it names no folder.
-  const text = readIfThere(workflowFile) ?? '';
+  const text = readIfThere(workflowFile) ?? "";
   const testedFolders = sherloStepFolders(text);
   if (testedFolders.length > 0) {
     return { testsThisApp: testedFolders.includes(appFolder), testedFolders };
@@ -128,7 +128,7 @@ function readWorkflowTests(
     .split(/[\s'"=:,]+/)
     .map(asFolder)
     .includes(appFolder);
-  return { testsThisApp: appFolder === '' || namesThisApp, testedFolders: [] };
+  return { testsThisApp: appFolder === "" || namesThisApp, testedFolders: [] };
 }
 
 /** The folder each step using sherlo-io/sherlo runs in, from the repository's root ('' is the root). */
@@ -141,10 +141,10 @@ function sherloStepFolders(text: string): string[] {
     if (!uses) return;
     // The step's own keys stand at the column of `uses`; its block ends at a line left of it.
     const keyColumn = uses[1].length;
-    const inStep = (other: string) => other.trim() === '' || indentOf(other) >= keyColumn;
+    const inStep = (other: string) => other.trim() === "" || indentOf(other) >= keyColumn;
     // `- uses:` opens its step; a `uses:` under `- name:` has its step's keys above it too.
     let first = at;
-    const opensStep = uses[1].includes('-');
+    const opensStep = uses[1].includes("-");
     while (!opensStep && first > 0 && inStep(lines[first - 1])) first -= 1;
     let last = at;
     while (last < lines.length - 1 && inStep(lines[last + 1])) last += 1;
@@ -152,7 +152,7 @@ function sherloStepFolders(text: string): string[] {
       .slice(first, last + 1)
       .map((stepLine) => /^\s*working-directory:\s*['"]?([^'"#\s]+)/.exec(stepLine)?.[1])
       .find((folder) => folder !== undefined);
-    folders.push(workingDirectory === undefined ? '' : asFolder(workingDirectory));
+    folders.push(workingDirectory === undefined ? "" : asFolder(workingDirectory));
   });
   return folders;
 }
@@ -175,8 +175,8 @@ async function githubWorkflow(place: GithubWorkflowPlace): Promise<{ hasWorkflow
     if (testsThisApp) {
       printLines([
         renderInitStepLine({
-          step: 'added-github-workflow',
-          outcome: 'already',
+          step: "added-github-workflow",
+          outcome: "already",
           detail: workflowDetail,
         }),
       ]);
@@ -187,7 +187,7 @@ async function githubWorkflow(place: GithubWorkflowPlace): Promise<{ hasWorkflow
     printLines([
       renderWorkflowTestsAnotherAppLine({
         workflowFile: workflowDetail,
-        testedFolders: testedFolders.map((folder) => folder || '.'),
+        testedFolders: testedFolders.map((folder) => folder || "."),
       }),
     ]);
     return { hasWorkflow: false };
@@ -197,13 +197,13 @@ async function githubWorkflow(place: GithubWorkflowPlace): Promise<{ hasWorkflow
   const agent = await detectPackageManager(workspaceRoot);
   // A DENO APP GETS NPM'S WORKFLOW: setup writes no workflow of Deno's own, and the one it writes
   // installs the app's packages with npm.
-  const packageManager = agent === 'pnpm@6' ? 'pnpm' : agent === 'deno' ? 'npm' : agent;
+  const packageManager = agent === "pnpm@6" ? "pnpm" : agent === "deno" ? "npm" : agent;
 
   // The package manager's version comes from package.json's `packageManager` field, which the
   // workflow's own steps read. Only a pnpm app without that field has the developer's own version
   // written into the workflow (Bun's has no read yet, and the workflow takes Bun's latest).
   const pnpmVersion =
-    packageManager === 'pnpm' && !hasPackageManagerField(workspaceRoot)
+    packageManager === "pnpm" && !hasPackageManagerField(workspaceRoot)
       ? await workstation().readPnpmVersion(workspaceRoot)
       : null;
 
@@ -217,19 +217,19 @@ async function githubWorkflow(place: GithubWorkflowPlace): Promise<{ hasWorkflow
         installFolder: path.relative(repositoryRoot, workspaceRoot),
         appFolder,
         node: readNodeSetup({ appRoot: projectRoot, workspaceRoot, repositoryRoot }),
-      })
+      }),
     );
   } catch (error) {
     refuseFileAccess({
-      failedStep: 'adding-github-workflow',
-      access: 'write',
+      failedStep: "adding-github-workflow",
+      access: "write",
       file: workflowFile,
       error,
     });
   }
 
   printLines([
-    renderInitStepLine({ step: 'added-github-workflow', outcome: 'done', detail: workflowDetail }),
+    renderInitStepLine({ step: "added-github-workflow", outcome: "done", detail: workflowDetail }),
   ]);
   return { hasWorkflow: true };
 }

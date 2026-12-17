@@ -3,7 +3,7 @@
  * the start file (./writeStartFile) and what the next step prints when the start file registers
  * nothing yet (../../../render/initSteps), so the two never drift apart.
  */
-import { SHERLO_REACT_NATIVE_STORYBOOK_PACKAGE_NAME } from '../../../constants';
+import { SHERLO_REACT_NATIVE_STORYBOOK_PACKAGE_NAME } from "../../../constants";
 
 /** The line that brings `isStorybookMode` in, in the file's own module form. */
 export function modeImportLine(usesImports: boolean): string {
@@ -15,19 +15,19 @@ export function modeImportLine(usesImports: boolean): string {
 /** The registration under `isStorybookMode`, and the app's entry required otherwise. */
 export function startFileBranch(registration: string, appRequest: string): string[] {
   return [
-    '// Storybook in Storybook mode; the app otherwise, as a scene launch needs it.',
-    'if (isStorybookMode) {',
+    "// Storybook in Storybook mode; the app otherwise, as a scene launch needs it.",
+    "if (isStorybookMode) {",
     `  ${registration}`,
-    '} else {',
+    "} else {",
     `  require('${appRequest}');`,
-    '}',
+    "}",
   ];
 }
 
 /** Storybook's UI, built from the story list Storybook generates beside the start file. */
 export const STORYBOOK_VIEW_IMPORT = "import { view } from './storybook.requires';";
 export const STORYBOOK_UI_ROOT =
-  'const StorybookUIRoot = view.getStorybookUI({ shouldPersistSelection: false });';
+  "const StorybookUIRoot = view.getStorybookUI({ shouldPersistSelection: false });";
 
 /**
  * A whole start file, for a Storybook folder that has none: the registration's imports, Storybook's
@@ -37,15 +37,15 @@ export const STORYBOOK_UI_ROOT =
 export function wholeStartFile(
   imports: string[],
   registration: string,
-  appRequest: string | null
+  appRequest: string | null,
 ): string[] {
   return [
     ...imports,
     ...(appRequest ? [modeImportLine(true)] : []),
     STORYBOOK_VIEW_IMPORT,
-    '',
+    "",
     STORYBOOK_UI_ROOT,
-    '',
+    "",
     ...(appRequest ? startFileBranch(registration, appRequest) : [registration]),
   ];
 }

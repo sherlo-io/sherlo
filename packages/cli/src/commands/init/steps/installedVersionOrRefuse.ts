@@ -2,14 +2,14 @@
  * THE VERSION OF A PACKAGE node_modules HOLDS, as the app check (./checkProject) needs it: or the
  * refusal that says why there is none.
  */
-import { throwError } from '../../../helpers';
-import { hasCoreVersion } from '../../../helpers/isPackageVersionCompatible';
-import { renderPackagesNotInstalled } from '../../../render/initAppRefusals';
-import { packageManagerCommand } from '../helpers';
-import { findInstalledPackageJsonPath } from '../requirements/findPackageJsonPaths';
+import { throwError } from "../../../helpers";
+import { hasCoreVersion } from "../../../helpers/isPackageVersionCompatible";
+import { renderPackagesNotInstalled } from "../../../render/initAppRefusals";
+import { packageManagerCommand } from "../helpers";
+import { findInstalledPackageJsonPath } from "../requirements/findPackageJsonPaths";
 import getPackageVersion, {
   InstalledPackageUnreadableError,
-} from '../requirements/getPackageVersion';
+} from "../requirements/getPackageVersion";
 
 /**
  * The version node_modules holds. A package package.json lists but node_modules lacks means the
@@ -23,11 +23,11 @@ export async function installedVersionOrRefuse(packageName: string): Promise<str
   if (version && hasCoreVersion(version)) return version;
   if (version) {
     return throwError({
-      type: 'unexpected',
+      type: "unexpected",
       error: new InstalledPackageUnreadableError(
         findInstalledPackageJsonPath(packageName) ?? packageName,
-        'A version needs three numbers (major.minor.patch).',
-        { packageName, version }
+        "A version needs three numbers (major.minor.patch).",
+        { packageName, version },
       ),
     });
   }
@@ -35,7 +35,7 @@ export async function installedVersionOrRefuse(packageName: string): Promise<str
   return throwError(
     renderPackagesNotInstalled({
       packageName,
-      installCommand: await packageManagerCommand('install'),
-    })
+      installCommand: await packageManagerCommand("install"),
+    }),
   );
 }

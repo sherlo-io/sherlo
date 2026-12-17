@@ -13,8 +13,8 @@ import {
   STOP_ON_REPEAT_OPTION,
   STORY_OPTION,
   TREE_OPTION,
-} from '../../constants';
-import { captureSceneOptions } from '../../helpers/sceneOptions';
+} from "../../constants";
+import { captureSceneOptions } from "../../helpers/sceneOptions";
 
 export type CaptureOptions = {
   [STORY_OPTION]?: string;

@@ -1,5 +1,5 @@
-import { PROJECT_API_TOKEN_LENGTH, TEAM_ID_LENGTH } from '@sherlo/shared';
-import refuseIfPersonalToken from './refuseIfPersonalToken';
+import { PROJECT_API_TOKEN_LENGTH, TEAM_ID_LENGTH } from "@sherlo/shared";
+import refuseIfPersonalToken from "./refuseIfPersonalToken";
 
 /**
  * Take a PROJECT token apart into the three things it is made of.

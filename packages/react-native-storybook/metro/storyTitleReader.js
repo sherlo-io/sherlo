@@ -1,4 +1,4 @@
-'use strict';
+"use strict";
 
 // ---------------------------------------------------------------------------
 // Story titles for the Diff Scope module manifest
@@ -51,17 +51,17 @@
 // its title while its path derives `components/Sanity/Hello`, so the two forms
 // genuinely differ and neither substitutes for the other.
 
-var fs = require('fs');
-var path = require('path');
+var fs = require("fs");
+var path = require("path");
 
-var getBabelParser = require('./babelParser');
+var getBabelParser = require("./babelParser");
 
 function parseSource(source) {
   try {
     return getBabelParser().parse(source, {
-      sourceType: 'unambiguous',
+      sourceType: "unambiguous",
       errorRecovery: true,
-      plugins: ['typescript', 'jsx'],
+      plugins: ["typescript", "jsx"],
     });
   } catch (_) {
     return null;
@@ -70,7 +70,7 @@ function parseSource(source) {
 
 function readFileOrNull(absPath) {
   try {
-    return fs.readFileSync(absPath, 'utf8');
+    return fs.readFileSync(absPath, "utf8");
   } catch (_) {
     return null;
   }
@@ -82,11 +82,11 @@ function readFileOrNull(absPath) {
 function unwrapExpression(node) {
   while (
     node &&
-    (node.type === 'TSAsExpression' ||
-      node.type === 'TSSatisfiesExpression' ||
-      node.type === 'TSNonNullExpression' ||
-      node.type === 'TSTypeAssertion' ||
-      node.type === 'ParenthesizedExpression')
+    (node.type === "TSAsExpression" ||
+      node.type === "TSSatisfiesExpression" ||
+      node.type === "TSNonNullExpression" ||
+      node.type === "TSTypeAssertion" ||
+      node.type === "ParenthesizedExpression")
   ) {
     node = node.expression;
   }
@@ -100,13 +100,13 @@ function propertyValue(objectExpression, name) {
   var props = objectExpression.properties || [];
   for (var i = 0; i < props.length; i++) {
     var prop = props[i];
-    if (prop.type !== 'ObjectProperty' || prop.computed || !prop.key) continue;
+    if (prop.type !== "ObjectProperty" || prop.computed || !prop.key) continue;
     var key =
-      prop.key.type === 'Identifier'
+      prop.key.type === "Identifier"
         ? prop.key.name
-        : prop.key.type === 'StringLiteral'
-        ? prop.key.value
-        : null;
+        : prop.key.type === "StringLiteral"
+          ? prop.key.value
+          : null;
     if (key === name) return unwrapExpression(prop.value);
   }
   return null;
@@ -115,7 +115,7 @@ function propertyValue(objectExpression, name) {
 function hasSpread(objectExpression) {
   var props = objectExpression.properties || [];
   for (var i = 0; i < props.length; i++) {
-    if (props[i].type === 'SpreadElement') return true;
+    if (props[i].type === "SpreadElement") return true;
   }
   return false;
 }
@@ -125,8 +125,8 @@ function hasSpread(objectExpression) {
 // returns null, which every caller treats as "not knowable".
 function staticString(node) {
   if (!node) return null;
-  if (node.type === 'StringLiteral') return node.value;
-  if (node.type === 'TemplateLiteral' && node.expressions.length === 0) {
+  if (node.type === "StringLiteral") return node.value;
+  if (node.type === "TemplateLiteral" && node.expressions.length === 0) {
     return node.quasis[0].value.cooked;
   }
   return null;
@@ -142,16 +142,16 @@ function staticString(node) {
  * only - the exact shape @storybook/react-native's generator writes.
  */
 function requireContextDirectoryArgument(node) {
-  if (!node || node.type !== 'CallExpression') return null;
+  if (!node || node.type !== "CallExpression") return null;
   var callee = node.callee;
   if (
     !callee ||
-    callee.type !== 'MemberExpression' ||
+    callee.type !== "MemberExpression" ||
     callee.computed ||
-    callee.object.type !== 'Identifier' ||
-    callee.object.name !== 'require' ||
-    callee.property.type !== 'Identifier' ||
-    callee.property.name !== 'context'
+    callee.object.type !== "Identifier" ||
+    callee.object.name !== "require" ||
+    callee.property.type !== "Identifier" ||
+    callee.property.name !== "context"
   ) {
     return null;
   }
@@ -183,18 +183,18 @@ function readStoryLoaderEntries(requiresAbsPath) {
   var requiresDir = path.dirname(requiresAbsPath);
 
   function walk(node) {
-    if (!node || typeof node !== 'object') return;
+    if (!node || typeof node !== "object") return;
     if (Array.isArray(node)) {
       for (var i = 0; i < node.length; i++) walk(node[i]);
       return;
     }
-    if (typeof node.type !== 'string') return;
+    if (typeof node.type !== "string") return;
 
-    if (node.type === 'ObjectExpression') {
-      var contextDirArgument = requireContextDirectoryArgument(propertyValue(node, 'req'));
+    if (node.type === "ObjectExpression") {
+      var contextDirArgument = requireContextDirectoryArgument(propertyValue(node, "req"));
       if (contextDirArgument !== null) {
-        var directory = staticString(propertyValue(node, 'directory'));
-        var titlePrefix = staticString(propertyValue(node, 'titlePrefix'));
+        var directory = staticString(propertyValue(node, "directory"));
+        var titlePrefix = staticString(propertyValue(node, "titlePrefix"));
         if (directory !== null && titlePrefix !== null) {
           entries.push({
             contextDirAbsPath: path.resolve(requiresDir, contextDirArgument),
@@ -206,8 +206,8 @@ function readStoryLoaderEntries(requiresAbsPath) {
     }
 
     for (var key in node) {
-      if (key === 'loc' || key === 'start' || key === 'end' || key === 'range') continue;
-      if (key === 'leadingComments' || key === 'trailingComments' || key === 'innerComments') {
+      if (key === "loc" || key === "start" || key === "end" || key === "range") continue;
+      if (key === "leadingComments" || key === "trailingComments" || key === "innerComments") {
         continue;
       }
       walk(node[key]);
@@ -225,7 +225,7 @@ function readStoryLoaderEntries(requiresAbsPath) {
 function defaultExportedExpression(program) {
   var body = program.body || [];
   for (var i = 0; i < body.length; i++) {
-    if (body[i].type === 'ExportDefaultDeclaration') return unwrapExpression(body[i].declaration);
+    if (body[i].type === "ExportDefaultDeclaration") return unwrapExpression(body[i].declaration);
   }
   return null;
 }
@@ -235,12 +235,12 @@ function topLevelObjectBinding(program, name) {
   var body = program.body || [];
   for (var i = 0; i < body.length; i++) {
     var statement = body[i];
-    if (statement.type !== 'VariableDeclaration') continue;
+    if (statement.type !== "VariableDeclaration") continue;
     for (var d = 0; d < statement.declarations.length; d++) {
       var declarator = statement.declarations[d];
-      if (declarator.id.type !== 'Identifier' || declarator.id.name !== name) continue;
+      if (declarator.id.type !== "Identifier" || declarator.id.name !== name) continue;
       var init = unwrapExpression(declarator.init);
-      return init && init.type === 'ObjectExpression' ? init : null;
+      return init && init.type === "ObjectExpression" ? init : null;
     }
   }
   return null;
@@ -272,11 +272,11 @@ function readDeclaredTitle(source) {
   var program = ast.program || ast;
 
   var meta = defaultExportedExpression(program);
-  if (meta && meta.type === 'Identifier') meta = topLevelObjectBinding(program, meta.name);
-  if (!meta || meta.type !== 'ObjectExpression') return { isKnown: false };
+  if (meta && meta.type === "Identifier") meta = topLevelObjectBinding(program, meta.name);
+  if (!meta || meta.type !== "ObjectExpression") return { isKnown: false };
   if (hasSpread(meta)) return { isKnown: false };
 
-  var title = propertyValue(meta, 'title');
+  var title = propertyValue(meta, "title");
   if (title === null) return { isKnown: true, declaredTitle: null };
 
   var declaredTitle = staticString(title);
@@ -292,7 +292,7 @@ function readDeclaredTitle(source) {
 function joinPathSegments(parts) {
   var segments = [];
   for (var i = 0; i < parts.length; i++) {
-    var pieces = String(parts[i]).split('/');
+    var pieces = String(parts[i]).split("/");
     for (var p = 0; p < pieces.length; p++) {
       if (pieces[p]) segments.push(pieces[p]);
     }
@@ -309,7 +309,7 @@ function stripStoryFileName(segments) {
   if (segments.length === 0) return segments;
 
   var fileName = segments[segments.length - 1];
-  var withoutExtension = fileName.replace(/(?:[.](?:story|stories))?([.][^.]+)$/i, '');
+  var withoutExtension = fileName.replace(/(?:[.](?:story|stories))?([.][^.]+)$/i, "");
   if (segments.length === 1) return [withoutExtension];
 
   // "Button/Button.stories.tsx" titles as "Button" - the repeated folder name
@@ -339,8 +339,8 @@ function deriveAutoTitle(loaderEntry, contextKey) {
   // For the shape the generator writes the key is already relative to that
   // directory, so this is usually a no-op - it is reproduced anyway because it
   // is not a no-op for a directory of "./", which loses the key's leading dot.
-  var suffix = contextKey.replace(loaderEntry.directory, '');
-  return stripStoryFileName(joinPathSegments([loaderEntry.titlePrefix, suffix])).join('/');
+  var suffix = contextKey.replace(loaderEntry.directory, "");
+  return stripStoryFileName(joinPathSegments([loaderEntry.titlePrefix, suffix])).join("/");
 }
 
 // ---------------------------------------------------------------------------
@@ -401,10 +401,10 @@ function readStoryTitle(storyAbsPath, loaderEntry) {
   var title;
   if (declared.declaredTitle === null) {
     var contextKey =
-      './' + path.relative(loaderEntry.contextDirAbsPath, storyAbsPath).split(path.sep).join('/');
+      "./" + path.relative(loaderEntry.contextDirAbsPath, storyAbsPath).split(path.sep).join("/");
     title = deriveAutoTitle(loaderEntry, contextKey);
   } else if (loaderEntry.titlePrefix) {
-    title = joinPathSegments([loaderEntry.titlePrefix, declared.declaredTitle]).join('/');
+    title = joinPathSegments([loaderEntry.titlePrefix, declared.declaredTitle]).join("/");
   } else {
     title = declared.declaredTitle;
   }
@@ -412,7 +412,7 @@ function readStoryTitle(storyAbsPath, loaderEntry) {
   // @storybook/react-native's makeTitle strips one "./" from whatever the title
   // arithmetic produced; a derived title keeps the key's leading dot as a
   // segment until this point.
-  return title.replace('./', '');
+  return title.replace("./", "");
 }
 
 // ---------------------------------------------------------------------------
@@ -428,15 +428,15 @@ function readStoryTitle(storyAbsPath, loaderEntry) {
 
 function metaObjectOf(program) {
   var meta = defaultExportedExpression(program);
-  if (meta && meta.type === 'Identifier') meta = topLevelObjectBinding(program, meta.name);
-  return meta && meta.type === 'ObjectExpression' && !hasSpread(meta) ? meta : null;
+  if (meta && meta.type === "Identifier") meta = topLevelObjectBinding(program, meta.name);
+  return meta && meta.type === "ObjectExpression" && !hasSpread(meta) ? meta : null;
 }
 
 /** Array of string literals / regex literal -> matcher, undefined if absent, null if unreadable. */
 function readStoryFilter(meta, name) {
   var node = propertyValue(meta, name);
   if (node === null) return undefined;
-  if (node.type === 'RegExpLiteral') {
+  if (node.type === "RegExpLiteral") {
     try {
       var re = new RegExp(node.pattern, node.flags);
       return function (key) {
@@ -446,7 +446,7 @@ function readStoryFilter(meta, name) {
       return null;
     }
   }
-  if (node.type === 'ArrayExpression') {
+  if (node.type === "ArrayExpression") {
     var names = [];
     for (var i = 0; i < node.elements.length; i++) {
       var text = staticString(unwrapExpression(node.elements[i]));
@@ -463,12 +463,12 @@ function readStoryFilter(meta, name) {
 function isFalsyLiteral(node) {
   node = unwrapExpression(node);
   if (!node) return false;
-  if (node.type === 'NullLiteral' || (node.type === 'Identifier' && node.name === 'undefined')) {
+  if (node.type === "NullLiteral" || (node.type === "Identifier" && node.name === "undefined")) {
     return true;
   }
-  if (node.type === 'BooleanLiteral') return node.value === false;
-  if (node.type === 'NumericLiteral') return node.value === 0;
-  if (node.type === 'StringLiteral') return node.value === '';
+  if (node.type === "BooleanLiteral") return node.value === false;
+  if (node.type === "NumericLiteral") return node.value === 0;
+  if (node.type === "StringLiteral") return node.value === "";
   return false;
 }
 
@@ -481,21 +481,21 @@ function namedValueExports(program) {
   var body = program.body || [];
   for (var i = 0; i < body.length; i++) {
     var node = body[i];
-    if (node.type === 'ExportAllDeclaration') return node.exportKind === 'type' ? names : null;
-    if (node.type !== 'ExportNamedDeclaration' || node.exportKind === 'type') continue;
+    if (node.type === "ExportAllDeclaration") return node.exportKind === "type" ? names : null;
+    if (node.type !== "ExportNamedDeclaration" || node.exportKind === "type") continue;
     if (node.source) return null;
     var declaration = node.declaration;
     if (declaration) {
-      if (declaration.type === 'VariableDeclaration') {
+      if (declaration.type === "VariableDeclaration") {
         for (var d = 0; d < declaration.declarations.length; d++) {
           var declarator = declaration.declarations[d];
-          if (declarator.id.type !== 'Identifier') return null;
+          if (declarator.id.type !== "Identifier") return null;
           if (!isFalsyLiteral(declarator.init)) names.push(declarator.id.name);
         }
       } else if (
-        declaration.type === 'FunctionDeclaration' ||
-        declaration.type === 'ClassDeclaration' ||
-        declaration.type === 'TSEnumDeclaration'
+        declaration.type === "FunctionDeclaration" ||
+        declaration.type === "ClassDeclaration" ||
+        declaration.type === "TSEnumDeclaration"
       ) {
         names.push(declaration.id.name);
       }
@@ -503,13 +503,13 @@ function namedValueExports(program) {
     }
     for (var s = 0; s < node.specifiers.length; s++) {
       var specifier = node.specifiers[s];
-      if (specifier.exportKind === 'type') continue;
-      if (specifier.type !== 'ExportSpecifier') return null;
+      if (specifier.exportKind === "type") continue;
+      if (specifier.type !== "ExportSpecifier") return null;
       // The local binding's value is not read, so truthiness is assumed.
       names.push(
-        specifier.exported.type === 'Identifier'
+        specifier.exported.type === "Identifier"
           ? specifier.exported.name
-          : specifier.exported.value
+          : specifier.exported.value,
       );
     }
   }
@@ -529,22 +529,22 @@ function readStoryCount(source) {
   if (names === null) return null;
   // No default export: prepareStories skips the whole file.
   var hasDefault =
-    names.indexOf('default') !== -1 ||
+    names.indexOf("default") !== -1 ||
     (program.body || []).some(function (n) {
-      return n.type === 'ExportDefaultDeclaration';
+      return n.type === "ExportDefaultDeclaration";
     });
   if (!hasDefault) return 0;
 
   var meta = metaObjectOf(program);
   if (!meta) return null;
-  var include = readStoryFilter(meta, 'includeStories');
-  var exclude = readStoryFilter(meta, 'excludeStories');
+  var include = readStoryFilter(meta, "includeStories");
+  var exclude = readStoryFilter(meta, "excludeStories");
   if (include === null || exclude === null) return null;
 
   var seen = {};
   var count = 0;
   names.forEach(function (key) {
-    if (key === 'default' || key === '__esModule' || seen[key]) return;
+    if (key === "default" || key === "__esModule" || seen[key]) return;
     seen[key] = true;
     if (include && !include(key)) return;
     if (exclude && exclude(key)) return;
@@ -578,7 +578,7 @@ function storyFilesUnder(folder) {
   children.forEach(function (child) {
     var childPath = path.join(folder, child.name);
     if (child.isDirectory()) {
-      if (child.name !== 'node_modules') found = found.concat(storyFilesUnder(childPath));
+      if (child.name !== "node_modules") found = found.concat(storyFilesUnder(childPath));
     } else if (STORY_FILE_NAME.test(child.name)) {
       found.push(childPath);
     }
@@ -600,8 +600,8 @@ function readTitlesByImportPath(requiresAbsPath) {
   forEachStoryFile(requiresAbsPath, function (loaderEntry, storyAbsPath) {
     var title = readStoryTitle(storyAbsPath, loaderEntry);
     if (!title) return;
-    var key = path.relative(loaderEntry.contextDirAbsPath, storyAbsPath).split(path.sep).join('/');
-    titles[loaderEntry.directory + '/' + key] = title;
+    var key = path.relative(loaderEntry.contextDirAbsPath, storyAbsPath).split(path.sep).join("/");
+    titles[loaderEntry.directory + "/" + key] = title;
   });
   return titles;
 }

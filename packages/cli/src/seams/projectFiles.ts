@@ -17,9 +17,9 @@
  * the disk exactly as it always does, and the one machine-only fact that leaves behind - the
  * temporary root's name - is folded to `<APP_FOLDER>` on the way out (see ../commands/pose/pose).
  */
-import fs from 'fs';
-import os from 'os';
-import path from 'path';
+import fs from "fs";
+import os from "os";
+import path from "path";
 
 /** Where the project a command runs against lives. */
 export type ProjectFiles = {
@@ -62,7 +62,7 @@ export function writePosedFile(filePath: string, content: PosedFiles[string]): v
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
   fs.writeFileSync(
     filePath,
-    typeof content === 'string' ? content : `${JSON.stringify(content, null, 2)}\n`
+    typeof content === "string" ? content : `${JSON.stringify(content, null, 2)}\n`,
   );
 }
 
@@ -84,8 +84,8 @@ export type PosedProjectFiles = ProjectFiles & {
  * out of the output would miss. A `workingFolder` makes the command run in that folder of the
  * files rather than at their root.
  */
-export function posedProjectFiles(files: PosedFiles, workingFolder = ''): PosedProjectFiles {
-  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'sherlo-pose-')));
+export function posedProjectFiles(files: PosedFiles, workingFolder = ""): PosedProjectFiles {
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "sherlo-pose-")));
 
   for (const [relativePath, content] of Object.entries(files)) {
     writePosedFile(path.join(root, relativePath), content);

@@ -1,7 +1,7 @@
-import { isDrivenByRunner } from '../../../../runnerWalk';
-import { MetadataProviderRef } from '../MetadataProvider';
-import useSetInitialTestingData from './useSetInitialTestingData';
-import useTestStory from './useTestStory';
+import { isDrivenByRunner } from "../../../../runnerWalk";
+import { MetadataProviderRef } from "../MetadataProvider";
+import useSetInitialTestingData from "./useSetInitialTestingData";
+import useTestStory from "./useTestStory";
 
 function useTestAllStories({
   metadataProviderRef,

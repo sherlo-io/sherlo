@@ -8,7 +8,7 @@
  */
 
 /** Where the script is written, from the project's root. */
-export const GRADLE_INIT_SCRIPT_PATH = '.sherlo/sherlo-overrides.init.gradle';
+export const GRADLE_INIT_SCRIPT_PATH = ".sherlo/sherlo-overrides.init.gradle";
 
 /**
  * Changes none of the app's files. For every build type it forces the debug signing key (so a

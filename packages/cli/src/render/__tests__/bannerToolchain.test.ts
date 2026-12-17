@@ -29,7 +29,7 @@
  * them. The pin below is the CAUSE; the fixtures are the effect, and the ratchet
  * is what compares them.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from "vitest";
 
 /**
  * The versions the thirty-one committed push fixtures were rendered under.
@@ -38,47 +38,47 @@ import { describe, expect, it } from 'vitest';
  * pin in the SAME commit as the re-mint, never before it.
  */
 const RENDERED_UNDER = {
-  'gradient-string': '2.0.2',
-  chalk: '4.1.2',
+  "gradient-string": "2.0.2",
+  chalk: "4.1.2",
 };
 
 const WHY: Record<string, string> = {
-  'gradient-string':
-    'the wordmark is emitted PER CHARACTER by gradient-string, so a version change rewrites ten ' +
-    'lines of every push fixture in the tree',
+  "gradient-string":
+    "the wordmark is emitted PER CHARACTER by gradient-string, so a version change rewrites ten " +
+    "lines of every push fixture in the tree",
   chalk:
-    'chalk decides where a style opens and closes - including re-opening it on every line of a ' +
-    'multi-line styled string, which is what makes a blank line inside a chalk call render as a ' +
-    'STYLED empty line. A major bump moves those boundaries',
+    "chalk decides where a style opens and closes - including re-opening it on every line of a " +
+    "multi-line styled string, which is what makes a blank line inside a chalk call render as a " +
+    "STYLED empty line. A major bump moves those boundaries",
 };
 
 function resolvedVersion(packageName: string): string {
   return require(`${packageName}/package.json`).version as string;
 }
 
-describe('the banner toolchain is pinned to what the fixtures were rendered under', () => {
-  it('pins at least one package (an emptied pin would pass by covering nothing)', () => {
+describe("the banner toolchain is pinned to what the fixtures were rendered under", () => {
+  it("pins at least one package (an emptied pin would pass by covering nothing)", () => {
     expect(Object.keys(RENDERED_UNDER).length).toBeGreaterThan(0);
   });
 
-  it.each(Object.entries(RENDERED_UNDER))('%s resolves to %s', (packageName, pinned) => {
+  it.each(Object.entries(RENDERED_UNDER))("%s resolves to %s", (packageName, pinned) => {
     expect(
       resolvedVersion(packageName),
       `BANNER TOOLCHAIN DRIFT: the committed push fixtures were rendered with ${packageName} ` +
         `${pinned}; the CLI now resolves ${resolvedVersion(packageName)}.\n\n` +
         `  ${WHY[packageName]}.\n\n` +
-        '  This is NOT fixed by editing the render layer - the transcript is correct before and ' +
-        'after. Either pin the dependency back, or re-mint every push baseline through a real ' +
-        'device run and update this pin in the same commit. A push fixture is RECORDED, so a ' +
-        're-mint is an `update_baselines` dispatch, never a local edit.'
+        "  This is NOT fixed by editing the render layer - the transcript is correct before and " +
+        "after. Either pin the dependency back, or re-mint every push baseline through a real " +
+        "device run and update this pin in the same commit. A push fixture is RECORDED, so a " +
+        "re-mint is an `update_baselines` dispatch, never a local edit.",
     ).toBe(pinned);
   });
 
-  it('CONTROL: the reader returns a real version, so a typo in a package name reds', () => {
+  it("CONTROL: the reader returns a real version, so a typo in a package name reds", () => {
     // Without this, a renamed package would make `resolvedVersion` throw inside
     // the case above - which reads as a failure, correctly - but a reader that
     // silently returned `undefined` would make every case vacuously comparable
     // to `undefined`. Proving the reader works keeps the cases meaningful.
-    expect(resolvedVersion('chalk')).toMatch(/^\d+\.\d+\.\d+/);
+    expect(resolvedVersion("chalk")).toMatch(/^\d+\.\d+\.\d+/);
   });
 });

@@ -1,4 +1,4 @@
-'use strict';
+"use strict";
 
 // ---------------------------------------------------------------------------
 // Scene files - found at bundle time
@@ -10,16 +10,16 @@
 // (`chat--conversation`), the way Storybook ids a story. Nothing is evaluated and no Storybook is
 // read: the file is parsed shallowly, as mockScan.js parses a story.
 
-var fs = require('fs');
-var path = require('path');
+var fs = require("fs");
+var path = require("path");
 
-var givenReader = require('./givenReader');
-var refuseWrongInputs = require('./sceneInputs').refuseWrongInputs;
-var mockScan = require('./mockScan');
-var sourceFiles = require('./sourceFiles');
-var toRelativePath = require('./projectPaths').toRelativePath;
+var givenReader = require("./givenReader");
+var refuseWrongInputs = require("./sceneInputs").refuseWrongInputs;
+var mockScan = require("./mockScan");
+var sourceFiles = require("./sourceFiles");
+var toRelativePath = require("./projectPaths").toRelativePath;
 // The same rule that turns a story's title into the first part of its id.
-var idPart = require('./sherloLine').idPartOfTitle;
+var idPart = require("./sherloLine").idPartOfTitle;
 
 /**
  * An export name or a file name in words, the way Storybook's `storyNameFromExport` makes a story's
@@ -28,17 +28,17 @@ var idPart = require('./sherloLine').idPartOfTitle;
  */
 function wordsOfName(name) {
   return String(name)
-    .replace(/_/g, ' ')
-    .replace(/-/g, ' ')
-    .replace(/\./g, ' ')
-    .replace(/([^\n])([A-Z])([a-z])/g, '$1 $2$3')
-    .replace(/([a-z])([A-Z])/g, '$1 $2')
-    .replace(/([a-z])([0-9])/gi, '$1 $2')
-    .replace(/([0-9])([a-z])/gi, '$1 $2')
+    .replace(/_/g, " ")
+    .replace(/-/g, " ")
+    .replace(/\./g, " ")
+    .replace(/([^\n])([A-Z])([a-z])/g, "$1 $2$3")
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .replace(/([a-z])([0-9])/gi, "$1 $2")
+    .replace(/([0-9])([a-z])/gi, "$1 $2")
     .replace(/(\s|^)(\w)/g, function (_match, space, letter) {
       return space + letter.toUpperCase();
     })
-    .replace(/ +/g, ' ')
+    .replace(/ +/g, " ")
     .trim();
 }
 
@@ -51,51 +51,51 @@ function wordsOfName(name) {
 function namePart(name) {
   return wordsOfName(name)
     .toLowerCase()
-    .replace(/[ ’–—―′¿'`~!@#$%^&*()_|+\-=?;:'",.<>{}[\]\\/]/gi, '-')
-    .replace(/-+/g, '-')
-    .replace(/^-+/, '')
-    .replace(/-+$/, '');
+    .replace(/[ ’–—―′¿'`~!@#$%^&*()_|+\-=?;:'",.<>{}[\]\\/]/gi, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-+/, "")
+    .replace(/-+$/, "");
 }
 
 var keyName = givenReader.keyName;
 
 // Every `scenes(...)` call, by name or off a namespace.
 function isScenesCall(node) {
-  if (node.type !== 'CallExpression' || !node.callee) return false;
+  if (node.type !== "CallExpression" || !node.callee) return false;
   var callee = node.callee;
-  if (callee.type === 'Identifier') return callee.name === 'scenes';
+  if (callee.type === "Identifier") return callee.name === "scenes";
   return (
-    callee.type === 'MemberExpression' &&
+    callee.type === "MemberExpression" &&
     !callee.computed &&
     callee.property &&
-    callee.property.name === 'scenes'
+    callee.property.name === "scenes"
   );
 }
 
 // The value node of the property `name` of an object node, or null.
 function propertyNamed(object, name) {
-  if (!object || object.type !== 'ObjectExpression') return null;
+  if (!object || object.type !== "ObjectExpression") return null;
   for (var i = 0; i < object.properties.length; i++) {
     var prop = object.properties[i];
-    if (prop.type === 'ObjectProperty' && keyName(prop) === name) return prop.value;
+    if (prop.type === "ObjectProperty" && keyName(prop) === name) return prop.value;
   }
   return null;
 }
 
 // A key a scene file used before `given`: one refuses the file, naming it and the new way.
-var OLD_KEYS = ['setup', 'device', 'mocks'];
+var OLD_KEYS = ["setup", "device", "mocks"];
 
 function refuseOldKeys(fileName, object, where) {
   OLD_KEYS.forEach(function (key) {
     if (!propertyNamed(object, key)) return;
     throw new Error(
-      'Scene file ' +
+      "Scene file " +
         fileName +
-        ': ' +
+        ": " +
         where +
         ' has a "' +
         key +
-        '" key, which scenes no longer take. List what the scene starts from in "given" instead, such as given: [signedOut(), mock(...)].'
+        '" key, which scenes no longer take. List what the scene starts from in "given" instead, such as given: [signedOut(), mock(...)].',
     );
   });
 }
@@ -109,15 +109,15 @@ function eachSceneOf(fileName, source, visit) {
   mockScan.walkNodes(ast.program || ast, function (node) {
     if (!isScenesCall(node)) return;
     var definition = (node.arguments || [])[0];
-    if (!definition || definition.type !== 'ObjectExpression') return;
-    refuseOldKeys(fileName, definition, 'the file');
+    if (!definition || definition.type !== "ObjectExpression") return;
+    refuseOldKeys(fileName, definition, "the file");
     definition.properties.forEach(function (prop) {
-      if (prop.type !== 'ObjectProperty' || keyName(prop) !== 'scenes') return;
-      if (!prop.value || prop.value.type !== 'ObjectExpression') return;
+      if (prop.type !== "ObjectProperty" || keyName(prop) !== "scenes") return;
+      if (!prop.value || prop.value.type !== "ObjectExpression") return;
       prop.value.properties.forEach(function (sceneProp) {
-        var name = sceneProp.type === 'ObjectProperty' ? keyName(sceneProp) : null;
+        var name = sceneProp.type === "ObjectProperty" ? keyName(sceneProp) : null;
         if (!name) return;
-        refuseOldKeys(fileName, sceneProp.value, 'scene ' + name);
+        refuseOldKeys(fileName, sceneProp.value, "scene " + name);
         refuseWrongInputs(path.basename(fileName), name, sceneProp.value);
         visit(name, sceneProp.value, definition);
       });
@@ -160,9 +160,9 @@ function sceneDevicesOf(fileName, source) {
 function givenOfScenes(fileName, source) {
   var givens = {};
   eachSceneOf(fileName, source, function (name, sceneValue) {
-    var given = propertyNamed(sceneValue, 'given');
+    var given = propertyNamed(sceneValue, "given");
     givens[name] = given
-      ? givenReader.readGiven(given, fileName, source, 'scene ' + name)
+      ? givenReader.readGiven(given, fileName, source, "scene " + name)
       : { device: {}, shared: false, files: [] };
   });
   return givens;
@@ -184,10 +184,10 @@ function sceneIdsOfSource(fileName, source) {
 // Each scene one scene file declares, in the order it lists them: its id, its key in the file, its
 // component title and its name, both in words (`Sign In`, `Menu Open`).
 function scenesOfSource(fileName, source) {
-  var component = sourceFiles.basenameWithoutExtension(fileName).replace(/\.scenes$/, '');
+  var component = sourceFiles.basenameWithoutExtension(fileName).replace(/\.scenes$/, "");
   return sceneNamesOf(fileName, source).map(function (key) {
     return {
-      id: idPart(component) + '--' + namePart(key),
+      id: idPart(component) + "--" + namePart(key),
       key: key,
       title: wordsOfName(component),
       name: wordsOfName(key),
@@ -226,7 +226,7 @@ function scenesOfProject(projectRoot) {
   findSceneFiles(projectRoot).forEach(function (file) {
     var source;
     try {
-      source = fs.readFileSync(file, 'utf8');
+      source = fs.readFileSync(file, "utf8");
     } catch (_) {
       return;
     }
@@ -236,17 +236,17 @@ function scenesOfProject(projectRoot) {
       var first = scenes[scene.id];
       if (first) {
         throw new Error(
-          'Two scenes have the id ' +
+          "Two scenes have the id " +
             scene.id +
-            ': ' +
+            ": " +
             first.key +
-            ' in ' +
+            " in " +
             toRelativePath(first.file, realRoot) +
-            ' and ' +
+            " and " +
             scene.key +
-            ' in ' +
+            " in " +
             toRelativePath(realFile, realRoot) +
-            '. Give one of them another name.'
+            ". Give one of them another name.",
         );
       }
       scenes[scene.id] = {
@@ -306,7 +306,7 @@ function keepSceneListCurrent(watcher, projectRoot, cacheDir) {
       [],
       Object.keys(scenes).map(function (id) {
         return scenes[id].reads;
-      })
+      }),
     );
     if (writeTheList) writeSceneList(projectRoot, cacheDir, scenes);
   };
@@ -315,7 +315,7 @@ function keepSceneListCurrent(watcher, projectRoot, cacheDir) {
   } catch (_) {
     // Whatever stops this first reading stops the bundle's own, which names it.
   }
-  watcher.on('change', function (change) {
+  watcher.on("change", function (change) {
     var changedReadFile = pathsOfChange(change).some(function (changed) {
       return readFiles.indexOf(path.resolve(realRoot, changed)) !== -1;
     });
@@ -335,7 +335,7 @@ function keepSceneListCurrent(watcher, projectRoot, cacheDir) {
 function pathsOfChange(change) {
   if (!change) return [];
   var paths = [];
-  ['addedFiles', 'modifiedFiles', 'removedFiles'].forEach(function (kind) {
+  ["addedFiles", "modifiedFiles", "removedFiles"].forEach(function (kind) {
     var files = change.changes && change.changes[kind];
     if (!files) return;
     Array.from(files).forEach(function (entry) {
@@ -346,7 +346,7 @@ function pathsOfChange(change) {
     if (event) paths.push(event.filePath);
   });
   return paths.filter(function (filePath) {
-    return typeof filePath === 'string';
+    return typeof filePath === "string";
   });
 }
 
@@ -361,7 +361,7 @@ function aSceneFileChanged(change) {
 function fileWatcherOfMetro(metroServer) {
   try {
     var watcher = metroServer.getBundler().getBundler().getWatcher();
-    return watcher && typeof watcher.on === 'function' ? watcher : null;
+    return watcher && typeof watcher.on === "function" ? watcher : null;
   } catch (_) {
     // No such road on this Metro: whoever asked keeps what it had when the bundler started.
     return null;
@@ -380,42 +380,42 @@ function writeSceneList(projectRoot, cacheDir, scenes) {
   var entries = ids.map(function (id) {
     var scene = scenes[id];
     return (
-      '  ' +
+      "  " +
       JSON.stringify(id) +
-      ': {\n' +
-      ('    filePath: ' + JSON.stringify(toRelativePath(scene.file, realProjectRoot)) + ',\n') +
-      ('    sceneName: ' + JSON.stringify(scene.key) + ',\n') +
-      ('    title: ' + JSON.stringify(scene.title) + ',\n') +
-      ('    name: ' + JSON.stringify(scene.name) + ',\n') +
-      ('    device: ' + JSON.stringify(scene.device) + ',\n') +
-      ('    shared: ' + JSON.stringify(scene.shared) + ',\n') +
-      ('    loadFile: function () { return require(' + JSON.stringify(scene.file) + '); },\n') +
-      '  },\n'
+      ": {\n" +
+      ("    filePath: " + JSON.stringify(toRelativePath(scene.file, realProjectRoot)) + ",\n") +
+      ("    sceneName: " + JSON.stringify(scene.key) + ",\n") +
+      ("    title: " + JSON.stringify(scene.title) + ",\n") +
+      ("    name: " + JSON.stringify(scene.name) + ",\n") +
+      ("    device: " + JSON.stringify(scene.device) + ",\n") +
+      ("    shared: " + JSON.stringify(scene.shared) + ",\n") +
+      ("    loadFile: function () { return require(" + JSON.stringify(scene.file) + "); },\n") +
+      "  },\n"
     );
   });
   var source =
     "'use strict';\n" +
     "// Generated by Sherlo's withStorybook: the scenes this bundle holds (src/bundledScenes.ts).\n" +
     "Object.defineProperty(exports, '__esModule', { value: true });\n" +
-    'exports.default = {\n' +
-    entries.join('') +
-    '};\n';
+    "exports.default = {\n" +
+    entries.join("") +
+    "};\n";
 
   var modulePath = bundledScenesModulePath(cacheDir);
   if (readFileOrNull(modulePath) === source) return modulePath;
   fs.mkdirSync(cacheDir, { recursive: true });
-  fs.writeFileSync(modulePath, source, 'utf8');
+  fs.writeFileSync(modulePath, source, "utf8");
   return modulePath;
 }
 
 // Where the list of scenes sits in `cacheDir`.
 function bundledScenesModulePath(cacheDir) {
-  return path.join(cacheDir, 'bundled-scenes.js');
+  return path.join(cacheDir, "bundled-scenes.js");
 }
 
 function readFileOrNull(file) {
   try {
-    return fs.readFileSync(file, 'utf8');
+    return fs.readFileSync(file, "utf8");
   } catch (_) {
     // No file yet: there is nothing to compare with.
     return null;

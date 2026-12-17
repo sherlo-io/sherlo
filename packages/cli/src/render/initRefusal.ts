@@ -14,8 +14,8 @@
  * but for the setup command each refusal ends on, which repeats the flags typed on this run's
  * command line (../commands/init/typedInitCommand), so a rerun asks for what this run asked for.
  */
-import chalk from 'chalk';
-import typedInitCommand from '../commands/init/typedInitCommand';
+import chalk from "chalk";
+import typedInitCommand from "../commands/init/typedInitCommand";
 
 export type InitRefusal = { message: string; below: string };
 
@@ -37,10 +37,10 @@ export const choiceName = (name: string): string => chalk.bold(name);
  */
 export function rerunLines(backTo?: string): string[] {
   return [
-    '',
+    "",
     ...commandsThenSetupLines(
-      'Then run setup again. It picks up where it stopped:',
-      backTo ? [`cd ${backTo}`] : []
+      "Then run setup again. It picks up where it stopped:",
+      backTo ? [`cd ${backTo}`] : [],
     ),
   ];
 }
@@ -55,7 +55,7 @@ export function commandsThenSetupLines(intro: string, commands: string[] = []): 
 }
 
 export function makeRefusal(message: string, below: string[]): InitRefusal {
-  return { message, below: ['', ...below].join('\n') };
+  return { message, below: ["", ...below].join("\n") };
 }
 
 /** Where setup runs, for every refusal that is about the folder. */

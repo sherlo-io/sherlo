@@ -12,7 +12,7 @@
  * THE POSED HALF NEVER PRINTS. What a pose answers is whether the browser came up, never a word on
  * the screen.
  */
-import { spawn } from 'child_process';
+import { spawn } from "child_process";
 
 /** The one act `sherlo login` performs on the browser. */
 export type Browser = {
@@ -56,7 +56,7 @@ export const liveBrowser: Browser = {
       const [program, ...args] = openerCommand(webLink.href, process.platform);
 
       try {
-        const opener = spawn(program, args, { detached: true, stdio: 'ignore' });
+        const opener = spawn(program, args, { detached: true, stdio: "ignore" });
         opener.unref();
 
         const stillRunningAfterGrace = setTimeout(() => resolve(true), OPENER_GRACE_MS);
@@ -65,8 +65,8 @@ export const liveBrowser: Browser = {
           resolve(opened);
         };
 
-        opener.on('error', () => answer(false));
-        opener.on('exit', (exitCode) => answer(exitCode === 0));
+        opener.on("error", () => answer(false));
+        opener.on("exit", (exitCode) => answer(exitCode === 0));
       } catch {
         resolve(false);
       }
@@ -89,10 +89,10 @@ export function openerCommand(url: string, platform: NodeJS.Platform): string[] 
   const browserProgram = process.env.BROWSER?.trim();
   if (browserProgram) return [browserProgram, url];
 
-  if (platform === 'darwin') return ['open', url];
-  if (platform === 'win32') return ['rundll32', 'url.dll,FileProtocolHandler', url];
+  if (platform === "darwin") return ["open", url];
+  if (platform === "win32") return ["rundll32", "url.dll,FileProtocolHandler", url];
 
-  return ['xdg-open', url];
+  return ["xdg-open", url];
 }
 
 /** Whether `url` is an absolute `http:` or `https:` link - the only kind the opener is handed. */
@@ -104,7 +104,7 @@ export function isWebLink(url: string): boolean {
 function parseWebLink(url: string): URL | undefined {
   try {
     const parsedLink = new URL(url);
-    const isWeb = parsedLink.protocol === 'http:' || parsedLink.protocol === 'https:';
+    const isWeb = parsedLink.protocol === "http:" || parsedLink.protocol === "https:";
     return isWeb ? parsedLink : undefined;
   } catch {
     return undefined;
@@ -149,7 +149,7 @@ export type UnansweredBrowser = { call: string; problem: string };
  * the wait, and the refusal block under it says what the pose owed.
  */
 export function posedBrowser(
-  posed: PosedBrowser | undefined
+  posed: PosedBrowser | undefined,
 ): Browser & { refusals(): UnansweredBrowser[] } {
   const refusals: UnansweredBrowser[] = [];
 
@@ -159,9 +159,9 @@ export function posedBrowser(
     open: async () => {
       if (!posed) {
         refusals.push({
-          call: 'openBrowser',
+          call: "openBrowser",
           problem:
-            'the pose states no `browser`, and the command opened one - say whether it came up',
+            "the pose states no `browser`, and the command opened one - say whether it came up",
         });
         return false;
       }

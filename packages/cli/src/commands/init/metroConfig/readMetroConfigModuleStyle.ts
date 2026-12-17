@@ -1,5 +1,5 @@
 /** How a Metro config loads modules: by require, by import, or a file setup cannot tell. */
-export type MetroConfigModuleStyle = 'require' | 'import' | 'unknown';
+export type MetroConfigModuleStyle = "require" | "import" | "unknown";
 
 const REQUIRE_RE = /^\s*(?:(?:const|let|var)\s[^=]*=\s*require\s*\(|module\.exports\b)/m;
 const IMPORT_RE = /^\s*(?:import\s+[\w{*'"]|export\s)/m;
@@ -11,8 +11,8 @@ const IMPORT_RE = /^\s*(?:import\s+[\w{*'"]|export\s)/m;
 function readMetroConfigModuleStyle(content: string): MetroConfigModuleStyle {
   const usesRequire = REQUIRE_RE.test(content);
   const usesImport = IMPORT_RE.test(content);
-  if (usesRequire === usesImport) return 'unknown';
-  return usesRequire ? 'require' : 'import';
+  if (usesRequire === usesImport) return "unknown";
+  return usesRequire ? "require" : "import";
 }
 
 export default readMetroConfigModuleStyle;

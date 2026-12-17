@@ -21,9 +21,9 @@
  * {@link decideSparseBuildVerdict}. A project that has not opted in never
  * reaches them, and its output is byte-identical to what it has always been.
  */
-import type { Platform } from '@sherlo/api-types';
-import chalk from 'chalk';
-import { PLATFORM_LABEL } from '../constants';
+import type { Platform } from "@sherlo/api-types";
+import chalk from "chalk";
+import { PLATFORM_LABEL } from "../constants";
 import {
   countScreens,
   nameScreens,
@@ -33,7 +33,7 @@ import {
   renderTestStep,
   renderVerdictSection,
   type ScreenKind,
-} from './testSteps';
+} from "./testSteps";
 
 /* ========================================================================== */
 /* THE PRESENT: bytes a user sees today, extracted verbatim                   */
@@ -45,7 +45,7 @@ import {
  * is a step in progress (./stepInProgress).
  */
 function theTest(testIndex: number | undefined): string {
-  return testIndex !== undefined ? `Test ${testIndex}` : 'the test';
+  return testIndex !== undefined ? `Test ${testIndex}` : "the test";
 }
 
 /** The same words opening a sentence: `the test` becomes `The test`. */
@@ -60,12 +60,12 @@ function atSentenceStart(words: string): string {
  * line: a status this table has not learned yet is information, not nothing.
  */
 const RUN_STATUS_LABEL: Record<string, string> = {
-  queued: 'Queued',
-  waiting: 'Waiting',
-  inProgress: 'Running',
-  finished: 'Finished',
-  error: 'Error',
-  canceled: 'Canceled',
+  queued: "Queued",
+  waiting: "Waiting",
+  inProgress: "Running",
+  finished: "Finished",
+  error: "Error",
+  canceled: "Canceled",
 };
 
 export function renderWaitProgress(runStatus: string): string {
@@ -84,7 +84,7 @@ export function renderWaitNetworkRetry(message: string): string {
 
 /** `   Test not found yet, retrying...` - the test's record has not appeared yet. */
 export function renderWaitBuildNotFound(): string {
-  return chalk.dim('   Test not found yet, retrying...');
+  return chalk.dim("   Test not found yet, retrying...");
 }
 
 /** `✖ <message>` - a credential refused mid-poll. Not retryable, so it closes the run. */
@@ -97,12 +97,12 @@ export function renderWaitAuthFailed(message: string): string {
  * on waiting is the `👉 Next step` section the run ends on (../commands/test/closeTheRun).
  */
 export function renderWaitTimedOut(timeoutMinutes: number, testIndex?: number): string[] {
-  const minutes = timeoutMinutes === 1 ? '1 minute' : `${timeoutMinutes} minutes`;
+  const minutes = timeoutMinutes === 1 ? "1 minute" : `${timeoutMinutes} minutes`;
   return [
     chalk.yellow(
       `! Stopped waiting after ${minutes}. ${atSentenceStart(
-        theTest(testIndex)
-      )} may still be running in Sherlo.`
+        theTest(testIndex),
+      )} may still be running in Sherlo.`,
     ),
   ];
 }
@@ -110,7 +110,7 @@ export function renderWaitTimedOut(timeoutMinutes: number, testIndex?: number): 
 /** The Ctrl-C closer. The run keeps going in Sherlo; only the waiting stops. Ends like the deadline's. */
 export function renderWaitInterrupted(testIndex?: number): string {
   return chalk.yellow(
-    `! Stopped waiting. ${atSentenceStart(theTest(testIndex))} keeps running in Sherlo.`
+    `! Stopped waiting. ${atSentenceStart(theTest(testIndex))} keeps running in Sherlo.`,
   );
 }
 
@@ -132,13 +132,13 @@ export function renderTestFinished(testIndex: number): string {
  * those screens stands under it (./waitDetail).
  */
 export function renderVerdictPassed(
-  holds: ScreenKind = 'stories',
-  noPicture?: { tested: number; count: number }
+  holds: ScreenKind = "stories",
+  noPicture?: { tested: number; count: number },
 ): string[] {
   if (noPicture) {
     return renderVerdictSection(
       `⚠️ ${countScreens(noPicture.tested, holds)} tested, ${noPicture.count} with no picture`,
-      []
+      [],
     );
   }
   const title = `✅ All ${holds} passed`;
@@ -176,7 +176,7 @@ export type VerdictScreen = {
  * learned - an unknown status is far likelier to be something new that wants a
  * person than something new that does not.
  */
-const SETTLED_STATUSES = new Set(['approved', 'unchanged', 'not-captured']);
+const SETTLED_STATUSES = new Set(["approved", "unchanged", "not-captured"]);
 
 /**
  * The words a story's status is said in, per wire status - here beside a story the verdict names,
@@ -184,14 +184,14 @@ const SETTLED_STATUSES = new Set(['approved', 'unchanged', 'not-captured']);
  * already said (`approved`, `reported`), `needs review`, and `failed` for a capture that failed.
  */
 const STORY_STATUS_WORD: Record<string, string> = {
-  new: 'new',
-  changed: 'changed',
-  'review-required': 'needs review',
-  rejected: 'reported',
-  error: 'failed',
-  approved: 'approved',
-  unchanged: 'no changes',
-  'not-captured': 'carried over',
+  new: "new",
+  changed: "changed",
+  "review-required": "needs review",
+  rejected: "reported",
+  error: "failed",
+  approved: "approved",
+  unchanged: "no changes",
+  "not-captured": "carried over",
 };
 
 /** A story's status in plain words; a status with no entry is said under its own wire spelling rather than dropped. */
@@ -230,14 +230,14 @@ const NAMED_SCREEN_LIMIT = 10;
 export function renderVerdictReviewRequired(
   screens: VerdictScreen[] | undefined,
   counts: { unreviewed: number; reported: number },
-  holds: ScreenKind = 'stories'
+  holds: ScreenKind = "stories",
 ): string[] {
   const allScreens = screens ?? [];
   const needAPerson = allScreens.filter((screen) => !SETTLED_STATUSES.has(screen.status));
   if (needAPerson.length === 0) {
     return renderVerdictSection(
       needReviewTitle(counts.unreviewed + counts.reported, holds),
-      renderCountLines(counts, holds)
+      renderCountLines(counts, holds),
     );
   }
 
@@ -248,13 +248,13 @@ export function renderVerdictReviewRequired(
 
   return renderVerdictSection(needReviewTitle(needAPerson.length, holds), [
     ...named.map(
-      (screen) => `${screen.name.padEnd(nameWidth)}   ${storyStatusWord(screen.status)}`
+      (screen) => `${screen.name.padEnd(nameWidth)}   ${storyStatusWord(screen.status)}`,
     ),
     ...(unnamed > 0 ? [`And ${unnamed} more to review.`] : []),
     ...(settled > 0
       ? [
           chalk.dim(
-            `${settled} other ${nameScreens(settled, holds)} ${settled === 1 ? 'has' : 'have'} no changes.`
+            `${settled} other ${nameScreens(settled, holds)} ${settled === 1 ? "has" : "have"} no changes.`,
           ),
         ]
       : []),
@@ -263,7 +263,7 @@ export function renderVerdictReviewRequired(
 
 /** `⚠️ 3 stories need review`, `⚠️ 1 story needs review`. */
 function needReviewTitle(count: number, holds: ScreenKind): string {
-  return `⚠️ ${countScreens(count, holds)} ${count === 1 ? 'needs' : 'need'} review`;
+  return `⚠️ ${countScreens(count, holds)} ${count === 1 ? "needs" : "need"} review`;
 }
 
 /**
@@ -272,13 +272,13 @@ function needReviewTitle(count: number, holds: ScreenKind): string {
  */
 function renderCountLines(
   counts: { unreviewed: number; reported: number },
-  holds: ScreenKind
+  holds: ScreenKind,
 ): string[] {
   const { unreviewed, reported } = counts;
 
   return [
     ...(reported > 0 ? [`${countScreens(reported, holds)} reported`] : []),
-    `Open ${unreviewed + reported === 1 ? 'it' : 'them'} in Sherlo to approve or report.`,
+    `Open ${unreviewed + reported === 1 ? "it" : "them"} in Sherlo to approve or report.`,
   ];
 }
 
@@ -287,7 +287,7 @@ function renderCountLines(
  * the server stored it (only its first line is printed) and the build page link.
  */
 export type AppFailedToStart = {
-  reason: 'appFailedToStart';
+  reason: "appFailedToStart";
   platform: Platform;
   errorMessage?: string;
   buildUrl: string;
@@ -304,16 +304,16 @@ export function renderVerdictRunErrored(
   runStatus: string,
   runError: unknown,
   testIndex?: number,
-  appFailed?: AppFailedToStart
+  appFailed?: AppFailedToStart,
 ): string[] {
   if (appFailed) {
-    const [firstLine] = (appFailed.errorMessage ?? '').trim().split(/\r?\n/);
+    const [firstLine] = (appFailed.errorMessage ?? "").trim().split(/\r?\n/);
     return [
       ...renderFailedTestStep(`Running ${theTest(testIndex)}`),
       `App failed to start on ${PLATFORM_LABEL[appFailed.platform]}`,
       ...(firstLine ? [chalk.dim(firstLine)] : []),
       renderReviewLink(appFailed.buildUrl),
-      '',
+      "",
       ...renderHelpBlock(),
     ];
   }
@@ -322,7 +322,7 @@ export function renderVerdictRunErrored(
     ...renderFailedTestStep(`Running ${theTest(testIndex)}`),
     `${atSentenceStart(theTest(testIndex))} ended as "${runStatus}".`,
     ...(runError ? [chalk.dim(`Error: ${JSON.stringify(runError)}`)] : []),
-    '',
+    "",
     ...renderHelpBlock(),
   ];
 }
@@ -350,7 +350,7 @@ export function renderVerdictRunErrored(
  */
 export function renderVerdictNoChanges(): string[] {
   // The underline is one longer than the title: `✅` is counted as one character and drawn as two.
-  return renderVerdictSection('✅ No visual changes', ['All snapshots match their baselines.'], 20);
+  return renderVerdictSection("✅ No visual changes", ["All snapshots match their baselines."], 20);
 }
 
 /**
@@ -377,9 +377,9 @@ export function renderVerdictCaptureAccounting(captured: number, inherited: numb
  * nothing. The verdict is not green either way.
  */
 export function renderVerdictNothingRecorded(testIndex?: number): string[] {
-  const openIt = testIndex !== undefined ? `Open Test ${testIndex}` : 'Open the test';
-  return renderVerdictSection('⚠️ Nothing was recorded', [
-    'The test captured no stories and carried none over, so it does not show that nothing',
+  const openIt = testIndex !== undefined ? `Open Test ${testIndex}` : "Open the test";
+  return renderVerdictSection("⚠️ Nothing was recorded", [
+    "The test captured no stories and carried none over, so it does not show that nothing",
     `changed. ${openIt} in Sherlo to check.`,
   ]);
 }

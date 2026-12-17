@@ -8,8 +8,8 @@
  * An app with no React Navigation container, or a state that cannot be read, has no route: the
  * record then names none, never a guessed one.
  */
-import { currentAppFiber } from './componentNames';
-import type { WalkedFiber } from './sealedCore/seam';
+import { currentAppFiber } from "./componentNames";
+import type { WalkedFiber } from "./sealedCore/seam";
 
 type RouteParams = { screen?: unknown; params?: RouteParams };
 type RouteState = {
@@ -44,9 +44,9 @@ function isRoute(value: unknown): value is { name: string; key: string } {
   const route = value as { name?: unknown; key?: unknown } | null;
   return (
     !!route &&
-    typeof route.name === 'string' &&
-    typeof route.key === 'string' &&
-    route.key.startsWith(route.name + '-')
+    typeof route.name === "string" &&
+    typeof route.key === "string" &&
+    route.key.startsWith(route.name + "-")
   );
 }
 
@@ -66,7 +66,7 @@ function findGetRootState(root: WalkedFiber): (() => RouteState | undefined) | u
   const pending: WalkedFiber[] = [root];
   for (let fiber = pending.pop(); fiber; fiber = pending.pop()) {
     const value = fiber.memoizedProps?.value;
-    if (value && typeof value === 'object' && typeof value.getRootState === 'function') {
+    if (value && typeof value === "object" && typeof value.getRootState === "function") {
       return value.getRootState.bind(value);
     }
     if (fiber.sibling) pending.push(fiber.sibling);
@@ -95,13 +95,13 @@ function focusedPath(state: RouteState | undefined): FocusedRoute[] {
 
 /** Where a navigator whose state names no index is focused: tabs and drawers on the first, a stack on the last. */
 function defaultFocus(state: RouteState): number {
-  return state.type === 'tab' || state.type === 'drawer' ? 0 : (state.routes?.length ?? 1) - 1;
+  return state.type === "tab" || state.type === "drawer" ? 0 : (state.routes?.length ?? 1) - 1;
 }
 
 /** The screens a route's params open inside a navigator not yet mounted, outermost first. */
 function pendingScreens(params: RouteParams | undefined): string[] {
   const names: string[] = [];
-  for (let current = params; typeof current?.screen === 'string'; current = current.params) {
+  for (let current = params; typeof current?.screen === "string"; current = current.params) {
     names.push(current.screen);
   }
   return names;
