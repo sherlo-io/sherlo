@@ -7,6 +7,7 @@ import { rowsAbove } from '../commands/test/platformRows';
 import type { PlatformRow } from '../render/runRows';
 import type { TranscriptSegment } from '../render/segments';
 import { screenKindOf, type ScreenKind } from '../render/testSteps';
+import { ACCOUNT_DISABLED_MESSAGE, AccountDisabledError } from './accountDisabled';
 import { AuthError, type BuildStatus, type BuildStatusResponse } from './buildStatusRequest';
 import { serverCalls } from '../seams/serverCalls';
 import { surroundings } from '../seams/surroundings';
@@ -362,7 +363,11 @@ async function pollUntilTheWaitEnds({
 
         build = polled.result;
       } catch (error) {
-        // Auth failures are not retryable - stop immediately
+        // A disabled account and auth failures are not retryable - stop immediately
+        if (error instanceof AccountDisabledError) {
+          return { kind: 'login-refused', message: ACCOUNT_DISABLED_MESSAGE };
+        }
+
         if (error instanceof AuthError) {
           return {
             kind: 'login-refused',

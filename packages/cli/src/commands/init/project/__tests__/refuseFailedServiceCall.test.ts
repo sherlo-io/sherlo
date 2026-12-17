@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { AccountDisabledError } from '../../../../helpers/accountDisabled';
 import { installServerCalls, posedServerCalls } from '../../../../seams/serverCalls';
 import { CreateProjectAuthError } from '../../../projectCreate/createProjectRequest';
 import { ListProjectsAuthError } from '../../../projectList/listProjectsRequest';
@@ -62,6 +63,17 @@ describe('what a failed service call says', () => {
 
     throw new Error('the failed call was not refused');
   }
+
+  it('a disabled account says so and how to reach us, not the service-failed screen', async () => {
+    const said = await saidBy(new AccountDisabledError());
+
+    expect(said).toContain('Your Sherlo account is disabled. Contact us at contact@sherlo.io.');
+    expect(said).not.toContain('Wait a few minutes.');
+    // The error itself reaches the top-level catch: wrapped again it would read ERROR: ERROR:.
+    expect(said.trim()).toBe(
+      'ERROR: Your Sherlo account is disabled. Contact us at contact@sherlo.io.'
+    );
+  });
 
   it('a call that never reached the service names the network code, whether on the error or under it', async () => {
     const onTheError = Object.assign(new Error('socket'), { type: 'system', code: 'ENOTFOUND' });
