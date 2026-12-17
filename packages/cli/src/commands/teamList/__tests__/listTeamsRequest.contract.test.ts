@@ -173,4 +173,25 @@ describe('listTeams response', () => {
       'listTeams:unexpectedError'
     );
   });
+
+  it('keeps the short words of a refusal, which setup can show as the reason a call failed', async () => {
+    await expect(
+      listTeamsRequest({ personalToken: PERSONAL_TOKEN }, effectsAnswering({}, 403))
+    ).rejects.toThrow(/^HTTP 403$/);
+
+    await expect(
+      listTeamsRequest(
+        { personalToken: PERSONAL_TOKEN },
+        effectsAnswering({ errors: [{ errorType: 'UnauthorizedException', message: 'no' }] })
+      )
+    ).rejects.toThrow(/^GraphQL authorization error$/);
+  });
+
+  it("names the service's own GraphQL answer so a log tells it from a plain error", async () => {
+    const effects = effectsAnswering({ errors: [{ message: 'listTeams:unexpectedError' }] });
+
+    await expect(
+      listTeamsRequest({ personalToken: PERSONAL_TOKEN }, effects)
+    ).rejects.toMatchObject({ name: 'ServiceAnswerError' });
+  });
 });

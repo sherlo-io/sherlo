@@ -21,10 +21,8 @@
  * the process at all.
  */
 import fetch from 'node-fetch';
-import { SETUP_REQUEST_TIMEOUT_MS } from '../../constants';
-import { joinGraphqlErrorMessages } from '../../helpers/graphqlRequest';
+import { postSetupGraphql, ServiceAnswerError } from '../../helpers/graphqlRequest';
 import type { ProjectCreated } from '../../render/projectCreated';
-import { isRefusalErrorType } from '../../seams/serviceRefusedToken';
 
 /**
  * `mutation createProject`.
@@ -105,50 +103,31 @@ async function createProjectRequest(
   { name, teamId, personalToken }: { name: string; teamId: string; personalToken: string },
   effects: CreateProjectEffects = REAL_CREATE_PROJECT_EFFECTS
 ): Promise<ProjectCreated> {
-  const response = await effects.fetch(effects.endpointUrl(), {
-    method: 'POST',
-    timeout: SETUP_REQUEST_TIMEOUT_MS,
-    headers: {
-      'Content-Type': 'application/json',
-      // The lambda authorizer accepts either a bare string or this JSON
-      // envelope, and every other CLI caller sends the envelope.
-      Authorization: JSON.stringify({ authToken: personalToken }),
-    },
-    body: JSON.stringify({
+  let data: { createProject?: Partial<ProjectCreated> | null } | undefined;
+
+  try {
+    data = await postSetupGraphql<{ createProject?: Partial<ProjectCreated> | null }>({
+      effects,
+      personalToken,
       query: CREATE_PROJECT_MUTATION,
       variables: { name, teamId },
-    }),
-  });
+      authError: (message) => new CreateProjectAuthError(message),
+    });
+  } catch (error) {
+    // The api's own words are the server's prose about the request the user made (an empty name, a
+    // name over the limit), never a credential.
+    if (error instanceof ServiceAnswerError) {
+      const nameTooLong = error.errors.find((answered) => isNameTooLongCode(answered.message));
 
-  if (response.status === 401 || response.status === 403) {
-    throw new CreateProjectAuthError(`HTTP ${response.status}`);
-  }
-
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-  }
-
-  const json = (await response.json()) as {
-    data?: { createProject?: Partial<ProjectCreated> | null };
-    errors?: { errorType?: string; message?: string }[];
-  };
-
-  if (json.errors?.length) {
-    const isAuthError = json.errors.some((error) => isRefusalErrorType(error.errorType));
-
-    if (isAuthError) throw new CreateProjectAuthError('GraphQL authorization error');
-
-    const nameTooLong = json.errors.find((error) => isNameTooLongCode(error.message));
-    if (nameTooLong) {
-      throw new CreateProjectNameTooLongError(nameTooLong.message ?? '', { name, teamId });
+      if (nameTooLong) {
+        throw new CreateProjectNameTooLongError(nameTooLong.message ?? '', { name, teamId });
+      }
     }
 
-    // The api's own words. They are the server's prose about the request the
-    // user made (an empty name, a name over the limit), never a credential.
-    throw new Error(joinGraphqlErrorMessages(json.errors));
+    throw error;
   }
 
-  const project = json.data?.createProject;
+  const project = data?.createProject;
 
   // A response the CLI cannot print is not a success. Better to say the project
   // may exist than to print `undefined` where its name belongs.
