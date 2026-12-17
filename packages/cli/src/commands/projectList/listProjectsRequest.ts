@@ -29,10 +29,8 @@
  * another field before it, silently routes the request to deny-by-default.
  */
 import fetch from "node-fetch";
-import { SETUP_REQUEST_TIMEOUT_MS } from "../../constants";
-import { joinGraphqlErrorMessages } from "../../helpers/graphqlRequest";
+import { postSetupGraphql } from "../../helpers/graphqlRequest";
 import type { ProjectList } from "../../render/projectList";
-import { isRefusalErrorType } from "../../seams/serviceRefusedToken";
 import listTeamsRequest, { ListTeamsAuthError } from "../teamList/listTeamsRequest";
 
 /** `query listProjects`. Has to stay the first selection - see the header above. */
@@ -114,41 +112,15 @@ async function listProjectsRequest(
     );
   }
 
-  const response = await effects.fetch(effects.endpointUrl(), {
-    method: "POST",
-    timeout: SETUP_REQUEST_TIMEOUT_MS,
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: JSON.stringify({ authToken: personalToken }),
-    },
-    body: JSON.stringify({
-      query: LIST_PROJECTS_QUERY,
-      variables: { teamId },
-    }),
+  const data = await postSetupGraphql<{ listProjects?: ApiProjectSummary[] | null }>({
+    effects,
+    personalToken,
+    query: LIST_PROJECTS_QUERY,
+    variables: { teamId },
+    authError: (message) => new ListProjectsAuthError(message),
   });
 
-  if (response.status === 401 || response.status === 403) {
-    throw new ListProjectsAuthError(`HTTP ${response.status}`);
-  }
-
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-  }
-
-  const json = (await response.json()) as {
-    data?: { listProjects?: ApiProjectSummary[] | null };
-    errors?: { errorType?: string; message?: string }[];
-  };
-
-  if (json.errors?.length) {
-    const isAuthError = json.errors.some((error) => isRefusalErrorType(error.errorType));
-
-    if (isAuthError) throw new ListProjectsAuthError("GraphQL authorization error");
-
-    throw new Error(joinGraphqlErrorMessages(json.errors));
-  }
-
-  const projects = json.data?.listProjects ?? [];
+  const projects = data?.listProjects ?? [];
 
   return {
     team: { id: teamId, name: team.name },

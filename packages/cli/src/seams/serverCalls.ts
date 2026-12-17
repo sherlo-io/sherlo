@@ -31,7 +31,13 @@ import {
   type StoriesDiffScopeVariables,
 } from "../helpers/storiesDiffScopeRequest";
 import authTokenFor from "../helpers/authTokenFor";
+import {
+  errorOfScriptedType,
+  errorTypesOfClientError,
+  throwIfAccountDisabled,
+} from "../helpers/accountDisabled";
 import { ServiceRefusedTokenError, throwTokenRefusal } from "./serviceRefusedToken";
+import firstMismatch from "./firstMismatch";
 import liveGitHubTrade from "./liveGitHubTrade";
 import createProjectRequest, {
   CreateProjectAuthError,
@@ -292,9 +298,35 @@ export type CheckStagedGateAnswer = Awaited<ReturnType<SdkClient["checkStagedGat
  */
 export type StoredAppBuildFacts = Pick<StagedGateAnswer, "storedBase" | "storedBuildIndex">;
 
+/**
+ * THE SDK CLIENT'S DOOR to the server: every sdk client the tool makes comes from here, and a call
+ * the service answers with a disabled account fails as {@link AccountDisabledError}, before any
+ * caller reads the error as a refused token.
+ */
+function sdkClientOf(authToken: string): SdkClient {
+  const client = sdkClient({ authToken }, getEndpointUrl()) as unknown as Record<
+    string,
+    (...args: unknown[]) => Promise<unknown>
+  >;
+  const calls = Object.entries(client).map(([name, call]) => {
+    const refusingDisabledAccount = async (...args: unknown[]) => {
+      try {
+        return await call(...args);
+      } catch (error) {
+        throwIfAccountDisabled(errorTypesOfClientError(error));
+        throw error;
+      }
+    };
+
+    return [name, refusingDisabledAccount];
+  });
+
+  return Object.fromEntries(calls) as SdkClient;
+}
+
 /** The one place a push's token becomes a real sdk client - every live operation below goes through it. */
 function clientFor(token: string): SdkClient {
-  return sdkClient({ authToken: authTokenFor(token) }, getEndpointUrl());
+  return sdkClientOf(authTokenFor(token));
 }
 
 /** The shipped answers: the real requests, unchanged. */
@@ -362,14 +394,12 @@ export const liveServerCalls: ServerCalls = {
 
   // A login's token is a personal token, sent whole: it has no parts the way a project token has.
   logOutCli: async ({ personalToken }) => {
-    await sdkClient({ authToken: personalToken }, getEndpointUrl())
-      .logOutCli()
-      .catch(throwTokenRefusal);
+    await sdkClientOf(personalToken).logOutCli().catch(throwTokenRefusal);
   },
 
   // The context travels as JSON text; the service reads the sender's team from `project.teamId`.
   sendFeedback: async ({ personalToken, kind, report, context }) =>
-    sdkClient({ authToken: personalToken }, getEndpointUrl())
+    sdkClientOf(personalToken)
       .sendFeedback({ kind, report, context: JSON.stringify(context) })
       .catch(throwTokenRefusal),
 
@@ -383,7 +413,7 @@ const NO_CREDENTIAL_PLACEHOLDER = "no-credential";
 
 /** An sdk client that sends no credential - for the login's own two questions. */
 function clientWithNoCredential(): SdkClient {
-  return sdkClient({ authToken: NO_CREDENTIAL_PLACEHOLDER }, getEndpointUrl());
+  return sdkClientOf(NO_CREDENTIAL_PLACEHOLDER);
 }
 
 let installed: ServerCalls = liveServerCalls;
@@ -899,8 +929,7 @@ export function posedServerCalls(
     const mismatch = firstMismatch(next.with, askedWith);
     if (mismatch) throw refuse(call, mismatch);
 
-    // An error the server sent is raised the way the real client raises one, so the command's own
-    // refusal - its wording, its exit code - is what the screen shows.
+    // A server error is raised as the real client raises it, so the command's own refusal shows.
     const answer = next.answer as Record<string, unknown> | null;
     if (answer !== null && typeof answer === "object" && "error" in answer) {
       // A team the person is not in is its own kind, as the real client raises it, so setup can
@@ -925,7 +954,8 @@ export function posedServerCalls(
           code: networkCause.code,
         });
       }
-      throw new Error(String(answer.error));
+      // Any other scripted error, a disabled account included, as the real requests raise it.
+      throw errorOfScriptedType(String(answer.error));
     }
 
     return next.answer;
@@ -1191,47 +1221,4 @@ function stagedUploadUrlsAnswerOf(
       ]),
     ),
   } as unknown as StagedUploadUrlsAnswer;
-}
-
-/**
- * The first argument the pose and the command disagree about, said in one sentence.
- *
- * `platforms` IS COMPARED AS A SET, NOT AS AN ARRAY - same members, any order. The two call sites
- * that assemble it disagree with each other about the order: `getPlatformsToTest` walks `devices`
- * in sherlo.config.json, and a real push instead walks the binaries the command line named, where
- * `--android` is written before `--ios`. Neither order is a claim about behaviour - it is which
- * object the tool happened to iterate - so a pose asserting one order over the other would be
- * asserting an implementation detail, and refusing the WHOLE RUN to do it (this cost the Diff
- * Scope saga two capture rounds: run 35415047617 posed `["android","ios"]` against a
- * `getNextBuildInfo` made with `["ios","android"]`, and after that order was "fixed", run
- * 35451053180 refused on `getStagedUploadUrls` making the SAME call with the OTHER order). Every
- * other argument a pose scripts is either a scalar or, like `checkStagedGate`'s `platform`, a
- * single value - `platforms` is the only array among them, so this is the one field this
- * comparison treats specially.
- */
-function firstMismatch(
-  scripted: Record<string, unknown>,
-  asked: Record<string, unknown>,
-): string | undefined {
-  for (const field of Object.keys(scripted)) {
-    if (field === "platforms" && sameSetOfPlatforms(scripted[field], asked[field])) continue;
-
-    const expected = JSON.stringify(scripted[field]);
-    const actual = JSON.stringify(asked[field]);
-    if (expected !== actual) {
-      return `the pose scripts it with \`${field}\` = ${expected}, and the command made it with ${actual}`;
-    }
-  }
-
-  return undefined;
-}
-
-/** Whether two values are both arrays holding the same platforms, order aside. */
-function sameSetOfPlatforms(scripted: unknown, asked: unknown): boolean {
-  if (!Array.isArray(scripted) || !Array.isArray(asked)) return false;
-  if (scripted.length !== asked.length) return false;
-
-  const sortedScripted = [...scripted].sort();
-  const sortedAsked = [...asked].sort();
-  return sortedScripted.every((platform, index) => platform === sortedAsked[index]);
 }

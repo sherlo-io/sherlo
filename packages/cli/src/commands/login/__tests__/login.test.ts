@@ -119,6 +119,19 @@ describe("sherlo login", () => {
     expect(exitCode).toBe(0);
   });
 
+  it("says the account is disabled, keeps the saved login and starts no new login when the service answers AccountDisabled", async () => {
+    const { printed, refusal, savedLogin } = await runLoginOnSeams({
+      api: [{ call: "listTeams", with: {}, answer: { error: "AccountDisabled" } }],
+      logins: { [SERVICE_ADDRESS]: { email: EMAIL, token: OLD_LOGIN_TOKEN } },
+    });
+
+    expect(refusal).toContain(
+      "ERROR: Your Sherlo account is disabled. Contact us at contact@sherlo.io.",
+    );
+    expect(savedLogin).toEqual({ token: OLD_LOGIN_TOKEN, email: EMAIL });
+    expect(plain(printed)).not.toContain("Logged in");
+  });
+
   it("starts a new login when the service refuses the saved one", async () => {
     const { printed, refusal, savedLogin } = await runLoginOnSeams({
       api: [{ call: "listTeams", with: {}, answer: { error: "Unauthorized" } }, START, APPROVED],

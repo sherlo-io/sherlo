@@ -1,8 +1,9 @@
 /**
  * A team or project call setup made that the service refused or could not answer. A refusal of a
  * login the service no longer takes is answered the way every command answers it - log in again
- * (../../shared/refuseRejectedLogin) - and anything else with the service's own words, then to try
- * again in a few minutes when the failure passes with time.
+ * (../../shared/refuseRejectedLogin) - a disabled account with its own line (it is not a dead login:
+ * logging in again would be refused the same way), and anything else with the service's own words,
+ * then to try again in a few minutes when the failure passes with time.
  *
  * A REFUSAL ALONE DOES NOT SAY WHOSE IT IS: the service's authorizer answers a dead login and a team
  * the person can't reach with the same "Unauthorized". The

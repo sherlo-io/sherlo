@@ -95,6 +95,18 @@ describe("sherlo logout", () => {
     expect(plain(printed)).not.toContain("could not be reached");
   });
 
+  it("says the account is disabled and keeps the saved login when the service answers AccountDisabled", async () => {
+    const { journal, refusal, loginLeftSaved } = await runLogoutOnSeams({
+      api: [{ call: "logOutCli", with: {}, answer: { error: "AccountDisabled" } }],
+      logins: { [SERVICE_ADDRESS]: ANNA },
+    });
+
+    expect(refusal).toContain("Your Sherlo account is disabled. Contact us at contact@sherlo.io.");
+    expect(refusal).not.toContain("could not be reached");
+    expect(journal).toEqual([`ended the login ${ANNA.token}`]);
+    expect(loginLeftSaved).toEqual(ANNA);
+  });
+
   it("says it is not logged in and exits 0 when no login is saved", async () => {
     // A login saved under another address is not this address's login.
     const { screen, exitCode, refusals, unusedCalls } = await runPose(

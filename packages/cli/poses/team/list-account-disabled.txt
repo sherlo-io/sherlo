@@ -1,0 +1,9 @@
+[31mERROR: Your Sherlo account is disabled. Contact us at contact@sherlo.io.[39m
+
+[2m──────────[22m
+
+Need help?
+➜ Discord: [36mhttps://discord.gg/G7eqTBkWZt[39m
+➜ Email: [36mcontact@sherlo.io[39m
+
+[exit 1]

@@ -10,20 +10,13 @@
  * LOAD-BEARING: the lambda authorizer reads the operation name off the FIRST field of the
  * whitespace-stripped query document, so `whoAmI` is a ROUTING KEY, not a label.
  */
-import {
-  AuthError,
-  CodedRequestError,
-  GRAPHQL_ERRORS_PREFIX,
-  joinGraphqlErrorMessages,
-  postGraphql,
-} from "../../../helpers/graphqlRequest";
+import { postSetupGraphql } from "../../../helpers/graphqlRequest";
 import type { PersonOfToken } from "../../../seams/serverCalls";
 import {
   ListTeamsAuthError,
   REAL_LIST_TEAMS_EFFECTS,
   type ListTeamsEffects,
 } from "../../teamList/listTeamsRequest";
-import { SETUP_REQUEST_TIMEOUT_MS } from "../../../constants";
 
 /** `query whoAmI`. Has to stay the first (and only) selection - see the header above. */
 const WHO_AM_I_QUERY = `
@@ -43,30 +36,13 @@ async function whoAmIRequest(
   { personalToken }: { personalToken: string },
   effects: Pick<ListTeamsEffects, "endpointUrl"> = REAL_LIST_TEAMS_EFFECTS,
 ): Promise<PersonOfToken> {
-  let data: { whoAmI?: PersonOfToken | null } | undefined;
-
-  try {
-    data = await postGraphql<{ whoAmI?: PersonOfToken | null }>({
-      endpointUrl: effects.endpointUrl(),
-      apiToken: personalToken,
-      query: WHO_AM_I_QUERY,
-      variables: {},
-      timeoutMs: SETUP_REQUEST_TIMEOUT_MS,
-    });
-  } catch (error) {
-    if (error instanceof AuthError) throw new ListTeamsAuthError(error.message);
-
-    // postGraphql words a GraphQL failure as raw JSON; the screen shows the service's own messages.
-    if (error instanceof CodedRequestError && error.message.startsWith(GRAPHQL_ERRORS_PREFIX)) {
-      const errors = JSON.parse(error.message.slice(GRAPHQL_ERRORS_PREFIX.length)) as {
-        message?: string;
-      }[];
-
-      throw new Error(joinGraphqlErrorMessages(errors));
-    }
-
-    throw error;
-  }
+  const data = await postSetupGraphql<{ whoAmI?: PersonOfToken | null }>({
+    effects,
+    personalToken,
+    query: WHO_AM_I_QUERY,
+    variables: {},
+    authError: (message) => new ListTeamsAuthError(message),
+  });
 
   const account = data?.whoAmI;
 
