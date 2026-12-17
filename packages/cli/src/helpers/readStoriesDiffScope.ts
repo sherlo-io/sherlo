@@ -11,8 +11,9 @@ import type { StoryOfDiffScope } from './storiesDiffScopeRequest';
  * - `diffScopeStoriesIncomplete`: present when a page failed to read - the cause as a short code
  *   (`authRefused`, `http<status>`, the service's own error type, `noNextPage`, `requestFailed`);
  *   the stories read before it stay listed, and the list is NOT whole;
- * - `diffScopeStoriesNotAvailable`: present when the team has no Diff Scope viewer - its value is
- *   the code `noDiffScopeViewer` - and the list is absent: it is no error.
+ * - `diffScopeStoriesNotAvailable`: present when the team has no Diff Scope viewer (code
+ *   `noDiffScopeViewer`) or the service does not know the query at all (code `noDiffScopeQuery`,
+ *   an older API) - and the list is absent: it is no error.
  */
 export type StoriesOfDiffScopeOfPlatform = {
   diffScopeStories?: StoryOfDiffScope[];
@@ -22,6 +23,18 @@ export type StoriesOfDiffScopeOfPlatform = {
 
 /** The code of {@link StoriesOfDiffScopeOfPlatform}'s `diffScopeStoriesNotAvailable`. */
 export const STORIES_NOT_AVAILABLE_CODE = 'noDiffScopeViewer';
+
+/** The code of `diffScopeStoriesNotAvailable` when the service has no such query. */
+export const QUERY_NOT_AVAILABLE_CODE = 'noDiffScopeQuery';
+
+/** Whether the service answered that it has no `getStoriesDiffScope` query (GraphQL or AppSync). */
+function isQueryUnknownToService(error: unknown): boolean {
+  return (
+    error instanceof CodedRequestError &&
+    error.message.includes('getStoriesDiffScope') &&
+    (error.message.includes('Cannot query field') || error.message.includes('FieldUndefined'))
+  );
+}
 
 /** The code of a list the service cut without saying where it goes on. */
 const NO_NEXT_PAGE_CODE = 'noNextPage';
@@ -89,6 +102,10 @@ export async function readStoriesDiffScope(
         after = page.nextAfter;
       }
     } catch (error) {
+      if (isQueryUnknownToService(error)) {
+        lists[platform] = { diffScopeStoriesNotAvailable: QUERY_NOT_AVAILABLE_CODE };
+        continue;
+      }
       lists[platform] = {
         diffScopeStories: stories,
         diffScopeStoriesIncomplete: causeCodeOf(error),

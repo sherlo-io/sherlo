@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { installServerCalls, type ServerCalls } from '../../seams/serverCalls';
 import { AuthError } from '../buildStatusRequest';
-import { CodedRequestError } from '../graphqlRequest';
+import { CodedRequestError, GRAPHQL_ERRORS_PREFIX } from '../graphqlRequest';
 import {
   isAnyListIncomplete,
+  QUERY_NOT_AVAILABLE_CODE,
   readStoriesDiffScope,
   STORIES_NOT_AVAILABLE_CODE,
 } from '../readStoriesDiffScope';
@@ -48,6 +49,92 @@ describe('the read of every story of a test (readStoriesDiffScope)', () => {
     expect(lists.ios).toEqual({ diffScopeStoriesNotAvailable: STORIES_NOT_AVAILABLE_CODE });
     expect(STORIES_NOT_AVAILABLE_CODE).toBe('noDiffScopeViewer');
     expect(isAnyListIncomplete(lists)).toBe(false);
+  });
+
+  it.each([
+    ['GraphQL', 'Cannot query field "getStoriesDiffScope" on type "Query".'],
+    [
+      'AppSync',
+      "Validation error of type FieldUndefined: Field 'getStoriesDiffScope' in type 'Query' is undefined",
+    ],
+  ])(
+    'says the list is not available, with no error, when the service has no query (%s)',
+    async (_service, message) => {
+      serverAnswering(
+        vi
+          .fn()
+          .mockRejectedValue(
+            new CodedRequestError(
+              `${GRAPHQL_ERRORS_PREFIX}${JSON.stringify([{ message }])}`,
+              'graphqlError'
+            )
+          )
+      );
+
+      const lists = await readStoriesDiffScope(TEST_UNDER_READ, FINISHED_TEST_ON_IOS);
+
+      expect(lists.ios).toEqual({ diffScopeStoriesNotAvailable: QUERY_NOT_AVAILABLE_CODE });
+      expect(QUERY_NOT_AVAILABLE_CODE).toBe('noDiffScopeQuery');
+      expect(isAnyListIncomplete(lists)).toBe(false);
+    }
+  );
+
+  it('still says the list is incomplete for another GraphQL error of the query', async () => {
+    serverAnswering(
+      vi
+        .fn()
+        .mockRejectedValue(
+          new CodedRequestError(`${GRAPHQL_ERRORS_PREFIX}[{"message":"boom"}]`, 'graphqlError')
+        )
+    );
+
+    const lists = await readStoriesDiffScope(TEST_UNDER_READ, FINISHED_TEST_ON_IOS);
+
+    expect(lists.ios?.diffScopeStoriesIncomplete).toBe('graphqlError');
+  });
+
+  it('says the list is incomplete when a failure with the same words is no coded request error', async () => {
+    serverAnswering(
+      vi.fn().mockRejectedValue(new Error('Cannot query field "getStoriesDiffScope" on type'))
+    );
+
+    const lists = await readStoriesDiffScope(TEST_UNDER_READ, FINISHED_TEST_ON_IOS);
+
+    expect(lists.ios?.diffScopeStoriesIncomplete).toBe('requestFailed');
+  });
+
+  it('says the list is incomplete when the query is named but its field is not unknown', async () => {
+    serverAnswering(
+      vi
+        .fn()
+        .mockRejectedValue(
+          new CodedRequestError(
+            `${GRAPHQL_ERRORS_PREFIX}[{"message":"getStoriesDiffScope failed"}]`,
+            'graphqlError'
+          )
+        )
+    );
+
+    const lists = await readStoriesDiffScope(TEST_UNDER_READ, FINISHED_TEST_ON_IOS);
+
+    expect(lists.ios?.diffScopeStoriesIncomplete).toBe('graphqlError');
+  });
+
+  it('says the list is incomplete when the unknown field is another query than the story list', async () => {
+    serverAnswering(
+      vi
+        .fn()
+        .mockRejectedValue(
+          new CodedRequestError(
+            `${GRAPHQL_ERRORS_PREFIX}[{"message":"Cannot query field \"other\" on type"}]`,
+            'graphqlError'
+          )
+        )
+    );
+
+    const lists = await readStoriesDiffScope(TEST_UNDER_READ, FINISHED_TEST_ON_IOS);
+
+    expect(lists.ios?.diffScopeStoriesIncomplete).toBe('graphqlError');
   });
 
   it('says the list is incomplete when a later page fails, and keeps what was read', async () => {
