@@ -160,4 +160,3 @@ To learn more about **EAS Cloud Build** testing method, visit our [documentation
 ## 🔗 Other Examples
 
 - 📦 **[Standard](../standard)** – Build with Gradle and Xcode and test with the Sherlo GitHub Action
-- ⚡ **[EAS Update](../eas-update)** – Test builds with OTA JavaScript updates - skip rebuilds

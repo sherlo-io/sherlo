@@ -56,6 +56,15 @@ describe("the Storybook entry's require of the app", () => {
     expect(read('.rnstorybook/index.tsx')).toContain("require('../src/main');");
   });
 
+  it("the Storybook entry requires an installed package's entry by its name, never by this machine's path", () => {
+    write('package.json', JSON.stringify({ name: 'acme-app', main: 'expo-router/entry' }));
+    write('node_modules/expo-router/entry.js', '');
+
+    writeStartFile(root, '.rnstorybook');
+
+    expect(read('.rnstorybook/index.tsx')).toContain("require('expo-router/entry');");
+  });
+
   it('the Storybook entry keeps the extension of a module entry package.json names', () => {
     write('package.json', JSON.stringify({ name: 'acme-app', main: 'src/main.mjs' }));
     write('src/main.mjs', '');

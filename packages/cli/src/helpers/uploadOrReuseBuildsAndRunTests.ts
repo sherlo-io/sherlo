@@ -1,7 +1,7 @@
 import { BaseSourceList, Platform } from '@sherlo/api-types';
 import { stageModuleMapsOfBuiltApps } from './stageModuleMapsOfBuiltApps';
-import { phoneSidesOf } from './phoneSidesOf';
-import { PLATFORM_LABEL, TEST_COMMAND } from '../constants';
+import { appBuildThePushHolds, phoneSidesOf } from './phoneSidesOf';
+import { PLATFORM_LABEL, platformsNamedIn, TEST_COMMAND } from '../constants';
 import { CommandParams } from '../types';
 import {
   realFreshBundleEffects,
@@ -320,7 +320,12 @@ async function uploadOrReuseBuildsAndRunTests({
         baseFingerprints: bundledBaseFingerprints,
         projectIndex,
         teamId,
-        phoneSides: phoneSidesOf(commandParams.projectRoot, platformsToBundle, fingerprints),
+        // The id of an app build this push uploads is read from that very build.
+        phoneSides: await phoneSidesOf(
+          commandParams,
+          platformsToBundle,
+          appBuildThePushHolds(commandParams, fingerprints, appBuildPaths)
+        ),
         effects: io.freshBundle,
       })
     : {};
@@ -450,10 +455,3 @@ async function uploadOrReuseBuildsAndRunTests({
 }
 
 export default uploadOrReuseBuildsAndRunTests;
-
-/* ========================================================================== */
-
-/** The platforms a record names something for, Android first: the run's devices, or its app builds. */
-function platformsNamedIn(named: Partial<Record<Platform, unknown>>): Platform[] {
-  return (['android', 'ios'] as const).filter((platform) => named[platform]);
-}

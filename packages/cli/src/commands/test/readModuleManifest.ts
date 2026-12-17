@@ -4,7 +4,7 @@
  *
  * The serializer writes node_modules/.cache/sherlo/module-manifest.json ONLY when
  * the manifest is enabled - which the staged road does by setting
- * SHERLO_MODULE_MANIFEST=1 in the bundler subprocess env.
+ * SHERLO_MODULE_MANIFEST to the bundled platform in the bundler subprocess env.
  *
  * BAIL-OPEN IS THE HEADLINE CONTRACT (SHERLO-1894 §2): a missing, unreadable, or
  * shape-invalid sidecar must NEVER fail or block a build. Every failure mode here

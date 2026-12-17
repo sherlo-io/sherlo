@@ -224,7 +224,39 @@ describe('phone side upload', () => {
 
     expect(keys.jsBundleS3Key).toBe('js-key');
     expect(keys.phoneSideS3Key).toBeUndefined();
+    expect(keys.phoneSideMissing).toBe('no-upload-slot');
     expect(mockFetch.mock.calls.some((c) => c[0] === PHONE_SIDE_URL)).toBe(false);
+  });
+
+  it('every way a phone side upload ends leaves either its key or the reason it has none', async () => {
+    fakeTheWaits();
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    const upload = async (withSlot: boolean, failing: boolean) => {
+      mockFetch.mockImplementation((url: string) =>
+        failing && url === PHONE_SIDE_URL
+          ? Promise.reject(new Error('network down'))
+          : Promise.resolve(okResponse())
+      );
+      const pending = uploadStagedArtifacts({
+        platform: 'ios',
+        bundleResult: bundleResult(),
+        urls: slots(withSlot),
+        phoneSide,
+      });
+      await vi.runAllTimersAsync();
+      const { phoneSideS3Key, phoneSideMissing } = await pending;
+      return { phoneSideS3Key, phoneSideMissing };
+    };
+
+    expect([
+      await upload(true, false),
+      await upload(false, false),
+      await upload(true, true),
+    ]).toEqual([
+      { phoneSideS3Key: 'phone-side-key', phoneSideMissing: undefined },
+      { phoneSideS3Key: undefined, phoneSideMissing: 'no-upload-slot' },
+      { phoneSideS3Key: undefined, phoneSideMissing: 'upload-failed' },
+    ]);
   });
 });
 

@@ -1,6 +1,7 @@
 /**
- * THE HELP WORDS OF THE COMMANDS THAT RUN ON THIS COMPUTER ALONE - `open`, `capture`, `coverage`
- * and `suggest`: the flags they share and the description of `suggest`. `start.ts` lists them.
+ * THE HELP WORDS OF THE COMMANDS THAT RUN ON THIS COMPUTER ALONE - `open`, `capture`, `coverage`,
+ * `suggest` and `bundle`: the flags they share and the description of `suggest`. `start.ts` lists
+ * them.
  */
 import {
   ALL_OPTION,
@@ -10,6 +11,7 @@ import {
   JSON_OPTION,
   LIST_OPTION,
   LOGS_OPTION,
+  OUT_OPTION,
   PNG_OPTION,
   PORT_OPTION,
   PROPS_OPTION,
@@ -54,6 +56,10 @@ export const LOCAL_COMMAND_OPTION_DEFINITION: Record<string, [string, string]> =
   ],
   [DIR_OPTION]: [`--${DIR_OPTION} <path>`, 'The app folder to read (default: where you stand)'],
   [ALL_OPTION]: [`--${ALL_OPTION}`, 'List every item, not the top 10'],
+  [OUT_OPTION]: [
+    `--${OUT_OPTION} <dir>`,
+    'The folder to write the bundle, its assets, its module map and its sidecar into',
+  ],
   [FACTS_OPTION]: [
     `--${FACTS_OPTION} <file>`,
     'Print what to know to write the test of one screen or component of the app',

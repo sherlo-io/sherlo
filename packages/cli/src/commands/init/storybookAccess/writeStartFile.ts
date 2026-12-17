@@ -16,10 +16,10 @@ import fs from 'fs';
 import path from 'path';
 import toPosixPath from '../../../helpers/toPosixPath';
 import { importPath } from '../../../render/initLines';
-import { detectEntryFile } from '../../test/detectBundler';
+import { readMainAsWritten } from '../../test/detectBundler/detectEntryFile';
 import { modeImportLine, startFileBranch } from './startFileBranch';
 
-// What detectEntryFile answers when package.json names no main.
+// What readMainAsWritten answers when package.json names no main.
 const DEFAULT_MAIN = 'index.js';
 
 type StorybookSetupReader = {
@@ -102,7 +102,7 @@ export function storybookSetupReader(): StorybookSetupReader {
  * entry.
  */
 function appEntryRequest(projectRoot: string, startFile: string): string | null {
-  const main = detectEntryFile(projectRoot);
+  const main = readMainAsWritten(projectRoot);
   const mainPath = path.join(fs.realpathSync(projectRoot), main);
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const sourceFiles = require('../../../../../react-native-storybook/metro/sourceFiles');

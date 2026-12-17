@@ -1,7 +1,6 @@
 #import "SherloModuleCore.h"
 #import "CompiledCore.h"
 #import "InspectorHelper.h"
-#import "EasUpdateHelper.h"
 #import "StabilityHelper.h"
 #import "KeyboardHelper.h"
 #import "RestartHelper.h"
@@ -275,10 +274,6 @@ static dispatch_block_t storybookNotDisplayedBlock = nil;
     }
     if (!arrival) return;
 
-    NSString *easUpdateDeeplink = settings[@"easUpdateDeeplink"];
-    if ([easUpdateDeeplink isKindOfClass:[NSString class]]) {
-        [EasUpdateHelper consumeEasUpdateDeeplinkIfNeeded:easUpdateDeeplink];
-    }
     dispatch_group_leave(arrival);
 }
 

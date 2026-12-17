@@ -33,6 +33,7 @@ import getLocalBinariesInfo, {
   type LocalBinariesInfo,
 } from '../helpers/getValidatedBinariesInfoAndNextBuildIndex/getBinariesInfoAndNextBuildIndex/getLocalBinariesInfo';
 import { REAL_BINARY_UPLOAD_EFFECTS } from '../helpers/uploadOrPrintBinaryReuse/uploadBuild';
+import { builtAppIdOf } from './builtAppId';
 import type { PhoneSide } from './phoneSide';
 import uploadStagedArtifacts, {
   type StagedUploadKeys,
@@ -69,6 +70,12 @@ export type NativeBuild = {
     projectRoot: string;
     bundlePath: string;
   }): Promise<GateMetadataInput>;
+  /** The app's id inside one app build (./builtAppId), or undefined when it names none. */
+  readBuiltAppId(
+    platform: Platform,
+    appPath: string,
+    projectRoot: string
+  ): Promise<string | undefined>;
   /** PUT one platform's fresh bundle, assets and manifest to their staged slots. */
   uploadStagedArtifacts(params: {
     platform: Platform;
@@ -86,6 +93,7 @@ export const liveNativeBuild: NativeBuild = {
   putBinary: REAL_BINARY_UPLOAD_EFFECTS.putBinary,
   computeFingerprint: (projectRoot, command) => computeBaseFingerprint(projectRoot, { command }),
   extractGateMetadataFor: (params) => extractGateMetadata(params),
+  readBuiltAppId: builtAppIdOf,
   uploadStagedArtifacts: (params) => uploadStagedArtifacts(params),
 };
 
@@ -240,6 +248,10 @@ export function posedNativeBuild(push: PosedPush | undefined): PosedNativeBuild 
           : {}),
       };
     },
+
+    // A pose states no app id inside an app build: the push reads none, and its phone side is left
+    // out as for any app that names none. Nothing is printed either way.
+    readBuiltAppId: async () => undefined,
 
     // The keys the run would have mirrored onto the build config, from the posed slots; no byte
     // goes anywhere.

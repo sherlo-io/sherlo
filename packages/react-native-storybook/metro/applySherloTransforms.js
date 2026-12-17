@@ -37,7 +37,7 @@ var importEdgesOf = require('./importsOf').importEdgesOf;
 // Module manifest sidecar (SHERLO-1890 Diff Scope - Phase A)
 // ---------------------------------------------------------------------------
 // Emitted on the test:bundled bundling path only: the CLI sets
-// SHERLO_MODULE_MANIFEST=1 in the bundler subprocess it spawns (see the
+// SHERLO_MODULE_MANIFEST to the platform it bundles in the bundler subprocess it spawns (see the
 // serializer below), and off that path the env var is unset so not one byte of
 // this code runs inside a build.
 //
@@ -483,6 +483,31 @@ function describeGeneratedFiles(graph, projectRoot) {
     generated[rel] = { generatedBy: 'storybook-requires', inputs: inputs };
   });
   return generated;
+}
+
+var PHONE_PLATFORMS = ['android', 'ios'];
+
+/**
+ * Whether a graph is the bundle the module map describes. One bundler process can serialize more
+ * than one graph through this serializer (`expo export:embed` for an app with web output "server"
+ * also bundles for web), and the map is one file, so a graph of another platform must never write
+ * it. Metro hands the graph's platform as graph.transformOptions.platform (Metro's Graph keeps the
+ * transformOptions it was built with; Expo's own serializer reads the platform from there too).
+ *
+ * With a platform named, only a graph of exactly that platform writes: a graph naming no platform
+ * cannot be shown to be the phone's, so it writes nothing and the CLI reads no map, which captures
+ * everything. With none named (Expo's cloud, or the switch set to 1), each machine bundles one
+ * phone, so a graph of a phone, or naming no platform, writes, and a graph of any other platform
+ * (web) never does.
+ *
+ * @param {object} graph Metro ReadOnlyGraph passed to the customSerializer
+ * @param {string | null} bundledPlatform the platform the CLI bundles, or null when none is named
+ * @returns {boolean}
+ */
+function graphOfTheBundledPlatform(graph, bundledPlatform) {
+  var platform = graph && graph.transformOptions ? graph.transformOptions.platform : undefined;
+  if (bundledPlatform) return platform === bundledPlatform;
+  return !platform || PHONE_PLATFORMS.indexOf(platform) >= 0;
 }
 
 /**
@@ -1021,13 +1046,17 @@ function applySherloTransforms(result, opts, incoming) {
 
   // ---- Diff Scope module manifest sidecar ----
   // The manifest is emitted on the test:bundled bundling path ONLY: the CLI sets
-  // SHERLO_MODULE_MANIFEST=1 in the bundler subprocess it spawns, scoping emission
-  // to that one child process so every normal build / every other user is
+  // SHERLO_MODULE_MANIFEST to the platform it bundles in the bundler subprocess it spawns, scoping
+  // emission to that one child process so every normal build / every other user is
   // unaffected. On Expo's cloud nothing sets that variable, so a project that holds Sherlo's
   // hand-over file (written by `sherlo test` in EAS mode, uploaded with the project) switches it
   // on too. INDEPENDENT of opts.enabled.
+  var manifestSwitch = process.env.SHERLO_MODULE_MANIFEST;
+  var bundledPlatform = PHONE_PLATFORMS.indexOf(manifestSwitch) >= 0 ? manifestSwitch : null;
   var moduleManifestEnabled =
-    process.env.SHERLO_MODULE_MANIFEST === '1' || fs.existsSync(handOverFilePath(projectRoot));
+    manifestSwitch === '1' ||
+    bundledPlatform !== null ||
+    fs.existsSync(handOverFilePath(projectRoot));
 
   // Off the bundling path the manifest is never emitted, so there is nothing for
   // the serializer wrapper to do. Skip installing it entirely - Sherlo does not
@@ -1055,7 +1084,7 @@ function applySherloTransforms(result, opts, incoming) {
     if (delegateSerializer) {
       sherloCustomSerializer = function sherloSerializer(entryPoint, preModules, graph, options) {
         // Emit the manifest as a pure side-effect; never affects bundle output.
-        if (moduleManifestEnabled) {
+        if (moduleManifestEnabled && graphOfTheBundledPlatform(graph, bundledPlatform)) {
           var serializerProjectRoot = (options && options.projectRoot) || projectRoot;
           emitModuleManifestSidecar(graph, serializerProjectRoot, cacheDir, entryPoint);
         }

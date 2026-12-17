@@ -1,6 +1,7 @@
 /**
  * THE APP'S ID - what the project's own files name the app on a platform: Expo's app.json first,
  * then the native project. Split from ./deviceState, which finds the phone the id is looked for on.
+ * An app whose files name none is read for it by ./builtAppId.
  */
 import fs from 'fs';
 import path from 'path';
@@ -14,7 +15,7 @@ export function appIdOf(platform: SceneDevice['platform'], root: string): string
     | { ios?: { bundleIdentifier?: string }; android?: { package?: string } }
     | undefined;
   const fromExpo = platform === 'ios' ? expo?.ios?.bundleIdentifier : expo?.android?.package;
-  if (fromExpo) return safeId(fromExpo);
+  if (fromExpo) return shellSafeAppId(fromExpo);
 
   if (platform === 'ios') {
     const iosFolder = path.join(root, 'ios');
@@ -26,7 +27,7 @@ export function appIdOf(platform: SceneDevice['platform'], root: string): string
       const ids = [...pbxproj.matchAll(/PRODUCT_BUNDLE_IDENTIFIER = "?([^";]+)"?;/g)]
         .map((match) => match[1])
         .filter((id) => !id.includes('$') && !/tests$/i.test(id));
-      if (ids[0]) return safeId(ids[0]);
+      if (ids[0]) return shellSafeAppId(ids[0]);
     }
     return undefined;
   }
@@ -34,12 +35,12 @@ export function appIdOf(platform: SceneDevice['platform'], root: string): string
   for (const file of ['build.gradle', 'build.gradle.kts']) {
     const gradle = readIfThere(path.join(root, 'android/app', file)) ?? '';
     const id = /applicationId\s*=?\s*["']([^"']+)["']/.exec(gradle)?.[1];
-    if (id) return safeId(id);
+    if (id) return shellSafeAppId(id);
   }
   return undefined;
 }
 
 /** An id goes into a device shell line, so only an id's own characters are taken. */
-function safeId(id: string): string | undefined {
+export function shellSafeAppId(id: string): string | undefined {
   return /^[A-Za-z0-9._-]+$/.test(id) ? id : undefined;
 }

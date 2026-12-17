@@ -1,5 +1,5 @@
 import { Platform } from '@sherlo/api-types';
-import { EAS_BUILD_ON_COMPLETE_COMMAND } from '../../constants';
+import { EAS_BUILD_ON_COMPLETE_COMMAND, platformsNamedIn } from '../../constants';
 import { Command, CommandParams, ValidatedBinariesInfo } from '../../types';
 import throwError from '../throwError';
 import getBinariesInfoAndNextBuildIndex from './getBinariesInfoAndNextBuildIndex';
@@ -48,7 +48,7 @@ async function getValidatedBinariesInfoAndNextBuildIndex(params: Params): Promis
   } else {
     android = params.appBuildPaths.android;
     ios = params.appBuildPaths.ios;
-    platforms = (['android', 'ios'] as const).filter((platform) => params.appBuildPaths[platform]);
+    platforms = platformsNamedIn(params.appBuildPaths);
   }
 
   const { binariesInfo, nextBuildIndex, androidAbis } = await getBinariesInfoAndNextBuildIndex({

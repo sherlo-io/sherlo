@@ -1,4 +1,6 @@
-export const VERIFICATION_TEST_ID = 'sherlo-getStorybook-verification';
+import { SDK_TESTING_SCREEN_TEST_ID } from './sealedCore/seam';
+
+export const VERIFICATION_TEST_ID = SDK_TESTING_SCREEN_TEST_ID;
 export const DUMMY_STORY_ID = 'SherloInitialTestingDummyStory--SherloDummyStory';
 
 // What is on screen in place of a story that failed to render, read off the screen rather than out of

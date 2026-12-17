@@ -20,8 +20,14 @@ export type MetaData = { name: string; valueBoolean?: boolean; valueString?: str
  * EXPO_RUNTIME_VERSION before ENABLED=false - the exact ordering that made the
  * old "return true on the first expo-updates key" parser misclassify an app
  * with updates disabled as enabled.
+ *
+ * `packageName`, when given, is the `<manifest>` tag's `package` attribute (no namespace), as
+ * the build tools write the app's id.
  */
-export function buildAxmlWithMetaData(metaDataList: MetaData[]): Buffer {
+export function buildAxmlWithMetaData(
+  metaDataList: MetaData[],
+  { packageName }: { packageName?: string } = {}
+): Buffer {
   // --- String table (dedup, index-assigned in insertion order) ---
   const strings: string[] = [];
   const indexOf = (s: string): number => {
@@ -39,6 +45,8 @@ export function buildAxmlWithMetaData(metaDataList: MetaData[]): Buffer {
   const STR_META_DATA = indexOf('meta-data');
   const STR_NAME = indexOf('name');
   const STR_VALUE = indexOf('value');
+  const manifestAttributes =
+    packageName === undefined ? [] : [[indexOf('package'), indexOf(packageName)]];
   for (const md of metaDataList) {
     indexOf(md.name);
     if (md.valueString !== undefined) indexOf(md.valueString);
@@ -73,7 +81,7 @@ export function buildAxmlWithMetaData(metaDataList: MetaData[]): Buffer {
   const POOL_START = XML_HEADER_SIZE;
   const POOL_END = POOL_START + poolChunkSize;
   const START_NS_SIZE = 24;
-  const MANIFEST_TAG_SIZE = 36;
+  const MANIFEST_TAG_SIZE = 36 + manifestAttributes.length * 20;
   const META_TAG_SIZE = 36 + 2 * 20;
   const META_END_TAG_SIZE = 24;
   const MANIFEST_END_TAG_SIZE = 24;
@@ -122,7 +130,7 @@ export function buildAxmlWithMetaData(metaDataList: MetaData[]): Buffer {
   w32(pos + 20, STR_NS_URI);
   pos += START_NS_SIZE;
 
-  // Start tag: manifest (no attributes)
+  // Start tag: manifest (its `package`, when given)
   w16(pos, 0x0102);
   w16(pos + 2, 16);
   w32(pos + 4, MANIFEST_TAG_SIZE);
@@ -131,8 +139,16 @@ export function buildAxmlWithMetaData(metaDataList: MetaData[]): Buffer {
   w32(pos + 16, 0xffffffff);
   w32(pos + 20, STR_MANIFEST);
   w32(pos + 24, 0x00140014);
-  w32(pos + 28, 0);
+  w32(pos + 28, manifestAttributes.length);
   w32(pos + 32, 0);
+  manifestAttributes.forEach(([name, value], index) => {
+    const attr = pos + 36 + index * 20;
+    w32(attr, AXML_NO_INDEX);
+    w32(attr + 4, name);
+    w32(attr + 8, value);
+    w32(attr + 12, (AXML_TYPE_STRING << 24) | 8);
+    w32(attr + 16, value);
+  });
   pos += MANIFEST_TAG_SIZE;
 
   // Each meta-data element, in order

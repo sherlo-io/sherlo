@@ -14,7 +14,10 @@
  * getGitInfo is NOT re-tested here (it has a real-git suite); we stub it and
  * assert its output flows verbatim into the payload.
  */
-import { keysTheApiRejects } from './openBuildPlatformConfigKeys';
+import {
+  BUILD_RUN_CONFIG_PLATFORM_INPUT_KEYS,
+  keysTheApiRejects,
+} from './openBuildPlatformConfigKeys';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ---------------------------------------------------------------------------
@@ -484,8 +487,12 @@ describe('the fresh bundle on the platform config', () => {
       baseFingerprints: { android: 'base-fp-android', ios: 'base-fp-ios' },
       projectIndex: 7,
       teamId: 'team1234',
-      // The fake project has no SDK package to take a core file from, so the push goes with none.
-      phoneSides: {},
+      // The fake project has no SDK package to take a core file from, so each platform goes with
+      // no phone side and says why.
+      phoneSides: {
+        android: { phoneSideMissing: 'no-core-file' },
+        ios: { phoneSideMissing: 'no-core-file' },
+      },
       // Asserted ON PURPOSE: the effects bundle is the seam an expectation
       // producer swaps to run this exact step offline. Identity is the assertion.
       effects: mocks.freshBundleEffects,
@@ -539,6 +546,14 @@ describe('the fresh bundle on the platform config', () => {
     const platformConfig = { jsBundleS3Key: 'js-key', bundleHash: 'a-hash' };
 
     expect(keysTheApiRejects(platformConfig)).toEqual([]);
+  });
+
+  it('the open build payload names no update link for either platform', () => {
+    const keysNamingAnUpdate = [...BUILD_RUN_CONFIG_PLATFORM_INPUT_KEYS].filter((key) =>
+      /update/i.test(key)
+    );
+
+    expect(keysNamingAnUpdate).toEqual([]);
   });
 
   it('only registers and bundles the platforms the caller handed a binary for', async () => {

@@ -713,3 +713,102 @@ export default scenes({ scenes: { ${names} } });`;
     expect(manifest.storyClosures['./src/Button.stories.tsx']).not.toContain(PROFILE_SCENES);
   });
 });
+
+/**
+ * One bundler run can serialize more than the phone's graph: `expo export:embed` for an app with
+ * web output "server" also bundles for web in the same process, through the same serializer. The
+ * module map is one file, so it holds only the graph of the platform the CLI asked for.
+ */
+describe('module manifest - the platform being bundled', () => {
+  const ENV_FLAG = 'SHERLO_MODULE_MANIFEST';
+  let root: string;
+
+  beforeEach(() => {
+    root = fs.mkdtempSync(path.join(os.tmpdir(), 'sherlo-manifest-platform-'));
+  });
+  afterEach(() => {
+    delete process.env[ENV_FLAG];
+    fs.rmSync(root, { recursive: true, force: true });
+  });
+
+  function graphFor(platform: string | undefined, storyRelPaths: string[]) {
+    const graph = buildStorybookGraph(root, storyRelPaths);
+    return platform ? { ...graph, transformOptions: { platform } } : graph;
+  }
+
+  /**
+   * Serializes each graph in turn through one serializer, as one bundler process does, and returns
+   * the module map file as it reads after each graph (null while there is none).
+   */
+  function mapAfterEachGraph(graphs: object[]): Array<string | null> {
+    const result = applySherloTransforms(
+      { projectRoot: root, resolver: {}, serializer: { customSerializer: () => 'BYTES' } },
+      { enabled: true }
+    );
+    const manifestPath = path.join(
+      root,
+      'node_modules',
+      '.cache',
+      'sherlo',
+      'module-manifest.json'
+    );
+    return graphs.map((graph) => {
+      result.serializer.customSerializer('index.js', [], graph, { projectRoot: root });
+      return fs.existsSync(manifestPath) ? fs.readFileSync(manifestPath, 'utf8') : null;
+    });
+  }
+
+  function storiesIn(map: string | null): string[] {
+    return Object.keys(JSON.parse(map as string).storyClosures);
+  }
+
+  const PHONE_STORY = 'src/Button.stories.tsx';
+  const WEB_STORY = 'src/Button.web.stories.tsx';
+
+  it("a web graph serialized after the phone's graph leaves the module map of the phone's bundle as it was", () => {
+    process.env[ENV_FLAG] = 'android';
+    const [afterPhone, afterWeb] = mapAfterEachGraph([
+      graphFor('android', [PHONE_STORY]),
+      graphFor('web', [WEB_STORY]),
+    ]);
+
+    expect(storiesIn(afterPhone)).toEqual([`./${PHONE_STORY}`]);
+    expect(afterWeb).toBe(afterPhone);
+  });
+
+  it("a web graph serialized before the phone's graph does not reach the module map", () => {
+    process.env[ENV_FLAG] = 'ios';
+    const [afterWeb, afterPhone] = mapAfterEachGraph([
+      graphFor('web', [WEB_STORY]),
+      graphFor('ios', [PHONE_STORY]),
+    ]);
+
+    expect(afterWeb).toBeNull();
+    expect(storiesIn(afterPhone)).toEqual([`./${PHONE_STORY}`]);
+  });
+
+  it('a graph of the platform being bundled writes the module map as before', () => {
+    process.env[ENV_FLAG] = '1';
+    const [before] = mapAfterEachGraph([graphFor(undefined, [PHONE_STORY])]);
+    fs.rmSync(path.join(root, 'node_modules'), { recursive: true, force: true });
+    process.env[ENV_FLAG] = 'android';
+    const [now] = mapAfterEachGraph([graphFor('android', [PHONE_STORY])]);
+
+    expect(now).not.toBeNull();
+    expect(JSON.parse(now as string)).toEqual(JSON.parse(before as string));
+  });
+
+  it("a graph of the other phone, or of no platform, writes nothing while a phone's bundle is asked for", () => {
+    process.env[ENV_FLAG] = 'android';
+
+    expect(
+      mapAfterEachGraph([graphFor('ios', [PHONE_STORY]), graphFor(undefined, [PHONE_STORY])])
+    ).toEqual([null, null]);
+  });
+
+  it('a web graph writes nothing when no platform is named, as on Expo cloud', () => {
+    process.env[ENV_FLAG] = '1';
+
+    expect(mapAfterEachGraph([graphFor('web', [WEB_STORY])])).toEqual([null]);
+  });
+});

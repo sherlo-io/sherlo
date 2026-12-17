@@ -381,16 +381,16 @@ function execBundler(
   // shell, the eas.json profile's env, `build.env`, then SHERLO_BUILD set to storybook - a push
   // always bundles Storybook alone.
   //
-  // The module manifest is turned ON for this bundler process only (SHERLO-1894 Phase B): the
-  // Sherlo Metro serializer reads SHERLO_MODULE_MANIFEST, so every other build (local dev,
-  // non-Sherlo CI) is unaffected, and the bundle's bytes are the same with it or without it.
+  // The module manifest is turned ON for this bundler process only (SHERLO-1894 Phase B), and
+  // names the platform: the Sherlo Metro serializer writes the map for that platform's graph alone,
+  // never for a web graph made in the same run. Other builds are unaffected; the bytes stay the same.
   const bundlerEnv: NodeJS.ProcessEnv = {
     ...buildEnvironment({
       projectRoot,
       easProfile: buildSettings.easProfile,
       buildEnv: buildSettings.env,
     }),
-    SHERLO_MODULE_MANIFEST: '1',
+    SHERLO_MODULE_MANIFEST: platform,
   };
 
   const command =
@@ -425,8 +425,9 @@ function execBundler(
     const detail = (err.stderr?.toString?.() || '') + (err.stdout?.toString?.() || '');
     throw new Error(
       `${bundlerName} failed for ${platform}:\n` +
-        // The cause is at the end: bundlers print warnings first and the failure last.
-        `${detail.length > 2000 ? `...${detail.slice(-2000)}` : detail}\n` +
+        // The cause is at the end: bundlers print warnings first and the failure last. The head is
+        // kept too, so the bundler's own first line of the failure is never lost.
+        `${detail.length > 3000 ? `${detail.slice(0, 1000)}...${detail.slice(-2000)}` : detail}\n` +
         setupErrorLineFor(detail)
     );
   }

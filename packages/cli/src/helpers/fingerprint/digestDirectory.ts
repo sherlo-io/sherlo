@@ -5,14 +5,17 @@ import { sha256OfBuffer } from '../sha256OfBuffer';
 import { BUILD_WRITTEN_FOLDER_NAMES } from './writtenByABuild';
 
 /**
- * Directory names skipped when digesting a native directory - build output and caches that
- * `@expo/fingerprint` skips too, plus `node_modules` (vouched for by the dependency closure) and
- * `.git`, plus the folders ./writtenByABuild names. A build machine has them, a checkout does
- * not, and neither is an input to the fingerprint.
+ * Folders no project tracks as its own source: `node_modules` (vouched for by the dependency
+ * closure) and `.git`. The kept bundles leave them out too (../../commands/bundle/projectDigest).
  */
-const SKIPPED_DIRECTORY_NAMES = new Set([
-  'node_modules',
-  '.git',
+export const UNTRACKED_FOLDER_NAMES = ['node_modules', '.git'];
+
+/**
+ * Folders a native build writes inside `android/` or `ios/` - build output and caches that
+ * `@expo/fingerprint` skips too, plus the folders ./writtenByABuild names. A build machine has
+ * them, a checkout does not, and none is an input to the fingerprint.
+ */
+export const NATIVE_BUILD_FOLDER_NAMES = [
   'build',
   '.cxx',
   '.gradle',
@@ -20,7 +23,10 @@ const SKIPPED_DIRECTORY_NAMES = new Set([
   'DerivedData',
   'xcuserdata',
   ...BUILD_WRITTEN_FOLDER_NAMES,
-]);
+];
+
+/** Directory names skipped when digesting a native directory. */
+const SKIPPED_DIRECTORY_NAMES = new Set([...UNTRACKED_FOLDER_NAMES, ...NATIVE_BUILD_FOLDER_NAMES]);
 
 const SKIPPED_FILE_NAMES = new Set(['.DS_Store']);
 

@@ -834,6 +834,13 @@ export type ReadinessResult = {
 
 /* ---- The app's views ------------------------------------------------------------------------ */
 
+/**
+ * The testID of the SDK's testing screen, the view the SDK draws every story in. Its background is
+ * the SDK's own, never a story's: the core leaves it out of the views a story draws outside its
+ * wrapper.
+ */
+export const SDK_TESTING_SCREEN_TEST_ID = 'sherlo-getStorybook-verification';
+
 /** What the app's fibers say about each native view, by the view's native tag. */
 export type ViewProps = {
   [nativeTag: number]: {

@@ -7,7 +7,7 @@
  * every run now ships fresh JS, which was the latter's only job). These cases
  * pin that removal at the entry point: the program is built the way `start()`
  * builds it and parsed against real argv, so a command quietly re-registered
- * reds here.
+ * reds here. The words under each command come from ../commandDescriptions.ts.
  *
  * Commander answers an unknown command by printing
  * `error: unknown command '<name>'` on stderr and exiting 1; `--help` prints the
@@ -49,6 +49,7 @@ vi.mock('../helpers/withCommandTimeout', async (importOriginal) => {
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { COMMAND_DESCRIPTION } from '../commandDescriptions';
 import { forgetScenesFlag } from '../helpers/scenesFlag';
 import { installProjectFiles } from '../seams/projectFiles';
 import { installSavedLogins, liveSavedLogins } from '../seams/savedLogins';
@@ -141,14 +142,14 @@ describe('sherlo --help', () => {
     expect(stdout).not.toMatch(/capture-?report/i);
   });
 
-  it('keeps build, --build-cache, fingerprint, project and team out of --help', async () => {
+  it('keeps build, bundle, --build-cache, fingerprint, project and team out of --help', async () => {
     await runCli('--help');
-    for (const hiddenCommand of ['build', 'fingerprint', 'project', 'team']) {
+    for (const hiddenCommand of ['build', 'bundle', 'fingerprint', 'project', 'team']) {
       expect(stdout, hiddenCommand).not.toMatch(new RegExp(`^ {2}${hiddenCommand}\\b`, 'm'));
     }
 
     // Each still works: it answers its own help instead of "unknown command".
-    for (const hiddenCommand of ['fingerprint', 'project', 'team']) {
+    for (const hiddenCommand of ['bundle', 'fingerprint', 'project', 'team']) {
       stdout = '';
       expect(await runCli(hiddenCommand, '--help'), hiddenCommand).toBe(0);
       expect(stdout, hiddenCommand).toContain(`Usage: sherlo ${hiddenCommand}`);
@@ -159,6 +160,22 @@ describe('sherlo --help', () => {
       await runCli(command, '--help');
       expect(stdout, command).not.toContain('--build-cache');
     }
+  });
+
+  it('the bundle help describes the command and offers its four flags', async () => {
+    expect(await runCli('bundle', '--help')).toBe(0);
+
+    expect(stdout).toContain(COMMAND_DESCRIPTION.bundle.split('\n')[0]);
+    for (const flag of [
+      '--platform <platform>',
+      '--out <dir>',
+      '--config <path>',
+      '--projectRoot <path>',
+    ]) {
+      expect(stdout, flag).toContain(flag);
+    }
+    // The kept bundles work, and stay out of the help, as the local build cache does.
+    expect(stdout).not.toContain('--keep-bundles');
   });
 
   it('offers no app build paths: `sherlo test` builds the app itself', async () => {
