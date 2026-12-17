@@ -846,8 +846,9 @@ var exactUndo = require('../src/mocking/exactUndo');
     function serialise(value, depth, seen) {
       if (value === undefined) return { $: 'undefined' };
       if (value === null || typeof value === 'boolean' || typeof value === 'string') return value;
-      if (typeof value === 'number')
+      if (typeof value === 'number') {
         return isFinite(value) ? value : { $: 'number', value: String(value) };
+      }
       if (typeof value === 'bigint') return { $: 'bigint', value: String(value) };
       if (typeof value === 'symbol') return { $unserialisable: 'symbol' };
       if (value === global) return { $: 'global' };
@@ -858,10 +859,12 @@ var exactUndo = require('../src/mocking/exactUndo');
       if (depth > MAX_DEPTH) return { $unserialisable: 'too deep' };
       if (seen.indexOf(value) !== -1) return { $unserialisable: 'cycle' };
       if (typeof ArrayBuffer !== 'undefined') {
-        if (value instanceof ArrayBuffer)
+        if (value instanceof ArrayBuffer) {
           return { $unserialisable: 'ArrayBuffer', byteLength: value.byteLength };
-        if (ArrayBuffer.isView && ArrayBuffer.isView(value))
+        }
+        if (ArrayBuffer.isView && ArrayBuffer.isView(value)) {
           return { $unserialisable: tagOf(value), byteLength: value.byteLength };
+        }
       }
       if (typeof value.then === 'function') return { $unserialisable: 'promise' };
       var tag = tagOf(value);
@@ -869,8 +872,9 @@ var exactUndo = require('../src/mocking/exactUndo');
         var code = value.code === undefined ? null : value.code;
         return { $: 'error', name: value.name, message: value.message, code: code };
       }
-      if (tag === '[object Date]')
+      if (tag === '[object Date]') {
         return { $: 'date', value: isNaN(value.getTime()) ? 'Invalid' : value.toISOString() };
+      }
       seen.push(value);
       try {
         if (Array.isArray(value)) {
@@ -2683,8 +2687,9 @@ var exactUndo = require('../src/mocking/exactUndo');
       }
       // Without its road, the calls native code makes into the bundle's modules go unseen.
       if (!recorder.callableRoad) keepBlindRoadOnce('expoNativeEvent', 'callableModules', true);
-      if (recorder.picturesAt[storyId] === undefined)
+      if (recorder.picturesAt[storyId] === undefined) {
         recorder.picturesAt[storyId] = recorder.order++;
+      }
       var pictureAt = recorder.picturesAt[storyId];
       var recording = {
         storyId: storyId,
