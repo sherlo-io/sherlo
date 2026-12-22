@@ -9,7 +9,6 @@ import { runPose } from "../pose";
 import { readPoseDocument } from "../readPose";
 import type { CommandPose } from "../../../seams/commandPose";
 import type { PosedCaptureDecision } from "../../../seams/serverCalls";
-import "./support/withoutNpx";
 
 describe("a push with no wait", () => {
   it("a staged push that closed at open, with no wait, ends on Nothing needed capturing and prints no link", async () => {

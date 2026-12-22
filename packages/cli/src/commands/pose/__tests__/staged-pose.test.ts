@@ -9,7 +9,6 @@ import { POSES_ROOT, renderPose } from "../catalogue";
 import { runPose } from "../pose";
 import type { CommandPose } from "../../../seams/commandPose";
 import { readPoseDocument } from "../readPose";
-import "./support/withoutNpx";
 
 // Four cases read the same pose, so a run is kept the first time (see posesRunOnce).
 vi.mock("../pose", async (importOriginal) =>

@@ -1,6 +1,5 @@
 import childProcess from "child_process";
 import { describe, expect, it } from "vitest";
-import "./support/withoutNpx";
 
 /** The exit code a start of `command` ends with, and how long it took. */
 function endOf(command: string, args: string[]): Promise<{ code: number | null; ms: number }> {
@@ -12,7 +11,7 @@ function endOf(command: string, args: string[]): Promise<{ code: number | null; 
   });
 }
 
-describe("a posed run starts no real npx", () => {
+describe("no unit test of the CLI starts a real npx", () => {
   it("a start of npx ends at once with exit code 1", async () => {
     const { code, ms } = await endOf("npx", ["expo", "config", "--json"]);
 
