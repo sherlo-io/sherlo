@@ -16,15 +16,13 @@ import { catalogue, renderPose } from '../../catalogue';
 import { runPose } from '../../pose';
 import { readPoseDocument } from '../../readPose';
 import { keepRunsOfPoses } from './keptRuns';
-// Importing it makes every `npx` start fail at once: see the file for the measurement.
-import './withoutNpx';
 
 export const SHARD_COUNT = 32;
 
 /**
  * The most poses one shard may hold. MEASURED: 305 poses rendered one after the other took 7.5 s,
- * 25 ms a pose (an init pose renders twice), once `npx` no longer runs (see ./withoutNpx; before
- * that it was 41.2 s). Sixteen poses are about 0.4 s of work, a twelfth of the five second limit,
+ * 25 ms a pose (an init pose renders twice), with no real `npx` running (./withoutNpx is a setup
+ * file of every unit test; with real starts it is 41.2 s). Sixteen poses are about 0.4 s of work, a twelfth of the five second limit,
  * which leaves room for a full run of the folder slowing a file three or four times. A catalogue
  * that outgrows this raises SHARD_COUNT and adds the shard files.
  */
