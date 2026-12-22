@@ -9,7 +9,6 @@ import { POSES_ROOT } from '../catalogue';
 import { runPose } from '../pose';
 import { readPoseDocument } from '../readPose';
 import { EXIT_TIMEOUT } from '../../../helpers/exitCodes';
-import './support/withoutNpx';
 
 function waitRunsOutPose() {
   const posePath = path.join(POSES_ROOT, 'test', 'wait-runs-out.pose.json');

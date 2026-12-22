@@ -1,6 +1,7 @@
 /**
- * A POSED `sherlo test` SPENDS ITS TIME WAITING ON `npx`, and importing this file takes that wait
- * away: it makes every `npx` start in the test's process fail at once.
+ * NO UNIT TEST OF THE CLI STARTS A REAL `npx`. This file is a setup file of every one (see
+ * `vitest.config.ts`): it makes every `npx` start in the test's process fail at once, because a
+ * posed `sherlo test` otherwise spends its time waiting on them.
  *
  * MEASURED: of the 305 catalogue poses, 43 (all `sherlo test` ones) took about 0.85 s each and the
  * other 262 about 25 ms each, and a heavy pose used 20 ms of CPU: the rest was real `npx` starts
@@ -11,14 +12,15 @@
  * five seconds. The library starts them itself, so no mock of ours can reach them: the start is
  * replaced where it is made, in `child_process`.
  *
- * A start of `npx` becomes a start of this Node that exits 1, which is how `npx` ends in the posed
- * folder. Every other command (the `git` reads) runs as it does. The committed screens still hold:
- * the catalogue compares the bytes.
+ * A start of `npx` becomes a start of the system's `false`, which exits 1, as `npx` ends in the
+ * posed folder. It is a few kilobytes: a Node started in its place costs tens of milliseconds, and
+ * a file of posed pushes starts hundreds. Every other command (the `git` reads) runs as it does.
+ * The committed screens still hold: the catalogue compares the bytes.
  */
 import { createRequire } from 'module';
 
 const childProcess = createRequire(import.meta.url)('child_process') as Record<string, unknown>;
-const FAILS_AT_ONCE = ['-e', 'process.exit(1)'];
+const FAILS_AT_ONCE = '/usr/bin/false';
 
 const startsNpx = (file: unknown): boolean => file === 'npx' || String(file).startsWith('npx ');
 
@@ -30,7 +32,7 @@ for (const name of ['spawn', 'execFile'] as const) {
 
     const [argsOrOptions, ...others] = rest;
     const options = Array.isArray(argsOrOptions) ? others : rest;
-    return original(process.execPath, FAILS_AT_ONCE, ...options);
+    return original(FAILS_AT_ONCE, [], ...options);
   };
 }
 
@@ -38,9 +40,5 @@ const originalExec = childProcess.exec as (...args: unknown[]) => unknown;
 
 childProcess.exec = (command: unknown, ...rest: unknown[]) =>
   startsNpx(command)
-    ? (childProcess.execFile as (...args: unknown[]) => unknown)(
-        process.execPath,
-        FAILS_AT_ONCE,
-        ...rest
-      )
+    ? (childProcess.execFile as (...args: unknown[]) => unknown)(FAILS_AT_ONCE, [], ...rest)
     : originalExec(command, ...rest);
