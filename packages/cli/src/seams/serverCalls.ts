@@ -31,12 +31,25 @@ import {
   type StoriesDiffScopeVariables,
 } from '../helpers/storiesDiffScopeRequest';
 import authTokenFor from '../helpers/authTokenFor';
+import {
+  errorOfScriptedType,
+  errorTypesOfClientError,
+  throwIfAccountDisabled,
+} from '../helpers/accountDisabled';
 import { ServiceRefusedTokenError, throwTokenRefusal } from './serviceRefusedToken';
+import firstMismatch from './firstMismatch';
 import liveGitHubTrade from './liveGitHubTrade';
-import createProjectRequest from '../commands/projectCreate/createProjectRequest';
-import createTeamRequest from '../commands/teamCreate/createTeamRequest';
-import listProjectsRequest from '../commands/projectList/listProjectsRequest';
-import listTeamsRequest from '../commands/teamList/listTeamsRequest';
+import createProjectRequest, {
+  CreateProjectAuthError,
+  CreateProjectNameTooLongError,
+} from '../commands/projectCreate/createProjectRequest';
+import createTeamRequest, { CreateTeamAuthError } from '../commands/teamCreate/createTeamRequest';
+import listProjectsRequest, {
+  ListProjectsAuthError,
+  TeamNotFoundError,
+} from '../commands/projectList/listProjectsRequest';
+import whoAmIRequest from '../commands/init/steps/whoAmIRequest';
+import listTeamsRequest, { ListTeamsAuthError } from '../commands/teamList/listTeamsRequest';
 import type { ProjectCreated } from '../render/projectCreated';
 import type { ProjectList } from '../render/projectList';
 import type { TeamCreated } from '../render/teamCreated';
@@ -110,6 +123,12 @@ export type ServerCalls = {
   createTeam(request: { name: string; personalToken: string }): Promise<TeamCreated>;
 
   listTeams(request: { personalToken: string }): Promise<TeamList>;
+
+  /**
+   * Who the personal token belongs to: the name they signed up with, and their email. Setup names
+   * a team it makes for them after them ("Anna's team").
+   */
+  whoAmI(request: { personalToken: string }): Promise<PersonOfToken>;
 
   listProjects(request: { teamId: string; personalToken: string }): Promise<ProjectList>;
 
@@ -218,6 +237,12 @@ export type FeedbackContext = {
   devices?: Config['devices'];
 };
 
+/**
+ * The person a personal token belongs to. `name` is one string, as they signed up with it. `email`
+ * is null when the service has none for the account.
+ */
+export type PersonOfToken = { name: string; email: string | null };
+
 /** A login the service started for this run: what to open, and what only this run may ask with. */
 export type PendingCliLogin = {
   loginId: string;
@@ -273,9 +298,35 @@ export type CheckStagedGateAnswer = Awaited<ReturnType<SdkClient['checkStagedGat
  */
 export type StoredAppBuildFacts = Pick<StagedGateAnswer, 'storedBase' | 'storedBuildIndex'>;
 
+/**
+ * THE SDK CLIENT'S DOOR to the server: every sdk client the tool makes comes from here, and a call
+ * the service answers with a disabled account fails as {@link AccountDisabledError}, before any
+ * caller reads the error as a refused token.
+ */
+function sdkClientOf(authToken: string): SdkClient {
+  const client = sdkClient({ authToken }, getEndpointUrl()) as unknown as Record<
+    string,
+    (...args: unknown[]) => Promise<unknown>
+  >;
+  const calls = Object.entries(client).map(([name, call]) => {
+    const refusingDisabledAccount = async (...args: unknown[]) => {
+      try {
+        return await call(...args);
+      } catch (error) {
+        throwIfAccountDisabled(errorTypesOfClientError(error));
+        throw error;
+      }
+    };
+
+    return [name, refusingDisabledAccount];
+  });
+
+  return Object.fromEntries(calls) as SdkClient;
+}
+
 /** The one place a push's token becomes a real sdk client - every live operation below goes through it. */
 function clientFor(token: string): SdkClient {
-  return sdkClient({ authToken: authTokenFor(token) }, getEndpointUrl());
+  return sdkClientOf(authTokenFor(token));
 }
 
 /** The shipped answers: the real requests, unchanged. */
@@ -301,6 +352,8 @@ export const liveServerCalls: ServerCalls = {
   createTeam: (request) => createTeamRequest(request),
   listTeams: (request) => listTeamsRequest(request),
   listProjects: (request) => listProjectsRequest(request),
+
+  whoAmI: (request) => whoAmIRequest(request),
 
   openBuild: ({ token, ...request }) => clientFor(token).openBuild(request),
 
@@ -341,14 +394,12 @@ export const liveServerCalls: ServerCalls = {
 
   // A login's token is a personal token, sent whole: it has no parts the way a project token has.
   logOutCli: async ({ personalToken }) => {
-    await sdkClient({ authToken: personalToken }, getEndpointUrl())
-      .logOutCli()
-      .catch(throwTokenRefusal);
+    await sdkClientOf(personalToken).logOutCli().catch(throwTokenRefusal);
   },
 
   // The context travels as JSON text; the service reads the sender's team from `project.teamId`.
   sendFeedback: async ({ personalToken, kind, report, context }) =>
-    sdkClient({ authToken: personalToken }, getEndpointUrl())
+    sdkClientOf(personalToken)
       .sendFeedback({ kind, report, context: JSON.stringify(context) })
       .catch(throwTokenRefusal),
 
@@ -362,7 +413,7 @@ const NO_CREDENTIAL_PLACEHOLDER = 'no-credential';
 
 /** An sdk client that sends no credential - for the login's own two questions. */
 function clientWithNoCredential(): SdkClient {
-  return sdkClient({ authToken: NO_CREDENTIAL_PLACEHOLDER }, getEndpointUrl());
+  return sdkClientOf(NO_CREDENTIAL_PLACEHOLDER);
 }
 
 let installed: ServerCalls = liveServerCalls;
@@ -385,8 +436,33 @@ export function installServerCalls(next: ServerCalls): () => void {
 /* The posed server                                                           */
 /* ========================================================================== */
 
+/** The errors the service's answer names by kind, each made from the service's own words. */
+const NAMED_SERVER_ERRORS = new Map<string, new (message: string) => Error>([
+  ['TeamNotFoundError', TeamNotFoundError],
+  ['ListTeamsAuthError', ListTeamsAuthError],
+  ['CreateTeamAuthError', CreateTeamAuthError],
+  ['ListProjectsAuthError', ListProjectsAuthError],
+  ['CreateProjectAuthError', CreateProjectAuthError],
+]);
+
 /** The error the server sends, as the tool's client surfaces it. */
-export type ApiError = { error: string };
+export type ApiError = {
+  error: string;
+  /**
+   * The client's own error kind, where a command answers it apart: a team the person is not in, or
+   * a refusal of the team list, of a new team, of a team's project list or of a new project, a
+   * project name over the service's limit.
+   */
+  errorName?:
+    | 'TeamNotFoundError'
+    | 'ListTeamsAuthError'
+    | 'CreateTeamAuthError'
+    | 'ListProjectsAuthError'
+    | 'CreateProjectAuthError'
+    | 'CreateProjectNameTooLongError';
+  /** A call that never reached the service: the network's own code, as fetch puts it on the error. */
+  cause?: { code: string };
+};
 
 /**
  * What `getBuildStatus` answers: THE WIRE'S OWN SHAPE (../helpers/buildStatusRequest), named here
@@ -629,7 +705,8 @@ export type ScriptedCall =
   | {
       call: 'createProject';
       with: { teamId: string; name: string };
-      answer: { name: string; index: number; projectToken: string } | ApiError;
+      /** `projectToken` is read and ignored: poses signed before the service stopped making one state it. */
+      answer: { name: string; index: number; projectToken?: string } | ApiError;
     }
   | {
       call: 'createTeam';
@@ -639,10 +716,27 @@ export type ScriptedCall =
   | {
       call: 'listTeams';
       with: Record<string, never>;
-      /** `role` is the caller's membership role, or null when the API does not say. */
+      /**
+       * `role` is the caller's membership role, or null when the API does not say. `featureFlags`
+       * is what the service switched on for the team; a flag left out is off.
+       */
       answer:
-        | { teams: Array<{ id: string; name: string; projectCount: number; role: string | null }> }
+        | {
+            teams: Array<{
+              id: string;
+              name: string;
+              projectCount: number;
+              role: string | null;
+              featureFlags?: { scenes?: boolean; agentSkills?: boolean };
+            }>;
+          }
         | ApiError;
+    }
+  | {
+      /** Who the personal token belongs to: their name as they signed up with it, and their email. */
+      call: 'whoAmI';
+      with: Record<string, never>;
+      answer: { name: string; email: string } | ApiError;
     }
   | {
       call: 'listProjects';
@@ -804,8 +898,15 @@ export type PosedServerCalls = ServerCalls & {
  * the one the command asked for and its `with` has to match the arguments the command asked it
  * with - otherwise the call is refused, because an answer scripted for a different question is
  * not evidence about anything.
+ *
+ * A POSE THAT STOPS WHILE WAITING (`stopsWhileWaiting`) passes `stopTheRun`: a call past the end of
+ * the script is then where the run stops, still waiting - it is answered with what `stopTheRun`
+ * returns, a promise that never settles - and never a refusal.
  */
-export function posedServerCalls(script: ScriptedCall[]): PosedServerCalls {
+export function posedServerCalls(
+  script: ScriptedCall[],
+  stopTheRun?: () => Promise<never>
+): PosedServerCalls {
   const remaining = [...script];
   const refusals: UnscriptedCall[] = [];
 
@@ -814,6 +915,7 @@ export function posedServerCalls(script: ScriptedCall[]): PosedServerCalls {
     const next = remaining.shift();
 
     if (!next) {
+      if (stopTheRun) return stopTheRun();
       throw refuse(call, `the pose scripts no further calls, and the command made a \`${call}\``);
     }
 
@@ -827,11 +929,33 @@ export function posedServerCalls(script: ScriptedCall[]): PosedServerCalls {
     const mismatch = firstMismatch(next.with, askedWith);
     if (mismatch) throw refuse(call, mismatch);
 
-    // An error the server sent is raised the way the real client raises one, so the command's own
-    // refusal - its wording, its exit code - is what the screen shows.
+    // A server error is raised as the real client raises it, so the command's own refusal shows.
     const answer = next.answer as Record<string, unknown> | null;
     if (answer !== null && typeof answer === 'object' && 'error' in answer) {
-      throw new Error(String(answer.error));
+      // A team the person is not in is its own kind, as the real client raises it, so setup can
+      // answer it as no access rather than with the service's words. A refusal is its own kind
+      // too: of the team list, a refused login; of a team's project list, a dead login or a team
+      // out of reach, which setup tells apart.
+      const NamedError = NAMED_SERVER_ERRORS.get(String(answer.errorName));
+      if (NamedError) throw new NamedError(String(answer.error));
+      // A name over the service's limit: setup says the limit and how to give a shorter name.
+      if (answer.errorName === 'CreateProjectNameTooLongError') {
+        throw new CreateProjectNameTooLongError(String(answer.error), {
+          name: String(askedWith.name),
+          teamId: String(askedWith.teamId),
+        });
+      }
+      // A call that never reached the service is raised as node-fetch raises it: a FetchError of
+      // type 'system' with the network's code, and no host.
+      const networkCause = answer.cause as ApiError['cause'];
+      if (networkCause) {
+        throw Object.assign(new Error(String(answer.error)), {
+          type: 'system',
+          code: networkCause.code,
+        });
+      }
+      // Any other scripted error, a disabled account included, as the real requests raise it.
+      throw errorOfScriptedType(String(answer.error));
     }
 
     return next.answer;
@@ -862,6 +986,8 @@ export function posedServerCalls(script: ScriptedCall[]): PosedServerCalls {
     createTeam: async ({ name }) => answerFor('createTeam', { name }) as TeamCreated,
 
     listTeams: async () => answerFor('listTeams', {}) as TeamList,
+
+    whoAmI: async () => answerFor('whoAmI', {}) as PersonOfToken,
 
     listProjects: async ({ teamId }) => answerFor('listProjects', { teamId }) as ProjectList,
 
@@ -1095,47 +1221,4 @@ function stagedUploadUrlsAnswerOf(
       ])
     ),
   } as unknown as StagedUploadUrlsAnswer;
-}
-
-/**
- * The first argument the pose and the command disagree about, said in one sentence.
- *
- * `platforms` IS COMPARED AS A SET, NOT AS AN ARRAY - same members, any order. The two call sites
- * that assemble it disagree with each other about the order: `getPlatformsToTest` walks `devices`
- * in sherlo.config.json, and a real push instead walks the binaries the command line named, where
- * `--android` is written before `--ios`. Neither order is a claim about behaviour - it is which
- * object the tool happened to iterate - so a pose asserting one order over the other would be
- * asserting an implementation detail, and refusing the WHOLE RUN to do it (this cost the Diff
- * Scope saga two capture rounds: run 35415047617 posed `["android","ios"]` against a
- * `getNextBuildInfo` made with `["ios","android"]`, and after that order was "fixed", run
- * 35451053180 refused on `getStagedUploadUrls` making the SAME call with the OTHER order). Every
- * other argument a pose scripts is either a scalar or, like `checkStagedGate`'s `platform`, a
- * single value - `platforms` is the only array among them, so this is the one field this
- * comparison treats specially.
- */
-function firstMismatch(
-  scripted: Record<string, unknown>,
-  asked: Record<string, unknown>
-): string | undefined {
-  for (const field of Object.keys(scripted)) {
-    if (field === 'platforms' && sameSetOfPlatforms(scripted[field], asked[field])) continue;
-
-    const expected = JSON.stringify(scripted[field]);
-    const actual = JSON.stringify(asked[field]);
-    if (expected !== actual) {
-      return `the pose scripts it with \`${field}\` = ${expected}, and the command made it with ${actual}`;
-    }
-  }
-
-  return undefined;
-}
-
-/** Whether two values are both arrays holding the same platforms, order aside. */
-function sameSetOfPlatforms(scripted: unknown, asked: unknown): boolean {
-  if (!Array.isArray(scripted) || !Array.isArray(asked)) return false;
-  if (scripted.length !== asked.length) return false;
-
-  const sortedScripted = [...scripted].sort();
-  const sortedAsked = [...asked].sort();
-  return sortedScripted.every((platform, index) => platform === sortedAsked[index]);
 }

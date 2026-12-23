@@ -1,8 +1,10 @@
 import { findUp } from 'find-up';
 import { existsSync } from 'fs';
 import { readFile } from 'fs/promises';
-import { dirname, join } from 'path';
-import { getCwd, getErrorWithCustomMessage, throwError } from '../../../helpers';
+import { dirname, join, relative } from 'path';
+import getCwd from '../../../helpers/getCwd';
+import nearestFolderHolding from '../../../helpers/nearestFolderHolding';
+import parseJsonOrRefuse, { refuseInvalidJson } from '../helpers/parseJsonOrRefuse';
 
 async function findPackageJsonPaths(): Promise<{
   current: string | null;
@@ -33,19 +35,16 @@ export default findPackageJsonPaths;
 /**
  * Finds node_modules/<packageName>/package.json from the project folder upward, by the folder the
  * package is installed in. An alias ("react-native": "npm:other@1") installs a package whose
- * name field differs from its folder, so the name is never compared.
+ * name field differs from its folder, so the name is never compared. `from` is the project folder,
+ * the command's own folder when not given.
  */
-export function findInstalledPackageJsonPath(packageName: string): string | null {
-  let directory = getCwd();
-
-  while (true) {
-    const candidate = join(directory, 'node_modules', packageName, PACKAGE_JSON);
-    if (existsSync(candidate)) return candidate;
-
-    const parent = dirname(directory);
-    if (parent === directory) return null;
-    directory = parent;
-  }
+export function findInstalledPackageJsonPath(
+  packageName: string,
+  from: string = getCwd()
+): string | null {
+  const installedFile = join('node_modules', packageName, PACKAGE_JSON);
+  const folder = nearestFolderHolding(from, installedFile, { rootCounts: true });
+  return folder === undefined ? null : join(folder, installedFile);
 }
 
 /* ========================================================================== */
@@ -53,22 +52,20 @@ export function findInstalledPackageJsonPath(packageName: string): string | null
 const PACKAGE_JSON = 'package.json';
 
 async function isMonorepoRoot(packageJsonPath: string): Promise<boolean> {
-  let packageJson;
-
-  try {
-    packageJson = JSON.parse(await readFile(packageJsonPath, 'utf-8'));
-  } catch (error) {
-    throwError({
-      type: 'unexpected',
-      error: getErrorWithCustomMessage(error, `Invalid ${packageJsonPath}`),
-    });
-  }
+  const shownPath = relative(getCwd(), packageJsonPath) || packageJsonPath;
+  // A file that cannot be read is refused the same way as one that cannot be parsed.
+  const text = await readFile(packageJsonPath, 'utf-8').catch((error) =>
+    refuseInvalidJson(shownPath, error)
+  );
+  const packageJson = parseJsonOrRefuse<{ workspaces?: unknown }>(text, shownPath);
 
   // Check for workspaces in package.json (npm/yarn/bun)
   if (packageJson.workspaces) return true;
 
-  // Check for pnpm-workspace.yaml
-  const pnpmWorkspacePath = join(dirname(packageJsonPath), 'pnpm-workspace.yaml');
+  return existsSync(pnpmWorkspaceFile(dirname(packageJsonPath)));
+}
 
-  return existsSync(pnpmWorkspacePath);
+/** pnpm lists a monorepo's workspaces in this file beside the root package.json, not in it. */
+export function pnpmWorkspaceFile(rootFolder: string): string {
+  return join(rootFolder, 'pnpm-workspace.yaml');
 }

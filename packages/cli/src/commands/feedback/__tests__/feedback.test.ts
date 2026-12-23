@@ -6,6 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import feedback from '../feedback';
+import { AccountDisabledError } from '../../../helpers/accountDisabled';
 import { captureTranscript } from '../../../helpers/transcriptSink';
 import {
   installProjectFiles,
@@ -259,6 +260,18 @@ describe('sherlo feedback', () => {
     expect(savedLoginLeft).toBe(true);
     expect(plain(printed)).not.toContain('Feedback sent');
   });
+
+  it('says the account is disabled and keeps the saved login when the service answers AccountDisabled', async () => {
+    const { refusal, savedLoginLeft } = await runFeedback({
+      service: 'refuses-a-disabled-account',
+    });
+
+    expect(plain(refusal)).toContain(
+      'Your Sherlo account is disabled. Contact us at contact@sherlo.io.'
+    );
+    expect(plain(refusal)).not.toContain('could not be reached');
+    expect(savedLoginLeft).toBe(true);
+  });
 });
 
 /* ========================================================================== */
@@ -271,7 +284,11 @@ type World = {
   words?: string[];
   dryRun?: boolean;
   loggedIn?: boolean;
-  service?: 'unreachable' | 'refuses-the-token' | 'refuses-the-day-limit';
+  service?:
+    | 'unreachable'
+    | 'refuses-the-token'
+    | 'refuses-the-day-limit'
+    | 'refuses-a-disabled-account';
   stdinIsATerminal?: boolean;
   env?: Record<string, string>;
   files?: PosedFiles;
@@ -298,6 +315,7 @@ async function runFeedback(world: World) {
         sent.push({ kind: request.kind, report: request.report, context: request.context });
         if (world.service === 'unreachable') throw new Error('fetch failed');
         if (world.service === 'refuses-the-token') throw new ServiceRefusedTokenError();
+        if (world.service === 'refuses-a-disabled-account') throw new AccountDisabledError();
         if (world.service === 'refuses-the-day-limit') {
           throw { graphQLErrors: [{ errorType: 'FeedbackDayLimitReached' }] };
         }

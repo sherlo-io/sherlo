@@ -11,7 +11,7 @@ Typography - Scales   needs review  two baselines (Test 2, Test 4)
 Typography - Dense    no changes    Test 1
 Sanity/Hello - Basic  approved      Test 1
 
-🔗 Review: [36mhttps://<APP_HOST>/build?t=<TEAM>&p=<PROJECT>&b=<BUILD>[39m
+🔗 Review: [36mhttps://<WEB_APP_HOST>/build?t=<TEAM_ID>&p=7&b=<BUILD_ID>[39m
 
 
 [exit 0]

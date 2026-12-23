@@ -72,7 +72,8 @@ describe('sherlo logout', () => {
 
     expect(refusals).toEqual([]);
     expect(plain(screen)).toContain(
-      `ERROR: Deleted the login of ${ANNA.email} from this computer, but Sherlo could not be reached to end it there.`
+      // The signed-in address folds to <USER_EMAIL> on the pose.
+      `ERROR: Deleted the login of <USER_EMAIL> from this computer, but Sherlo could not be reached to end it there.`
     );
     expect(plain(screen)).toContain('It ends by itself after 90 days unused.');
     expect(plain(screen)).not.toContain('Logged out');
@@ -92,6 +93,18 @@ describe('sherlo logout', () => {
     expect(loginLeftSaved).toBeUndefined();
     expect(plain(printed)).toContain(`Logged out ${ANNA.email}`);
     expect(plain(printed)).not.toContain('could not be reached');
+  });
+
+  it('says the account is disabled and keeps the saved login when the service answers AccountDisabled', async () => {
+    const { journal, refusal, loginLeftSaved } = await runLogoutOnSeams({
+      api: [{ call: 'logOutCli', with: {}, answer: { error: 'AccountDisabled' } }],
+      logins: { [SERVICE_ADDRESS]: ANNA },
+    });
+
+    expect(refusal).toContain('Your Sherlo account is disabled. Contact us at contact@sherlo.io.');
+    expect(refusal).not.toContain('could not be reached');
+    expect(journal).toEqual([`ended the login ${ANNA.token}`]);
+    expect(loginLeftSaved).toEqual(ANNA);
   });
 
   it('says it is not logged in and exits 0 when no login is saved', async () => {

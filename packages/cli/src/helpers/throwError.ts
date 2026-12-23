@@ -1,4 +1,5 @@
 import chalk from 'chalk';
+import { AccountDisabledError } from './accountDisabled';
 import { blankSecrets } from './blankSecrets';
 import printLink from './printLink';
 import reporting from './reporting';
@@ -22,6 +23,10 @@ type UnexpectedErrorParams = {
 type ErrorType = 'default' | 'unexpected';
 
 function throwError(params: Params): never {
+  // A disabled account already carries its final words and is not reported: it passes untouched.
+  const handedIn = params.type === 'unexpected' ? params.error : params.errorToReport;
+  if (handedIn instanceof AccountDisabledError) throw handedIn;
+
   reportError(params);
 
   const error: Error & { skipReporting?: boolean; cause?: Error } = new Error(

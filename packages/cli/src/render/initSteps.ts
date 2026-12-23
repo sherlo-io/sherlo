@@ -1,16 +1,15 @@
 /**
- * WHAT `sherlo init` PRINTS AS IT GOES: one line per step, then the
- * next steps in a section of their own, then the feedback line.
+ * WHAT `sherlo init` PRINTS AS IT GOES: one line per step.
  *
  * Every step ends in one line, so the whole run fits on one screen, and a rerun reads as the same
- * list with each finished step marked as already done. The next steps keep a titled section,
- * because they are what the person, or their agent, does next.
+ * list with each finished step marked as already done. The next steps are ./initNextSteps, the
+ * feedback line ./initFeedback.
  *
  * Pure, like everything under ./: state in, print-call arguments out.
  */
 import chalk from 'chalk';
-import { renderSectionTitle } from './initLines';
-import { GITHUB_WORKFLOW_PATH } from './initWorkflow';
+import typedInitCommand from '../commands/init/typedInitCommand';
+import { renderCode } from './initLines';
 
 /** How wide the step names are padded, so every step's detail starts in the same column. */
 const STEP_NAME_WIDTH = 22;
@@ -42,9 +41,44 @@ export function renderStepLine({
 }): string {
   // A step with nothing to add but that it was already done reads `(already done)` alone.
   const alreadyDoneMark = outcome === 'already' ? chalk.dim('(already done)') : '';
-  const shownDetail = [detail, alreadyDoneMark].filter((part) => part !== '').join(' ');
+  // THE DETAIL IS SECONDARY, so it is dimmed and the step names read first.
+  const shownDetail = [detail === '' ? '' : chalk.dim(detail), alreadyDoneMark]
+    .filter((part) => part !== '')
+    .join(' ');
 
   return `${chalk.green('✔')} ${name.padEnd(STEP_NAME_WIDTH)} ${shownDetail}`;
+}
+
+/**
+ * The config step's line: the file alone, never the devices in it. `existed`: the app had a
+ * sherlo.config.json before this run, so setup updated it.
+ */
+export function renderConfigLine({
+  outcome,
+  existed,
+  file,
+}: {
+  outcome: StepOutcome;
+  existed: boolean;
+  file: string;
+}): string {
+  return renderStepLine({
+    outcome,
+    name: outcome === 'done' && existed ? 'Updated config' : 'Created config',
+    detail: file,
+  });
+}
+
+/**
+ * The line for the pnpm settings file setup wrote so pnpm runs Storybook's install scripts: a file
+ * of the person's that setup changed is named, as metro.config.js is. `had`: the file was there.
+ */
+export function renderPnpmSettingsLine({ had, file }: { had: boolean; file: string }): string {
+  return renderStepLine({
+    outcome: 'done',
+    name: had ? 'Updated pnpm settings' : 'Created pnpm settings',
+    detail: file,
+  });
 }
 
 /** The line a step that failed prints, above the error that says why. */
@@ -53,215 +87,227 @@ export function renderFailedStepLine(name: string): string[] {
 }
 
 /**
- * The next steps, in their own section, numbered in the order they are done. The first ones
- * depend on the Storybook the project had:
- *
- *   - `installed`: setup installed Storybook just now, on its default setup, which needs nothing in
- *     the app. Its stories are Storybook's examples, so the step is to replace them with the app's own.
- *   - `default-setup`: `.rnstorybook/index` registers the app's root, and Sherlo reaches Storybook
- *     with no change to the app - no Storybook step at all.
- *   - `old-setup`: Storybook renders from the app's own root. Two equal choices, the recommended one
- *     first: move to the default setup (upgrading Storybook first when it predates it), or keep the
- *     old setup and follow Sherlo's guide for it.
- *
- * The person reads "the default setup" and "the old setup", the same names everywhere. The docs have
- * no default-setup tab, so the default setup links the Storybook access section plainly; the old
- * setup keeps its `?storybook=integrated` tab.
- *
- * Then CI in a section of its own: it is for later, not the first run.
+ * Setup's steps, by what each one did. SETUP'S STEP NAMES ARE WRITTEN HERE, with every other line
+ * it prints, so the reach test (../commands/pose/__tests__/initRenderReach.test.ts) sees which ones
+ * a pose draws; `sherlo test` names its own steps (./testSteps).
  */
-/**
- * ONE TEXT FOR A PERSON AND AN AGENT: each step says what to do and the one
- * detail needed to do it, then links the docs. Most agents ask before opening a link, or run with no
- * network, and Vercel's evals found docs in front of an agent beat docs behind a link - so the
- * detail is in the output; the rest of the topic stays in the docs, where it is kept up to date.
- */
-export function renderNextSteps({
-  storybook,
-  storybookVersion,
-  addedGithubWorkflow,
-  projectPageUrl,
+export type InitStep =
+  | 'checked-the-app'
+  | 'logged-in'
+  | 'using-team'
+  | 'using-project'
+  | 'created-team'
+  | 'created-project'
+  | 'installed-storybook'
+  | 'installed-sherlo'
+  | 'updated-sherlo'
+  | 'created-metro-config'
+  | 'updated-metro-config'
+  | 'updated-storybook-start-file'
+  | 'added-github-workflow'
+  | 'added-agent-skill';
+
+/** The one line a finished step of setup prints. */
+export function renderInitStepLine({
+  step,
+  outcome,
+  detail,
 }: {
-  storybook: 'installed' | 'default-setup' | 'old-setup';
-  /** The installed `@storybook/react-native` version, which says whether the default setup needs an upgrade first. */
-  storybookVersion: string | undefined;
-  /** Whether the project has the GitHub workflow setup adds, so the CI section can name it. */
-  addedGithubWorkflow: boolean;
-  /** The project's page in the web app, where a CI token is made. */
-  projectPageUrl: string;
-}): string[] {
-  const defaultSetupChoice = hasDefaultSetup(storybookVersion)
-    ? "a) Switch to Storybook's default setup (recommended):"
-    : `a) Upgrade Storybook to ${DEFAULT_SETUP_SINCE} or newer and switch to its default setup (recommended):`;
-
-  // EVERY STEP IS A TITLE AND ITS CONTENT: a bold line saying what, then indented lines in plain
-  // weight, nothing dimmed, so a recommendation reads as clearly as the step it sits in.
-  const storybookSteps: Record<typeof storybook, Array<{ title: string; content: string[] }>> = {
-    installed: [
-      {
-        title: 'Replace the example stories',
-        // A FEW SIMPLE COMPONENTS FIRST, AND WHERE STORYBOOK LOOKS: an agent told to write "your
-        // components' stories" writes them where Storybook never loads them. The how is Sherlo's own
-        // guide, inside the SDK package setup installs, so any agent reads it with no network and no
-        // restart. The SDK package does not ship the guide yet.
-        content: [
-          // "A few to start", never "simple ones": a person must not read that Sherlo only copes
-          // with trivial components. Which ones to begin with is the guide's.
-          // WHY FIRST, THEN WHAT, THEN WHERE THE REST IS: a person reads why it
-          // matters - their real UI gets tested - and an agent gets each action it must take. The
-          // folder is named as Storybook's examples, so nobody takes it for where stories belong.
-          "Sherlo tests what your stories show, so write them for your app's components",
-          "and delete Storybook's examples in .rnstorybook/stories.",
-          'Storybook loads only the folders listed in .rnstorybook/main.ts, so add yours there.',
-          `Guide: ${chalk.cyan(STORIES_GUIDE_PATH)}`,
-        ],
-      },
-    ],
-    'default-setup': [],
-    'old-setup': [
-      {
-        title: 'Give Sherlo access to Storybook - pick one:',
-        content: [
-          defaultSetupChoice,
-          `   ${chalk.cyan('https://sherlo.io/docs/setup#storybook-access')}`,
-          'b) Or keep your setup and follow our guide for it:',
-          `   ${chalk.cyan('https://sherlo.io/docs/setup?storybook=integrated#storybook-access')}`,
-        ],
-      },
-    ],
-  };
-
-  const steps = [
-    ...storybookSteps[storybook],
-    { title: 'Run your first visual test', content: [chalk.cyan('npx sherlo test')] },
-  ];
-
-  // ONE STEP IS NOT A LIST: it gets a singular title and no number. Content lines start in one
-  // column everywhere in this section, the CI link's included.
-  const stepLines =
-    steps.length === 1
-      ? [chalk.bold(steps[0].title), ...steps[0].content.map((line) => `   ${line}`), '']
-      : steps.flatMap(({ title, content }, index) => [
-          chalk.bold(`${index + 1}. ${title}`),
-          ...content.map((line) => (line === '' ? '' : `   ${line}`)),
-          '',
-        ]);
-
-  // Short, and its own section, so the link needs no indent. The token is
-  // made in the Sherlo web app - named so, because "app" alone reads as the person's own app.
-  // WHAT RUNS THE TEST IS SAID, NOT ASSUMED: on GitHub the workflow setup
-  // added does it; on any other CI nothing does until the team adds the command, so the section
-  // says so - the same two cases the web app's how-to has.
-  const ciLines = addedGithubWorkflow
-    ? [
-        `${chalk.bold(GITHUB_WORKFLOW_PATH)} tests every pull request once it has a CI token.`,
-        `Create one in the Sherlo web app and save it as the ${chalk.bold(
-          'SHERLO_TOKEN'
-        )} repository secret:`,
-        chalk.cyan(projectPageUrl),
-      ]
-    : [
-        'Create a CI token in the Sherlo web app and save it as a secret in your CI:',
-        chalk.cyan(projectPageUrl),
-        `Then run on every pull request: ${chalk.cyan('npx sherlo test --token <your secret>')}`,
-      ];
-
-  return [
-    // The underline is one longer than the title: the emoji is counted as one character and drawn as two.
-    ...(steps.length === 1
-      ? renderSectionTitle('👉 Next step', 12)
-      : renderSectionTitle('👉 Next steps', 13)),
-    // The last step's blank line goes: the section title brings its own two.
-    ...stepLines.slice(0, -1),
-    ...renderSectionTitle('🔁 Test every pull request', 26),
-    ...ciLines,
-  ];
+  step: InitStep;
+  outcome: StepOutcome;
+  detail: string;
+}): string {
+  return renderStepLine({ outcome, name: initStepName(step), detail });
 }
 
-/** Sherlo's guide to writing stories, inside the SDK package setup installs. */
-const STORIES_GUIDE_PATH = 'node_modules/@sherlo/react-native-storybook/guides/writing-stories.md';
-
-/** The first `@storybook/react-native` with the default setup, whose own entry starts the app. */
-const DEFAULT_SETUP_SINCE = '10.4';
-
-function hasDefaultSetup(storybookVersion: string | undefined): boolean {
-  const [major = 0, minor = 0] = (storybookVersion ?? '').split('.').map(Number);
-  return major > 10 || (major === 10 && minor >= 4);
+function initStepName(step: InitStep): string {
+  switch (step) {
+    case 'checked-the-app':
+      // "THE APP", NOT "THE PROJECT": project is the Sherlo project the later steps create or use.
+      return 'Checked the app';
+    case 'logged-in':
+      return 'Logged in';
+    case 'using-team':
+      return 'Using team';
+    case 'using-project':
+      return 'Using project';
+    case 'created-team':
+      return 'Created team';
+    case 'created-project':
+      return 'Created project';
+    case 'installed-storybook':
+      return 'Installed Storybook';
+    case 'installed-sherlo':
+      return 'Installed Sherlo';
+    case 'updated-sherlo':
+      return 'Updated Sherlo';
+    case 'created-metro-config':
+      return 'Created Metro config';
+    case 'updated-metro-config':
+      return 'Updated Metro config';
+    // NAMED BY THE FILE IT CHANGED, like the config and Metro lines, short enough for the column;
+    // the detail names the file (.rnstorybook/index.ts).
+    case 'updated-storybook-start-file':
+      return 'Updated start file';
+    case 'added-github-workflow':
+      return 'Added GitHub workflow';
+    case 'added-agent-skill':
+      return 'Added agent skill';
+  }
 }
 
 /**
- * WHO READS THE FEEDBACK LINE: a person's terminal gets the line for a
- * person; anything else - an agent's shell, a CI log - gets one addressed to agents, after a
- * finished run as much as after a failed one.
- *
- * THE LINES INFORM, NEVER ORDER: an agent may ignore or
- * flag an instruction inside a command's output as prompt injection, so they say what is possible.
- * They point at `npx sherlo feedback --help`, which explains how a report is written. They are
- * init's own: the feedback command invites from no other command.
+ * The agent skill step's line: the skill, the folders it was written in, and the files that point
+ * the coding agent at it (AGENTS.md always, CLAUDE.md when the app has one that does not import
+ * AGENTS.md), each told as created or updated in this run, like the config and Metro lines, and as
+ * named in when this run left it as it was. Paths are from the app's folder.
  */
-export type FeedbackReader = 'person' | 'agent';
-
-const FEEDBACK_HELP = 'npx sherlo feedback --help';
-
-/**
- * One separator for every side note at the end of a run, finished or failed.
- * Functions, not constants: colour is decided per run, after this module loads.
- */
-// A THIN LINE, NOT THE SECTION TITLES' DOUBLE ONE, so a side note never
-// reads as a section of its own.
-const sideNoteSeparator = (): string[] => [chalk.dim('─'.repeat(10)), ''];
-
-const agentFeedbackLine = (): string =>
-  `AI agents: report anything unclear or broken to the Sherlo team: ${chalk.cyan(FEEDBACK_HELP)}`;
-
-/**
- * What a finished run ends with, for an agent only: a person who just
- * finished setting up has nothing to report, and the last line they read should be the next step.
- */
-export function renderFeedbackLine({ reader }: { reader: FeedbackReader }): string[] {
-  if (reader === 'person') return [];
-
-  return ['', ...sideNoteSeparator(), agentFeedbackLine()];
-}
-
-/**
- * What a failed run ends with, in place of the tool's usual help footer: one block, so feedback
- * and help read as one place to turn.
- */
-export function renderStuckBlock({
-  reader,
-  isLoggedIn,
-  discordUrl,
-  contactEmail,
+export function renderAgentSkillLine({
+  outcome,
+  skillsFolders,
+  pointerFiles,
 }: {
-  reader: FeedbackReader;
-  /** `sherlo feedback` needs the saved login, so a run that failed before it offers no feedback line. */
-  isLoggedIn: boolean;
-  discordUrl: string;
-  contactEmail: string;
-}): string[] {
-  // AN AGENT CAN FIX IT ITSELF: the person should only have to ask for
-  // setup. Said as what is possible, not as an order, for the reason above.
-  const agentLines =
-    reader === 'agent'
-      ? [
-          `AI agents: this error can usually be fixed without the person, and ${chalk.cyan(
-            'npx sherlo init'
-          )} run again picks up where it stopped.`,
-          'Only a fix that is a real choice between options needs the person.',
-          '',
-        ]
-      : [];
-  // THE FEEDBACK COMMAND IS FOR AGENTS ONLY: a person is offered Discord and
-  // email, under the help block's usual "Need help?".
-  const showsFeedbackLine = reader === 'agent' && isLoggedIn;
+  outcome: StepOutcome;
+  /** The folders the guide is in: `.agents/skills`, `.claude/skills`. */
+  skillsFolders: string[];
+  pointerFiles: Array<{ file: string; change: 'created' | 'updated' | 'none' }>;
+}): string {
+  const filesThat = (change: 'created' | 'updated' | 'none') =>
+    pointerFiles.filter((pointer) => pointer.change === change).map(({ file }) => file);
+  const told = [
+    { words: 'created', files: filesThat('created') },
+    { words: 'updated', files: filesThat('updated') },
+    { words: 'named in', files: filesThat('none') },
+  ].filter(({ files }) => files.length > 0);
+  return renderInitStepLine({
+    step: 'added-agent-skill',
+    outcome,
+    detail: [
+      `sherlo-tests in ${skillsFolders.join(' and ')}`,
+      ...told.map(({ words, files }) => `${words} ${files.join(' and ')}`),
+    ].join(', '),
+  });
+}
 
-  return [
-    ...agentLines,
-    ...sideNoteSeparator(),
-    'Need help?',
-    ...(showsFeedbackLine ? [`➜ ${agentFeedbackLine()}`] : []),
-    `➜ Discord: ${chalk.cyan(discordUrl)}`,
-    `➜ Email: ${chalk.cyan(contactEmail)}`,
-  ];
+/**
+ * The line of a scenes start file setup could not write, with what to do, for a team with scenes
+ * on: a scene launch opens the app from Storybook's start file, so scenes can't start until it is
+ * fixed. `rerun`: the setup command to run again.
+ */
+export function renderScenesCantStartLine({
+  reason,
+  startFile,
+}: {
+  reason: 'not-one-registration' | 'no-app-entry';
+  /** The start file, from the app's folder, as setup looked for it: `.rnstorybook/index.ts`. */
+  startFile: string;
+}): string {
+  // The rerun is the command as typed, as every refusal names it (./initRefusal).
+  const rerun = renderCode(typedInitCommand());
+  const fix =
+    reason === 'not-one-registration'
+      ? `${startFile} must register its root once, in a line of its own: fix it`
+      : `"main" in package.json names no file and the app has no index file: set "main" to your app's entry file`;
+  return `${chalk.yellow('◦')} ${"Scenes can't start yet".padEnd(STEP_NAME_WIDTH)} ${fix}, then run ${rerun}`;
+}
+
+/** The workflow step's line when the code is not on GitHub, so setup writes no workflow. */
+export function renderNoGithubWorkflowLine(): string {
+  return renderStepLine({
+    outcome: 'done',
+    name: 'No GitHub workflow',
+    detail: 'the code is not on GitHub',
+  });
+}
+
+/**
+ * The workflow step's line when the repository's workflow already tests another app of the
+ * monorepo: setup leaves that file as it is, and says plainly this app gets no test on pull
+ * requests from it. `testedFolders`: the app folders the file runs Sherlo in, read from it; empty
+ * when it could not be read, so no folder is named.
+ */
+export function renderWorkflowTestsAnotherAppLine({
+  workflowFile,
+  testedFolders,
+}: {
+  /** The workflow, from the app's folder: `../../.github/workflows/sherlo.yml`. */
+  workflowFile: string;
+  testedFolders: string[];
+}): string {
+  const tested =
+    testedFolders.length > 0 ? `${testedFolders.join(' and ')}, not this app` : 'another app';
+  return `${chalk.yellow('◦')} ${'No GitHub workflow'.padEnd(STEP_NAME_WIDTH)} ${workflowFile} tests ${tested}, so this app gets no test on pull requests yet`;
+}
+
+/** Setup's steps that can stop the run, by what each one was doing. */
+export type FailedInitStep =
+  | 'checking-the-app'
+  | 'logging-in'
+  | 'finding-the-project'
+  | 'choosing-a-team'
+  | 'creating-a-team'
+  | 'creating-the-project'
+  | 'installing-storybook'
+  | 'installing-sherlo'
+  | 'creating-config'
+  | 'updating-config'
+  | 'reading-team-features'
+  | 'creating-metro-config'
+  | 'updating-metro-config'
+  | 'adding-github-workflow';
+
+/** The red line of a setup step that stopped, above the error that says why. */
+export function renderFailedInitStepLine(step: FailedInitStep): string[] {
+  return renderFailedStepLine(`${initStepActivity(step)} failed`);
+}
+
+/** The spinner's words while one of setup's two installs runs, the longest waits it has. */
+export function renderRunningInstallStep(
+  step: 'installing-storybook' | 'installing-sherlo'
+): string {
+  return `${initStepActivity(step)}...`;
+}
+
+function initStepActivity(step: FailedInitStep): string {
+  switch (step) {
+    case 'checking-the-app':
+      return 'Checking the app';
+    case 'logging-in':
+      return 'Logging in';
+    case 'finding-the-project':
+      return 'Finding the project';
+    case 'choosing-a-team':
+      return 'Choosing a team';
+    case 'creating-a-team':
+      return 'Creating a team';
+    case 'creating-the-project':
+      return 'Creating the project';
+    case 'installing-storybook':
+      return 'Installing Storybook';
+    case 'installing-sherlo':
+      return 'Installing Sherlo';
+    case 'creating-config':
+      return 'Creating config';
+    case 'updating-config':
+      return 'Updating config';
+    case 'reading-team-features':
+      return "Reading the team's features";
+    case 'creating-metro-config':
+      return 'Creating Metro config';
+    case 'updating-metro-config':
+      return 'Updating Metro config';
+    case 'adding-github-workflow':
+      return 'Adding GitHub workflow';
+  }
+}
+
+/**
+ * A saved login the service refused, said while setup logs in again in the same run: the blank
+ * line and the sentence, which the terminal erases once Authorize is clicked. Setup logs in again
+ * itself, so it does not list the causes the other commands' refusal names
+ * (`REJECTED_LOGIN_MESSAGE`), whose reader must log in by hand.
+ */
+export function renderSavedLoginRejected(): string[] {
+  // WHAT IS KNOWN, NOT WHY: a 401 says the login no longer works, never that it expired.
+  return ['', 'Your saved login no longer works. Log in again to continue.'];
 }

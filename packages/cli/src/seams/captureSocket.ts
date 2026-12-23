@@ -470,8 +470,14 @@ export type PosedView = {
   children?: PosedView[];
 };
 
+/**
+ * The phone a pose declares. A POSE THAT STOPS WHILE WAITING (`stopsWhileWaiting`) passes `stopTheRun`:
+ * a capture the pose states no `capture` for is then where the run stops, still capturing - answered
+ * with what `stopTheRun` returns, a promise that never settles - and never a refusal.
+ */
 export function posedCaptureSocket(
-  posed: PosedCapture | undefined
+  posed: PosedCapture | undefined,
+  stopTheRun?: () => Promise<never>
 ): CaptureSocket & { refusals(): { call: string; problem: string }[] } {
   const refusals: { call: string; problem: string }[] = [];
 
@@ -479,6 +485,7 @@ export function posedCaptureSocket(
     refusals: () => refusals,
 
     captureStory: async ({ storyId }) => {
+      if (!posed && stopTheRun) return stopTheRun();
       if (!posed) {
         refusals.push({
           call: 'captureStory',
@@ -546,6 +553,7 @@ export function posedCaptureSocket(
     },
 
     captureScene: async ({ sceneId }) => {
+      if (!posed && stopTheRun) return stopTheRun();
       if (!posed) {
         refusals.push({
           call: 'captureScene',

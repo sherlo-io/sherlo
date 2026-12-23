@@ -1,6 +1,5 @@
 /**
  * CROSS-COMMAND DETERMINISM REGRESSION TEST (SHERLO-1744, SHERLO-1746)
- *
  * This is the test that would have FAILED the whole night of 2026-07-10/11.
  *
  * Registration (`sherlo test --android`) and the probe (staged:check / test:bundled) both
@@ -12,8 +11,8 @@
  * the fingerprint compute. There are TWO leak surfaces, fixed separately:
  *   - Layer 2 (SHERLO-1744): the autolinking resolve subprocess inherited the
  *     ambient env and resolved a different module set per command. Covered by
- *     the first describe block below (`runShellCommand` is NOT mocked; the real
- *     subprocess exercises the `envMode: 'replace'` fix).
+ *     the first describe block below (a real subprocess runs the fixture's stub
+ *     and exercises the `envMode: 'replace'` fix).
  *   - Layer 1 (SHERLO-1746): `@expo/fingerprint` internally spawns its own
  *     `ExpoConfigLoader.js` to evaluate the app config, which inherited the
  *     ambient env - so an app.config.js that reads env hashed differently per
@@ -38,8 +37,7 @@ import os from 'os';
 import path from 'path';
 import runShellCommand from '../../runShellCommand';
 
-// Layer 1 mocked to a fixed hash - keeps the test fast and focuses it on the
-// Layer-2 autolinking subprocess (the divergent input).
+// Layer 1 mocked to a fixed hash: fast, and focused on the Layer-2 autolinking subprocess.
 vi.mock('@expo/fingerprint', () => ({
   createFingerprintAsync: vi.fn().mockResolvedValue({ hash: 'layer1-fixed-hash' }),
   SourceSkips: { None: 0, ExpoConfigVersions: 1, ExpoConfigRuntimeVersionIfString: 2 },
@@ -47,17 +45,16 @@ vi.mock('@expo/fingerprint', () => ({
 
 // The Layer-2 subprocess runs for REAL in the SHERLO-1744 block, whose whole subject it is. The
 // Layer-1 blocks below are not about it, so they answer it with what the fixture's stub prints
-// under the pinned env, instead of paying for an `npx` start in every compute.
+// under the pinned env, instead of paying for a process in every compute.
 vi.mock('../../runShellCommand', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../runShellCommand')>();
   return { ...real, default: vi.fn(real.default) };
 });
 
-/** What the fixture's autolinking stub prints under the pinned env (NODE_ENV=production, SHERLO_BUILD=storybook). */
+/** The module the fixture's autolinking stub names under the pinned env (NODE_ENV=production, SHERLO_BUILD=storybook). */
+const PINNED_MODULE = 'native-module-production-storybook';
 const AUTOLINKED_UNDER_THE_PINNED_ENV = JSON.stringify({
-  dependencies: {
-    'native-module-production-storybook': { name: 'native-module-production-storybook' },
-  },
+  dependencies: { [PINNED_MODULE]: { name: PINNED_MODULE } },
 });
 
 /** Answer the autolinking subprocess without starting it - for the blocks it is not the subject of. */
@@ -87,7 +84,7 @@ function writeFile(dir: string, rel: string, content: string): void {
  * A bare RN fixture whose local `react-native` stub reports a native module whose
  * NAME reflects the ambient `NODE_ENV` and `SHERLO_BUILD` (a module's version is
  * read from its installed package.json, so the name is what the answer carries).
- * `npx react-native config` resolves this local bin. This stands in for any
+ * `npx react-native config` would resolve this local bin. This stands in for any
  * resolution hook / plugin whose output keys off the inherited env - so WITHOUT the
  * env-sanitization fix, the autolinked set (and the final hash) would differ
  * between two commands run under different ambient environments.
@@ -133,14 +130,20 @@ beforeEach(async () => {
   // Reset Layer 1 to the env-INSENSITIVE fixed hash. The 1744 block relies on
   // this; the 1746 block overrides it with an env-SENSITIVE implementation.
   vi.mocked(createFingerprintAsync).mockResolvedValue({ hash: LAYER1_FIXED_HASH } as never);
-  // Layer 2 back to the real subprocess; the blocks that are not about it answer it themselves.
-  const real =
-    await vi.importActual<typeof import('../../runShellCommand')>('../../runShellCommand');
-  vi.mocked(runShellCommand).mockImplementation(real.default);
   originalCwd = process.cwd();
   originalNodeEnv = process.env.NODE_ENV;
   originalNpmLifecycleEvent = process.env.npm_lifecycle_event;
   fixtureDir = buildFixture();
+  // Layer 2 back to a real subprocess, with this Node running the fixture's stub where the command
+  // says `npx react-native`: a unit test starts no real `npx` (see `withoutNpx.ts`).
+  const real =
+    await vi.importActual<typeof import('../../runShellCommand')>('../../runShellCommand');
+  const stub = `"${process.execPath}" "${path.join(fixtureDir, 'node_modules/.bin/react-native')}"`;
+  vi.mocked(runShellCommand).mockImplementation(((options: Parameters<typeof real.default>[0]) =>
+    real.default({
+      ...options,
+      command: options.command.replace('npx react-native', stub),
+    })) as never);
   computeBaseFingerprint = (await import('../baseFingerprint')).computeBaseFingerprint;
 });
 
@@ -180,6 +183,7 @@ describe('cross-command base fingerprint determinism (SHERLO-1744 AC4)', () => {
 
       expect(registration.android.hash).toMatch(/^[a-f0-9]{64}$/);
       expect(registration.android.hash).toBe(probe.android.hash);
+      expect(registration.android.preimage?.autolinkedModules.join()).toContain(PINNED_MODULE);
     },
     RUN_TIMEOUT_MS
   );
@@ -196,6 +200,7 @@ describe('cross-command base fingerprint determinism (SHERLO-1744 AC4)', () => {
       const probe = await computeBaseFingerprint('.', { command: 'staged:check' });
 
       expect(registration.android.hash).toBe(probe.android.hash);
+      expect(registration.android.preimage?.autolinkedModules.join()).toContain(PINNED_MODULE);
     },
     RUN_TIMEOUT_MS
   );

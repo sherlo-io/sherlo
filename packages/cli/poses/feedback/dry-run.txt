@@ -23,12 +23,12 @@ Sent with it, tokens and keys blanked out:
   Project: not known
   Devices: not known
   Sherlo SDK: not known
-  Sherlo CLI: <VERSION>
+  Sherlo CLI: <SHERLO_VERSION>
   React Native: not known
   Expo: not known
   Storybook: not known
   Package manager: not known
-  Operating system: <SYSTEM>
+  Operating system: <OPERATING_SYSTEM>
   AI agent: none
   Last command: npx sherlo test, exit 1
 [2m      SDK location not found. Define a valid SDK location with an ANDROID_HOME environment variable.[22m

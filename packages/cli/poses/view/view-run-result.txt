@@ -9,7 +9,7 @@
    Story Profile - Video header on iPhone 15 (iOS 17): the app did not answer in time
    Scene Feed - Home on iPhone 15 (iOS 17): never settled
 
-🔗 Review: [36mhttps://<APP_HOST>/build?t=<TEAM>&p=<PROJECT>&b=<BUILD>[39m
+🔗 Review: [36mhttps://<WEB_APP_HOST>/build?t=<TEAM_ID>&p=7&b=<BUILD_ID>[39m
 
 
 [exit 0]

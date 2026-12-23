@@ -12,7 +12,7 @@ import { readPoseDocument } from '../readPose';
 import type { CommandPose } from '../../../seams/commandPose';
 
 const THE_SECOND_STEP = 'Run Sherlo on every pull request';
-const THE_PROJECT_PAGE = 'https://<APP_HOST>/project?t=<TEAM>&p=<PROJECT>';
+const THE_PROJECT_PAGE = 'https://<WEB_APP_HOST>/project?t=<TEAM_ID>&p=7';
 
 function poseNamed(name: string): CommandPose {
   return readPoseDocument(

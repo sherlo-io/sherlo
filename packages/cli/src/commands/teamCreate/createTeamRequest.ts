@@ -12,10 +12,8 @@
  * `listTeams` (../teamList/listTeamsRequest).
  */
 import fetch from 'node-fetch';
+import { postSetupGraphql } from '../../helpers/graphqlRequest';
 import type { TeamCreated } from '../../render/teamCreated';
-
-/** Bounded so a hung endpoint cannot leave the command waiting forever. */
-const REQUEST_TIMEOUT_MS = 30_000;
 
 /**
  * `mutation createTeam`.
@@ -67,43 +65,15 @@ async function createTeamRequest(
   { name, personalToken }: { name: string; personalToken: string },
   effects: CreateTeamEffects = REAL_CREATE_TEAM_EFFECTS
 ): Promise<TeamCreated> {
-  const response = await effects.fetch(effects.endpointUrl(), {
-    method: 'POST',
-    timeout: REQUEST_TIMEOUT_MS,
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: JSON.stringify({ authToken: personalToken }),
-    },
-    body: JSON.stringify({
-      query: CREATE_TEAM_MUTATION,
-      variables: { name },
-    }),
+  const data = await postSetupGraphql<{ createTeam?: Partial<TeamCreated> | null }>({
+    effects,
+    personalToken,
+    query: CREATE_TEAM_MUTATION,
+    variables: { name },
+    authError: (message) => new CreateTeamAuthError(message),
   });
 
-  if (response.status === 401 || response.status === 403) {
-    throw new CreateTeamAuthError(`HTTP ${response.status}`);
-  }
-
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-  }
-
-  const json = (await response.json()) as {
-    data?: { createTeam?: Partial<TeamCreated> | null };
-    errors?: { errorType?: string; message?: string }[];
-  };
-
-  if (json.errors?.length) {
-    const isAuthError = json.errors.some((error) =>
-      /unauthorized|forbidden|auth/i.test(error.errorType ?? '')
-    );
-
-    if (isAuthError) throw new CreateTeamAuthError('GraphQL authorization error');
-
-    throw new Error(json.errors.map((error) => error.message ?? 'unknown error').join('; '));
-  }
-
-  const team = json.data?.createTeam;
+  const team = data?.createTeam;
 
   if (!team?.name || !team.id) {
     throw new Error(

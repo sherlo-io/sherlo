@@ -175,6 +175,22 @@ describe('reading a CommandPose', () => {
     expect(problemsOf(impossible).join()).toContain('runStatus');
   });
 
+  it('reads a project token a new project answer still states, as text only', () => {
+    const newProject = (answer: Record<string, unknown>) => ({
+      ...validPose(),
+      argv: ['project', 'create'],
+      api: [{ call: 'createProject', with: { teamId: 'tm000001', name: 'Shop' }, answer }],
+    });
+
+    expect(readPose(newProject({ name: 'Shop', index: 1, projectToken: 'abc' })).api).toHaveLength(
+      1
+    );
+    expect(readPose(newProject({ name: 'Shop', index: 1 })).api).toHaveLength(1);
+    expect(problemsOf(newProject({ name: 'Shop', index: 1, projectToken: 7 })).join()).toContain(
+      'projectToken'
+    );
+  });
+
   it('accepts the error the server sends, for any call', () => {
     const serverRefused = {
       ...validPose(),

@@ -14,6 +14,8 @@ interface Options {
   envMode?: 'merge' | 'replace';
   /** Kill the command and reject when it runs longer than this many milliseconds. */
   timeoutMs?: number;
+  /** A failure also carries both streams in the order printed: see executeCommand. */
+  keepPrintedOrder?: boolean;
 }
 
 /**
@@ -30,9 +32,18 @@ async function runShellCommand({
   env,
   envMode,
   timeoutMs,
+  keepPrintedOrder,
 }: Options): Promise<string | Buffer> {
   try {
-    return await executeCommand({ command, projectRoot, encoding, env, envMode, timeoutMs });
+    return await executeCommand({
+      command,
+      projectRoot,
+      encoding,
+      env,
+      envMode,
+      timeoutMs,
+      keepPrintedOrder,
+    });
   } catch (error) {
     if (
       error instanceof Error &&

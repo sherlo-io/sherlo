@@ -17,10 +17,8 @@
  * routes the request to deny-by-default.
  */
 import fetch from 'node-fetch';
+import { postSetupGraphql } from '../../helpers/graphqlRequest';
 import type { TeamList } from '../../render/teamList';
-
-/** Bounded so a hung endpoint cannot leave the command waiting forever. */
-const REQUEST_TIMEOUT_MS = 30_000;
 
 /** `query listTeams`. Has to stay the first (and only) selection - see the header above. */
 const LIST_TEAMS_QUERY = `
@@ -32,6 +30,7 @@ const LIST_TEAMS_QUERY = `
       projectsCount
       featureFlags {
         scenes
+        agentSkills
       }
     }
   }
@@ -67,7 +66,7 @@ type ApiTeamSummary = {
   name: string;
   role: string;
   projectsCount: number;
-  featureFlags?: { scenes?: boolean } | null;
+  featureFlags?: { scenes?: boolean; agentSkills?: boolean } | null;
 };
 
 /**
@@ -80,40 +79,14 @@ async function listTeamsRequest(
   { personalToken }: { personalToken: string },
   effects: ListTeamsEffects = REAL_LIST_TEAMS_EFFECTS
 ): Promise<TeamList> {
-  const response = await effects.fetch(effects.endpointUrl(), {
-    method: 'POST',
-    timeout: REQUEST_TIMEOUT_MS,
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: JSON.stringify({ authToken: personalToken }),
-    },
-    body: JSON.stringify({ query: LIST_TEAMS_QUERY }),
+  const data = await postSetupGraphql<{ listTeams?: ApiTeamSummary[] | null }>({
+    effects,
+    personalToken,
+    query: LIST_TEAMS_QUERY,
+    authError: (message) => new ListTeamsAuthError(message),
   });
 
-  if (response.status === 401 || response.status === 403) {
-    throw new ListTeamsAuthError(`HTTP ${response.status}`);
-  }
-
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-  }
-
-  const json = (await response.json()) as {
-    data?: { listTeams?: ApiTeamSummary[] | null };
-    errors?: { errorType?: string; message?: string }[];
-  };
-
-  if (json.errors?.length) {
-    const isAuthError = json.errors.some((error) =>
-      /unauthorized|forbidden|auth/i.test(error.errorType ?? '')
-    );
-
-    if (isAuthError) throw new ListTeamsAuthError('GraphQL authorization error');
-
-    throw new Error(json.errors.map((error) => error.message ?? 'unknown error').join('; '));
-  }
-
-  const teams = json.data?.listTeams ?? [];
+  const teams = data?.listTeams ?? [];
 
   return {
     teams: teams.map((team) => ({
@@ -121,7 +94,12 @@ async function listTeamsRequest(
       name: team.name,
       projectCount: team.projectsCount,
       role: team.role,
-      ...(team.featureFlags && { featureFlags: { scenes: team.featureFlags.scenes === true } }),
+      ...(team.featureFlags && {
+        featureFlags: {
+          scenes: team.featureFlags.scenes === true,
+          agentSkills: team.featureFlags.agentSkills === true,
+        },
+      }),
     })),
   };
 }

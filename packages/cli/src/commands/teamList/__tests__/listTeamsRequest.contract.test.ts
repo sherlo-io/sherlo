@@ -7,6 +7,7 @@
  * No network: the request's effects are injected.
  */
 import { describe, expect, it, vi } from 'vitest';
+import { SETUP_REQUEST_TIMEOUT_MS } from '../../../constants';
 import listTeamsRequest, { ListTeamsAuthError, type ListTeamsEffects } from '../listTeamsRequest';
 
 const ENDPOINT = 'https://api.example.test/graphql';
@@ -36,6 +37,23 @@ function sentRequest(effects: { fetch: ReturnType<typeof vi.fn> }) {
   const [url, init] = effects.fetch.mock.calls[0];
   return { url, init, body: JSON.parse(init.body as string) };
 }
+
+describe('listTeams on the wire and in failure', () => {
+  it("waits the setup request timeout, and joins the service's error messages the way the other requests do", async () => {
+    const effects = effectsAnswering({ data: { listTeams: TEAMS } });
+
+    await listTeamsRequest({ personalToken: PERSONAL_TOKEN }, effects);
+
+    expect(sentRequest(effects).init.timeout).toBe(SETUP_REQUEST_TIMEOUT_MS);
+
+    await expect(
+      listTeamsRequest(
+        { personalToken: PERSONAL_TOKEN },
+        effectsAnswering({ errors: [{ message: 'first' }, {}, { message: 'third' }] })
+      )
+    ).rejects.toThrow(/^first; unknown error; third$/);
+  });
+});
 
 describe('listTeams payload', () => {
   it('sends no variables - this operation is account-scoped, not team-scoped', async () => {
@@ -85,19 +103,29 @@ describe('listTeams response', () => {
     });
   });
 
-  it("asks for each team's scenes flag and carries what the service answers", async () => {
+  it("asks for each team's scenes and agent skills flags and carries what the service answers", async () => {
     const effects = effectsAnswering({
       data: {
         listTeams: [
           { id: 'a', name: 'A', role: 'owner', projectsCount: 1, featureFlags: { scenes: true } },
+          {
+            id: 'b',
+            name: 'B',
+            role: 'owner',
+            projectsCount: 1,
+            featureFlags: { scenes: false, agentSkills: true },
+          },
         ],
       },
     });
 
     const list = await listTeamsRequest({ personalToken: PERSONAL_TOKEN }, effects);
 
-    expect(sentRequest(effects).body.query.replace(/\s+/g, '')).toContain('featureFlags{scenes}');
-    expect(list.teams[0].featureFlags).toEqual({ scenes: true });
+    expect(sentRequest(effects).body.query.replace(/\s+/g, '')).toContain(
+      'featureFlags{scenesagentSkills}'
+    );
+    expect(list.teams[0].featureFlags).toEqual({ scenes: true, agentSkills: false });
+    expect(list.teams[1].featureFlags).toEqual({ scenes: false, agentSkills: true });
   });
 
   it('uses projectsCount directly rather than counting a nested list', async () => {
@@ -144,5 +172,26 @@ describe('listTeams response', () => {
     await expect(listTeamsRequest({ personalToken: PERSONAL_TOKEN }, effects)).rejects.toThrow(
       'listTeams:unexpectedError'
     );
+  });
+
+  it('keeps the short words of a refusal, which setup can show as the reason a call failed', async () => {
+    await expect(
+      listTeamsRequest({ personalToken: PERSONAL_TOKEN }, effectsAnswering({}, 403))
+    ).rejects.toThrow(/^HTTP 403$/);
+
+    await expect(
+      listTeamsRequest(
+        { personalToken: PERSONAL_TOKEN },
+        effectsAnswering({ errors: [{ errorType: 'UnauthorizedException', message: 'no' }] })
+      )
+    ).rejects.toThrow(/^GraphQL authorization error$/);
+  });
+
+  it("names the service's own GraphQL answer so a log tells it from a plain error", async () => {
+    const effects = effectsAnswering({ errors: [{ message: 'listTeams:unexpectedError' }] });
+
+    await expect(
+      listTeamsRequest({ personalToken: PERSONAL_TOKEN }, effects)
+    ).rejects.toMatchObject({ name: 'ServiceAnswerError' });
   });
 });

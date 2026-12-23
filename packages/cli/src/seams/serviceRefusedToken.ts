@@ -1,4 +1,9 @@
-/** Rethrow a service's refusal of the token as {@link ServiceRefusedTokenError}, any other error as is. */
+import { errorTypesOfClientError } from '../helpers/accountDisabled';
+
+/**
+ * Rethrow a service's refusal of the token as {@link ServiceRefusedTokenError}, any other error as
+ * is. A disabled account never reaches it raw: the sdk client's door made it the disabled-account error.
+ */
 export function throwTokenRefusal(error: unknown): never {
   if (serviceRefusedTheToken(error)) throw new ServiceRefusedTokenError();
   throw error;
@@ -18,18 +23,19 @@ export class ServiceRefusedTokenError extends Error {
  * back as a GraphQL error typed as unauthorized - thrown bare by the client, or inside its error.
  */
 function serviceRefusedTheToken(error: unknown): boolean {
-  const clientError = error as {
-    errorType?: string;
-    networkError?: { statusCode?: number };
-    graphQLErrors?: Array<{ errorType?: string }>;
-  };
-
-  const httpStatus = clientError?.networkError?.statusCode;
+  const httpStatus = (error as { networkError?: { statusCode?: number } })?.networkError
+    ?.statusCode;
   if (httpStatus === 401 || httpStatus === 403) return true;
 
-  const errorTypes = [
-    clientError?.errorType,
-    ...(clientError?.graphQLErrors ?? []).map((graphQLError) => graphQLError.errorType),
-  ];
-  return errorTypes.some((errorType) => /unauthori[sz]ed|forbidden/i.test(errorType ?? ''));
+  return errorTypesOfClientError(error).some(isRefusalErrorType);
+}
+
+/**
+ * THE ONE TEST of a GraphQL error's `errorType` for a refusal: AppSync's own `UnauthorizedException`,
+ * or a type that says unauthorized or forbidden. A bare "auth" is not one: a resolver's own error
+ * whose type merely contains the word (an author, an `authError` of its own) is the service's
+ * answer, not a refused token.
+ */
+export function isRefusalErrorType(errorType: string | undefined): boolean {
+  return /unauthori[sz]ed|forbidden/i.test(errorType ?? '');
 }

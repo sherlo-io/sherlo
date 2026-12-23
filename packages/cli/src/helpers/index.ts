@@ -14,6 +14,7 @@ export { getGitInfo } from '../seams/surroundings';
 export { default as getPlatformsToTest } from './getPlatformsToTest';
 export { default as getTokenParts } from './getTokenParts';
 export { default as handleClientError } from './handleClientError';
+export { default as isFile } from './isFile';
 export { default as isPackageVersionCompatible } from './isPackageVersionCompatible';
 export { default as isPersonalToken } from './isPersonalToken';
 export { default as isValidToken } from './isValidToken';
@@ -33,6 +34,7 @@ export {
   type StagedMode,
 } from './stagedGate';
 export { default as stripAnsi } from './stripAnsi';
+export { default as toPosixPath } from './toPosixPath';
 export { default as throwError } from './throwError';
 export { default as uploadOrReuseBuildsAndRunTests } from './uploadOrReuseBuildsAndRunTests';
 export { default as waitForBuildResult } from './waitForBuildResult';

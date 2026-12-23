@@ -2,7 +2,7 @@
   "runStatus": "finished",
   "buildIndex": 7,
   "commit": {
-    "sha": "<SHA>",
+    "sha": "<COMMIT_SHA>",
     "branch": "feature/checkout",
     "dirty": false
   },

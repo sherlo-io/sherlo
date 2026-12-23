@@ -5,6 +5,7 @@
  * reads, the conditions that change what it draws and the test ids it sets.
  */
 import path from 'path';
+import toPosixPath from '../../helpers/toPosixPath';
 import type { SourceFile } from '../coverage/componentGaps';
 import { routeNameOf, screenGraph } from './suggestItems';
 
@@ -336,4 +337,4 @@ export function factsLines(facts: ScreenFacts): string[] {
 }
 
 export const factsFileOf = (root: string, given: string): string =>
-  path.relative(root, path.resolve(root, given)).split(path.sep).join('/');
+  toPosixPath(path.relative(root, path.resolve(root, given)));

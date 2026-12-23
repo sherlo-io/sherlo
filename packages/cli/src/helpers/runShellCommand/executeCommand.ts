@@ -1,4 +1,5 @@
 import { exec, ExecException } from 'child_process';
+import { StringDecoder } from 'string_decoder';
 
 /**
  * Executes a command with the given options
@@ -10,6 +11,7 @@ function executeCommand({
   env,
   envMode = 'merge',
   timeoutMs,
+  keepPrintedOrder = false,
 }: {
   command: string;
   projectRoot: string;
@@ -26,6 +28,11 @@ function executeCommand({
   envMode?: 'merge' | 'replace';
   /** Kill the command and reject when it runs longer than this many milliseconds. */
   timeoutMs?: number;
+  /**
+   * A failure also carries `printed`: both streams in the order the command wrote them. Only for a
+   * caller that shows it, since the whole output is then held a second time.
+   */
+  keepPrintedOrder?: boolean;
 }): Promise<string | Buffer> {
   return new Promise((resolve, reject) => {
     const options: {
@@ -51,7 +58,10 @@ function executeCommand({
       options.encoding = null; // This will make stdout a Buffer
     }
 
-    exec(
+    // What the command printed, from both streams in the order it came: the callback below holds
+    // each stream whole, so a failure could not say which line came first.
+    let printed = '';
+    const child = exec(
       command,
       options,
       (error: ExecException | null, stdout: string | Buffer, stderr: string | Buffer) => {
@@ -65,6 +75,7 @@ function executeCommand({
             ...error,
             stdout: stdoutStr.length > 0 ? stdoutStr : undefined,
             stderr: stderrStr.length > 0 ? stderrStr : undefined,
+            printed: printed.trim().length > 0 ? printed.trim() : undefined,
           });
 
           reject(enhancedError);
@@ -77,6 +88,14 @@ function executeCommand({
         }
       }
     );
+    if (!keepPrintedOrder) return;
+    // One decoder per stream, so a character split across two chunks of one stream stays whole.
+    for (const stream of [child.stdout, child.stderr]) {
+      const decoder = new StringDecoder('utf8');
+      stream?.on('data', (chunk: string | Buffer) => {
+        printed += typeof chunk === 'string' ? chunk : decoder.write(chunk);
+      });
+    }
   });
 }
 

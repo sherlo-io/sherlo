@@ -18,8 +18,12 @@ export function readProjectJson(projectRoot: string, fileName: string): any {
   }
 }
 
+/** A package.json's dependencies and devDependencies in one map, name to version range. */
+export function declaredDependencies(packageJson: any): Record<string, string> {
+  return { ...packageJson?.dependencies, ...packageJson?.devDependencies };
+}
+
 /** Whether the project's `package.json` lists `expo`, as a dependency or a dev dependency. */
 export function dependsOnExpo(projectRoot: string): boolean {
-  const packageJson = readProjectJson(projectRoot, 'package.json');
-  return 'expo' in { ...packageJson?.dependencies, ...packageJson?.devDependencies };
+  return 'expo' in declaredDependencies(readProjectJson(projectRoot, 'package.json'));
 }
