@@ -676,8 +676,8 @@ describe('what CI and a release check', () => {
 
     expect(publishBody).toContain("cli.version = '${DEV_VERSION}'");
     expect(publishBody).toContain("sdk.version = '${DEV_VERSION}'");
-    expect(publishBody).toMatch(/npm publish --tag dev/);
-    expect(publishBody).toMatch(/npm publish --ignore-scripts --tag dev/);
+    expect(publishBody).toMatch(/npm publish --tag "\$STAGE"/);
+    expect(publishBody).toMatch(/npm publish --ignore-scripts --tag "\$STAGE"/);
   });
 
   it('there is no release to test', () => {

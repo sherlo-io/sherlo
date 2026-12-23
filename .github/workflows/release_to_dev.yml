@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       stage:
-        description: 'Where the publish is recorded: dev (the default) or an epic environment name (ep + 6 lowercase letters or digits)'
+        description: 'Where the publish is recorded, and the npm tag it moves: dev (the default) or an epic environment name (ep + 6 lowercase letters or digits)'
         required: false
         default: dev
         type: string
@@ -30,7 +30,7 @@ jobs:
     # is not a release, so it keeps the test key.
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    concurrency: release-to-dev
+    concurrency: release-to-dev-${{ inputs.stage || 'dev' }}
     permissions:
       contents: read
       packages: write
@@ -123,8 +123,8 @@ jobs:
             fs.writeFileSync('packages/react-native-storybook/package.json', JSON.stringify(sdk, null, 2) + '\n');
           "
 
-          cd packages/cli && npm publish --tag dev
-          cd ../react-native-storybook && npm publish --ignore-scripts --tag dev
+          cd packages/cli && npm publish --tag "$STAGE"
+          cd ../react-native-storybook && npm publish --ignore-scripts --tag "$STAGE"
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # The prepack fetches the pinned core from package storage with it.
