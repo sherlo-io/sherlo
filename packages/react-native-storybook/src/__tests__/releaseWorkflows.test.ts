@@ -281,7 +281,7 @@ describe("which branches the SDK workflows run on", () => {
     ]);
     expect(inputs).toMatch(/^ {6}stage:[\s\S]*?default: dev\b/m);
     expect(inputs).toMatch(/^ {6}remove:[\s\S]*?default: false\b/m);
-    expect(inputs).toMatch(/^ {6}before:[\s\S]*?default: '\{\}'/m);
+    expect(inputs).toMatch(/^ {6}before:[\s\S]*?default: (["'])\{\}\1/m);
     expect(inputs).not.toMatch(/required: true/);
   });
 
