@@ -27,7 +27,8 @@ jobs:
     # The SDK's pack fetches the pinned core with PACKAGE_TOKEN; nothing here builds or signs a core.
     # It runs on the release branch it is dispatched on, such as release/r5. A public release
     # commits there, tags v<version> and moves main forward to it; an alpha publishes
-    # <version>-alpha.N under the alpha tag and pushes nothing.
+    # <version>-alpha.N, or the whole alpha version it was handed, under the alpha tag and pushes
+    # nothing.
     runs-on: ubuntu-latest
 
     env:
@@ -113,12 +114,12 @@ jobs:
           node-version: "24"
           registry-url: "https://registry.npmjs.org"
 
-      # The version every step below sets and publishes: the input for a public release, and
-      # <input>-alpha.N for an alpha, N one past the highest alpha of that version either package
-      # has on npm (0 when none).
+      # The version every step below sets and publishes: the input for a public release and for an
+      # alpha whose input already holds -alpha., and otherwise <input>-alpha.N for an alpha, N one
+      # past the highest alpha of that version either package has on npm (0 when none).
       - name: Choose the version to publish
         run: |
-          if [ "$IS_ALPHA" = "true" ]; then
+          if [ "$IS_ALPHA" = "true" ] && [[ "$NEW_VERSION_NUMBER" != *-alpha.* ]]; then
             HIGHEST=-1
             for PACKAGE in sherlo @sherlo/react-native-storybook; do
               ALPHAS=$(npm view "$PACKAGE" versions --json | jq -r --arg prefix "$NEW_VERSION_NUMBER-alpha." '(if type == "array" then . else [.] end)[] | select(startswith($prefix)) | ltrimstr($prefix) | select(test("^[0-9]+$"))')

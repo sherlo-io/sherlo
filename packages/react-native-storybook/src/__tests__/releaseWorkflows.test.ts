@@ -1,15 +1,20 @@
 /**
  * What a release does around the publish, and which branches the SDK's workflows run on. Read from
- * the workflow files as text; nothing here reaches the network.
+ * the workflow files as text, with one step's script run against a stand-in npm; nothing here
+ * reaches the network.
  */
+import { execFileSync } from "node:child_process";
+import * as fs from "node:fs";
+import * as os from "node:os";
+import * as path from "node:path";
 import { describe, expect, it } from "vitest";
 import { namedStepsOf, workflowWithoutComments } from "./workflowSteps";
 
 const RELEASE_WORKFLOW = "release-sherlo-packages.yml";
 const SKIPPED_WHEN_ALPHA = /^\s+if: \$\{\{ github\.event\.inputs\.IS_ALPHA != 'true' \}\}\s*$/m;
 
-function releaseSteps() {
-  const steps = namedStepsOf(RELEASE_WORKFLOW);
+function releaseSteps(workflowFile = RELEASE_WORKFLOW) {
+  const steps = namedStepsOf(workflowFile);
   const positionOf = (stepName: string) => {
     const position = steps.findIndex((step) => step.name === stepName);
     expect(position, stepName).toBeGreaterThanOrEqual(0);
@@ -17,6 +22,39 @@ function releaseSteps() {
   };
   const stepNamed = (stepName: string) => steps[positionOf(stepName)];
   return { steps, positionOf, stepNamed };
+}
+
+/**
+ * Runs the script of the step that chooses the version, as an alpha, with a stand-in `npm` that holds
+ * alpha.0 and alpha.1 of 3.1.0, and returns the RELEASE_VERSION the script hands to the later steps.
+ */
+function alphaVersionChosenFor(newVersionNumber: string): string | undefined {
+  const lines = releaseSteps().stepNamed("Choose the version to publish").body.split("\n");
+  const script = lines
+    .slice(lines.findIndex((line) => line.trim() === "run: |") + 1)
+    .filter((line) => line.startsWith(" ".repeat(10)))
+    .join("\n");
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "alpha-version-"));
+  try {
+    fs.writeFileSync(
+      path.join(folder, "npm"),
+      '#!/bin/sh\necho \'["3.1.0-alpha.0","3.1.0-alpha.1"]\'\n',
+      { mode: 0o755 },
+    );
+    const environmentFile = path.join(folder, "env");
+    execFileSync("bash", ["-e", "-c", script], {
+      env: {
+        PATH: `${folder}${path.delimiter}${process.env.PATH}`,
+        IS_ALPHA: "true",
+        NEW_VERSION_NUMBER: newVersionNumber,
+        GITHUB_ENV: environmentFile,
+        GITHUB_STEP_SUMMARY: path.join(folder, "summary"),
+      },
+    });
+    return fs.readFileSync(environmentFile, "utf8").match(/^RELEASE_VERSION=(.*)$/m)?.[1];
+  } finally {
+    fs.rmSync(folder, { recursive: true, force: true });
+  }
 }
 
 /** The lines of a workflow's `on:` block, without comments. */
@@ -138,6 +176,14 @@ describe("what a release does around the publish", () => {
     expect(pushesRunOnAlpha).toEqual([]);
   });
 
+  it("an alpha handed a whole alpha version publishes exactly that version", () => {
+    expect(alphaVersionChosenFor("3.1.0-alpha.2")).toBe("3.1.0-alpha.2");
+  });
+
+  it("an alpha handed a plain version takes the next free alpha number", () => {
+    expect(alphaVersionChosenFor("3.1.0")).toBe("3.1.0-alpha.2");
+  });
+
   it("a public release whose version npm already has skips the publish and carries on", () => {
     const { positionOf, stepNamed } = releaseSteps();
     const publish = stepNamed("Publish to npm").body;
@@ -222,6 +268,85 @@ describe("which branches the SDK workflows run on", () => {
     expect([...triggers.matchAll(/^ {2}(\w+):/gm)].map((match) => match[1])).toEqual([
       "workflow_dispatch",
     ]);
+  });
+
+  it("release_to_dev takes the inputs stage, commit, remove and before", () => {
+    const triggers = triggersOf("release_to_dev.yml");
+    const inputs = triggers.slice(triggers.search(/^ {4}inputs:/m));
+    expect([...inputs.matchAll(/^ {6}(\w+):/gm)].map((match) => match[1])).toEqual([
+      "stage",
+      "commit",
+      "remove",
+      "before",
+    ]);
+    expect(inputs).toMatch(/^ {6}stage:[\s\S]*?default: dev\b/m);
+    expect(inputs).toMatch(/^ {6}remove:[\s\S]*?default: false\b/m);
+    expect(inputs).toMatch(/^ {6}before:[\s\S]*?default: '\{\}'/m);
+    expect(inputs).not.toMatch(/required: true/);
+  });
+
+  it("release_to_dev checks out the commit it was handed", () => {
+    expect(workflowWithoutComments("release_to_dev.yml")).toMatch(
+      /uses: actions\/checkout@v4\n(?:.*\n)*?\s+ref: \$\{\{ inputs\.commit \|\| github\.sha \}\}/,
+    );
+  });
+
+  it("release_to_dev records a GitHub deployment after it publishes, inside the publish job", () => {
+    const workflow = workflowWithoutComments("release_to_dev.yml");
+    const jobs = workflow.slice(workflow.search(/^jobs:/m));
+    expect(jobs.match(/^ {2}\w[\w-]*:\s*$/gm)).toEqual(["  release-to-dev:"]);
+    expect(workflow).toMatch(/^ {6}deployments: write$/m);
+    const steps = namedStepsOf("release_to_dev.yml");
+    const names = steps.map((step) => step.name);
+    expect(names.indexOf("Record the GitHub deployment")).toBeGreaterThan(
+      names.indexOf("Prepare and publish to GitHub Packages"),
+    );
+    const record = steps[names.indexOf("Record the GitHub deployment")].body;
+    for (const key of ["repo", "commit", "branch", "deployedAt", "run", "version"]) {
+      expect(record).toContain(`${key}: $${key}`);
+    }
+    expect(record).toContain("environment: $stage");
+    expect(record).toContain("github.ref_name");
+  });
+
+  it("release_to_dev handed remove marks its newest deployment of the stage inactive and publishes nothing", () => {
+    const steps = namedStepsOf("release_to_dev.yml");
+    const marking = steps.find((step) => step.name === "Mark the newest deployment inactive");
+    expect(marking?.body).toContain("if: inputs.remove");
+    expect(marking?.body).toContain('"state":"inactive"');
+    expect(steps[0].body).toContain("^ep[a-z0-9]{6}$");
+    expect(steps[0].body).toContain("remove is refused for dev");
+    for (const name of [
+      "Set up Node.js",
+      "Download Sherlo packages",
+      "Install dependencies",
+      "Build packages",
+      "Prepare and publish to GitHub Packages",
+      "Record the GitHub deployment",
+    ]) {
+      expect(steps.find((step) => step.name === name)?.body, name).toMatch(
+        /^\s+if: (["'])!inputs\.remove\1$/m,
+      );
+    }
+  });
+
+  it("a run of release_to_dev waits only for a run of its own stage", () => {
+    expect(workflowWithoutComments("release_to_dev.yml")).toMatch(
+      /^ {4}concurrency: release-to-dev-\$\{\{ inputs\.stage \|\| 'dev' \}\}$/m,
+    );
+  });
+
+  it("release_to_dev publishes under the npm tag of its own stage", () => {
+    const publish = releaseSteps("release_to_dev.yml").stepNamed(
+      "Prepare and publish to GitHub Packages",
+    ).body;
+    expect(publish).toContain('cd packages/cli && npm publish --tag "$STAGE"');
+    expect(publish).toContain('npm publish --ignore-scripts --tag "$STAGE"');
+    expect(publish).not.toContain("--tag dev");
+  });
+
+  it("release_to_dev states a time limit", () => {
+    expect(workflowWithoutComments("release_to_dev.yml")).toMatch(/^ {4}timeout-minutes: 10$/m);
   });
 
   it("pr_checks runs on a pull request into dev, a release branch or an epic branch", () => {
