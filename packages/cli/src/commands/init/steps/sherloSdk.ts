@@ -4,23 +4,23 @@
  *
  * No `pod install`: the default device is an Android phone, and an iOS build installs its own pods.
  */
-import { SHERLO_REACT_NATIVE_STORYBOOK_PACKAGE_NAME } from '../../../constants';
-import { renderInitStepLine } from '../../../render/initSteps';
-import { workstation } from '../../../seams/workstation';
-import installSherlo from '../dependencies/installSherlo';
-import { printLines } from '../helpers';
-import getDeclaredPackageVersion from '../requirements/getDeclaredPackageVersion';
+import { SHERLO_REACT_NATIVE_STORYBOOK_PACKAGE_NAME } from "../../../constants";
+import { renderInitStepLine } from "../../../render/initSteps";
+import { workstation } from "../../../seams/workstation";
+import installSherlo from "../dependencies/installSherlo";
+import { printLines } from "../helpers";
+import getDeclaredPackageVersion from "../requirements/getDeclaredPackageVersion";
 
 async function sherloSdk(): Promise<void> {
   const installedVersion = await getDeclaredPackageVersion(
-    SHERLO_REACT_NATIVE_STORYBOOK_PACKAGE_NAME
+    SHERLO_REACT_NATIVE_STORYBOOK_PACKAGE_NAME,
   );
 
   if (installedVersion === workstation().sherloVersion()) {
     printLines([
       renderInitStepLine({
-        step: 'installed-sherlo',
-        outcome: 'already',
+        step: "installed-sherlo",
+        outcome: "already",
         detail: installedVersion,
       }),
     ]);

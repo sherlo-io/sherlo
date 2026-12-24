@@ -3,13 +3,13 @@
  * accessibility label. A tap step (./playSteps) finds its target here, and a scene's ready rule
  * (./storyReady) judges its text and label views here, so both mean the same by "shown".
  */
-import SherloModule from './SherloModule';
-import { currentAppFiber } from './componentNames';
-import { isOnFocusedRoute } from './reachedScreen';
-import type { InspectorDataNode, WalkedFiber } from './sealedCore/seam';
-import type { TapTarget } from './scenes';
-import { hostViewsMatching, nativeTagOf, reachOf, safeAreaInsetsAbove } from './tapReach';
-import type { Frame, Reach } from './tapReach';
+import SherloModule from "./SherloModule";
+import { currentAppFiber } from "./componentNames";
+import { isOnFocusedRoute } from "./reachedScreen";
+import type { InspectorDataNode, WalkedFiber } from "./sealedCore/seam";
+import type { TapTarget } from "./scenes";
+import { hostViewsMatching, nativeTagOf, reachOf, safeAreaInsetsAbove } from "./tapReach";
+import type { Frame, Reach } from "./tapReach";
 
 export type Found = {
   fiber: WalkedFiber;
@@ -47,7 +47,7 @@ export async function visibleViews(matching: (fiber: WalkedFiber) => boolean): P
 /** Whether a view of `target` is drawn with its middle on screen: the frame rule a tap waits for. */
 export async function isDrawn(target: TapTarget): Promise<boolean> {
   const drawn = await visibleViews((fiber) => isTarget(fiber, target));
-  return drawn.some((view) => view.reach !== 'offScreen');
+  return drawn.some((view) => view.reach !== "offScreen");
 }
 
 /**
@@ -56,18 +56,14 @@ export async function isDrawn(target: TapTarget): Promise<boolean> {
  * the non-breaking space) read as one space. The whole string stays: no part of it is matched.
  */
 function textAsMatched(text: string): string {
-  return text
-    .trim()
-    .replace(/\s+/g, ' ')
-    .replace(/[‘’]/g, "'")
-    .replace(/[“”]/g, '"');
+  return text.trim().replace(/\s+/g, " ").replace(/[‘’]/g, "'").replace(/[“”]/g, '"');
 }
 
 export function isTarget(fiber: WalkedFiber, target: TapTarget): boolean {
   if (target.testID !== undefined) return fiber.memoizedProps?.testID === target.testID;
   if (target.label !== undefined) return fiber.memoizedProps?.accessibilityLabel === target.label;
   return (
-    fiber.type === 'RCTText' &&
+    fiber.type === "RCTText" &&
     target.text !== undefined &&
     textAsMatched(textOf(fiber)) === textAsMatched(target.text)
   );
@@ -82,11 +78,11 @@ export function nameOf(target: TapTarget): string {
 
 /** The text a host Text view shows: every string rendered under it, in order. */
 function textOf(fiber: WalkedFiber): string {
-  let text = '';
+  let text = "";
   const pending: WalkedFiber[] = fiber.child ? [fiber.child] : [];
   for (let node = pending.pop(); node; node = pending.pop()) {
     if (node.sibling) pending.push(node.sibling);
-    if (typeof node.memoizedProps === 'string' || typeof node.memoizedProps === 'number') {
+    if (typeof node.memoizedProps === "string" || typeof node.memoizedProps === "number") {
       text += String(node.memoizedProps);
     } else if (node.child) {
       pending.push(node.child);
@@ -144,29 +140,29 @@ export type ViewLook = {
  * that drew the indicator.
  */
 const REACT_NATIVE_OWN = new Set([
-  'View',
-  'Text',
-  'Image',
-  'ImageBackground',
-  'TextInput',
-  'ScrollView',
-  'FlatList',
-  'SectionList',
-  'VirtualizedList',
-  'VirtualizedSectionList',
-  'CellRenderer',
-  'Pressable',
-  'TouchableOpacity',
-  'TouchableHighlight',
-  'TouchableWithoutFeedback',
-  'TouchableNativeFeedback',
-  'ActivityIndicator',
-  'Switch',
-  'Modal',
-  'SafeAreaView',
-  'KeyboardAvoidingView',
-  'RefreshControl',
-  'StatusBar',
+  "View",
+  "Text",
+  "Image",
+  "ImageBackground",
+  "TextInput",
+  "ScrollView",
+  "FlatList",
+  "SectionList",
+  "VirtualizedList",
+  "VirtualizedSectionList",
+  "CellRenderer",
+  "Pressable",
+  "TouchableOpacity",
+  "TouchableHighlight",
+  "TouchableWithoutFeedback",
+  "TouchableNativeFeedback",
+  "ActivityIndicator",
+  "Switch",
+  "Modal",
+  "SafeAreaView",
+  "KeyboardAvoidingView",
+  "RefreshControl",
+  "StatusBar",
 ]);
 
 /** The wrapper Animated puts around a primitive: `Animated(View)`, or an older `AnimatedComponent`. */
@@ -178,11 +174,11 @@ const ANIMATED_WRAPPER = /^Animated(\(.*\)|Component)$/;
  * type with no name.
  */
 function nameOfComponent(type: unknown): string | undefined {
-  if (typeof type === 'function') {
+  if (typeof type === "function") {
     const named = type as { displayName?: unknown; name?: unknown };
     return [named.displayName, named.name].find(isAName);
   }
-  if (typeof type !== 'object' || type === null || !('type' in type || 'render' in type)) {
+  if (typeof type !== "object" || type === null || !("type" in type || "render" in type)) {
     return undefined;
   }
   const wrapper = type as { displayName?: unknown; type?: unknown; render?: unknown };
@@ -191,7 +187,7 @@ function nameOfComponent(type: unknown): string | undefined {
 }
 
 function isAName(name: unknown): name is string {
-  return typeof name === 'string' && name.length > 0;
+  return typeof name === "string" && name.length > 0;
 }
 
 /**
@@ -220,8 +216,8 @@ export async function lookAtViews(): Promise<ViewLook[]> {
     return {
       key: tag === undefined ? `place ${place}` : `tag ${tag}`,
       ...(component !== undefined && { component }),
-      ...(typeof testID === 'string' ? { testID } : {}),
-      text: fiber.type === 'RCTText' ? textOf(fiber) : '',
+      ...(typeof testID === "string" ? { testID } : {}),
+      text: fiber.type === "RCTText" ? textOf(fiber) : "",
       frame: tag === undefined ? undefined : drawn?.frames.get(tag),
     };
   });
@@ -230,8 +226,8 @@ export async function lookAtViews(): Promise<ViewLook[]> {
 /** A frame as a picture shows it: whole points, so a sub-pixel float is no change. */
 function boxOf(frame: Frame | undefined): string {
   return frame
-    ? [frame.x, frame.y, frame.width, frame.height].map(Math.round).join(',')
-    : 'unknown';
+    ? [frame.x, frame.y, frame.width, frame.height].map(Math.round).join(",")
+    : "unknown";
 }
 
 /**

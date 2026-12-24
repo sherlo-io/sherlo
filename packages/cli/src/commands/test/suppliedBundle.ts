@@ -30,14 +30,14 @@
  *    every one of them means the caller fixes them in a single pass rather than
  *    rediscovering the next one on each CI cycle.
  */
-import fs from 'fs';
-import path from 'path';
-import { Platform } from '@sherlo/api-types';
-import { emit } from '../../helpers/transcriptSink';
-import type { GateMetadataInput } from '../../helpers/fingerprint';
-import { diffFiles, diffPackages, type DeltaEntry } from '../fingerprint/diffFingerprintDocuments';
-import { inspectBundleArtifacts, type BundleResult } from './buildBundle';
-import { validateModuleManifestBuffer } from './readModuleManifest';
+import fs from "fs";
+import path from "path";
+import { Platform } from "@sherlo/api-types";
+import { emit } from "../../helpers/transcriptSink";
+import type { GateMetadataInput } from "../../helpers/fingerprint";
+import { diffFiles, diffPackages, type DeltaEntry } from "../fingerprint/diffFingerprintDocuments";
+import { inspectBundleArtifacts, type BundleResult } from "./buildBundle";
+import { validateModuleManifestBuffer } from "./readModuleManifest";
 import {
   assetsDirName,
   bundleFileName,
@@ -49,8 +49,8 @@ import {
   sidecarFileName,
   type AppSourceClosure,
   type SidecarProjectIdentity,
-} from './bundleSidecar';
-import { sha256OfBuffer } from '../../helpers/sha256OfBuffer';
+} from "./bundleSidecar";
+import { sha256OfBuffer } from "../../helpers/sha256OfBuffer";
 
 /** How many moved packages or files a refusal names before summarizing the rest. */
 const MAX_NAMED_ENTRIES = 20;
@@ -86,7 +86,7 @@ export async function resolveSuppliedBundle({
   if (!fs.existsSync(bundleDir)) {
     throw new Error(
       `The supplied bundle directory does not exist: ${bundleDir}` +
-        '\n\nPoint `--bundle-dir` at a directory produced by `npx sherlo test --emit-bundle-dir <dir>`.'
+        "\n\nPoint `--bundle-dir` at a directory produced by `npx sherlo test --emit-bundle-dir <dir>`.",
     );
   }
 
@@ -94,20 +94,20 @@ export async function resolveSuppliedBundle({
   // 1. The triple must be complete. Report every missing piece at once.
   // ------------------------------------------------------------------
   const missing = [
-    { label: 'the bundle', filePath: bundlePath },
-    { label: 'the module manifest', filePath: manifestPath },
-    { label: 'the sidecar', filePath: sidecarPath },
+    { label: "the bundle", filePath: bundlePath },
+    { label: "the module manifest", filePath: manifestPath },
+    { label: "the sidecar", filePath: sidecarPath },
   ].filter(({ filePath }) => !fs.existsSync(filePath));
 
   if (missing.length > 0) {
     throw new Error(
       `The supplied bundle directory has no complete ${platform} bundle.\n\n` +
-        `Missing:\n${missing.map((m) => `  - ${m.label}: ${m.filePath}`).join('\n')}\n\n` +
-        'A supplied bundle is a triple - bundle, module manifest, and sidecar. ' +
-        'Without the manifest every run would silently capture every story instead ' +
-        'of only what changed, so an incomplete directory is refused rather than ' +
-        'quietly rebuilt.\n\n' +
-        'Produce a complete directory with `npx sherlo test --emit-bundle-dir <dir>`.'
+        `Missing:\n${missing.map((m) => `  - ${m.label}: ${m.filePath}`).join("\n")}\n\n` +
+        "A supplied bundle is a triple - bundle, module manifest, and sidecar. " +
+        "Without the manifest every run would silently capture every story instead " +
+        "of only what changed, so an incomplete directory is refused rather than " +
+        "quietly rebuilt.\n\n" +
+        "Produce a complete directory with `npx sherlo test --emit-bundle-dir <dir>`.",
     );
   }
 
@@ -118,8 +118,8 @@ export async function resolveSuppliedBundle({
   if (!parseResult.ok) {
     throw new Error(
       `The supplied ${platform} bundle cannot be verified: ${parseResult.message}.\n\n` +
-        'A bundle carries no record of the platform, app, or toolchain it was built ' +
-        'for, so without a readable sidecar there is nothing to check it against.'
+        "A bundle carries no record of the platform, app, or toolchain it was built " +
+        "for, so without a readable sidecar there is nothing to check it against.",
     );
   }
   const { sidecar } = parseResult;
@@ -132,7 +132,7 @@ export async function resolveSuppliedBundle({
   if (sidecar.platform !== platform) {
     mismatches.push(
       `platform: the sidecar says this bundle was built for ${sidecar.platform}, ` +
-        `but it is being supplied as the ${platform} bundle`
+        `but it is being supplied as the ${platform} bundle`,
     );
   }
 
@@ -143,7 +143,7 @@ export async function resolveSuppliedBundle({
   if (bundleHash !== sidecar.bundle.sha256) {
     mismatches.push(
       `bundle contents: the bundle hashes to ${short(bundleHash)}, ` +
-        `but its sidecar recorded ${short(sidecar.bundle.sha256)}`
+        `but its sidecar recorded ${short(sidecar.bundle.sha256)}`,
     );
   }
 
@@ -152,7 +152,7 @@ export async function resolveSuppliedBundle({
   if (manifestHash !== sidecar.moduleManifest.sha256) {
     mismatches.push(
       `module manifest contents: the manifest hashes to ${short(manifestHash)}, ` +
-        `but its sidecar recorded ${short(sidecar.moduleManifest.sha256)}`
+        `but its sidecar recorded ${short(sidecar.moduleManifest.sha256)}`,
     );
   }
 
@@ -162,7 +162,7 @@ export async function resolveSuppliedBundle({
   if (JSON.stringify(assetInventory) !== JSON.stringify(recordedInventory)) {
     mismatches.push(
       `assets: the directory holds ${assetInventory.length} asset(s), ` +
-        `but its sidecar recorded ${recordedInventory.length}`
+        `but its sidecar recorded ${recordedInventory.length}`,
     );
   }
 
@@ -173,8 +173,8 @@ export async function resolveSuppliedBundle({
   if (!moduleManifest) {
     throw new Error(
       `The supplied ${platform} module manifest at ${manifestPath} is not a valid ` +
-        'manifest (expected version, header, moduleHashes, storyClosures).\n\n' +
-        'Re-emit the bundle directory with `npx sherlo test --emit-bundle-dir <dir>`.'
+        "manifest (expected version, header, moduleHashes, storyClosures).\n\n" +
+        "Re-emit the bundle directory with `npx sherlo test --emit-bundle-dir <dir>`.",
     );
   }
 
@@ -196,10 +196,10 @@ export async function resolveSuppliedBundle({
   if (mismatches.length > 0) {
     throw new Error(
       `The supplied ${platform} bundle does not match this project.\n\n` +
-        `${mismatches.map((m) => `  - ${m}`).join('\n')}\n\n` +
-        'Running a bundle built from different inputs would test code that is not ' +
-        'this commit, so it is refused rather than uploaded. Re-emit the bundle ' +
-        'directory from this project with `npx sherlo test --emit-bundle-dir <dir>`.'
+        `${mismatches.map((m) => `  - ${m}`).join("\n")}\n\n` +
+        "Running a bundle built from different inputs would test code that is not " +
+        "this commit, so it is refused rather than uploaded. Re-emit the bundle " +
+        "directory from this project with `npx sherlo test --emit-bundle-dir <dir>`.",
     );
   }
 
@@ -226,7 +226,7 @@ export async function resolveSuppliedBundle({
   if (baseFingerprint && recordedBase && recordedBase !== baseFingerprint) {
     notes.push(
       `built beside a different native base (${short(recordedBase)}); ` +
-        'the staged gate still judges this pairing'
+        "the staged gate still judges this pairing",
     );
   }
 
@@ -265,7 +265,7 @@ export async function resolveSuppliedBundles({
   gateMetadataFor: (
     platform: Platform,
     bundleResult: BundleResult,
-    recordedGateMetadata: GateMetadataInput
+    recordedGateMetadata: GateMetadataInput,
   ) => Promise<GateMetadataInput>;
 }): Promise<{
   results: Partial<Record<Platform, BundleResult>>;
@@ -290,7 +290,7 @@ export async function resolveSuppliedBundles({
     results[platform] = result;
 
     emit({
-      kind: 'platform-bundle-supplied',
+      kind: "platform-bundle-supplied",
       platform,
       bundlePath: result.bundlePath,
       bundleSizeMb: result.bundleSizeMb,
@@ -298,10 +298,10 @@ export async function resolveSuppliedBundles({
       bundler: result.bundler,
     });
     if (result.assetsDest) {
-      emit({ kind: 'platform-bundle-assets', assetCount: result.assetInventory.length });
+      emit({ kind: "platform-bundle-assets", assetCount: result.assetInventory.length });
     }
     for (const note of notes) {
-      emit({ kind: 'platform-bundle-supplied-note', note });
+      emit({ kind: "platform-bundle-supplied-note", note });
     }
 
     gateMetadata[platform] = await gateMetadataFor(platform, result, recordedGateMetadata);
@@ -328,11 +328,11 @@ export function compareProjectIdentity({
   const mismatches: string[] = [];
 
   const fields: { key: keyof SidecarProjectIdentity; label: string }[] = [
-    { key: 'reactNativeVersion', label: 'React Native version' },
-    { key: 'expoSdkVersion', label: 'Expo SDK version' },
-    { key: 'requiredSdkProtocolVersion', label: 'Sherlo SDK protocol version' },
-    { key: 'babelConfigDigest', label: 'Babel config' },
-    { key: 'metroVersion', label: 'Metro version' },
+    { key: "reactNativeVersion", label: "React Native version" },
+    { key: "expoSdkVersion", label: "Expo SDK version" },
+    { key: "requiredSdkProtocolVersion", label: "Sherlo SDK protocol version" },
+    { key: "babelConfigDigest", label: "Babel config" },
+    { key: "metroVersion", label: "Metro version" },
   ];
 
   for (const { key, label } of fields) {
@@ -342,7 +342,7 @@ export function compareProjectIdentity({
 
     mismatches.push(
       `${label}: the bundle was built with ${describe(recordedValue, key)}, ` +
-        `this project has ${describe(currentValue, key)}`
+        `this project has ${describe(currentValue, key)}`,
     );
   }
 
@@ -357,15 +357,15 @@ export function compareProjectIdentity({
     mismatches.push(
       "dependency closure: the bundle's dependencies were read from " +
         `${recordedDependencies.source}, this project's from ` +
-        `${currentDependencies.source} - the two cannot be compared`
+        `${currentDependencies.source} - the two cannot be compared`,
     );
   } else if (recordedDependencies.hash !== currentDependencies.hash) {
     // Name what was ACTUALLY compared. A lockfile or an installed tree carries the
     // resolved versions, so the moved packages are named; the package.json source
     // is a digest over declared ranges and can only say that they differ.
     const what =
-      currentDependencies.source === 'package.json'
-        ? 'the dependencies declared in package.json differ'
+      currentDependencies.source === "package.json"
+        ? "the dependencies declared in package.json differ"
         : `the packages resolved in ${currentDependencies.source} differ`;
 
     mismatches.push(
@@ -373,8 +373,8 @@ export function compareProjectIdentity({
         `(this project hashes to ${short(currentDependencies.hash)}, ` +
         `the bundle recorded ${short(recordedDependencies.hash)})` +
         nameEntries(
-          diffPackages(recordedDependencies.packages ?? [], currentDependencies.packages ?? [])
-        )
+          diffPackages(recordedDependencies.packages ?? [], currentDependencies.packages ?? []),
+        ),
     );
   }
 
@@ -399,7 +399,7 @@ export function compareAppSource({
     "app source: this project's source has changed since the bundle was built " +
       `(${current.fileCount} source file(s) in the bundle's module graph now hash to ` +
       `${short(current.hash)}, the bundle recorded ${short(recorded.hash)}) - ` +
-      'running it would test the code as it was BEFORE those edits' +
+      "running it would test the code as it was BEFORE those edits" +
       nameEntries(diffFiles(recorded.files ?? [], current.files ?? [])),
   ];
 }
@@ -409,25 +409,25 @@ export function compareAppSource({
  * -> new` / `+ name` / `- name` form `sherlo fingerprint --baseline` prints.
  */
 function nameEntries(entries: DeltaEntry[]): string {
-  if (entries.length === 0) return '';
+  if (entries.length === 0) return "";
 
   const named = entries
     .slice(0, MAX_NAMED_ENTRIES)
     .map((entry) => `\n      ${describeEntry(entry)}`);
   const rest = entries.length - named.length;
-  return named.join('') + (rest > 0 ? `\n      ... and ${rest} more` : '');
+  return named.join("") + (rest > 0 ? `\n      ... and ${rest} more` : "");
 }
 
 function describeEntry({ kind, name, before, after }: DeltaEntry): string {
-  if (kind === 'added') return `+ ${name}${after === undefined ? '' : ` ${short(after)}`}`;
-  if (kind === 'removed') return `- ${name}${before === undefined ? '' : ` ${short(before)}`}`;
-  return `~ ${name} ${short(before ?? '')} -> ${short(after ?? '')}`;
+  if (kind === "added") return `+ ${name}${after === undefined ? "" : ` ${short(after)}`}`;
+  if (kind === "removed") return `- ${name}${before === undefined ? "" : ` ${short(before)}`}`;
+  return `~ ${name} ${short(before ?? "")} -> ${short(after ?? "")}`;
 }
 
 /** Render a value for a refusal, hashing digests down to something readable. */
 function describe(value: string | null, key: keyof SidecarProjectIdentity): string {
-  if (value === null) return 'none';
-  return key === 'babelConfigDigest' ? short(value) : value;
+  if (value === null) return "none";
+  return key === "babelConfigDigest" ? short(value) : value;
 }
 
 /** A version stays whole; a hex digest is cut to its first 12 characters. */
@@ -463,7 +463,7 @@ function collectAssetInventory(assetsDest: string): string[] {
     }
   }
 
-  walk(assetsDest, '');
+  walk(assetsDest, "");
   return results.sort();
 }
 

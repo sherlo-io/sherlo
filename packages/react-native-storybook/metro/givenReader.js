@@ -1,4 +1,4 @@
-'use strict';
+"use strict";
 
 // ---------------------------------------------------------------------------
 // A scene's `given` list, evaluated while the bundle is made
@@ -12,31 +12,31 @@
 // into a package) is opaque: it carries no phone setting, so it adds none. Only a phone setting
 // that cannot be worked out is refused, naming the file and the scene.
 
-var fs = require('fs');
-var path = require('path');
+var fs = require("fs");
+var path = require("path");
 
-var mockScan = require('./mockScan');
-var sourceFiles = require('./sourceFiles');
+var mockScan = require("./mockScan");
+var sourceFiles = require("./sourceFiles");
 
 // What the interpreter cannot work out: it carries no phone setting.
 var OPAQUE = { opaque: true };
 var DEPTH_LIMIT = 40;
 
-var MEMBERS = { signedOut: 'signed-out', freshInstall: 'fresh-install' };
+var MEMBERS = { signedOut: "signed-out", freshInstall: "fresh-install" };
 
 // What the reading in progress works on: the scene file and the scene a refusal names, and the
 // files it followed, so a change to one of them reads the scene again.
-var reading = { fileName: '', where: '', files: [] };
+var reading = { fileName: "", where: "", files: [] };
 
 function refuse(reason) {
-  throw new Error('Scene file ' + reading.fileName + ': ' + reason + ' (' + reading.where + ').');
+  throw new Error("Scene file " + reading.fileName + ": " + reason + " (" + reading.where + ").");
 }
 
 // The static name of an object property key; null for a computed or numeric key.
 function keyName(prop) {
   if (!prop.key || prop.computed) return null;
-  if (prop.key.type === 'Identifier') return prop.key.name;
-  if (prop.key.type === 'StringLiteral') return prop.key.value;
+  if (prop.key.type === "Identifier") return prop.key.name;
+  if (prop.key.type === "StringLiteral") return prop.key.value;
   return null;
 }
 
@@ -47,7 +47,7 @@ function moduleAt(filePath, source) {
   var text = source;
   if (text === undefined) {
     try {
-      text = fs.readFileSync(filePath, 'utf8');
+      text = fs.readFileSync(filePath, "utf8");
     } catch (_) {
       // A file that cannot be read is a module the interpreter knows nothing of.
       return null;
@@ -68,42 +68,42 @@ function moduleAt(filePath, source) {
 
 function noteDeclaration(record, declaration, exported) {
   if (!declaration) return;
-  if (declaration.type === 'VariableDeclaration') {
+  if (declaration.type === "VariableDeclaration") {
     declaration.declarations.forEach(function (declarator) {
-      if (declarator.id.type !== 'Identifier' || !declarator.init) return;
+      if (declarator.id.type !== "Identifier" || !declarator.init) return;
       record.bindings[declarator.id.name] = { init: declarator.init };
       if (exported) record.exports[declarator.id.name] = declarator.id.name;
     });
-  } else if (declaration.type === 'FunctionDeclaration' && declaration.id) {
+  } else if (declaration.type === "FunctionDeclaration" && declaration.id) {
     record.bindings[declaration.id.name] = { init: declaration };
     if (exported) record.exports[declaration.id.name] = declaration.id.name;
   }
 }
 
 function noteStatement(record, statement) {
-  if (statement.type === 'ImportDeclaration') {
+  if (statement.type === "ImportDeclaration") {
     statement.specifiers.forEach(function (specifier) {
       var imported =
-        specifier.type === 'ImportDefaultSpecifier'
-          ? 'default'
-          : specifier.type === 'ImportSpecifier'
+        specifier.type === "ImportDefaultSpecifier"
+          ? "default"
+          : specifier.type === "ImportSpecifier"
             ? specifier.imported.name || specifier.imported.value
             : null;
       record.bindings[specifier.local.name] = { from: statement.source.value, imported: imported };
     });
-  } else if (statement.type === 'ExportNamedDeclaration') {
+  } else if (statement.type === "ExportNamedDeclaration") {
     noteDeclaration(record, statement.declaration, true);
     (statement.specifiers || []).forEach(function (specifier) {
       if (statement.source) return;
       record.exports[specifier.exported.name || specifier.exported.value] = specifier.local.name;
     });
-  } else if (statement.type === 'ExportDefaultDeclaration') {
+  } else if (statement.type === "ExportDefaultDeclaration") {
     var declaration = statement.declaration;
-    if (declaration.type === 'Identifier') {
-      record.exports['default'] = declaration.name;
+    if (declaration.type === "Identifier") {
+      record.exports["default"] = declaration.name;
     } else {
-      record.bindings['default'] = { init: declaration };
-      record.exports['default'] = 'default';
+      record.bindings["default"] = { init: declaration };
+      record.exports["default"] = "default";
     }
   } else {
     noteDeclaration(record, statement, false);
@@ -112,12 +112,12 @@ function noteStatement(record, statement) {
 
 // The file a relative import names, or null for a package (or a file that is not there).
 function fileOfImport(from, specifier) {
-  if (specifier.charAt(0) !== '.') return null;
+  if (specifier.charAt(0) !== ".") return null;
   var base = path.resolve(path.dirname(from), specifier);
   if (sourceFiles.isExistingFile(base)) return base;
   return (
-    sourceFiles.firstExistingSourceFile(base, 'typescript-first') ||
-    sourceFiles.firstExistingSourceFile(path.join(base, 'index'), 'typescript-first')
+    sourceFiles.firstExistingSourceFile(base, "typescript-first") ||
+    sourceFiles.firstExistingSourceFile(path.join(base, "index"), "typescript-first")
   );
 }
 
@@ -126,7 +126,7 @@ function fileOfImport(from, specifier) {
 function lookUp(name, scope, depth) {
   if (Object.prototype.hasOwnProperty.call(scope.locals, name)) return scope.locals[name];
   var binding = scope.module.bindings[name];
-  if (!binding) return name === 'undefined' ? undefined : OPAQUE;
+  if (!binding) return name === "undefined" ? undefined : OPAQUE;
   if (binding.init) {
     if (!Object.prototype.hasOwnProperty.call(scope.module.values, name)) {
       scope.module.values[name] = OPAQUE;
@@ -147,21 +147,21 @@ function lookUp(name, scope, depth) {
 
 function isFunctionNode(node) {
   return (
-    node.type === 'ArrowFunctionExpression' ||
-    node.type === 'FunctionExpression' ||
-    node.type === 'FunctionDeclaration'
+    node.type === "ArrowFunctionExpression" ||
+    node.type === "FunctionExpression" ||
+    node.type === "FunctionDeclaration"
   );
 }
 
 function refuseBody(closure, statement) {
   refuse(
-    'the function ' +
-      (closure.node.id ? closure.node.id.name : closure.name || '(unnamed)') +
-      ' in ' +
+    "the function " +
+      (closure.node.id ? closure.node.id.name : closure.name || "(unnamed)") +
+      " in " +
       path.basename(closure.scope.module.filePath) +
-      ' holds a statement the bundle cannot follow (' +
+      " holds a statement the bundle cannot follow (" +
       statement.type +
-      '), so what it sets on the phone is not known. Make the function return its preconditions with no branch'
+      "), so what it sets on the phone is not known. Make the function return its preconditions with no branch",
   );
 }
 
@@ -170,10 +170,10 @@ function refuseBody(closure, statement) {
 function callClosure(closure, args, depth) {
   var locals = {};
   closure.node.params.forEach(function (param, index) {
-    var target = param.type === 'AssignmentPattern' ? param.left : param;
-    if (target.type !== 'Identifier') return;
+    var target = param.type === "AssignmentPattern" ? param.left : param;
+    if (target.type !== "Identifier") return;
     var value = args[index];
-    if (value === undefined && param.type === 'AssignmentPattern') {
+    if (value === undefined && param.type === "AssignmentPattern") {
       value = evaluate(param.right, { module: closure.scope.module, locals: locals }, depth + 1);
     }
     locals[target.name] = value;
@@ -183,17 +183,17 @@ function callClosure(closure, args, depth) {
     locals: Object.assign({}, closure.scope.locals, locals),
   };
   var body = closure.node.body;
-  if (body.type !== 'BlockStatement') return evaluate(body, scope, depth + 1);
+  if (body.type !== "BlockStatement") return evaluate(body, scope, depth + 1);
   for (var i = 0; i < body.body.length; i++) {
     var statement = body.body[i];
-    if (statement.type === 'ReturnStatement') {
+    if (statement.type === "ReturnStatement") {
       return statement.argument ? evaluate(statement.argument, scope, depth + 1) : undefined;
     }
     // Constants are followed; anything else before the return (a branch, a loop, a call) would make
     // the result depend on something the bundle cannot know, so it is refused, never guessed.
-    if (statement.type !== 'VariableDeclaration') refuseBody(closure, statement);
+    if (statement.type !== "VariableDeclaration") refuseBody(closure, statement);
     statement.declarations.forEach(function (declarator) {
-      if (declarator.id.type !== 'Identifier' || !declarator.init) refuseBody(closure, statement);
+      if (declarator.id.type !== "Identifier" || !declarator.init) refuseBody(closure, statement);
       scope.locals[declarator.id.name] = evaluate(declarator.init, scope, depth + 1);
     });
   }
@@ -203,7 +203,7 @@ function callClosure(closure, args, depth) {
 function callOf(callee, args, depth) {
   if (callee && callee.node) return callClosure(callee, args, depth);
   var name = callee && callee.sdkName;
-  if (name === 'given') return args;
+  if (name === "given") return args;
   if (MEMBERS[name]) return { member: MEMBERS[name] };
   return OPAQUE;
 }
@@ -211,14 +211,14 @@ function callOf(callee, args, depth) {
 function evaluateObject(node, scope, depth) {
   var value = {};
   node.properties.forEach(function (prop) {
-    if (prop.type === 'SpreadElement') {
+    if (prop.type === "SpreadElement") {
       var spread = evaluate(prop.argument, scope, depth + 1);
-      if (spread && typeof spread === 'object' && !Array.isArray(spread) && !spread.opaque) {
+      if (spread && typeof spread === "object" && !Array.isArray(spread) && !spread.opaque) {
         Object.assign(value, spread);
       }
       return;
     }
-    var name = prop.type === 'ObjectProperty' ? keyName(prop) : null;
+    var name = prop.type === "ObjectProperty" ? keyName(prop) : null;
     if (name !== null) value[name] = evaluate(prop.value, scope, depth + 1);
   });
   return value;
@@ -228,7 +228,7 @@ function evaluateArray(node, scope, depth) {
   var items = [];
   node.elements.forEach(function (element) {
     if (!element) return;
-    if (element.type !== 'SpreadElement') {
+    if (element.type !== "SpreadElement") {
       items.push(evaluate(element, scope, depth + 1));
       return;
     }
@@ -243,43 +243,43 @@ function evaluate(node, scope, depth) {
   if (depth > DEPTH_LIMIT) return OPAQUE;
   node = mockScan.unwrapExpression(node);
   switch (node.type) {
-    case 'StringLiteral':
-    case 'NumericLiteral':
-    case 'BooleanLiteral':
+    case "StringLiteral":
+    case "NumericLiteral":
+    case "BooleanLiteral":
       return node.value;
-    case 'NullLiteral':
+    case "NullLiteral":
       return null;
-    case 'UnaryExpression':
-      if (node.operator === '-' && node.argument.type === 'NumericLiteral') {
+    case "UnaryExpression":
+      if (node.operator === "-" && node.argument.type === "NumericLiteral") {
         return -node.argument.value;
       }
       return OPAQUE;
-    case 'ObjectExpression':
+    case "ObjectExpression":
       return evaluateObject(node, scope, depth);
-    case 'ArrayExpression':
+    case "ArrayExpression":
       return evaluateArray(node, scope, depth);
-    case 'Identifier':
+    case "Identifier":
       return lookUp(node.name, scope, depth);
-    case 'ArrowFunctionExpression':
-    case 'FunctionExpression':
-    case 'FunctionDeclaration':
+    case "ArrowFunctionExpression":
+    case "FunctionExpression":
+    case "FunctionDeclaration":
       return { node: node, scope: scope };
-    case 'CallExpression': {
+    case "CallExpression": {
       var callee = evaluate(node.callee, scope, depth + 1);
       var args = node.arguments.map(function (argument) {
         return evaluate(argument, scope, depth + 1);
       });
       return callOf(callee, args, depth);
     }
-    case 'MemberExpression': {
+    case "MemberExpression": {
       var object = evaluate(node.object, scope, depth + 1);
       var name = node.computed ? evaluate(node.property, scope, depth + 1) : node.property.name;
-      if (object && typeof object === 'object' && !object.opaque && typeof name === 'string') {
+      if (object && typeof object === "object" && !object.opaque && typeof name === "string") {
         return Object.prototype.hasOwnProperty.call(object, name) ? object[name] : undefined;
       }
       return OPAQUE;
     }
-    case 'ConditionalExpression': {
+    case "ConditionalExpression": {
       var test = evaluate(node.test, scope, depth + 1);
       if (test === OPAQUE) return OPAQUE;
       return evaluate(test ? node.consequent : node.alternate, scope, depth + 1);
@@ -293,10 +293,11 @@ function evaluate(node, scope, depth) {
 function holdsOpaque(value) {
   if (value === OPAQUE) return true;
   if (Array.isArray(value)) return value.some(holdsOpaque);
-  if (value && typeof value === 'object')
+  if (value && typeof value === "object") {
     return Object.keys(value).some(function (key) {
       return holdsOpaque(value[key]);
     });
+  }
   return false;
 }
 
@@ -328,17 +329,17 @@ function phoneSettingsOfGiven(givenNode, filePath, source, where) {
   if (!record) return settings;
   var parts = flattened(evaluate(givenNode, { module: record, locals: {} }, 0));
   parts.forEach(function (part) {
-    if (!part || typeof part !== 'object' || part.opaque || part.node) return;
-    ['device', 'member'].forEach(function (field) {
+    if (!part || typeof part !== "object" || part.opaque || part.node) return;
+    ["device", "member"].forEach(function (field) {
       if (part[field] !== undefined && holdsOpaque(part[field])) {
         throw new Error(
-          'Scene file ' +
+          "Scene file " +
             path.basename(filePath) +
-            ': the ' +
+            ": the " +
             field +
-            ' of ' +
+            " of " +
             where +
-            ' must be known when the bundle is made (plain values, or functions of the team that return them), because the phone is set before the app starts.'
+            " must be known when the bundle is made (plain values, or functions of the team that return them), because the phone is set before the app starts.",
         );
       }
     });
@@ -361,25 +362,26 @@ function sharedMarkOf(node, record, depth) {
   depth = depth || 0;
   if (depth > DEPTH_LIMIT) return false;
   node = mockScan.unwrapExpression(node);
-  if (node.type === 'ArrayExpression') {
+  if (node.type === "ArrayExpression") {
     return node.elements.map(function (element) {
       if (!element) return false;
-      if (element.type === 'SpreadElement') {
-        refuse('a spread in the given list cannot be followed; list the preconditions one by one');
+      if (element.type === "SpreadElement") {
+        refuse("a spread in the given list cannot be followed; list the preconditions one by one");
       }
       return sharedMarkOf(element, record, depth + 1);
     });
   }
-  var head = node.type === 'CallExpression' ? mockScan.unwrapExpression(node.callee) : node;
-  while (head.type === 'MemberExpression') head = mockScan.unwrapExpression(head.object);
-  if (head.type !== 'Identifier') return false;
+  var head = node.type === "CallExpression" ? mockScan.unwrapExpression(node.callee) : node;
+  while (head.type === "MemberExpression") head = mockScan.unwrapExpression(head.object);
+  if (head.type !== "Identifier") return false;
   var binding = record.bindings[head.name];
   if (!binding) return false;
   if (binding.from) return Boolean(fileOfImport(record.filePath, binding.from));
 
   var held = mockScan.unwrapExpression(binding.init);
   if (isFunctionNode(held)) {
-    var isCallOfIt = node.type === 'CallExpression' && mockScan.unwrapExpression(node.callee) === head;
+    var isCallOfIt =
+      node.type === "CallExpression" && mockScan.unwrapExpression(node.callee) === head;
     return isCallOfIt ? sharedMarkOfResult(held, record, depth + 1) : false;
   }
   return node === head ? sharedMarkOf(held, record, depth + 1) : false;
@@ -390,20 +392,20 @@ function sharedMarkOf(node, record, depth) {
 function sharedMarkOfResult(functionNode, record, depth) {
   var bindings = Object.assign({}, record.bindings);
   functionNode.params.forEach(function (param) {
-    var target = param.type === 'AssignmentPattern' ? param.left : param;
-    if (target.type === 'Identifier') delete bindings[target.name];
+    var target = param.type === "AssignmentPattern" ? param.left : param;
+    if (target.type === "Identifier") delete bindings[target.name];
   });
   var inside = { filePath: record.filePath, bindings: bindings };
   var body = functionNode.body;
-  if (body.type !== 'BlockStatement') return sharedMarkOf(body, inside, depth + 1);
+  if (body.type !== "BlockStatement") return sharedMarkOf(body, inside, depth + 1);
   for (var i = 0; i < body.body.length; i++) {
     var statement = body.body[i];
-    if (statement.type === 'ReturnStatement') {
+    if (statement.type === "ReturnStatement") {
       return statement.argument ? sharedMarkOf(statement.argument, inside, depth + 1) : false;
     }
-    if (statement.type !== 'VariableDeclaration') return false;
+    if (statement.type !== "VariableDeclaration") return false;
     statement.declarations.forEach(function (declarator) {
-      if (declarator.id.type === 'Identifier' && declarator.init) {
+      if (declarator.id.type === "Identifier" && declarator.init) {
         bindings[declarator.id.name] = { init: declarator.init };
       }
     });
@@ -433,7 +435,7 @@ function readGiven(givenNode, filePath, source, where) {
   var shared = sharedMarkOf(givenNode, record);
   return {
     device: device,
-    shared: JSON.stringify(shared).indexOf('true') === -1 ? false : shared,
+    shared: JSON.stringify(shared).indexOf("true") === -1 ? false : shared,
     files: reading.files,
   };
 }

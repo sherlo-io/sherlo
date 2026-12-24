@@ -8,17 +8,17 @@
  * A pose states the screen and why the capture gave up as flat fields; the record carries them as
  * one stop (../render/sceneStop), so this module is where the two meet.
  */
-import type { SceneLeft } from '../render/capturedScene';
-import type { SceneEndedEarly, SceneScreen, SceneStop } from '../render/sceneStop';
+import type { SceneLeft } from "../render/capturedScene";
+import type { SceneEndedEarly, SceneScreen, SceneStop } from "../render/sceneStop";
 
 /** What the app found beyond the ending of a scene that stopped or was captured. */
 export type PosedSceneNews = Pick<
   SceneLeft,
-  'threw' | 'mockNotApplied' | 'letThrough' | 'phoneNotApplied' | 'answerFindings' | 'loggedErrors'
+  "threw" | "mockNotApplied" | "letThrough" | "phoneNotApplied" | "answerFindings" | "loggedErrors"
 >;
 
 /** What only a scene that never got ready tells: the screen it stopped on, why the capture gave up, the shape a fake got wrong, the last run's ending. */
-export type PosedStopNews = Pick<SceneLeft, 'crashCause' | 'lastRun'> & {
+export type PosedStopNews = Pick<SceneLeft, "crashCause" | "lastRun"> & {
   /** The words on the app's screen when the capture stopped, and how many views it drew. */
   screen?: SceneScreen;
   /** The capture gave up `afterMs` in, because the app was still on a consent or sign-in screen. */
@@ -27,12 +27,12 @@ export type PosedStopNews = Pick<SceneLeft, 'crashCause' | 'lastRun'> & {
 
 /** The fields of a pose that tell the scene's news, kept when the pose states them. */
 const NEWS_KEYS = [
-  'threw',
-  'mockNotApplied',
-  'letThrough',
-  'phoneNotApplied',
-  'answerFindings',
-  'loggedErrors',
+  "threw",
+  "mockNotApplied",
+  "letThrough",
+  "phoneNotApplied",
+  "answerFindings",
+  "loggedErrors",
 ] as const;
 
 export function newsOf(posed: PosedSceneNews): PosedSceneNews {
@@ -45,14 +45,14 @@ export function newsOf(posed: PosedSceneNews): PosedSceneNews {
 
 /** The stop a pose's flat fields name: covered first, then a screen that drew nothing, then any other screen. */
 function stopOfPosed({ screen, endedEarly }: PosedStopNews): SceneStop | undefined {
-  if (endedEarly) return { kind: 'covered', early: endedEarly, ...(screen && { screen }) };
-  if (screen?.views === 0) return { kind: 'blank', screen };
-  if (screen) return { kind: 'on-another-screen', screen };
+  if (endedEarly) return { kind: "covered", early: endedEarly, ...(screen && { screen }) };
+  if (screen?.views === 0) return { kind: "blank", screen };
+  if (screen) return { kind: "on-another-screen", screen };
   return undefined;
 }
 
 /** The record's stop, the shape a fake got wrong and the last run, kept when the pose states them. */
-export function stopNewsOf(posed: PosedStopNews): Pick<SceneLeft, 'crashCause' | 'lastRun'> & {
+export function stopNewsOf(posed: PosedStopNews): Pick<SceneLeft, "crashCause" | "lastRun"> & {
   stop?: SceneStop;
 } {
   const stop = stopOfPosed(posed);

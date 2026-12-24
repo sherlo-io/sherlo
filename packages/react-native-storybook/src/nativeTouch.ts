@@ -5,22 +5,22 @@
  * open as they do for a member. It has no synthetic stand-in: a phone that cannot make the touch
  * ends the step with its line.
  */
-import { Platform } from 'react-native';
-import SherloModule from './SherloModule';
-import type { NativeTapAnswer } from './SherloModule';
-import { currentAppFiber } from './componentNames';
-import type { WalkedFiber } from './sealedCore/seam';
-import type { SwipeStep, TapTarget } from './scenes';
+import { Platform } from "react-native";
+import SherloModule from "./SherloModule";
+import type { NativeTapAnswer } from "./SherloModule";
+import { currentAppFiber } from "./componentNames";
+import type { WalkedFiber } from "./sealedCore/seam";
+import type { SwipeStep, TapTarget } from "./scenes";
 import {
   coverOf,
   findInWindows,
   missingFromWindows,
   nativeTagOf,
   windowsLookedIn,
-} from './tapReach';
-import type { Frame, WindowViews } from './tapReach';
-import { nameOf } from './visibleViews';
-import type { Found } from './visibleViews';
+} from "./tapReach";
+import type { Frame, WindowViews } from "./tapReach";
+import { nameOf } from "./visibleViews";
+import type { Found } from "./visibleViews";
 
 /** How long a swipe's finger takes to cross the view: a member's swipe, not a fling. */
 const SWIPE_MS = 300;
@@ -33,7 +33,7 @@ const SWIPE_REACH = 0.9;
  */
 function touchedNothingReason(
   touched: NativeTapAnswer,
-  verb: 'tap' | 'long-press' | 'swipe'
+  verb: "tap" | "long-press" | "swipe",
 ): string | undefined {
   if (touched.missing.length > 0) {
     return `Sherlo cannot ${verb} on iOS ${Platform.Version} yet. Update Sherlo, or report it to Sherlo if the newest Sherlo still says this`;
@@ -53,15 +53,15 @@ function touchedNothingReason(
 export async function tapInPopup(
   target: TapTarget,
   holdMs: number,
-  verb: 'tap' | 'long-press'
+  verb: "tap" | "long-press",
 ): Promise<string | undefined> {
   const label = target.label ?? target.text;
-  if (label === undefined) return '';
+  if (label === undefined) return "";
   const windows = await SherloModule.getWindowViews();
   const place = windowToTouch(windows, label);
   if (!place) {
     const names = windows.map((window) => window.name);
-    return names.length > 0 ? missingFromWindows(label, names) : '';
+    return names.length > 0 ? missingFromWindows(label, names) : "";
   }
   // Only the window that shows the label is touched, so a window above it never takes the touch.
   const touched = await SherloModule.tapInWindow(place.x, place.y, holdMs, place.windowIndex);
@@ -77,7 +77,7 @@ export async function tapInPopup(
 export function unreachedReason(
   fiber: WalkedFiber,
   touched: NativeTapAnswer,
-  verb: 'tap' | 'long-press' | 'swipe'
+  verb: "tap" | "long-press" | "swipe",
 ): string | undefined {
   const nothing = touchedNothingReason(touched, verb);
   if (nothing) return nothing;
@@ -94,14 +94,14 @@ export function unreachedReason(
  */
 export function windowToTouch(
   windows: WindowViews[],
-  label: string
+  label: string,
 ): { window: string; windowIndex: number; x: number; y: number } | undefined {
   const found = findInWindows(windows, label);
   if (!found) return undefined;
   const { frame } = found;
   // The place in the list, not the name: two windows can be of one class.
   const windowIndex = windows.findIndex((window) =>
-    window.views.some((view) => view.label === label)
+    window.views.some((view) => view.label === label),
   );
   return {
     window: found.window,
@@ -117,7 +117,7 @@ export function windowToTouch(
  */
 export function swipeLine(
   frame: Frame,
-  direction: SwipeStep['swipe']['direction']
+  direction: SwipeStep["swipe"]["direction"],
 ): { fromX: number; fromY: number; toX: number; toY: number } {
   const fromX = frame.x + frame.width / 2;
   const fromY = frame.y + frame.height / 2;
@@ -139,18 +139,18 @@ export function swipeLine(
  */
 export async function swipeView(
   { fiber, frame }: Found,
-  direction: SwipeStep['swipe']['direction']
+  direction: SwipeStep["swipe"]["direction"],
 ): Promise<void> {
   if (!frame) {
     throw new Error(
-      'the view has no readable position on screen, so it could not be swiped. Point the step at a view that is on screen.'
+      "the view has no readable position on screen, so it could not be swiped. Point the step at a view that is on screen.",
     );
   }
   const { fromX, fromY, toX, toY } = swipeLine(frame, direction);
   const touched = await SherloModule.swipe(fromX, fromY, toX, toY, SWIPE_MS);
   if (!touched) {
-    throw new Error('this app was built before swipes existed. Rebuild it with the newest Sherlo.');
+    throw new Error("this app was built before swipes existed. Rebuild it with the newest Sherlo.");
   }
-  const unreached = unreachedReason(fiber, touched, 'swipe');
+  const unreached = unreachedReason(fiber, touched, "swipe");
   if (unreached) throw new Error(unreached);
 }

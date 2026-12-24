@@ -36,11 +36,11 @@
  * render file compiled before has no block counters, so a test file that measures reach imports
  * this file before anything of the CLI, and a measurement fails naming a render file compiled first.
  */
-import { parse } from '@babel/parser';
-import fs from 'fs';
-import { Session } from 'inspector';
-import path from 'path';
-import type { CataloguedPose } from '../../catalogue';
+import { parse } from "@babel/parser";
+import fs from "fs";
+import { Session } from "inspector";
+import path from "path";
+import type { CataloguedPose } from "../../catalogue";
 
 /**
  * The most init poses one reach shard may hold. MEASURED on this Mac, the whole cli suite at once
@@ -53,7 +53,7 @@ import type { CataloguedPose } from '../../catalogue';
 export const MOST_POSES_A_REACH_SHARD = 8;
 
 /** For each message some shard leaves unreached, one pose that reaches it. */
-export const WITNESSES_PATH = path.join(__dirname, '..', 'initRenderReach.witnesses.json');
+export const WITNESSES_PATH = path.join(__dirname, "..", "initRenderReach.witnesses.json");
 
 /**
  * The files `sherlo init` prints its steps, its refusals and its errors through: every render file
@@ -61,20 +61,20 @@ export const WITNESSES_PATH = path.join(__dirname, '..', 'initRenderReach.witnes
  * error screen every refusal ends on.
  */
 export const INIT_RENDER_FILES = [
-  'initAccountRefusals.ts',
-  'initAppRefusals.ts',
-  'initFeedback.ts',
-  'initInstallRefusals.ts',
-  'initLines.ts',
-  'initNextSteps.ts',
-  'initOpenStorybookSteps.ts',
-  'initRefusal.ts',
-  'initSteps.ts',
-  'initStorybookRefusals.ts',
-  'initWorkflow.ts',
-  'installOutput.ts',
-  'login.ts',
-  'throwError.ts',
+  "initAccountRefusals.ts",
+  "initAppRefusals.ts",
+  "initFeedback.ts",
+  "initInstallRefusals.ts",
+  "initLines.ts",
+  "initNextSteps.ts",
+  "initOpenStorybookSteps.ts",
+  "initRefusal.ts",
+  "initSteps.ts",
+  "initStorybookRefusals.ts",
+  "initWorkflow.ts",
+  "installOutput.ts",
+  "login.ts",
+  "throwError.ts",
 ];
 const isInitRenderFile = (url: string) =>
   /[/\\]src[/\\](render|helpers)[/\\][A-Za-z]+\.ts$/.test(url) &&
@@ -86,40 +86,40 @@ const isInitRenderFile = (url: string) =>
  * draws such an app.
  */
 const NO_STORYBOOK_FOLDER =
-  'an app that names Storybook in package.json but has no Storybook folder: no pose draws one';
+  "an app that names Storybook in package.json but has no Storybook folder: no pose draws one";
 
 /** The config write's failure, which needs a config setup can read but not write. */
 const CONFIG_WRITE_FAILED =
-  'a pose sets no file modes, and any other config setup cannot write fails the app check first, ' +
-  'which reads sherlo.config.json before anything is written (config-unreadable draws that)';
+  "a pose sets no file modes, and any other config setup cannot write fails the app check first, " +
+  "which reads sherlo.config.json before anything is written (config-unreadable draws that)";
 
 /** The Metro config's and the workflow's write failing at their own step. */
 const LATER_WRITE_FAILED =
-  'a pose sets no file modes, and a folder or file standing where metro.config.js or the workflow ' +
-  'goes is refused by the app check before the login (metro-config-write-failed and ' +
-  'workflow-write-failed draw that)';
+  "a pose sets no file modes, and a folder or file standing where metro.config.js or the workflow " +
+  "goes is refused by the app check before the login (metro-config-write-failed and " +
+  "workflow-write-failed draw that)";
 
 const NOT_YET_DRAWN: Record<string, string> = {
-  'initSteps.ts initStepActivity: creating-metro-config': LATER_WRITE_FAILED,
-  'initSteps.ts initStepActivity: Creating Metro config': LATER_WRITE_FAILED,
-  'initSteps.ts initStepActivity: adding-github-workflow': LATER_WRITE_FAILED,
-  'initSteps.ts initStepActivity: Adding GitHub workflow': LATER_WRITE_FAILED,
-  'initSteps.ts initStepActivity: creating-config': CONFIG_WRITE_FAILED,
-  'initSteps.ts initStepActivity: Creating config': CONFIG_WRITE_FAILED,
-  'initSteps.ts initStepActivity: updating-config': CONFIG_WRITE_FAILED,
-  'initSteps.ts initStepActivity: Updating config': CONFIG_WRITE_FAILED,
-  'initOpenStorybookSteps.ts renderOpenStorybookSteps: <your Storybook folder>':
+  "initSteps.ts initStepActivity: creating-metro-config": LATER_WRITE_FAILED,
+  "initSteps.ts initStepActivity: Creating Metro config": LATER_WRITE_FAILED,
+  "initSteps.ts initStepActivity: adding-github-workflow": LATER_WRITE_FAILED,
+  "initSteps.ts initStepActivity: Adding GitHub workflow": LATER_WRITE_FAILED,
+  "initSteps.ts initStepActivity: creating-config": CONFIG_WRITE_FAILED,
+  "initSteps.ts initStepActivity: Creating config": CONFIG_WRITE_FAILED,
+  "initSteps.ts initStepActivity: updating-config": CONFIG_WRITE_FAILED,
+  "initSteps.ts initStepActivity: Updating config": CONFIG_WRITE_FAILED,
+  "initOpenStorybookSteps.ts renderOpenStorybookSteps: <your Storybook folder>":
     NO_STORYBOOK_FOLDER,
   'initNextSteps.ts renderNextSteps: Set "stories" in your Storybook folder\'s main file to the folders your stories a':
     NO_STORYBOOK_FOLDER,
   "initOpenStorybookSteps.ts defaultSetupChoice: your Storybook folder's index file":
     NO_STORYBOOK_FOLDER,
-  'initWorkflow.ts versionInput: \\n with:\\n ${}: ${}':
+  "initWorkflow.ts versionInput: \\n with:\\n ${}: ${}":
     "setup now reads a pnpm app's own version when its package.json has no packageManager field " +
-    'and passes it to the workflow, but no pose draws a pnpm app with that version that gets to the workflow',
-  'initWorkflow.ts nodeVersionLine: node-version-file: ${}':
+    "and passes it to the workflow, but no pose draws a pnpm app with that version that gets to the workflow",
+  "initWorkflow.ts nodeVersionLine: node-version-file: ${}":
     "setup now passes the app's Node pin file to the workflow, but no pose has an app with a " +
-    '.nvmrc or .node-version that gets to the workflow',
+    ".nvmrc or .node-version that gets to the workflow",
 };
 
 /**
@@ -127,15 +127,15 @@ const NOT_YET_DRAWN: Record<string, string> = {
  * DRAWN, a listed message a setup pose now reaches fails until it is taken off.
  */
 const OTHER_COMMANDS_ONLY: Record<string, string> = {
-  'login.ts renderLoggedIn is never called': "sherlo login's own line",
-  'login.ts renderAlreadyLoggedIn is never called': "sherlo login's own line",
-  'login.ts renderLoggedOut is never called': "sherlo logout's own line",
-  'login.ts renderNotLoggedIn is never called': "sherlo logout's own line",
-  'throwError.ts getErrorMessage: cause: ${}':
+  "login.ts renderLoggedIn is never called": "sherlo login's own line",
+  "login.ts renderAlreadyLoggedIn is never called": "sherlo login's own line",
+  "login.ts renderLoggedOut is never called": "sherlo logout's own line",
+  "login.ts renderNotLoggedIn is never called": "sherlo logout's own line",
+  "throwError.ts getErrorMessage: cause: ${}":
     "no unexpected error of setup's carries a cause; a failed request of sherlo test does",
-  'throwError.ts describeCause: object':
+  "throwError.ts describeCause: object":
     "no unexpected error of setup's carries a cause; a failed request of sherlo test does",
-  'throwError.ts getErrorMessage: ↳ Learn more: ${}': "no refusal of setup's links to more reading",
+  "throwError.ts getErrorMessage: ↳ Learn more: ${}": "no refusal of setup's links to more reading",
 };
 
 /** Every message known to be unreached by every pose, with why. */
@@ -198,12 +198,12 @@ const compiledBeforeCoverage: string[] = [];
 const noteCompiled = ({ params }: { params: { url: string } }) => {
   if (isInitRenderFile(params.url)) compiledBeforeCoverage.push(path.basename(params.url));
 };
-session.on('Debugger.scriptParsed', noteCompiled);
-post('Debugger.enable');
-session.off('Debugger.scriptParsed', noteCompiled);
-post('Debugger.disable');
-post('Profiler.enable');
-post('Profiler.startPreciseCoverage', { callCount: true, detailed: true });
+session.on("Debugger.scriptParsed", noteCompiled);
+post("Debugger.enable");
+session.off("Debugger.scriptParsed", noteCompiled);
+post("Debugger.disable");
+post("Profiler.enable");
+post("Profiler.startPreciseCoverage", { callCount: true, detailed: true });
 
 const literalsOf = new Map<string, TextLiteral[]>();
 
@@ -216,26 +216,26 @@ const literalsOf = new Map<string, TextLiteral[]>();
  * render files, and none of the functions its poses never call).
  */
 export async function reachOf(
-  run: () => Promise<void>
+  run: () => Promise<void>,
 ): Promise<{ reach: Reach; files: string[] }> {
   if (compiledBeforeCoverage.length > 0) {
     throw new Error(
-      `${compiledBeforeCoverage.join(', ')} compiled before coverage started: import ` +
-        './support/initRenderReach before anything of the CLI'
+      `${compiledBeforeCoverage.join(", ")} compiled before coverage started: import ` +
+        "./support/initRenderReach before anything of the CLI",
     );
   }
   await run();
-  const scripts = post<{ result: ScriptCoverage[] }>('Profiler.takePreciseCoverage').result.filter(
-    ({ url }) => isInitRenderFile(url)
+  const scripts = post<{ result: ScriptCoverage[] }>("Profiler.takePreciseCoverage").result.filter(
+    ({ url }) => isInitRenderFile(url),
   );
 
   // The debugger stays on once on: turning it off drops the block counters of every compiled
   // function, and each later take then counts a called function's words as all reached.
   const unread = scripts.filter(({ scriptId }) => !literalsOf.has(scriptId));
   if (unread.length > 0) {
-    post('Debugger.enable');
+    post("Debugger.enable");
     for (const { scriptId } of unread) {
-      const { scriptSource } = post<{ scriptSource: string }>('Debugger.getScriptSource', {
+      const { scriptSource } = post<{ scriptSource: string }>("Debugger.getScriptSource", {
         scriptId,
       });
       literalsOf.set(scriptId, textLiterals(scriptSource));
@@ -245,8 +245,8 @@ export async function reachOf(
   return {
     reach: joinReaches(
       scripts.map(({ url, scriptId, functions }) =>
-        reachOfScript(path.basename(url), functions, literalsOf.get(scriptId)!)
-      )
+        reachOfScript(path.basename(url), functions, literalsOf.get(scriptId)!),
+      ),
     ),
     files: [...new Set(scripts.map(({ url }) => path.basename(url)))].sort(),
   };
@@ -262,7 +262,7 @@ export async function reachOf(
 function reachOfScript(
   file: string,
   functions: FunctionCoverage[],
-  literals: TextLiteral[]
+  literals: TextLiteral[],
 ): Reach {
   const reach: Reach = new Map();
   const mark = (message: string, place: number, reached: boolean) => {
@@ -277,7 +277,7 @@ function reachOfScript(
       rangeOf(item).endOffset - rangeOf(item).startOffset <
       rangeOf(best).endOffset - rangeOf(best).startOffset
         ? item
-        : best
+        : best,
     );
 
   // The module's body, and the function the test runner wraps it in, hold or are held by every
@@ -286,7 +286,7 @@ function reachOfScript(
     outer.startOffset <= inner.startOffset && inner.endOffset <= outer.endOffset;
   const isModuleBody = ({ ranges: [whole] }: FunctionCoverage) =>
     functions.every(
-      ({ ranges: [other] }) => !other || within(other, whole) || within(whole, other)
+      ({ ranges: [other] }) => !other || within(other, whole) || within(whole, other),
     );
 
   // The same words written twice in one function are two messages, the second named `(#2)`: two
@@ -305,7 +305,7 @@ function reachOfScript(
 
     const innermost = narrowest(
       owners.flatMap(({ ranges }) => ranges.filter((range) => holds(range, literal))),
-      (range) => range
+      (range) => range,
     );
     const message = `${file} ${owner.functionName}: ${literal.text}`;
     const written = (timesWritten.get(`${owner.ranges[0].startOffset} ${message}`) ?? 0) + 1;
@@ -323,26 +323,26 @@ function textLiterals(source: string): TextLiteral[] {
   const found: TextLiteral[] = [];
   const visit = (node: unknown): void => {
     if (Array.isArray(node)) return node.forEach(visit);
-    if (!node || typeof node !== 'object') return;
+    if (!node || typeof node !== "object") return;
     const { type, start, end } = node as { type?: string; start?: number; end?: number };
-    if (type === 'StringLiteral' || type === 'TemplateLiteral') {
+    if (type === "StringLiteral" || type === "TemplateLiteral") {
       const text =
-        type === 'StringLiteral'
+        type === "StringLiteral"
           ? (node as { value: string }).value
           : (node as { quasis: { value: { raw: string } }[] }).quasis
               .map((quasi) => quasi.value.raw)
-              .join('${}');
+              .join("${}");
       if (/[A-Za-z]{2}/.test(text) && start !== undefined && end !== undefined) {
-        found.push({ start, end, text: text.replace(/\s+/g, ' ').trim().slice(0, 80) });
+        found.push({ start, end, text: text.replace(/\s+/g, " ").trim().slice(0, 80) });
       }
     }
     for (const [key, child] of Object.entries(node)) {
-      if (key !== 'loc' && key !== 'leadingComments' && key !== 'trailingComments') visit(child);
+      if (key !== "loc" && key !== "leadingComments" && key !== "trailingComments") visit(child);
     }
   };
   visit(
-    parse(source, { sourceType: 'module', allowReturnOutsideFunction: true, errorRecovery: true })
-      .program
+    parse(source, { sourceType: "module", allowReturnOutsideFunction: true, errorRecovery: true })
+      .program,
   );
   return found;
 }
@@ -355,13 +355,13 @@ function textLiterals(source: string): TextLiteral[] {
 export function reachFaults(
   reach: Reach,
   shardPoseNames: string[],
-  witnesses: Record<string, string>
+  witnesses: Record<string, string>,
 ): { undrawn: string[]; drawnNow: string[]; witnessLost: string[] } {
   const { seen, reached } = messagesOf(reach);
   const mine = new Set(shardPoseNames);
   return {
     undrawn: seen.filter(
-      (message) => !reached.has(message) && !(message in witnesses) && !(message in LISTED)
+      (message) => !reached.has(message) && !(message in witnesses) && !(message in LISTED),
     ),
     drawnNow: Object.keys(LISTED).filter((message) => reached.has(message)),
     witnessLost: Object.entries(witnesses)
@@ -373,7 +373,7 @@ export function reachFaults(
 /** Runs a reach shard's `poses` with `run` and answers the render files seen and what is wrong. */
 export async function reachShardFaults(
   poses: CataloguedPose[],
-  run: (poses: CataloguedPose[]) => Promise<void>
+  run: (poses: CataloguedPose[]) => Promise<void>,
 ) {
   const { reach, files } = await reachOf(() => run(poses));
   return {
@@ -381,23 +381,23 @@ export async function reachShardFaults(
     ...reachFaults(
       reach,
       poses.map(({ name }) => name),
-      readWitnesses()
+      readWitnesses(),
     ),
   };
 }
 
 /** What a failing reach shard says. */
 export const REACH_MESSAGE =
-  'undrawn: a message no pose of this shard reaches, that no other pose is recorded to reach ' +
-  'and that is not listed as NOT YET DRAWN - draw it with a pose, or list it with why. ' +
-  'drawnNow: a listed message a pose now reaches - take it off the list. witnessLost: a pose ' +
-  'recorded to reach a message no longer does. When a pose was added or a message changed on ' +
-  'purpose, re-mint the witness file (see support/initRenderReach.ts).';
+  "undrawn: a message no pose of this shard reaches, that no other pose is recorded to reach " +
+  "and that is not listed as NOT YET DRAWN - draw it with a pose, or list it with why. " +
+  "drawnNow: a listed message a pose now reaches - take it off the list. witnessLost: a pose " +
+  "recorded to reach a message no longer does. When a pose was added or a message changed on " +
+  "purpose, re-mint the witness file (see support/initRenderReach.ts).";
 
 /** The witness file as committed, or empty when there is none yet. */
 export function readWitnesses(): Record<string, string> {
   return fs.existsSync(WITNESSES_PATH)
-    ? (JSON.parse(fs.readFileSync(WITNESSES_PATH, 'utf8')) as Record<string, string>)
+    ? (JSON.parse(fs.readFileSync(WITNESSES_PATH, "utf8")) as Record<string, string>)
     : {};
 }
 
@@ -408,13 +408,13 @@ export function readWitnesses(): Record<string, string> {
  */
 export function witnessesFrom(
   reachOfEachPose: Array<{ name: string; reach: Reach }>,
-  shardCount: number
+  shardCount: number,
 ): Record<string, string> {
   const shards = Array.from({ length: shardCount }, (_unused, index) =>
-    reachOfEachPose.filter((_, place) => place % shardCount === index)
+    reachOfEachPose.filter((_, place) => place % shardCount === index),
   );
   const shardReached = shards.map(
-    (poses) => messagesOf(joinReaches(poses.map(({ reach }) => reach))).reached
+    (poses) => messagesOf(joinReaches(poses.map(({ reach }) => reach))).reached,
   );
   const everywhereReached = (message: string) =>
     shardReached.every((reached) => reached.has(message));
@@ -428,7 +428,7 @@ export function witnessesFrom(
     const shard = shardReached.findIndex((reached) => reached.has(message));
     if (shard === -1) continue;
     const witness = shards[shard].reduce((best, pose) =>
-      placesReached(pose.reach, message) > placesReached(best.reach, message) ? pose : best
+      placesReached(pose.reach, message) > placesReached(best.reach, message) ? pose : best,
     );
     witnesses[message] = witness.name;
   }

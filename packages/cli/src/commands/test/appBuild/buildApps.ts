@@ -22,29 +22,29 @@
  * on screen: `sherlo build` in lines of its own, `sherlo test` in each platform's row
  * (../platformRows).
  */
-import path from 'path';
-import fs from 'fs';
-import type { Platform } from '@sherlo/api-types';
-import { reporting } from '../../../helpers';
-import exitAfterOutput from '../../../helpers/exitAfterOutput';
-import type { BaseFingerprints } from '../../../helpers/fingerprint';
-import { podsLinkSherloInto } from '../../../helpers/installedPods';
-import { dependsOnExpo } from '../../../helpers/projectJson';
-import { emit } from '../../../helpers/transcriptSink';
+import path from "path";
+import fs from "fs";
+import type { Platform } from "@sherlo/api-types";
+import { reporting } from "../../../helpers";
+import exitAfterOutput from "../../../helpers/exitAfterOutput";
+import type { BaseFingerprints } from "../../../helpers/fingerprint";
+import { podsLinkSherloInto } from "../../../helpers/installedPods";
+import { dependsOnExpo } from "../../../helpers/projectJson";
+import { emit } from "../../../helpers/transcriptSink";
 import {
   type AppBuildCommand,
   renderAndroidFlavorsNeedATask,
   type WhyANewAppBuild,
-} from '../../../render/appBuild';
-import type { PlatformRow } from '../../../render/runRows';
-import type { SherloProject } from '../../../render/testSteps';
-import { whileShowing } from '../../shared/terminal';
-import { rowsAbove, printPlatformRowInALog } from '../platformRows';
-import { appBuilder } from '../../../seams/appBuilder';
-import { cacheKeyOf, keepUnderInstalledTreeKey } from './appBuildCacheKeys';
-import { type BuildSettings, DEFAULT_ANDROID_TASK, buildLogPath } from './buildSettings';
-import { localBuildCacheFolder, makeProjectSherloFolder } from './cacheFolder';
-import { pickIosBuild, refuseToBuildHere } from './iosBuildPick';
+} from "../../../render/appBuild";
+import type { PlatformRow } from "../../../render/runRows";
+import type { SherloProject } from "../../../render/testSteps";
+import { whileShowing } from "../../shared/terminal";
+import { rowsAbove, printPlatformRowInALog } from "../platformRows";
+import { appBuilder } from "../../../seams/appBuilder";
+import { cacheKeyOf, keepUnderInstalledTreeKey } from "./appBuildCacheKeys";
+import { type BuildSettings, DEFAULT_ANDROID_TASK, buildLogPath } from "./buildSettings";
+import { localBuildCacheFolder, makeProjectSherloFolder } from "./cacheFolder";
+import { pickIosBuild, refuseToBuildHere } from "./iosBuildPick";
 
 /** The Java a React Native Gradle build needs at the least. */
 const MINIMUM_JAVA = 17;
@@ -103,7 +103,7 @@ export async function buildApps({
   appBuildPaths: Partial<Record<Platform, string>>;
   platformRows: PlatformRow[];
   /** Per platform, how its app build was got: compiled here, the project's own command, or the cache. */
-  madeBy: Partial<Record<Platform, 'compiled' | 'command' | 'build-cache'>>;
+  madeBy: Partial<Record<Platform, "compiled" | "command" | "build-cache">>;
   /** The configuration the iOS app was compiled with here; none for a cached or own-command build. */
   iosConfiguration?: string;
 }> {
@@ -114,7 +114,7 @@ export async function buildApps({
   const cacheDir = localBuildCacheFolder(cacheDirFlag);
   const appBuildPaths: Partial<Record<Platform, string>> = {};
   const platformRows = [...storedPlatformRows];
-  const madeBy: Partial<Record<Platform, 'compiled' | 'command' | 'build-cache'>> = {};
+  const madeBy: Partial<Record<Platform, "compiled" | "command" | "build-cache">> = {};
   let iosConfiguration: string | undefined;
 
   async function buildOnePlatform({ platform, why }: PlatformToBuild): Promise<void> {
@@ -130,13 +130,13 @@ export async function buildApps({
     // build would use: whether the installed pods link Sherlo into it decides the cache key. The
     // project's own command needs no pick of Sherlo's, and a generated folder has no pods yet.
     let iosPick =
-      platform === 'ios' && !ownCommand && !nativeFolderIsGenerated
+      platform === "ios" && !ownCommand && !nativeFolderIsGenerated
         ? await pickIosBuild(projectRoot, settings, project)
         : null;
     /** Whether the installed pods link Sherlo into the picked configuration; undefined when none is picked. */
     const podsLinkSherlo = () =>
       iosPick?.configuration && !nativeFolderIsGenerated
-        ? podsLinkSherloInto(path.join(projectRoot, 'ios'), iosPick.configuration.name)
+        ? podsLinkSherloInto(path.join(projectRoot, "ios"), iosPick.configuration.name)
         : undefined;
     // No fingerprint, no key: two trees would share one, so the cache is neither read nor kept.
     const baseFingerprint = fingerprints[platform].hash;
@@ -154,15 +154,15 @@ export async function buildApps({
     if (cached) {
       // `sherlo build` says it found what it was asked to build; `sherlo test` says it in the
       // platform's row.
-      if (command === 'build') {
-        emit({ kind: 'app-build-cached', platform });
+      if (command === "build") {
+        emit({ kind: "app-build-cached", platform });
       } else {
         platformRows.push(
-          printPlatformRowInALog({ platform, appBuild: 'reused-from-local-build-cache' })
+          printPlatformRowInALog({ platform, appBuild: "reused-from-local-build-cache" }),
         );
       }
       appBuildPaths[platform] = cached;
-      madeBy[platform] = 'build-cache';
+      madeBy[platform] = "build-cache";
       return;
     }
 
@@ -174,8 +174,8 @@ export async function buildApps({
     // Each long step shows while it runs: a spinner in a terminal, one plain line in a log
     // (../../shared/terminal). The spinner is stopped before the step's own line prints.
     if (nativeFolderIsGenerated) {
-      await whileShowing({ kind: 'app-build-generating', platform }, () =>
-        builder.generateNativeFolder({ platform, projectRoot, env, ...easProfile })
+      await whileShowing({ kind: "app-build-generating", platform }, () =>
+        builder.generateNativeFolder({ platform, projectRoot, env, ...easProfile }),
       );
     }
 
@@ -183,14 +183,14 @@ export async function buildApps({
     // Picked before the compile is shown: a workspace with several schemes, or an app without the
     // configuration named, is refused, not compiled. A generated folder is picked once it is there.
     iosPick ??=
-      platform === 'ios' && !ownCommand ? await pickIosBuild(projectRoot, settings, project) : null;
+      platform === "ios" && !ownCommand ? await pickIosBuild(projectRoot, settings, project) : null;
 
     // The build log is the first thing written into the project's `.sherlo/` folder.
     makeProjectSherloFolder(projectRoot);
 
     if (iosPick?.configuration) {
       emit({
-        kind: 'app-build-picked-ios',
+        kind: "app-build-picked-ios",
         scheme: iosPick.scheme,
         passedOverSchemes: iosPick.passedOverSchemes,
         configuration: iosPick.configuration.name,
@@ -198,14 +198,14 @@ export async function buildApps({
       });
     }
 
-    const compiled = await whileShowing({ kind: 'app-build-compiling', platform }, () =>
+    const compiled = await whileShowing({ kind: "app-build-compiling", platform }, () =>
       builder.compile({
         platform,
         projectRoot,
         env,
         ...easProfile,
         logPath,
-        ...(platform === 'android'
+        ...(platform === "android"
           ? { androidTask: platformSettings.task ?? DEFAULT_ANDROID_TASK }
           : {}),
         ...(iosPick
@@ -217,29 +217,29 @@ export async function buildApps({
             }
           : {}),
         ...(ownCommand ? { custom: ownCommand } : {}),
-      })
+      }),
     );
 
     if (!compiled.ok) {
       // `sherlo test` stops on the platforms' rows, the failed one among them, and tests nothing;
       // `sherlo build` on its own failed step.
-      if (command === 'test') {
+      if (command === "test") {
         const failedRow = printPlatformRowInALog({
           platform,
-          appBuild: 'build-failed',
+          appBuild: "build-failed",
           seconds: compiled.seconds,
           logPath,
           ...whyThisBuild,
         });
         emit({
-          kind: 'test-stopped-on-failed-build',
+          kind: "test-stopped-on-failed-build",
           rowsAbove: rowsAbove([...platformRows, failedRow]),
           lastLines: compiled.lastLines,
           ...(project ? { project } : {}),
         });
       } else {
         emit({
-          kind: 'app-build-failed',
+          kind: "app-build-failed",
           platform,
           seconds: compiled.seconds,
           lastLines: compiled.lastLines,
@@ -247,7 +247,7 @@ export async function buildApps({
         });
       }
       await reporting.flush().finally(() => exitAfterOutput(EXIT_BUILD_FAILED));
-      throw new Error('unreachable'); // process.exit above never returns
+      throw new Error("unreachable"); // process.exit above never returns
     }
 
     // Under the key of the pods the build left: pod install linked Sherlo into the configuration.
@@ -271,11 +271,11 @@ export async function buildApps({
 
     // `sherlo test` says it in the platform's row above the test's (../platformRows);
     // `sherlo build` ends here, so it says it now.
-    if (command === 'test') {
+    if (command === "test") {
       platformRows.push(
         printPlatformRowInALog({
           platform,
-          appBuild: 'built',
+          appBuild: "built",
           seconds: compiled.seconds,
           logPath,
           ...whyThisBuild,
@@ -284,14 +284,14 @@ export async function buildApps({
             ? { podFilesChanged: compiled.podFilesChanged }
             : {}),
           ...(compiled.podInstallSkipped ? { podInstallSkipped: true as const } : {}),
-        })
+        }),
       );
     } else {
-      emit({ kind: 'app-build-done', platform, seconds: compiled.seconds, logPath });
+      emit({ kind: "app-build-done", platform, seconds: compiled.seconds, logPath });
     }
 
     appBuildPaths[platform] = compiled.path;
-    madeBy[platform] = ownCommand ? 'command' : 'compiled';
+    madeBy[platform] = ownCommand ? "command" : "compiled";
     if (iosPick?.configuration) iosConfiguration = iosPick.configuration.name;
   }
 
@@ -330,48 +330,48 @@ async function refuseWhatThisMachineCannotBuild({
     // A project's own command builds the way the project knows; the machine is its business.
     if (settings[platform]?.command) continue;
 
-    if (platform === 'ios') {
-      if (builder.hostSystem() !== 'macos') {
+    if (platform === "ios") {
+      if (builder.hostSystem() !== "macos") {
         refuse(
           "Can't build iOS here: iOS builds need macOS, and this machine runs Linux.\n" +
-            'Run `npx sherlo test --platform android` here and `npx sherlo test --platform ios` on a Mac.\n' +
-            'Both jobs in the same CI run join into one Test.'
+            "Run `npx sherlo test --platform android` here and `npx sherlo test --platform ios` on a Mac.\n" +
+            "Both jobs in the same CI run join into one Test.",
         );
       }
 
-      if (!(await builder.hasTool('xcode', projectRoot))) {
+      if (!(await builder.hasTool("xcode", projectRoot))) {
         refuse(
           "Can't build iOS: Xcode was not found.\n" +
-            'Install Xcode, then run `sudo xcode-select -s /Applications/Xcode.app`.'
+            "Install Xcode, then run `sudo xcode-select -s /Applications/Xcode.app`.",
         );
       }
 
       // An Expo app's ios folder is made by `expo prebuild`, just before the build, so its one
       // scheme is asked for then, when there is a folder to list.
-      if (!needsGeneratedNativeFolder(projectRoot, 'ios')) {
+      if (!needsGeneratedNativeFolder(projectRoot, "ios")) {
         await pickIosBuild(projectRoot, settings, project);
       }
     }
 
-    if (platform === 'android') {
+    if (platform === "android") {
       const java = await builder.javaVersion();
       if (java === null) {
         return refuse(
           "Can't build Android: no Java was found.\n" +
-            'Install JDK 17 or newer, or point JAVA_HOME at one.'
+            "Install JDK 17 or newer, or point JAVA_HOME at one.",
         );
       }
       if (java < MINIMUM_JAVA) {
         refuse(
           `Can't build Android: Java ${java} was found, and the build needs ${MINIMUM_JAVA} or newer.\n` +
-            'Point JAVA_HOME at a newer JDK.'
+            "Point JAVA_HOME at a newer JDK.",
         );
       }
 
-      if (!(await builder.hasTool('android-sdk', projectRoot))) {
+      if (!(await builder.hasTool("android-sdk", projectRoot))) {
         refuse(
           "Can't build Android: no Android SDK was found.\n" +
-            'Set ANDROID_HOME, or add sdk.dir to android/local.properties.'
+            "Set ANDROID_HOME, or add sdk.dir to android/local.properties.",
         );
       }
 
@@ -384,7 +384,7 @@ async function refuseWhatThisMachineCannotBuild({
 async function refuseFlavorsWithoutATask(
   projectRoot: string,
   settings: BuildSettings,
-  project: SherloProject | undefined
+  project: SherloProject | undefined,
 ): Promise<void> {
   if (settings.android?.task) return;
   const tasks = await appBuilder().listAndroidFlavorTasks(projectRoot);

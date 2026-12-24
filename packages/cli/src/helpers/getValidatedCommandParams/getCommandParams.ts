@@ -1,8 +1,8 @@
-import path from 'path';
-import { DEVICES } from '@sherlo/shared';
-import { renderPlatformUnknown } from '../../render/appBuild';
-import { InvalidatedConfig, Options } from '../../types';
-import throwError from '../throwError';
+import path from "path";
+import { DEVICES } from "@sherlo/shared";
+import { renderPlatformUnknown } from "../../render/appBuild";
+import { InvalidatedConfig, Options } from "../../types";
+import throwError from "../throwError";
 
 /**
  * 1. The config's `android` and `ios` are never read: a Sherlo 2 binary path in the config is
@@ -10,7 +10,7 @@ import throwError from '../throwError';
  *    for the builds it just made, which arrive as options.
  */
 function getCommandParams<
-  O extends Options<'any', 'withDefaults', 'normalized'>,
+  O extends Options<"any", "withDefaults", "normalized">,
   C extends InvalidatedConfig,
 >(options: O, config: C): C & O {
   const { projectRoot } = options;
@@ -36,7 +36,7 @@ function getCommandParams<
 /** `--platform` names one of the two platforms, or is left out for both. */
 function refuseUnknownPlatform(options: object): void {
   const { platform } = options as { platform?: string };
-  if (platform === undefined || platform === 'android' || platform === 'ios') return;
+  if (platform === undefined || platform === "android" || platform === "ios") return;
 
   throwError(renderPlatformUnknown(platform));
 }
@@ -55,8 +55,8 @@ function theDevicesThisJobTests(options: object, config: object): { devices?: un
     devices: devices.filter(
       (device) =>
         (DEVICES as Record<string, { os: string } | undefined>)[
-          (device as { id?: string })?.id ?? ''
-        ]?.os === platform
+          (device as { id?: string })?.id ?? ""
+        ]?.os === platform,
     ),
   };
 }

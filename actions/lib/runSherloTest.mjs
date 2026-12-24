@@ -12,10 +12,10 @@
  * Inputs arrive as env vars set by action.yml. The token is not one of them: the CLI
  * reads SHERLO_TOKEN from the job's own environment.
  */
-import fs from 'node:fs';
-import { spawn } from 'node:child_process';
-import { resolveCliEntry } from './cliEntry.mjs';
-import { buildTestArgs } from './testCommand.mjs';
+import fs from "node:fs";
+import { spawn } from "node:child_process";
+import { resolveCliEntry } from "./cliEntry.mjs";
+import { buildTestArgs } from "./testCommand.mjs";
 
 main();
 
@@ -26,7 +26,7 @@ async function main() {
     // must never have to guess which of the two produced the results.
     const cli = resolveCliEntry(process.cwd());
     const origin =
-      cli.source === 'project' ? 'installed in your project' : 'carried by this action';
+      cli.source === "project" ? "installed in your project" : "carried by this action";
     console.log(`Sherlo CLI: ${cli.packageName}@${cli.version} (${origin})`);
     console.log(`            ${cli.entry}`);
 
@@ -45,9 +45,9 @@ async function main() {
     if (url) publishUrl(url);
 
     // A signal-killed CLI has no code; that is a failure, never a clean 0.
-    process.exitCode = typeof exitCode === 'number' ? exitCode : 1;
+    process.exitCode = typeof exitCode === "number" ? exitCode : 1;
   } catch (error) {
-    console.log(`::error title=Sherlo::${error.message.replace(/\r?\n/g, ' ')}`);
+    console.log(`::error title=Sherlo::${error.message.replace(/\r?\n/g, " ")}`);
     process.exitCode = 1;
   }
 }
@@ -63,13 +63,13 @@ async function main() {
 function runCli(entry, args) {
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [entry, ...args], {
-      stdio: ['ignore', 'pipe', 'pipe'],
+      stdio: ["ignore", "pipe", "pipe"],
     });
 
-    let output = '';
+    let output = "";
     const capture = (stream, mirror) => {
-      stream.setEncoding('utf8');
-      stream.on('data', (chunk) => {
+      stream.setEncoding("utf8");
+      stream.on("data", (chunk) => {
         output += chunk;
         mirror.write(chunk);
       });
@@ -78,8 +78,8 @@ function runCli(entry, args) {
     capture(child.stdout, process.stdout);
     capture(child.stderr, process.stderr);
 
-    child.on('error', reject);
-    child.on('close', (code, signal) => {
+    child.on("error", reject);
+    child.on("close", (code, signal) => {
       resolve({ exitCode: code === null ? `signal ${signal}` : code, output });
     });
   });
@@ -96,8 +96,8 @@ const REVIEW_LINE_PATTERN = /^\u{1F517} Review:\s*(https?:\/\/\S+)$/u;
 function findReviewUrl(output) {
   let url;
 
-  for (const rawLine of output.split('\n')) {
-    const match = REVIEW_LINE_PATTERN.exec(rawLine.replace(ANSI_PATTERN, '').trim());
+  for (const rawLine of output.split("\n")) {
+    const match = REVIEW_LINE_PATTERN.exec(rawLine.replace(ANSI_PATTERN, "").trim());
     if (match) url = match[1];
   }
 

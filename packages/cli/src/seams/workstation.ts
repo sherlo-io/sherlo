@@ -38,12 +38,12 @@
  * ./liveStorybookInstall, with ./storybookTrim for the files it changes and ./asyncStorageRelease
  * for the iOS version async-storage needs.
  */
-import type { TeamFeatureFlags } from '../render/teamList';
-import type { AsyncStorageRelease } from './asyncStorageRelease';
-import { liveWorkstation } from './liveWorkstation';
+import type { TeamFeatureFlags } from "../render/teamList";
+import type { AsyncStorageRelease } from "./asyncStorageRelease";
+import { liveWorkstation } from "./liveWorkstation";
 
 export { liveWorkstation };
-export { posedWorkstation, type PosedWorkstation } from './posedWorkstation';
+export { posedWorkstation, type PosedWorkstation } from "./posedWorkstation";
 
 /** Every act `sherlo init` performs on the machine it runs on, and nothing else. */
 export type Workstation = {
@@ -113,9 +113,9 @@ export type Workstation = {
   podsAreCurrent(iosFolder: string): boolean;
 
   /** What the service said about the team of the chosen project; undefined, which is off, if unasked. */
-  scenesFlag(): 'on' | 'off' | undefined;
+  scenesFlag(): "on" | "off" | undefined;
   /** What the service said about agent skills for that team; undefined, which is off, if unasked. */
-  agentSkillsFlag(): 'on' | 'off' | undefined;
+  agentSkillsFlag(): "on" | "off" | undefined;
   /** Ask the service about that team and keep the answer for `scenesFlag()`; a pose asks nothing. */
   askScenesFlag(configProject: unknown): Promise<void>;
   /**
@@ -128,7 +128,7 @@ export type Workstation = {
   settleTeamFlags(
     configProject: string,
     listedFlags: TeamFeatureFlags | undefined,
-    personalToken: string
+    personalToken: string,
   ): Promise<void>;
 
   /** Run one git command line in the project folder; rejects when git fails (not a git folder). */
@@ -174,7 +174,7 @@ export type StorybookLoader = {
   loadMainConfig(options: { configDir: string; cwd: string }): Promise<{ stories?: unknown }>;
   normalizeStories(
     stories: unknown,
-    options: { configDir: string; workingDir: string }
+    options: { configDir: string; workingDir: string },
   ): { importPathMatcher: RegExp }[];
 };
 

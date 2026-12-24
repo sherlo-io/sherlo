@@ -1,9 +1,9 @@
-import { useEffect } from 'react';
+import { useEffect } from "react";
 
 const hideSplashScreens: (() => void)[] = [];
 
 try {
-  const ExpoSplashScreen = require('expo-splash-screen');
+  const ExpoSplashScreen = require("expo-splash-screen");
 
   hideSplashScreens.push(() => {
     try {
@@ -19,7 +19,7 @@ try {
 }
 
 try {
-  const RNSplashScreen = require('react-native-splash-screen');
+  const RNSplashScreen = require("react-native-splash-screen");
 
   hideSplashScreens.push(() => {
     try {
@@ -31,7 +31,7 @@ try {
 }
 
 try {
-  const BootSplash = require('react-native-bootsplash');
+  const BootSplash = require("react-native-bootsplash");
 
   hideSplashScreens.push(() => {
     try {

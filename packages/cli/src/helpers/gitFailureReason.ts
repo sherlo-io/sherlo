@@ -7,10 +7,10 @@
  * command (e.g. a plain `Error` a caller states directly).
  */
 export default function gitFailureReason(error: unknown): string {
-  if (error && typeof error === 'object') {
+  if (error && typeof error === "object") {
     const { stderr, message } = error as { stderr?: unknown; message?: unknown };
-    if (typeof stderr === 'string' && stderr.trim().length > 0) return stderr.trim();
-    if (typeof message === 'string') return message;
+    if (typeof stderr === "string" && stderr.trim().length > 0) return stderr.trim();
+    if (typeof message === "string") return message;
   }
   return String(error);
 }

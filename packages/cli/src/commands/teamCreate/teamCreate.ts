@@ -3,13 +3,13 @@
  * `project create`: same credential (the saved login), no `--team` flag,
  * because there is no team yet to name.
  */
-import { MAX_TEAM_NAME_LENGTH, NAME_OPTION } from '../../constants';
-import { printSherloIntro, reporting, throwError } from '../../helpers';
-import { emit } from '../../helpers/transcriptSink';
-import { refuseRejectedLogin, resolveLogin } from '../shared';
-import { CreateTeamAuthError } from './createTeamRequest';
-import { serverCalls } from '../../seams/serverCalls';
-import { THIS_COMMAND } from './constants';
+import { MAX_TEAM_NAME_LENGTH, NAME_OPTION } from "../../constants";
+import { printSherloIntro, reporting, throwError } from "../../helpers";
+import { emit } from "../../helpers/transcriptSink";
+import { refuseRejectedLogin, resolveLogin } from "../shared";
+import { CreateTeamAuthError } from "./createTeamRequest";
+import { serverCalls } from "../../seams/serverCalls";
+import { THIS_COMMAND } from "./constants";
 
 export type TeamCreateOptions = {
   [NAME_OPTION]?: string;
@@ -29,10 +29,10 @@ async function teamCreate(passedOptions: TeamCreateOptions): Promise<void> {
       throwError({ message: error.message, errorToReport: error });
     });
 
-  reporting.setTag('team_id', team.id);
+  reporting.setTag("team_id", team.id);
 
   // ONE segment, carrying two named fields. See ../../render/teamCreated.
-  emit({ kind: 'team-created', team });
+  emit({ kind: "team-created", team });
 }
 
 export default teamCreate;

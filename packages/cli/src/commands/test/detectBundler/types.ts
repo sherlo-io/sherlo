@@ -1,1 +1,1 @@
-export type ProjectType = 'expo' | 'rn';
+export type ProjectType = "expo" | "rn";

@@ -4,23 +4,23 @@
  * Every case points XDG_CONFIG_HOME at a fresh temporary folder, so the file these cases write is
  * never the one in this machine's home.
  */
-import fs from 'fs';
-import os from 'os';
-import path from 'path';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { liveSavedLogins, savedLoginFilePath } from '../savedLogins';
+import fs from "fs";
+import os from "os";
+import path from "path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { liveSavedLogins, savedLoginFilePath } from "../savedLogins";
 
-const TEST_STAGE = 'https://api.test.sherlo.io/graphql';
-const PROD_STAGE = 'https://api.sherlo.io/graphql';
+const TEST_STAGE = "https://api.test.sherlo.io/graphql";
+const PROD_STAGE = "https://api.sherlo.io/graphql";
 
-const ANNA = { token: 'sht_annatoken0000000000000000000000', email: 'anna@example.com' };
-const BOB = { token: 'sht_bobtoken00000000000000000000000', email: 'bob@example.com' };
+const ANNA = { token: "sht_annatoken0000000000000000000000", email: "anna@example.com" };
+const BOB = { token: "sht_bobtoken00000000000000000000000", email: "bob@example.com" };
 
 let configHome: string;
 
 beforeEach(() => {
-  configHome = fs.mkdtempSync(path.join(os.tmpdir(), 'sherlo-saved-logins-'));
-  vi.stubEnv('XDG_CONFIG_HOME', configHome);
+  configHome = fs.mkdtempSync(path.join(os.tmpdir(), "sherlo-saved-logins-"));
+  vi.stubEnv("XDG_CONFIG_HOME", configHome);
 });
 
 afterEach(() => {
@@ -28,9 +28,9 @@ afterEach(() => {
   fs.rmSync(configHome, { recursive: true, force: true });
 });
 
-describe('the saved-login file', () => {
-  it('keeps the saved-login file under XDG_CONFIG_HOME when it is set', () => {
-    const expectedFile = path.join(configHome, 'sherlo', 'credentials.json');
+describe("the saved-login file", () => {
+  it("keeps the saved-login file under XDG_CONFIG_HOME when it is set", () => {
+    const expectedFile = path.join(configHome, "sherlo", "credentials.json");
 
     liveSavedLogins.save(PROD_STAGE, ANNA);
 
@@ -39,13 +39,13 @@ describe('the saved-login file', () => {
 
     // And with it unset, the file is under ~/.config. Only the path is read here: nothing is
     // written into this machine's home.
-    vi.stubEnv('XDG_CONFIG_HOME', '');
+    vi.stubEnv("XDG_CONFIG_HOME", "");
     expect(savedLoginFilePath()).toBe(
-      path.join(os.homedir(), '.config', 'sherlo', 'credentials.json')
+      path.join(os.homedir(), ".config", "sherlo", "credentials.json"),
     );
   });
 
-  it('writes the saved-login file readable and writable by its owner alone', () => {
+  it("writes the saved-login file readable and writable by its owner alone", () => {
     liveSavedLogins.save(PROD_STAGE, ANNA);
     expect(permissionsOf(savedLoginFilePath())).toBe(0o600);
     expect(permissionsOf(path.dirname(savedLoginFilePath()))).toBe(0o700);
@@ -61,16 +61,16 @@ describe('the saved-login file', () => {
     expect(permissionsOf(savedLoginFilePath())).toBe(0o600);
   });
 
-  it('replaces a loosened saved-login file with an owner-only one, and never writes a token into the loosened file', () => {
+  it("replaces a loosened saved-login file with an owner-only one, and never writes a token into the loosened file", () => {
     liveSavedLogins.save(PROD_STAGE, ANNA);
     fs.chmodSync(savedLoginFilePath(), 0o644);
 
     // Hold the loosened file open: whatever is ever written INTO it shows up through this handle.
-    const loosenedFile = fs.openSync(savedLoginFilePath(), 'r');
+    const loosenedFile = fs.openSync(savedLoginFilePath(), "r");
     try {
       liveSavedLogins.save(TEST_STAGE, BOB);
 
-      const loosenedFileContent = fs.readFileSync(loosenedFile, 'utf8');
+      const loosenedFileContent = fs.readFileSync(loosenedFile, "utf8");
       expect(loosenedFileContent).not.toContain(BOB.token);
     } finally {
       fs.closeSync(loosenedFile);
@@ -81,13 +81,13 @@ describe('the saved-login file', () => {
     expect(liveSavedLogins.read(TEST_STAGE)).toEqual(BOB);
     expect(liveSavedLogins.read(PROD_STAGE)).toEqual(ANNA);
     // And no half-written file is left beside it.
-    expect(fs.readdirSync(path.dirname(savedLoginFilePath()))).toEqual(['credentials.json']);
+    expect(fs.readdirSync(path.dirname(savedLoginFilePath()))).toEqual(["credentials.json"]);
   });
 
-  it('saves the login under the service address it was made against', () => {
+  it("saves the login under the service address it was made against", () => {
     liveSavedLogins.save(PROD_STAGE, ANNA);
 
-    const file = JSON.parse(fs.readFileSync(savedLoginFilePath(), 'utf8'));
+    const file = JSON.parse(fs.readFileSync(savedLoginFilePath(), "utf8"));
 
     expect(Object.keys(file)).toEqual([PROD_STAGE]);
     expect(file[PROD_STAGE]).toMatchObject(ANNA);
@@ -95,7 +95,7 @@ describe('the saved-login file', () => {
     expect(liveSavedLogins.read(PROD_STAGE)).toEqual(ANNA);
   });
 
-  it('spends no login saved under another service address', () => {
+  it("spends no login saved under another service address", () => {
     // No file yet: no login under any address.
     expect(liveSavedLogins.read(PROD_STAGE)).toBeUndefined();
 

@@ -8,19 +8,19 @@
  * does either. The record comes back down the same line a story's does, and Sherlo's own log
  * lines from the app are drained from the line's feed after it.
  */
-import type { SceneEnding, PlayStep, PlayMissing } from '../render/capturedScene';
-import { withPortTheAppAsks, type PortTheAppAsks } from './appBundlerPort';
-import { drainAppLog, keepStrings, readAppLog } from './appLog';
-import { readAppError } from './appError';
-import { readBundleFailure } from './bundleFailure';
-import { askTheBundlerLine, STABILIZATION_SETTINGS } from './bundlerLine';
-import { readCapturedView } from './capturedViewReader';
-import { isTarget, type NoTarget, type PhoneFound, type SceneTarget } from './deviceState';
-import { launchFresh } from './launchScene';
-import { keptLeft, readLikelyCause } from './readAppAnswer';
-import { wholeScrollOfTheScene, type WholeScroll } from './scrollParts';
-import { endingOfStillScreen, STILL_LIMIT, waitForStillScreen } from './stillScreen';
-import type { StillLimit } from './stillScreen';
+import type { SceneEnding, PlayStep, PlayMissing } from "../render/capturedScene";
+import { withPortTheAppAsks, type PortTheAppAsks } from "./appBundlerPort";
+import { drainAppLog, keepStrings, readAppLog } from "./appLog";
+import { readAppError } from "./appError";
+import { readBundleFailure } from "./bundleFailure";
+import { askTheBundlerLine, STABILIZATION_SETTINGS } from "./bundlerLine";
+import { readCapturedView } from "./capturedViewReader";
+import { isTarget, type NoTarget, type PhoneFound, type SceneTarget } from "./deviceState";
+import { launchFresh } from "./launchScene";
+import { keptLeft, readLikelyCause } from "./readAppAnswer";
+import { wholeScrollOfTheScene, type WholeScroll } from "./scrollParts";
+import { endingOfStillScreen, STILL_LIMIT, waitForStillScreen } from "./stillScreen";
+import type { StillLimit } from "./stillScreen";
 
 /** How long the app has to boot, play the scene and settle before the command gives up on it. */
 const SCENE_PATIENCE_MS = 120_000;
@@ -37,8 +37,8 @@ const HELLO_RETRY_MS = 1000;
  * needs to be pointed at).
  */
 export const OLD_CODE_DETAIL =
-  'The app runs the code built into it, not the code your bundler serves now, so a picture of it ' +
-  'would show old screens. Load the current code: open the app from the bundler (press r in the ' +
+  "The app runs the code built into it, not the code your bundler serves now, so a picture of it " +
+  "would show old screens. Load the current code: open the app from the bundler (press r in the " +
   "bundler's terminal, or shake the phone and choose Reload), then capture again.";
 
 /**
@@ -47,21 +47,21 @@ export const OLD_CODE_DETAIL =
  */
 export const NO_LAUNCH_CODE_DETAIL =
   "The app's code has no Sherlo launch code: check that your Metro config is wrapped with " +
-  'withStorybook from @sherlo/react-native-storybook/metro, then restart the bundler and capture ' +
-  'again.';
+  "withStorybook from @sherlo/react-native-storybook/metro, then restart the bundler and capture " +
+  "again.";
 
 /**
  * The ending of a capture the app's line refused for the code it runs: a stamp from another
  * bundler is old code, no stamp at all is launch code that was never put in.
  */
 export function noAppForItsCode(appStamp: string | null): {
-  kind: 'no-app';
-  why: 'old-code' | 'no-launch-code';
+  kind: "no-app";
+  why: "old-code" | "no-launch-code";
   detail: string;
 } {
   return appStamp === null
-    ? { kind: 'no-app', why: 'no-launch-code', detail: NO_LAUNCH_CODE_DETAIL }
-    : { kind: 'no-app', why: 'old-code', detail: OLD_CODE_DETAIL };
+    ? { kind: "no-app", why: "no-launch-code", detail: NO_LAUNCH_CODE_DETAIL }
+    : { kind: "no-app", why: "old-code", detail: OLD_CODE_DETAIL };
 }
 
 /**
@@ -71,17 +71,17 @@ export function noAppForItsCode(appStamp: string | null): {
  */
 export type NoApp = {
   appAsks?: PortTheAppAsks;
-  kind: 'no-app';
+  kind: "no-app";
   why:
-    | 'no-phone'
-    | 'several-phones'
-    | 'no-app-id'
-    | 'not-installed'
-    | 'line-broke'
-    | 'gave-up-waiting'
-    | 'never-said-hello'
-    | 'old-code'
-    | 'no-launch-code';
+    | "no-phone"
+    | "several-phones"
+    | "no-app-id"
+    | "not-installed"
+    | "line-broke"
+    | "gave-up-waiting"
+    | "never-said-hello"
+    | "old-code"
+    | "no-launch-code";
   detail?: string;
   /** For the causes of no target: every running phone, with its app id and whether it has the app. */
   found?: PhoneFound[];
@@ -89,7 +89,7 @@ export type NoApp = {
 
 /** What the app answered about the scene the command asked it to boot fresh on and capture. */
 export type SceneCaptureResult = (
-  | { kind: 'no-bundler' }
+  | { kind: "no-bundler" }
   | NoApp
   | SceneEnding
   | IncompleteScene
@@ -101,8 +101,8 @@ export type SceneCaptureResult = (
 };
 
 /** A scene that came up and kept its picture, and had a request refused: it is not a complete one. */
-export type IncompleteScene = Omit<Extract<SceneEnding, { kind: 'scene' }>, 'kind'> & {
-  kind: 'incomplete';
+export type IncompleteScene = Omit<Extract<SceneEnding, { kind: "scene" }>, "kind"> & {
+  kind: "incomplete";
 };
 
 /** What a scene capture is asked: where, on what, and whether it only lists the requests no mock answers. */
@@ -127,7 +127,7 @@ export type SceneCaptureParams = {
  */
 export async function captureLiveScene(params: SceneCaptureParams): Promise<SceneCaptureResult> {
   const { sceneId, port, settings, target, discover, wholeScroll, onStill = STILL_LIMIT } = params;
-  if (!isTarget(target)) return { kind: 'no-app', why: target.cause, found: target.found };
+  if (!isTarget(target)) return { kind: "no-app", why: target.cause, found: target.found };
 
   const launchedAt = await launchFresh(target, sceneId, port, discover);
 
@@ -146,7 +146,7 @@ export async function captureLiveScene(params: SceneCaptureParams): Promise<Scen
       port,
       // Asked as a scene, so the line hands the app a scene to walk, never a story; and of the app
       // launched now, never one an earlier capture left on the line.
-      question: { action: 'captureStory', sceneId, settings, launchedAt },
+      question: { action: "captureStory", sceneId, settings, launchedAt },
       patienceMs: SCENE_PATIENCE_MS,
       giveUp: stopWatching.signal,
     });
@@ -154,7 +154,7 @@ export async function captureLiveScene(params: SceneCaptureParams): Promise<Scen
       target.device,
       onStill,
       stopWatching.signal,
-      hasLoggedYet
+      hasLoggedYet,
     );
     const first = await Promise.race([
       asked.then((answer) => ({ answer })),
@@ -162,31 +162,31 @@ export async function captureLiveScene(params: SceneCaptureParams): Promise<Scen
       stillScreen.then((still) => (still ? { still } : new Promise<never>(() => {}))),
     ]);
     stopWatching.abort();
-    if ('still' in first) {
+    if ("still" in first) {
       const logs = [...lines, ...(await drainAppLog(port))];
       const ending = endingOfStillScreen(sceneId, first.still);
       return logs.length > 0 ? { ...ending, logs } : ending;
     }
     const { answer } = first;
 
-    if (answer.kind === 'nothing-on-the-port') return { kind: 'no-bundler' };
-    if (answer.kind === 'old-code') {
+    if (answer.kind === "nothing-on-the-port") return { kind: "no-bundler" };
+    if (answer.kind === "old-code") {
       // The app was refused before it walked the scene, so no picture was taken of it.
       return noApp(noAppForItsCode(answer.appStamp));
     }
-    if (answer.kind === 'not-in-sherlos-words') {
+    if (answer.kind === "not-in-sherlos-words") {
       // The feed is read on its own question: it often still answers when the capture's did not.
-      return noApp({ kind: 'no-app', why: 'line-broke', detail: answer.detail });
+      return noApp({ kind: "no-app", why: "line-broke", detail: answer.detail });
     }
-    if (answer.kind === 'gave-up-waiting') {
+    if (answer.kind === "gave-up-waiting") {
       // The line counts each time the app took the instruction and started over: no picture came
       // because the app kept starting over, which is not the same as no app.
       const { logs: lastLines, restarts } = await readAppLog(port);
       const logs = [...lines, ...lastLines];
       const ending: NoApp | SceneEnding =
         restarts > 0
-          ? { kind: 'restarted-mid-capture', sceneId, restarts }
-          : { kind: 'no-app', why: 'gave-up-waiting' };
+          ? { kind: "restarted-mid-capture", sceneId, restarts }
+          : { kind: "no-app", why: "gave-up-waiting" };
       return logs.length > 0 ? { ...ending, logs } : ending;
     }
 
@@ -194,18 +194,18 @@ export async function captureLiveScene(params: SceneCaptureParams): Promise<Scen
     // A discover capture holds the requests it lists, so none of them is a refusal that spoils it.
     const ending = discover ? read : incompleteIfRefused(read);
     // The relay says no app has come yet until the launched one says hello: ask again.
-    if (ending.kind === 'no-app' && Date.now() < helloDeadline) {
+    if (ending.kind === "no-app" && Date.now() < helloDeadline) {
       await new Promise((resolve) => setTimeout(resolve, HELLO_RETRY_MS));
       continue;
     }
 
-    if (ending.kind === 'no-app') {
-      return noApp({ kind: 'no-app', why: 'never-said-hello' });
+    if (ending.kind === "no-app") {
+      return noApp({ kind: "no-app", why: "never-said-hello" });
     }
 
     // The scene is still on screen: its picture is the whole scroll, taken before the logs are drained.
     const scroll =
-      wholeScroll && (ending.kind === 'scene' || ending.kind === 'incomplete')
+      wholeScroll && (ending.kind === "scene" || ending.kind === "incomplete")
         ? await wholeScrollOfTheScene(target.device, port)
         : undefined;
     const logs = [...lines, ...(await drainAppLog(port))];
@@ -223,7 +223,7 @@ async function withStageLines(
   ending: NoApp,
   port: number,
   linesBefore: string[],
-  target: SceneTarget
+  target: SceneTarget,
 ): Promise<NoApp & { logs?: string[] }> {
   const asked = await withPortTheAppAsks(ending, port, target);
   const logs = [...linesBefore, ...(await drainAppLog(port))];
@@ -231,11 +231,11 @@ async function withStageLines(
 }
 
 /** A scene that came up with a request refused by a rule ends as incomplete, keeping all it has. */
-export function incompleteIfRefused<Ending extends SceneCaptureResult | { kind: 'no-app' }>(
-  ending: Ending
+export function incompleteIfRefused<Ending extends SceneCaptureResult | { kind: "no-app" }>(
+  ending: Ending,
 ): Ending | IncompleteScene {
-  const refused = ending.kind === 'scene' && ending.unanswered?.some(({ rule }) => rule);
-  return refused ? { ...ending, kind: 'incomplete' } : ending;
+  const refused = ending.kind === "scene" && ending.unanswered?.some(({ rule }) => rule);
+  return refused ? { ...ending, kind: "incomplete" } : ending;
 }
 
 /* ========================================================================== */
@@ -244,30 +244,30 @@ export function incompleteIfRefused<Ending extends SceneCaptureResult | { kind: 
 function keptSeen(said: unknown): { seen?: { testIDs: string[]; more: number } } {
   const seen = said as { testIDs?: unknown; more?: unknown } | null | undefined;
   if (!Array.isArray(seen?.testIDs)) return {};
-  const more = typeof seen.more === 'number' ? seen.more : 0;
+  const more = typeof seen.more === "number" ? seen.more : 0;
   return { seen: { testIDs: keepStrings(seen.testIDs), more } };
 }
 
 /** What the line said about the scene it was asked for, as one named ending. */
-export function readSceneAnswer(said: unknown, sceneId: string): SceneEnding | { kind: 'no-app' } {
+export function readSceneAnswer(said: unknown, sceneId: string): SceneEnding | { kind: "no-app" } {
   const answer = said as Record<string, unknown> | null | undefined;
 
-  if (answer?.kind === 'no-such-story') {
-    return { kind: 'no-such-scene', sceneId, known: keepStrings(answer.known) };
+  if (answer?.kind === "no-such-story") {
+    return { kind: "no-such-scene", sceneId, known: keepStrings(answer.known) };
   }
 
   // The bundler could not build the code the launched app asked for: no app will come, so this ends
   // the capture at once instead of waiting out the app's hello.
-  if (answer?.kind === 'bundle-does-not-build') {
+  if (answer?.kind === "bundle-does-not-build") {
     const failure = readBundleFailure(answer.failure);
-    if (failure) return { kind: 'bundle-does-not-build', sceneId, failure };
+    if (failure) return { kind: "bundle-does-not-build", sceneId, failure };
   }
 
   // The core sends "crashed" for a scene only from the catch around its capture, after the app booted.
-  if (answer?.kind === 'crashed') {
+  if (answer?.kind === "crashed") {
     const error = readAppError(answer.error);
     return {
-      kind: 'crashed-mid-capture',
+      kind: "crashed-mid-capture",
       sceneId,
       ...(error && {
         error: {
@@ -280,12 +280,12 @@ export function readSceneAnswer(said: unknown, sceneId: string): SceneEnding | {
     };
   }
 
-  if (answer?.kind === 'never-reached') {
+  if (answer?.kind === "never-reached") {
     const likelyCause = readLikelyCause(answer.likelyCause);
     return {
-      kind: 'never-reached',
+      kind: "never-reached",
       sceneId,
-      ready: typeof answer.ready === 'string' ? answer.ready : '',
+      ready: typeof answer.ready === "string" ? answer.ready : "",
       stayedOn: keepStrings(answer.stayedOn),
       ...keptSeen(answer.seen),
       ...(likelyCause && { likelyCause }),
@@ -293,25 +293,25 @@ export function readSceneAnswer(said: unknown, sceneId: string): SceneEnding | {
     };
   }
 
-  if (answer?.kind === 'play-target-missing') {
+  if (answer?.kind === "play-target-missing") {
     return {
-      kind: 'play-target-missing',
+      kind: "play-target-missing",
       sceneId,
       route: keepStrings(answer.route),
       done: playSteps(answer.done),
-      missing: playMissing(answer.missing as PlayStepAnswer | undefined) ?? { tap: '' },
-      limitMs: typeof answer.limitMs === 'number' ? answer.limitMs : 0,
+      missing: playMissing(answer.missing as PlayStepAnswer | undefined) ?? { tap: "" },
+      limitMs: typeof answer.limitMs === "number" ? answer.limitMs : 0,
       ...keptLeft(answer),
     };
   }
 
   // The SDK's own word for a screen that was ready and kept moving: the picture is the one taken at
   // the limit, the views still changing and the fields still waiting for focus are named.
-  if (answer?.kind === 'never-settled') {
+  if (answer?.kind === "never-settled") {
     const changing = keepStrings(answer.changing);
     const unfocused = keepStrings(answer.unfocused);
     return {
-      kind: 'never-settled',
+      kind: "never-settled",
       sceneId,
       seconds: STABILIZATION_SETTINGS.timeoutMs / 1000,
       reached: { route: keepStrings(answer.route), ms: 0 },
@@ -322,14 +322,14 @@ export function readSceneAnswer(said: unknown, sceneId: string): SceneEnding | {
     };
   }
 
-  if (answer?.kind === 'scene') {
+  if (answer?.kind === "scene") {
     const reached = answer.reached as { route?: unknown; ms?: unknown } | undefined;
     const settled = answer.settled as { ms?: unknown; frames?: unknown } | string | undefined;
-    if (typeof settled !== 'object' || typeof settled?.ms !== 'number') {
+    if (typeof settled !== "object" || typeof settled?.ms !== "number") {
       // A scene that names the view it waited for never got ready: it ends in the signed "never got ready" words.
-      if (typeof answer.ready === 'string') {
+      if (typeof answer.ready === "string") {
         return {
-          kind: 'never-reached',
+          kind: "never-reached",
           sceneId,
           ready: answer.ready,
           stayedOn: keepStrings(reached?.route),
@@ -339,12 +339,12 @@ export function readSceneAnswer(said: unknown, sceneId: string): SceneEnding | {
       // A scene whose screen never held still got ready and was read: it keeps its tree, and says so.
       const changing = keepStrings(answer.changing);
       return {
-        kind: 'never-settled',
+        kind: "never-settled",
         sceneId,
         seconds: STABILIZATION_SETTINGS.timeoutMs / 1000,
         reached: {
           route: keepStrings(reached?.route),
-          ms: typeof reached?.ms === 'number' ? reached.ms : 0,
+          ms: typeof reached?.ms === "number" ? reached.ms : 0,
         },
         ...(changing.length > 0 && { changing }),
         tree: readCapturedView(answer.tree),
@@ -352,29 +352,29 @@ export function readSceneAnswer(said: unknown, sceneId: string): SceneEnding | {
       };
     }
     return {
-      kind: 'scene',
+      kind: "scene",
       sceneId,
-      bootMs: typeof answer.bootMs === 'number' ? answer.bootMs : 0,
+      bootMs: typeof answer.bootMs === "number" ? answer.bootMs : 0,
       reached: {
         route: keepStrings(reached?.route),
-        ms: typeof reached?.ms === 'number' ? reached.ms : 0,
+        ms: typeof reached?.ms === "number" ? reached.ms : 0,
       },
       play: playSteps(answer.play),
-      settled: { ms: settled.ms, frames: typeof settled.frames === 'number' ? settled.frames : 0 },
-      ...(typeof answer.density === 'number' && { density: answer.density }),
-      ...(typeof answer.fontScale === 'number' && { fontScale: answer.fontScale }),
+      settled: { ms: settled.ms, frames: typeof settled.frames === "number" ? settled.frames : 0 },
+      ...(typeof answer.density === "number" && { density: answer.density }),
+      ...(typeof answer.fontScale === "number" && { fontScale: answer.fontScale }),
       tree: readCapturedView(answer.tree),
       ...keptLeft(answer),
     };
   }
 
-  return { kind: 'no-app' };
+  return { kind: "no-app" };
 }
 
 function playSteps(value: unknown): PlayStep[] {
   if (!Array.isArray(value)) return [];
   return value.flatMap((step: PlayStepAnswer): PlayStep[] => {
-    if (typeof step?.open === 'string') return [{ open: step.open }];
+    if (typeof step?.open === "string") return [{ open: step.open }];
     const played = playMissing(step);
     return played ? [played] : [];
   });
@@ -391,13 +391,13 @@ type PlayStepAnswer = {
 
 /** The step as the app answered it, when it is a tap, a long-press, a typing or a swipe. */
 function playMissing(step: PlayStepAnswer | undefined): PlayMissing | undefined {
-  if (typeof step?.tap === 'string') return { tap: step.tap };
-  if (typeof step?.longPress === 'string') return { longPress: step.longPress };
-  if (typeof step?.type === 'string') return { type: step.type };
+  if (typeof step?.tap === "string") return { tap: step.tap };
+  if (typeof step?.longPress === "string") return { longPress: step.longPress };
+  if (typeof step?.type === "string") return { type: step.type };
   const { swipe, direction } = step ?? {};
   if (
-    typeof swipe === 'string' &&
-    (direction === 'left' || direction === 'right' || direction === 'up' || direction === 'down')
+    typeof swipe === "string" &&
+    (direction === "left" || direction === "right" || direction === "up" || direction === "down")
   ) {
     return { swipe, direction };
   }

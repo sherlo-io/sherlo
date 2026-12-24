@@ -15,9 +15,9 @@
  * version field, unparseable version - degrades to `undefined`; this reader
  * never throws.
  */
-import { existsSync, readFileSync } from 'fs';
-import { dirname, join } from 'path';
-import { SHERLO_REACT_NATIVE_STORYBOOK_PACKAGE_NAME } from '../../constants';
+import { existsSync, readFileSync } from "fs";
+import { dirname, join } from "path";
+import { SHERLO_REACT_NATIVE_STORYBOOK_PACKAGE_NAME } from "../../constants";
 
 /**
  * Matches a leading major.minor.patch triplet followed by a prerelease
@@ -43,7 +43,7 @@ export function findSdkPackageJsonPath(projectRoot: string): string | undefined 
 
     let currentDir = dirname(packagePath);
     for (;;) {
-      const candidate = join(currentDir, 'package.json');
+      const candidate = join(currentDir, "package.json");
       if (existsSync(candidate)) return candidate;
 
       const parentDir = dirname(currentDir);
@@ -63,8 +63,8 @@ export function readBundledSdkProtocolVersion(projectRoot: string): string | und
   }
 
   try {
-    const packageJson = JSON.parse(readFileSync(packageJsonPath, 'utf8'));
-    return typeof packageJson.version === 'string' ? toBaseSemver(packageJson.version) : undefined;
+    const packageJson = JSON.parse(readFileSync(packageJsonPath, "utf8"));
+    return typeof packageJson.version === "string" ? toBaseSemver(packageJson.version) : undefined;
   } catch {
     return undefined;
   }

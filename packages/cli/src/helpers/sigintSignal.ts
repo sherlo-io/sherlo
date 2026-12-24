@@ -11,7 +11,7 @@ export function createSigintSignal(): { promise: Promise<void>; cleanup: () => v
   });
 
   const handler = () => resolveSignal();
-  process.once('SIGINT', handler);
+  process.once("SIGINT", handler);
 
-  return { promise, cleanup: () => process.off('SIGINT', handler) };
+  return { promise, cleanup: () => process.off("SIGINT", handler) };
 }

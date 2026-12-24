@@ -17,16 +17,16 @@
  * acceptor verifies the tree they were derived from (see ./bundleSidecar and
  * ./recordedBaseFingerprint) and uses the recorded values.
  */
-import fs from 'fs';
-import path from 'path';
-import { Platform } from '@sherlo/api-types';
-import { emit } from '../../helpers/transcriptSink';
-import { detectEntryFile } from './detectBundler';
-import type { BaseFingerprints, GateMetadataInput } from '../../helpers/fingerprint';
-import { bundler, type Bundler } from '../../seams/bundler';
-import type { BuildSettings } from './appBuild/buildSettings';
-import { whileShowing } from '../shared/terminal';
-import type { BundleResult } from './buildBundle';
+import fs from "fs";
+import path from "path";
+import { Platform } from "@sherlo/api-types";
+import { emit } from "../../helpers/transcriptSink";
+import { detectEntryFile } from "./detectBundler";
+import type { BaseFingerprints, GateMetadataInput } from "../../helpers/fingerprint";
+import { bundler, type Bundler } from "../../seams/bundler";
+import type { BuildSettings } from "./appBuild/buildSettings";
+import { whileShowing } from "../shared/terminal";
+import type { BundleResult } from "./buildBundle";
 import {
   SIDECAR_VERSION,
   assetsDirName,
@@ -38,9 +38,9 @@ import {
   readProjectIdentity,
   sidecarFileName,
   type BundleSidecar,
-} from './bundleSidecar';
-import { sha256OfBuffer } from '../../helpers/sha256OfBuffer';
-import { recordBaseFingerprint } from './recordedBaseFingerprint';
+} from "./bundleSidecar";
+import { sha256OfBuffer } from "../../helpers/sha256OfBuffer";
+import { recordBaseFingerprint } from "./recordedBaseFingerprint";
 
 /**
  * Build each platform's bundle and write it, its assets, its module manifest and
@@ -69,20 +69,20 @@ export async function emitBundleDir({
   baseFingerprints?: BaseFingerprints;
   /** The config's `build` block, whose `env` and eas.json profile the bundler runs with. */
   buildSettings: BuildSettings;
-  bundleFor?: Bundler['bundleFor'];
+  bundleFor?: Bundler["bundleFor"];
   gateMetadataFor?: (
     projectRoot: string,
     platform: Platform,
-    bundleResult: BundleResult
+    bundleResult: BundleResult,
   ) => Promise<GateMetadataInput>;
 }): Promise<void> {
   fs.mkdirSync(bundleDir, { recursive: true });
 
-  emit({ kind: 'bundle-emit-header', bundleDir });
+  emit({ kind: "bundle-emit-header", bundleDir });
 
   for (const platform of platformsToTest) {
-    const result = await whileShowing({ kind: 'platform-bundle-start', platform }, () =>
-      bundleFor(projectRoot, platform, buildSettings)
+    const result = await whileShowing({ kind: "platform-bundle-start", platform }, () =>
+      bundleFor(projectRoot, platform, buildSettings),
     );
 
     // A triple without its manifest is not a triple. The built road may bail open
@@ -94,11 +94,11 @@ export async function emitBundleDir({
     if (!result.moduleManifest) {
       throw new Error(
         `No module manifest was produced for the ${platform} bundle.\n\n` +
-          'A supplied bundle must carry its module manifest - without one, every ' +
-          'run that used this directory would silently capture every story instead ' +
-          'of only what changed.\n\n' +
-          'The manifest is emitted by the Sherlo Metro serializer. Check that ' +
-          "@sherlo/react-native-storybook's Metro config is applied in this project."
+          "A supplied bundle must carry its module manifest - without one, every " +
+          "run that used this directory would silently capture every story instead " +
+          "of only what changed.\n\n" +
+          "The manifest is emitted by the Sherlo Metro serializer. Check that " +
+          "@sherlo/react-native-storybook's Metro config is applied in this project.",
       );
     }
 
@@ -159,11 +159,11 @@ export async function emitBundleDir({
 
     fs.writeFileSync(
       path.join(bundleDir, sidecarFileName(platform)),
-      `${JSON.stringify(sidecar, null, 2)}\n`
+      `${JSON.stringify(sidecar, null, 2)}\n`,
     );
 
     emit({
-      kind: 'platform-bundle-emitted',
+      kind: "platform-bundle-emitted",
       platform,
       bundleDir,
       assetCount: result.assetInventory.length,

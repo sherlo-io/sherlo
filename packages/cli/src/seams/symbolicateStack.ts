@@ -6,7 +6,7 @@
  * bundle can map a frame back to its file: Metro and Expo both answer `POST /symbolicate`. Each
  * distinct stack is asked once; a bundler that cannot answer leaves the frames as the app sent them.
  */
-import type { UnansweredRequest } from './readAppAnswer';
+import type { UnansweredRequest } from "./readAppAnswer";
 
 type Frame = { file: string; lineNumber: number; column: number; methodName?: string };
 
@@ -27,12 +27,12 @@ function bundleFrameOf(line: string): Frame | undefined {
 
 /** `stack` with each frame that names the bundle mapped to the file it came from, through the bundler on `port`. */
 export async function symbolicated(stack: string, port: number): Promise<string> {
-  const lines = stack.split('\n');
+  const lines = stack.split("\n");
   const frames = lines.flatMap((line) => bundleFrameOf(line) ?? []);
   if (frames.length === 0) return stack;
   try {
     const reply = await fetch(`http://localhost:${port}/symbolicate`, {
-      method: 'POST',
+      method: "POST",
       body: JSON.stringify({ stack: frames }),
       signal: AbortSignal.timeout(ASK_TIMEOUT_MS),
     });
@@ -44,9 +44,9 @@ export async function symbolicated(stack: string, port: number): Promise<string>
       .map((line) => {
         if (!bundleFrameOf(line)) return line;
         const { methodName, file, lineNumber, column } = mapped[next++];
-        return `at ${methodName ?? '<anonymous>'} (${file}:${lineNumber}:${column})`;
+        return `at ${methodName ?? "<anonymous>"} (${file}:${lineNumber}:${column})`;
       })
-      .join('\n');
+      .join("\n");
   } catch {
     // The bundler is gone or slow: the stack stays as the app sent it, and the sender is named another way.
     return stack;
@@ -59,7 +59,7 @@ export async function symbolicated(stack: string, port: number): Promise<string>
  */
 export async function symbolicateStacks<Answer extends { unanswered?: UnansweredRequest[] }>(
   answer: Answer,
-  port: number
+  port: number,
 ): Promise<Answer> {
   if (!answer.unanswered?.some(({ stack, fakeAt }) => stack || fakeAt)) return answer;
   const asked = new Map<string, Promise<string>>();
@@ -67,15 +67,15 @@ export async function symbolicateStacks<Answer extends { unanswered?: Unanswered
     answer.unanswered.map(async (request) => {
       if (!request.stack && !request.fakeAt) return request;
       // The fake's line goes first, the stack after it: one text, one question, split again below.
-      const text = `${request.fakeAt ?? ''}\n${request.stack ?? ''}`;
+      const text = `${request.fakeAt ?? ""}\n${request.stack ?? ""}`;
       if (!asked.has(text)) asked.set(text, symbolicated(text, port));
-      const [fakeAt, ...stack] = (await asked.get(text))!.split('\n');
+      const [fakeAt, ...stack] = (await asked.get(text))!.split("\n");
       return {
         ...request,
         ...(request.fakeAt && { fakeAt }),
-        ...(request.stack && { stack: stack.join('\n') }),
+        ...(request.stack && { stack: stack.join("\n") }),
       };
-    })
+    }),
   );
   return { ...answer, unanswered };
 }

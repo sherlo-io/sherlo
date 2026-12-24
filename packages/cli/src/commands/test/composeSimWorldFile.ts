@@ -35,8 +35,8 @@
  * Serialization is the CLI's stableStringify, so equal worlds upload
  * BYTE-IDENTICAL bytes however the tree was walked.
  */
-import stableStringify from '../../helpers/stableStringify';
-import type { SimWorld } from './simWorld';
+import stableStringify from "../../helpers/stableStringify";
+import type { SimWorld } from "./simWorld";
 
 /**
  * The world document the executor reads. Named after `parseSimWorld`'s input
@@ -60,7 +60,7 @@ type SimWorldFileContents = {
 /** Fold the tree into the bytes uploaded for the executor. */
 function composeSimWorldFile(world: SimWorld): Buffer {
   const modules: Record<string, string> = {};
-  const stories: SimWorldFileContents['stories'] = [];
+  const stories: SimWorldFileContents["stories"] = [];
   const storyErrors: string[] = [];
 
   for (const module of world.modules) {
@@ -86,7 +86,7 @@ function composeSimWorldFile(world: SimWorld): Buffer {
     run: { outcome: world.run.outcome, storyErrors },
   };
 
-  return Buffer.from(stableStringify(contents), 'utf8');
+  return Buffer.from(stableStringify(contents), "utf8");
 }
 
 export default composeSimWorldFile;

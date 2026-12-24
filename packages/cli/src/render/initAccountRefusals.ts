@@ -4,11 +4,11 @@
  * Pure, like everything under ./: state in, the `message` and `below` that `throwError` prints.
  * What every refusal ends on, and how it is built, is ./initRefusal.
  */
-import chalk from 'chalk';
-import typedInitCommand from '../commands/init/typedInitCommand';
-import { LOGIN_COMMAND } from '../commands/login/constants';
-import { FULL_INIT_COMMAND, MAX_PROJECT_NAME_LENGTH, TEAM_OPTION } from '../constants';
-import type { InitRefusal } from './initRefusal';
+import chalk from "chalk";
+import typedInitCommand from "../commands/init/typedInitCommand";
+import { LOGIN_COMMAND } from "../commands/login/constants";
+import { FULL_INIT_COMMAND, MAX_PROJECT_NAME_LENGTH, TEAM_OPTION } from "../constants";
+import type { InitRefusal } from "./initRefusal";
 import {
   commandLine,
   plainWords,
@@ -16,7 +16,7 @@ import {
   rerunLines,
   commandsThenSetupLines,
   makeRefusal,
-} from './initRefusal';
+} from "./initRefusal";
 
 /**
  * The person is signed in but cannot reach the project the config or `--project` names: a teammate
@@ -34,13 +34,13 @@ export function renderNoAccessToProject({
   account: string;
 }): InitRefusal {
   return makeRefusal(`${account} has no access to project ${project}`, [
-    choiceName('a) Ask your team for access'),
+    choiceName("a) Ask your team for access"),
     plainWords('   They copy an invitation link in the web app (Users, "Copy invitation link").'),
     plainWords(`   Open it signed in as ${account}.`),
-    '',
-    choiceName('b) Use another account'),
-    plainWords('   Log out, and log in with it when setup asks:'),
-    commandLine('   npx sherlo logout'),
+    "",
+    choiceName("b) Use another account"),
+    plainWords("   Log out, and log in with it when setup asks:"),
+    commandLine("   npx sherlo logout"),
     ...rerunLines(),
   ]);
 }
@@ -66,14 +66,14 @@ export function renderNoAccessToCreateProject({
   account: string;
 }): InitRefusal {
   return makeRefusal(`${account} can't create projects in ${team}`, [
-    choiceName('a) Ask your team to create the project'),
-    plainWords('   Someone who can creates it in the web app.'),
-    plainWords('   Then run setup with its projectIndex. It picks up where it stopped:'),
+    choiceName("a) Ask your team to create the project"),
+    plainWords("   Someone who can creates it in the web app."),
+    plainWords("   Then run setup with its projectIndex. It picks up where it stopped:"),
     commandLine(`   ${typedInitCommand()} --project ${teamId}/<projectIndex>`),
-    '',
-    choiceName('b) Use another account'),
-    plainWords('   Log out, then run setup again and log in with it when setup asks:'),
-    commandLine('   npx sherlo logout'),
+    "",
+    choiceName("b) Use another account"),
+    plainWords("   Log out, then run setup again and log in with it when setup asks:"),
+    commandLine("   npx sherlo logout"),
     commandLine(`   ${typedInitCommand()}`),
   ]);
 }
@@ -84,7 +84,7 @@ export function renderNoAccessToCreateProject({
  */
 export function renderNotInAnyTeam(): InitRefusal {
   return makeRefusal("You're not in any team yet", [
-    plainWords('Run setup without a team, and it creates your first one:'),
+    plainWords("Run setup without a team, and it creates your first one:"),
     commandLine(FULL_INIT_COMMAND),
   ]);
 }
@@ -107,10 +107,10 @@ export function renderTeamNotChosen({
       : `You're in ${teams.length} teams, so setup can't choose one for you`,
     [
       ...teams.map(({ id, name }) => `  ${name.padEnd(24)} ${chalk.dim(id)}`),
-      '',
-      plainWords('Run setup again with the team to use:'),
+      "",
+      plainWords("Run setup again with the team to use:"),
       commandLine(`${FULL_INIT_COMMAND} --${TEAM_OPTION} <id>`),
-    ]
+    ],
   );
 }
 
@@ -119,7 +119,7 @@ export function renderTeamNotChosen({
  * `sentence` is the login's own, said once; the fix is the whole setup again, which starts a new one.
  */
 export function renderLoginNotFinished({ sentence }: { sentence: string }): InitRefusal {
-  return makeRefusal(sentence, commandsThenSetupLines('Run setup again:'));
+  return makeRefusal(sentence, commandsThenSetupLines("Run setup again:"));
 }
 
 /**
@@ -131,8 +131,8 @@ export function renderLoginNotFinished({ sentence }: { sentence: string }): Init
  * to log in again, then run setup again.
  */
 export function renderLoginRejected(): InitRefusal {
-  return makeRefusal('Sherlo refused this login right after accepting it.', [
-    plainWords('Log in again:'),
+  return makeRefusal("Sherlo refused this login right after accepting it.", [
+    plainWords("Log in again:"),
     commandLine(`npx sherlo ${LOGIN_COMMAND}`),
     ...rerunLines(),
   ]);
@@ -153,12 +153,12 @@ export function renderProjectNameTooLong({
   return makeRefusal(
     `The project name "${name}" is ${name.length} characters, over Sherlo's limit of ${MAX_PROJECT_NAME_LENGTH}.`,
     [
-      plainWords('Create the project under a shorter name:'),
+      plainWords("Create the project under a shorter name:"),
       commandLine(`npx sherlo project create --name "<shorter name>" --team ${teamId}`),
-      '',
-      plainWords('Then run setup with the projectIndex it prints:'),
+      "",
+      plainWords("Then run setup with the projectIndex it prints:"),
       commandLine(`${typedInitCommand()} --project ${teamId}/<projectIndex>`),
-    ]
+    ],
   );
 }
 
@@ -177,10 +177,10 @@ export function renderServiceUnreachable({
   host?: string;
   code?: string;
 }): InitRefusal {
-  const where = host ? ` at ${host}` : '';
-  const why = code ? ` (${chalk.dim(code)})` : '';
+  const where = host ? ` at ${host}` : "";
+  const why = code ? ` (${chalk.dim(code)})` : "";
   return makeRefusal(`Setup couldn't reach Sherlo${where}${why}.`, [
-    plainWords('Check your internet connection, and that no VPN, proxy or firewall blocks it.'),
+    plainWords("Check your internet connection, and that no VPN, proxy or firewall blocks it."),
     ...rerunLines(),
   ]);
 }
@@ -198,5 +198,5 @@ export function renderServiceFailed({
   reason: string;
   passing: boolean;
 }): InitRefusal {
-  return makeRefusal(reason, passing ? [plainWords('Wait a few minutes.'), ...rerunLines()] : []);
+  return makeRefusal(reason, passing ? [plainWords("Wait a few minutes."), ...rerunLines()] : []);
 }

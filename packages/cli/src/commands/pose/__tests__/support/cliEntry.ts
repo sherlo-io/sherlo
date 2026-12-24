@@ -5,6 +5,6 @@
  * REAL terminal, and compares the bytes. This file is what that process runs - `start`, and
  * nothing else, so the two roads differ in exactly one thing: the terminal.
  */
-import start from '../../../../start';
+import start from "../../../../start";
 
 start();

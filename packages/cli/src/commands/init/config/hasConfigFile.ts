@@ -1,5 +1,5 @@
-import { existsSync } from 'fs';
-import getConfigPath from './getConfigPath';
+import { existsSync } from "fs";
+import getConfigPath from "./getConfigPath";
 
 function hasConfigFile(): boolean {
   const configPath = getConfigPath();

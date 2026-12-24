@@ -8,14 +8,14 @@
  * application. The project files are read by the SDK's reader (react-native-storybook
  * metro/xcodeProject.js), the same one its linking config reads them with.
  */
-import fs from 'fs';
-import path from 'path';
+import fs from "fs";
+import path from "path";
 import {
   APPLICATION_PRODUCT_TYPE,
   readXcodeProjects,
   type NativeTarget,
-} from '../../../react-native-storybook/metro/xcodeProject';
-import type { IosConfigurationSource } from '../render/appBuild';
+} from "../../../react-native-storybook/metro/xcodeProject";
+import type { IosConfigurationSource } from "../render/appBuild";
 
 /** The iOS application target as the workspace states it. */
 export type IosAppTarget = {
@@ -30,7 +30,7 @@ export type IosAppTarget = {
 /** The text of a file, or undefined when it is not there. */
 export function readIfThere(filePath: string): string | undefined {
   try {
-    return fs.readFileSync(filePath, 'utf8');
+    return fs.readFileSync(filePath, "utf8");
   } catch {
     // Not there (or not readable): the caller falls back to the next source.
     return undefined;
@@ -44,10 +44,10 @@ function readSharedSchemes(iosFolder: string): Map<string, string> {
     .readdirSync(iosFolder)
     .filter((name) => /\.(xcodeproj|xcworkspace)$/.test(name));
   for (const container of containers) {
-    const folder = path.join(iosFolder, container, 'xcshareddata/xcschemes');
+    const folder = path.join(iosFolder, container, "xcshareddata/xcschemes");
     const files = fs.existsSync(folder) ? fs.readdirSync(folder) : [];
-    for (const file of files.filter((name) => name.endsWith('.xcscheme'))) {
-      const name = file.slice(0, -'.xcscheme'.length);
+    for (const file of files.filter((name) => name.endsWith(".xcscheme"))) {
+      const name = file.slice(0, -".xcscheme".length);
       const text = readIfThere(path.join(folder, file));
       if (text !== undefined && !schemes.has(name)) schemes.set(name, text);
     }
@@ -62,18 +62,18 @@ function readSharedSchemes(iosFolder: string): Map<string, string> {
  */
 function appTargetOfScheme(
   scheme: string,
-  projects: ReturnType<typeof readXcodeProjects>
+  projects: ReturnType<typeof readXcodeProjects>,
 ): NativeTarget | undefined {
-  const buildAction = /<BuildAction\b[\s\S]*?<\/BuildAction>/.exec(scheme)?.[0] ?? '';
+  const buildAction = /<BuildAction\b[\s\S]*?<\/BuildAction>/.exec(scheme)?.[0] ?? "";
   for (const reference of buildAction.match(/<BuildableReference\b[^>]*>/g) ?? []) {
     const id = /\bBlueprintIdentifier\s*=\s*"([^"]*)"/.exec(reference)?.[1];
     const container = /\bReferencedContainer\s*=\s*"container:([^"]*)"/.exec(reference)?.[1];
     const named = projects.filter(
-      (project) => project.container === path.basename(container ?? '')
+      (project) => project.container === path.basename(container ?? ""),
     );
     for (const project of named.length > 0 ? named : projects) {
       const target = project.targets.find(
-        (candidate) => candidate.id === id && candidate.productType === APPLICATION_PRODUCT_TYPE
+        (candidate) => candidate.id === id && candidate.productType === APPLICATION_PRODUCT_TYPE,
       );
       if (target) return target;
     }
@@ -84,7 +84,7 @@ function appTargetOfScheme(
 /** The `buildConfiguration` of a scheme's `ArchiveAction`. */
 function archiveConfigurationOf(scheme: string): string | undefined {
   const archiveAction = /<ArchiveAction\b[^>]*>/.exec(scheme)?.[0];
-  return /\bbuildConfiguration\s*=\s*"([^"]*)"/.exec(archiveAction ?? '')?.[1];
+  return /\bbuildConfiguration\s*=\s*"([^"]*)"/.exec(archiveAction ?? "")?.[1];
 }
 
 /**
@@ -107,7 +107,7 @@ export function readIosAppTargetFromFiles(iosFolder: string, scheme?: string): I
   const picked = scheme ?? (appSchemes.length === 1 ? appSchemes[0] : undefined);
   if (picked === undefined) return null;
   const target = appTargets.get(picked);
-  const archiveConfiguration = archiveConfigurationOf(schemes.get(picked) ?? '');
+  const archiveConfiguration = archiveConfigurationOf(schemes.get(picked) ?? "");
   if (!target || !archiveConfiguration) return null;
   return { appSchemes, configurations: target.configurations, archiveConfiguration };
 }
@@ -119,17 +119,17 @@ export function readIosAppTargetFromFiles(iosFolder: string, scheme?: string): I
  */
 export function pickIosConfiguration(
   target: IosAppTarget,
-  named: string | undefined
+  named: string | undefined,
 ): { name: string; from: IosConfigurationSource } | null {
   const appSpellingOf = (wanted: string) =>
     target.configurations.find((name) => name.toLowerCase() === wanted.toLowerCase());
   if (named) {
     const found = appSpellingOf(named);
-    return found ? { name: found, from: 'config' } : null;
+    return found ? { name: found, from: "config" } : null;
   }
-  const release = appSpellingOf('release');
-  if (release) return { name: release, from: 'release' };
-  return { name: target.archiveConfiguration, from: 'archive' };
+  const release = appSpellingOf("release");
+  if (release) return { name: release, from: "release" };
+  return { name: target.archiveConfiguration, from: "archive" };
 }
 
 /** The configuration to build: the one given, else the app target's pick, else Release. */
@@ -141,5 +141,5 @@ export function iosBuildConfiguration(params: {
   const { iosFolder, scheme, configuration } = params;
   if (configuration) return configuration;
   const target = readIosAppTargetFromFiles(iosFolder, scheme);
-  return (target && pickIosConfiguration(target, undefined)?.name) ?? 'Release';
+  return (target && pickIosConfiguration(target, undefined)?.name) ?? "Release";
 }

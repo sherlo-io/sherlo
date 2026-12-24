@@ -6,15 +6,15 @@
  * one Metro does. Metro stops at the home folder; this search goes on to the top of the disk,
  * since only folders above the home folder (where no project lives) tell the two apart.
  */
-import path from 'path';
-import foldersUpToRoot from '../../../helpers/foldersUpToRoot';
-import getCwd from '../../../helpers/getCwd';
-import isFile from '../../../helpers/isFile';
-import { readProjectJson } from '../../../helpers/projectJson';
+import path from "path";
+import foldersUpToRoot from "../../../helpers/foldersUpToRoot";
+import getCwd from "../../../helpers/getCwd";
+import isFile from "../../../helpers/isFile";
+import { readProjectJson } from "../../../helpers/projectJson";
 
-const EXTENSIONS = ['.js', '.cjs', '.mjs', '.json', '.ts', '.cts', '.mts'];
-const SEARCH_PLACES = ['metro.config', path.join('.config', 'metro')].flatMap((prefix) =>
-  EXTENSIONS.map((extension) => prefix + extension)
+const EXTENSIONS = [".js", ".cjs", ".mjs", ".json", ".ts", ".cts", ".mts"];
+const SEARCH_PLACES = ["metro.config", path.join(".config", "metro")].flatMap((prefix) =>
+  EXTENSIONS.map((extension) => prefix + extension),
 );
 
 function getMetroConfigPath(): string | null {
@@ -23,7 +23,7 @@ function getMetroConfigPath(): string | null {
       const candidate = path.join(folder, place);
       if (isFile(candidate)) return candidate;
     }
-    const packageJson = path.join(folder, 'package.json');
+    const packageJson = path.join(folder, "package.json");
     if (isFile(packageJson) && hasMetroKey(folder)) return packageJson;
   }
   return null;
@@ -32,10 +32,10 @@ function getMetroConfigPath(): string | null {
 export default getMetroConfigPath;
 
 function hasMetroKey(folder: string): boolean {
-  const content: unknown = readProjectJson(folder, 'package.json');
+  const content: unknown = readProjectJson(folder, "package.json");
   return (
-    typeof content === 'object' &&
+    typeof content === "object" &&
     content !== null &&
-    Object.prototype.hasOwnProperty.call(content, 'metro')
+    Object.prototype.hasOwnProperty.call(content, "metro")
   );
 }

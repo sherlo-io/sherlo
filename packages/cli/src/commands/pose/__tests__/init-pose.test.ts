@@ -13,12 +13,12 @@
  * So the cases below watch the three doors themselves - the shell runner the install goes through,
  * the pose's own script of server answers, and `process.stdin` - and only then check the screen.
  */
-import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
-import stripAnsi from '../../../helpers/stripAnsi';
-import { liveWorkstation } from '../../../seams/workstation';
-import { runPose } from '../pose';
-import type { CommandPose } from '../../../seams/commandPose';
-import { committedInitFile, poseNamed } from './support/initPoses';
+import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
+import stripAnsi from "../../../helpers/stripAnsi";
+import { liveWorkstation } from "../../../seams/workstation";
+import { runPose } from "../pose";
+import type { CommandPose } from "../../../seams/commandPose";
+import { committedInitFile, poseNamed } from "./support/initPoses";
 
 const plain = stripAnsi;
 
@@ -31,10 +31,10 @@ const plain = stripAnsi;
  */
 const { packageManagerRuns } = vi.hoisted(() => ({ packageManagerRuns: [] as string[] }));
 
-vi.mock('../../../helpers/runShellCommand/executeCommand', () => ({
+vi.mock("../../../helpers/runShellCommand/executeCommand", () => ({
   default: ({ command }: { command: string }) => {
     packageManagerRuns.push(command);
-    return Promise.resolve('');
+    return Promise.resolve("");
   },
 }));
 
@@ -45,10 +45,10 @@ vi.mock('../../../helpers/runShellCommand/executeCommand', () => ({
  */
 const { configFilesWritten } = vi.hoisted(() => ({ configFilesWritten: [] as string[] }));
 
-vi.mock('fs/promises', async (importOriginal) => {
-  const real = await importOriginal<typeof import('fs/promises')>();
+vi.mock("fs/promises", async (importOriginal) => {
+  const real = await importOriginal<typeof import("fs/promises")>();
   const writeFile: typeof real.writeFile = (file, ...rest) => {
-    if (String(file).endsWith('sherlo.config.json')) configFilesWritten.push(String(file));
+    if (String(file).endsWith("sherlo.config.json")) configFilesWritten.push(String(file));
     return real.writeFile(file, ...rest);
   };
 
@@ -57,9 +57,9 @@ vi.mock('fs/promises', async (importOriginal) => {
 
 /** Whether the run put a real terminal into raw mode - what reading a real keyboard begins with. */
 let rawModeSet = false;
-const stdinDescriptor = Object.getOwnPropertyDescriptor(process.stdin, 'setRawMode');
+const stdinDescriptor = Object.getOwnPropertyDescriptor(process.stdin, "setRawMode");
 
-Object.defineProperty(process.stdin, 'setRawMode', {
+Object.defineProperty(process.stdin, "setRawMode", {
   value: () => {
     rawModeSet = true;
     return process.stdin;
@@ -75,13 +75,13 @@ afterEach(() => {
 });
 
 afterAll(() => {
-  if (stdinDescriptor) Object.defineProperty(process.stdin, 'setRawMode', stdinDescriptor);
+  if (stdinDescriptor) Object.defineProperty(process.stdin, "setRawMode", stdinDescriptor);
   else delete (process.stdin as unknown as Record<string, unknown>).setRawMode;
 });
 
-const THE_TWO_SETUPS = ['first-setup', 'second-setup'];
+const THE_TWO_SETUPS = ["first-setup", "second-setup"];
 
-describe('init through the sixth seam', () => {
+describe("init through the sixth seam", () => {
   it("init runs against a pose: the installs and the reports to the server are answered by the pose, and the screen is the shipped tool's own", async () => {
     for (const name of THE_TWO_SETUPS) {
       const { screen, exitCode, refusals, unusedCalls } = await runPose(poseNamed(name));
@@ -101,19 +101,19 @@ describe('init through the sixth seam', () => {
     }
   });
 
-  it('a first setup on a stock project prints the files it created and changed, and asks nothing', async () => {
-    const { screen, exitCode } = await runPose(poseNamed('first-setup'));
+  it("a first setup on a stock project prints the files it created and changed, and asks nothing", async () => {
+    const { screen, exitCode } = await runPose(poseNamed("first-setup"));
 
-    expect(plain(screen)).toContain('Created config');
+    expect(plain(screen)).toContain("Created config");
     expect(plain(screen)).toMatch(/Updated Metro config +metro\.config\.js\n/);
-    expect(plain(screen)).not.toContain('Press Enter');
+    expect(plain(screen)).not.toContain("Press Enter");
     expect(configFilesWritten).toEqual([expect.stringMatching(/[/\\]sherlo\.config\.json$/)]);
-    expect(plain(screen)).toContain('npx sherlo test');
+    expect(plain(screen)).toContain("npx sherlo test");
     expect(exitCode).toBe(0);
   });
 
-  it('a second setup on a project already set up says each step was already done and writes no config', async () => {
-    const { screen, exitCode } = await runPose(poseNamed('second-setup'));
+  it("a second setup on a project already set up says each step was already done and writes no config", async () => {
+    const { screen, exitCode } = await runPose(poseNamed("second-setup"));
 
     // A project found in place is left as found: the config and Metro lines both say so. The
     // screen folds the installed version to its placeholder (maskScreen.ts).
@@ -124,60 +124,60 @@ describe('init through the sixth seam', () => {
     expect(exitCode).toBe(0);
   });
 
-  it('CONTROL: the watched door IS the one a live pod install goes through', async () => {
+  it("CONTROL: the watched door IS the one a live pod install goes through", async () => {
     await liveWorkstation.installPods({
-      command: 'cd ios && pod install',
-      projectRoot: '/nowhere',
+      command: "cd ios && pod install",
+      projectRoot: "/nowhere",
     });
 
-    expect(packageManagerRuns).toEqual(['cd ios && pod install']);
+    expect(packageManagerRuns).toEqual(["cd ios && pod install"]);
   });
 
-  it('CONTROL: the watched door IS the one a live install goes through', async () => {
+  it("CONTROL: the watched door IS the one a live install goes through", async () => {
     // Without this, a mock aimed at a path nothing imports any more would leave every "no real
     // package manager ran" assertion above passing while watching nothing at all.
     await liveWorkstation.addPackage({
-      packageSpec: '@sherlo/react-native-storybook',
-      command: 'yarn add @sherlo/react-native-storybook',
-      projectRoot: '/nowhere',
+      packageSpec: "@sherlo/react-native-storybook",
+      command: "yarn add @sherlo/react-native-storybook",
+      projectRoot: "/nowhere",
     });
 
-    expect(packageManagerRuns).toEqual(['yarn add @sherlo/react-native-storybook']);
+    expect(packageManagerRuns).toEqual(["yarn add @sherlo/react-native-storybook"]);
   });
 
-  it('an install the pose did not answer is a refusal of the pose, never a real package manager run', async () => {
+  it("an install the pose did not answer is a refusal of the pose, never a real package manager run", async () => {
     const { refusals } = await runPose(withNoWorkstation());
 
-    expect(refusals.map(({ call }) => call)).toContain('addPackage');
+    expect(refusals.map(({ call }) => call)).toContain("addPackage");
     expect(packageManagerRuns).toEqual([]);
   });
 
   it(`setup refuses plainly when it can't read react-native's version`, async () => {
     // node_modules/react-native/package.json says "0.88": no patch number to compare.
-    const { screen, exitCode } = await runPose(poseNamed('installed-version-unparseable'));
+    const { screen, exitCode } = await runPose(poseNamed("installed-version-unparseable"));
 
-    expect(plain(screen)).not.toContain('UNEXPECTED ERROR');
+    expect(plain(screen)).not.toContain("UNEXPECTED ERROR");
     expect(plain(screen)).toContain(
       [
         "ERROR: Can't read react-native's version (0.88)",
-        '',
-        'A version needs three numbers (major.minor.patch).',
-        '',
-        'Delete the node_modules/react-native folder, then reinstall and run setup again:',
-        '  yarn install',
-        '  npx sherlo init',
-      ].join('\n')
+        "",
+        "A version needs three numbers (major.minor.patch).",
+        "",
+        "Delete the node_modules/react-native folder, then reinstall and run setup again:",
+        "  yarn install",
+        "  npx sherlo init",
+      ].join("\n"),
     );
     expect(exitCode).toBe(1);
   });
 
   it(`the replace-the-example-stories step names no folder`, async () => {
     // One app with src/ and one Expo Router app with routes in app/: neither is told a folder.
-    for (const pose of ['first-setup', 'first-setup-expo-router-app-folder']) {
+    for (const pose of ["first-setup", "first-setup-expo-router-app-folder"]) {
       const { screen } = await runPose(poseNamed(pose));
 
       expect(plain(screen)).toContain(
-        'Set "stories" in .rnstorybook/main.ts to the folders your stories are in.'
+        'Set "stories" in .rnstorybook/main.ts to the folders your stories are in.',
       );
       expect(plain(screen)).not.toContain("['../src']");
       expect(plain(screen)).not.toContain("'../*.stories.?(ts|tsx|js|jsx)'");
@@ -193,7 +193,7 @@ describe('init through the sixth seam', () => {
  * catalogue does not.
  */
 function withNoWorkstation(): CommandPose {
-  const nothingAnswersTheInstalls: CommandPose = { ...poseNamed('first-setup') };
+  const nothingAnswersTheInstalls: CommandPose = { ...poseNamed("first-setup") };
   delete nothingAnswersTheInstalls.workstation;
 
   return nothingAnswersTheInstalls;

@@ -1,1 +1,1 @@
-export { useHideSplashScreen } from './useHideSplashScreen';
+export { useHideSplashScreen } from "./useHideSplashScreen";

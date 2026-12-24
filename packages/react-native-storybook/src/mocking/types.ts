@@ -25,4 +25,4 @@ export type MockSet = Record<string, MockDefinition>;
 // answers this symbol with the module's key, which is how a declaration made by `mock` learns
 // which module its import named - without ever being handed a string. `Symbol.for` so two
 // copies of this package in one bundle still agree on the same symbol.
-export const MOCKED_MODULE_KEY = Symbol.for('sherlo.mockedModuleKey');
+export const MOCKED_MODULE_KEY = Symbol.for("sherlo.mockedModuleKey");

@@ -1,4 +1,4 @@
-import throwError from './throwError';
+import throwError from "./throwError";
 
 const TIMEOUT_IN_MINUTES = 30;
 
@@ -12,7 +12,7 @@ const TIMEOUT_IN_MINUTES = 30;
  * it here would throw first and clobber that exit code.
  */
 function withCommandTimeout<T, P extends { wait?: boolean }>(
-  commandFn: (options: P) => Promise<T>
+  commandFn: (options: P) => Promise<T>,
 ) {
   return async (options: P): Promise<T> => {
     if (options.wait) {
@@ -26,11 +26,11 @@ function withCommandTimeout<T, P extends { wait?: boolean }>(
         () => {
           reject(
             new TimeoutError(
-              `Command timed out after ${TIMEOUT_IN_MINUTES} minutes; Please try again or contact us if the issue persists`
-            )
+              `Command timed out after ${TIMEOUT_IN_MINUTES} minutes; Please try again or contact us if the issue persists`,
+            ),
           );
         },
-        TIMEOUT_IN_MINUTES * 60 * 1000
+        TIMEOUT_IN_MINUTES * 60 * 1000,
       );
     });
 
@@ -43,7 +43,7 @@ function withCommandTimeout<T, P extends { wait?: boolean }>(
         console.log();
 
         throwError({
-          type: 'unexpected',
+          type: "unexpected",
           error,
         });
       }
@@ -70,7 +70,7 @@ class TimeoutError extends Error {
 
   constructor(message: string, code = 124) {
     super(message);
-    this.name = 'TimeoutError';
+    this.name = "TimeoutError";
     this.code = code;
   }
 }

@@ -10,19 +10,19 @@
  * Only the packages the app's own package.json depends on are read, each once per run, up to a
  * byte cap, and only when some request has no package named by its stack.
  */
-import fg from 'fast-glob';
-import fs from 'fs';
-import path from 'path';
-import type { UnansweredRequest } from './readAppAnswer';
-import { hostOf, isRequestPlumbing, senderOf } from './requestSender';
+import fg from "fast-glob";
+import fs from "fs";
+import path from "path";
+import type { UnansweredRequest } from "./readAppAnswer";
+import { hostOf, isRequestPlumbing, senderOf } from "./requestSender";
 
-const SOURCE_FILES = '**/*.{kt,java,swift,m,mm,h,cpp,js,jsx,ts,tsx}';
+const SOURCE_FILES = "**/*.{kt,java,swift,m,mm,h,cpp,js,jsx,ts,tsx}";
 const SKIPPED_FOLDERS = [
-  '**/node_modules/**',
-  '**/__tests__/**',
-  '**/example/**',
-  '**/Pods/**',
-  '**/build/**',
+  "**/node_modules/**",
+  "**/__tests__/**",
+  "**/example/**",
+  "**/Pods/**",
+  "**/build/**",
 ];
 /** Deep enough for `android/src/main/java/com/vendor/sdk/Client.kt` and every standard iOS layout. */
 const SOURCE_DEPTH = 12;
@@ -33,7 +33,7 @@ const NATIVE_FILE = /\.(kt|java|swift|mm?|h|cpp)$/;
 function dependenciesOf(projectFolder: string): string[] {
   try {
     const { dependencies } = JSON.parse(
-      fs.readFileSync(path.join(projectFolder, 'package.json'), 'utf8')
+      fs.readFileSync(path.join(projectFolder, "package.json"), "utf8"),
     ) as { dependencies?: Record<string, string> };
     return Object.keys(dependencies ?? {});
   } catch {
@@ -53,17 +53,17 @@ function sourceOf(packageFolder: string): string {
     const full = path.join(packageFolder, file);
     bytes += fs.statSync(full).size;
     if (bytes > MAX_BYTES_PER_PACKAGE) break;
-    texts.push(fs.readFileSync(full, 'utf8'));
+    texts.push(fs.readFileSync(full, "utf8"));
   }
-  return texts.join('\n').toLowerCase();
+  return texts.join("\n").toLowerCase();
 }
 
 /** A lookup from a request's address to the dependency whose code holds its host, reading each package once. */
 function packageNamingHost(projectFolder: string): (url: string) => string | undefined {
-  const nodeModules = path.join(projectFolder, 'node_modules');
+  const nodeModules = path.join(projectFolder, "node_modules");
   // A package that only carries requests (React Native, Sherlo, compiler helpers) holds hosts it never sends to.
   const names = dependenciesOf(projectFolder).filter(
-    (name) => !isRequestPlumbing(name) && fs.existsSync(path.join(nodeModules, name))
+    (name) => !isRequestPlumbing(name) && fs.existsSync(path.join(nodeModules, name)),
   );
   const sources = new Map<string, string>();
 
@@ -83,9 +83,9 @@ function packageNamingHost(projectFolder: string): (url: string) => string | und
  */
 export function nameSendersByCode<Answer extends { unanswered?: UnansweredRequest[] }>(
   answer: Answer,
-  projectFolder: string
+  projectFolder: string,
 ): Answer {
-  const unnamed = (request: UnansweredRequest) => senderOf(request)?.how !== 'stack';
+  const unnamed = (request: UnansweredRequest) => senderOf(request)?.how !== "stack";
   if (!answer.unanswered?.some(unnamed)) return answer;
   const packageFor = packageNamingHost(projectFolder);
   return {

@@ -1,4 +1,4 @@
-import { emit } from './transcriptSink';
+import { emit } from "./transcriptSink";
 
 /**
  * Print the sherlo wordmark and tagline.
@@ -11,11 +11,11 @@ import { emit } from './transcriptSink';
  */
 function printSherloIntro(): void {
   // Skip if already printed (prevents double printing in test command)
-  if (process.env.SKIP_INTRO === 'true') {
+  if (process.env.SKIP_INTRO === "true") {
     return;
   }
 
-  emit({ kind: 'intro' });
+  emit({ kind: "intro" });
 }
 
 export default printSherloIntro;

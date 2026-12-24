@@ -1,1 +1,1 @@
-export { default } from './easBuildOnComplete';
+export { default } from "./easBuildOnComplete";

@@ -11,11 +11,11 @@
  * - the app's own API was refused (a GraphQL operation, or an address Sherlo does not know);
  * - three or more hosts of known vendor SDKs were refused: fake the services the app starts.
  */
-import { kindOfAddress, senderOf, senderWords, vendorOf } from '../seams/requestSender';
-import type { Sender } from '../seams/requestSender';
-import type { UnansweredRequest } from '../seams/readAppAnswer';
-import { ruleOf } from './mockRuleLine';
-import { quoted } from './quotedText';
+import { kindOfAddress, senderOf, senderWords, vendorOf } from "../seams/requestSender";
+import type { Sender } from "../seams/requestSender";
+import type { UnansweredRequest } from "../seams/readAppAnswer";
+import { ruleOf } from "./mockRuleLine";
+import { quoted } from "./quotedText";
 
 type Refused = UnansweredRequest;
 
@@ -24,9 +24,9 @@ function ruleWords({ rule, fakeAt }: Refused): string[] {
   if (rule === undefined) return [];
   // A request blocked below the JavaScript layer (a native rule, or the emulator's proxy) was one
   // no fake matched, as it was before native code named its rule: it keeps the same words.
-  if (rule !== 'fake-refused') return ['no fake matched it'];
-  const place = fakeAt === undefined || fakeAt === 'unknown' ? undefined : placeOf(fakeAt);
-  return [`a fake of yours refused it (declared ${place ? `at ${place}` : 'somewhere unknown'})`];
+  if (rule !== "fake-refused") return ["no fake matched it"];
+  const place = fakeAt === undefined || fakeAt === "unknown" ? undefined : placeOf(fakeAt);
+  return [`a fake of yours refused it (declared ${place ? `at ${place}` : "somewhere unknown"})`];
 }
 
 /** The file and line of a call-stack frame: `at fake (/app/Home.stories.tsx:12:5)` gives `/app/Home.stories.tsx:12`. */
@@ -47,7 +47,7 @@ export type AddressCount = {
 };
 
 export type RefusalCause = {
-  id: 'thinks-offline' | 'own-api-refused' | 'vendor-sdks-starting';
+  id: "thinks-offline" | "own-api-refused" | "vendor-sdks-starting";
   /** The cause in a few words, for a line that only names it. */
   short: string;
   words: string;
@@ -71,15 +71,15 @@ function addressOf(url: string): string {
   const match = /^([a-z][a-z0-9+.-]*:\/\/[^/]+)(.*)$/i.exec(withoutQuery);
   if (!match) return withoutQuery;
   const path = match[2]
-    .split('/')
+    .split("/")
     .map((piece) =>
       /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(piece) ||
       /^\d{3,}$/.test(piece) ||
       /^[0-9a-f]{24,}$/i.test(piece)
-        ? ':id'
-        : piece
+        ? ":id"
+        : piece,
     )
-    .join('/');
+    .join("/");
   return `${match[1]}${path}`;
 }
 
@@ -100,8 +100,8 @@ function countByAddress(refused: Refused[]): AddressCount[] {
 /** What a cause shows of the requests behind it: its fakes, who sent them and the rule that blocked them. */
 function causeDetails(
   fakes: string[],
-  requests: Refused[]
-): Pick<RefusalCause, 'fakes' | 'moreFakes' | 'senders' | 'rules'> {
+  requests: Refused[],
+): Pick<RefusalCause, "fakes" | "moreFakes" | "senders" | "rules"> {
   const senders = requests.flatMap((request) => {
     const sender = senderOf(request);
     return sender ? [senderWords(sender)] : [];
@@ -123,23 +123,23 @@ function originOf(url: string): string {
 function causesOf(refused: Refused[]): RefusalCause[] {
   const causes: RefusalCause[] = [];
 
-  const checkRequests = refused.filter(({ url }) => kindOfAddress(url) === 'online-check');
+  const checkRequests = refused.filter(({ url }) => kindOfAddress(url) === "online-check");
   const checks = [...new Set(checkRequests.map(({ url }) => addressOf(url)))];
   if (checks.length > 0) {
     causes.push({
-      id: 'thinks-offline',
-      short: 'the app thinks it is offline',
+      id: "thinks-offline",
+      short: "the app thinks it is offline",
       words:
-        'The app thinks it is offline: it asked an online check (the address a network-status library such as NetInfo asks) and got no answer. Answer the check:',
+        "The app thinks it is offline: it asked an online check (the address a network-status library such as NetInfo asks) and got no answer. Answer the check:",
       ...causeDetails(
         checks.map((url) => `mockRequest({ url: ${quoted(url)} }, { status: 204 })`),
-        checkRequests
+        checkRequests,
       ),
     });
   }
 
   const own = refused.filter(
-    ({ url, operation }) => operation !== undefined || kindOfAddress(url) === undefined
+    ({ url, operation }) => operation !== undefined || kindOfAddress(url) === undefined,
   );
   if (own.length > 0) {
     const rules = new Map<string, string>();
@@ -148,7 +148,7 @@ function causesOf(refused: Refused[]): RefusalCause[] {
       if (!rules.has(rule)) rules.set(rule, rule);
     }
     causes.push({
-      id: 'own-api-refused',
+      id: "own-api-refused",
       short: "the app's own API was refused",
       words:
         "The app's own API was refused (a GraphQL operation, or an address that is no known online check or SDK). Answer what the scene reads from it:",
@@ -156,19 +156,19 @@ function causesOf(refused: Refused[]): RefusalCause[] {
     });
   }
 
-  const vendorRequests = refused.filter(({ url }) => kindOfAddress(url) === 'vendor-sdk');
+  const vendorRequests = refused.filter(({ url }) => kindOfAddress(url) === "vendor-sdk");
   const vendorHosts = [...new Set(vendorRequests.map(({ url }) => originOf(url)))];
   if (vendorHosts.length >= MANY_VENDOR_HOSTS) {
     const vendors = [
       ...new Set(refused.map(({ url }) => vendorOf(url)).filter((name) => name !== undefined)),
     ];
     causes.push({
-      id: 'vendor-sdks-starting',
-      short: 'the services the app starts were refused',
-      words: `${vendorHosts.length} hosts of SDKs the app starts (${vendors.join(', ')}) were refused. Fake the services the app starts:`,
+      id: "vendor-sdks-starting",
+      short: "the services the app starts were refused",
+      words: `${vendorHosts.length} hosts of SDKs the app starts (${vendors.join(", ")}) were refused. Fake the services the app starts:`,
       ...causeDetails(
         vendorHosts.map((origin) => `mockRequest({ url: ${quoted(`${origin}/*`)} }, { body: {} })`),
-        vendorRequests
+        vendorRequests,
       ),
     });
   }

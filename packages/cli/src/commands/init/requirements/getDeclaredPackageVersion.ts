@@ -1,5 +1,5 @@
-import getPackageVersion from './getPackageVersion';
-import { isDeclared } from './hasDependency';
+import getPackageVersion from "./getPackageVersion";
+import { isDeclared } from "./hasDependency";
 
 /**
  * The installed version of a package THIS APP depends on, or null. Node resolves a package upward

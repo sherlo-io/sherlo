@@ -1,4 +1,4 @@
-import SherloModule from './SherloModule';
+import SherloModule from "./SherloModule";
 
 function openStorybook(): void {
   return SherloModule.openStorybook();

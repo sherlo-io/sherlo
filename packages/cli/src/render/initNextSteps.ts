@@ -4,22 +4,22 @@
  *
  * Pure, like everything under ./: state in, print-call arguments out.
  */
-import chalk from 'chalk';
-import path from 'path';
-import { WRITING_STORIES_GUIDE } from '../constants';
-import type { FeedbackReader } from './initFeedback';
-import { renderCode, renderSectionTitle, renderStorybookMainFile, storiesGlob } from './initLines';
+import chalk from "chalk";
+import path from "path";
+import { WRITING_STORIES_GUIDE } from "../constants";
+import type { FeedbackReader } from "./initFeedback";
+import { renderCode, renderSectionTitle, renderStorybookMainFile, storiesGlob } from "./initLines";
 import {
   renderOpenStorybookSteps,
   type RootComponentFile,
   type RootRegistration,
-} from './initOpenStorybookSteps';
+} from "./initOpenStorybookSteps";
 
 /**
  * Why the app's story list could not be read: its Storybook folder has no main file, or the main
  * file threw, with the first line of what it threw.
  */
-export type StoryListUnreadable = 'main-file-missing' | { loadError: string };
+export type StoryListUnreadable = "main-file-missing" | { loadError: string };
 
 /**
  * The next steps, in their own section, numbered in the order they are done. The first ones
@@ -63,12 +63,12 @@ export function renderNextSteps({
   reader,
 }: {
   storybook:
-    | 'default-setup'
-    | 'example-stories'
-    | 'old-setup'
-    | 'old-setup-example-stories'
-    | 'not-started'
-    | 'not-started-example-stories';
+    | "default-setup"
+    | "example-stories"
+    | "old-setup"
+    | "old-setup-example-stories"
+    | "not-started"
+    | "not-started-example-stories";
   /**
    * Why the app's story list could not be read (../commands/init/steps/hasStoriesOfItsOwn), or
    * null. With it, setup cannot tell the app's stories from Storybook's examples, so the line is
@@ -132,27 +132,27 @@ export function renderNextSteps({
 
   // HOW TO WRITE A STORY, said once for every step that asks for stories.
   const writeStoriesLines = [
-    'You can start with a few components or screens, one story per state:',
+    "You can start with a few components or screens, one story per state:",
     // ONE STORY FILE, TWO STATES, so it is on the screen whole; the rest of the how -
     // providers, steady screenshots, Sherlo's parameters - is in the guide the SDK ships. THE FILE
     // IN THE APP'S OWN LANGUAGE: a JavaScript app's story is named like its root component's file
     // (App.js, Button.stories.js), and the snippet holds no TypeScript-only syntax either way.
-    `  ${renderCode(`// Button.stories${isTypeScript ? '.tsx' : path.posix.extname(rootComponent.file)}`)}`,
+    `  ${renderCode(`// Button.stories${isTypeScript ? ".tsx" : path.posix.extname(rootComponent.file)}`)}`,
     `  ${renderCode("import { Button } from './Button';")}`,
-    `  ${renderCode('export default { component: Button };')}`,
+    `  ${renderCode("export default { component: Button };")}`,
     // EACH LABEL NAMES ITS STATE, so a screenshot says what it shows.
     `  ${renderCode("export const Default = { args: { title: 'Default' } };")}`,
     `  ${renderCode("export const Disabled = { args: { title: 'Disabled', disabled: true } };")}`,
-    '',
+    "",
     // AN INSTRUCTION, NOT A TOPIC: "How to write stories" read as basics the snippet covers.
-    'Before you write stories, read:',
+    "Before you write stories, read:",
     `  ${chalk.cyan(WRITING_STORIES_GUIDE)}`,
   ];
 
   // EVERY STEP IS A TITLE AND ITS CONTENT: a bold line saying what, then indented lines in plain
   // weight, nothing dimmed, so a recommendation reads as clearly as the step it sits in.
   const replaceExampleStoriesStep = {
-    title: 'Replace the example stories',
+    title: "Replace the example stories",
     // WHERE STORYBOOK LOOKS: an agent told to write "your components' stories" writes them where
     // Storybook never loads them.
     // A STORY THE LIST LEAVES OUT IS NAMED, with the exact list that loads its folder in the form
@@ -176,7 +176,7 @@ export function renderNextSteps({
               : `Set "stories" in your Storybook folder's main file to the folders your stories are in.`,
             // A BLANK LINE BETWEEN PARTS - what to change, an example, where to read more - so each is
             // found without reading the others.
-            '',
+            "",
             ...writeStoriesLines,
           ],
   };
@@ -190,19 +190,19 @@ export function renderNextSteps({
     content: string[];
   }> {
     switch (storybook) {
-      case 'default-setup':
+      case "default-setup":
         return [];
       // The app's Storybook is the person's own and already opens, but the stories are still
       // Storybook's examples.
-      case 'example-stories':
+      case "example-stories":
         return [replaceExampleStoriesStep];
-      case 'old-setup':
+      case "old-setup":
         return [oldSetupStep];
-      case 'old-setup-example-stories':
+      case "old-setup-example-stories":
         return [oldSetupStep, replaceExampleStoriesStep];
-      case 'not-started':
+      case "not-started":
         return [notStartedStep];
-      case 'not-started-example-stories':
+      case "not-started-example-stories":
         return [notStartedStep, replaceExampleStoriesStep];
     }
   })();
@@ -214,7 +214,7 @@ export function renderNextSteps({
   // folder the app has when it has none yet - and then writing a story is a step of its own.
   const fixStoryListStep = !storyListUnreadable
     ? []
-    : storyListUnreadable === 'main-file-missing'
+    : storyListUnreadable === "main-file-missing"
       ? storybookFolder
         ? [
             {
@@ -222,7 +222,7 @@ export function renderNextSteps({
               content: [
                 `${storybookFolder} has no main file, which lists your stories. Add ${storybookFolder}/main.ts:`,
                 ...renderStorybookMainFile({ storybookFolder, storiesFolder }).map((line) =>
-                  line === '' ? '' : `  ${line}`
+                  line === "" ? "" : `  ${line}`,
                 ),
               ],
             },
@@ -230,10 +230,10 @@ export function renderNextSteps({
               ? []
               : [
                   {
-                    title: 'Write your first stories',
+                    title: "Write your first stories",
                     content: [
-                      `Your app has no stories yet. Write them in ${storiesFolder === '.' ? "your app's folder itself" : storiesFolder}, where main.ts looks.`,
-                      '',
+                      `Your app has no stories yet. Write them in ${storiesFolder === "." ? "your app's folder itself" : storiesFolder}, where main.ts looks.`,
+                      "",
                       ...writeStoriesLines,
                     ],
                   },
@@ -253,14 +253,14 @@ export function renderNextSteps({
     ...storybookSteps,
     ...fixStoryListStep,
     {
-      title: 'Run your first visual test',
+      title: "Run your first visual test",
       // THE WAIT IS FOR AGENTS ONLY: a build outlasts an agent's command time limit, so it is told
       // not to let it time out - the goal, not a way, as agents differ in what they can do. A person
       // told it takes long may leave it for later, so a person reads the command alone. No number:
       // the time depends on the app and the machine.
       content: [
-        chalk.cyan('npx sherlo test'),
-        ...(reader === 'agent'
+        chalk.cyan("npx sherlo test"),
+        ...(reader === "agent"
           ? [
               "AI agents: the first run builds the app and can take a long time, so don't let it time out.",
             ]
@@ -273,18 +273,18 @@ export function renderNextSteps({
   // column everywhere in this section.
   const stepLines =
     steps.length === 1
-      ? [chalk.bold(steps[0].title), ...steps[0].content.map((line) => `   ${line}`), '']
+      ? [chalk.bold(steps[0].title), ...steps[0].content.map((line) => `   ${line}`), ""]
       : steps.flatMap(({ title, content }, index) => [
           chalk.bold(`${index + 1}. ${title}`),
-          ...content.map((line) => (line === '' ? '' : `   ${line}`)),
-          '',
+          ...content.map((line) => (line === "" ? "" : `   ${line}`)),
+          "",
         ]);
 
   return [
     // The underline is one longer than the title: the emoji is counted as one character and drawn as two.
     ...(steps.length === 1
-      ? renderSectionTitle('👉 Next step', 12)
-      : renderSectionTitle('👉 Next steps', 13)),
+      ? renderSectionTitle("👉 Next step", 12)
+      : renderSectionTitle("👉 Next steps", 13)),
     // The last step's blank line goes: nothing follows it in this section.
     ...stepLines.slice(0, -1),
   ];

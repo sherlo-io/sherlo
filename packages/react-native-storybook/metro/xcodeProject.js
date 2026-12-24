@@ -1,4 +1,4 @@
-'use strict';
+"use strict";
 
 // The one reader of an app's Xcode project files. The native build reads it here (the package's
 // react-native.config.js, run by CocoaPods while it links the app, from the published copy
@@ -9,16 +9,16 @@
 // native target names its configuration list by id, and the list names its configurations by id,
 // so a target's configurations are found by following those ids.
 
-const fs = require('fs');
-const path = require('path');
+const fs = require("fs");
+const path = require("path");
 
-const APPLICATION_PRODUCT_TYPE = 'com.apple.product-type.application';
+const APPLICATION_PRODUCT_TYPE = "com.apple.product-type.application";
 
 // The text between the braces of the object with the given id, or null when there is none.
 // Braces inside quoted values are skipped.
 function objectBody(pbxproj, id) {
   if (!id) return null;
-  const start = new RegExp('^\\s*' + id + '(?: /\\*[^\\n]*?\\*/)? = \\{', 'm').exec(pbxproj);
+  const start = new RegExp("^\\s*" + id + "(?: /\\*[^\\n]*?\\*/)? = \\{", "m").exec(pbxproj);
   if (!start) return null;
   const from = start.index + start[0].length;
   let depth = 1;
@@ -27,11 +27,11 @@ function objectBody(pbxproj, id) {
   for (; at < pbxproj.length && depth > 0; at++) {
     const character = pbxproj[at];
     if (inString) {
-      if (character === '\\') at++;
+      if (character === "\\") at++;
       else if (character === '"') inString = false;
     } else if (character === '"') inString = true;
-    else if (character === '{') depth++;
-    else if (character === '}') depth--;
+    else if (character === "{") depth++;
+    else if (character === "}") depth--;
   }
   return pbxproj.slice(from, at - 1);
 }
@@ -39,21 +39,21 @@ function objectBody(pbxproj, id) {
 // The object's own fields, with every nested object (such as buildSettings) taken out, so a key
 // inside one is never read as the object's own.
 function ownFields(body) {
-  let fields = '';
+  let fields = "";
   let depth = 0;
   let inString = false;
   for (let at = 0; at < body.length; at++) {
     const character = body[at];
     if (inString) {
-      if (character === '\\') {
+      if (character === "\\") {
         if (depth === 0) fields += character + body[at + 1];
         at++;
         continue;
       }
       if (character === '"') inString = false;
     } else if (character === '"') inString = true;
-    else if (character === '{') depth++;
-    else if (character === '}') {
+    else if (character === "{") depth++;
+    else if (character === "}") {
       depth--;
       continue;
     }
@@ -66,20 +66,20 @@ function ownFields(body) {
 // comment after it: `buildConfigurationList = 13B07F931A68108700A75B9A /* ... */;`.
 function fieldValue(fields, key) {
   const match = new RegExp(
-    '(?:^|[;\\s])' + key + ' = ("(?:[^"\\\\]|\\\\.)*"|[^;\\s]+)(?: /\\*[^\\n]*?\\*/)?;'
+    "(?:^|[;\\s])" + key + ' = ("(?:[^"\\\\]|\\\\.)*"|[^;\\s]+)(?: /\\*[^\\n]*?\\*/)?;',
   ).exec(fields);
   if (!match) return undefined;
   const value = match[1];
-  return value.startsWith('"') ? value.slice(1, -1).replace(/\\(.)/g, '$1') : value;
+  return value.startsWith('"') ? value.slice(1, -1).replace(/\\(.)/g, "$1") : value;
 }
 
 // The ids a list field names, comments left out.
 function listedIds(fields, key) {
-  const match = new RegExp('(?:^|[;\\s])' + key + ' = \\(([^)]*)\\)').exec(fields);
+  const match = new RegExp("(?:^|[;\\s])" + key + " = \\(([^)]*)\\)").exec(fields);
   if (!match) return [];
   return match[1]
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .split(',')
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .split(",")
     .map((id) => id.trim())
     .filter(Boolean);
 }
@@ -93,17 +93,17 @@ function readNativeTargets(pbxproj) {
   const targetStart = /^\s*(\w+)(?: \/\*[^\n]*?\*\/)? = \{\s*isa = PBXNativeTarget;/gm;
   for (const match of pbxproj.matchAll(targetStart)) {
     const id = match[1];
-    const fields = ownFields(objectBody(pbxproj, id) || '');
-    const listBody = objectBody(pbxproj, fieldValue(fields, 'buildConfigurationList'));
-    const configurations = listedIds(ownFields(listBody || ''), 'buildConfigurations')
+    const fields = ownFields(objectBody(pbxproj, id) || "");
+    const listBody = objectBody(pbxproj, fieldValue(fields, "buildConfigurationList"));
+    const configurations = listedIds(ownFields(listBody || ""), "buildConfigurations")
       .map((configurationId) =>
-        fieldValue(ownFields(objectBody(pbxproj, configurationId) || ''), 'name')
+        fieldValue(ownFields(objectBody(pbxproj, configurationId) || ""), "name"),
       )
       .filter(Boolean);
     targets.push({
       id,
-      name: fieldValue(fields, 'name'),
-      productType: fieldValue(fields, 'productType'),
+      name: fieldValue(fields, "name"),
+      productType: fieldValue(fields, "productType"),
       configurations,
     });
   }
@@ -117,10 +117,10 @@ function readNativeTargets(pbxproj) {
 function readXcodeProjects(iosFolder) {
   return fs
     .readdirSync(iosFolder)
-    .filter((entry) => entry.endsWith('.xcodeproj'))
+    .filter((entry) => entry.endsWith(".xcodeproj"))
     .map((container) => {
       try {
-        const pbxproj = fs.readFileSync(path.join(iosFolder, container, 'project.pbxproj'), 'utf8');
+        const pbxproj = fs.readFileSync(path.join(iosFolder, container, "project.pbxproj"), "utf8");
         return { container, targets: readNativeTargets(pbxproj) };
       } catch (projectUnreadable) {
         // A project without a readable project file declares no targets.

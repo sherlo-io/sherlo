@@ -10,13 +10,13 @@
  * LOAD-BEARING: the lambda authorizer reads the operation name off the FIRST field of the
  * whitespace-stripped query document, so `whoAmI` is a ROUTING KEY, not a label.
  */
-import { postSetupGraphql } from '../../../helpers/graphqlRequest';
-import type { PersonOfToken } from '../../../seams/serverCalls';
+import { postSetupGraphql } from "../../../helpers/graphqlRequest";
+import type { PersonOfToken } from "../../../seams/serverCalls";
 import {
   ListTeamsAuthError,
   REAL_LIST_TEAMS_EFFECTS,
   type ListTeamsEffects,
-} from '../../teamList/listTeamsRequest';
+} from "../../teamList/listTeamsRequest";
 
 /** `query whoAmI`. Has to stay the first (and only) selection - see the header above. */
 const WHO_AM_I_QUERY = `
@@ -34,7 +34,7 @@ const WHO_AM_I_QUERY = `
  */
 async function whoAmIRequest(
   { personalToken }: { personalToken: string },
-  effects: Pick<ListTeamsEffects, 'endpointUrl'> = REAL_LIST_TEAMS_EFFECTS
+  effects: Pick<ListTeamsEffects, "endpointUrl"> = REAL_LIST_TEAMS_EFFECTS,
 ): Promise<PersonOfToken> {
   const data = await postSetupGraphql<{ whoAmI?: PersonOfToken | null }>({
     effects,
@@ -46,7 +46,7 @@ async function whoAmIRequest(
 
   const account = data?.whoAmI;
 
-  if (!account) throw new Error('whoAmI: the service named no account.');
+  if (!account) throw new Error("whoAmI: the service named no account.");
 
   return { name: account.name, email: account.email || null };
 }

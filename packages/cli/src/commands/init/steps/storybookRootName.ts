@@ -29,16 +29,16 @@
  * Native code opening app.json's name keeps the plain-app index as it is. No copy of Storybook's
  * file is kept here: when Storybook writes the right file itself, this step goes.
  */
-import fs from 'fs';
-import path from 'path';
-import { getCwd } from '../../../helpers';
-import { readTextIfThere } from '../../../helpers/installedPods';
+import fs from "fs";
+import path from "path";
+import { getCwd } from "../../../helpers";
+import { readTextIfThere } from "../../../helpers/installedPods";
 import {
   namedRegistrationCall,
   type RootRegistration,
-} from '../../../render/initOpenStorybookSteps';
-import rootRegistration from './rootRegistration';
-import storybookFolder, { storybookFile } from './storybookFolder';
+} from "../../../render/initOpenStorybookSteps";
+import rootRegistration from "./rootRegistration";
+import storybookFolder, { storybookFile } from "./storybookFolder";
 
 /** The Expo index's import of `registerRootComponent`, a line of its own. */
 const EXPO_IMPORT = /^import\s*\{\s*registerRootComponent\s*\}\s*from\s*['"]expo['"];?[ \t]*$/m;
@@ -56,9 +56,9 @@ const APP_JSON_NAME_REGISTRATION =
  * is when it needs no change.
  */
 export function registeredUnderAppName(index: string, registration: RootRegistration): string {
-  if (registration.registers === 'main') return index;
+  if (registration.registers === "main") return index;
 
-  const namedRegistration = namedRegistrationCall(registration.name, 'StorybookUIRoot');
+  const namedRegistration = namedRegistrationCall(registration.name, "StorybookUIRoot");
   if (EXPO_IMPORT.test(index) && EXPO_REGISTRATION.test(index)) {
     return index
       .replace(EXPO_IMPORT, "import { AppRegistry } from 'react-native';")
@@ -73,7 +73,7 @@ export function registeredUnderAppName(index: string, registration: RootRegistra
     const usesOfAppName = index.match(/\bappName\b/g) ?? [];
     if (usesOfAppName.length !== 2) return index;
     return index
-      .replace(APP_JSON_NAME_IMPORT, '')
+      .replace(APP_JSON_NAME_IMPORT, "")
       .replace(APP_JSON_NAME_REGISTRATION, namedRegistration);
   }
   return index;
@@ -87,7 +87,7 @@ export function registeredUnderAppName(index: string, registration: RootRegistra
 export function readStorybookRootName(indexFile: string): string | null {
   const indexPath = path.join(getCwd(), indexFile);
   const exported = /^export default ([A-Za-z_$][\w$]*);?[ \t]*$/m.exec(
-    readTextIfThere(indexPath) ?? ''
+    readTextIfThere(indexPath) ?? "",
   );
   return exported ? exported[1] : null;
 }
@@ -97,8 +97,8 @@ function storybookRootName(): void {
   const folder = storybookFolder();
   if (!folder) return;
 
-  const indexPath = path.join(getCwd(), storybookFile(folder, 'index'));
-  const index = readTextIfThere(indexPath) ?? '';
+  const indexPath = path.join(getCwd(), storybookFile(folder, "index"));
+  const index = readTextIfThere(indexPath) ?? "";
 
   const registered = registeredUnderAppName(index, rootRegistration());
   if (registered !== index) fs.writeFileSync(indexPath, registered);

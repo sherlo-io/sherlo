@@ -22,23 +22,23 @@
  *     Android  each runtime permission's earlier grant is read and set back (no other kind can be
  *              granted); an emulator's earlier location is read from `dumpsys location` and set back.
  */
-import fs from 'fs';
-import path from 'path';
+import fs from "fs";
+import path from "path";
 import type {
   ScenePermission,
   ScenePhone as SceneDeviceField,
-} from '../../../react-native-storybook/metro/sceneFiles';
-import type { SceneLeft } from '../render/capturedScene';
-import { PLATFORM_NAMES } from './declaredPermissions';
-import type { DeclaredPermissions } from './declaredPermissions';
-import { deviceState } from './deviceState';
-import type { SceneApp, SceneDevice } from './deviceState';
-import { androidPermissionStates, setIosNotifications } from './deviceStateSave';
+} from "../../../react-native-storybook/metro/sceneFiles";
+import type { SceneLeft } from "../render/capturedScene";
+import { PLATFORM_NAMES } from "./declaredPermissions";
+import type { DeclaredPermissions } from "./declaredPermissions";
+import { deviceState } from "./deviceState";
+import type { SceneApp, SceneDevice } from "./deviceState";
+import { androidPermissionStates, setIosNotifications } from "./deviceStateSave";
 
 /** The SDK's reader of scene files: a plain script that parses source, so it loads only when asked. */
-function sceneFiles(): typeof import('../../../react-native-storybook/metro/sceneFiles') {
+function sceneFiles(): typeof import("../../../react-native-storybook/metro/sceneFiles") {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  return require('../../../react-native-storybook/metro/sceneFiles');
+  return require("../../../react-native-storybook/metro/sceneFiles");
 }
 
 export type { SceneDeviceField };
@@ -47,19 +47,19 @@ export type { SceneDeviceField };
 export type PhoneToSet = SceneDeviceField & { declared?: DeclaredPermissions };
 
 /** A setting the phone could not take, with why: the shape the capture screen lists. */
-export type PhoneNotApplied = NonNullable<SceneLeft['phoneNotApplied']>[number];
+export type PhoneNotApplied = NonNullable<SceneLeft["phoneNotApplied"]>[number];
 
 /** How a permission is set: granted, denied, or reset so the app's dialog shows. */
-type Answer = 'granted' | 'denied' | 'reset';
+type Answer = "granted" | "denied" | "reset";
 
 /** The simulator's privacy database and the files SQLite keeps beside it. */
-const TCC_FOLDER = 'Library/TCC';
-const TCC_FILES = ['TCC.db', 'TCC.db-wal', 'TCC.db-shm'];
+const TCC_FOLDER = "Library/TCC";
+const TCC_FILES = ["TCC.db", "TCC.db-wal", "TCC.db-shm"];
 
 /** The simulator's keychain and the files SQLite keeps beside it. */
-const KEYCHAIN_FOLDER = 'Library/Keychains';
+const KEYCHAIN_FOLDER = "Library/Keychains";
 // A debug-signed simulator (iOS 18) keeps its items in the debug one; keychain-2.db stays empty.
-const [CLASSIC_KEYCHAIN, DEBUG_KEYCHAIN] = ['keychain-2.db', 'keychain-2-debug.db'];
+const [CLASSIC_KEYCHAIN, DEBUG_KEYCHAIN] = ["keychain-2.db", "keychain-2-debug.db"];
 const KEYCHAIN_FILES = [CLASSIC_KEYCHAIN, DEBUG_KEYCHAIN].flatMap((db) => [
   db,
   `${db}-wal`,
@@ -91,7 +91,7 @@ export function deviceOfScene(root: string, sceneId: string): SceneDeviceField |
   const scene = files.scenesOfProject(root)[sceneId];
   if (!scene) return undefined;
   // The full path, so a `given` list that imports a shared precondition file resolves.
-  const devices = files.sceneDevicesOf(scene.file, fs.readFileSync(scene.file, 'utf8'));
+  const devices = files.sceneDevicesOf(scene.file, fs.readFileSync(scene.file, "utf8"));
   const device = devices[scene.key];
   return device && Object.keys(device).length > 0 ? device : undefined;
 }
@@ -99,7 +99,7 @@ export function deviceOfScene(root: string, sceneId: string): SceneDeviceField |
 /** Each permission the phone will set for the scene, and how: the scene's own, else granted or reset. */
 export function permissionsToSet(phone: PhoneToSet): Array<[ScenePermission, Answer]> {
   const named = phone.permissions ?? {};
-  const unnamed: Answer = phone.member === 'fresh-install' ? 'reset' : 'granted';
+  const unnamed: Answer = phone.member === "fresh-install" ? "reset" : "granted";
   const names = new Set([...(phone.declared?.permissions ?? []), ...Object.keys(named)]);
   return [...names].map((name) => [
     name as ScenePermission,
@@ -112,7 +112,7 @@ export async function saveSceneDevice(
   device: SceneDevice,
   app: SceneApp,
   phone: PhoneToSet,
-  folder: string
+  folder: string,
 ): Promise<SavedSceneDevice> {
   const saved: SavedSceneDevice = {
     iosTcc: [],
@@ -120,17 +120,17 @@ export async function saveSceneDevice(
     iosLocation: false,
     androidWas: {},
   };
-  if (device.platform === 'ios') {
+  if (device.platform === "ios") {
     const simulator = deviceState().simulatorFolder(device.udid);
     // The notification grant is the clean device's own save (the BulletinBoard file).
     saved.iosTcc = copyFilesOut(
       path.join(simulator, TCC_FOLDER),
       TCC_FILES,
-      path.join(folder, 'tcc')
+      path.join(folder, "tcc"),
     );
     if (phone.member) {
       const keychain = path.join(simulator, KEYCHAIN_FOLDER);
-      saved.iosKeychain = copyFilesOut(keychain, KEYCHAIN_FILES, path.join(folder, 'keychain'));
+      saved.iosKeychain = copyFilesOut(keychain, KEYCHAIN_FILES, path.join(folder, "keychain"));
     }
     saved.iosLocation = phone.location !== undefined;
     return saved;
@@ -150,7 +150,7 @@ export async function saveSceneDevice(
 /** Set the scene's member, permissions and location; answers what the phone could not take, with why. */
 export async function applySceneDevice(
   target: { device: SceneDevice; app: SceneApp },
-  phone: PhoneToSet | undefined
+  phone: PhoneToSet | undefined,
 ): Promise<PhoneNotApplied[]> {
   const notApplied: PhoneNotApplied[] = [];
   if (!phone) return [];
@@ -161,74 +161,74 @@ export async function applySceneDevice(
       await act();
     } catch {
       // The phone refused this one: it is listed as not applied and the capture goes on.
-      notApplied.push({ setting, wanted, why: 'phone-refused' });
+      notApplied.push({ setting, wanted, why: "phone-refused" });
     }
   };
-  const ios = device.platform === 'ios';
+  const ios = device.platform === "ios";
   const { member } = phone;
 
-  if (member) await attempt('member', member, () => setMember(device, app, member));
+  if (member) await attempt("member", member, () => setMember(device, app, member));
   // Without the app's declarations nothing it declares was answered: say so, not "declares nothing".
   if (phone.declared?.unreadable) {
     notApplied.push({
-      setting: 'permissions',
-      wanted: 'every permission the app declares',
-      why: 'phone-refused',
+      setting: "permissions",
+      wanted: "every permission the app declares",
+      why: "phone-refused",
     });
   }
 
   const android =
-    device.platform === 'android' ? await androidPermissionStates(device.serial, app) : {};
+    device.platform === "android" ? await androidPermissionStates(device.serial, app) : {};
   const named = phone.permissions ?? {};
   let reset = false;
   for (const [name, answer] of permissionsToSet(phone)) {
     if (ios) {
-      reset = reset || answer === 'reset';
+      reset = reset || answer === "reset";
       await attempt(name, answer, () =>
-        name === 'notifications'
+        name === "notifications"
           ? setIosNotifications(
               device.udid,
               app,
-              answer === 'reset' ? 'unset' : answer === 'granted'
+              answer === "reset" ? "unset" : answer === "granted",
             )
-          : run('xcrun', [
-              'simctl',
-              'privacy',
+          : run("xcrun", [
+              "simctl",
+              "privacy",
               device.udid,
-              answer === 'granted' ? 'grant' : answer === 'denied' ? 'revoke' : 'reset',
+              answer === "granted" ? "grant" : answer === "denied" ? "revoke" : "reset",
               PLATFORM_NAMES[name].ios,
               app.id,
-            ])
+            ]),
       );
       continue;
     }
     // A permission the app's manifest does not declare cannot be granted or revoked.
     const declared = PLATFORM_NAMES[name].android.filter((permission) => permission in android);
     if (declared.length === 0 && name in named) {
-      notApplied.push({ setting: name, wanted: answer, why: 'phone-refused' });
+      notApplied.push({ setting: name, wanted: answer, why: "phone-refused" });
     }
     for (const permission of declared) {
       await attempt(name, answer, () =>
-        run('adb', [
-          '-s',
+        run("adb", [
+          "-s",
           device.serial,
-          'shell',
-          'pm',
-          answer === 'granted' ? 'grant' : 'revoke',
+          "shell",
+          "pm",
+          answer === "granted" ? "grant" : "revoke",
           app.id,
           permission,
-        ])
+        ]),
       );
     }
   }
 
-  if (ios && phone.declared?.tracking && member !== 'fresh-install') {
-    await attempt('tracking', 'granted', () => writeTrackingRow(device.udid, app));
+  if (ios && phone.declared?.tracking && member !== "fresh-install") {
+    await attempt("tracking", "granted", () => writeTrackingRow(device.udid, app));
   }
-  if (ios && (reset || member === 'fresh-install')) {
+  if (ios && (reset || member === "fresh-install")) {
     // SpringBoard reads the answered dialogs when it starts; launchd starts it again at once.
-    await attempt('permissions', 'a fresh dialog', () =>
-      run('xcrun', ['simctl', 'spawn', device.udid, 'launchctl', 'stop', 'com.apple.SpringBoard'])
+    await attempt("permissions", "a fresh dialog", () =>
+      run("xcrun", ["simctl", "spawn", device.udid, "launchctl", "stop", "com.apple.SpringBoard"]),
     );
   }
 
@@ -236,15 +236,15 @@ export async function applySceneDevice(
   if (location) {
     const wanted = `${location.latitude},${location.longitude}`;
     if (ios) {
-      await attempt('location', wanted, () =>
-        run('xcrun', ['simctl', 'location', device.udid, 'set', wanted])
+      await attempt("location", wanted, () =>
+        run("xcrun", ["simctl", "location", device.udid, "set", wanted]),
       );
     } else if (isEmulator(device.serial) && (await androidLocation(device.serial))) {
-      await attempt('location', wanted, () => geoFix(device.serial, location));
+      await attempt("location", wanted, () => geoFix(device.serial, location));
     } else {
       // A real phone cannot be sent a location by adb, and an emulator whose earlier location
       // cannot be read could not be put back: neither is moved.
-      notApplied.push({ setting: 'location', wanted, why: 'phone-refused' });
+      notApplied.push({ setting: "location", wanted, why: "phone-refused" });
     }
   }
   return notApplied;
@@ -254,48 +254,48 @@ export async function applySceneDevice(
 async function setMember(
   device: SceneDevice,
   app: SceneApp,
-  member: 'signed-out' | 'fresh-install'
+  member: "signed-out" | "fresh-install",
 ): Promise<void> {
   const { run, simulatorFolder } = deviceState();
-  if (device.platform === 'android') {
+  if (device.platform === "android") {
     // Android keeps its logins in the app's own data, which the clean device has wiped; a fresh
     // install also forgets every answered permission, which `pm clear` does.
-    if (member === 'fresh-install') {
-      await run('adb', ['-s', device.serial, 'shell', 'pm', 'clear', app.id]);
+    if (member === "fresh-install") {
+      await run("adb", ["-s", device.serial, "shell", "pm", "clear", app.id]);
     }
     return;
   }
-  if (member === 'fresh-install') {
-    await run('xcrun', ['simctl', 'privacy', device.udid, 'reset', 'all', app.id]);
+  if (member === "fresh-install") {
+    await run("xcrun", ["simctl", "privacy", device.udid, "reset", "all", app.id]);
   }
   // The app's items in the simulator's keychain, by the app's access group (a team prefix may lead).
   const group = `agrp = '${app.id}' OR agrp LIKE '%.${app.id}'`;
-  const wipe = ['genp', 'inet', 'cert', 'keys'].map(
-    (table) => `DELETE FROM ${table} WHERE ${group};`
+  const wipe = ["genp", "inet", "cert", "keys"].map(
+    (table) => `DELETE FROM ${table} WHERE ${group};`,
   );
   const keychainFolder = path.join(simulatorFolder(device.udid), KEYCHAIN_FOLDER);
   const debugKeychain = path.join(keychainFolder, DEBUG_KEYCHAIN);
   const keychain = fs.existsSync(debugKeychain)
     ? debugKeychain
     : path.join(keychainFolder, CLASSIC_KEYCHAIN);
-  await run('sqlite3', [keychain, wipe.join(' ')]);
-  await stopDaemon(device.udid, 'com.apple.securityd');
+  await run("sqlite3", [keychain, wipe.join(" ")]);
+  await stopDaemon(device.udid, "com.apple.securityd");
 }
 
 /** Write the app's tracking row into the simulator's privacy store: the prompt is answered "allow". */
 async function writeTrackingRow(udid: string, app: SceneApp): Promise<void> {
   const row =
-    'INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, ' +
+    "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, " +
     "auth_version, flags, last_modified) VALUES ('kTCCServiceUserTracking', " +
     `'${app.id}', 0, 2, 2, 1, 0, strftime('%s','now'));`;
   const store = path.join(deviceState().simulatorFolder(udid), TCC_FOLDER, TCC_FILES[0]);
-  await deviceState().run('sqlite3', [store, row]);
-  await stopDaemon(udid, 'com.apple.tccd');
+  await deviceState().run("sqlite3", [store, row]);
+  await stopDaemon(udid, "com.apple.tccd");
 }
 
 /** Stop a simulator daemon that reads its file once, so it reads the changed file; launchd starts it again. */
 function stopDaemon(udid: string, daemon: string): Promise<string> {
-  return deviceState().run('xcrun', ['simctl', 'spawn', udid, 'launchctl', 'stop', daemon]);
+  return deviceState().run("xcrun", ["simctl", "spawn", udid, "launchctl", "stop", daemon]);
 }
 
 /** Copy the files of `from` that exist into `to`; answers which. */
@@ -319,7 +319,7 @@ export async function restoreSceneDevice(
   device: SceneDevice,
   app: SceneApp,
   saved: SavedSceneDevice,
-  folder: string
+  folder: string,
 ): Promise<string[]> {
   const { run } = deviceState();
   const failures: string[] = [];
@@ -330,61 +330,61 @@ export async function restoreSceneDevice(
       failures.push(`${what}: ${error instanceof Error ? error.message : String(error)}`);
     }
   };
-  if (device.platform === 'ios') {
+  if (device.platform === "ios") {
     const simulator = deviceState().simulatorFolder(device.udid);
     if (saved.iosTcc.length > 0) {
-      await step('the permissions', async () => {
+      await step("the permissions", async () => {
         copyFilesBack(
-          path.join(folder, 'tcc'),
+          path.join(folder, "tcc"),
           saved.iosTcc,
           TCC_FILES,
-          path.join(simulator, TCC_FOLDER)
+          path.join(simulator, TCC_FOLDER),
         );
         // The permissions daemon reads the file when it starts; launchd starts it again at once.
-        await stopDaemon(device.udid, 'com.apple.tccd');
+        await stopDaemon(device.udid, "com.apple.tccd");
       });
     }
     if (saved.iosKeychain.length > 0) {
-      await step('the keychain', async () => {
+      await step("the keychain", async () => {
         const keychain = path.join(simulator, KEYCHAIN_FOLDER);
-        copyFilesBack(path.join(folder, 'keychain'), saved.iosKeychain, KEYCHAIN_FILES, keychain);
-        await stopDaemon(device.udid, 'com.apple.securityd');
+        copyFilesBack(path.join(folder, "keychain"), saved.iosKeychain, KEYCHAIN_FILES, keychain);
+        await stopDaemon(device.udid, "com.apple.securityd");
       });
     }
     if (saved.iosLocation) {
-      await step('the location', () => run('xcrun', ['simctl', 'location', device.udid, 'clear']));
+      await step("the location", () => run("xcrun", ["simctl", "location", device.udid, "clear"]));
     }
     return failures;
   }
   for (const [permission, wasGranted] of Object.entries(saved.androidWas)) {
     await step(permission, () =>
-      run('adb', [
-        '-s',
+      run("adb", [
+        "-s",
         device.serial,
-        'shell',
-        'pm',
-        wasGranted ? 'grant' : 'revoke',
+        "shell",
+        "pm",
+        wasGranted ? "grant" : "revoke",
         app.id,
         permission,
-      ])
+      ]),
     );
   }
   const was = saved.androidLocation;
-  if (was) await step('the location', () => geoFix(device.serial, was));
+  if (was) await step("the location", () => geoFix(device.serial, was));
   return failures;
 }
 
 export function isEmulator(serial: string): boolean {
-  return serial.startsWith('emulator-');
+  return serial.startsWith("emulator-");
 }
 
 function geoFix(serial: string, at: { latitude: number; longitude: number }): Promise<string> {
-  return deviceState().run('adb', [
-    '-s',
+  return deviceState().run("adb", [
+    "-s",
     serial,
-    'emu',
-    'geo',
-    'fix',
+    "emu",
+    "geo",
+    "fix",
     String(at.longitude),
     String(at.latitude),
   ]);
@@ -392,9 +392,9 @@ function geoFix(serial: string, at: { latitude: number; longitude: number }): Pr
 
 /** Where the emulator's phone is now, as `dumpsys location` last saw it; undefined when it says none. */
 async function androidLocation(
-  serial: string
+  serial: string,
 ): Promise<{ latitude: number; longitude: number } | undefined> {
-  const dump = await deviceState().run('adb', ['-s', serial, 'shell', 'dumpsys', 'location']);
+  const dump = await deviceState().run("adb", ["-s", serial, "shell", "dumpsys", "location"]);
   const at = /Location\[\w+ (-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/.exec(dump);
   return at ? { latitude: Number(at[1]), longitude: Number(at[2]) } : undefined;
 }

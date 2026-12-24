@@ -1,8 +1,8 @@
-import fs from 'fs';
-import os from 'os';
-import path from 'path';
-import { describe, it, expect, afterEach } from 'vitest';
-import getLocalBinariesInfo from '../getLocalBinariesInfo';
+import fs from "fs";
+import os from "os";
+import path from "path";
+import { describe, it, expect, afterEach } from "vitest";
+import getLocalBinariesInfo from "../getLocalBinariesInfo";
 
 const tmpRoots: string[] = [];
 
@@ -14,55 +14,55 @@ afterEach(() => {
 
 // The .app directory must itself be named "*.app" - getLocalBinariesInfo branches on that suffix
 function makeAppDir(): string {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sherlo-app-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "sherlo-app-"));
   tmpRoots.push(root);
 
-  const appDir = path.join(root, 'MyApp.app');
+  const appDir = path.join(root, "MyApp.app");
   fs.mkdirSync(appDir);
   return appDir;
 }
 
-describe('getLocalBinariesInfo - iOS .app directory', () => {
-  it('resolves sdkVersion: undefined when assets/sherlo.json is missing, instead of throwing', async () => {
+describe("getLocalBinariesInfo - iOS .app directory", () => {
+  it("resolves sdkVersion: undefined when assets/sherlo.json is missing, instead of throwing", async () => {
     const appDir = makeAppDir();
 
     const result = await getLocalBinariesInfo({
       paths: { ios: appDir },
-      platforms: ['ios'],
+      platforms: ["ios"],
       projectRoot: appDir,
     });
 
     expect(result.ios?.sdkVersion).toBeUndefined();
   });
 
-  it('resolves sdkVersion from a valid assets/sherlo.json', async () => {
+  it("resolves sdkVersion from a valid assets/sherlo.json", async () => {
     const appDir = makeAppDir();
-    fs.mkdirSync(path.join(appDir, 'assets'));
+    fs.mkdirSync(path.join(appDir, "assets"));
     fs.writeFileSync(
-      path.join(appDir, 'assets', 'sherlo.json'),
-      JSON.stringify({ version: '1.2.3' })
+      path.join(appDir, "assets", "sherlo.json"),
+      JSON.stringify({ version: "1.2.3" }),
     );
 
     const result = await getLocalBinariesInfo({
       paths: { ios: appDir },
-      platforms: ['ios'],
+      platforms: ["ios"],
       projectRoot: appDir,
     });
 
-    expect(result.ios?.sdkVersion).toBe('1.2.3');
+    expect(result.ios?.sdkVersion).toBe("1.2.3");
   });
 
-  it('rejects with the existing invalid-JSON error when assets/sherlo.json is malformed', async () => {
+  it("rejects with the existing invalid-JSON error when assets/sherlo.json is malformed", async () => {
     const appDir = makeAppDir();
-    fs.mkdirSync(path.join(appDir, 'assets'));
-    fs.writeFileSync(path.join(appDir, 'assets', 'sherlo.json'), '{not valid json');
+    fs.mkdirSync(path.join(appDir, "assets"));
+    fs.writeFileSync(path.join(appDir, "assets", "sherlo.json"), "{not valid json");
 
     await expect(
       getLocalBinariesInfo({
         paths: { ios: appDir },
-        platforms: ['ios'],
+        platforms: ["ios"],
         projectRoot: appDir,
-      })
-    ).rejects.toThrow('Invalid assets/sherlo.json in iOS build');
+      }),
+    ).rejects.toThrow("Invalid assets/sherlo.json in iOS build");
   });
 });

@@ -4,17 +4,17 @@
  * Pure, like everything under ./: state in, the `message` and `below` that `throwError` prints.
  * What every refusal ends on, and how it is built, is ./initRefusal.
  */
-import chalk from 'chalk';
-import type { Agent } from 'package-manager-detector';
-import { pickInstallOutput } from './installOutput';
-import type { InitRefusal } from './initRefusal';
+import chalk from "chalk";
+import type { Agent } from "package-manager-detector";
+import { pickInstallOutput } from "./installOutput";
+import type { InitRefusal } from "./initRefusal";
 import {
   commandLine,
   plainWords,
   rerunLines,
   commandsThenSetupLines,
   makeRefusal,
-} from './initRefusal';
+} from "./initRefusal";
 
 /** A package install setup ran itself failed: what the screen needs of it. */
 export type FailedInstall = {
@@ -35,10 +35,10 @@ export type FailedInstall = {
  */
 function installOutput(failed: FailedInstall): string[] {
   const { lines, toolLogFiles } = pickInstallOutput(failed);
-  const toolName = failed.tool.split('@')[0];
+  const toolName = failed.tool.split("@")[0];
 
   return [
-    ...(lines.length > 0 ? [chalk.dim(lines.join('\n')), ''] : []),
+    ...(lines.length > 0 ? [chalk.dim(lines.join("\n")), ""] : []),
     plainWords(`Full output: ${failed.logFile}`),
     ...toolLogFiles.map((logFile) => plainWords(`${toolName}'s own log: ${logFile}`)),
   ];
@@ -48,8 +48,8 @@ function installOutput(failed: FailedInstall): string[] {
 export function renderInstallFailed(failed: FailedInstall): InitRefusal {
   return makeRefusal("Sherlo couldn't be installed", [
     ...installOutput(failed),
-    '',
-    plainWords('Fix the error, or install Sherlo yourself:'),
+    "",
+    plainWords("Fix the error, or install Sherlo yourself:"),
     commandLine(failed.command),
     ...rerunLines(),
   ]);
@@ -70,8 +70,8 @@ export function renderSherloNotPublished({
 }): InitRefusal {
   return makeRefusal(`Sherlo ${version} isn't published yet`, [
     ...installOutput(failed),
-    '',
-    ...commandsThenSetupLines('Run setup again later:'),
+    "",
+    ...commandsThenSetupLines("Run setup again later:"),
   ]);
 }
 
@@ -98,22 +98,22 @@ export function renderSherloHeldBackByYarn({
     [
       plainWords(
         wait === null
-          ? 'Yarn holds new packages back (its npmMinimalAgeGate setting).'
-          : `Yarn holds new packages back for ${wait} (its npmMinimalAgeGate setting).`
+          ? "Yarn holds new packages back (its npmMinimalAgeGate setting)."
+          : `Yarn holds new packages back for ${wait} (its npmMinimalAgeGate setting).`,
       ),
-      '',
-      ...commandsThenSetupLines('Run setup again then:'),
-    ]
+      "",
+      ...commandsThenSetupLines("Run setup again then:"),
+    ],
   );
 }
 
 /** A number of minutes as a person says it, in the largest whole unit: "a day", "3 days", "90 minutes". */
 function durationInWords(minutes: number): string {
   const units: Array<[name: string, minutes: number, one: string]> = [
-    ['week', 7 * 24 * 60, 'a week'],
-    ['day', 24 * 60, 'a day'],
-    ['hour', 60, 'an hour'],
-    ['minute', 1, 'a minute'],
+    ["week", 7 * 24 * 60, "a week"],
+    ["day", 24 * 60, "a day"],
+    ["hour", 60, "an hour"],
+    ["minute", 1, "a minute"],
   ];
   const [name, size, one] =
     units.find(([, unitMinutes]) => minutes % unitMinutes === 0) ?? units[units.length - 1];
@@ -130,8 +130,8 @@ function durationInWords(minutes: number): string {
 export function renderStorybookInstallerFailed(failed: FailedInstall): InitRefusal {
   return makeRefusal("Storybook's installer failed", [
     ...installOutput(failed),
-    '',
-    ...commandsThenSetupLines('Fix the error shown above, then run setup again:'),
+    "",
+    ...commandsThenSetupLines("Fix the error shown above, then run setup again:"),
   ]);
 }
 
@@ -143,7 +143,7 @@ export function renderStorybookInstallerFailed(failed: FailedInstall): InitRefus
 export function renderStorybookDownloadFailed(failed: FailedInstall): InitRefusal {
   return makeRefusal("Storybook's packages couldn't be downloaded", [
     ...installOutput(failed),
-    '',
+    "",
     plainWords("Storybook's files are written. Download its packages yourself:"),
     commandLine(failed.command),
     ...rerunLines(),

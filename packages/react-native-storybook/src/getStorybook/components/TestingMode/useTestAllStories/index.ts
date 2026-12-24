@@ -1,1 +1,1 @@
-export { default } from './useTestAllStories';
+export { default } from "./useTestAllStories";

@@ -5,11 +5,11 @@
  * a stubbed `require` and a stubbed native module; the open and capture listeners go to the suite's
  * fake core (./__mocks__/fakeSealedCore).
  */
-import * as vm from 'vm';
-import { createElement, type ComponentType, type ReactNode } from 'react';
-import { act, create } from 'react-test-renderer';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { NativeModules } from 'react-native';
+import * as vm from "vm";
+import { createElement, type ComponentType, type ReactNode } from "react";
+import { act, create } from "react-test-renderer";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { NativeModules } from "react-native";
 import {
   __emitMessageFromTheConnection,
   __getDialedAddresses,
@@ -17,23 +17,23 @@ import {
   __getWrapperComponentProvider,
   __resetWrapperComponentProvider,
   __resetConnection,
-} from './__mocks__/react-native';
-import { __resetForTests as resetTheLine, startTheLine } from '../connection/appLine';
-import { currentAppFiber } from '../componentNames';
-import { startWaitingAsTheApp } from '../openStoryChannel';
-import { stopReloadingAfterAnEdit } from '../reloadAfterEdit';
-import SherloModule from '../SherloModule';
-import * as storyOfTheApp from '../storyOfTheApp';
-import { getSealedCore } from '../sealedCore/loadSealedCore';
-import type { FakeSealedCore } from './__mocks__/fakeSealedCore';
-import { aBundlersLineWithTheAppOnIt } from './bundlersLineWithTheApp';
+} from "./__mocks__/react-native";
+import { __resetForTests as resetTheLine, startTheLine } from "../connection/appLine";
+import { currentAppFiber } from "../componentNames";
+import { startWaitingAsTheApp } from "../openStoryChannel";
+import { stopReloadingAfterAnEdit } from "../reloadAfterEdit";
+import SherloModule from "../SherloModule";
+import * as storyOfTheApp from "../storyOfTheApp";
+import { getSealedCore } from "../sealedCore/loadSealedCore";
+import type { FakeSealedCore } from "./__mocks__/fakeSealedCore";
+import { aBundlersLineWithTheAppOnIt } from "./bundlersLineWithTheApp";
 
 /**
  * Renders an app root inside the wrapper React Native was given, for real: no mock of its-fine or
  * of React's hooks, and no provider of the test's own around it. A host element stands for the
  * app's views, unless the test hands its own.
  */
-function renderTheAppInItsWrapper(theAppsViews = createElement('View', { testID: 'root' })) {
+function renderTheAppInItsWrapper(theAppsViews = createElement("View", { testID: "root" })) {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const Wrapper = __getWrapperComponentProvider()?.() as ComponentType<{ children: ReactNode }>;
   let rendered!: ReturnType<typeof create>;
@@ -47,18 +47,18 @@ const {
   launchEntrySource,
   APP_SIDE_REQUEST,
   STORYBOOK_SIDE_REQUEST,
-} = require('../../metro/launchTimeEntry');
-const { BUNDLER_STAMP } = require('../../metro/sherloLine.js');
+} = require("../../metro/launchTimeEntry");
+const { BUNDLER_STAMP } = require("../../metro/sherloLine.js");
 
 // The bundle holds the scene these captures ask for, as Sherlo's bundler writes its list.
-vi.mock('../bundledScenes', () => ({
+vi.mock("../bundledScenes", () => ({
   default: {
-    'inbox--full': { filePath: './src/inbox.scenes.tsx', sceneName: 'Full', loadFile: () => ({}) },
+    "inbox--full": { filePath: "./src/inbox.scenes.tsx", sceneName: "Full", loadFile: () => ({}) },
   },
 }));
 
-type Mode = 'default' | 'storybook' | 'testing';
-type SherloBuild = 'storybook' | 'app-and-storybook';
+type Mode = "default" | "storybook" | "testing";
+type SherloBuild = "storybook" | "app-and-storybook";
 
 /**
  * Runs the launch entry of a build carrying `sherloBuild`, in an app the native module says is in
@@ -70,47 +70,47 @@ function launch(
   sherloBuild: SherloBuild,
   mode: Mode,
   hasStorybook?: boolean,
-  namesAScene?: boolean
+  namesAScene?: boolean,
 ): string[] {
   const happened: string[] = [];
   const modules: Record<string, () => unknown> = {
-    '@sherlo/react-native-storybook': () => {
-      happened.push('the SDK');
+    "@sherlo/react-native-storybook": () => {
+      happened.push("the SDK");
       startTheLine();
       return {};
     },
-    '@sherlo/react-native-storybook/dist/SherloModule.js': () => ({
+    "@sherlo/react-native-storybook/dist/SherloModule.js": () => ({
       default: {
         getMode: () => {
-          happened.push('the mode');
+          happened.push("the mode");
           return mode;
         },
       },
     }),
-    '@sherlo/react-native-storybook/dist/addStorybookToDevMenu.js': () => ({
-      default: () => happened.push('the developer menu item'),
+    "@sherlo/react-native-storybook/dist/addStorybookToDevMenu.js": () => ({
+      default: () => happened.push("the developer menu item"),
     }),
-    '@sherlo/react-native-storybook/dist/openStoryChannel.js': () => ({
+    "@sherlo/react-native-storybook/dist/openStoryChannel.js": () => ({
       startWaitingAsTheApp: () => {
-        happened.push('the open and capture listeners');
+        happened.push("the open and capture listeners");
         startWaitingAsTheApp();
       },
     }),
-    '@sherlo/react-native-storybook/dist/storyOfTheApp.js': () => ({
+    "@sherlo/react-native-storybook/dist/storyOfTheApp.js": () => ({
       wrapTheAppInStoryOfTheApp: () => {
-        happened.push('the app wrapped');
+        happened.push("the app wrapped");
         storyOfTheApp.wrapTheAppInStoryOfTheApp();
       },
     }),
-    '@sherlo/react-native-storybook/dist/captureLaunch.js': () => ({
+    "@sherlo/react-native-storybook/dist/captureLaunch.js": () => ({
       launchNamesABundledScene: () => namesAScene === true,
     }),
     [STORYBOOK_SIDE_REQUEST]: () => {
-      happened.push('the Storybook side');
+      happened.push("the Storybook side");
       return {};
     },
     [APP_SIDE_REQUEST]: () => {
-      happened.push('the app side');
+      happened.push("the app side");
       return {};
     },
   };
@@ -118,15 +118,15 @@ function launch(
   function stubbedRequire(moduleName: string): unknown {
     const loadModule = modules[moduleName];
     if (!loadModule) {
-      throw new Error('The launch entry required an unexpected module: ' + moduleName);
+      throw new Error("The launch entry required an unexpected module: " + moduleName);
     }
     return loadModule();
   }
 
   const runLaunchEntry = vm.runInThisContext(
-    '(function (require) {\n' +
+    "(function (require) {\n" +
       launchEntrySource(sherloBuild, hasStorybook, undefined, namesAScene !== undefined) +
-      '\n})'
+      "\n})",
   );
   runLaunchEntry(stubbedRequire);
   return happened;
@@ -142,7 +142,7 @@ beforeEach(() => {
   __resetWrapperComponentProvider();
   resetTheLine();
   NativeModules.SourceCode = {
-    getConstants: () => ({ scriptURL: 'http://localhost:8081/index.bundle?platform=ios' }),
+    getConstants: () => ({ scriptURL: "http://localhost:8081/index.bundle?platform=ios" }),
   };
 });
 
@@ -152,189 +152,189 @@ afterEach(() => {
   delete NativeModules.SourceCode;
 });
 
-describe('the generated launch entry', () => {
-  it('the launch entry loads the SDK before either side', () => {
+describe("the generated launch entry", () => {
+  it("the launch entry loads the SDK before either side", () => {
     const launches: [SherloBuild, Mode][] = [
-      ['app-and-storybook', 'default'],
-      ['app-and-storybook', 'storybook'],
-      ['app-and-storybook', 'testing'],
-      ['storybook', 'default'],
-      ['storybook', 'testing'],
+      ["app-and-storybook", "default"],
+      ["app-and-storybook", "storybook"],
+      ["app-and-storybook", "testing"],
+      ["storybook", "default"],
+      ["storybook", "testing"],
     ];
 
     for (const [sherloBuild, mode] of launches) {
-      expect(launch(sherloBuild, mode)[0]).toBe('the SDK');
+      expect(launch(sherloBuild, mode)[0]).toBe("the SDK");
     }
   });
 
-  it('the launch entry requires the Storybook side in Storybook and testing mode', () => {
-    expect(launch('app-and-storybook', 'storybook')).toEqual([
-      'the SDK',
-      'the mode',
-      'the Storybook side',
+  it("the launch entry requires the Storybook side in Storybook and testing mode", () => {
+    expect(launch("app-and-storybook", "storybook")).toEqual([
+      "the SDK",
+      "the mode",
+      "the Storybook side",
     ]);
-    expect(launch('app-and-storybook', 'testing')).toEqual([
-      'the SDK',
-      'the mode',
-      'the Storybook side',
+    expect(launch("app-and-storybook", "testing")).toEqual([
+      "the SDK",
+      "the mode",
+      "the Storybook side",
     ]);
 
     // A build carrying Storybook alone never reaches the app side, whatever the mode.
-    expect(launch('storybook', 'default')).toEqual(['the SDK', 'the Storybook side']);
-    expect(launchEntrySource('storybook')).not.toContain(APP_SIDE_REQUEST);
+    expect(launch("storybook", "default")).toEqual(["the SDK", "the Storybook side"]);
+    expect(launchEntrySource("storybook")).not.toContain(APP_SIDE_REQUEST);
   });
 
-  it('in a project with scenes a launch that names a scene starts the app, in either build', () => {
-    const theApp = ['the app wrapped', 'the open and capture listeners', 'the app side'];
-    expect(launch('storybook', 'testing', true, true)).toEqual(['the SDK', ...theApp]);
-    expect(launch('storybook', 'testing', true, false)).toEqual(['the SDK', 'the Storybook side']);
-    const appAndStorybook = launch('app-and-storybook', 'testing', true, true);
-    expect(appAndStorybook).toEqual(['the SDK', 'the mode', 'the developer menu item', ...theApp]);
-    expect(launch('app-and-storybook', 'testing', true, false)).toContain('the Storybook side');
+  it("in a project with scenes a launch that names a scene starts the app, in either build", () => {
+    const theApp = ["the app wrapped", "the open and capture listeners", "the app side"];
+    expect(launch("storybook", "testing", true, true)).toEqual(["the SDK", ...theApp]);
+    expect(launch("storybook", "testing", true, false)).toEqual(["the SDK", "the Storybook side"]);
+    const appAndStorybook = launch("app-and-storybook", "testing", true, true);
+    expect(appAndStorybook).toEqual(["the SDK", "the mode", "the developer menu item", ...theApp]);
+    expect(launch("app-and-storybook", "testing", true, false)).toContain("the Storybook side");
   });
 
   it("a scene launch in a project with a story and scenes loads the app's root, the tab bar included", () => {
-    vi.spyOn(SherloModule, 'getMode').mockReturnValue('testing');
-    const launched = { nextSnapshot: { storyId: 'inbox--full' } };
-    vi.spyOn(SherloModule, 'getLastState').mockReturnValue(launched as never);
-    const tab = createElement('View', { testID: 'tab-inbox' });
-    const tabBar = createElement('View', { testID: 'tab-bar' }, tab);
+    vi.spyOn(SherloModule, "getMode").mockReturnValue("testing");
+    const launched = { nextSnapshot: { storyId: "inbox--full" } };
+    vi.spyOn(SherloModule, "getLastState").mockReturnValue(launched as never);
+    const tab = createElement("View", { testID: "tab-inbox" });
+    const tabBar = createElement("View", { testID: "tab-bar" }, tab);
 
-    for (const sherloBuild of ['storybook', 'app-and-storybook'] as const) {
+    for (const sherloBuild of ["storybook", "app-and-storybook"] as const) {
       __resetWrapperComponentProvider();
       // The early-boot module's wrapper goes first (src/sceneBoot.ts); Storybook never starts here.
       storyOfTheApp.installTheWrapperThatWrapsWhenSherlosStorybookIsAbsent();
-      launch(sherloBuild, 'testing', true, true);
+      launch(sherloBuild, "testing", true, true);
       const { rendered } = renderTheAppInItsWrapper(tabBar);
       // The play steps walk from this fiber, so a tap on a tab finds the tab.
       expect(currentAppFiber()?.child?.memoizedProps).toBe(tabBar.props);
-      expect(rendered.root.findByProps({ testID: 'tab-inbox' })).toBeDefined();
+      expect(rendered.root.findByProps({ testID: "tab-inbox" })).toBeDefined();
       act(() => rendered.unmount());
     }
   });
 
-  it('the launch entry starts the open and capture listeners in default mode', () => {
-    expect(launch('app-and-storybook', 'default')).toEqual([
-      'the SDK',
-      'the mode',
-      'the developer menu item',
-      'the open and capture listeners',
-      'the app side',
+  it("the launch entry starts the open and capture listeners in default mode", () => {
+    expect(launch("app-and-storybook", "default")).toEqual([
+      "the SDK",
+      "the mode",
+      "the developer menu item",
+      "the open and capture listeners",
+      "the app side",
     ]);
 
     const handedToTheCore = fakeCore().calls.filter(
-      (call) => call.method === 'startWaitingAsTheApp'
+      (call) => call.method === "startWaitingAsTheApp",
     );
     expect(handedToTheCore).toHaveLength(1);
     const { letterbox, capture } = handedToTheCore[0].args[0] as {
       letterbox: { waitForStory: unknown };
       capture: { waitForACapture: unknown };
     };
-    expect(typeof letterbox.waitForStory).toBe('function');
-    expect(typeof capture.waitForACapture).toBe('function');
+    expect(typeof letterbox.waitForStory).toBe("function");
+    expect(typeof capture.waitForACapture).toBe("function");
 
     // A built app has no bundler beside it, so nothing starts.
     fakeCore().calls.length = 0;
     delete NativeModules.SourceCode;
-    launch('app-and-storybook', 'default');
-    expect(fakeCore().calls.filter((call) => call.method === 'startWaitingAsTheApp')).toEqual([]);
+    launch("app-and-storybook", "default");
+    expect(fakeCore().calls.filter((call) => call.method === "startWaitingAsTheApp")).toEqual([]);
   });
 
   it("a scenes-only app says hello on the bundler's line and waits for a capture", async () => {
-    expect(launch('app-and-storybook', 'default', false)).toEqual([
-      'the SDK',
-      'the app wrapped',
-      'the open and capture listeners',
-      'the app side',
+    expect(launch("app-and-storybook", "default", false)).toEqual([
+      "the SDK",
+      "the app wrapped",
+      "the open and capture listeners",
+      "the app side",
     ]);
 
-    expect(__getSentMessages()[0]).toMatchObject({ action: 'hello' });
-    expect(__getDialedAddresses()).toEqual(['ws://localhost:8081/sherlo/line']);
+    expect(__getSentMessages()[0]).toMatchObject({ action: "hello" });
+    expect(__getDialedAddresses()).toEqual(["ws://localhost:8081/sherlo/line"]);
 
     const handedToTheCore = fakeCore().calls.filter(
-      (call) => call.method === 'startWaitingAsTheApp'
+      (call) => call.method === "startWaitingAsTheApp",
     );
     expect(handedToTheCore).toHaveLength(1);
     const { capture } = handedToTheCore[0].args[0] as {
       capture: { waitForACapture: (saying: unknown) => Promise<unknown> };
     };
-    const saying = { mode: 'default', stories: ['chat--conversation'], answer: null };
+    const saying = { mode: "default", stories: ["chat--conversation"], answer: null };
     const instruction = capture.waitForACapture(saying);
     expect(__getSentMessages()).toContainEqual({
-      action: 'waitForACapture',
-      scenes: ['inbox--full'],
+      action: "waitForACapture",
+      scenes: ["inbox--full"],
       ...saying,
     });
-    __emitMessageFromTheConnection({ action: 'captureInstruction', storyId: 'chat--conversation' });
-    await expect(instruction).resolves.toEqual({ storyId: 'chat--conversation' });
+    __emitMessageFromTheConnection({ action: "captureInstruction", storyId: "chat--conversation" });
+    await expect(instruction).resolves.toEqual({ storyId: "chat--conversation" });
 
     // It has no Storybook side to reach.
-    expect(launchEntrySource('app-and-storybook', false)).not.toContain(STORYBOOK_SIDE_REQUEST);
+    expect(launchEntrySource("app-and-storybook", false)).not.toContain(STORYBOOK_SIDE_REQUEST);
   });
 
-  it('an app that waits for scenes without Storybook reloads after an edit', () => {
-    const reload = vi.spyOn(SherloModule, 'reloadJavaScript').mockImplementation(() => {});
-    vi.spyOn(console, 'log').mockImplementation(() => {});
-    launch('app-and-storybook', 'default', false);
+  it("an app that waits for scenes without Storybook reloads after an edit", () => {
+    const reload = vi.spyOn(SherloModule, "reloadJavaScript").mockImplementation(() => {});
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    launch("app-and-storybook", "default", false);
 
-    __emitMessageFromTheConnection({ action: 'reload-after-edit', sceneId: 'inbox--full' });
+    __emitMessageFromTheConnection({ action: "reload-after-edit", sceneId: "inbox--full" });
 
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
   it("a scenes-only app's wrapped root renders with no provider of the app's own around it", () => {
-    launch('app-and-storybook', 'testing', false);
+    launch("app-and-storybook", "testing", false);
 
     // A provider the wrapper lacks throws here, as it did on the phone.
     const { rendered, theAppsViews } = renderTheAppInItsWrapper();
-    expect(rendered.toJSON()).toEqual({ type: 'View', props: { testID: 'root' }, children: null });
+    expect(rendered.toJSON()).toEqual({ type: "View", props: { testID: "root" }, children: null });
     expect(currentAppFiber()?.child?.memoizedProps).toBe(theAppsViews.props);
     act(() => rendered.unmount());
   });
 
   it("a scenes-only app's own root is remembered as the app the play steps walk", () => {
-    expect(launch('app-and-storybook', 'testing', false).slice(0, 3)).toEqual([
-      'the SDK',
-      'the app wrapped',
-      'the open and capture listeners',
+    expect(launch("app-and-storybook", "testing", false).slice(0, 3)).toEqual([
+      "the SDK",
+      "the app wrapped",
+      "the open and capture listeners",
     ]);
 
     // The app's root renders inside the wrapper React Native was given, before its entry runs.
     expect(currentAppFiber()).toBeUndefined();
     const { rendered } = renderTheAppInItsWrapper();
-    expect(currentAppFiber()?.child?.type).toBe('View');
+    expect(currentAppFiber()?.child?.type).toBe("View");
     act(() => rendered.unmount());
     expect(currentAppFiber()).toBeUndefined();
 
     // The Storybook roads set no wrapper: their decorator renders it.
     __resetWrapperComponentProvider();
-    launch('app-and-storybook', 'testing');
+    launch("app-and-storybook", "testing");
     expect(__getWrapperComponentProvider()).toBeUndefined();
   });
 
   it("a scenes-only app launched by a capture waits for that capture on the bundler's line", () => {
     // A capture moves the app into testing mode on the scene, its JavaScript still the bundler's.
-    expect(launch('app-and-storybook', 'testing', false)).toContain(
-      'the open and capture listeners'
+    expect(launch("app-and-storybook", "testing", false)).toContain(
+      "the open and capture listeners",
     );
-    expect(__getDialedAddresses()).toEqual(['ws://localhost:8081/sherlo/line']);
-    expect(fakeCore().calls.filter((call) => call.method === 'startWaitingAsTheApp')).toHaveLength(
-      1
+    expect(__getDialedAddresses()).toEqual(["ws://localhost:8081/sherlo/line"]);
+    expect(fakeCore().calls.filter((call) => call.method === "startWaitingAsTheApp")).toHaveLength(
+      1,
     );
 
     // A runner's launch of a scene runs JavaScript from the device, with no bundler beside it:
     // nothing waits there, and its session is the early-boot module's (src/sceneBoot.ts).
     fakeCore().calls.length = 0;
     delete NativeModules.SourceCode;
-    launch('app-and-storybook', 'testing', false);
-    expect(fakeCore().calls.filter((call) => call.method === 'startWaitingAsTheApp')).toEqual([]);
+    launch("app-and-storybook", "testing", false);
+    expect(fakeCore().calls.filter((call) => call.method === "startWaitingAsTheApp")).toEqual([]);
   });
 
   it("a scenes-only app launched for a capture answers the capture on the bundler's line", async () => {
     // The capture launched the app in testing mode on its scene, its JavaScript the bundler's.
-    launch('app-and-storybook', 'testing', false);
+    launch("app-and-storybook", "testing", false);
     const handedToTheCore = fakeCore().calls.filter(
-      (call) => call.method === 'startWaitingAsTheApp'
+      (call) => call.method === "startWaitingAsTheApp",
     );
     const { capture } = handedToTheCore[0].args[0] as {
       capture: { waitForACapture: (saying: unknown) => Promise<unknown> };
@@ -347,18 +347,18 @@ describe('the generated launch entry', () => {
 
     try {
       // The core waits on the line; with no Storybook it cannot list stories.
-      const instruction = capture.waitForACapture({ mode: 'testing', stories: null, answer: null });
+      const instruction = capture.waitForACapture({ mode: "testing", stories: null, answer: null });
       await line.carryTheAppsLatestMessage();
 
       // `sherlo capture --scene` asks for the scene as a scene (packages/cli/src/seams/liveScene.ts),
       // and the core is handed it as one: the field its scene walk reads, with no Storybook.
-      const reply = line.ask({ action: 'captureStory', sceneId: 'inbox--full', settings });
-      await expect(instruction).resolves.toEqual({ sceneId: 'inbox--full', settings });
+      const reply = line.ask({ action: "captureStory", sceneId: "inbox--full", settings });
+      await expect(instruction).resolves.toEqual({ sceneId: "inbox--full", settings });
 
       // The core's next wait carries the scene's record, and the line hands it to the CLI.
-      const recorded = { kind: 'captured', sceneId: 'inbox--full' };
+      const recorded = { kind: "captured", sceneId: "inbox--full" };
       void capture
-        .waitForACapture({ mode: 'testing', stories: null, answer: recorded })
+        .waitForACapture({ mode: "testing", stories: null, answer: recorded })
         .catch(() => undefined);
       await line.carryTheAppsLatestMessage();
       await expect(reply).resolves.toEqual(recorded);

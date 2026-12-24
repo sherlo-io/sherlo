@@ -15,29 +15,29 @@
  * builds with, so the allowed values are the ones its own checker sees. TypeScript 7 answers
  * through its `unstable/sync` API (a tsgo process); an older one through its classic compiler API.
  */
-import fg from 'fast-glob';
-import fs from 'fs';
-import { createRequire } from 'module';
-import path from 'path';
-import type * as NativeAst from 'typescript/unstable/ast';
-import type { FileSystem } from 'typescript/unstable/fs';
-import type * as NativeTypeScript from 'typescript/unstable/sync';
-import { pathToFileURL } from 'url';
-import { componentGaps, rankGaps } from '../commands/coverage/componentGaps';
+import fg from "fast-glob";
+import fs from "fs";
+import { createRequire } from "module";
+import path from "path";
+import type * as NativeAst from "typescript/unstable/ast";
+import type { FileSystem } from "typescript/unstable/fs";
+import type * as NativeTypeScript from "typescript/unstable/sync";
+import { pathToFileURL } from "url";
+import { componentGaps, rankGaps } from "../commands/coverage/componentGaps";
 import {
   componentTypesFrom,
   isStoryFile,
   literalValue,
   storyPropValues,
-} from '../commands/coverage/storyPropValues';
+} from "../commands/coverage/storyPropValues";
 import type {
   ComponentTypes,
   TypeNodeShape,
   TypeReader,
-} from '../commands/coverage/storyPropValues';
-import throwError from '../helpers/throwError';
-import type { CoverageFindings } from '../render/coverage';
-import { projectFiles } from './projectFiles';
+} from "../commands/coverage/storyPropValues";
+import throwError from "../helpers/throwError";
+import type { CoverageFindings } from "../render/coverage";
+import { projectFiles } from "./projectFiles";
 
 /** Everything the tool asks of the app's files down this road, and nothing else. */
 export type CoverageScan = {
@@ -45,20 +45,20 @@ export type CoverageScan = {
 };
 
 /** Folders that hold no source of the app. Dot folders are skipped by the glob itself. */
-const NOT_THE_APP = ['**/node_modules/**', '**/build/**', '**/dist/**', '**/Pods/**'];
+const NOT_THE_APP = ["**/node_modules/**", "**/build/**", "**/dist/**", "**/Pods/**"];
 
 const NO_APP_TYPESCRIPT =
   "`--props` needs the app's TypeScript: no `typescript` package or tsconfig.json was found in the project folder.";
 
 /** The app's source files (sorted) and its tsconfig.json text, read from the project folder. */
 export async function readAppFiles(root: string) {
-  const paths = await fg('**/*.{ts,tsx,js,jsx}', { cwd: root, ignore: NOT_THE_APP, dot: false });
+  const paths = await fg("**/*.{ts,tsx,js,jsx}", { cwd: root, ignore: NOT_THE_APP, dot: false });
   const files = paths.sort().map((file) => ({
     path: file,
-    text: fs.readFileSync(path.join(root, file), 'utf8'),
+    text: fs.readFileSync(path.join(root, file), "utf8"),
   }));
-  const tsconfigPath = path.join(root, 'tsconfig.json');
-  const tsconfig = fs.existsSync(tsconfigPath) ? fs.readFileSync(tsconfigPath, 'utf8') : undefined;
+  const tsconfigPath = path.join(root, "tsconfig.json");
+  const tsconfig = fs.existsSync(tsconfigPath) ? fs.readFileSync(tsconfigPath, "utf8") : undefined;
   return { files, tsconfig };
 }
 
@@ -105,39 +105,39 @@ export type OpenComponentTypes = ComponentTypes & { close(): void };
 
 /** The app's own `typescript`, resolved from the project folder, opened on its tsconfig.json. */
 export async function openAppTypes(root: string): Promise<OpenComponentTypes> {
-  const fromApp = createRequire(path.join(root, 'package.json'));
+  const fromApp = createRequire(path.join(root, "package.json"));
   let manifest: string | undefined;
   try {
-    manifest = fromApp.resolve('typescript/package.json');
+    manifest = fromApp.resolve("typescript/package.json");
   } catch {
     // An app with no `typescript` package gets the refusal below.
     manifest = undefined;
   }
-  if (!manifest || !fs.existsSync(path.join(root, 'tsconfig.json'))) {
+  if (!manifest || !fs.existsSync(path.join(root, "tsconfig.json"))) {
     throwError({ message: NO_APP_TYPESCRIPT });
   }
 
-  const { version } = JSON.parse(fs.readFileSync(manifest, 'utf8')) as { version: string };
-  if (Number(version.split('.')[0]) >= 7) {
+  const { version } = JSON.parse(fs.readFileSync(manifest, "utf8")) as { version: string };
+  if (Number(version.split(".")[0]) >= 7) {
     const native: typeof NativeTypeScript = await import(
-      pathToFileURL(fromApp.resolve('typescript/unstable/sync')).href
+      pathToFileURL(fromApp.resolve("typescript/unstable/sync")).href
     );
     return nativeComponentTypes(native, { root });
   }
-  return classicComponentTypes(fromApp('typescript') as ClassicTypeScript, { root });
+  return classicComponentTypes(fromApp("typescript") as ClassicTypeScript, { root });
 }
 
 /** The app's types through TypeScript 7's API; `fs` hands it an app held in memory instead of disk. */
 export function nativeComponentTypes(
   typescript: typeof NativeTypeScript,
-  params: { root: string; fs?: FileSystem }
+  params: { root: string; fs?: FileSystem },
 ): OpenComponentTypes {
   const { SignatureKind, SymbolFlags, TypeFlags } = typescript;
   const api = new typescript.API({ cwd: params.root, ...(params.fs && { fs: params.fs }) });
   let project: NativeTypeScript.Project | undefined;
   try {
     const snapshot = api.updateSnapshot({
-      openProjects: [path.join(params.root, 'tsconfig.json')],
+      openProjects: [path.join(params.root, "tsconfig.json")],
     });
     project = snapshot.getProjects()[0];
   } finally {
@@ -225,14 +225,14 @@ type ClassicTypeScript = {
       root: string,
       extensions?: string[],
       exclude?: string[],
-      include?: string[]
+      include?: string[],
     ): string[];
   };
   readConfigFile(file: string, read: (file: string) => string | undefined): { config?: unknown };
   parseJsonConfigFileContent(
     config: unknown,
     host: unknown,
-    base: string
+    base: string,
   ): { fileNames: string[]; options: unknown };
   createProgram(files: string[], options: unknown): ClassicProgram;
   forEachChild<T>(node: ClassicNode, visit: (child: ClassicNode) => T | undefined): T | undefined;
@@ -249,20 +249,20 @@ type ClassicTypeScript = {
 /** The app's types through the classic compiler API of a TypeScript older than 7. */
 export function classicComponentTypes(
   typescript: ClassicTypeScript,
-  params: { root: string }
+  params: { root: string },
 ): OpenComponentTypes {
   const { root } = params;
-  const tsconfig = path.join(root, 'tsconfig.json');
+  const tsconfig = path.join(root, "tsconfig.json");
   const { config } = typescript.readConfigFile(tsconfig, typescript.sys.readFile);
   const parsed = typescript.parseJsonConfigFileContent(config, typescript.sys, root);
   // A tsconfig.json may leave story files out (an `exclude`, a narrow `include`, a solution
   // `files: []`): every story file is a root of the one program, so it is built once.
   const storyFiles = typescript.sys
-    .readDirectory(root, ['.ts', '.tsx', '.js', '.jsx'], ['**/node_modules/**'], ['**/*.stories.*'])
+    .readDirectory(root, [".ts", ".tsx", ".js", ".jsx"], ["**/node_modules/**"], ["**/*.stories.*"])
     .filter(isStoryFile);
   const program = typescript.createProgram(
     [...new Set([...parsed.fileNames, ...storyFiles])],
-    parsed.options
+    parsed.options,
   );
   const checker = program.getTypeChecker();
   const declarationOf = (symbol: ClassicSymbol) =>
@@ -271,7 +271,7 @@ export function classicComponentTypes(
   function identifierAt(node: ClassicNode, position: number): ClassicNode | undefined {
     if (typescript.isIdentifier(node) && node.getStart() === position) return node;
     return typescript.forEachChild(node, (child) =>
-      child.pos <= position && position < child.end ? identifierAt(child, position) : undefined
+      child.pos <= position && position < child.end ? identifierAt(child, position) : undefined,
     );
   }
 
@@ -334,9 +334,9 @@ export type PosedCoverage = {
   /** How many components the app has. */
   components: number;
   /** The components no story file imports directly, in any order: the scan ranks them. */
-  gaps: CoverageFindings['gaps'];
+  gaps: CoverageFindings["gaps"];
   /** What reading the story files found. Stated only when the pose runs `--props`. */
-  props?: CoverageFindings['props'];
+  props?: CoverageFindings["props"];
 };
 
 /**
@@ -346,12 +346,12 @@ export type PosedCoverage = {
  * socket records an unscripted ask: throwing would replace the screen the pose exists to show.
  */
 export function posedCoverageScan(
-  posed: PosedCoverage | undefined
+  posed: PosedCoverage | undefined,
 ): CoverageScan & { refusals(): { call: string; problem: string }[] } {
   const refusals: { call: string; problem: string }[] = [];
 
   function refuse(problem: string): CoverageFindings {
-    refusals.push({ call: 'scan', problem });
+    refusals.push({ call: "scan", problem });
     return { components: 0, gaps: [] };
   }
 
@@ -361,12 +361,12 @@ export function posedCoverageScan(
     scan: async ({ withProps }) => {
       if (!posed) {
         return refuse(
-          'the pose states no `coverage`, and the command asked - say what the scan found'
+          "the pose states no `coverage`, and the command asked - say what the scan found",
         );
       }
 
       if (withProps && !posed.props) {
-        return refuse('the command asked for `--props`, and the pose states no `coverage.props`');
+        return refuse("the command asked for `--props`, and the pose states no `coverage.props`");
       }
 
       // A pose states its gaps in any order; the live scan has them ranked by componentGaps.

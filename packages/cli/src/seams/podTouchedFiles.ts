@@ -2,17 +2,17 @@
  * THE FILES `pod install` WRITES, read before and after it runs, and which of them it changed.
  * Used by the app builder seam's iOS compile (./appBuilder).
  */
-import fs from 'fs';
-import path from 'path';
-import { stripCocoapodsLine } from '../helpers/fingerprint/baseFingerprint';
+import fs from "fs";
+import path from "path";
+import { stripCocoapodsLine } from "../helpers/fingerprint/baseFingerprint";
 
 /** The files `pod install` writes, by path from the project root, with the bytes each holds. */
 export function readPodTouchedFiles(projectRoot: string): Map<string, Buffer> {
-  const iosFolder = path.join(projectRoot, 'ios');
-  const files = ['ios/Podfile.lock'];
+  const iosFolder = path.join(projectRoot, "ios");
+  const files = ["ios/Podfile.lock"];
   if (fs.existsSync(iosFolder)) {
     for (const name of fs.readdirSync(iosFolder)) {
-      if (name.endsWith('.xcodeproj')) files.push(`ios/${name}/project.pbxproj`);
+      if (name.endsWith(".xcodeproj")) files.push(`ios/${name}/project.pbxproj`);
     }
   }
   const contents = new Map<string, Buffer>();
@@ -37,22 +37,22 @@ export function filesTheInstallChanged({
 }): { changed: string[]; changedInTheApp: string[] } {
   const empty = Buffer.alloc(0);
   const changed = [...after.keys()].filter(
-    (file) => !after.get(file)!.equals(before.get(file) ?? empty)
+    (file) => !after.get(file)!.equals(before.get(file) ?? empty),
   );
   const textOf = (file: string, bytes: Buffer | undefined) =>
-    file.endsWith('Podfile.lock') ? stripCocoapodsLine((bytes ?? empty).toString()) : '';
+    file.endsWith("Podfile.lock") ? stripCocoapodsLine((bytes ?? empty).toString()) : "";
   const changedInTheApp = changed.filter(
     (file) =>
-      !file.endsWith('Podfile.lock') ||
-      textOf(file, before.get(file)) !== textOf(file, after.get(file))
+      !file.endsWith("Podfile.lock") ||
+      textOf(file, before.get(file)) !== textOf(file, after.get(file)),
   );
   return { changed, changedInTheApp };
 }
 
 /** CocoaPods' own "in sync" test: the installed pods' manifest equals the lockfile, byte for byte. */
 export function podsAreCurrent(iosFolder: string): boolean {
-  const lockfile = path.join(iosFolder, 'Podfile.lock');
-  const manifest = path.join(iosFolder, 'Pods/Manifest.lock');
+  const lockfile = path.join(iosFolder, "Podfile.lock");
+  const manifest = path.join(iosFolder, "Pods/Manifest.lock");
   return (
     fs.existsSync(lockfile) &&
     fs.existsSync(manifest) &&
@@ -74,10 +74,10 @@ export function podInstallFailureLines(params: {
   logLines: string[];
 }): string[] {
   const { command, exitCode, logLines } = params;
-  const filled = logLines.filter((line) => line.trim() !== '');
+  const filled = logLines.filter((line) => line.trim() !== "");
   const firstError = filled.find((line) => /error|mismatch|fail|\[!\]/i.test(line)) ?? filled[0];
   const errorAt = firstError === undefined ? -1 : logLines.indexOf(firstError);
-  const blockEnd = logLines.findIndex((line, index) => index > errorAt && line.trim() === '');
+  const blockEnd = logLines.findIndex((line, index) => index > errorAt && line.trim() === "");
   const block =
     errorAt === -1
       ? []
@@ -86,7 +86,7 @@ export function podInstallFailureLines(params: {
           .slice(0, 1 + MAX_BLOCK_LINES_AFTER_ERROR);
   return [
     `The pod install step failed: \`${command}\`${
-      exitCode === undefined ? '' : ` exited with ${exitCode}`
+      exitCode === undefined ? "" : ` exited with ${exitCode}`
     }.`,
     ...block.map((line) => line.trim()),
   ];

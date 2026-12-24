@@ -7,8 +7,8 @@
  * architecture. Anywhere else there is none, and every function here answers nothing. Recording
  * must never break what it records, so each one swallows its own failure.
  */
-import { storyOfTheAppFiber } from './componentNames';
-import type { StoryRecording } from './sealedCore/seam';
+import { storyOfTheAppFiber } from "./componentNames";
+import type { StoryRecording } from "./sealedCore/seam";
 
 /** A fiber as much as finding a view's place under the story reads. */
 type PlacedFiber = { index?: number; return?: PlacedFiber | null; alternate?: PlacedFiber | null };

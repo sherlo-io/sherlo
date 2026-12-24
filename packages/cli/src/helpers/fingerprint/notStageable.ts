@@ -29,8 +29,8 @@
  *   - ram-bundle
  *   - missing-embedded-bundle
  */
-import { Platform } from '@sherlo/api-types';
-import type { GateMetadataInput } from './gateMetadata';
+import { Platform } from "@sherlo/api-types";
+import type { GateMetadataInput } from "./gateMetadata";
 
 // ---------------------------------------------------------------------------
 // Public API
@@ -61,26 +61,26 @@ export async function checkStageable({
 }: {
   platform: Platform;
   gateMetadata: GateMetadataInput;
-  buildType: 'preview' | 'development';
+  buildType: "preview" | "development";
 }): Promise<StageableCheck> {
   // (a) expo-updates-enabled Android APK → API failReason: expo-updates-enabled-android
-  if (platform === 'android' && gateMetadata.expoUpdatesEnabled) {
+  if (platform === "android" && gateMetadata.expoUpdatesEnabled) {
     return {
       stageable: false,
       reason:
-        'Staged uploads are not supported on Android when expo-updates is enabled. ' +
+        "Staged uploads are not supported on Android when expo-updates is enabled. " +
         'Set "expo.updates.enabled: false" in your Android app config or register a ' +
-        'build without expo-updates for staging.',
+        "build without expo-updates for staging.",
     };
   }
 
   // (b) RAM/indexed bundle → API failReason: ram-bundle
-  if (gateMetadata.bundleFormat === 'ram') {
+  if (gateMetadata.bundleFormat === "ram") {
     return {
       stageable: false,
       reason:
-        'RAM/indexed bundle format detected. Staged uploads require a ' +
-        'single-file JS bundle. Disable RAM bundling in your Metro config.',
+        "RAM/indexed bundle format detected. Staged uploads require a " +
+        "single-file JS bundle. Disable RAM bundling in your Metro config.",
     };
   }
 
@@ -88,21 +88,21 @@ export async function checkStageable({
   //   - development build → API failReason: missing-embedded-bundle (debug wording)
   //   - preview / release build → API failReason: missing-embedded-bundle (brownfield wording)
   if (!gateMetadata.hasEmbeddedBundle) {
-    if (buildType === 'development') {
+    if (buildType === "development") {
       return {
         stageable: false,
         reason:
-          'Debug builds without an embedded JS bundle cannot be staged. ' +
-          'Use a release/preview build with --minify enabled, or run a ' +
-          'standard test without staging.',
+          "Debug builds without an embedded JS bundle cannot be staged. " +
+          "Use a release/preview build with --minify enabled, or run a " +
+          "standard test without staging.",
       };
     }
     return {
       stageable: false,
       reason:
-        'No embedded bundle found at the default path. ' +
-        'Brownfield / custom-bundle-name projects cannot use staged uploads. ' +
-        'Set the bundle asset name to the platform default or use standard testing.',
+        "No embedded bundle found at the default path. " +
+        "Brownfield / custom-bundle-name projects cannot use staged uploads. " +
+        "Set the bundle asset name to the platform default or use standard testing.",
     };
   }
 

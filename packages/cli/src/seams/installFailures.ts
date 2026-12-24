@@ -3,9 +3,9 @@
  * setup's own log file that holds it. Both halves of the workstation seam (./workstation) build the
  * failure here, so the two throw one shape.
  */
-import fs from 'fs';
-import os from 'os';
-import path from 'path';
+import fs from "fs";
+import os from "os";
+import path from "path";
 
 /**
  * What a failed package install throws, live or posed: everything the package manager printed,
@@ -17,7 +17,7 @@ export type InstallFailure = Error & { output: string; logFile: string };
  * Storybook's setup failing at one of its two runs: `installer`, Storybook's own installer, before
  * setup keeps anything; `packages`, the install after the trim, with Storybook's files written.
  */
-export type StorybookInstallFailure = InstallFailure & { step: 'installer' | 'packages' };
+export type StorybookInstallFailure = InstallFailure & { step: "installer" | "packages" };
 
 let runLogFolder: string | undefined;
 
@@ -26,14 +26,14 @@ let runLogFolder: string | undefined;
  * temp folder, made the first time an install fails, so two runs at once never share a path.
  */
 function installLogFile(): string {
-  runLogFolder ??= fs.mkdtempSync(path.join(os.tmpdir(), 'sherlo-init-'));
-  return path.join(runLogFolder, 'install.log');
+  runLogFolder ??= fs.mkdtempSync(path.join(os.tmpdir(), "sherlo-init-"));
+  return path.join(runLogFolder, "install.log");
 }
 
 /** The streams a command printed that hold text, in the order given, each as it was printed. */
 export function streamsWithText(streams: unknown[]): string[] {
   return streams.filter(
-    (stream): stream is string => typeof stream === 'string' && stream.trim() !== ''
+    (stream): stream is string => typeof stream === "string" && stream.trim() !== "",
   );
 }
 
@@ -44,11 +44,11 @@ export function streamsWithText(streams: unknown[]): string[] {
  */
 export function installFailure(
   error: Error & { printed?: string },
-  { stdout, stderr }: { stdout?: string; stderr?: string }
+  { stdout, stderr }: { stdout?: string; stderr?: string },
 ): InstallFailure {
   const output = error.printed?.trim()
     ? error.printed.trim()
-    : streamsWithText([stdout, stderr]).join('\n');
+    : streamsWithText([stdout, stderr]).join("\n");
   return Object.assign(error, { output, logFile: installLogFile() });
 }
 
@@ -57,8 +57,8 @@ export function installFailure(
  * streams a pose states.
  */
 export function storybookInstallFailure(
-  step: StorybookInstallFailure['step'],
-  failed: Error | { stdout: string; stderr: string }
+  step: StorybookInstallFailure["step"],
+  failed: Error | { stdout: string; stderr: string },
 ): StorybookInstallFailure {
   const failure =
     failed instanceof Error

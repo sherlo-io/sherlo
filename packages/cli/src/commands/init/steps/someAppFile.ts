@@ -4,12 +4,12 @@
  * (./storybookFolder: `.rnstorybook`, or `.storybook` kept from Storybook 8), where Storybook keeps
  * its own files and example stories. Stops at the first match.
  */
-import path from 'path';
-import { getCwd } from '../../../helpers';
-import findInFiles from '../../../helpers/findInFiles';
-import storybookFolder from './storybookFolder';
+import path from "path";
+import { getCwd } from "../../../helpers";
+import findInFiles from "../../../helpers/findInFiles";
+import storybookFolder from "./storybookFolder";
 
-const SKIPPED_FOLDERS = new Set(['node_modules', '.git', 'ios', 'android']);
+const SKIPPED_FOLDERS = new Set(["node_modules", ".git", "ios", "android"]);
 
 function someAppFile(matches: (filePath: string) => boolean): boolean {
   const appFolder = getCwd();
@@ -21,7 +21,7 @@ function someAppFile(matches: (filePath: string) => boolean): boolean {
       appFolder,
       (folderPath) =>
         SKIPPED_FOLDERS.has(path.basename(folderPath)) || folderPath === storybookPath,
-      (filePath) => (matches(filePath) ? true : null)
+      (filePath) => (matches(filePath) ? true : null),
     ) === true
   );
 }

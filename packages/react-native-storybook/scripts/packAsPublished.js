@@ -16,13 +16,13 @@
  *
  * It leaves the SDK as it found it: the laid core is removed again on the way out.
  */
-const { execFileSync } = require('node:child_process');
-const fs = require('node:fs');
-const path = require('node:path');
-const { LAID_PATHS } = require('./packSealedCore.js');
+const { execFileSync } = require("node:child_process");
+const fs = require("node:fs");
+const path = require("node:path");
+const { LAID_PATHS } = require("./packSealedCore.js");
 
-const SDK_ROOT = path.resolve(__dirname, '..');
-const REPO_ROOT = path.resolve(SDK_ROOT, '..', '..');
+const SDK_ROOT = path.resolve(__dirname, "..");
+const REPO_ROOT = path.resolve(SDK_ROOT, "..", "..");
 
 /** Every path a pack lays the core at, removed, so a pack must lay each again. */
 function removeLaidCore() {
@@ -39,20 +39,20 @@ function packAsPublished(packsDir) {
   try {
     // npm names the tarball after the package's name and version; the folder is empty, so the one
     // tarball in it is this pack's.
-    execFileSync('npm', ['pack', '--pack-destination', packsDir], {
+    execFileSync("npm", ["pack", "--pack-destination", packsDir], {
       cwd: SDK_ROOT,
-      stdio: ['ignore', 'ignore', 'inherit'],
+      stdio: ["ignore", "ignore", "inherit"],
     });
-    const npmTarball = fs.readdirSync(packsDir).find((name) => name.endsWith('.tgz'));
-    fs.renameSync(path.join(packsDir, npmTarball), path.join(packsDir, 'npm.tgz'));
+    const npmTarball = fs.readdirSync(packsDir).find((name) => name.endsWith(".tgz"));
+    fs.renameSync(path.join(packsDir, npmTarball), path.join(packsDir, "npm.tgz"));
 
     const yarnReleasePath = fs
-      .readFileSync(path.join(REPO_ROOT, '.yarnrc.yml'), 'utf8')
+      .readFileSync(path.join(REPO_ROOT, ".yarnrc.yml"), "utf8")
       .match(/^yarnPath:\s*(\S+)\s*$/m)[1];
     execFileSync(
-      'node',
-      [path.join(REPO_ROOT, yarnReleasePath), 'pack', '-o', path.join(packsDir, 'yarn.tgz')],
-      { cwd: SDK_ROOT, stdio: ['ignore', 'ignore', 'inherit'] }
+      "node",
+      [path.join(REPO_ROOT, yarnReleasePath), "pack", "-o", path.join(packsDir, "yarn.tgz")],
+      { cwd: SDK_ROOT, stdio: ["ignore", "ignore", "inherit"] },
     );
   } finally {
     removeLaidCore();
@@ -61,7 +61,7 @@ function packAsPublished(packsDir) {
 
 const packsDirArgument = process.argv[2];
 if (!packsDirArgument) {
-  console.error('usage: node scripts/packAsPublished.js <folder>');
+  console.error("usage: node scripts/packAsPublished.js <folder>");
   process.exit(1);
 }
 packAsPublished(path.resolve(packsDirArgument));

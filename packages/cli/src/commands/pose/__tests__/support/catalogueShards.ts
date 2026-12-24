@@ -9,13 +9,13 @@
  * ./initRenderReach.ts).
  */
 // First, so coverage is on before the CLI's render files compile.
-import { initPoses, reachOf, reachShardFaults, type Reach } from './initRenderReach';
-import fs from 'fs';
-import type { CataloguedPose, PoseReader } from '../../catalogue';
-import { catalogue, renderPose } from '../../catalogue';
-import { runPose } from '../../pose';
-import { readPoseDocument } from '../../readPose';
-import { keepRunsOfPoses } from './keptRuns';
+import { initPoses, reachOf, reachShardFaults, type Reach } from "./initRenderReach";
+import fs from "fs";
+import type { CataloguedPose, PoseReader } from "../../catalogue";
+import { catalogue, renderPose } from "../../catalogue";
+import { runPose } from "../../pose";
+import { readPoseDocument } from "../../readPose";
+import { keepRunsOfPoses } from "./keptRuns";
 
 export const SHARD_COUNT = 32;
 
@@ -30,7 +30,7 @@ export const MOST_POSES_A_SHARD = 16;
 
 /** The title every shard's committed-bytes case begins with: the one the book pages cite. */
 export const COMMITTED_BYTES_TITLE =
-  'every catalog pose renders and its rendered bytes are committed beside it';
+  "every catalog pose renders and its rendered bytes are committed beside it";
 
 /** The poses shard `shard` (1 to SHARD_COUNT) checks: every SHARD_COUNT-th pose of the catalogue. */
 export function posesOfShard(poses: CataloguedPose[], shard: number): CataloguedPose[] {
@@ -50,7 +50,7 @@ export function posesOfReachShard(poses: CataloguedPose[], shard: number): Catal
 /** The title of reach shard `shard`'s case. */
 export function reachShardTitle(shard: number): string {
   return (
-    'every render function, and every branch of one that prints its own words, is reached by ' +
+    "every render function, and every branch of one that prints its own words, is reached by " +
     `some init pose (reach shard ${shard} of ${SHARD_COUNT})`
   );
 }
@@ -60,8 +60,8 @@ async function renderAfresh(poses: CataloguedPose[]): Promise<void> {
   keepRunsOfPoses(false);
   try {
     for (const { posePath } of poses) {
-      await renderPose(posePath, 'person');
-      await renderPose(posePath, 'agent');
+      await renderPose(posePath, "person");
+      await renderPose(posePath, "agent");
     }
   } finally {
     keepRunsOfPoses(true);
@@ -98,16 +98,16 @@ export async function posesDivergingFromCommitted(poses: CataloguedPose[]): Prom
 
   for (const { name, posePath, screenPath, agentLogPath } of poses) {
     const renders: Array<{ reader: PoseReader; filePath: string; label: string }> = [
-      { reader: 'person', filePath: screenPath, label: name },
+      { reader: "person", filePath: screenPath, label: name },
       ...(agentLogPath
-        ? [{ reader: 'agent' as const, filePath: agentLogPath, label: `${name} (agent log)` }]
+        ? [{ reader: "agent" as const, filePath: agentLogPath, label: `${name} (agent log)` }]
         : []),
     ];
 
     for (const { reader, filePath, label } of renders) {
       const rendered = await renderPose(posePath, reader);
 
-      if (process.env.MINT_POSES === '1') {
+      if (process.env.MINT_POSES === "1") {
         fs.writeFileSync(filePath, rendered);
         continue;
       }
@@ -117,7 +117,7 @@ export async function posesDivergingFromCommitted(poses: CataloguedPose[]): Prom
         continue;
       }
 
-      const committed = fs.readFileSync(filePath, 'utf8');
+      const committed = fs.readFileSync(filePath, "utf8");
       if (rendered === committed) continue;
 
       diverged.push(`${label} - ${describeFirstDivergence(rendered, committed)}`);
@@ -129,22 +129,22 @@ export async function posesDivergingFromCommitted(poses: CataloguedPose[]): Prom
 
 /** What a failing committed-bytes case says. */
 export const DIVERGED_MESSAGE =
-  'THE TOOL NO LONGER PRINTS WHAT THESE SCREENS COMMITTED. A committed screen is the ' +
+  "THE TOOL NO LONGER PRINTS WHAT THESE SCREENS COMMITTED. A committed screen is the " +
   "tool's own output for that pose, reviewed into git by a person; a divergence means the " +
-  'screen a real user reads has changed - its wording, its colour, its blank lines, its ' +
-  'box or its exit code. That is a product change to argue for, not a file to re-record: ' +
+  "screen a real user reads has changed - its wording, its colour, its blank lines, its " +
+  "box or its exit code. That is a product change to argue for, not a file to re-record: " +
   "if the new screen is intended, re-mint it in the same PR (see catalogue.test.ts's header) " +
-  'and say so.';
+  "and say so.";
 
 /** The poses of `poses` that script an answer to a call their command never makes, with which. */
 export async function posesWithLeftoverCalls(poses: CataloguedPose[]): Promise<string[]> {
   const withLeftovers: string[] = [];
 
   for (const { name, posePath } of poses) {
-    const { unusedCalls } = await runPose(readPoseDocument(fs.readFileSync(posePath, 'utf8')));
+    const { unusedCalls } = await runPose(readPoseDocument(fs.readFileSync(posePath, "utf8")));
 
     if (unusedCalls.length > 0) {
-      withLeftovers.push(`${name} - ${unusedCalls.map(({ call }) => call).join(', ')}`);
+      withLeftovers.push(`${name} - ${unusedCalls.map(({ call }) => call).join(", ")}`);
     }
   }
 
@@ -159,15 +159,15 @@ export async function posesLeakingASecretIntoACast(poses: CataloguedPose[]): Pro
   const leaking: string[] = [];
 
   for (const { name, posePath } of poses) {
-    const text = fs.readFileSync(posePath, 'utf8');
+    const text = fs.readFileSync(posePath, "utf8");
     const document = readPoseDocument(text);
     const secrets = [...Object.values(document.masks), ...(text.match(/sht_[A-Za-z0-9]+/g) ?? [])];
     if (secrets.length === 0) continue;
 
-    const played = await runPose(document, { terminal: true, play: 'unused.cast' });
-    const castSeen = played.chunks.map(({ data }) => data).join('');
+    const played = await runPose(document, { terminal: true, play: "unused.cast" });
+    const castSeen = played.chunks.map(({ data }) => data).join("");
     const leaked = secrets.filter(
-      (literal) => !played.screen.includes(literal) && castSeen.includes(literal)
+      (literal) => !played.screen.includes(literal) && castSeen.includes(literal),
     );
 
     if (leaked.length > 0) leaking.push(`${name} - ${leaked.length} secret(s) in the cast`);
@@ -182,8 +182,8 @@ export async function posesLeakingASecretIntoACast(poses: CataloguedPose[]): Pro
  * this catalogue exists to catch and it is invisible otherwise.
  */
 function describeFirstDivergence(rendered: string, committed: string): string {
-  const renderedLines = rendered.split('\n');
-  const committedLines = committed.split('\n');
+  const renderedLines = rendered.split("\n");
+  const committedLines = committed.split("\n");
 
   for (let line = 0; line < Math.max(renderedLines.length, committedLines.length); line += 1) {
     if (renderedLines[line] === committedLines[line]) continue;
@@ -194,5 +194,5 @@ function describeFirstDivergence(rendered: string, committed: string): string {
     );
   }
 
-  return 'the screens differ in a way a line-by-line read cannot see';
+  return "the screens differ in a way a line-by-line read cannot see";
 }

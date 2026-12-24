@@ -1,7 +1,7 @@
 /** The types of ./xcodeProject.js, the reader of an app's Xcode project files. */
 
 /** The product type of a target that builds an app, as opposed to a test bundle or an extension. */
-export const APPLICATION_PRODUCT_TYPE: 'com.apple.product-type.application';
+export const APPLICATION_PRODUCT_TYPE: "com.apple.product-type.application";
 
 /** One native target of an Xcode project. */
 export type NativeTarget = {
@@ -15,5 +15,5 @@ export type NativeTarget = {
 export function readNativeTargets(pbxproj: string): NativeTarget[];
 
 export function readXcodeProjects(
-  iosFolder: string
+  iosFolder: string,
 ): Array<{ container: string; targets: NativeTarget[] }>;

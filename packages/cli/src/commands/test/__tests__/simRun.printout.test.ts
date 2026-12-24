@@ -12,14 +12,14 @@
  * counts, written as a sim world, and the same server answers minus the gate the sim road never
  * asks.
  */
-import fs from 'fs';
-import path from 'path';
-import { SIM_WORLD_VERSION } from '@sherlo/api-types';
-import { describe, expect, it } from 'vitest';
-import { POSES_ROOT } from '../../pose/catalogue';
-import { runPose } from '../../pose/pose';
-import { readPoseDocument } from '../../pose/readPose';
-import type { CommandPose } from '../../../seams/commandPose';
+import fs from "fs";
+import path from "path";
+import { SIM_WORLD_VERSION } from "@sherlo/api-types";
+import { describe, expect, it } from "vitest";
+import { POSES_ROOT } from "../../pose/catalogue";
+import { runPose } from "../../pose/pose";
+import { readPoseDocument } from "../../pose/readPose";
+import type { CommandPose } from "../../../seams/commandPose";
 import {
   SIM_MODULE_FILE_SUFFIX,
   SIM_WORLD_CONFIG_FILENAME,
@@ -27,21 +27,21 @@ import {
   formatSimModuleFile,
   formatSimWorldConfig,
   type SimModule,
-} from '../simWorld';
+} from "../simWorld";
 
 /** One push with a branching-off warning, one with a history warning, one partial capture. */
 const PUSH_POSES = [
-  'push-gitlab-no-main-branch-branching-off',
-  'push-gitlab-shallow-clone-history-fetch-refused',
-  'push-android-wait-names-the-screens',
+  "push-gitlab-no-main-branch-branching-off",
+  "push-gitlab-shallow-clone-history-fetch-refused",
+  "push-android-wait-names-the-screens",
 ];
 
 /** The server calls only the push road makes: the sim world has no native base to gate. */
-const PUSH_ROAD_ONLY_CALLS = new Set(['checkStagedGate', 'getNextBuildInfo']);
+const PUSH_ROAD_ONLY_CALLS = new Set(["checkStagedGate", "getNextBuildInfo"]);
 
 function catalogPushPose(name: string): CommandPose {
-  const posePath = path.join(POSES_ROOT, 'test', `${name}.pose.json`);
-  return readPoseDocument(fs.readFileSync(posePath, 'utf8'));
+  const posePath = path.join(POSES_ROOT, "test", `${name}.pose.json`);
+  return readPoseDocument(fs.readFileSync(posePath, "utf8"));
 }
 
 /**
@@ -53,7 +53,7 @@ function inPathOrder(push: CommandPose): CommandPose {
     Object.entries(push.bundles).map(([platform, bundle]) => [
       platform,
       { ...bundle, storyClosureKeys: [...(bundle.storyClosureKeys ?? [])].sort() },
-    ])
+    ]),
   );
   return { ...push, bundles };
 }
@@ -66,25 +66,25 @@ function asSimWorld(push: CommandPose): CommandPose {
     content: storyFile,
     imports: [],
     stories: Array.from({ length: bundle.storyCounts?.[storyFile] ?? 1 }, (_, index) => ({
-      id: `${storyFile}--story-${String(index + 1).padStart(2, '0')}`,
+      id: `${storyFile}--story-${String(index + 1).padStart(2, "0")}`,
       ...(bundle.storyTitles?.[storyFile] ? { title: bundle.storyTitles[storyFile] } : {}),
-      render: { text: storyFile, bg: '#ffffff' },
+      render: { text: storyFile, bg: "#ffffff" },
     })),
   }));
 
-  const config = push.files['sherlo.config.json'] as Record<string, unknown>;
+  const config = push.files["sherlo.config.json"] as Record<string, unknown>;
   const files = {
     ...push.files,
-    'sherlo.config.json': { ...config, simulation: SIM_WORLD_DIRNAME },
+    "sherlo.config.json": { ...config, simulation: SIM_WORLD_DIRNAME },
     [`${SIM_WORLD_DIRNAME}/${SIM_WORLD_CONFIG_FILENAME}`]: formatSimWorldConfig({
       simVersion: SIM_WORLD_VERSION,
-      run: { outcome: 'ok' },
+      run: { outcome: "ok" },
     }),
     ...Object.fromEntries(
       modules.map((module) => [
         `${SIM_WORLD_DIRNAME}/${module.path}${SIM_MODULE_FILE_SUFFIX}`,
         formatSimModuleFile(module),
-      ])
+      ]),
     ),
   };
 
@@ -112,16 +112,16 @@ const SIM_ROAD_OWN_LINE = /🧪 Sim mode: |sim world \+ manifest|^<APP_BUNDLE_ST
  * they only space the road's own lines from the rest.
  */
 function withoutOwnLines(screen: string, ownLine: RegExp): string[] {
-  const lines = screen.split('\n');
+  const lines = screen.split("\n");
   const testRow = lines.findIndex((line) => /^Test \d+ /.test(line));
   return lines.filter((line, index) => {
-    const bare = line.replace(ESCAPE_CODES, '');
+    const bare = line.replace(ESCAPE_CODES, "");
     if (ownLine.test(bare)) return false;
-    return index >= testRow || bare.trim() !== '';
+    return index >= testRow || bare.trim() !== "";
   });
 }
 
-describe('the sim road prints what the push road prints', () => {
+describe("the sim road prints what the push road prints", () => {
   it("the sim road prints the push road's lines apart from its own bundling and upload lines", async () => {
     for (const name of PUSH_POSES) {
       const push = inPathOrder(catalogPushPose(name));
@@ -131,7 +131,7 @@ describe('the sim road prints what the push road prints', () => {
       expect(pushed.refusals, name).toEqual([]);
       expect(simulated.refusals, name).toEqual([]);
       expect(withoutOwnLines(simulated.screen, SIM_ROAD_OWN_LINE), name).toEqual(
-        withoutOwnLines(pushed.screen, PUSH_ROAD_OWN_LINE)
+        withoutOwnLines(pushed.screen, PUSH_ROAD_OWN_LINE),
       );
       expect(simulated.exitCode, name).toBe(pushed.exitCode);
     }

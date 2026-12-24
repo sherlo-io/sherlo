@@ -1,10 +1,10 @@
-import { ModuleMockDeclaration } from './mockDeclaration';
-import { MockDefinition } from './types';
+import { ModuleMockDeclaration } from "./mockDeclaration";
+import { MockDefinition } from "./types";
 
 // No real module is ever imported under this key, so a clock declaration can never collide
 // with a module mock - it rides the same declaration channel `mock` uses, then activateStoryMocks
 // reads it back off that channel and installs the clock instead of a module.
-export const CLOCK_MOCK_KEY = '__sherlo_clock__';
+export const CLOCK_MOCK_KEY = "__sherlo_clock__";
 
 export interface ClockDefinition {
   moment: string | number | Date;
@@ -18,7 +18,7 @@ export interface ClockDefinition {
 export function mockClock(moment: string | number | Date): ModuleMockDeclaration {
   return {
     // It rides the module-declaration channel, so it is one - see the note on the key above.
-    kind: 'module',
+    kind: "module",
     moduleKey: () => Promise.resolve(CLOCK_MOCK_KEY),
     keyAtDeclaration: CLOCK_MOCK_KEY,
     definition: { moment } as MockDefinition,

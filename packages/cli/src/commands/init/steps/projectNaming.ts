@@ -2,10 +2,10 @@
  * THE NAMES SETUP GIVES A NEW TEAM AND PROJECT (./teamAndProject): the team after the person, the
  * project after the app.
  */
-import path from 'path';
-import { getCwd } from '../../../helpers';
-import readAppConfig from '../../../helpers/readAppConfig';
-import { readProjectJson } from '../../../helpers/projectJson';
+import path from "path";
+import { getCwd } from "../../../helpers";
+import readAppConfig from "../../../helpers/readAppConfig";
+import { readProjectJson } from "../../../helpers/projectJson";
 
 /**
  * The team's name, from the person's: their first name and "'s team". The name is one string as
@@ -14,7 +14,7 @@ import { readProjectJson } from '../../../helpers/projectJson';
 export function teamNameFor(personName: string): string {
   const firstName = personName.trim().split(/\s+/)[0];
 
-  return firstName ? `${firstName}'s team` : 'My team';
+  return firstName ? `${firstName}'s team` : "My team";
 }
 
 /**
@@ -26,10 +26,10 @@ export async function appName(): Promise<string> {
   const projectRoot = getCwd();
 
   const expoName = (await readAppConfig(projectRoot))?.name;
-  if (typeof expoName === 'string' && expoName.trim()) return expoName.trim();
+  if (typeof expoName === "string" && expoName.trim()) return expoName.trim();
 
-  const packageName = readProjectJson(projectRoot, 'package.json')?.name;
-  if (typeof packageName === 'string' && packageName.trim()) return packageName.trim();
+  const packageName = readProjectJson(projectRoot, "package.json")?.name;
+  if (typeof packageName === "string" && packageName.trim()) return packageName.trim();
 
   return path.basename(projectRoot);
 }

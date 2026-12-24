@@ -4,24 +4,24 @@ on:
   workflow_dispatch:
     inputs:
       stage:
-        description: 'Where the publish is recorded, and the npm tag it moves: dev (the default) or an epic environment name (ep + 6 lowercase letters or digits)'
+        description: "Where the publish is recorded, and the npm tag it moves: dev (the default) or an epic environment name (ep + 6 lowercase letters or digits)"
         required: false
         default: dev
         type: string
       commit:
-        description: 'Commit of this repository to publish; empty means the commit this run was started at'
+        description: "Commit of this repository to publish; empty means the commit this run was started at"
         required: false
-        default: ''
+        default: ""
         type: string
       remove:
-        description: 'Publish nothing and mark the newest deployment of the stage inactive; refused for dev'
+        description: "Publish nothing and mark the newest deployment of the stage inactive; refused for dev"
         required: false
         default: false
         type: boolean
       before:
-        description: 'JSON of what the repositories recorded as deployed before; unused here'
+        description: "JSON of what the repositories recorded as deployed before; unused here"
         required: false
-        default: '{}'
+        default: "{}"
         type: string
 
 jobs:
@@ -64,20 +64,20 @@ jobs:
           fi
 
       - uses: actions/checkout@v4
-        if: '!inputs.remove'
+        if: "!inputs.remove"
         with:
           ref: ${{ inputs.commit || github.sha }}
 
       - name: Set up Node.js
-        if: '!inputs.remove'
+        if: "!inputs.remove"
         uses: actions/setup-node@v4
         with:
-          node-version: '24'
-          registry-url: 'https://npm.pkg.github.com'
-          scope: '@sherlo-io'
+          node-version: "24"
+          registry-url: "https://npm.pkg.github.com"
+          scope: "@sherlo-io"
 
       - name: Download Sherlo packages
-        if: '!inputs.remove'
+        if: "!inputs.remove"
         run: ./scripts/init-env.sh
         env:
           CLIENT_STAGE: dev
@@ -85,18 +85,18 @@ jobs:
           GITHUB_PACKAGES_TOKEN: ${{ github.token }}
 
       - name: Install dependencies
-        if: '!inputs.remove'
+        if: "!inputs.remove"
         run: yarn
         env:
           GITHUB_PACKAGES_TOKEN: ${{ github.token }}
 
       - name: Build packages
-        if: '!inputs.remove'
+        if: "!inputs.remove"
         run: yarn build
 
       - name: Prepare and publish to GitHub Packages
         id: publish
-        if: '!inputs.remove'
+        if: "!inputs.remove"
         run: |
           VERSION=$(node -p "require('./lerna.json').version")
           DEV_VERSION="${VERSION}-dev.${GITHUB_RUN_ID}"
@@ -131,7 +131,7 @@ jobs:
           PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
 
       - name: Record the GitHub deployment
-        if: '!inputs.remove'
+        if: "!inputs.remove"
         env:
           COMMIT: ${{ inputs.commit || github.sha }}
           BRANCH: ${{ github.ref_name }}

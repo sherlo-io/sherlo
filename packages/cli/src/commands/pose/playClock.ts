@@ -8,8 +8,8 @@
  * stamps on what it wrote are the same on every machine. A wait on the browser, a file or the
  * bundler is real and is not shortened: only intervals are replaced, never `setTimeout`.
  */
-import fs from 'fs';
-import path from 'path';
+import fs from "fs";
+import path from "path";
 
 /** How long every wait takes, in virtual milliseconds. */
 export const PLAY_WAIT_MS = 2000;
@@ -27,7 +27,7 @@ export type PlayClock = {
 
 export function createPlayClock(
   realClearInterval: (timer: never) => void,
-  realSetInterval: (callback: () => void, delay: number) => { unref(): unknown }
+  realSetInterval: (callback: () => void, delay: number) => { unref(): unknown },
 ): PlayClock {
   /** The longest delay a timer takes. One set for it is one that never comes due. */
   const NEVER = 2 ** 31 - 1;
@@ -77,27 +77,27 @@ export function buildPlayCast(params: {
     width: params.width,
     height: params.height ?? 24,
     timestamp: params.startedAtEpochSeconds ?? 0,
-    env: { TERM: 'xterm-256color' },
+    env: { TERM: "xterm-256color" },
     command: params.command,
   };
 
   const lines = [JSON.stringify(header)];
   for (const { atMs, data } of params.chunks) {
-    if (data === '') continue;
-    lines.push(JSON.stringify([Math.round(atMs * 1000) / 1_000_000, 'o', data]));
+    if (data === "") continue;
+    lines.push(JSON.stringify([Math.round(atMs * 1000) / 1_000_000, "o", data]));
   }
 
-  return lines.join('\n') + '\n';
+  return lines.join("\n") + "\n";
 }
 
 /** The text a cast replays to: every event's data, in order. */
 export function castText(cast: string): string {
   return cast
-    .split('\n')
+    .split("\n")
     .slice(1)
-    .filter((line) => line !== '')
+    .filter((line) => line !== "")
     .map((line) => (JSON.parse(line) as [number, string, string])[2])
-    .join('');
+    .join("");
 }
 
 /**
@@ -109,7 +109,7 @@ export function castText(cast: string): string {
  * with the time of the write its first byte came in, so a spinner's frame keeps its own tick.
  */
 export function cutAtTerminators(chunks: readonly PlayChunk[]): PlayChunk[] {
-  const text = chunks.map(({ data }) => data).join('');
+  const text = chunks.map(({ data }) => data).join("");
   const startOfWrite: Array<{ offset: number; atMs: number }> = [];
   let offset = 0;
   for (const { atMs, data } of chunks) {
@@ -129,7 +129,7 @@ export function cutAtTerminators(chunks: readonly PlayChunk[]): PlayChunk[] {
 
   // eslint-disable-next-line no-control-regex -- the escape character is what is looked for
   for (const match of text.matchAll(/\r\n|\r|\n|\u001b\[[0-9;?]*[A-LN-Za-ln-z]/g)) {
-    const isEscape = match[0].startsWith('\u001b');
+    const isEscape = match[0].startsWith("\u001b");
     if (isEscape) cutAt(match.index);
     cutAt(match.index + match[0].length);
   }
@@ -141,7 +141,7 @@ export function cutAtTerminators(chunks: readonly PlayChunk[]): PlayChunk[] {
 /** The writes a cast carries: cut at terminators, then each piece through `mask`. */
 export function maskedPlayChunks(
   chunks: readonly PlayChunk[],
-  mask: (text: string) => string
+  mask: (text: string) => string,
 ): PlayChunk[] {
   return cutAtTerminators(chunks).map(({ atMs, data }) => ({ atMs, data: mask(data) }));
 }
@@ -149,7 +149,7 @@ export function maskedPlayChunks(
 /** Write the cast of `chunks` to `castFile`, making its folder first when it is missing. */
 export function writePlayCast(castFile: string, chunks: PlayChunk[], width: number): void {
   fs.mkdirSync(path.dirname(path.resolve(castFile)), { recursive: true });
-  fs.writeFileSync(castFile, buildPlayCast({ chunks, command: 'npx sherlo pose', width }));
+  fs.writeFileSync(castFile, buildPlayCast({ chunks, command: "npx sherlo pose", width }));
 }
 
 type IntervalGlobals = {
@@ -217,14 +217,14 @@ export function holdTheRedrawsStill(): () => void {
  */
 export function answeringAfterTheWait<Calls extends object>(
   calls: Calls,
-  clock: PlayClock | undefined
+  clock: PlayClock | undefined,
 ): Calls {
   if (!clock) return calls;
 
   return new Proxy(calls, {
     get(target, property, receiver) {
       const member = Reflect.get(target, property, receiver);
-      if (typeof member !== 'function' || property === 'refusals' || property === 'unusedCalls') {
+      if (typeof member !== "function" || property === "refusals" || property === "unusedCalls") {
         return member;
       }
       return async (...args: unknown[]) => {

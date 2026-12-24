@@ -11,15 +11,15 @@
  * devices at all, or with devices the tool does not know, goes on to the ordinary checks, which
  * refuse it in their own words.
  */
-import type { Platform } from '@sherlo/api-types';
-import { DEVICES_OPTION } from '../../constants';
-import getPlatformsToTest from '../../helpers/getPlatformsToTest';
-import getNormalizedConfig from '../../helpers/getValidatedCommandParams/getNormalizedConfig';
-import getNormalizedOptions from '../../helpers/getValidatedCommandParams/getNormalizedOptions';
-import getOptionsWithDefaults from '../../helpers/getValidatedCommandParams/getOptionsWithDefaults';
-import { emit } from '../../helpers/transcriptSink';
-import type { Config, Options } from '../../types';
-import { THIS_COMMAND } from './constants';
+import type { Platform } from "@sherlo/api-types";
+import { DEVICES_OPTION } from "../../constants";
+import getPlatformsToTest from "../../helpers/getPlatformsToTest";
+import getNormalizedConfig from "../../helpers/getValidatedCommandParams/getNormalizedConfig";
+import getNormalizedOptions from "../../helpers/getValidatedCommandParams/getNormalizedOptions";
+import getOptionsWithDefaults from "../../helpers/getValidatedCommandParams/getOptionsWithDefaults";
+import { emit } from "../../helpers/transcriptSink";
+import type { Config, Options } from "../../types";
+import { THIS_COMMAND } from "./constants";
 
 /**
  * True when this run is a `--platform` job whose config tests nothing on that platform - and then
@@ -38,10 +38,10 @@ export function endsAsPlatformNotInConfig(passedOptions: Options<THIS_COMMAND>):
   if (configuredPlatforms.includes(askedPlatform)) return false;
 
   emit({
-    kind: 'platform-row',
+    kind: "platform-row",
     row: {
       platform: askedPlatform,
-      appBuild: 'skipped-not-in-config',
+      appBuild: "skipped-not-in-config",
       ...(options[DEVICES_OPTION] !== undefined && { devicesFromOption: true }),
     },
   });

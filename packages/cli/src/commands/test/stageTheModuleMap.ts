@@ -1,10 +1,10 @@
-import zlib from 'zlib';
-import type { Platform } from '@sherlo/api-types';
-import { PLATFORM_LABEL } from '../../constants';
-import logWarning from '../../helpers/logWarning';
-import { serverCalls } from '../../seams/serverCalls';
-import type { ValidatedModuleManifest } from './readModuleManifest';
-import { putBuffer, type StagedUploadUrlsWithManifest } from './uploadStagedArtifacts';
+import zlib from "zlib";
+import type { Platform } from "@sherlo/api-types";
+import { PLATFORM_LABEL } from "../../constants";
+import logWarning from "../../helpers/logWarning";
+import { serverCalls } from "../../seams/serverCalls";
+import type { ValidatedModuleManifest } from "./readModuleManifest";
+import { putBuffer, type StagedUploadUrlsWithManifest } from "./uploadStagedArtifacts";
 
 /**
  * A MODULE MAP STAGED WHERE THE SERVICE OFFERS IT, so the run captures only what changed and the
@@ -44,7 +44,7 @@ export async function stageTheModuleMap({
 
     await putBuffer({
       platform,
-      label: 'module manifest',
+      label: "module manifest",
       uploadUrl: slot.url,
       buffer: zlib.gzipSync(moduleMap.raw),
     });
@@ -54,7 +54,7 @@ export async function stageTheModuleMap({
       message:
         `Failed to upload the ${PLATFORM_LABEL[platform]} module manifest ` +
         `(${error instanceof Error ? error.message : String(error)}); ` +
-        'continuing without it.',
+        "continuing without it.",
     });
     return undefined;
   }

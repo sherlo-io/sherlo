@@ -9,16 +9,16 @@
  * An app upgraded from 8 keeps `.storybook`, and a lookup of
  * `.rnstorybook` alone counted its examples as the app's stories and named a missing folder.
  */
-import fs from 'fs';
-import path from 'path';
-import getCwd from '../../../helpers/getCwd';
-import readMetroConfigState from '../metroConfig/readMetroConfigState';
+import fs from "fs";
+import path from "path";
+import getCwd from "../../../helpers/getCwd";
+import readMetroConfigState from "../metroConfig/readMetroConfigState";
 
 /** The folder Storybook 9 and later lays its files in, the one setup's installer writes. */
-export const NEWEST_STORYBOOK_FOLDER = '.rnstorybook';
+export const NEWEST_STORYBOOK_FOLDER = ".rnstorybook";
 
 /** Storybook's own default folders, newest first - the order the Metro wrapper tries them in. */
-export const DEFAULT_STORYBOOK_FOLDERS = [NEWEST_STORYBOOK_FOLDER, '.storybook'];
+export const DEFAULT_STORYBOOK_FOLDERS = [NEWEST_STORYBOOK_FOLDER, ".storybook"];
 
 /**
  * The folder relative to the app's folder (`.storybook`), or null when the app has none.
@@ -34,8 +34,8 @@ function storybookFolder(): string | null {
   const { path: metroConfigPath, code } = readMetroConfigState();
   const configPath = code?.configPath;
   if (metroConfigPath && configPath) {
-    const base = configPath.against === 'config-folder' ? path.dirname(metroConfigPath) : getCwd();
-    return path.relative(getCwd(), path.resolve(base, configPath.path)) || '.';
+    const base = configPath.against === "config-folder" ? path.dirname(metroConfigPath) : getCwd();
+    return path.relative(getCwd(), path.resolve(base, configPath.path)) || ".";
   }
 
   return DEFAULT_STORYBOOK_FOLDERS.find((name) => fs.existsSync(path.join(getCwd(), name))) ?? null;
@@ -48,7 +48,7 @@ export default storybookFolder;
  * the file the person opens, never a guess. With none there yet, the `.ts` Storybook's installer
  * writes.
  */
-export function storybookFile(folder: string, baseName: 'index' | 'main'): string {
+export function storybookFile(folder: string, baseName: "index" | "main"): string {
   const base = path.posix.join(folder, baseName);
   return firstExistingFile(getCwd(), [base]) ?? `${base}.ts`;
 }
@@ -63,11 +63,11 @@ export function storybookFile(folder: string, baseName: 'index' | 'main'): strin
 export function firstExistingFile(
   root: string,
   baseNames: string[],
-  order: 'typescript-first' | string[] = 'typescript-first'
+  order: "typescript-first" | string[] = "typescript-first",
 ): string | null {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const sourceFiles = require('../../../../../react-native-storybook/metro/sourceFiles') as {
-    firstExistingSourceFile(basePath: string, order: 'typescript-first' | string[]): string | null;
+  const sourceFiles = require("../../../../../react-native-storybook/metro/sourceFiles") as {
+    firstExistingSourceFile(basePath: string, order: "typescript-first" | string[]): string | null;
   };
   for (const baseName of baseNames) {
     const found = sourceFiles.firstExistingSourceFile(path.join(root, baseName), order);

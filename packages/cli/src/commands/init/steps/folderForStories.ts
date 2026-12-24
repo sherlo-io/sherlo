@@ -10,23 +10,23 @@
  * is loaded without its subfolders (../../../render/initLines storiesGlob), so the list never
  * reaches node_modules.
  */
-import path from 'path';
-import { EXPO_ROUTER_PACKAGE_NAME } from '../../../constants';
-import { getCwd } from '../../../helpers';
-import { isPathOfKind } from '../../../helpers/isFile';
-import getDeclaredPackageVersion from '../requirements/getDeclaredPackageVersion';
-import { firstStoryFile } from './hasStoriesOfItsOwn';
-import rootComponentFile from './rootComponentFile';
+import path from "path";
+import { EXPO_ROUTER_PACKAGE_NAME } from "../../../constants";
+import { getCwd } from "../../../helpers";
+import { isPathOfKind } from "../../../helpers/isFile";
+import getDeclaredPackageVersion from "../requirements/getDeclaredPackageVersion";
+import { firstStoryFile } from "./hasStoriesOfItsOwn";
+import rootComponentFile from "./rootComponentFile";
 
 async function folderForStories(): Promise<string> {
   const firstStory = firstStoryFile();
   if (firstStory) return path.posix.dirname(firstStory);
 
-  if (isPathOfKind(path.join(getCwd(), 'src'), 'folder')) return 'src';
+  if (isPathOfKind(path.join(getCwd(), "src"), "folder")) return "src";
 
   const hasExpoRouter = !!(await getDeclaredPackageVersion(EXPO_ROUTER_PACKAGE_NAME));
   const rootComponent = await rootComponentFile(hasExpoRouter);
-  if (!rootComponent.found) return '.';
+  if (!rootComponent.found) return ".";
   const rootComponentFolder = path.posix.dirname(rootComponent.file);
   return hasExpoRouter ? path.posix.dirname(rootComponentFolder) : rootComponentFolder;
 }

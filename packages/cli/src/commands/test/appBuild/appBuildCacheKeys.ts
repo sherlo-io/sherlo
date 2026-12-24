@@ -3,13 +3,13 @@
  * them): the key of a base fingerprint, and the second key of a build whose `pod install` rewrote a
  * file the fingerprint reads. Tested in ./__tests__/buildApps.
  */
-import type { Platform } from '@sherlo/api-types';
-import { reporting } from '../../../helpers';
-import type { AppBuildCommand } from '../../../render/appBuild';
-import { ANDROID_REQUIRED_ABIS } from '../../../constants';
-import { appBuilder } from '../../../seams/appBuilder';
-import { nativeBuild } from '../../../seams/nativeBuild';
-import { type BuildSettings, buildSettingsDigest } from './buildSettings';
+import type { Platform } from "@sherlo/api-types";
+import { reporting } from "../../../helpers";
+import type { AppBuildCommand } from "../../../render/appBuild";
+import { ANDROID_REQUIRED_ABIS } from "../../../constants";
+import { appBuilder } from "../../../seams/appBuilder";
+import { nativeBuild } from "../../../seams/nativeBuild";
+import { type BuildSettings, buildSettingsDigest } from "./buildSettings";
 
 /** How many hex characters of the build settings digest a cache key carries. */
 const SETTINGS_DIGEST_IN_KEY = 12;
@@ -37,8 +37,8 @@ export function cacheKeyOf({
   linksSherlo?: boolean;
 }): string {
   const settingsDigest = buildSettingsDigest(settings, platform).slice(0, SETTINGS_DIGEST_IN_KEY);
-  const processorKinds = platform === 'android' ? `-${ANDROID_REQUIRED_ABIS.join('-')}` : '';
-  return `${platform}-${baseFingerprint}-${settingsDigest}${processorKinds}${linksSherlo ? '-sherlo' : ''}`;
+  const processorKinds = platform === "android" ? `-${ANDROID_REQUIRED_ABIS.join("-")}` : "";
+  return `${platform}-${baseFingerprint}-${settingsDigest}${processorKinds}${linksSherlo ? "-sherlo" : ""}`;
 }
 
 /**

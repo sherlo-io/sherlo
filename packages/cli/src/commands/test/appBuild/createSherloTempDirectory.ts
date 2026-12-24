@@ -7,12 +7,12 @@
  * day. It is written through the project's one `.sherlo/` writer (./cacheFolder), whose
  * `.sherlo/.gitignore` keeps the file in EAS's upload without anyone editing their own `.gitignore`.
  */
-import fs from 'fs';
-import path from 'path';
-import type { Platform } from '@sherlo/api-types';
-import { SHERLO_TEMP_DATA_FILENAME } from '../../../constants';
-import type { BaseFingerprints } from '../../../helpers/fingerprint';
-import { makeProjectSherloFolder } from './cacheFolder';
+import fs from "fs";
+import path from "path";
+import type { Platform } from "@sherlo/api-types";
+import { SHERLO_TEMP_DATA_FILENAME } from "../../../constants";
+import type { BaseFingerprints } from "../../../helpers/fingerprint";
+import { makeProjectSherloFolder } from "./cacheFolder";
 
 /** What the hand-over file holds. */
 export type HandOverFile = {
@@ -53,7 +53,7 @@ function createSherloTempDirectory(projectRoot: string, handOver: HandOverFile):
 
   fs.writeFileSync(
     path.join(sherloFolder, SHERLO_TEMP_DATA_FILENAME),
-    JSON.stringify(handOver, null, 2)
+    JSON.stringify(handOver, null, 2),
   );
 }
 

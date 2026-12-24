@@ -28,37 +28,37 @@ import {
   pngWithoutSceneRefusal,
   sceneWithStoryRefusal,
   stopOnRepeatRefusal,
-} from '../../constants';
-import { throwError } from '../../helpers';
-import getCwd from '../../helpers/getCwd';
-import { sceneIdsOfApp } from '../../seams/sceneDevice';
-import { emit } from '../../helpers/transcriptSink';
-import { EXIT_BLOCK } from '../../helpers/exitCodes';
-import exitAfterOutput from '../../helpers/exitAfterOutput';
-import { STABILIZATION_SETTINGS } from '../../seams/bundlerLine';
-import { captureSocket } from '../../seams/captureSocket';
-import { deviceState, isTarget } from '../../seams/deviceState';
+} from "../../constants";
+import { throwError } from "../../helpers";
+import getCwd from "../../helpers/getCwd";
+import { sceneIdsOfApp } from "../../seams/sceneDevice";
+import { emit } from "../../helpers/transcriptSink";
+import { EXIT_BLOCK } from "../../helpers/exitCodes";
+import exitAfterOutput from "../../helpers/exitAfterOutput";
+import { STABILIZATION_SETTINGS } from "../../seams/bundlerLine";
+import { captureSocket } from "../../seams/captureSocket";
+import { deviceState, isTarget } from "../../seams/deviceState";
 import {
   CAPTURES_FOLDER,
   guardCapture,
   pictureKeptFor,
   sceneCameUp,
-} from '../../seams/localCaptures';
-import { readPort } from '../../helpers/readPort';
-import { keepTheCapture, openCapture, runScene, savePicture } from './runScene';
-import type { CaptureResult } from '../../seams/captureSocket';
-import type { PortTheAppAsks } from '../../seams/appBundlerPort';
-import type { CaptureOptions } from './captureOptions';
-import type { SceneCaptureResult } from '../../seams/liveScene';
-import type { CapturedStory } from '../../render/capturedStory';
-import { pngPictureWritten } from '../../render/capturedScene';
-import type { CapturedScene } from '../../render/capturedScene';
-import type { NoAppEnding } from '../../render/noAppLines';
-import { lineAfterScene } from '../../render/lineAfterScene';
-import { sceneCauseOf } from '../../seams/sceneCause';
-import type { CauseStreak } from '../../seams/sceneCause';
-import { outcomeOf } from '../../render/sceneOutcome';
-import type { SceneOutcome } from '../../render/sceneOutcome';
+} from "../../seams/localCaptures";
+import { readPort } from "../../helpers/readPort";
+import { keepTheCapture, openCapture, runScene, savePicture } from "./runScene";
+import type { CaptureResult } from "../../seams/captureSocket";
+import type { PortTheAppAsks } from "../../seams/appBundlerPort";
+import type { CaptureOptions } from "./captureOptions";
+import type { SceneCaptureResult } from "../../seams/liveScene";
+import type { CapturedStory } from "../../render/capturedStory";
+import { pngPictureWritten } from "../../render/capturedScene";
+import type { CapturedScene } from "../../render/capturedScene";
+import type { NoAppEnding } from "../../render/noAppLines";
+import { lineAfterScene } from "../../render/lineAfterScene";
+import { sceneCauseOf } from "../../seams/sceneCause";
+import type { CauseStreak } from "../../seams/sceneCause";
+import { outcomeOf } from "../../render/sceneOutcome";
+import type { SceneOutcome } from "../../render/sceneOutcome";
 
 async function capture(passedOptions: CaptureOptions): Promise<void> {
   const storyId = passedOptions[STORY_OPTION];
@@ -80,7 +80,7 @@ async function capture(passedOptions: CaptureOptions): Promise<void> {
     throwError({ message: stopOnRepeatRefusal() });
   }
   if (sceneId && storyId) {
-    throwError({ message: sceneWithStoryRefusal('capture') });
+    throwError({ message: sceneWithStoryRefusal("capture") });
   }
   if (passedOptions[PNG_OPTION] && !sceneId) {
     throwError({ message: pngWithoutSceneRefusal() });
@@ -94,8 +94,8 @@ async function capture(passedOptions: CaptureOptions): Promise<void> {
     throwError({
       message:
         `\`npx sherlo capture\` needs the story to capture: \`--${STORY_OPTION} <id>\`.\n` +
-        '\n' +
-        '  A story id is what Storybook calls it, e.g. `foundation-typography--scales`.',
+        "\n" +
+        "  A story id is what Storybook calls it, e.g. `foundation-typography--scales`.",
     });
   }
 
@@ -109,7 +109,7 @@ async function capture(passedOptions: CaptureOptions): Promise<void> {
       port,
       settings: STABILIZATION_SETTINGS,
     });
-    if (keptFolder && target && isTarget(target) && answer.kind === 'captured') {
+    if (keptFolder && target && isTarget(target) && answer.kind === "captured") {
       await savePicture(target.device, keptFolder.screenPath);
     }
     return { answer, kept: await keepTheCapture(keptFolder, answer, target) };
@@ -121,24 +121,24 @@ async function capture(passedOptions: CaptureOptions): Promise<void> {
     process.stdout.write(`${JSON.stringify(answer, null, 2)}\n`);
   } else {
     const state = endingFor(answer, { storyId, port });
-    emit({ kind: 'captured-story', state, showTree: passedOptions[TREE_OPTION] });
+    emit({ kind: "captured-story", state, showTree: passedOptions[TREE_OPTION] });
 
     // The one door that puts the app's own log on a terminal: opt-in, and never woven into the
     // fixed screen above (see ../../render/capturedLog). 'no-bundler' / 'no-app' / 'no-such-story'
     // never reached an app, so there is no log to have asked for.
-    if (passedOptions[LOGS_OPTION] && (answer.kind === 'captured' || answer.kind === 'crashed')) {
-      emit({ kind: 'captured-log', logs: answer.logs ?? [] });
+    if (passedOptions[LOGS_OPTION] && (answer.kind === "captured" || answer.kind === "crashed")) {
+      emit({ kind: "captured-log", logs: answer.logs ?? [] });
     }
     if (kept) {
       emit({
-        kind: 'kept-capture',
+        kind: "kept-capture",
         id: storyId,
-        ...(answer.kind !== 'captured' && { picture: false as const }),
+        ...(answer.kind !== "captured" && { picture: false as const }),
       });
     }
   }
 
-  if (answer.kind !== 'captured') await exitAfterOutput(EXIT_BLOCK);
+  if (answer.kind !== "captured") await exitAfterOutput(EXIT_BLOCK);
 }
 
 export default capture;
@@ -153,11 +153,11 @@ async function listStories(passedOptions: CaptureOptions): Promise<void> {
   const port = readPort(passedOptions[PORT_OPTION]);
   const answer = await captureSocket().listStories({ port });
 
-  if (answer.kind === 'listed') {
+  if (answer.kind === "listed") {
     process.stdout.write(
       passedOptions[JSON_OPTION]
         ? `${JSON.stringify(answer.ids, null, 2)}\n`
-        : answer.ids.map((id) => `${id}\n`).join('')
+        : answer.ids.map((id) => `${id}\n`).join(""),
     );
     return;
   }
@@ -165,7 +165,7 @@ async function listStories(passedOptions: CaptureOptions): Promise<void> {
   if (passedOptions[JSON_OPTION]) {
     process.stdout.write(`${JSON.stringify(answer, null, 2)}\n`);
   } else {
-    emit({ kind: 'captured-story', state: endingFor(answer, { storyId: '', port }) });
+    emit({ kind: "captured-story", state: endingFor(answer, { storyId: "", port }) });
   }
   await exitAfterOutput(EXIT_BLOCK);
 }
@@ -183,9 +183,9 @@ async function captureScene(sceneId: string, passedOptions: CaptureOptions): Pro
     process.stdout.write(`${JSON.stringify(record, null, 2)}\n`);
   } else {
     const state = capturedSceneEnding(answer, port, discover);
-    emit({ kind: 'captured-scene', state, picture, showTree: passedOptions[TREE_OPTION] });
-    if (passedOptions[LOGS_OPTION] && answer.kind !== 'no-bundler' && answer.kind !== 'no-app') {
-      emit({ kind: 'captured-log', logs: answer.logs ?? [] });
+    emit({ kind: "captured-scene", state, picture, showTree: passedOptions[TREE_OPTION] });
+    if (passedOptions[LOGS_OPTION] && answer.kind !== "no-bundler" && answer.kind !== "no-app") {
+      emit({ kind: "captured-log", logs: answer.logs ?? [] });
     }
     if (kept) {
       // The same condition runScene keeps a picture by: only a scene that came up and threw nothing.
@@ -193,7 +193,7 @@ async function captureScene(sceneId: string, passedOptions: CaptureOptions): Pro
       const pictureSaved =
         pictureKeptFor(getCwd(), sceneId, answer).saves || pngPictureWritten(state, picture);
       emit({
-        kind: 'kept-capture',
+        kind: "kept-capture",
         id: sceneId,
         ...(!pictureSaved && { picture: false as const }),
       });
@@ -214,7 +214,7 @@ async function captureEveryScene(passedOptions: CaptureOptions): Promise<void> {
   const sceneIds = sceneIdsOfApp(getCwd());
   const asJson = passedOptions[JSON_OPTION] === true;
   if (sceneIds.length === 0 && !asJson) {
-    emit({ kind: 'no-scenes-to-capture' });
+    emit({ kind: "no-scenes-to-capture" });
     return;
   }
   let failed = false;
@@ -222,8 +222,8 @@ async function captureEveryScene(passedOptions: CaptureOptions): Promise<void> {
   const scenes: { sceneId: string; record: unknown }[] = [];
   const counts: Record<SceneOutcome, number> = {
     captured: 0,
-    'never-settled': 0,
-    'never-reached': 0,
+    "never-settled": 0,
+    "never-reached": 0,
     failed: 0,
   };
   for (const [index, sceneId] of sceneIds.entries()) {
@@ -238,16 +238,16 @@ async function captureEveryScene(passedOptions: CaptureOptions): Promise<void> {
       sceneCauseOf(answer),
       remaining,
       stopOnRepeat,
-      streak
+      streak,
     );
     streak = after.streak;
     const { stopping } = after;
     if (asJson) scenes.push({ sceneId, record });
-    else emit({ kind: 'scene-run-line', line: after.line });
+    else emit({ kind: "scene-run-line", line: after.line });
     // Code that does not build fails every scene the same way: it is said once, before the rest run.
-    if (answer.kind === 'bundle-does-not-build' && !asJson) {
+    if (answer.kind === "bundle-does-not-build" && !asJson) {
       emit({
-        kind: 'captured-scene',
+        kind: "captured-scene",
         state: capturedSceneEnding(answer, readPort(passedOptions[PORT_OPTION])),
       });
       break;
@@ -259,12 +259,12 @@ async function captureEveryScene(passedOptions: CaptureOptions): Promise<void> {
     process.stdout.write(`${JSON.stringify({ scenes }, null, 2)}\n`);
   } else {
     emit({
-      kind: 'all-scenes-summary',
+      kind: "all-scenes-summary",
       summary: {
         folder: CAPTURES_FOLDER,
         captured: counts.captured,
-        neverSettled: counts['never-settled'],
-        neverReached: counts['never-reached'],
+        neverSettled: counts["never-settled"],
+        neverReached: counts["never-reached"],
         failed: counts.failed,
       },
     });
@@ -275,7 +275,7 @@ async function captureEveryScene(passedOptions: CaptureOptions): Promise<void> {
 /** Whether a scene ending leaves the command with the block code; a discover capture's list is not a failure. */
 function sceneFailed(answer: SceneCaptureResult, discover: boolean): boolean {
   // A discover capture holds requests, so the scene often never gets ready: that is its list, not a failure.
-  return answer.kind !== 'scene' && !(discover && answer.kind === 'never-reached');
+  return answer.kind !== "scene" && !(discover && answer.kind === "never-reached");
 }
 
 /**
@@ -286,64 +286,64 @@ function sceneFailed(answer: SceneCaptureResult, discover: boolean): boolean {
  */
 function noAppEnding(
   answer: { why?: string; detail?: string; appAsks?: PortTheAppAsks },
-  port: number
+  port: number,
 ): NoAppEnding {
-  const refusedForItsCode = answer.why === 'old-code' || answer.why === 'no-launch-code';
+  const refusedForItsCode = answer.why === "old-code" || answer.why === "no-launch-code";
   const asks = answer.appAsks && { appAsks: answer.appAsks };
   return refusedForItsCode && answer.detail !== undefined
-    ? { kind: 'no-app', port, why: 'old-code', detail: answer.detail, ...asks }
-    : { kind: 'no-app', port, ...asks };
+    ? { kind: "no-app", port, why: "old-code", detail: answer.detail, ...asks }
+    : { kind: "no-app", port, ...asks };
 }
 
 /** What the screen shows for what the app answered about a scene: the bundler's refusals carry the port. */
 export function capturedSceneEnding(
   answer: SceneCaptureResult,
   port: number,
-  discover = false
+  discover = false,
 ): CapturedScene {
-  if (answer.kind === 'no-bundler') return { kind: answer.kind, port };
-  if (answer.kind === 'no-app') return noAppEnding(answer, port);
+  if (answer.kind === "no-bundler") return { kind: answer.kind, port };
+  if (answer.kind === "no-app") return noAppEnding(answer, port);
   // The screen has no ending of its own for a scene that kept its picture and had a request refused:
   // it shows the scene, with the refused requests it lists.
-  const shown = sceneCameUp(answer) ? { ...answer, kind: 'scene' as const } : answer;
+  const shown = sceneCameUp(answer) ? { ...answer, kind: "scene" as const } : answer;
   return discover ? { ...shown, discover: true } : shown;
 }
 
 /** What the screen shows for what the app answered. */
 export function endingFor(
   answer: CaptureResult,
-  run: { storyId: string; port: number }
+  run: { storyId: string; port: number },
 ): CapturedStory {
   switch (answer.kind) {
-    case 'no-bundler':
-      return { kind: 'no-bundler', port: run.port };
-    case 'no-app':
+    case "no-bundler":
+      return { kind: "no-bundler", port: run.port };
+    case "no-app":
       return noAppEnding(answer, run.port);
-    case 'no-such-story':
+    case "no-such-story":
       return {
-        kind: 'no-such-story',
+        kind: "no-such-story",
         storyId: run.storyId,
         known: answer.known,
         ...(answer.brokenFiles && { brokenFiles: answer.brokenFiles }),
       };
-    case 'crashed':
+    case "crashed":
       return {
-        kind: 'crashed',
+        kind: "crashed",
         storyId: answer.storyId,
         ...(answer.error && { error: answer.error }),
       };
-    case 'captured':
+    case "captured":
       if (answer.threw) {
         return {
-          kind: 'captured-and-threw',
+          kind: "captured-and-threw",
           storyId: answer.storyId,
           threw: answer.threw,
           tree: answer.tree,
         };
       }
-      if (answer.settled === 'timed-out') {
+      if (answer.settled === "timed-out") {
         return {
-          kind: 'never-settled',
+          kind: "never-settled",
           storyId: answer.storyId,
           seconds: STABILIZATION_SETTINGS.timeoutMs / 1000,
           ...(answer.changing && { changing: answer.changing }),
@@ -352,7 +352,7 @@ export function endingFor(
         };
       }
       return {
-        kind: 'captured',
+        kind: "captured",
         storyId: answer.storyId,
         settledMs: answer.settled.ms,
         frames: answer.settled.frames,

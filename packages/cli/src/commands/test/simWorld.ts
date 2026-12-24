@@ -52,27 +52,27 @@
  * once, each naming the offending file/story/field, and the run refuses. There
  * is no build to degrade to - the world IS the app.
  */
-import fs from 'fs';
-import path from 'path';
-import { SIM_WORLD_VERSION, type SimRunOutcome } from '@sherlo/api-types';
-import parseConfigFile from '../../helpers/getValidatedCommandParams/getNormalizedConfig/parseConfigFile';
-import resolveConfigPath from '../../helpers/getValidatedCommandParams/getNormalizedConfig/resolveConfigPath';
-import throwError from '../../helpers/throwError';
+import fs from "fs";
+import path from "path";
+import { SIM_WORLD_VERSION, type SimRunOutcome } from "@sherlo/api-types";
+import parseConfigFile from "../../helpers/getValidatedCommandParams/getNormalizedConfig/parseConfigFile";
+import resolveConfigPath from "../../helpers/getValidatedCommandParams/getNormalizedConfig/resolveConfigPath";
+import throwError from "../../helpers/throwError";
 
 /** The config field that declares a run's sim world - its presence IS sim mode. */
-export const SIMULATION_CONFIG_FIELD = 'simulation';
+export const SIMULATION_CONFIG_FIELD = "simulation";
 
 /** The conventional name of a world tree's directory. */
-export const SIM_WORLD_DIRNAME = 'sim-world';
+export const SIM_WORLD_DIRNAME = "sim-world";
 
 /** The world's own config, at the root of the tree. */
-export const SIM_WORLD_CONFIG_FILENAME = 'world.json';
+export const SIM_WORLD_CONFIG_FILENAME = "world.json";
 
 /** What a module file's name adds to the module path it stands for. */
-export const SIM_MODULE_FILE_SUFFIX = '.json';
+export const SIM_MODULE_FILE_SUFFIX = ".json";
 
 /** The run outcomes the API's executor understands, in the API's own spelling. */
-const RUN_OUTCOMES: SimRunOutcome[] = ['crash-on-launch', 'ok', 'system-error'];
+const RUN_OUTCOMES: SimRunOutcome[] = ["crash-on-launch", "ok", "system-error"];
 
 /** The one colour form the API's `parseSimWorld` accepts for a story's ground. */
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
@@ -147,7 +147,7 @@ export function resolveSimulationWorldPath(options: {
     return undefined;
   }
 
-  if (typeof simulation !== 'string' || simulation.trim() === '') {
+  if (typeof simulation !== "string" || simulation.trim() === "") {
     throwError({
       message:
         `\`${SIMULATION_CONFIG_FIELD}\` in ${configFilePath} must be a non-empty string - the path ` +
@@ -178,7 +178,7 @@ export function readSimWorld(dirPath: string): ValidatedSimWorld {
       message:
         `The sim world at ${dirPath} is not a directory. A world is a source TREE - ` +
         `a ${SIM_WORLD_CONFIG_FILENAME} plus one \`<module path>${SIM_MODULE_FILE_SUFFIX}\` ` +
-        'file per module.',
+        "file per module.",
     });
   }
 
@@ -187,7 +187,7 @@ export function readSimWorld(dirPath: string): ValidatedSimWorld {
     throwError({
       message:
         `The sim world at ${dirPath} is invalid:\n` +
-        problems.map((problem) => `  - ${problem}`).join('\n'),
+        problems.map((problem) => `  - ${problem}`).join("\n"),
     });
   }
 
@@ -209,7 +209,7 @@ export type SimWorldFile = {
  * instead of stopping at the first.
  */
 export function validateSimWorldTree(
-  files: SimWorldFile[]
+  files: SimWorldFile[],
 ): { world: SimWorld; problems: [] } | { world: null; problems: string[] } {
   const problems: string[] = [];
 
@@ -228,7 +228,7 @@ export function validateSimWorldTree(
   }
 
   if (modules.length === 0) {
-    problems.push('the world declares no modules');
+    problems.push("the world declares no modules");
   }
   modules.sort((a, b) => (a.path < b.path ? -1 : 1));
 
@@ -249,24 +249,24 @@ export function validateSimWorldTree(
  * never be a valid manifest key.
  */
 export function normalizeSimPath(declaredPath: string): string | { invalid: string } {
-  if (declaredPath.includes('\\')) {
-    return { invalid: 'contains a backslash - paths must be posix (`/`-separated)' };
+  if (declaredPath.includes("\\")) {
+    return { invalid: "contains a backslash - paths must be posix (`/`-separated)" };
   }
-  if (declaredPath.startsWith('/')) {
-    return { invalid: 'is absolute - paths must be project-relative' };
-  }
-
-  const normalized = declaredPath.startsWith('./') ? declaredPath.slice(2) : declaredPath;
-  if (normalized === '') {
-    return { invalid: 'is empty' };
+  if (declaredPath.startsWith("/")) {
+    return { invalid: "is absolute - paths must be project-relative" };
   }
 
-  const segments = normalized.split('/');
-  if (segments.some((segment) => segment === '')) {
-    return { invalid: 'contains an empty path segment' };
+  const normalized = declaredPath.startsWith("./") ? declaredPath.slice(2) : declaredPath;
+  if (normalized === "") {
+    return { invalid: "is empty" };
   }
-  if (segments.some((segment) => segment === '.' || segment === '..')) {
-    return { invalid: 'contains a `.` or `..` segment' };
+
+  const segments = normalized.split("/");
+  if (segments.some((segment) => segment === "")) {
+    return { invalid: "contains an empty path segment" };
+  }
+  if (segments.some((segment) => segment === "." || segment === "..")) {
+    return { invalid: "contains a `.` or `..` segment" };
   }
 
   return normalized;
@@ -282,16 +282,16 @@ export function normalizeSimPath(declaredPath: string): string | { invalid: stri
  * than an alphabetical accident.
  */
 export function formatCanonicalJson(value: unknown): string {
-  const lines = JSON.stringify(value, null, 2).split('\n');
+  const lines = JSON.stringify(value, null, 2).split("\n");
   const spaced: string[] = [];
 
   for (const line of lines) {
     spaced.push(line);
     // A line ending in a comma is a sibling that something else follows.
-    if (line.endsWith(',')) spaced.push('');
+    if (line.endsWith(",")) spaced.push("");
   }
 
-  return spaced.join('\n') + '\n';
+  return spaced.join("\n") + "\n";
 }
 
 /** The canonical bytes of one module file. */
@@ -314,7 +314,7 @@ export function formatSimModuleFile(module: SimModule): string {
 }
 
 /** The canonical bytes of the world's own config. */
-export function formatSimWorldConfig(world: Pick<SimWorld, 'simVersion' | 'run'>): string {
+export function formatSimWorldConfig(world: Pick<SimWorld, "simVersion" | "run">): string {
   return formatCanonicalJson({
     simVersion: world.simVersion,
     run: { outcome: world.run.outcome },
@@ -334,33 +334,33 @@ function readWorldTreeFiles(dirPath: string): SimWorldFile[] {
 
   const walk = (absoluteDir: string, relativeDir: string): void => {
     for (const entry of fs.readdirSync(absoluteDir, { withFileTypes: true })) {
-      if (entry.name.startsWith('.')) continue;
+      if (entry.name.startsWith(".")) continue;
 
       const absolute = path.join(absoluteDir, entry.name);
-      const relative = relativeDir === '' ? entry.name : `${relativeDir}/${entry.name}`;
+      const relative = relativeDir === "" ? entry.name : `${relativeDir}/${entry.name}`;
 
       if (entry.isDirectory()) {
         walk(absolute, relative);
       } else {
-        files.push({ relativePath: relative, text: fs.readFileSync(absolute, 'utf8') });
+        files.push({ relativePath: relative, text: fs.readFileSync(absolute, "utf8") });
       }
     }
   };
 
-  walk(dirPath, '');
+  walk(dirPath, "");
   files.sort((a, b) => (a.relativePath < b.relativePath ? -1 : 1));
 
   return files;
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 /** Parse one file, naming it in every problem it produces. */
 function parseFileJson(
   file: SimWorldFile,
-  problems: string[]
+  problems: string[],
 ): Record<string, unknown> | undefined {
   let value: unknown;
   try {
@@ -368,7 +368,7 @@ function parseFileJson(
   } catch (error) {
     problems.push(
       `${file.relativePath} is not valid JSON ` +
-        `(${error instanceof Error ? error.message : String(error)})`
+        `(${error instanceof Error ? error.message : String(error)})`,
     );
     return undefined;
   }
@@ -392,14 +392,14 @@ function checkCanonicalBytes(file: SimWorldFile, canonical: string, problems: st
   problems.push(
     `${file.relativePath} is not in canonical form - rewrite it as two-space JSON with one ` +
       "value per line, the format's key order, and a blank line after every line ending in a " +
-      'comma. That spacing is what lets two branches editing neighbouring fields merge, so it ' +
-      'is checked rather than trusted'
+      "comma. That spacing is what lets two branches editing neighbouring fields merge, so it " +
+      "is checked rather than trusted",
   );
 }
 
 function validateWorldConfig(
   file: SimWorldFile,
-  problems: string[]
+  problems: string[],
 ): { outcome: SimRunOutcome } | undefined {
   const value = parseFileJson(file, problems);
   if (!value) return undefined;
@@ -407,7 +407,7 @@ function validateWorldConfig(
   if (value.simVersion !== SIM_WORLD_VERSION) {
     problems.push(
       `${file.relativePath} \`simVersion\` must be the number ${SIM_WORLD_VERSION} ` +
-        `(got ${JSON.stringify(value.simVersion)})`
+        `(got ${JSON.stringify(value.simVersion)})`,
     );
   }
 
@@ -417,10 +417,10 @@ function validateWorldConfig(
   }
 
   const outcome = value.run.outcome;
-  if (typeof outcome !== 'string' || !RUN_OUTCOMES.includes(outcome as SimRunOutcome)) {
+  if (typeof outcome !== "string" || !RUN_OUTCOMES.includes(outcome as SimRunOutcome)) {
     problems.push(
       `${file.relativePath} \`run.outcome\` ${JSON.stringify(outcome)} is not recognized - use ` +
-        RUN_OUTCOMES.map((name) => `"${name}"`).join(', ')
+        RUN_OUTCOMES.map((name) => `"${name}"`).join(", "),
     );
     return undefined;
   }
@@ -435,13 +435,13 @@ function validateModuleFile(file: SimWorldFile, problems: string[]): SimModule |
   if (!file.relativePath.endsWith(SIM_MODULE_FILE_SUFFIX)) {
     problems.push(
       `${file.relativePath} is not a module file - every file but ${SIM_WORLD_CONFIG_FILENAME} ` +
-        `must be named \`<module path>${SIM_MODULE_FILE_SUFFIX}\``
+        `must be named \`<module path>${SIM_MODULE_FILE_SUFFIX}\``,
     );
     return undefined;
   }
 
   const modulePath = normalizeSimPath(file.relativePath.slice(0, -SIM_MODULE_FILE_SUFFIX.length));
-  if (typeof modulePath !== 'string') {
+  if (typeof modulePath !== "string") {
     problems.push(`${file.relativePath} names a module path that ${modulePath.invalid}`);
     return undefined;
   }
@@ -451,7 +451,7 @@ function validateModuleFile(file: SimWorldFile, problems: string[]): SimModule |
 
   let valid = true;
 
-  if (typeof value.content !== 'string') {
+  if (typeof value.content !== "string") {
     problems.push(`${file.relativePath} must have string \`content\``);
     valid = false;
   }
@@ -483,13 +483,13 @@ function validateModuleFile(file: SimWorldFile, problems: string[]): SimModule |
 function validateImports(
   value: unknown,
   filePath: string,
-  problems: string[]
+  problems: string[],
 ): string[] | undefined {
   if (value === undefined) return [];
 
   if (!Array.isArray(value) || value.length === 0) {
     problems.push(
-      `${filePath} \`imports\` must be a non-empty array of module paths, or be absent`
+      `${filePath} \`imports\` must be a non-empty array of module paths, or be absent`,
     );
     return undefined;
   }
@@ -498,14 +498,14 @@ function validateImports(
   let valid = true;
 
   for (const declared of value) {
-    if (typeof declared !== 'string') {
+    if (typeof declared !== "string") {
       problems.push(`${filePath} \`imports\` entries must be module path strings`);
       valid = false;
       continue;
     }
 
     const normalized = normalizeSimPath(declared);
-    if (typeof normalized !== 'string') {
+    if (typeof normalized !== "string") {
       problems.push(`${filePath} import "${declared}" ${normalized.invalid}`);
       valid = false;
       continue;
@@ -523,7 +523,7 @@ function validateImports(
   if (!valid) return undefined;
 
   const sorted = [...imports].sort();
-  if (sorted.join('\n') !== imports.join('\n')) {
+  if (sorted.join("\n") !== imports.join("\n")) {
     problems.push(`${filePath} \`imports\` must be sorted`);
     return undefined;
   }
@@ -534,7 +534,7 @@ function validateImports(
 function validateStories(
   value: unknown,
   filePath: string,
-  problems: string[]
+  problems: string[],
 ): SimStory[] | undefined {
   if (value === undefined) return [];
 
@@ -555,7 +555,7 @@ function validateStories(
   if (!valid) return undefined;
 
   const sorted = [...stories].sort((a, b) => (a.id < b.id ? -1 : 1));
-  if (sorted.map((story) => story.id).join('\n') !== stories.map((story) => story.id).join('\n')) {
+  if (sorted.map((story) => story.id).join("\n") !== stories.map((story) => story.id).join("\n")) {
     problems.push(`${filePath} \`stories\` must be sorted by id`);
     return undefined;
   }
@@ -571,14 +571,14 @@ function validateStory(value: unknown, label: string, problems: string[]): SimSt
 
   let valid = true;
 
-  if (typeof value.id !== 'string' || value.id === '') {
+  if (typeof value.id !== "string" || value.id === "") {
     problems.push(`${label} must have a non-empty string \`id\``);
     valid = false;
   }
 
-  for (const field of ['title', 'name'] as const) {
+  for (const field of ["title", "name"] as const) {
     const declared = value[field];
-    if (declared !== undefined && (typeof declared !== 'string' || declared === '')) {
+    if (declared !== undefined && (typeof declared !== "string" || declared === "")) {
       problems.push(`${label} \`${field}\` must be a non-empty string when present`);
       valid = false;
     }
@@ -590,10 +590,10 @@ function validateStory(value: unknown, label: string, problems: string[]): SimSt
     valid = false;
   }
 
-  if (!isPlainObject(value.render) || typeof value.render.text !== 'string') {
+  if (!isPlainObject(value.render) || typeof value.render.text !== "string") {
     problems.push(`${label} must have a \`render\` object with string \`text\``);
     valid = false;
-  } else if (typeof value.render.bg !== 'string' || !HEX_COLOR.test(value.render.bg)) {
+  } else if (typeof value.render.bg !== "string" || !HEX_COLOR.test(value.render.bg)) {
     // The API's own renderer refuses anything else, so accepting it here would
     // only move the refusal to a place the fixture author cannot see it.
     problems.push(`${label} \`render.bg\` must be a \`#rrggbb\` colour`);
@@ -621,7 +621,7 @@ function checkImportTargetsExist(modules: SimModule[], problems: string[]): void
     for (const imported of module.imports) {
       if (!declaredPaths.has(imported)) {
         problems.push(
-          `${module.path}${SIM_MODULE_FILE_SUFFIX} imports "${imported}", which no file declares`
+          `${module.path}${SIM_MODULE_FILE_SUFFIX} imports "${imported}", which no file declares`,
         );
       }
     }
@@ -637,7 +637,7 @@ function checkStoryIdsAreUnique(modules: SimModule[], problems: string[]): void 
       const other = fileById.get(story.id);
       if (other !== undefined) {
         problems.push(
-          `story id "${story.id}" is declared by both ${other} and ${module.path} - ids must be unique`
+          `story id "${story.id}" is declared by both ${other} and ${module.path} - ids must be unique`,
         );
         continue;
       }

@@ -17,12 +17,12 @@
  * complete to be worth anything: one missed read and a posed run inherits the machine it ran on.
  * Swapping the environment itself is complete by construction, which is the property that matters.
  */
-import { quotedShellWord } from '../commands/init/typedInitCommand';
-import type { GitInfo } from '../helpers/getGitInfo';
-import { degradeGitInfo, readGitInfoFromDisk } from '../helpers/getGitInfo';
-import { LIVE_WEB_APP } from '../helpers/getAppDomain';
-import { emit } from '../helpers/transcriptSink';
-import { workstation } from './workstation';
+import { quotedShellWord } from "../commands/init/typedInitCommand";
+import type { GitInfo } from "../helpers/getGitInfo";
+import { degradeGitInfo, readGitInfoFromDisk } from "../helpers/getGitInfo";
+import { LIVE_WEB_APP } from "../helpers/getAppDomain";
+import { emit } from "../helpers/transcriptSink";
+import { workstation } from "./workstation";
 
 /** A git read, through the workstation seam. */
 function readGit(params: { command: string; projectRoot: string }): Promise<string> {
@@ -68,10 +68,10 @@ export type Surroundings = {
  *     unknown         - no repository, or the git read failed: nothing is known either way
  */
 export type FolderHistory =
-  | { held: 'in-last-commit' }
-  | { held: 'deleted'; commit: string }
-  | { held: 'never' }
-  | { held: 'unknown' };
+  | { held: "in-last-commit" }
+  | { held: "deleted"; commit: string }
+  | { held: "never" }
+  | { held: "unknown" };
 
 /**
  * More sleeps than any pose scripts polls for: one sleep follows each poll, and a pose scripts its
@@ -87,10 +87,10 @@ export const liveSurroundings: Surroundings = {
   readGitInfo: readGitInfoFromDisk,
   readGitRemotes: async (projectRoot) => {
     // A failed read (no repository, no git) answers like a repository with no remote.
-    const printed = await readGit({ command: 'git remote -v', projectRoot }).catch(() => '');
+    const printed = await readGit({ command: "git remote -v", projectRoot }).catch(() => "");
     // Each line reads `<name>  <address> (fetch)`; the push lines repeat the same addresses.
     const fetchAddresses = printed
-      .split('\n')
+      .split("\n")
       .map((line) => /^\S+\s+(.+?)\s+\(fetch\)$/.exec(line.trim())?.[1])
       .filter((address): address is string => address !== undefined);
     return [...new Set(fetchAddresses)];
@@ -100,14 +100,14 @@ export const liveSurroundings: Surroundings = {
     const quotedFolder = quotedShellWord(folder);
     try {
       // A folder outside a repository, or any git read that failed, is unknown.
-      await read('git rev-parse --git-dir');
-      if ((await read(`git ls-tree HEAD -- ${quotedFolder}`)) !== '') {
-        return { held: 'in-last-commit' };
+      await read("git rev-parse --git-dir");
+      if ((await read(`git ls-tree HEAD -- ${quotedFolder}`)) !== "") {
+        return { held: "in-last-commit" };
       }
       const commit = await read(`git log -1 --diff-filter=D --format=%h -- ${quotedFolder}`);
-      return commit === '' ? { held: 'never' } : { held: 'deleted', commit };
+      return commit === "" ? { held: "never" } : { held: "deleted", commit };
     } catch {
-      return { held: 'unknown' };
+      return { held: "unknown" };
     }
   },
   now: () => Date.now(),
@@ -121,7 +121,7 @@ export const liveSurroundings: Surroundings = {
  */
 export function getGitInfo(
   projectRoot: string,
-  options?: { branchOverride?: string }
+  options?: { branchOverride?: string },
 ): Promise<GitInfo> {
   return surroundings().readGitInfo(projectRoot, options);
 }
@@ -163,8 +163,8 @@ export type PosedGit =
        */
       gone?: Array<{ folder: string; deletedIn: string | null }>;
     }
-  | 'none'
-  | 'unavailable';
+  | "none"
+  | "unavailable";
 
 /**
  * The surroundings a pose declares.
@@ -219,7 +219,7 @@ export function posedSurroundings({
       if (sleepsSoFar > MOST_SLEEPS_IN_A_POSED_RUN) {
         throw new Error(
           `the posed run slept ${MOST_SLEEPS_IN_A_POSED_RUN} times and its wait never ended - ` +
-            "the pose's answers, or its clock, never let the command stop waiting"
+            "the pose's answers, or its clock, never let the command stop waiting",
         );
       }
       await waitForPlay?.();
@@ -235,15 +235,15 @@ export function posedSurroundings({
       };
     },
 
-    readGitRemotes: async () => (typeof git === 'object' ? (git.remotes ?? []) : []),
+    readGitRemotes: async () => (typeof git === "object" ? (git.remotes ?? []) : []),
 
     // A pose with no repository, or one whose git read fails, knows nothing of any folder.
     folderHistory: async (_projectRoot: string, folder: string): Promise<FolderHistory> => {
-      if (typeof git !== 'object') return { held: 'unknown' };
+      if (typeof git !== "object") return { held: "unknown" };
       const gone = git.gone?.find((entry) => entry.folder === folder);
-      if (!gone) return { held: 'never' };
-      if (gone.deletedIn === null) return { held: 'in-last-commit' };
-      return { held: 'deleted', commit: gone.deletedIn };
+      if (!gone) return { held: "never" };
+      if (gone.deletedIn === null) return { held: "in-last-commit" };
+      return { held: "deleted", commit: gone.deletedIn };
     },
 
     readGitInfo: async (_projectRoot: string, options?: { branchOverride?: string }) => {
@@ -252,15 +252,15 @@ export function posedSurroundings({
       // sentence git 2.x has printed for that failure since 1.8.5 (2013): a folder with no `.git`
       // anywhere above it. A posed `git: 'none'` must fail with that same sentence, or a screen
       // built on the pose is proof of nothing about the real failure it stands in for.
-      if (git === 'none') {
+      if (git === "none") {
         return degradeGitInfo(
-          statedError('fatal: not a git repository (or any of the parent directories): .git')
+          statedError("fatal: not a git repository (or any of the parent directories): .git"),
         );
       }
-      if (git === 'unavailable') return degradeGitInfo(statedError('the git read failed'));
+      if (git === "unavailable") return degradeGitInfo(statedError("the git read failed"));
 
       if (git.historyFetchRefused !== undefined) {
-        emit({ kind: 'git-history-fetch-refused', reason: git.historyFetchRefused });
+        emit({ kind: "git-history-fetch-refused", reason: git.historyFetchRefused });
       }
 
       return {
@@ -270,7 +270,7 @@ export function posedSurroundings({
         // The commit's SUBJECT LINE. The contract does not carry one and a pose may not
         // supply a sentence, so it is stated here once: nothing the tool prints reads this
         // field - it is composed into the `openBuild` payload and nowhere else.
-        commitName: 'unknown',
+        commitName: "unknown",
         isDirty: git.dirty,
       };
     },

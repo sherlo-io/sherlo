@@ -1,7 +1,7 @@
-import React from 'react';
-import { normalizeStack } from '../../normalizeStack';
-import { RunnerBridge } from '../../helpers';
-import { recordStoryError } from '../storyErrorRegistry';
+import React from "react";
+import { normalizeStack } from "../../normalizeStack";
+import { RunnerBridge } from "../../helpers";
+import { recordStoryError } from "../storyErrorRegistry";
 
 interface Props {
   storyId: string;
@@ -27,7 +27,7 @@ class SherloStoryErrorBoundary extends React.Component<Props, State> {
     // Note: this method is NOT called when render() re-throws the error because
     // React treats a boundary that throws from render as a failed boundary and
     // escalates to the parent. Recording happens in render() instead.
-    RunnerBridge.log('SherloStoryErrorBoundary componentDidCatch', {
+    RunnerBridge.log("SherloStoryErrorBoundary componentDidCatch", {
       storyId: this.props.storyId,
       errorMessage: (error as any)?.message,
     });
@@ -40,10 +40,10 @@ class SherloStoryErrorBoundary extends React.Component<Props, State> {
       try {
         const err = this.state.error as any;
         recordStoryError(this.props.storyId, {
-          name: (err && err.name) || 'Error',
+          name: (err && err.name) || "Error",
           message: (err && err.message) || String(err),
-          stack: normalizeStack((err && err.stack) || ''),
-          componentStack: '',
+          stack: normalizeStack((err && err.stack) || ""),
+          componentStack: "",
         });
       } catch (_) {}
       throw this.state.error;

@@ -8,22 +8,22 @@
  */
 
 const EXCERPT_LENGTH = 120;
-const MASKED = '<text>';
-const KEPT_KEYS = ['operationName', 'query'];
+const MASKED = "<text>";
+const KEPT_KEYS = ["operationName", "query"];
 
 /** The key and value pairs of a query string or a form-encoded body; an address may carry a "?" first. */
 export function queryParamsOf(text: string): Record<string, string> {
-  const afterQuestionMark = text.includes('?') ? text.slice(text.indexOf('?') + 1) : text;
-  const withoutFragment = afterQuestionMark.split('#')[0];
+  const afterQuestionMark = text.includes("?") ? text.slice(text.indexOf("?") + 1) : text;
+  const withoutFragment = afterQuestionMark.split("#")[0];
   const params: Record<string, string> = {};
 
   withoutFragment
-    .split('&')
-    .filter((pair) => pair !== '')
+    .split("&")
+    .filter((pair) => pair !== "")
     .forEach((pair) => {
-      const at = pair.indexOf('=');
+      const at = pair.indexOf("=");
       const key = at < 0 ? pair : pair.slice(0, at);
-      const value = at < 0 ? '' : pair.slice(at + 1);
+      const value = at < 0 ? "" : pair.slice(at + 1);
       params[decoded(key)] = decoded(value);
     });
 
@@ -33,33 +33,33 @@ export function queryParamsOf(text: string): Record<string, string> {
 /** A short, masked excerpt of a text body, or nothing when its kind is not one that may be shown. */
 export function bodyExcerptOf(
   contentType: string | undefined,
-  body: string | undefined
+  body: string | undefined,
 ): string | undefined {
   if (body === undefined || contentType === undefined) return undefined;
   const type = contentType.toLowerCase();
 
-  if (type.includes('json')) return cut(maskedJson(body));
-  if (type.includes('application/x-www-form-urlencoded')) return cut(maskedForm(body));
-  if (type.includes('text/plain')) return cut(body);
+  if (type.includes("json")) return cut(maskedJson(body));
+  if (type.includes("application/x-www-form-urlencoded")) return cut(maskedForm(body));
+  if (type.includes("text/plain")) return cut(body);
   return undefined;
 }
 
 /** What the address of a request carries after its question mark; nothing when it has none. */
 export function addressParamsOf(url: string): Record<string, string> {
-  return url.includes('?') ? queryParamsOf(url) : {};
+  return url.includes("?") ? queryParamsOf(url) : {};
 }
 
 /** The hash a persisted GraphQL query is sent by, read from a request's `extensions`. */
 export function persistedQueryHashOf(extensions: unknown): string | undefined {
   const hash = (extensions as { persistedQuery?: { sha256Hash?: unknown } } | undefined)
     ?.persistedQuery?.sha256Hash;
-  return typeof hash === 'string' && hash !== '' ? hash : undefined;
+  return typeof hash === "string" && hash !== "" ? hash : undefined;
 }
 
 /** The GraphQL operation a request body names, or nothing when the body names none. */
 export function operationNameOf(body: string | undefined): string | undefined {
   const name = jsonObjectOf(body)?.operationName;
-  return typeof name === 'string' ? name : undefined;
+  return typeof name === "string" ? name : undefined;
 }
 
 /** The object a JSON text holds, or nothing when the text is not JSON or holds no object. */
@@ -68,7 +68,7 @@ export function jsonObjectOf(text: string | undefined): Record<string, unknown> 
 
   try {
     const parsed: unknown = JSON.parse(text);
-    return typeof parsed === 'object' && parsed !== null
+    return typeof parsed === "object" && parsed !== null
       ? (parsed as Record<string, unknown>)
       : undefined;
   } catch (_) {
@@ -79,7 +79,7 @@ export function jsonObjectOf(text: string | undefined): Record<string, unknown> 
 function maskedJson(body: string): string | undefined {
   try {
     const parsed: unknown = JSON.parse(body);
-    if (typeof parsed !== 'object' || parsed === null) return undefined;
+    if (typeof parsed !== "object" || parsed === null) return undefined;
     return JSON.stringify(mask(parsed, true));
   } catch (_) {
     return undefined;
@@ -93,24 +93,24 @@ function maskedForm(body: string): string {
       const kept = KEPT_KEYS.includes(key) || isNumberOrBoolean(params[key]);
       return `${encodeURIComponent(key)}=${kept ? encodeURIComponent(params[key]) : MASKED}`;
     })
-    .join('&');
+    .join("&");
 }
 
 function mask(value: unknown, topLevel: boolean): unknown {
   if (Array.isArray(value)) return value.map((item) => mask(item, false));
-  if (typeof value === 'string') return MASKED;
-  if (typeof value !== 'object' || value === null) return value;
+  if (typeof value === "string") return MASKED;
+  if (typeof value !== "object" || value === null) return value;
 
   const masked: Record<string, unknown> = {};
   Object.entries(value).forEach(([key, inner]) => {
-    const kept = topLevel && KEPT_KEYS.includes(key) && typeof inner === 'string';
+    const kept = topLevel && KEPT_KEYS.includes(key) && typeof inner === "string";
     masked[key] = kept ? inner : mask(inner, false);
   });
   return masked;
 }
 
 function isNumberOrBoolean(text: string): boolean {
-  return text === 'true' || text === 'false' || (text !== '' && !Number.isNaN(Number(text)));
+  return text === "true" || text === "false" || (text !== "" && !Number.isNaN(Number(text)));
 }
 
 function cut(text: string | undefined): string | undefined {
@@ -119,7 +119,7 @@ function cut(text: string | undefined): string | undefined {
 
 function decoded(text: string): string {
   try {
-    return decodeURIComponent(text.replace(/\+/g, ' '));
+    return decodeURIComponent(text.replace(/\+/g, " "));
   } catch (_) {
     return text;
   }

@@ -5,16 +5,16 @@ import {
   MOCKED_MODULE_ERROR_NAME,
   MockLookups,
   wasBuiltBeforeMock,
-} from './registry';
-import { layerOfMock, MockLayer } from './storyMocksOf';
-import { unusedFakeLine } from './unusedFakeLine';
-import { privateCopiesHandedByBundler } from './stillReal';
-import { MockSet } from './types';
-import { CLOCK_MOCK_KEY, ClockDefinition, installClock, restoreClock } from './clock';
-import { RANDOM_MOCK_KEY, RandomDefinition, installRandom, restoreRandom } from './random';
-import { bundlerSawModule } from './declaredImports';
-import SherloModule from '../SherloModule';
-import type { StoryError } from '../sealedCore/seam';
+} from "./registry";
+import { layerOfMock, MockLayer } from "./storyMocksOf";
+import { unusedFakeLine } from "./unusedFakeLine";
+import { privateCopiesHandedByBundler } from "./stillReal";
+import { MockSet } from "./types";
+import { CLOCK_MOCK_KEY, ClockDefinition, installClock, restoreClock } from "./clock";
+import { RANDOM_MOCK_KEY, RandomDefinition, installRandom, restoreRandom } from "./random";
+import { bundlerSawModule } from "./declaredImports";
+import SherloModule from "../SherloModule";
+import type { StoryError } from "../sealedCore/seam";
 
 // Reads the clock/random declarations back off the same channel a module mock rides in on
 // (mockClock/mockRandom), installs or restores each, and returns the remaining module mocks.
@@ -44,7 +44,7 @@ export function activateStoryMocks(mocks: MockSet, lookups?: MockLookups): void 
 // import that threw, and a module the bundler never saw, fail from the first read. Outside
 // testing mode no stillness check runs, so it is judged at each read.
 const screenWasJudged = (lookups: MockLookups): boolean =>
-  lookups.settled || SherloModule.getMode() !== 'testing';
+  lookups.settled || SherloModule.getMode() !== "testing";
 
 /**
  * Why `storyId`'s mocks did not take effect, or undefined when they did - or when they are not the
@@ -78,7 +78,7 @@ export function mockFailureOf(storyId: string): StoryError | undefined {
       const owners = privateCopiesHandedByBundler(key);
       if (owners.length > 0) {
         return [
-          `the mock of ${name} did not apply: ${owners.join(' and ')} has its own copy of it in its node_modules, and a mock reaches only the app's copy`,
+          `the mock of ${name} did not apply: ${owners.join(" and ")} has its own copy of it in its node_modules, and a mock reaches only the app's copy`,
         ];
       }
       if (wasBuiltBeforeMock(key)) {
@@ -94,9 +94,9 @@ export function mockFailureOf(storyId: string): StoryError | undefined {
 
   return {
     name: MOCKED_MODULE_ERROR_NAME,
-    message: sentences.join('\n'),
-    stack: '',
-    componentStack: '',
+    message: sentences.join("\n"),
+    stack: "",
+    componentStack: "",
   };
 }
 

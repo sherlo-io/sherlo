@@ -4,15 +4,15 @@
  *
  * Pure, like everything under ./: state in, print-call arguments out.
  */
-import chalk from 'chalk';
-import path from 'path';
+import chalk from "chalk";
+import path from "path";
 import {
   modeImportLine,
   startFileBranch,
   wholeStartFile,
-} from '../commands/init/storybookAccess/startFileBranch';
-import { importPath, renderCode, renderStorybookIndexFile } from './initLines';
-import { quoted } from './quotedText';
+} from "../commands/init/storybookAccess/startFileBranch";
+import { importPath, renderCode, renderStorybookIndexFile } from "./initLines";
+import { quoted } from "./quotedText";
 
 /**
  * The file the app's root component is in, relative to the app's folder. `found` is false when the
@@ -30,8 +30,8 @@ export interface RootComponentFile {
  * `inAppJson` when app.json's `name` is that name, so the code imports it rather than repeating it.
  */
 export type RootRegistration =
-  | { registers: 'main' }
-  | { registers: 'named'; name: string; inAppJson: boolean };
+  | { registers: "main" }
+  | { registers: "named"; name: string; inAppJson: boolean };
 
 /** The line registering `componentName` under the name the native code opens (`name`, written out). */
 export function namedRegistrationCall(name: string, componentName: string): string {
@@ -68,10 +68,10 @@ export function renderOpenStorybookSteps({
   // THE NAME STORYBOOK'S INDEX EXPORTS, read off its own `export default` line,
   // never assumed: a start file the steps print whole exports StorybookUIRoot. With no such line,
   // the code holds a stand-in and the words say what it stands for.
-  const knownRootName = storybookIndexFile && !hasStartFile ? 'StorybookUIRoot' : storybookRootName;
-  const rootName = knownRootName ?? 'Storybook';
+  const knownRootName = storybookIndexFile && !hasStartFile ? "StorybookUIRoot" : storybookRootName;
+  const rootName = knownRootName ?? "Storybook";
   const registration =
-    rootRegistration.registers === 'main'
+    rootRegistration.registers === "main"
       ? {
           imports: ["import { registerRootComponent } from 'expo';"],
           call: `registerRootComponent(${rootName});`,
@@ -82,7 +82,7 @@ export function renderOpenStorybookSteps({
             imports: [
               "import { AppRegistry } from 'react-native';",
               // From the index's folder to app.json in the app's folder, however deep the folder is.
-              `import { name as appName } from '${importPath(path.posix.dirname(storybookIndexFile), 'app.json')}';`,
+              `import { name as appName } from '${importPath(path.posix.dirname(storybookIndexFile), "app.json")}';`,
             ],
             call: `AppRegistry.registerComponent(appName, () => ${rootName});`,
           }
@@ -104,29 +104,29 @@ export function renderOpenStorybookSteps({
   // THE IMPORT PATH GOES FROM THE ROOT COMPONENT'S FILE, so the line names the file setup found,
   // never a guess. With none found it names no file, and a comment says which file the path is
   // from: the most common place, so the path is right for most apps and checkable for the rest.
-  const storybookImport = `import ${rootName} from '${storybookFolder ? importPath(path.posix.dirname(rootComponent.file), storybookFolder) : '<your Storybook folder>'}';`;
+  const storybookImport = `import ${rootName} from '${storybookFolder ? importPath(path.posix.dirname(rootComponent.file), storybookFolder) : "<your Storybook folder>"}';`;
   // ONE GENERAL FORM FOR EVERY APP: isStorybookMode is fixed when the app loads, so
   // the app's default export can pick on it; one example line fits every way an app exports.
   const pickLine = `     ${renderCode(`export default isStorybookMode ? ${rootName} : App;`)}`;
   // BOTH CHOICES WORK ON EVERY APP: Sherlo's build is Storybook alone either way, so an app that
   // exports its routes for the server builds it too.
   const keepSetupChoice = (removesOldRender: boolean) => [
-    chalk.bold('b) In-app integration'),
+    chalk.bold("b) In-app integration"),
     // A FOLDER WITH NO START FILE gets the file the import below loads, as a missing Storybook
     // folder gets it (./initFixes storybookFolderFiles): without it the import cannot resolve.
     ...(storybookIndexFile && !hasStartFile
       ? [
           `   Create ${storybookIndexFile}:`,
-          ...renderStorybookIndexFile().map((line) => (line ? `     ${line}` : '')),
+          ...renderStorybookIndexFile().map((line) => (line ? `     ${line}` : "")),
         ]
       : []),
     // THE APP'S OWN SWITCH STAYS, and Sherlo's mode becomes its condition: nothing is removed and
     // imported again. An app with no switch gets one, with Storybook's import beside it.
     ...(removesOldRender
       ? [
-          '   Keep your Storybook switch, and let Sherlo turn it on:',
+          "   Keep your Storybook switch, and let Sherlo turn it on:",
           `     ${renderCode(modeImportLine(true))}`,
-          '   Use isStorybookMode as its condition, for example:',
+          "   Use isStorybookMode as its condition, for example:",
         ]
       : [
           rootComponent.found
@@ -134,7 +134,7 @@ export function renderOpenStorybookSteps({
             : "   At the top of your root component's file, add:",
           `     ${renderCode(modeImportLine(true))}`,
           `     ${renderCode(rootComponent.found || !storybookFolder ? storybookImport : `${storybookImport} // path from ${rootComponent.file}`)}`,
-          '   Then let isStorybookMode pick its default export, for example:',
+          "   Then let isStorybookMode pick its default export, for example:",
         ]),
     pickLine,
   ];
@@ -151,14 +151,14 @@ export function renderOpenStorybookSteps({
       ? [
           `   Create ${storybookIndexFile}:`,
           ...wholeStartFile(registration.imports, registration.call, scenesAppEntry).map((line) =>
-            line ? `     ${renderCode(line)}` : ''
+            line ? `     ${renderCode(line)}` : "",
           ),
         ]
       : [
           `   At the top of ${storybookIndexFile ?? "your Storybook folder's index file"}, add:`,
           ...registrationImports.map((line) => `     ${renderCode(line)}`),
           knownRootName
-            ? '   At the end of it, add:'
+            ? "   At the end of it, add:"
             : `   At the end of it, add this, with the component this file exports in place of ${rootName}:`,
           ...registrationEnd.map((line) => `     ${renderCode(line)}`),
         ]),
@@ -171,24 +171,24 @@ export function renderOpenStorybookSteps({
   // Storybook folder (../commands/init/steps/storybookSetup).
   const openStorybookStep = (
     reason: string,
-    { removesOldRender }: { removesOldRender: boolean }
+    { removesOldRender }: { removesOldRender: boolean },
   ) => ({
-    title: 'Let Sherlo open Storybook',
+    title: "Let Sherlo open Storybook",
     content: [
       `${reason} Pick one:`,
-      '',
+      "",
       ...defaultSetupChoice(removesOldRender),
-      '',
+      "",
       ...keepSetupChoice(removesOldRender),
     ],
   });
   const notStartedStep = openStorybookStep(
     "Storybook is installed, but your app doesn't start it yet, so Sherlo can't open it.",
-    { removesOldRender: false }
+    { removesOldRender: false },
   );
   const oldSetupStep = openStorybookStep(
     "Storybook starts from your app's code, so Sherlo can't open it alone.",
-    { removesOldRender: true }
+    { removesOldRender: true },
   );
 
   return { notStartedStep, oldSetupStep };

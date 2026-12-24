@@ -8,15 +8,15 @@
  * option, which expo-router's withRouter copies into `extra.router`), else `src/app` when it exists,
  * else `app`. An app without expo-router keeps it in `App` at its root or under `src/`.
  */
-import fs from 'fs';
-import path from 'path';
-import { getCwd } from '../../../helpers';
-import readAppConfig, { pluginOptions } from '../../../helpers/readAppConfig';
-import type { RootComponentFile } from '../../../render/initOpenStorybookSteps';
-import { firstExistingFile } from './storybookFolder';
+import fs from "fs";
+import path from "path";
+import { getCwd } from "../../../helpers";
+import readAppConfig, { pluginOptions } from "../../../helpers/readAppConfig";
+import type { RootComponentFile } from "../../../render/initOpenStorybookSteps";
+import { firstExistingFile } from "./storybookFolder";
 
 /** In the order tried: the first is the most common, named when none exists. */
-const SCRIPT_EXTENSIONS = ['tsx', 'ts', 'jsx', 'js'];
+const SCRIPT_EXTENSIONS = ["tsx", "ts", "jsx", "js"];
 
 /**
  * The router's folder as the app config gives it (app.json, or an app.config.js or app.config.ts),
@@ -25,18 +25,18 @@ const SCRIPT_EXTENSIONS = ['tsx', 'ts', 'jsx', 'js'];
 async function expoRouterFolder(projectRoot: string): Promise<string> {
   const expoConfig = await readAppConfig(projectRoot);
   const configuredRoot: unknown =
-    pluginOptions(expoConfig?.plugins, 'expo-router')?.root ?? expoConfig?.extra?.router?.root;
-  if (typeof configuredRoot === 'string') return path.posix.normalize(configuredRoot);
+    pluginOptions(expoConfig?.plugins, "expo-router")?.root ?? expoConfig?.extra?.router?.root;
+  if (typeof configuredRoot === "string") return path.posix.normalize(configuredRoot);
 
-  return fs.existsSync(path.join(projectRoot, 'src', 'app')) ? 'src/app' : 'app';
+  return fs.existsSync(path.join(projectRoot, "src", "app")) ? "src/app" : "app";
 }
 
 async function rootComponentFile(hasExpoRouter: boolean): Promise<RootComponentFile> {
   const projectRoot = getCwd();
   const baseNames = hasExpoRouter
     ? // Joined, never glued: a root written 'app/' or './app' still names app/_layout.
-      [path.posix.join(await expoRouterFolder(projectRoot), '_layout')]
-    : ['App', 'src/App'];
+      [path.posix.join(await expoRouterFolder(projectRoot), "_layout")]
+    : ["App", "src/App"];
   const foundFile = firstExistingFile(projectRoot, baseNames, SCRIPT_EXTENSIONS);
 
   return foundFile

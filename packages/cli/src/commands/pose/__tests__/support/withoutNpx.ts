@@ -19,14 +19,14 @@
  * a file of posed pushes starts hundreds. Every other command (the `git` reads) runs as it does.
  * The committed screens still hold: the catalogue compares the bytes.
  */
-import { createRequire } from 'module';
+import { createRequire } from "module";
 
-const childProcess = createRequire(import.meta.url)('child_process') as Record<string, unknown>;
-const FAILS_AT_ONCE = '/usr/bin/false';
+const childProcess = createRequire(import.meta.url)("child_process") as Record<string, unknown>;
+const FAILS_AT_ONCE = "/usr/bin/false";
 
-const startsNpx = (file: unknown): boolean => file === 'npx' || String(file).startsWith('npx ');
+const startsNpx = (file: unknown): boolean => file === "npx" || String(file).startsWith("npx ");
 
-for (const name of ['spawn', 'execFile'] as const) {
+for (const name of ["spawn", "execFile"] as const) {
   const original = childProcess[name] as (...args: unknown[]) => unknown;
 
   childProcess[name] = (file: unknown, ...rest: unknown[]) => {

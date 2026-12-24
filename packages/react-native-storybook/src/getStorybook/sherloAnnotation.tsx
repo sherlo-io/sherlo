@@ -9,12 +9,12 @@
  * therefore holds the story itself, whoever picked it - the runner, `sherlo open`, a person in the
  * story browser, or Storybook as it starts - until the story's mocks are installed.
  */
-import React from 'react';
-import RunnerBridge from '../helpers/RunnerBridge';
-import SherloModule from '../SherloModule';
-import SherloStoryErrorBoundary from './components/SherloStoryErrorBoundary';
-import { StoryOfTheApp } from '../storyOfTheApp';
-import { activateMocksForStory } from './storyMockActivation';
+import React from "react";
+import RunnerBridge from "../helpers/RunnerBridge";
+import SherloModule from "../SherloModule";
+import SherloStoryErrorBoundary from "./components/SherloStoryErrorBoundary";
+import { StoryOfTheApp } from "../storyOfTheApp";
+import { activateMocksForStory } from "./storyMockActivation";
 
 /** As much of the context Storybook hands a decorator as Sherlo reads: the story's id. */
 type StoryContext = { id: string };
@@ -27,10 +27,10 @@ export async function prepareStoryForRender(storyId: string): Promise<void> {
   try {
     await activateMocksForStory(storyId);
   } catch (error) {
-    RunnerBridge.log('Installing the story mocks failed', { storyId, error: String(error) });
+    RunnerBridge.log("Installing the story mocks failed", { storyId, error: String(error) });
   }
 
-  if (SherloModule.getMode() !== 'testing') return;
+  if (SherloModule.getMode() !== "testing") return;
 
   const delayMs = SherloModule.getConfigOrDefault().initialStoryRenderDelayMs;
   if (delayMs === undefined) return;
@@ -72,10 +72,10 @@ function HoldStoryForItsMocks({
  */
 function holdStoryForItsMocks(
   Story: React.ComponentType,
-  context: StoryContext
+  context: StoryContext,
 ): React.ReactElement {
   const renderStory = () =>
-    SherloModule.getMode() === 'testing' ? (
+    SherloModule.getMode() === "testing" ? (
       <SherloStoryErrorBoundary storyId={context.id}>
         <StoryOfTheApp>
           <Story />

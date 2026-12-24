@@ -46,12 +46,19 @@ function requireBuiltCli() {
 /** Run the built CLI, inheriting the terminal, and return its exit code. */
 function runCli(args, options = {}) {
   requireBuiltCli();
-  const result = spawnSync("node", [CLI_BIN, ...args], { cwd: REPO_ROOT, stdio: options.stdio ?? "inherit", encoding: "utf8", env: { ...process.env, SKIP_INTRO: "true" } });
+  const result = spawnSync("node", [CLI_BIN, ...args], {
+    cwd: REPO_ROOT,
+    stdio: options.stdio ?? "inherit",
+    encoding: "utf8",
+    env: { ...process.env, SKIP_INTRO: "true" },
+  });
   return result;
 }
 
 function exploreRun(rest) {
-  if (rest.length === 0) fail("explore run needs the sherlo arguments: yarn repo explore run view 12 --token <t>");
+  if (rest.length === 0) {
+    fail("explore run needs the sherlo arguments: yarn repo explore run view 12 --token <t>");
+  }
   const result = runCli(rest);
   process.exit(result.status ?? 1);
 }

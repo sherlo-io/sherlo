@@ -3,34 +3,34 @@
  * and answers the content setup keeps. They are pure, so the live install (./liveStorybookInstall)
  * only reads and writes. The installer's own files stay as they are but for what is named here.
  */
-import { SAFE_AREA_CONTEXT_PACKAGE_NAME } from '../constants';
-import { isPlugin } from '../helpers/readAppConfig';
+import { SAFE_AREA_CONTEXT_PACKAGE_NAME } from "../constants";
+import { isPlugin } from "../helpers/readAppConfig";
 
-export const ASYNC_STORAGE_PACKAGE = '@react-native-async-storage/async-storage';
+export const ASYNC_STORAGE_PACKAGE = "@react-native-async-storage/async-storage";
 
-const ACTIONS_ADDON = '@storybook/addon-ondevice-actions';
-const DATETIMEPICKER_PLUGIN = '@react-native-community/datetimepicker';
-const INSTALLER_SCRIPTS = ['storybook:ios', 'storybook:android'];
+const ACTIONS_ADDON = "@storybook/addon-ondevice-actions";
+const DATETIMEPICKER_PLUGIN = "@react-native-community/datetimepicker";
+const INSTALLER_SCRIPTS = ["storybook:ios", "storybook:android"];
 /**
  * What create-storybook 11.0.1 adds beside Storybook's own packages, most of it at "latest". Setup
  * adds async-storage, safe-area-context and the animation packages itself, at the versions it picks
  * (./liveStorybookInstall); the rest is not kept.
  */
 const INSTALLER_DEPENDENCIES = [
-  'cross-env',
+  "cross-env",
   ASYNC_STORAGE_PACKAGE,
-  '@gorhom/bottom-sheet',
+  "@gorhom/bottom-sheet",
   DATETIMEPICKER_PLUGIN,
-  '@react-native-community/slider',
-  'react-dom',
-  'react-native-gesture-handler',
-  'react-native-reanimated',
+  "@react-native-community/slider",
+  "react-dom",
+  "react-native-gesture-handler",
+  "react-native-reanimated",
   SAFE_AREA_CONTEXT_PACKAGE_NAME,
-  'react-native-svg',
-  'react-native-worklets',
+  "react-native-svg",
+  "react-native-worklets",
 ];
 /** The `imports` entry the installer adds to package.json for its preview file. */
-const INSTALLER_IMPORT = '#.storybook/preview';
+const INSTALLER_IMPORT = "#.storybook/preview";
 const LITE_UI_IMPORT = "import { LiteUI } from '@storybook/react-native-ui-lite';";
 
 type Dependencies = Record<string, string>;
@@ -43,10 +43,10 @@ export type PackageJson = {
 
 /** The main config without the actions addon, which setup does not keep. */
 export function withoutActionsAddon(main: string): string {
-  const quoted = `['"]${ACTIONS_ADDON.replace(/[/@-]/g, '\\$&')}['"]`;
+  const quoted = `['"]${ACTIONS_ADDON.replace(/[/@-]/g, "\\$&")}['"]`;
   return main
-    .replace(new RegExp(`^[ \\t]*${quoted},?[ \\t]*\\n`, 'm'), '')
-    .replace(new RegExp(`,\\s*${quoted}|${quoted}\\s*,?\\s*`), '');
+    .replace(new RegExp(`^[ \\t]*${quoted},?[ \\t]*\\n`, "m"), "")
+    .replace(new RegExp(`,\\s*${quoted}|${quoted}\\s*,?\\s*`), "");
 }
 
 export type AppJson = { expo?: { plugins?: unknown[] } };
@@ -58,17 +58,17 @@ export type AppJson = { expo?: { plugins?: unknown[] } };
  */
 export function withoutInstallerExtras(
   packageJson: PackageJson,
-  appsPackageJson: PackageJson
+  appsPackageJson: PackageJson,
 ): PackageJson {
   const trimmed = { ...packageJson };
-  for (const list of ['scripts', 'dependencies', 'devDependencies'] as const) {
+  for (const list of ["scripts", "dependencies", "devDependencies"] as const) {
     if (!trimmed[list]) continue;
     const appsEntries = appsPackageJson[list] ?? {};
     const entries = Object.entries(trimmed[list]!)
       .filter(
         ([name]) =>
           name in appsEntries ||
-          !(list === 'scripts' ? INSTALLER_SCRIPTS : INSTALLER_DEPENDENCIES).includes(name)
+          !(list === "scripts" ? INSTALLER_SCRIPTS : INSTALLER_DEPENDENCIES).includes(name),
       )
       .map(([name, value]) => [name, name in appsEntries ? appsEntries[name] : value]);
     if (Object.keys(trimmed[list]!).length === 0) continue;
@@ -100,20 +100,20 @@ export function withLiteMode(metroConfig: string): string {
   let end = -1;
   for (let at = argumentsStart; at < metroConfig.length && end === -1; at++) {
     const char = metroConfig[at];
-    if (depth === 0 && char === ')') end = at;
-    else if ('([{'.includes(char)) depth++;
-    else if (')]}'.includes(char)) depth--;
-    else if (char === ',' && depth === 0 && commaAt === -1) commaAt = at;
+    if (depth === 0 && char === ")") end = at;
+    else if ("([{".includes(char)) depth++;
+    else if (")]}".includes(char)) depth--;
+    else if (char === "," && depth === 0 && commaAt === -1) commaAt = at;
   }
   if (end === -1) return metroConfig;
 
   const configArgument = metroConfig.slice(argumentsStart, commaAt === -1 ? end : commaAt);
-  const options = commaAt === -1 ? '' : metroConfig.slice(commaAt + 1, end).trim();
-  let litePart = '{ liteMode: true }';
+  const options = commaAt === -1 ? "" : metroConfig.slice(commaAt + 1, end).trim();
+  let litePart = "{ liteMode: true }";
   if (/\bliteMode\s*:\s*\w+/.test(options)) {
-    litePart = options.replace(/\bliteMode\s*:\s*\w+/, 'liteMode: true');
-  } else if (options.startsWith('{') && options.length > 2) {
-    litePart = options.replace(/^\{\s*/, '{ liteMode: true, ');
+    litePart = options.replace(/\bliteMode\s*:\s*\w+/, "liteMode: true");
+  } else if (options.startsWith("{") && options.length > 2) {
+    litePart = options.replace(/^\{\s*/, "{ liteMode: true, ");
   }
   return `${metroConfig.slice(0, argumentsStart)}${configArgument}, ${litePart}${metroConfig.slice(end)}`;
 }
@@ -125,7 +125,7 @@ export function withLiteMode(metroConfig: string): string {
 export function withoutDatetimepickerPlugin(appJson: AppJson, appsAppJson: AppJson): AppJson {
   const plugins = appJson.expo?.plugins;
   const appHadIt = appsAppJson.expo?.plugins?.some((plugin) =>
-    isPlugin(plugin, DATETIMEPICKER_PLUGIN)
+    isPlugin(plugin, DATETIMEPICKER_PLUGIN),
   );
   if (!plugins || appHadIt) return appJson;
 
@@ -139,19 +139,19 @@ export function withoutDatetimepickerPlugin(appJson: AppJson, appsAppJson: AppJs
 export function withDependencies(packageJson: PackageJson, added: Dependencies): PackageJson {
   const dependencies = Object.fromEntries(
     Object.entries({ ...packageJson.dependencies, ...added }).sort(([first], [second]) =>
-      first.localeCompare(second)
-    )
+      first.localeCompare(second),
+    ),
   );
   // A package is in one list: the one the install adds it to.
   const devEntries = Object.entries(packageJson.devDependencies ?? {}).filter(
-    ([name]) => !(name in added)
+    ([name]) => !(name in added),
   );
 
   // Every other key keeps its place in the file.
   const result: PackageJson = {};
   for (const [key, value] of Object.entries(packageJson)) {
-    if (key === 'dependencies') result.dependencies = dependencies;
-    else if (key !== 'devDependencies') result[key] = value;
+    if (key === "dependencies") result.dependencies = dependencies;
+    else if (key !== "devDependencies") result[key] = value;
     else if (devEntries.length > 0) result.devDependencies = Object.fromEntries(devEntries);
   }
   if (!packageJson.dependencies) result.dependencies = dependencies;
@@ -164,7 +164,7 @@ export function withDependencies(packageJson: PackageJson, added: Dependencies):
  * (or the last option). An index that already has it is kept as it is.
  */
 export function withLiteUi(index: string): string {
-  if (index.includes('LiteUI')) return index;
+  if (index.includes("LiteUI")) return index;
 
   const imports = [...index.matchAll(/^import\b[^\n]*;[ \t]*$/gm)];
   const asyncStorageImport = imports.find((match) => match[0].includes(ASYNC_STORAGE_PACKAGE));
@@ -173,13 +173,13 @@ export function withLiteUi(index: string): string {
     ? `${index.slice(0, importAfter.index! + importAfter[0].length)}\n${LITE_UI_IMPORT}${index.slice(importAfter.index! + importAfter[0].length)}`
     : `${LITE_UI_IMPORT}\n${index}`;
 
-  const optionsStart = withImport.indexOf('getStorybookUI({');
+  const optionsStart = withImport.indexOf("getStorybookUI({");
   const optionsEnd = /\n([ \t]*)\}\);/.exec(withImport.slice(optionsStart));
   if (optionsStart === -1 || !optionsEnd) return withImport;
 
   const closingLine = optionsStart + optionsEnd.index + 1;
   const lastOption = withImport.slice(0, closingLine).trimEnd();
-  const comma = /[,{]$/.test(lastOption) ? '' : ',';
+  const comma = /[,{]$/.test(lastOption) ? "" : ",";
   return `${lastOption}${comma}\n${optionsEnd[1]}  CustomUIComponent: LiteUI,\n${withImport.slice(closingLine)}`;
 }
 
@@ -190,16 +190,16 @@ export function withLiteUi(index: string): string {
 export function withoutAsyncStorage(index: string): string {
   const withoutImport = index.replace(
     /^import\s+AsyncStorage\s+from\s+['"]@react-native-async-storage\/async-storage['"];?[ \t]*\n/m,
-    ''
+    "",
   );
   const storageBlock = /^([ \t]*)storage:\s*\{[^}]*\},?[ \t]*\n/m;
   const persistsSelection = /shouldPersistSelection:\s*\w+/;
   if (persistsSelection.test(withoutImport)) {
     return withoutImport
-      .replace(storageBlock, '')
-      .replace(persistsSelection, 'shouldPersistSelection: false');
+      .replace(storageBlock, "")
+      .replace(persistsSelection, "shouldPersistSelection: false");
   }
-  return withoutImport.replace(storageBlock, '$1shouldPersistSelection: false,\n');
+  return withoutImport.replace(storageBlock, "$1shouldPersistSelection: false,\n");
 }
 
 /**
@@ -212,10 +212,10 @@ export function withEsbuildBuildAnswer(settings: string | null): string | null {
   if (allowBuilds && /^\s+esbuild:/m.test(allowBuilds[1])) return null;
 
   const answer =
-    '  # Added by Sherlo: Storybook brings esbuild, whose install script your app does not need.\n  # Without an answer here, pnpm stops the install.\n  esbuild: false\n';
-  if (settings === null || settings.trim() === '') return `allowBuilds:\n${answer}`;
+    "  # Added by Sherlo: Storybook brings esbuild, whose install script your app does not need.\n  # Without an answer here, pnpm stops the install.\n  esbuild: false\n";
+  if (settings === null || settings.trim() === "") return `allowBuilds:\n${answer}`;
   if (/^allowBuilds:[ \t]*$/m.test(settings)) {
     return settings.replace(/^allowBuilds:[ \t]*\n/m, `allowBuilds:\n${answer}`);
   }
-  return `${settings.endsWith('\n') ? settings : `${settings}\n`}\nallowBuilds:\n${answer}`;
+  return `${settings.endsWith("\n") ? settings : `${settings}\n`}\nallowBuilds:\n${answer}`;
 }

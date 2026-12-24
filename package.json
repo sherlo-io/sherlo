@@ -3,15 +3,15 @@
   "private": true,
   "description": "Sherlo: Visual testing for React Native",
   "keywords": [
-    "visual testing",
-    "visual regression testing",
+    "android",
+    "ios",
     "react native",
     "react native visual testing",
-    "ios",
-    "android",
-    "simulators",
     "screenshot testing",
-    "ui"
+    "simulators",
+    "ui",
+    "visual regression testing",
+    "visual testing"
   ],
   "homepage": "https://sherlo.io",
   "repository": {
@@ -28,7 +28,7 @@
     "repo": "node scripts/repo.mjs",
     "lint": "yarn --cwd packages/cli lint && yarn --cwd packages/react-native-storybook lint",
     "check:pose-contract": "yarn --cwd packages/cli check:pose-contract",
-    "format:check": "oxfmt --check 'packages/cli/src/**/*.{ts,tsx}' 'packages/react-native-storybook/src/**/*.{ts,tsx}' 'actions/lib/**/*.mjs'",
+    "format": "oxfmt .",
     "lint:circular-dependencies": "npx madge --extensions ts --circular .",
     "lint:js": "oxlint --report-unused-disable-directives",
     "lint:js:fix": "oxlint --fix --report-unused-disable-directives",
@@ -47,19 +47,19 @@
   "devDependencies": {
     "@sherlo-io/dev-tools": "^1.0.0",
     "lerna": "^9.0.3",
-    "oxfmt": "0.73.0",
+    "oxfmt": "0.82.0",
     "oxlint": "1.88.0",
     "tsx": "^4.20.0",
     "typescript": "7.0.2",
     "vite": "^8.0.0"
   },
+  "resolutions": {
+    "tar": ">=7.5.10",
+    "typescript": "7.0.2"
+  },
   "engines": {
     "node": ">=10.24.1",
     "yarn": ">=4.3.1"
   },
-  "packageManager": "yarn@4.18.1",
-  "resolutions": {
-    "tar": ">=7.5.10",
-    "typescript": "7.0.2"
-  }
+  "packageManager": "yarn@4.18.1"
 }

@@ -31,13 +31,13 @@
  */
 
 /** Where the workflow goes in the repository - one name for the step that writes it and the lines that name it. */
-export const GITHUB_WORKFLOW_PATH = '.github/workflows/sherlo.yml';
+export const GITHUB_WORKFLOW_PATH = ".github/workflows/sherlo.yml";
 
 /**
  * The package managers the workflow knows, as package-manager-detector names their agents: Yarn 1
  * is `yarn`, Yarn 2 and later is `yarn@berry`, because the two install with different words.
  */
-type PackageManager = 'npm' | 'yarn' | 'yarn@berry' | 'pnpm' | 'bun';
+type PackageManager = "npm" | "yarn" | "yarn@berry" | "pnpm" | "bun";
 
 // The two tables below are written out, never imported: the tester copies this file as a contract.
 // The test "takes each install command and lock file from the package manager's own table" keeps
@@ -48,11 +48,11 @@ type PackageManager = 'npm' | 'yarn' | 'yarn@berry' | 'pnpm' | 'bun';
  * installs exactly what the lock file says or stops, so the machine gets the developer's versions.
  */
 const INSTALL_COMMAND: Record<PackageManager, string> = {
-  npm: 'npm ci',
-  yarn: 'yarn install --frozen-lockfile',
-  'yarn@berry': 'yarn install --immutable',
-  pnpm: 'pnpm install --frozen-lockfile',
-  bun: 'bun install --frozen-lockfile',
+  npm: "npm ci",
+  yarn: "yarn install --frozen-lockfile",
+  "yarn@berry": "yarn install --immutable",
+  pnpm: "pnpm install --frozen-lockfile",
+  bun: "bun install --frozen-lockfile",
 };
 
 /**
@@ -60,9 +60,9 @@ const INSTALL_COMMAND: Record<PackageManager, string> = {
  * a workspace in a subfolder names its own.
  */
 const LOCK_FILE: Partial<Record<PackageManager, string>> = {
-  npm: 'package-lock.json',
-  yarn: 'yarn.lock',
-  pnpm: 'pnpm-lock.yaml',
+  npm: "package-lock.json",
+  yarn: "yarn.lock",
+  pnpm: "pnpm-lock.yaml",
 };
 
 /**
@@ -71,9 +71,9 @@ const LOCK_FILE: Partial<Record<PackageManager, string>> = {
  * Yarn 2+ arrives only after setup-node, and Bun has no setup-node cache.
  */
 const SETUP_NODE_CACHE: Partial<Record<PackageManager, string>> = {
-  npm: 'npm',
-  yarn: 'yarn',
-  pnpm: 'pnpm',
+  npm: "npm",
+  yarn: "yarn",
+  pnpm: "pnpm",
 };
 
 /**
@@ -84,31 +84,31 @@ const SETUP_NODE_CACHE: Partial<Record<PackageManager, string>> = {
  */
 function packageManagerSetup(packageManager: PackageManager, pinnedVersion?: string) {
   const versionInput = (name: string) =>
-    pinnedVersion ? `\n        with:\n          ${name}: ${pinnedVersion}` : '';
+    pinnedVersion ? `\n        with:\n          ${name}: ${pinnedVersion}` : "";
 
   switch (packageManager) {
-    case 'pnpm':
+    case "pnpm":
       return {
-        beforeNode: `\n      - uses: pnpm/action-setup@v6${versionInput('version')}\n`,
-        afterNode: '',
+        beforeNode: `\n      - uses: pnpm/action-setup@v6${versionInput("version")}\n`,
+        afterNode: "",
       };
-    case 'bun':
+    case "bun":
       return {
-        beforeNode: `\n      - uses: oven-sh/setup-bun@v2${versionInput('bun-version')}\n`,
-        afterNode: '',
+        beforeNode: `\n      - uses: oven-sh/setup-bun@v2${versionInput("bun-version")}\n`,
+        afterNode: "",
       };
-    case 'yarn@berry':
+    case "yarn@berry":
       return {
-        beforeNode: '',
+        beforeNode: "",
         afterNode:
-          '\n      # Node no longer ships corepack, which runs the Yarn your package.json names.\n' +
-          '      - name: Set up Yarn\n' +
-          '        run: |\n' +
-          '          npm install --global corepack@latest\n' +
-          '          corepack enable\n',
+          "\n      # Node no longer ships corepack, which runs the Yarn your package.json names.\n" +
+          "      - name: Set up Yarn\n" +
+          "        run: |\n" +
+          "          npm install --global corepack@latest\n" +
+          "          corepack enable\n",
       };
     default:
-      return { beforeNode: '', afterNode: '' };
+      return { beforeNode: "", afterNode: "" };
   }
 }
 
@@ -134,8 +134,8 @@ function nodeVersionLine(node: NodeSetup | undefined): string {
 export function renderSherloWorkflow({
   packageManager,
   pinnedVersion,
-  installFolder = '',
-  appFolder = '',
+  installFolder = "",
+  appFolder = "",
   node,
 }: {
   packageManager: PackageManager;
@@ -150,12 +150,12 @@ export function renderSherloWorkflow({
     ? `\n          cache: ${cache}` +
       (installFolder && lockFile
         ? `\n          cache-dependency-path: ${installFolder}/${lockFile}`
-        : '')
-    : '';
-  const installFolderLine = installFolder ? `\n        working-directory: ${installFolder}` : '';
+        : "")
+    : "";
+  const installFolderLine = installFolder ? `\n        working-directory: ${installFolder}` : "";
   const appFolderLine = appFolder
     ? `\n          # The app's folder inside the repository.\n          working-directory: ${appFolder}`
-    : '';
+    : "";
   const setup = packageManagerSetup(packageManager, pinnedVersion);
   return `# Sherlo visual tests, added by \`npx sherlo init\`.
 #

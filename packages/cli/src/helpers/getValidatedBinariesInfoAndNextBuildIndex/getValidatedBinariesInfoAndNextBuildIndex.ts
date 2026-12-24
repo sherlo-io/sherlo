@@ -1,8 +1,8 @@
-import { Platform } from '@sherlo/api-types';
-import { EAS_BUILD_ON_COMPLETE_COMMAND } from '../../constants';
-import { Command, CommandParams, ValidatedBinariesInfo } from '../../types';
-import throwError from '../throwError';
-import getBinariesInfoAndNextBuildIndex from './getBinariesInfoAndNextBuildIndex';
+import { Platform } from "@sherlo/api-types";
+import { EAS_BUILD_ON_COMPLETE_COMMAND } from "../../constants";
+import { Command, CommandParams, ValidatedBinariesInfo } from "../../types";
+import throwError from "../throwError";
+import getBinariesInfoAndNextBuildIndex from "./getBinariesInfoAndNextBuildIndex";
 
 type Params = EasBuildOnCompleteCommandParams | OtherCommandParams;
 
@@ -43,12 +43,12 @@ async function getValidatedBinariesInfoAndNextBuildIndex(params: Params): Promis
 
   if (command === EAS_BUILD_ON_COMPLETE_COMMAND) {
     platforms = [params.platform];
-    android = params.platform === 'android' ? params.buildPath : undefined;
-    ios = params.platform === 'ios' ? params.buildPath : undefined;
+    android = params.platform === "android" ? params.buildPath : undefined;
+    ios = params.platform === "ios" ? params.buildPath : undefined;
   } else {
     android = params.appBuildPaths.android;
     ios = params.appBuildPaths.ios;
-    platforms = (['android', 'ios'] as const).filter((platform) => params.appBuildPaths[platform]);
+    platforms = (["android", "ios"] as const).filter((platform) => params.appBuildPaths[platform]);
   }
 
   const { binariesInfo, nextBuildIndex, androidAbis } = await getBinariesInfoAndNextBuildIndex({
@@ -61,8 +61,8 @@ async function getValidatedBinariesInfoAndNextBuildIndex(params: Params): Promis
   const sdkVersion = binariesInfo.android?.sdkVersion || binariesInfo.ios?.sdkVersion;
   if (!sdkVersion) {
     throwError({
-      type: 'unexpected',
-      error: new Error('SDK version is missing after validation'),
+      type: "unexpected",
+      error: new Error("SDK version is missing after validation"),
     });
   }
 

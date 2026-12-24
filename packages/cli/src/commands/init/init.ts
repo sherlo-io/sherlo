@@ -5,50 +5,50 @@
  * Each step prints one line, and a step the project already has says so, so a rerun picks up where
  * a failed run stopped. The run ends with the next steps, and the feedback line.
  */
-import fs from 'fs';
-import path from 'path';
-import { getCwd, printSherloIntro, throwError } from '../../helpers';
-import findGitRoot from '../../helpers/findGitRoot';
-import { renderInstalledPackageUnreadable } from '../../render/initAppRefusals';
-import { renderFeedbackLine } from '../../render/initFeedback';
-import { renderNextSteps } from '../../render/initNextSteps';
-import { renderSetupIntro } from '../../render/initSteps';
-import { Options } from '../../types';
-import config from './config';
-import { THIS_COMMAND } from './constants';
-import { packageManagerCommand, printLines, trackProgress } from './helpers';
-import metroConfig from './metroConfig';
-import { workstation } from '../../seams/workstation';
-import agentSkill from './steps/agentSkill';
-import checkProject from './steps/checkProject';
-import folderForStories from './steps/folderForStories';
-import refuseFailedServiceCall from './project/refuseFailedServiceCall';
-import githubWorkflow from './steps/githubWorkflow';
-import logIn from './steps/logIn';
-import rootComponentFile from './steps/rootComponentFile';
-import rootRegistration from './steps/rootRegistration';
-import sherloSdk from './steps/sherloSdk';
-import startFileForScenes from './steps/startFileForScenes';
-import storybook from './steps/storybook';
-import hasStoriesOfItsOwn from './steps/hasStoriesOfItsOwn';
-import storybookFolder, { storybookFile } from './steps/storybookFolder';
-import { readStorybookRootName } from './steps/storybookRootName';
-import storybookSetup from './steps/storybookSetup';
-import teamAndProject from './steps/teamAndProject';
-import { EXPO_ROUTER_PACKAGE_NAME, PROJECT_OPTION, TEAM_OPTION } from '../../constants';
-import getDeclaredPackageVersion from './requirements/getDeclaredPackageVersion';
-import { InstalledPackageUnreadableError } from './requirements/getPackageVersion';
-import { setupReader } from '../feedback/runningAgent';
+import fs from "fs";
+import path from "path";
+import { getCwd, printSherloIntro, throwError } from "../../helpers";
+import findGitRoot from "../../helpers/findGitRoot";
+import { renderInstalledPackageUnreadable } from "../../render/initAppRefusals";
+import { renderFeedbackLine } from "../../render/initFeedback";
+import { renderNextSteps } from "../../render/initNextSteps";
+import { renderSetupIntro } from "../../render/initSteps";
+import { Options } from "../../types";
+import config from "./config";
+import { THIS_COMMAND } from "./constants";
+import { packageManagerCommand, printLines, trackProgress } from "./helpers";
+import metroConfig from "./metroConfig";
+import { workstation } from "../../seams/workstation";
+import agentSkill from "./steps/agentSkill";
+import checkProject from "./steps/checkProject";
+import folderForStories from "./steps/folderForStories";
+import refuseFailedServiceCall from "./project/refuseFailedServiceCall";
+import githubWorkflow from "./steps/githubWorkflow";
+import logIn from "./steps/logIn";
+import rootComponentFile from "./steps/rootComponentFile";
+import rootRegistration from "./steps/rootRegistration";
+import sherloSdk from "./steps/sherloSdk";
+import startFileForScenes from "./steps/startFileForScenes";
+import storybook from "./steps/storybook";
+import hasStoriesOfItsOwn from "./steps/hasStoriesOfItsOwn";
+import storybookFolder, { storybookFile } from "./steps/storybookFolder";
+import { readStorybookRootName } from "./steps/storybookRootName";
+import storybookSetup from "./steps/storybookSetup";
+import teamAndProject from "./steps/teamAndProject";
+import { EXPO_ROUTER_PACKAGE_NAME, PROJECT_OPTION, TEAM_OPTION } from "../../constants";
+import getDeclaredPackageVersion from "./requirements/getDeclaredPackageVersion";
+import { InstalledPackageUnreadableError } from "./requirements/getPackageVersion";
+import { setupReader } from "../feedback/runningAgent";
 
 async function init(options: Options<THIS_COMMAND>) {
-  const { sessionId } = await trackProgress({ event: '0_init', sessionId: null, hasStarted: true });
+  const { sessionId } = await trackProgress({ event: "0_init", sessionId: null, hasStarted: true });
 
   printSherloIntro();
   printLines(renderSetupIntro());
 
   try {
     const project = await checkProject(options[PROJECT_OPTION]);
-    await trackProgress({ event: '1_requirements', sessionId });
+    await trackProgress({ event: "1_requirements", sessionId });
 
     const person = await logIn();
     const { projectId, listedFlags, personalToken } = await teamAndProject(person, {
@@ -65,19 +65,19 @@ async function init(options: Options<THIS_COMMAND>) {
     await workstation()
       .settleTeamFlags(projectId, listedFlags, personalToken)
       .catch((error: Error) =>
-        refuseFailedServiceCall(error, 'reading-team-features', personalToken)
+        refuseFailedServiceCall(error, "reading-team-features", personalToken),
       );
 
     const { installedNow } = await storybook({ hasStorybook: project.hasStorybook });
     await sherloSdk();
-    await trackProgress({ event: '2_dependencies', params: { status: 'success' }, sessionId });
+    await trackProgress({ event: "2_dependencies", params: { status: "success" }, sessionId });
 
     await metroConfig(sessionId);
     const scenesAppEntry = startFileForScenes();
     await githubWorkflow(project.githubWorkflowPlace);
     // The guide goes where the workflow goes: the repository's root, also for code not on GitHub.
     await agentSkill(
-      project.githubWorkflowPlace?.repositoryRoot ?? findGitRoot(getCwd()) ?? getCwd()
+      project.githubWorkflowPlace?.repositoryRoot ?? findGitRoot(getCwd()) ?? getCwd(),
     );
 
     const reader = setupReader();
@@ -87,52 +87,52 @@ async function init(options: Options<THIS_COMMAND>) {
     // No folder found is named as none: a default name would send the reader to a folder the app
     // does not have.
     const folder = storybookFolder();
-    const storybookIndexFile = folder && storybookFile(folder, 'index');
+    const storybookIndexFile = folder && storybookFile(folder, "index");
     const ownStories = installedNow || !folder ? null : await hasStoriesOfItsOwn(folder);
     // A story list that could not be read says nothing of examples: the line naming why stands in.
     // A STORYBOOK SETUP JUST INSTALLED KEEPS STORYBOOK'S OWN ROOT REGISTRATION (it is left as
     // it is by default), so it opens as Storybook's default setup does, and its only stories are
     // Storybook's examples.
     const examplesOnly =
-      installedNow || (!!ownStories && 'found' in ownStories && !ownStories.found);
-    const setup = installedNow ? 'registers-root' : storybookSetup();
+      installedNow || (!!ownStories && "found" in ownStories && !ownStories.found);
+    const setup = installedNow ? "registers-root" : storybookSetup();
     const storybookState =
-      setup === 'renders-in-app'
+      setup === "renders-in-app"
         ? examplesOnly
-          ? 'old-setup-example-stories'
-          : 'old-setup'
-        : setup === 'not-started'
+          ? "old-setup-example-stories"
+          : "old-setup"
+        : setup === "not-started"
           ? examplesOnly
-            ? 'not-started-example-stories'
-            : 'not-started'
+            ? "not-started-example-stories"
+            : "not-started"
           : examplesOnly
-            ? 'example-stories'
-            : 'default-setup';
+            ? "example-stories"
+            : "default-setup";
     printLines(
       renderNextSteps({
         storybook: storybookState,
         storyListUnreadable:
-          ownStories && 'unreadable' in ownStories ? ownStories.unreadable : null,
-        leftOutStory: ownStories && 'leftOut' in ownStories ? ownStories.leftOut : null,
+          ownStories && "unreadable" in ownStories ? ownStories.unreadable : null,
+        leftOutStory: ownStories && "leftOut" in ownStories ? ownStories.leftOut : null,
         storybookFolder: folder,
         storybookIndexFile,
         hasStartFile:
           !!storybookIndexFile && fs.existsSync(path.join(getCwd(), storybookIndexFile)),
         storybookRootName: storybookIndexFile ? readStorybookRootName(storybookIndexFile) : null,
-        storybookMainFile: folder && storybookFile(folder, 'main'),
+        storybookMainFile: folder && storybookFile(folder, "main"),
         storiesFolder: await folderForStories(),
         rootRegistration: rootRegistration(),
         rootComponent: await rootComponentFile(
-          !!(await getDeclaredPackageVersion(EXPO_ROUTER_PACKAGE_NAME))
+          !!(await getDeclaredPackageVersion(EXPO_ROUTER_PACKAGE_NAME)),
         ),
         scenesAppEntry,
         reader,
-      })
+      }),
     );
     // Setup never runs `sherlo test` itself: renderNextSteps printed it as the last next step.
     printLines(renderFeedbackLine({ reader }));
 
-    await trackProgress({ event: '7_testing', sessionId, hasFinished: true });
+    await trackProgress({ event: "7_testing", sessionId, hasFinished: true });
   } catch (error) {
     const shown = await refusalForUnreadableInstalledPackage(error);
     // A failed run ends with one block for feedback and help, in place of the usual help footer
@@ -161,7 +161,7 @@ async function refusalForUnreadableInstalledPackage(error: unknown): Promise<unk
     unreadable: version ? `${version.packageName}'s version (${version.version})` : file,
     packageFolder: path.dirname(file),
     reason: cause.reason,
-    installCommand: await packageManagerCommand('install'),
+    installCommand: await packageManagerCommand("install"),
   });
   try {
     return throwError(refusal);

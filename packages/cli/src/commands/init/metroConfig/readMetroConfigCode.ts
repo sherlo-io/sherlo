@@ -4,14 +4,14 @@
  * here - whether it is wired for Sherlo, whether it names withStorybook, where it puts Storybook's
  * folder - so no two of them can read the same file two ways.
  */
-import parseBabelProgram from '../../../helpers/parseBabelProgram';
-import walkNodes from '../../../helpers/walkNodes';
-import { NEW_IMPORT_PACKAGE, OLD_IMPORT_PACKAGE } from './constants';
+import parseBabelProgram from "../../../helpers/parseBabelProgram";
+import walkNodes from "../../../helpers/walkNodes";
+import { NEW_IMPORT_PACKAGE, OLD_IMPORT_PACKAGE } from "./constants";
 
 /** A `configPath` given as a string: against the project root, or against the config's own folder. */
 export type MetroConfigPath =
-  | { against: 'project-root'; path: string }
-  | { against: 'config-folder'; path: string };
+  | { against: "project-root"; path: string }
+  | { against: "config-folder"; path: string };
 
 export type MetroConfigCode = {
   /**
@@ -66,21 +66,21 @@ function readMetroConfigCode(content: string): MetroConfigCode | null {
   const variables = variablesOf(program);
   let sawWithStorybookCall = false;
   walkNodes<AstNode>(program, (node) => {
-    if (!sawWithStorybookCall && isCallOf(node, 'withStorybook')) {
+    if (!sawWithStorybookCall && isCallOf(node, "withStorybook")) {
       sawWithStorybookCall = true;
       code.withStorybookCall = withStorybookCallOf(node, content);
     }
-    if (isModuleSource(node, isSherloPath) || isCallOf(node, 'createSherloStorybook')) {
+    if (isModuleSource(node, isSherloPath) || isCallOf(node, "createSherloStorybook")) {
       code.wiredForSherlo = true;
     }
-    if (node.type === 'Identifier' && node.name === 'withStorybook') {
+    if (node.type === "Identifier" && node.name === "withStorybook") {
       code.mentionsWithStorybook = true;
     }
     if (
       code.configPath === null &&
       code.configPathUnread === null &&
-      node.type === 'ObjectProperty' &&
-      keyName(node) === 'configPath'
+      node.type === "ObjectProperty" &&
+      keyName(node) === "configPath"
     ) {
       code.configPath = configPathOf(node.value, variables);
       if (code.configPath === null) {
@@ -108,28 +108,28 @@ function isSherloPath(value: unknown): boolean {
  */
 export function isModuleSource(node: any, matchesPath: (path: unknown) => boolean): boolean {
   if (!node) return false;
-  if (node.type === 'ImportDeclaration') return matchesPath(node.source?.value);
-  if (!isCallOf(node, 'require')) return false;
+  if (node.type === "ImportDeclaration") return matchesPath(node.source?.value);
+  if (!isCallOf(node, "require")) return false;
   const argument = node.arguments[0];
-  const isString = argument?.type === 'StringLiteral' || argument?.type === 'Literal';
+  const isString = argument?.type === "StringLiteral" || argument?.type === "Literal";
   return matchesPath(isString ? argument.value : undefined);
 }
 
 /** A function a Metro config can export or declare; a return inside one is its own. */
 export function isFunctionNode(node: any): boolean {
-  return ['ArrowFunctionExpression', 'FunctionExpression', 'FunctionDeclaration'].includes(
-    node?.type
+  return ["ArrowFunctionExpression", "FunctionExpression", "FunctionDeclaration"].includes(
+    node?.type,
   );
 }
 
 /** A call of `name(...)` or `<anything>.name(...)`. */
 function isCallOf(node: AstNode, name: string): boolean {
-  if (node.type !== 'CallExpression') return false;
+  if (node.type !== "CallExpression") return false;
   const { callee } = node;
-  if (callee.type === 'Identifier') return callee.name === name;
+  if (callee.type === "Identifier") return callee.name === name;
   return (
-    callee.type === 'MemberExpression' &&
-    callee.property.type === 'Identifier' &&
+    callee.type === "MemberExpression" &&
+    callee.property.type === "Identifier" &&
     callee.property.name === name
   );
 }
@@ -137,11 +137,11 @@ function isCallOf(node: AstNode, name: string): boolean {
 /** `module.exports`. */
 function isModuleExports(node: any): boolean {
   return (
-    node.type === 'MemberExpression' &&
-    node.object?.type === 'Identifier' &&
-    node.object.name === 'module' &&
-    node.property?.type === 'Identifier' &&
-    node.property.name === 'exports'
+    node.type === "MemberExpression" &&
+    node.object?.type === "Identifier" &&
+    node.object.name === "module" &&
+    node.property?.type === "Identifier" &&
+    node.property.name === "exports"
   );
 }
 
@@ -150,19 +150,19 @@ function isModuleExports(node: any): boolean {
  * node and the field of it, or null for any other statement.
  */
 export function exportedValueSlotOf(
-  statement: any
-): { owner: AstNode; field: 'right' | 'declaration' } | null {
-  if (statement.type === 'ExportDefaultDeclaration') {
-    return { owner: statement, field: 'declaration' };
+  statement: any,
+): { owner: AstNode; field: "right" | "declaration" } | null {
+  if (statement.type === "ExportDefaultDeclaration") {
+    return { owner: statement, field: "declaration" };
   }
   const assignment = statement.expression;
   if (
-    statement.type === 'ExpressionStatement' &&
-    assignment.type === 'AssignmentExpression' &&
-    assignment.operator === '=' &&
+    statement.type === "ExpressionStatement" &&
+    assignment.type === "AssignmentExpression" &&
+    assignment.operator === "=" &&
     isModuleExports(assignment.left)
   ) {
-    return { owner: assignment, field: 'right' };
+    return { owner: assignment, field: "right" };
   }
   return null;
 }
@@ -178,12 +178,12 @@ function exportedValueOf(program: AstNode): AstNode | null {
 
 function exportedFunctionReturnsOf(program: AstNode): string | null {
   const exported = exportedValueOf(program);
-  if (!exported || !isFunctionNode(exported) || exported.body.type !== 'BlockStatement') {
+  if (!exported || !isFunctionNode(exported) || exported.body.type !== "BlockStatement") {
     return null;
   }
 
   const returns = ownReturnsOf(exported.body);
-  if (returns.length !== 1 || returns[0].argument?.type !== 'Identifier') return null;
+  if (returns.length !== 1 || returns[0].argument?.type !== "Identifier") return null;
   return returns[0].argument.name;
 }
 
@@ -194,7 +194,7 @@ function exportedFunctionReturnsOf(program: AstNode): string | null {
 function ownReturnsOf(block: AstNode): AstNode[] {
   const returns: AstNode[] = [];
   walkNodes<AstNode>(block, (node) => {
-    if (node.type === 'ReturnStatement') returns.push(node);
+    if (node.type === "ReturnStatement") returns.push(node);
     if (isFunctionNode(node)) return false;
   });
   return returns;
@@ -202,22 +202,22 @@ function ownReturnsOf(block: AstNode): AstNode[] {
 
 function keyName(property: AstNode): string | undefined {
   const { key } = property;
-  if (key.type === 'Identifier') return key.name;
-  if (key.type === 'StringLiteral') return key.value;
+  if (key.type === "Identifier") return key.name;
+  if (key.type === "StringLiteral") return key.value;
   return undefined;
 }
 
 function withStorybookCallOf(call: AstNode, content: string): WithStorybookCall | null {
   const [config, options] = call.arguments as AstNode[];
   if (!config) return null;
-  if (options && options.type !== 'ObjectExpression') return null;
+  if (options && options.type !== "ObjectExpression") return null;
 
   const sourceOf = (node: AstNode) => content.slice(node.start, node.end);
   const otherOptions = ((options?.properties ?? []) as AstNode[])
-    .filter((property) => property.type !== 'ObjectProperty' || keyName(property) !== 'configPath')
+    .filter((property) => property.type !== "ObjectProperty" || keyName(property) !== "configPath")
     .map(sourceOf);
   const parts = [sourceOf(config), ...otherOptions];
-  if (parts.some((part) => part.includes('\n'))) return null;
+  if (parts.some((part) => part.includes("\n"))) return null;
   return { config: sourceOf(config), otherOptions };
 }
 
@@ -225,7 +225,7 @@ function withStorybookCallOf(call: AstNode, content: string): WithStorybookCall 
 function variablesOf(program: unknown): Map<string, AstNode> {
   const variables = new Map<string, AstNode>();
   walkNodes<AstNode>(program, (node) => {
-    if (node.type !== 'VariableDeclarator' || node.id.type !== 'Identifier' || !node.init) return;
+    if (node.type !== "VariableDeclarator" || node.id.type !== "Identifier" || !node.init) return;
     if (!variables.has(node.id.name)) variables.set(node.id.name, node.init);
   });
   return variables;
@@ -239,47 +239,47 @@ function variablesOf(program: unknown): Map<string, AstNode> {
 function configPathOf(
   value: AstNode,
   variables: Map<string, AstNode>,
-  followed: string[] = []
+  followed: string[] = [],
 ): MetroConfigPath | null {
   const text = stringOf(value);
-  if (text !== null) return { against: 'project-root', path: text };
+  if (text !== null) return { against: "project-root", path: text };
 
   // process.cwd(): the folder the person runs the build from, the project's root.
   if (
-    value.type === 'CallExpression' &&
-    value.callee.type === 'MemberExpression' &&
-    value.callee.object.type === 'Identifier' &&
-    value.callee.object.name === 'process' &&
-    value.callee.property.name === 'cwd'
+    value.type === "CallExpression" &&
+    value.callee.type === "MemberExpression" &&
+    value.callee.object.type === "Identifier" &&
+    value.callee.object.name === "process" &&
+    value.callee.property.name === "cwd"
   ) {
-    return { against: 'project-root', path: '.' };
+    return { against: "project-root", path: "." };
   }
 
-  if (value.type === 'Identifier') {
-    if (value.name === '__dirname') return { against: 'config-folder', path: '.' };
+  if (value.type === "Identifier") {
+    if (value.name === "__dirname") return { against: "config-folder", path: "." };
     const declared = variables.get(value.name);
     if (!declared || followed.includes(value.name)) return null;
     return configPathOf(declared, variables, [...followed, value.name]);
   }
 
   // path.resolve(<folder>, '...') or path.join(<folder>, '...', ...): from that folder.
-  if (!isCallOf(value, 'resolve') && !isCallOf(value, 'join')) return null;
+  if (!isCallOf(value, "resolve") && !isCallOf(value, "join")) return null;
   const [first, ...rest] = value.arguments as AstNode[];
   const folder = first && configPathOf(first, variables, followed);
   if (!folder) return null;
   const segments = rest.map((segment) => {
     const named = configPathOf(segment, variables, followed);
-    return named?.against === 'project-root' ? named.path : null;
+    return named?.against === "project-root" ? named.path : null;
   });
   if (segments.some((segment) => segment === null)) return null;
-  const parts = folder.path === '.' ? segments : [folder.path, ...segments];
-  return { against: folder.against, path: parts.join('/') || '.' };
+  const parts = folder.path === "." ? segments : [folder.path, ...segments];
+  return { against: folder.against, path: parts.join("/") || "." };
 }
 
 /** The text of a string literal or of a template literal with nothing put into it. */
 function stringOf(node: AstNode): string | null {
-  if (node.type === 'StringLiteral') return node.value;
-  if (node.type === 'TemplateLiteral' && node.expressions.length === 0) {
+  if (node.type === "StringLiteral") return node.value;
+  if (node.type === "TemplateLiteral" && node.expressions.length === 0) {
     return node.quasis[0].value.cooked;
   }
   return null;

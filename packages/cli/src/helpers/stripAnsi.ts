@@ -4,8 +4,8 @@
  */
 function stripAnsi(str: string): string {
   return str
-    .replace(/\u001b\]8;[^\u0007\u001b]*(?:\u0007|\u001b\\)/g, '') // eslint-disable-line no-control-regex
-    .replace(/\u001b\[[0-9;?]*[A-Za-z]/g, ''); // eslint-disable-line no-control-regex
+    .replace(/\u001b\]8;[^\u0007\u001b]*(?:\u0007|\u001b\\)/g, "") // eslint-disable-line no-control-regex
+    .replace(/\u001b\[[0-9;?]*[A-Za-z]/g, ""); // eslint-disable-line no-control-regex
 }
 
 export default stripAnsi;

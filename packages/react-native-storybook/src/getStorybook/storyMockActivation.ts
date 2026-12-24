@@ -9,32 +9,32 @@
  * A scene's mocks, which no Storybook knows, are installed through the same path by the early-boot
  * module (../sceneBoot), from the scene's own file.
  */
-import { storyMockLevelsOf } from '../mocking/storyMocksOf';
-import { mergeStoryMocks } from '../mocking/mergeMocks';
-import { mergeDefinitions, mergeMockSets } from '../mocking/mergeDefinitions';
+import { storyMockLevelsOf } from "../mocking/storyMocksOf";
+import { mergeStoryMocks } from "../mocking/mergeMocks";
+import { mergeDefinitions, mergeMockSets } from "../mocking/mergeDefinitions";
 import {
   declarationsOf,
   isModuleDeclaration,
   MockDeclaration,
   StoryMocks,
-} from '../mocking/mockDeclaration';
+} from "../mocking/mockDeclaration";
 import {
   activateNetworkMocks,
   activateStoryMocks,
   networkMocksOf,
   resolveDeclarations,
   UnmockedRequestError,
-} from '../mocking';
-import { MockLookups, newMockLookups } from '../mocking/registry';
-import { startStillRealStory } from '../mocking/stillReal';
-import { startStoryRecording } from '../nativeRecording';
-import { storyAboutToRender } from '../storyReady';
-import { namesAsWrittenOf, standInKeyAtBundlerStart } from '../mocking/declaredImports';
-import { MockSet } from '../mocking/types';
-import type { StartState } from '../mocking/startState';
-import type { PreconditionParts } from '../preconditions';
-import { recordStoryError } from './storyErrorRegistry';
-import { readStorybookFacts } from './storybookFacts';
+} from "../mocking";
+import { MockLookups, newMockLookups } from "../mocking/registry";
+import { startStillRealStory } from "../mocking/stillReal";
+import { startStoryRecording } from "../nativeRecording";
+import { storyAboutToRender } from "../storyReady";
+import { namesAsWrittenOf, standInKeyAtBundlerStart } from "../mocking/declaredImports";
+import { MockSet } from "../mocking/types";
+import type { StartState } from "../mocking/startState";
+import type { PreconditionParts } from "../preconditions";
+import { recordStoryError } from "./storyErrorRegistry";
+import { readStorybookFacts } from "./storybookFacts";
 
 // The record of what the reads of the story on screen met. It is kept across activations of the
 // same story: Storybook does not render a story again when it is selected while already on screen,
@@ -95,14 +95,14 @@ function installedMocksOf(storyId: string): Promise<void> | null {
 export function activateSceneMocks(
   sceneId: string,
   parts: PreconditionParts[],
-  sceneFilePath: string
+  sceneFilePath: string,
 ): void {
   sceneOnSinceBoot = sceneId;
   startStatesOfScene = parts.flatMap((part) => part.startStates ?? []);
   const withMocks = parts.filter((part) => part.mocks !== undefined);
   // The scene file's own entries are what the scene must reach: a shared precondition's fakes are
   // defaults, which a scene may leave alone.
-  const ownMocks = foldMocks(withMocks.filter((part) => part.origin !== 'shared'));
+  const ownMocks = foldMocks(withMocks.filter((part) => part.origin !== "shared"));
   const mocks = foldMocks(withMocks);
   if (Array.isArray(mocks) || Array.isArray(ownMocks)) {
     const known = withMocks.map((part) => knownAtBundlerStart(part.mocks ?? {}, sceneFilePath));
@@ -131,7 +131,7 @@ function knownAtBundlerStart(mocks: StoryMocks, filePath: string): MockSet {
 // module wins, as resolveDeclarations has it.
 function moduleMocksKnownAtBundlerStart(
   declarations: MockDeclaration[],
-  filePath: string
+  filePath: string,
 ): MockSet {
   const mocks: MockSet = {};
   declarations.filter(isModuleDeclaration).forEach((declaration) => {
@@ -153,7 +153,7 @@ function installMergedMocks(
   storyId: string,
   mocks: StoryMocks,
   own: StoryMocks,
-  filePath: string | undefined
+  filePath: string | undefined,
 ): Promise<void> | null {
   // Like the requests no rule answered, the list of app modules the story ran as real code starts
   // empty on every activation: a second capture of an unchanged story renders nothing again, so
@@ -212,13 +212,13 @@ function installMocksOfStory(
   storyId: string,
   mocks: MockSet,
   declaredByStory: string[],
-  filePath: string | undefined
+  filePath: string | undefined,
 ): void {
   const lookups = lookupsOnScreen?.storyId === storyId ? lookupsOnScreen : newMockLookups(storyId);
   lookupsOnScreen = lookups;
   lookups.declaredByStory = new Set(declaredByStory);
   namesAsWrittenOf(filePath, Object.keys(mocks)).forEach((name, key) =>
-    lookups.namesAsWritten.set(key, name)
+    lookups.namesAsWritten.set(key, name),
   );
   activateStoryMocks(mocks, lookups);
   // Inside the activation just made, so the mocks' clearing puts back what these write; and again
@@ -239,7 +239,7 @@ function recordRefusal(storyId: string, refusal: UnmockedRequestError): void {
   recordStoryError(storyId, {
     name: refusal.name,
     message: refusal.message,
-    stack: refusal.stack ?? '',
-    componentStack: '',
+    stack: refusal.stack ?? "",
+    componentStack: "",
   });
 }

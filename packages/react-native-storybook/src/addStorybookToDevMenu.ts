@@ -1,11 +1,11 @@
-import { DevSettings, Platform } from 'react-native';
-import SherloModule from './SherloModule';
+import { DevSettings, Platform } from "react-native";
+import SherloModule from "./SherloModule";
 
 let devMenuToggleInitialized = false;
 
 let ExpoDevMenu: any;
 try {
-  ExpoDevMenu = require('expo-dev-menu');
+  ExpoDevMenu = require("expo-dev-menu");
 } catch {}
 
 function addStorybookToDevMenu() {
@@ -21,12 +21,12 @@ function addStorybookToDevMenu() {
   //
   // That's why we keep a workaround until this is fixed
   const useOpenStorybookWorkaroundInExpoDevMenuItem =
-    SherloModule.isTurboModule && Platform.OS === 'ios';
+    SherloModule.isTurboModule && Platform.OS === "ios";
   const shouldAddExpoDevMenuItem =
-    !useOpenStorybookWorkaroundInExpoDevMenuItem || SherloModule.getMode() === 'default';
+    !useOpenStorybookWorkaroundInExpoDevMenuItem || SherloModule.getMode() === "default";
 
-  const MENU_LABEL_TOGGLE_STORYBOOK = 'Toggle Storybook';
-  const MENU_LABEL_OPEN_STORYBOOK = 'Open Storybook';
+  const MENU_LABEL_TOGGLE_STORYBOOK = "Toggle Storybook";
+  const MENU_LABEL_OPEN_STORYBOOK = "Open Storybook";
   const toggleStorybook = () => SherloModule.toggleStorybook();
   const openStorybook = () => SherloModule.openStorybook();
 

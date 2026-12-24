@@ -29,13 +29,13 @@
  * here rather than nine times line by line.
  */
 /* eslint-disable no-control-regex */
-import fs from 'fs';
-import { version as cliVersion } from '../../../package.json';
-import { GITHUB_SESSION_PREFIX } from '../../constants';
-import exitAfterOutput from '../../helpers/exitAfterOutput';
-import { foldAndroidBuild, foldIosBuild } from './foldNativeBuilds';
-import { foldAppBundleStep } from './foldAppBundleStep';
-import { COLOR_ESCAPE, ESCAPE, ESCAPE_AWARE_BOUNDARY, visible } from './maskPatterns';
+import fs from "fs";
+import { version as cliVersion } from "../../../package.json";
+import { GITHUB_SESSION_PREFIX } from "../../constants";
+import exitAfterOutput from "../../helpers/exitAfterOutput";
+import { foldAndroidBuild, foldIosBuild } from "./foldNativeBuilds";
+import { foldAppBundleStep } from "./foldAppBundleStep";
+import { COLOR_ESCAPE, ESCAPE, ESCAPE_AWARE_BOUNDARY, visible } from "./maskPatterns";
 
 /**
  * The two paths only the machine that ran the command knows.
@@ -142,37 +142,37 @@ export default mask;
  * day the class moves. The catalogue law refuses it (./__tests__/masking.test.ts).
  */
 export const CLASSES_THE_TOOL_FOLDS = [
-  '<APP_FOLDER>',
-  '<SHERLO_CONFIG_PATH>',
-  '<LOG_FILE>',
-  '<TOKEN>',
-  '<WEB_APP_HOST>',
-  '<TEAM_ID>',
-  '<BUILD_ID>',
-  '<LOGIN_LINK>',
-  '<FILE_SIZE>',
-  '<VIEW_SIZE>',
-  '<TIME_AGO>',
-  '<BUILD_DURATION>',
-  '<FINGERPRINT>',
-  '<WAIT_MINUTES>',
-  '<HTTP_STATUS>',
-  '<RUN_ERROR>',
-  '<SOURCE_LOCATION>',
-  '<COMMIT_SHA>',
-  '<SHERLO_ANDROID_BUILD_PATH>',
-  '<SHERLO_ANDROID_BUILD_FILE_NAME>',
-  '<SHERLO_IOS_BUILD_PATH>',
-  '<SHERLO_IOS_BUILD_FILE_NAME>',
-  '<SETTLE_TIME>',
-  '<SCREEN_COUNT>',
-  '<EXPO_VERSION>',
-  '<REACT_NATIVE_VERSION>',
-  '<STORYBOOK_VERSION>',
-  '<SHERLO_VERSION>',
-  '<USER_EMAIL>',
-  '<OPERATING_SYSTEM>',
-  '<APP_BUNDLE_STEP>',
+  "<APP_FOLDER>",
+  "<SHERLO_CONFIG_PATH>",
+  "<LOG_FILE>",
+  "<TOKEN>",
+  "<WEB_APP_HOST>",
+  "<TEAM_ID>",
+  "<BUILD_ID>",
+  "<LOGIN_LINK>",
+  "<FILE_SIZE>",
+  "<VIEW_SIZE>",
+  "<TIME_AGO>",
+  "<BUILD_DURATION>",
+  "<FINGERPRINT>",
+  "<WAIT_MINUTES>",
+  "<HTTP_STATUS>",
+  "<RUN_ERROR>",
+  "<SOURCE_LOCATION>",
+  "<COMMIT_SHA>",
+  "<SHERLO_ANDROID_BUILD_PATH>",
+  "<SHERLO_ANDROID_BUILD_FILE_NAME>",
+  "<SHERLO_IOS_BUILD_PATH>",
+  "<SHERLO_IOS_BUILD_FILE_NAME>",
+  "<SETTLE_TIME>",
+  "<SCREEN_COUNT>",
+  "<EXPO_VERSION>",
+  "<REACT_NATIVE_VERSION>",
+  "<STORYBOOK_VERSION>",
+  "<SHERLO_VERSION>",
+  "<USER_EMAIL>",
+  "<OPERATING_SYSTEM>",
+  "<APP_BUNDLE_STEP>",
 ];
 
 /* ========================================================================== */
@@ -186,8 +186,8 @@ export const CLASSES_THE_TOOL_FOLDS = [
  * would leave half a path behind.
  */
 function foldMachinePaths(screen: string, { projectRoot, configPath }: MaskContext): string {
-  let folded = configPath ? screen.split(configPath).join('<SHERLO_CONFIG_PATH>') : screen;
-  if (projectRoot) folded = folded.split(projectRoot).join('<APP_FOLDER>');
+  let folded = configPath ? screen.split(configPath).join("<SHERLO_CONFIG_PATH>") : screen;
+  if (projectRoot) folded = folded.split(projectRoot).join("<APP_FOLDER>");
 
   return folded;
 }
@@ -199,8 +199,8 @@ function foldMachinePaths(screen: string, { projectRoot, configPath }: MaskConte
  */
 function foldSignedInAddresses(screen: string, { signedInAddresses = [] }: MaskContext): string {
   return signedInAddresses
-    .filter((address) => address !== '')
-    .reduce((folded, address) => folded.split(address).join('<USER_EMAIL>'), screen);
+    .filter((address) => address !== "")
+    .reduce((folded, address) => folded.split(address).join("<USER_EMAIL>"), screen);
 }
 
 /**
@@ -210,8 +210,8 @@ function foldSignedInAddresses(screen: string, { signedInAddresses = [] }: MaskC
  */
 function foldKnownTeamIds(screen: string, { teamIds = [] }: MaskContext): string {
   return teamIds
-    .filter((teamId) => teamId !== '')
-    .reduce((folded, teamId) => folded.split(teamId).join('<TEAM_ID>'), screen);
+    .filter((teamId) => teamId !== "")
+    .reduce((folded, teamId) => folded.split(teamId).join("<TEAM_ID>"), screen);
 }
 
 /**
@@ -219,7 +219,7 @@ function foldKnownTeamIds(screen: string, { teamIds = [] }: MaskContext): string
  * folder, with a random suffix (../../seams/workstation), so both move between runs.
  */
 function foldSetupLogFile(screen: string): string {
-  return screen.replace(/[^\s'"`\u001b]*sherlo-init-[A-Za-z0-9]+[\\/]install\.log/g, '<LOG_FILE>');
+  return screen.replace(/[^\s'"`\u001b]*sherlo-init-[A-Za-z0-9]+[\\/]install\.log/g, "<LOG_FILE>");
 }
 
 /**
@@ -243,20 +243,20 @@ function foldSetupLogFile(screen: string): string {
  */
 function foldTokens(screen: string): string {
   return screen
-    .replace(/(--(?:personal-)?token[ =])[^\s"'`\u001b]+/g, '$1<TOKEN>')
-    .replace(/((?<!id-)"?[A-Za-z]*[tT]oken"?:[ \t]*"?)(?!<)[^\s",'\u001b]+/g, '$1<TOKEN>')
-    .replace(/(Authorization:[ \t]*(?:Basic|Bearer)[ \t]+)[^\s"'\u001b]+/g, '$1<TOKEN>')
-    .replace(new RegExp(`${ESCAPE_AWARE_BOUNDARY.before}sht_[A-Za-z0-9]+`, 'g'), '<TOKEN>')
+    .replace(/(--(?:personal-)?token[ =])[^\s"'`\u001b]+/g, "$1<TOKEN>")
+    .replace(/((?<!id-)"?[A-Za-z]*[tT]oken"?:[ \t]*"?)(?!<)[^\s",'\u001b]+/g, "$1<TOKEN>")
+    .replace(/(Authorization:[ \t]*(?:Basic|Bearer)[ \t]+)[^\s"'\u001b]+/g, "$1<TOKEN>")
+    .replace(new RegExp(`${ESCAPE_AWARE_BOUNDARY.before}sht_[A-Za-z0-9]+`, "g"), "<TOKEN>")
     .replace(
-      new RegExp(`${ESCAPE_AWARE_BOUNDARY.before}${GITHUB_SESSION_PREFIX}[A-Za-z0-9._-]+`, 'g'),
-      '<TOKEN>'
+      new RegExp(`${ESCAPE_AWARE_BOUNDARY.before}${GITHUB_SESSION_PREFIX}[A-Za-z0-9._-]+`, "g"),
+      "<TOKEN>",
     )
     .replace(
       new RegExp(
         `${ESCAPE_AWARE_BOUNDARY.before}[A-Za-z0-9]{40}\\d{1,6}${ESCAPE_AWARE_BOUNDARY.after}`,
-        'g'
+        "g",
       ),
-      '<TOKEN>'
+      "<TOKEN>",
     );
 }
 
@@ -274,7 +274,7 @@ function foldBuildUrl(screen: string): string {
   return screen.replace(
     /https?:\/\/[^/\s\u001b]+\/(build|project)\?t=[^&\s\u001b]*&p=([^&\s\u001b]*)(&b=[^&\s\u001b]*)?/g,
     (_link, page, projectIndex, build) =>
-      `https://<WEB_APP_HOST>/${page}?t=<TEAM_ID>&p=${projectIndex}${build ? '&b=<BUILD_ID>' : ''}`
+      `https://<WEB_APP_HOST>/${page}?t=<TEAM_ID>&p=${projectIndex}${build ? "&b=<BUILD_ID>" : ""}`,
   );
 }
 
@@ -285,14 +285,14 @@ function foldBuildUrl(screen: string): string {
  * and the login id is whatever the service handed out, so neither is the scenario's to state.
  */
 function foldLoginLink(screen: string): string {
-  return screen.replace(/https?:\/\/[^/\s\u001b]+\/cli-login\/[^/\s\u001b]+/g, '<LOGIN_LINK>');
+  return screen.replace(/https?:\/\/[^/\s\u001b]+\/cli-login\/[^/\s\u001b]+/g, "<LOGIN_LINK>");
 }
 
 /** `teamId=tm000001` - the id the server gave a team. */
 function foldTeamId(screen: string): string {
   return screen.replace(
-    new RegExp(`${ESCAPE_AWARE_BOUNDARY.before}teamId=[^\\s,)${ESCAPE}]+`, 'g'),
-    'teamId=<TEAM_ID>'
+    new RegExp(`${ESCAPE_AWARE_BOUNDARY.before}teamId=[^\\s,)${ESCAPE}]+`, "g"),
+    "teamId=<TEAM_ID>",
   );
 }
 
@@ -308,7 +308,7 @@ function foldTeamId(screen: string): string {
 function foldTeamInSetupProject(screen: string): string {
   const linePrefix = `(Using the project from your token: |Added project )((?:${COLOR_ESCAPE})*)`;
 
-  return screen.replace(new RegExp(`${linePrefix}[A-Za-z0-9_-]+(?=/\\d)`, 'g'), '$1$2<TEAM_ID>');
+  return screen.replace(new RegExp(`${linePrefix}[A-Za-z0-9_-]+(?=/\\d)`, "g"), "$1$2<TEAM_ID>");
 }
 
 /**
@@ -319,18 +319,18 @@ function foldTeamInSetupProject(screen: string): string {
  * back something that looks nothing like a token.
  */
 function foldMintedProjectToken(screen: string): string {
-  const lines = screen.split('\n');
-  const warning = lines.findIndex((line) => visible(line).includes('shown once'));
+  const lines = screen.split("\n");
+  const warning = lines.findIndex((line) => visible(line).includes("shown once"));
   if (warning === -1) return screen;
 
   for (let line = warning + 1; line < lines.length; line += 1) {
-    if (visible(lines[line]).trim() === '') continue;
+    if (visible(lines[line]).trim() === "") continue;
 
-    lines[line] = lines[line].replace(/[^\s\u001b]+/, '<TOKEN>');
+    lines[line] = lines[line].replace(/[^\s\u001b]+/, "<TOKEN>");
     break;
   }
 
-  return lines.join('\n');
+  return lines.join("\n");
 }
 
 /**
@@ -344,9 +344,9 @@ function foldByteSize(screen: string): string {
   return screen.replace(
     new RegExp(
       `${ESCAPE_AWARE_BOUNDARY.before}\\d+(?:\\.\\d+)?\\s(?:KB|MB|GB)${ESCAPE_AWARE_BOUNDARY.after}`,
-      'g'
+      "g",
     ),
-    '<FILE_SIZE>'
+    "<FILE_SIZE>",
   );
 }
 
@@ -356,11 +356,11 @@ function foldTimeAgo(screen: string): string {
     .replace(
       new RegExp(
         `${ESCAPE_AWARE_BOUNDARY.before}\\d+\\s(?:second|minute|hour|day|week|month|year)s?\\sago${ESCAPE_AWARE_BOUNDARY.after}`,
-        'g'
+        "g",
       ),
-      '<TIME_AGO>'
+      "<TIME_AGO>",
     )
-    .replace(/(└─ created:)[^\n\u001b]*/g, '$1 <TIME_AGO>');
+    .replace(/(└─ created:)[^\n\u001b]*/g, "$1 <TIME_AGO>");
 }
 
 /**
@@ -373,7 +373,7 @@ function foldTimeAgo(screen: string): string {
 function foldBuildDuration(screen: string): string {
   return screen.replace(
     /\b(Built the (?:Android|iOS) app +(?:\u001b\[2m)?in|Built in|Finished in|failed after) (?:\d+m )?\d+s\b/g,
-    '$1 <BUILD_DURATION>'
+    "$1 <BUILD_DURATION>",
   );
 }
 
@@ -382,9 +382,9 @@ function foldBaseFingerprint(screen: string): string {
   return screen.replace(
     new RegExp(
       `${ESCAPE_AWARE_BOUNDARY.before}base-fingerprint=[0-9a-f]{64}${ESCAPE_AWARE_BOUNDARY.after}`,
-      'g'
+      "g",
     ),
-    'base-fingerprint=<FINGERPRINT>'
+    "base-fingerprint=<FINGERPRINT>",
   );
 }
 
@@ -405,10 +405,10 @@ function foldBaseFingerprint(screen: string): string {
  * the wait is a spinner and prints no progress line.
  */
 function foldWaitProgress(screen: string): string {
-  const lines = screen.split('\n');
+  const lines = screen.split("\n");
   // A line given no test number says `the test`: both are the same line.
   const header = lines.findIndex((line) =>
-    /Waiting for (?:the test|Test \d+) to finish/.test(visible(line))
+    /Waiting for (?:the test|Test \d+) to finish/.test(visible(line)),
   );
   if (header === -1) return screen;
 
@@ -419,9 +419,9 @@ function foldWaitProgress(screen: string): string {
 
   return [
     ...lines.slice(0, header + 1),
-    '   <build progress masked>',
+    "   <build progress masked>",
     ...lines.slice(afterRegion),
-  ].join('\n');
+  ].join("\n");
 }
 
 /**
@@ -432,12 +432,12 @@ function foldWaitProgress(screen: string): string {
  * clock actually passed it, and a live run's clock is its own.
  */
 function foldTimeoutMinutes(screen: string): string {
-  return screen.replace(/(! Stopped waiting after )\d+( minutes?\.)/g, '$1<WAIT_MINUTES>$2');
+  return screen.replace(/(! Stopped waiting after )\d+( minutes?\.)/g, "$1<WAIT_MINUTES>$2");
 }
 
 /** The HTTP status behind a credential the server refused mid-poll (`✖ ...`). */
 function foldAuthFailureStatus(screen: string): string {
-  return screen.replace(/(✖[^\n]*?)\b\d{3}\b/g, '$1<HTTP_STATUS>');
+  return screen.replace(/(✖[^\n]*?)\b\d{3}\b/g, "$1<HTTP_STATUS>");
 }
 
 /**
@@ -447,7 +447,7 @@ function foldAuthFailureStatus(screen: string): string {
  * the whole point of the screen that shows it - is never mistaken for this one.
  */
 function foldRunError(screen: string): string {
-  return screen.replace(/(The test ended as[^\n]*\n[^\n]*?Error: )[^\n\u001b]*/g, '$1<RUN_ERROR>');
+  return screen.replace(/(The test ended as[^\n]*\n[^\n]*?Error: )[^\n\u001b]*/g, "$1<RUN_ERROR>");
 }
 
 /**
@@ -455,14 +455,14 @@ function foldRunError(screen: string): string {
  * It moves with every build, and the screen's point is the line above it.
  */
 function foldSourceLocation(screen: string): string {
-  return screen.replace(/\(in [^\s()]+:\d+:\d+\)/g, '(in <SOURCE_LOCATION>)');
+  return screen.replace(/\(in [^\s()]+:\d+:\d+\)/g, "(in <SOURCE_LOCATION>)");
 }
 
 /** A commit id: forty hex characters and no more - a longer run is a digest, not a commit. */
 function foldCommitSha(screen: string): string {
   return screen.replace(
-    new RegExp(`${ESCAPE_AWARE_BOUNDARY.before}[0-9a-f]{40}${ESCAPE_AWARE_BOUNDARY.after}`, 'g'),
-    '<COMMIT_SHA>'
+    new RegExp(`${ESCAPE_AWARE_BOUNDARY.before}[0-9a-f]{40}${ESCAPE_AWARE_BOUNDARY.after}`, "g"),
+    "<COMMIT_SHA>",
   );
 }
 
@@ -475,19 +475,19 @@ function foldCommitSha(screen: string): string {
  */
 function foldRunNamespace(screen: string): string {
   return screen.replace(
-    new RegExp(`${ESCAPE_AWARE_BOUNDARY.before}e2e\\/\\d{6,}(?:-[A-Za-z0-9]+)?\\/`, 'g'),
-    'e2e/<run>/'
+    new RegExp(`${ESCAPE_AWARE_BOUNDARY.before}e2e\\/\\d{6,}(?:-[A-Za-z0-9]+)?\\/`, "g"),
+    "e2e/<run>/",
   );
 }
 
 /** How long a story took to stop changing - the device's answer, never the scenario's. */
 function foldCaptureSettleTime(screen: string): string {
-  return screen.replace(/(settled in )\d+(?:\.\d+)?s\b/g, '$1<SETTLE_TIME>');
+  return screen.replace(/(settled in )\d+(?:\.\d+)?s\b/g, "$1<SETTLE_TIME>");
 }
 
 /** How many screenfuls a story needed - what it scrolled past, measured on the device. */
 function foldCaptureScreenfuls(screen: string): string {
-  return screen.replace(/(captured in )\d+( screenfuls)/g, '$1<SCREEN_COUNT>$2');
+  return screen.replace(/(captured in )\d+( screenfuls)/g, "$1<SCREEN_COUNT>$2");
 }
 
 /**
@@ -498,7 +498,7 @@ function foldCaptureScreenfuls(screen: string): string {
  * about the machine that recorded it rather than about the story.
  */
 function foldCaptureMeasuredSize(screen: string): string {
-  return screen.replace(/\(\d+(?:\.\d+)? x \d+(?:\.\d+)?\)/g, '(<VIEW_SIZE>)');
+  return screen.replace(/\(\d+(?:\.\d+)? x \d+(?:\.\d+)?\)/g, "(<VIEW_SIZE>)");
 }
 
 /*
@@ -517,9 +517,9 @@ function foldCaptureMeasuredSize(screen: string): string {
  */
 function foldInstalledSdkVersion(
   screen: string,
-  { sherloVersion, foldsRange }: { sherloVersion: string; foldsRange: boolean }
+  { sherloVersion, foldsRange }: { sherloVersion: string; foldsRange: boolean },
 ): string {
-  const majorRange = `^${sherloVersion.split('.')[0]}`;
+  const majorRange = `^${sherloVersion.split(".")[0]}`;
   const moves = (spec: string) =>
     spec === sherloVersion ||
     (foldsRange && spec === majorRange) ||
@@ -531,22 +531,21 @@ function foldInstalledSdkVersion(
   // Yarn 4 writes the package as a descriptor ending in a colon: `@sherlo/...@npm:^3: No candidates`.
   const folded = screen.replace(
     /(@sherlo\/react-native-storybook)([@ ](?:npm:)?)((?:file:|portal:)?[^\s"'`\u001b:]+?)([.:]?)(?=[\s"'`\u001b]|$)/g,
-    fold
+    fold,
   );
   // Bun and Yarn 1 quote the range apart from the package, on the line that names it:
   // `No version matching "^3" found for specifier "@sherlo/react-native-storybook"` (Bun),
   // `Couldn't find any versions for "@sherlo/react-native-storybook" that matches "^3"` (Yarn 1).
   const quotedFolded = folded.replace(/^.*"@sherlo\/react-native-storybook".*$/gm, (line) =>
     line.replace(/"([^"\s]+)"/g, (whole, spec: string) =>
-      spec === sherloVersion || (foldsRange && spec === majorRange) ? '"<SHERLO_VERSION>"' : whole
-    )
+      spec === sherloVersion || (foldsRange && spec === majorRange) ? '"<SHERLO_VERSION>"' : whole,
+    ),
   );
   // The `Installed Sherlo` and `Updated Sherlo` lines name the version alone: `3.0.0`.
   return quotedFolded.replace(/^(.*(?:Installed|Updated) Sherlo.*)$/gm, (line) =>
-    line.replace(
-      /(?<=\s|\u001b\[[0-9;]*m)([^\s\u001b]+)(?=[\s\u001b]|$)/g,
-      (whole, spec: string) => (moves(spec) ? '<SHERLO_VERSION>' : whole)
-    )
+    line.replace(/(?<=\s|\u001b\[[0-9;]*m)([^\s\u001b]+)(?=[\s\u001b]|$)/g, (whole, spec: string) =>
+      moves(spec) ? "<SHERLO_VERSION>" : whole,
+    ),
   );
 }
 
@@ -557,12 +556,12 @@ function foldInstalledSdkVersion(
  */
 function foldFeedbackMachineFacts(screen: string): string {
   return screen
-    .replace(/^( *Sherlo CLI: ).*$/gm, '$1<SHERLO_VERSION>')
-    .replace(/^( *Sherlo SDK: )\d.*$/gm, '$1<SHERLO_VERSION>')
-    .replace(/^( *Expo: )\d.*$/gm, '$1<EXPO_VERSION>')
-    .replace(/^( *React Native: )\d.*$/gm, '$1<REACT_NATIVE_VERSION>')
-    .replace(/^( *Storybook: )\d.*$/gm, '$1<STORYBOOK_VERSION>')
-    .replace(/^( *Operating system: ).*$/gm, '$1<OPERATING_SYSTEM>');
+    .replace(/^( *Sherlo CLI: ).*$/gm, "$1<SHERLO_VERSION>")
+    .replace(/^( *Sherlo SDK: )\d.*$/gm, "$1<SHERLO_VERSION>")
+    .replace(/^( *Expo: )\d.*$/gm, "$1<EXPO_VERSION>")
+    .replace(/^( *React Native: )\d.*$/gm, "$1<REACT_NATIVE_VERSION>")
+    .replace(/^( *Storybook: )\d.*$/gm, "$1<STORYBOOK_VERSION>")
+    .replace(/^( *Operating system: ).*$/gm, "$1<OPERATING_SYSTEM>");
 }
 
 /**
@@ -581,19 +580,19 @@ function foldFeedbackMachineFacts(screen: string): string {
  */
 function stripTerminalArtifacts(screen: string): string {
   return screen
-    .replace(new RegExp(`${ESCAPE}\\[\\?25l[\\s\\S]*?${ESCAPE}\\[\\?25h`, 'g'), '')
-    .replace(new RegExp(`${ESCAPE}\\[\\?25[lh]`, 'g'), '')
-    .replace(new RegExp(`^(?:${ESCAPE}\\[1G)*(?:[^\\n]*${ESCAPE}\\[1G${ESCAPE}\\[0K)?`, 'gm'), '');
+    .replace(new RegExp(`${ESCAPE}\\[\\?25l[\\s\\S]*?${ESCAPE}\\[\\?25h`, "g"), "")
+    .replace(new RegExp(`${ESCAPE}\\[\\?25[lh]`, "g"), "")
+    .replace(new RegExp(`^(?:${ESCAPE}\\[1G)*(?:[^\\n]*${ESCAPE}\\[1G${ESCAPE}\\[0K)?`, "gm"), "");
 }
 
 /** The bundler's TurboSnap diagnostic - a whole line, and one this tool never prints itself. */
 function stripTurboSnapDiagnostic(screen: string): string {
-  return screen.replace(/^\[Sherlo\] TurboSnap:.*\n?/gm, '');
+  return screen.replace(/^\[Sherlo\] TurboSnap:.*\n?/gm, "");
 }
 
 /* ========================================================================== */
 
 /** Read the whole of stdin, for `sherlo mask`. */
 function readStdin(): string {
-  return fs.readFileSync(0, 'utf8');
+  return fs.readFileSync(0, "utf8");
 }

@@ -1,12 +1,12 @@
-import { type Agent, resolveCommand } from 'package-manager-detector';
-import { SHERLO_REACT_NATIVE_STORYBOOK_PACKAGE_NAME } from '../../../constants';
+import { type Agent, resolveCommand } from "package-manager-detector";
+import { SHERLO_REACT_NATIVE_STORYBOOK_PACKAGE_NAME } from "../../../constants";
 
 /**
  * The command as the tool runs it: Yarn 2+ gets `--json`, which alone lets it tell an error from a
  * warning (../../../render/installOutput). Every other manager runs the command as it is.
  */
 export function withYarnJson(tool: Agent, command: string): string {
-  return tool === 'yarn@berry' ? `${command} --json` : command;
+  return tool === "yarn@berry" ? `${command} --json` : command;
 }
 
 /**
@@ -15,12 +15,12 @@ export function withYarnJson(tool: Agent, command: string): string {
  */
 export function managerCommand(
   tool: Agent,
-  intent: 'add' | 'uninstall' | 'install' | 'execute',
-  packageSpecs: string[]
+  intent: "add" | "uninstall" | "install" | "execute",
+  packageSpecs: string[],
 ): string {
   // Each of these resolves for every manager package-manager-detector knows.
   const { command, args } = resolveCommand(tool, intent, packageSpecs)!;
-  return `${command} ${args.join(' ')}`;
+  return `${command} ${args.join(" ")}`;
 }
 
 /**
@@ -33,10 +33,10 @@ export function managerCommand(
 export function sherloSdkPackageSpec(
   localSdkPath: string | undefined,
   sdkVersion: string | undefined,
-  runningCliVersion: string
+  runningCliVersion: string,
 ): string {
   if (localSdkPath) {
-    const localSdkProtocol = localSdkPath.endsWith('.tgz') ? 'file' : 'portal';
+    const localSdkProtocol = localSdkPath.endsWith(".tgz") ? "file" : "portal";
     return `${SHERLO_REACT_NATIVE_STORYBOOK_PACKAGE_NAME}@${localSdkProtocol}:${localSdkPath}`;
   }
 
@@ -50,6 +50,6 @@ export function sherloSdkPackageSpec(
  * asks for its exact version: a `^` range never matches a prerelease.
  */
 export function sherloSdkVersionRange(runningCliVersion: string): string {
-  const isPrerelease = runningCliVersion.includes('-');
-  return isPrerelease ? runningCliVersion : `^${runningCliVersion.split('.')[0]}`;
+  const isPrerelease = runningCliVersion.includes("-");
+  return isPrerelease ? runningCliVersion : `^${runningCliVersion.split(".")[0]}`;
 }

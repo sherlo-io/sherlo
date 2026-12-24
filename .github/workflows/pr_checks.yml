@@ -1,4 +1,4 @@
-name: 'pr_checks'
+name: "pr_checks"
 
 on:
   pull_request:
@@ -37,7 +37,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '24'
+          node-version: "24"
 
       - name: Install with the sherlo libraries
         uses: ./.github/actions/install-with-libs
@@ -162,7 +162,7 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: "17"
 
       - name: Set up Gradle
         if: matrix.package.name == 'react-native-storybook'

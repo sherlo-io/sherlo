@@ -1,9 +1,9 @@
-import fs from 'fs';
-import { generateCode, parseModule } from 'magicast';
-import parseBabelProgram from '../../../helpers/parseBabelProgram';
-import { WITH_STORYBOOK_IMPORT_RE } from './constants';
-import { repointStorybookRequire, wrapExportedConfig } from './metroConfigAst';
-import readMetroConfigCode from './readMetroConfigCode';
+import fs from "fs";
+import { generateCode, parseModule } from "magicast";
+import parseBabelProgram from "../../../helpers/parseBabelProgram";
+import { WITH_STORYBOOK_IMPORT_RE } from "./constants";
+import { repointStorybookRequire, wrapExportedConfig } from "./metroConfigAst";
+import readMetroConfigCode from "./readMetroConfigCode";
 
 /**
  * Wires the Metro config for Sherlo, writing it only when it changed. `applied: false` means the
@@ -17,7 +17,7 @@ async function writeMetroConfigUpdate(state: {
   if (modified === null) return { applied: false };
   if (modified === state.content) return { applied: true };
 
-  await fs.promises.writeFile(state.path, modified, 'utf-8');
+  await fs.promises.writeFile(state.path, modified, "utf-8");
   return { applied: true };
 }
 
@@ -60,17 +60,17 @@ export function rewriteMetroConfig(content: string): string | null {
   // Fallback: if the storybook import line is still present (AST rewrite missed it),
   // remove it via regex so we don't have a duplicate require.
   if (WITH_STORYBOOK_IMPORT_RE.test(modified)) {
-    modified = modified.replace(WITH_STORYBOOK_IMPORT_RE, '').replace(/\n\n+/g, '\n\n').trimStart();
+    modified = modified.replace(WITH_STORYBOOK_IMPORT_RE, "").replace(/\n\n+/g, "\n\n").trimStart();
   }
 
   // Recast's printer drops the file's final newline: the result ends with one exactly when the
   // file it read did.
-  const inputEndsWithNewline = content.endsWith('\n');
-  if (inputEndsWithNewline && !modified.endsWith('\n')) modified += '\n';
-  if (!inputEndsWithNewline) modified = modified.replace(/\n+$/, '');
+  const inputEndsWithNewline = content.endsWith("\n");
+  if (inputEndsWithNewline && !modified.endsWith("\n")) modified += "\n";
+  if (!inputEndsWithNewline) modified = modified.replace(/\n+$/, "");
 
   // The lines the rewrite added end with a plain newline: a file written on Windows keeps CRLF.
-  if (content.includes('\r\n')) modified = modified.replace(/\r?\n/g, '\r\n');
+  if (content.includes("\r\n")) modified = modified.replace(/\r?\n/g, "\r\n");
 
   return parseBabelProgram(modified) === null ? null : modified;
 }

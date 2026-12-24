@@ -1,13 +1,13 @@
 /**
  * The folds for a native build a push was handed: where it sat, and what it was called.
  */
-import { ESCAPE, ESCAPE_AWARE_BOUNDARY } from './maskPatterns';
+import { ESCAPE, ESCAPE_AWARE_BOUNDARY } from "./maskPatterns";
 
 /** The Android build a push was handed: where it sat, and what it was called. */
 export function foldAndroidBuild(screen: string): string {
-  return foldNativeBuild(screen, ['.apk'], {
-    path: '<SHERLO_ANDROID_BUILD_PATH>',
-    fileName: '<SHERLO_ANDROID_BUILD_FILE_NAME>',
+  return foldNativeBuild(screen, [".apk"], {
+    path: "<SHERLO_ANDROID_BUILD_PATH>",
+    fileName: "<SHERLO_ANDROID_BUILD_FILE_NAME>",
   });
 }
 
@@ -23,12 +23,12 @@ export function foldIosBuild(screen: string): string {
     .map((part, index) =>
       index % 2 === 1
         ? part
-        : foldNativeBuild(part, ['.tar.gz', '.tar', '.app'], {
-            path: '<SHERLO_IOS_BUILD_PATH>',
-            fileName: '<SHERLO_IOS_BUILD_FILE_NAME>',
-          })
+        : foldNativeBuild(part, [".tar.gz", ".tar", ".app"], {
+            path: "<SHERLO_IOS_BUILD_PATH>",
+            fileName: "<SHERLO_IOS_BUILD_FILE_NAME>",
+          }),
     )
-    .join('');
+    .join("");
 }
 
 /** Xcode where it is installed, captured so a split keeps it: `/Applications/Xcode.app`, `/Applications/Xcode-beta.app`. */
@@ -50,7 +50,7 @@ const NAME_CHARACTER = `[^\\s"'\`/${ESCAPE}]`;
 function foldNativeBuild(
   screen: string,
   extensions: string[],
-  placeholder: { path: string; fileName: string }
+  placeholder: { path: string; fileName: string },
 ): string {
   let folded = screen;
 
@@ -58,8 +58,8 @@ function foldNativeBuild(
     const named = `${escapeForPattern(extension)}${ESCAPE_AWARE_BOUNDARY.after}`;
 
     folded = folded
-      .replace(new RegExp(`${PATH_CHARACTER}*/${PATH_CHARACTER}*${named}`, 'g'), placeholder.path)
-      .replace(new RegExp(`${NAME_CHARACTER}+${named}`, 'g'), placeholder.fileName);
+      .replace(new RegExp(`${PATH_CHARACTER}*/${PATH_CHARACTER}*${named}`, "g"), placeholder.path)
+      .replace(new RegExp(`${NAME_CHARACTER}+${named}`, "g"), placeholder.fileName);
   }
 
   return folded;
@@ -67,5 +67,5 @@ function foldNativeBuild(
 
 /** An extension is a literal, and `.` means something else to a pattern. */
 function escapeForPattern(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }

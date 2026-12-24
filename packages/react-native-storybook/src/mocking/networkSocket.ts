@@ -1,5 +1,5 @@
-import { DeviceEventEmitter } from 'react-native';
-import { socketVerdictFor } from './networkRules';
+import { DeviceEventEmitter } from "react-native";
+import { socketVerdictFor } from "./networkRules";
 
 /**
  * THE WEBSOCKET HALF OF THE INTERCEPTOR - held below the JavaScript class, at the native module
@@ -26,7 +26,7 @@ import { socketVerdictFor } from './networkRules';
  * with a randomised backoff that would differ between boots. 1008 is "policy violation".
  */
 export const SOCKET_REFUSED_CODE = 1008;
-export const SOCKET_REFUSED_REASON = 'Sherlo refused this socket: no real socket in a mocked story';
+export const SOCKET_REFUSED_REASON = "Sherlo refused this socket: no real socket in a mocked story";
 
 /** The two calls of React Native's WebSocketModule the hold replaces. */
 export type NativeSocketModule = {
@@ -42,7 +42,7 @@ export type NativeSocketModule = {
  */
 export function holdNativeSockets(
   nativeSockets: NativeSocketModule,
-  isSherlosOwn: (url: string) => boolean
+  isSherlosOwn: (url: string) => boolean,
 ): () => void {
   const realConnect = nativeSockets.connect;
   const realClose = nativeSockets.close;
@@ -51,8 +51,8 @@ export function holdNativeSockets(
 
   function connect(url: string, protocols: unknown, options: unknown, socketId: number): void {
     const address = String(url);
-    const verdict = isSherlosOwn(address) ? { kind: 'real' as const } : socketVerdictFor(address);
-    if (verdict.kind === 'real') {
+    const verdict = isSherlosOwn(address) ? { kind: "real" as const } : socketVerdictFor(address);
+    if (verdict.kind === "real") {
       realConnect.call(nativeSockets, url, protocols, options, socketId);
       return;
     }
@@ -62,7 +62,7 @@ export function holdNativeSockets(
     // its handlers after `new`, as it does for a real socket. Only a close is sent: React Native
     // turns `websocketFailed` into an error and a 1006 close, which graphql-ws retries with a
     // randomised wait.
-    if (verdict.kind !== 'answer' || verdict.answer === 'refuse') {
+    if (verdict.kind !== "answer" || verdict.answer === "refuse") {
       setTimeout(() => endHeld(socketId, SOCKET_REFUSED_CODE, SOCKET_REFUSED_REASON), 0);
     }
   }
@@ -78,14 +78,14 @@ export function holdNativeSockets(
 
   function endHeld(socketId: number, code: number, reason: string): void {
     if (!held.delete(socketId)) return;
-    DeviceEventEmitter.emit('websocketClosed', { id: socketId, code, reason });
+    DeviceEventEmitter.emit("websocketClosed", { id: socketId, code, reason });
   }
 
-  replaceCall(nativeSockets, 'connect', connect);
-  replaceCall(nativeSockets, 'close', close);
+  replaceCall(nativeSockets, "connect", connect);
+  replaceCall(nativeSockets, "close", close);
   return () => {
-    replaceCall(nativeSockets, 'connect', realConnect);
-    replaceCall(nativeSockets, 'close', realClose);
+    replaceCall(nativeSockets, "connect", realConnect);
+    replaceCall(nativeSockets, "close", realClose);
   };
 }
 

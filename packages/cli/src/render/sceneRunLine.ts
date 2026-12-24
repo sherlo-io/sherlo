@@ -2,11 +2,11 @@
  * THE LINE ONE SCENE PRINTS as it finishes in a run of every scene (./capturedAllScenes). Pure,
  * like everything under ./: state in, lines out.
  */
-import chalk from 'chalk';
-import type { UnansweredRequest } from '../seams/readAppAnswer';
-import { seconds } from './capturedStory';
-import { outcomeOf, type SceneOutcome } from './sceneOutcome';
-import { neverSettledLines } from './sceneLeftLines';
+import chalk from "chalk";
+import type { UnansweredRequest } from "../seams/readAppAnswer";
+import { seconds } from "./capturedStory";
+import { outcomeOf, type SceneOutcome } from "./sceneOutcome";
+import { neverSettledLines } from "./sceneLeftLines";
 
 /** One scene's progress line: what the scene's own record says, nothing about the machine. */
 export type SceneRunLine = {
@@ -37,39 +37,39 @@ export type SceneRunLine = {
 
 /** Coloured when called, not when loaded: the terminal's colour level is decided after the modules load. */
 function markOf(outcome: SceneOutcome): string {
-  if (outcome === 'captured') return chalk.green('✔');
-  if (outcome === 'never-settled') return chalk.yellow('◦');
-  return chalk.red('✖');
+  if (outcome === "captured") return chalk.green("✔");
+  if (outcome === "never-settled") return chalk.yellow("◦");
+  return chalk.red("✖");
 }
 
 /** The line one scene prints as it finishes. */
 export function renderSceneRunLine(line: SceneRunLine): string[] {
   const outcome = outcomeOf(line.ending);
   const words: Record<SceneOutcome, string> = {
-    captured: 'captured',
-    'never-settled': `never settled${line.changing?.length ? ` - still changing: ${line.changing.join(', ')}` : ''}`,
-    'never-reached': `never reached${line.ready ? ` - no view ${line.ready} showed` : ''}`,
+    captured: "captured",
+    "never-settled": `never settled${line.changing?.length ? ` - still changing: ${line.changing.join(", ")}` : ""}`,
+    "never-reached": `never reached${line.ready ? ` - no view ${line.ready} showed` : ""}`,
     failed: `failed (${line.ending})`,
   };
-  const launch = line.launchMs === undefined ? '' : ` · launched in ${seconds(line.launchMs)}`;
-  const ready = line.readyMs === undefined ? '' : ` · ready in ${seconds(line.readyMs)}`;
-  const settled = line.settledMs === undefined ? '' : ` · settled in ${seconds(line.settledMs)}`;
-  const refused = line.refused > 0 ? ` · ${line.refused} refused` : '';
+  const launch = line.launchMs === undefined ? "" : ` · launched in ${seconds(line.launchMs)}`;
+  const ready = line.readyMs === undefined ? "" : ` · ready in ${seconds(line.readyMs)}`;
+  const settled = line.settledMs === undefined ? "" : ` · settled in ${seconds(line.settledMs)}`;
+  const refused = line.refused > 0 ? ` · ${line.refused} refused` : "";
   const { sameCause } = line;
   return [
     `${markOf(outcome)}  ${chalk.bold(line.sceneId)} ${words[outcome]}${chalk.dim(`${launch}${ready}${settled}${refused}`)}`,
-    ...(outcome === 'never-settled'
-      ? [...neverSettledLines(line.refusedRequests, line.changing), '']
+    ...(outcome === "never-settled"
+      ? [...neverSettledLines(line.refusedRequests, line.changing), ""]
       : []),
     ...(sameCause
       ? [
-          `${chalk.yellow('◦')}  ${sameCause.remaining} more ${sameCause.remaining === 1 ? 'scene' : 'scenes'} ${sameCause.stopped ? 'not run, same cause' : 'may fail the same way'}: ${sameCause.cause}`,
+          `${chalk.yellow("◦")}  ${sameCause.remaining} more ${sameCause.remaining === 1 ? "scene" : "scenes"} ${sameCause.stopped ? "not run, same cause" : "may fail the same way"}: ${sameCause.cause}`,
           // The fake is what the hint tells to paste: a cause with none has nothing to paste.
           ...(sameCause.fake
             ? [
                 `     ${sameCause.fake}`,
                 chalk.dim(
-                  '   Paste it once where the scenes share their mocks, then capture again.'
+                  "   Paste it once where the scenes share their mocks, then capture again.",
                 ),
               ]
             : []),

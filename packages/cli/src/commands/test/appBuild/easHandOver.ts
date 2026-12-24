@@ -17,17 +17,17 @@
  * Each file is read with the `ignore` package, the matcher EAS itself uses, so Sherlo's answer and
  * EAS's cannot differ.
  */
-import path from 'path';
-import ignore from 'ignore';
-import { SHERLO_TEMP_DATA_FILENAME, SHERLO_TEMP_DIRECTORY } from '../../../constants';
-import { throwError } from '../../../helpers';
-import { readProjectJson } from '../../../helpers/projectJson';
-import toPosixPath from '../../../helpers/toPosixPath';
-import { appBuilder } from '../../../seams/appBuilder';
+import path from "path";
+import ignore from "ignore";
+import { SHERLO_TEMP_DATA_FILENAME, SHERLO_TEMP_DIRECTORY } from "../../../constants";
+import { throwError } from "../../../helpers";
+import { readProjectJson } from "../../../helpers/projectJson";
+import toPosixPath from "../../../helpers/toPosixPath";
+import { appBuilder } from "../../../seams/appBuilder";
 
 /** The file EAS reads instead of every `.gitignore` when the repository has one at its root. */
-const EAS_IGNORE_FILE = '.easignore';
-const GIT_IGNORE_FILE = '.gitignore';
+const EAS_IGNORE_FILE = ".easignore";
+const GIT_IGNORE_FILE = ".gitignore";
 
 /** The hand-over file, as a path inside the project. */
 const HAND_OVER_FILE = `${SHERLO_TEMP_DIRECTORY}/${SHERLO_TEMP_DATA_FILENAME}`;
@@ -38,7 +38,7 @@ export function refuseWhenEasLeavesTheHandOverOut(projectRoot: string): void {
 
   const easUploadRoot = appBuilder().easUploadRoot(projectRoot);
   const handOverFromTheRoot = toPosixPath(
-    path.relative(easUploadRoot, path.join(projectRoot, HAND_OVER_FILE))
+    path.relative(easUploadRoot, path.join(projectRoot, HAND_OVER_FILE)),
   );
 
   const easIgnore = appBuilder().readEasUploadFile({
@@ -73,7 +73,7 @@ export function refuseWhenEasLeavesTheHandOverOut(projectRoot: string): void {
 /** `cli.requireCommit` makes EAS upload committed files only, and the hand-over file never is one. */
 function refuseWhenEasUploadsOnlyCommittedFiles(projectRoot: string): void {
   // No eas.json, or one that cannot be read: nothing requires a commit.
-  if (readProjectJson(projectRoot, 'eas.json')?.cli?.requireCommit !== true) return;
+  if (readProjectJson(projectRoot, "eas.json")?.cli?.requireCommit !== true) return;
 
   throwError({
     message:
@@ -90,21 +90,21 @@ function refuseWhenEasUploadsOnlyCommittedFiles(projectRoot: string): void {
  */
 function gitIgnoresAbove(
   easUploadRoot: string,
-  handOverFromTheRoot: string
+  handOverFromTheRoot: string,
 ): Array<{ file: string; contents: string; handOverFromHere: string }> {
-  const folders = handOverFromTheRoot.split('/').slice(0, -1);
+  const folders = handOverFromTheRoot.split("/").slice(0, -1);
   const found: Array<{ file: string; contents: string; handOverFromHere: string }> = [];
 
   for (let depth = 0; depth <= folders.length; depth += 1) {
-    const folder = folders.slice(0, depth).join('/');
-    const file = folder === '' ? GIT_IGNORE_FILE : `${folder}/${GIT_IGNORE_FILE}`;
+    const folder = folders.slice(0, depth).join("/");
+    const file = folder === "" ? GIT_IGNORE_FILE : `${folder}/${GIT_IGNORE_FILE}`;
     const contents = appBuilder().readEasUploadFile({ easUploadRoot, fileFromTheRoot: file });
     if (contents === undefined) continue;
 
     found.push({
       file,
       contents,
-      handOverFromHere: folders.slice(depth).concat(SHERLO_TEMP_DATA_FILENAME).join('/'),
+      handOverFromHere: folders.slice(depth).concat(SHERLO_TEMP_DATA_FILENAME).join("/"),
     });
   }
 

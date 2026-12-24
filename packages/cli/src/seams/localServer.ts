@@ -18,11 +18,11 @@
  * (the page is built by another repository) has none: `pageFolder()` answers nothing and the
  * command says so instead of serving an empty site.
  */
-import fs from 'fs';
-import http from 'http';
-import path from 'path';
-import { ENDED_ON_FILE, SCREEN_FILE } from './localCaptures';
-import { liveWorkstation } from './workstation';
+import fs from "fs";
+import http from "http";
+import path from "path";
+import { ENDED_ON_FILE, SCREEN_FILE } from "./localCaptures";
+import { liveWorkstation } from "./workstation";
 
 /** What a server shows: the page, the report it polls and the folder the pictures are kept in. */
 export type Site = {
@@ -61,14 +61,14 @@ export type LocalServer = {
 };
 
 const CONTENT_TYPES: Record<string, string> = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.json': 'application/json; charset=utf-8',
-  '.png': 'image/png',
-  '.svg': 'image/svg+xml',
-  '.ico': 'image/x-icon',
-  '.woff2': 'font/woff2',
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".png": "image/png",
+  ".svg": "image/svg+xml",
+  ".ico": "image/x-icon",
+  ".woff2": "font/woff2",
 };
 
 const PICTURE_ROUTE = /^\/data\/pictures\/([\w.-]+?)(\.ended)?\.png$/;
@@ -76,8 +76,8 @@ const PICTURE_ROUTE = /^\/data\/pictures\/([\w.-]+?)(\.ended)?\.png$/;
 /** The shipped answer. The page sits beside the bundle (`dist/local-page`). */
 export const liveLocalServer: LocalServer = {
   pageFolder: () => {
-    const folder = path.join(__dirname, 'local-page');
-    return fs.existsSync(path.join(folder, 'index.html')) ? folder : undefined;
+    const folder = path.join(__dirname, "local-page");
+    return fs.existsSync(path.join(folder, "index.html")) ? folder : undefined;
   },
 
   watched: () => liveWorkstation.somebodyIsAtTheKeyboard(),
@@ -92,32 +92,32 @@ export const liveLocalServer: LocalServer = {
       // Unref'd, so the wait never holds open a process that has stopped serving.
       setTimeout(() => pageOpened(), OPENED_LIMIT_MS).unref();
       const server = http.createServer((request, response) => {
-        if (decodeRoute(request.url ?? '/') === '/data/report.json') {
+        if (decodeRoute(request.url ?? "/") === "/data/report.json") {
           reportReads += 1;
           if (reportReads === 2) pageOpened();
         }
         answer(site, request, response);
       });
-      server.on('error', reject);
-      server.listen(0, '127.0.0.1', () => {
+      server.on("error", reject);
+      server.listen(0, "127.0.0.1", () => {
         const address = server.address();
-        if (address === null || typeof address === 'string') {
-          reject(new Error('The local server has no address'));
+        if (address === null || typeof address === "string") {
+          reject(new Error("The local server has no address"));
           return;
         }
 
         let stop = () => {};
         const stopped = new Promise<void>((settled) => {
           stop = () => {
-            process.off('SIGINT', stop);
-            process.off('SIGTERM', stop);
+            process.off("SIGINT", stop);
+            process.off("SIGTERM", stop);
             server.close(() => settled());
             // A page that keeps polling holds the server open; Node 18.2 and later can drop it.
             (server as { closeAllConnections?: () => void }).closeAllConnections?.();
           };
         });
-        process.once('SIGINT', stop);
-        process.once('SIGTERM', stop);
+        process.once("SIGINT", stop);
+        process.once("SIGTERM", stop);
         // The address the server listens on, spelled as it is: `localhost` may mean `::1`.
         resolve({
           address: `http://127.0.0.1:${address.port}`,
@@ -131,14 +131,14 @@ export const liveLocalServer: LocalServer = {
 
 /** What one request gets: the report, a picture, or a file of the page. */
 function answer(site: Site, request: http.IncomingMessage, response: http.ServerResponse): void {
-  const requested = decodeRoute(request.url ?? '/');
+  const requested = decodeRoute(request.url ?? "/");
 
-  if (requested === '/data/report.json') {
+  if (requested === "/data/report.json") {
     try {
-      send(response, 200, '.json', Buffer.from(JSON.stringify(site.report())));
+      send(response, 200, ".json", Buffer.from(JSON.stringify(site.report())));
     } catch {
       // The report could not be built this time; the page polls again in a second.
-      send(response, 503, '.html', Buffer.from('The report is not readable right now'));
+      send(response, 503, ".html", Buffer.from("The report is not readable right now"));
     }
     return;
   }
@@ -148,26 +148,26 @@ function answer(site: Site, request: http.IncomingMessage, response: http.Server
     sendFile(
       response,
       path.join(site.capturesFolder, picture[1], picture[2] ? ENDED_ON_FILE : SCREEN_FILE),
-      site.capturesFolder
+      site.capturesFolder,
     );
     return;
   }
 
   if (requested === undefined) {
-    send(response, 404, '.html', Buffer.from('Not found'));
+    send(response, 404, ".html", Buffer.from("Not found"));
     return;
   }
   sendFile(
     response,
-    path.join(site.pageFolder, requested === '/' ? 'index.html' : requested),
-    site.pageFolder
+    path.join(site.pageFolder, requested === "/" ? "index.html" : requested),
+    site.pageFolder,
   );
 }
 
 /** The path of a request without its query, or nothing when it cannot be read as a path. */
 function decodeRoute(url: string): string | undefined {
   try {
-    return decodeURIComponent(new URL(url, 'http://localhost').pathname);
+    return decodeURIComponent(new URL(url, "http://localhost").pathname);
   } catch {
     return undefined;
   }
@@ -176,15 +176,15 @@ function decodeRoute(url: string): string | undefined {
 /** Send a file, if it is inside `folder`; anything else is a 404. */
 function sendFile(response: http.ServerResponse, file: string, folder: string): void {
   const inside = path.relative(folder, path.resolve(file));
-  if (inside.startsWith('..') || path.isAbsolute(inside)) {
-    send(response, 404, '.html', Buffer.from('Not found'));
+  if (inside.startsWith("..") || path.isAbsolute(inside)) {
+    send(response, 404, ".html", Buffer.from("Not found"));
     return;
   }
 
   try {
     send(response, 200, path.extname(file), fs.readFileSync(file));
   } catch {
-    send(response, 404, '.html', Buffer.from('Not found'));
+    send(response, 404, ".html", Buffer.from("Not found"));
   }
 }
 
@@ -192,12 +192,12 @@ function send(
   response: http.ServerResponse,
   status: number,
   extension: string,
-  body: Buffer
+  body: Buffer,
 ): void {
   response.writeHead(status, {
-    'Content-Type': CONTENT_TYPES[extension] ?? 'application/octet-stream',
+    "Content-Type": CONTENT_TYPES[extension] ?? "application/octet-stream",
     // The report and the pictures change under the page; it must always ask again.
-    'Cache-Control': 'no-store',
+    "Cache-Control": "no-store",
   });
   response.end(body);
 }
@@ -242,7 +242,7 @@ export type UnansweredLocalServer = { call: string; problem: string };
  * command that reaches the server with no `localServer` in its pose is RECORDED as a refusal.
  */
 export function posedLocalServer(
-  posed: PosedLocalServer | undefined
+  posed: PosedLocalServer | undefined,
 ): LocalServer & { refusals(): UnansweredLocalServer[] } {
   const refusals: UnansweredLocalServer[] = [];
 
@@ -250,7 +250,7 @@ export function posedLocalServer(
     refusals: () => refusals,
 
     // A machine that only has the pose has the page it was built with.
-    pageFolder: () => '<local-page>',
+    pageFolder: () => "<local-page>",
 
     watched: () => posed?.watched ?? true,
 
@@ -259,12 +259,12 @@ export function posedLocalServer(
       site.report();
       if (!posed) {
         refusals.push({
-          call: 'serveLocalPage',
+          call: "serveLocalPage",
           problem:
-            'the pose states no `localServer`, and the command served the page - say which port',
+            "the pose states no `localServer`, and the command served the page - say which port",
         });
         return {
-          address: 'http://127.0.0.1:0',
+          address: "http://127.0.0.1:0",
           stopped: Promise.resolve(),
           opened: Promise.resolve(),
           stop: () => {},

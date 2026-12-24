@@ -28,19 +28,19 @@
  * a drift bug waiting to happen, and would defeat the whole point: the sidecar is
  * trustworthy only because the thing that checks it is the thing that wrote it.
  */
-import crypto from 'crypto';
-import fs from 'fs';
-import path from 'path';
-import { Platform } from '@sherlo/api-types';
-import type { GateMetadataInput } from '../../helpers/fingerprint/gateMetadata';
-import { sha256OfBuffer } from '../../helpers/sha256OfBuffer';
-import getPackageVersion from '../../commands/init/requirements/getPackageVersion';
-import { readBundledSdkProtocolVersion, toBaseSemver } from './readBundledSdkProtocolVersion';
-import { getExpoSdkVersion, type BundleFormat } from './buildBundle';
-import { findLockfile, readLockfilePackages, type PackageVersions } from './lockfilePackages';
-import type { RecordedBaseFingerprint } from './recordedBaseFingerprint';
+import crypto from "crypto";
+import fs from "fs";
+import path from "path";
+import { Platform } from "@sherlo/api-types";
+import type { GateMetadataInput } from "../../helpers/fingerprint/gateMetadata";
+import { sha256OfBuffer } from "../../helpers/sha256OfBuffer";
+import getPackageVersion from "../../commands/init/requirements/getPackageVersion";
+import { readBundledSdkProtocolVersion, toBaseSemver } from "./readBundledSdkProtocolVersion";
+import { getExpoSdkVersion, type BundleFormat } from "./buildBundle";
+import { findLockfile, readLockfilePackages, type PackageVersions } from "./lockfilePackages";
+import type { RecordedBaseFingerprint } from "./recordedBaseFingerprint";
 
-export type { PackageVersions } from './lockfilePackages';
+export type { PackageVersions } from "./lockfilePackages";
 
 // ---------------------------------------------------------------------------
 // Schema
@@ -68,11 +68,11 @@ export const SIDECAR_VERSION = 2;
  * reporting a confusing hash difference that hides the real problem.
  */
 export type DependencyClosureSource =
-  | 'yarn.lock'
-  | 'package-lock.json'
-  | 'pnpm-lock.yaml'
-  | 'node_modules'
-  | 'package.json';
+  | "yarn.lock"
+  | "package-lock.json"
+  | "pnpm-lock.yaml"
+  | "node_modules"
+  | "package.json";
 
 export type DependencyClosure = {
   source: DependencyClosureSource;
@@ -170,7 +170,7 @@ export type GeneratedFile = {
  * the same thing twice would make every accepted bundle pay for nothing.
  */
 export type AppSourceClosure = {
-  source: 'module-graph';
+  source: "module-graph";
   /** How many files the digest covers - diagnostics for a refusal. */
   fileCount: number;
   hash: string;
@@ -197,7 +197,7 @@ export type BundleSidecar = {
     sha256: string;
     sizeBytes: number;
     format: BundleFormat;
-    bundler: 'expo' | 'rn';
+    bundler: "expo" | "rn";
     entryFile: string;
   };
   assets: {
@@ -279,8 +279,8 @@ export function readProjectIdentity(projectRoot: string): SidecarProjectIdentity
 
   return {
     reactNativeVersion:
-      resolvedPackageVersion(dependencyClosure, 'react-native') ??
-      getPackageVersion('react-native') ??
+      resolvedPackageVersion(dependencyClosure, "react-native") ??
+      getPackageVersion("react-native") ??
       null,
     expoSdkVersion: readExpoSdkVersion(projectRoot),
     requiredSdkProtocolVersion:
@@ -289,7 +289,7 @@ export function readProjectIdentity(projectRoot: string): SidecarProjectIdentity
       null,
     babelConfigDigest: computeBabelConfigDigest(projectRoot),
     metroVersion:
-      resolvedPackageVersion(dependencyClosure, 'metro') ?? readInstalledMetroVersion(projectRoot),
+      resolvedPackageVersion(dependencyClosure, "metro") ?? readInstalledMetroVersion(projectRoot),
     dependencyClosure,
   };
 }
@@ -301,7 +301,7 @@ export function readProjectIdentity(projectRoot: string): SidecarProjectIdentity
  */
 export function resolvedPackageVersion(closure: DependencyClosure, name: string): string | null {
   const versions = closure.packages?.find((pkg) => pkg.name === name)?.versions;
-  return versions && versions.length > 0 ? versions.join(', ') : null;
+  return versions && versions.length > 0 ? versions.join(", ") : null;
 }
 
 /**
@@ -311,7 +311,7 @@ export function resolvedPackageVersion(closure: DependencyClosure, name: string)
  * project declares it as and the name it is published under, because an aliased
  * install keys it by the former in one lockfile format and the latter in another.
  */
-const SDK_PACKAGE_NAMES = ['@sherlo/react-native-storybook', '@sherlo-io/react-native-storybook'];
+const SDK_PACKAGE_NAMES = ["@sherlo/react-native-storybook", "@sherlo-io/react-native-storybook"];
 
 function resolvedSdkProtocolVersion(closure: DependencyClosure): string | null {
   for (const name of SDK_PACKAGE_NAMES) {
@@ -351,14 +351,14 @@ export function computeDependencyClosure(projectRoot: string): DependencyClosure
 
   const installed = readInstalledPackages(projectRoot);
   if (installed) {
-    return { source: 'node_modules', hash: hashPackages(installed), packages: installed };
+    return { source: "node_modules", hash: hashPackages(installed), packages: installed };
   }
 
   // No lockfile, no install: hash the DECLARED dependency ranges, sorted so key
   // order in the file can never move the hash.
   let declared: [string, string][] = [];
   try {
-    const pkg = JSON.parse(fs.readFileSync(path.join(projectRoot, 'package.json'), 'utf8'));
+    const pkg = JSON.parse(fs.readFileSync(path.join(projectRoot, "package.json"), "utf8"));
     const merged: Record<string, unknown> = {
       ...(pkg?.dependencies ?? {}),
       ...(pkg?.devDependencies ?? {}),
@@ -372,7 +372,7 @@ export function computeDependencyClosure(projectRoot: string): DependencyClosure
   }
 
   return {
-    source: 'package.json',
+    source: "package.json",
     hash: sha256OfString(JSON.stringify(declared)),
     packages: null,
   };
@@ -400,7 +400,7 @@ function hashPackages(packages: PackageVersions[]): string {
  * versions of which packages Metro will find and inline.
  */
 function readInstalledPackages(projectRoot: string): PackageVersions[] | null {
-  const modulesRoot = path.join(projectRoot, 'node_modules');
+  const modulesRoot = path.join(projectRoot, "node_modules");
   if (!fs.existsSync(modulesRoot)) return null;
 
   /** package name -> the set of installed versions of it, anywhere in the tree. */
@@ -408,8 +408,8 @@ function readInstalledPackages(projectRoot: string): PackageVersions[] | null {
 
   function record(packageDir: string): void {
     try {
-      const pkg = JSON.parse(fs.readFileSync(path.join(packageDir, 'package.json'), 'utf8'));
-      if (typeof pkg?.name !== 'string' || typeof pkg?.version !== 'string') return;
+      const pkg = JSON.parse(fs.readFileSync(path.join(packageDir, "package.json"), "utf8"));
+      if (typeof pkg?.name !== "string" || typeof pkg?.version !== "string") return;
       const versions = versionsByName.get(pkg.name) ?? new Set<string>();
       versions.add(pkg.version);
       versionsByName.set(pkg.name, versions);
@@ -429,11 +429,11 @@ function readInstalledPackages(projectRoot: string): PackageVersions[] | null {
 
     for (const entry of entries) {
       if (!entry.isDirectory() && !entry.isSymbolicLink()) continue;
-      if (entry.name === '.bin' || entry.name === '.cache') continue;
+      if (entry.name === ".bin" || entry.name === ".cache") continue;
 
       const entryPath = path.join(dir, entry.name);
 
-      if (entry.name.startsWith('@')) {
+      if (entry.name.startsWith("@")) {
         // A scope directory holds packages, not a package.
         let scoped: fs.Dirent[];
         try {
@@ -455,7 +455,7 @@ function readInstalledPackages(projectRoot: string): PackageVersions[] | null {
   }
 
   function walkNested(packageDir: string): void {
-    const nested = path.join(packageDir, 'node_modules');
+    const nested = path.join(packageDir, "node_modules");
     if (fs.existsSync(nested)) walkModulesDir(nested);
   }
 
@@ -517,7 +517,7 @@ export function computeAppSourceClosure({
         digest: sha256OfBuffer(fs.readFileSync(path.resolve(projectRoot, filePath))),
       };
     } catch {
-      return { path: filePath, digest: 'missing' };
+      return { path: filePath, digest: "missing" };
     }
   });
 
@@ -527,7 +527,7 @@ export function computeAppSourceClosure({
   const entries = files.map(({ path: filePath, digest }) => [filePath, digest]);
 
   return {
-    source: 'module-graph',
+    source: "module-graph",
     fileCount: files.length,
     hash: sha256OfString(JSON.stringify(entries)),
     files,
@@ -535,7 +535,7 @@ export function computeAppSourceClosure({
 }
 
 function isDependencyPath(modulePath: string): boolean {
-  return modulePath.split(/[\\/]/).includes('node_modules');
+  return modulePath.split(/[\\/]/).includes("node_modules");
 }
 
 /**
@@ -554,12 +554,12 @@ export function moduleManifestAppSourceInputs(manifest: {
   const generatedFiles: Record<string, GeneratedFile> = {};
 
   const recorded = manifest.parsed.header.generatedFiles;
-  if (recorded && typeof recorded === 'object' && !Array.isArray(recorded)) {
+  if (recorded && typeof recorded === "object" && !Array.isArray(recorded)) {
     for (const [filePath, entry] of Object.entries<any>(recorded)) {
       const isWellFormed =
-        typeof entry?.generatedBy === 'string' &&
+        typeof entry?.generatedBy === "string" &&
         Array.isArray(entry?.inputs) &&
-        entry.inputs.every((input: unknown) => typeof input === 'string');
+        entry.inputs.every((input: unknown) => typeof input === "string");
       if (isWellFormed) {
         generatedFiles[filePath] = { generatedBy: entry.generatedBy, inputs: entry.inputs };
       }
@@ -572,13 +572,13 @@ export function moduleManifestAppSourceInputs(manifest: {
 /** sha256 of the project's babel config bytes, or null when it has none. */
 function computeBabelConfigDigest(projectRoot: string): string | null {
   const candidates = [
-    'babel.config.js',
-    'babel.config.json',
-    'babel.config.cjs',
-    'babel.config.mjs',
-    '.babelrc',
-    '.babelrc.js',
-    '.babelrc.json',
+    "babel.config.js",
+    "babel.config.json",
+    "babel.config.cjs",
+    "babel.config.mjs",
+    ".babelrc",
+    ".babelrc.js",
+    ".babelrc.json",
   ];
 
   for (const candidate of candidates) {
@@ -594,9 +594,9 @@ function computeBabelConfigDigest(projectRoot: string): string | null {
 
 function readInstalledMetroVersion(projectRoot: string): string | null {
   try {
-    const pkgPath = require.resolve('metro/package.json', { paths: [projectRoot] });
-    const version = JSON.parse(fs.readFileSync(pkgPath, 'utf8'))?.version;
-    return typeof version === 'string' ? version : null;
+    const pkgPath = require.resolve("metro/package.json", { paths: [projectRoot] });
+    const version = JSON.parse(fs.readFileSync(pkgPath, "utf8"))?.version;
+    return typeof version === "string" ? version : null;
   } catch {
     return null;
   }
@@ -615,7 +615,7 @@ function readExpoSdkVersion(projectRoot: string): string | null {
 }
 
 /** The package names this CLI is published under, on any channel. */
-const CLI_PACKAGE_NAMES = ['sherlo', '@sherlo-io/cli'];
+const CLI_PACKAGE_NAMES = ["sherlo", "@sherlo-io/cli"];
 
 /**
  * The CLI's own version - it chooses the bundler flags, so it shapes the output.
@@ -638,13 +638,13 @@ export function findCliVersionFrom(startDirectory: string): string | null {
   let directory = startDirectory;
 
   while (true) {
-    const manifestPath = path.join(directory, 'package.json');
+    const manifestPath = path.join(directory, "package.json");
 
     if (fs.existsSync(manifestPath)) {
       try {
-        const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+        const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
         if (CLI_PACKAGE_NAMES.includes(manifest?.name)) {
-          return typeof manifest.version === 'string' ? manifest.version : null;
+          return typeof manifest.version === "string" ? manifest.version : null;
         }
       } catch {
         // An unreadable package.json on the way up is not this CLI's - keep walking.
@@ -670,11 +670,11 @@ export function findCliVersionFrom(startDirectory: string): string | null {
  * interesting refusals come from.
  */
 export function parseBundleSidecar(
-  sidecarPath: string
+  sidecarPath: string,
 ): { ok: true; sidecar: BundleSidecar } | { ok: false; message: string } {
   let raw: string;
   try {
-    raw = fs.readFileSync(sidecarPath, 'utf8');
+    raw = fs.readFileSync(sidecarPath, "utf8");
   } catch {
     return { ok: false, message: `the sidecar could not be read at ${sidecarPath}` };
   }
@@ -692,20 +692,20 @@ export function parseBundleSidecar(
       message:
         `the sidecar at ${sidecarPath} declares version ${String(parsed?.sidecarVersion)}, ` +
         `but this CLI understands version ${SIDECAR_VERSION}. ` +
-        'Re-emit the bundle directory with this version of the CLI.',
+        "Re-emit the bundle directory with this version of the CLI.",
     };
   }
 
   if (
     !parsed.platform ||
     !parsed.bundle?.file ||
-    typeof parsed.bundle?.sha256 !== 'string' ||
+    typeof parsed.bundle?.sha256 !== "string" ||
     !parsed.moduleManifest?.file ||
-    typeof parsed.moduleManifest?.sha256 !== 'string' ||
+    typeof parsed.moduleManifest?.sha256 !== "string" ||
     !parsed.project?.dependencyClosure?.source ||
-    typeof parsed.appSource?.hash !== 'string' ||
-    typeof parsed.gateMetadata?.derivedFrom !== 'string' ||
-    !('baseFingerprint' in parsed)
+    typeof parsed.appSource?.hash !== "string" ||
+    typeof parsed.gateMetadata?.derivedFrom !== "string" ||
+    !("baseFingerprint" in parsed)
   ) {
     return {
       ok: false,
@@ -721,7 +721,7 @@ export function parseBundleSidecar(
 // ---------------------------------------------------------------------------
 
 export function sha256OfString(value: string): string {
-  return crypto.createHash('sha256').update(value).digest('hex');
+  return crypto.createHash("sha256").update(value).digest("hex");
 }
 
 export function sha256OfFile(filePath: string): string {

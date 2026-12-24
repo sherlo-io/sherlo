@@ -6,26 +6,26 @@
 
 const { mockGetMode } = vi.hoisted(() => ({ mockGetMode: vi.fn() }));
 
-vi.mock('../../SherloModule', () => ({
+vi.mock("../../SherloModule", () => ({
   default: { getMode: mockGetMode, getConfigOrDefault: () => ({}) },
 }));
 
-vi.mock('../../helpers/RunnerBridge', () => ({
+vi.mock("../../helpers/RunnerBridge", () => ({
   default: { log: vi.fn(), send: vi.fn() },
 }));
 
-import * as fs from 'fs';
-import { createLazyMockable } from '../../mocking/createMockable';
-import { mock } from '../../mocking/mockDeclaration';
-import { clearMocks, __resetShimmedKeysForTests } from '../../mocking/registry';
-import { activateMocksForStory } from '../../getStorybook/storyMockActivation';
-import { __resetStorybookFactsForTests } from '../../getStorybook/storybookFacts';
-import { clearStoryError, readStoryError } from '../../getStorybook/storyErrorRegistry';
-import { startStorybookHolding } from './storybookHolding';
+import * as fs from "fs";
+import { createLazyMockable } from "../../mocking/createMockable";
+import { mock } from "../../mocking/mockDeclaration";
+import { clearMocks, __resetShimmedKeysForTests } from "../../mocking/registry";
+import { activateMocksForStory } from "../../getStorybook/storyMockActivation";
+import { __resetStorybookFactsForTests } from "../../getStorybook/storybookFacts";
+import { clearStoryError, readStoryError } from "../../getStorybook/storyErrorRegistry";
+import { startStorybookHolding } from "./storybookHolding";
 
-const STORY_FILE = './src/Chat.stories.tsx';
-const STORY_ID = 'chat--default';
-const PUSH = 'components/provider/Chat/push';
+const STORY_FILE = "./src/Chat.stories.tsx";
+const STORY_ID = "chat--default";
+const PUSH = "components/provider/Chat/push";
 const SHIM_ID = 0;
 const PUSH_ID = 1;
 
@@ -40,8 +40,8 @@ type MetroGlobal = typeof globalThis & {
 const metro = globalThis as MetroGlobal;
 
 const metroRuntimeSource = fs.readFileSync(
-  require.resolve('metro-runtime/src/polyfills/require.js'),
-  'utf8'
+  require.resolve("metro-runtime/src/polyfills/require.js"),
+  "utf8",
 );
 
 // A bundle holding the push module's shim and the push module itself, under Metro's runtime as a
@@ -50,10 +50,10 @@ function bundleWithAThrowingPushModule(): { reportedAsUncaught: unknown[] } {
   const reportedAsUncaught: unknown[] = [];
   metro.ErrorUtils = { reportFatalError: (error) => reportedAsUncaught.push(error) };
   // eslint-disable-next-line no-new-func
-  new Function('global', '__DEV__', '__METRO_GLOBAL_PREFIX__', metroRuntimeSource)(
+  new Function("global", "__DEV__", "__METRO_GLOBAL_PREFIX__", metroRuntimeSource)(
     metro,
     false,
-    ''
+    "",
   );
 
   // The shim metro/mockShims.js writes: a stand-in that requires the real module on first use.
@@ -69,15 +69,15 @@ function bundleWithAThrowingPushModule(): { reportedAsUncaught: unknown[] } {
       module.exports = createLazyMockable(PUSH, () => require(dependencyMap[0]) as never);
     },
     SHIM_ID,
-    [PUSH_ID]
+    [PUSH_ID],
   );
   // push.ts: a native module the build did not link, read at module scope.
   metro.__d(
     () => {
-      throw new Error('push native module is not linked');
+      throw new Error("push native module is not linked");
     },
     PUSH_ID,
-    []
+    [],
   );
   return { reportedAsUncaught };
 }
@@ -87,17 +87,17 @@ function storyMockingPush(): string {
   metro.__sherloDeclaredImports = { storyFiles: { [STORY_FILE]: [] }, mockedModules: [PUSH] };
   const pushMock = mock(
     () => Promise.resolve().then(() => metro.__r.importAll(SHIM_ID)),
-    (real: Record<string, unknown>) => ({ ...real, registerPush: () => 'mocked push' })
+    (real: Record<string, unknown>) => ({ ...real, registerPush: () => "mocked push" }),
   );
   startStorybookHolding([
     {
       importPath: STORY_FILE,
-      title: 'Chat',
+      title: "Chat",
       fileExports: {
-        default: { title: 'Chat' },
+        default: { title: "Chat" },
         Default: { parameters: { sherlo: { mocks: [pushMock] } } },
       },
-      stories: [{ id: STORY_ID, name: 'Default' }],
+      stories: [{ id: STORY_ID, name: "Default" }],
     },
   ]);
   return STORY_ID;
@@ -113,7 +113,7 @@ function renderReadsPush(): unknown {
 }
 
 beforeEach(() => {
-  mockGetMode.mockReturnValue('testing');
+  mockGetMode.mockReturnValue("testing");
 });
 
 afterEach(() => {
@@ -121,14 +121,14 @@ afterEach(() => {
   clearStoryError(STORY_ID);
   __resetShimmedKeysForTests();
   __resetStorybookFactsForTests();
-  const bundleGlobals = ['__r', '__d', '__c', '__registerSegment', 'ErrorUtils'];
-  [...bundleGlobals, '__sherloDeclaredImports'].forEach((name) => {
+  const bundleGlobals = ["__r", "__d", "__c", "__registerSegment", "ErrorUtils"];
+  [...bundleGlobals, "__sherloDeclaredImports"].forEach((name) => {
     delete (metro as unknown as Record<string, unknown>)[name];
   });
 });
 
 describe("a mocked module whose real import throws, in Metro's runtime", () => {
-  it('a factory mock whose real import throws fails with a MockedModuleError naming the module and the real error', async () => {
+  it("a factory mock whose real import throws fails with a MockedModuleError naming the module and the real error", async () => {
     bundleWithAThrowingPushModule();
     const storyId = storyMockingPush();
     const expectedMessage = `${PUSH} could not be mocked: its real import threw "push native module is not linked"`;
@@ -136,12 +136,12 @@ describe("a mocked module whose real import throws, in Metro's runtime", () => {
     await activateMocksForStory(storyId);
     const thrown = renderReadsPush();
 
-    expect(thrown).toMatchObject({ name: 'MockedModuleError', message: expectedMessage });
+    expect(thrown).toMatchObject({ name: "MockedModuleError", message: expectedMessage });
     expect((thrown as { cause?: unknown }).cause).toMatchObject({
-      message: 'push native module is not linked',
+      message: "push native module is not linked",
     });
     expect(readStoryError(storyId)).toMatchObject({
-      name: 'MockedModuleError',
+      name: "MockedModuleError",
       message: expectedMessage,
     });
   });

@@ -1,6 +1,6 @@
 // 'testing' so the SHERLO-1765 B2 activation mode guard lets activateMocks install.
-vi.mock('../../SherloModule', () => ({
-  default: { getMode: () => 'testing' },
+vi.mock("../../SherloModule", () => ({
+  default: { getMode: () => "testing" },
 }));
 
 import {
@@ -10,63 +10,63 @@ import {
   registerShimmedKey,
   isKeyShimmed,
   __resetShimmedKeysForTests,
-} from '../../mocking/registry';
+} from "../../mocking/registry";
 
 afterEach(() => {
   clearMocks();
   __resetShimmedKeysForTests();
 });
 
-describe('registry', () => {
-  it('returns undefined for every key when no mock set is active', () => {
-    expect(resolveMockExports('pkg/a', {})).toBeUndefined();
+describe("registry", () => {
+  it("returns undefined for every key when no mock set is active", () => {
+    expect(resolveMockExports("pkg/a", {})).toBeUndefined();
   });
 
-  it('returns undefined for keys not present in the active mock set', () => {
-    activateMocks({ 'pkg/a': { value: 1 } });
+  it("returns undefined for keys not present in the active mock set", () => {
+    activateMocks({ "pkg/a": { value: 1 } });
 
-    expect(resolveMockExports('pkg/b', {})).toBeUndefined();
+    expect(resolveMockExports("pkg/b", {})).toBeUndefined();
   });
 
-  it('resolves each mocked key independently within one activation', () => {
+  it("resolves each mocked key independently within one activation", () => {
     activateMocks({
-      'pkg/a': { value: 'a' },
-      'pkg/b': { value: 'b' },
+      "pkg/a": { value: "a" },
+      "pkg/b": { value: "b" },
     });
 
-    expect(resolveMockExports('pkg/a', {})).toEqual({ value: 'a' });
-    expect(resolveMockExports('pkg/b', {})).toEqual({ value: 'b' });
+    expect(resolveMockExports("pkg/a", {})).toEqual({ value: "a" });
+    expect(resolveMockExports("pkg/b", {})).toEqual({ value: "b" });
   });
 
-  it('swaps the active mock set atomically - the previous set is fully gone after re-activation', () => {
-    activateMocks({ 'pkg/a': { value: 'first' } });
-    activateMocks({ 'pkg/b': { value: 'second' } });
+  it("swaps the active mock set atomically - the previous set is fully gone after re-activation", () => {
+    activateMocks({ "pkg/a": { value: "first" } });
+    activateMocks({ "pkg/b": { value: "second" } });
 
-    expect(resolveMockExports('pkg/a', {})).toBeUndefined();
-    expect(resolveMockExports('pkg/b', {})).toEqual({ value: 'second' });
+    expect(resolveMockExports("pkg/a", {})).toBeUndefined();
+    expect(resolveMockExports("pkg/b", {})).toEqual({ value: "second" });
   });
 
-  it('clearMocks removes the active set entirely', () => {
-    activateMocks({ 'pkg/a': { value: 'a' } });
+  it("clearMocks removes the active set entirely", () => {
+    activateMocks({ "pkg/a": { value: "a" } });
     clearMocks();
 
-    expect(resolveMockExports('pkg/a', {})).toBeUndefined();
+    expect(resolveMockExports("pkg/a", {})).toBeUndefined();
   });
 });
 
-describe('registry - shimmed key tracking (FG-03)', () => {
-  it('a key is not shimmed until registerShimmedKey is called for it', () => {
-    expect(isKeyShimmed('pkg/unregistered')).toBe(false);
+describe("registry - shimmed key tracking (FG-03)", () => {
+  it("a key is not shimmed until registerShimmedKey is called for it", () => {
+    expect(isKeyShimmed("pkg/unregistered")).toBe(false);
 
-    registerShimmedKey('pkg/unregistered');
+    registerShimmedKey("pkg/unregistered");
 
-    expect(isKeyShimmed('pkg/unregistered')).toBe(true);
+    expect(isKeyShimmed("pkg/unregistered")).toBe(true);
   });
 
-  it('registering the same key twice is a harmless no-op', () => {
-    registerShimmedKey('pkg/a');
-    registerShimmedKey('pkg/a');
+  it("registering the same key twice is a harmless no-op", () => {
+    registerShimmedKey("pkg/a");
+    registerShimmedKey("pkg/a");
 
-    expect(isKeyShimmed('pkg/a')).toBe(true);
+    expect(isKeyShimmed("pkg/a")).toBe(true);
   });
 });

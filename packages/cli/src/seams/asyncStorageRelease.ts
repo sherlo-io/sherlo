@@ -4,11 +4,11 @@
  * picks: setup adds that async-storage only when the release declares iOS 15 or higher, as the iOS
  * versions Sherlo's simulators run need. A bare app gets its pinned version with no registry read.
  */
-import { gunzipSync } from 'zlib';
-import fetch from 'node-fetch';
-import { SETUP_REQUEST_TIMEOUT_MS } from '../constants';
+import { gunzipSync } from "zlib";
+import fetch from "node-fetch";
+import { SETUP_REQUEST_TIMEOUT_MS } from "../constants";
 
-const REGISTRY_URL = 'https://registry.npmjs.org/@react-native-async-storage%2Fasync-storage';
+const REGISTRY_URL = "https://registry.npmjs.org/@react-native-async-storage%2Fasync-storage";
 const TAR_BLOCK = 512;
 
 export type AsyncStorageRelease = { version: string; iosMinimum: string };
@@ -17,11 +17,11 @@ export type AsyncStorageRelease = { version: string; iosMinimum: string };
 export function fileEndingWith(tar: Buffer, suffix: string): string | null {
   let offset = 0;
   while (offset + TAR_BLOCK <= tar.length) {
-    const name = tar.toString('utf8', offset, offset + 100).replace(/\0.*$/s, '');
+    const name = tar.toString("utf8", offset, offset + 100).replace(/\0.*$/s, "");
     // The empty blocks that end an archive have no size to read: it is NaN, and ends the loop.
-    const size = parseInt(tar.toString('utf8', offset + 124, offset + 136).trim(), 8);
+    const size = parseInt(tar.toString("utf8", offset + 124, offset + 136).trim(), 8);
     const start = offset + TAR_BLOCK;
-    if (name.endsWith(suffix)) return tar.toString('utf8', start, start + size);
+    if (name.endsWith(suffix)) return tar.toString("utf8", start, start + size);
     const sizeInBlocks = size / TAR_BLOCK;
     offset = start + Math.ceil(sizeInBlocks) * TAR_BLOCK;
   }
@@ -39,7 +39,7 @@ export function iosMinimumOfPodspec(podspec: string): string | null {
  * cannot vouch for.
  */
 export async function readAsyncStorageRelease(
-  version: string
+  version: string,
 ): Promise<AsyncStorageRelease | null> {
   try {
     const release = (await (
@@ -52,7 +52,7 @@ export async function readAsyncStorageRelease(
 
     const tarballAnswer = await fetch(release.dist.tarball, { timeout: SETUP_REQUEST_TIMEOUT_MS });
     const tarball = Buffer.from(await tarballAnswer.arrayBuffer());
-    const podspec = fileEndingWith(gunzipSync(tarball), '.podspec');
+    const podspec = fileEndingWith(gunzipSync(tarball), ".podspec");
     const iosMinimum = podspec && iosMinimumOfPodspec(podspec);
     return iosMinimum ? { version: release.version, iosMinimum } : null;
   } catch {

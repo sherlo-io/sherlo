@@ -5,10 +5,10 @@
  * either. The gate is asked TWICE on a fast run: once before bundling (fingerprint only) and
  * once after (real bundle-derived identity).
  */
-import chalk from 'chalk';
+import chalk from "chalk";
 chalk.level = 0;
 
-import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { mockGetStagedUploadUrls, mockOpenBuild, mockCheckStagedGate } = vi.hoisted(() => ({
   mockGetStagedUploadUrls: vi.fn(),
@@ -16,7 +16,7 @@ const { mockGetStagedUploadUrls, mockOpenBuild, mockCheckStagedGate } = vi.hoist
   mockCheckStagedGate: vi.fn(),
 }));
 
-vi.mock('@sherlo/sdk-client', () => ({
+vi.mock("@sherlo/sdk-client", () => ({
   default: vi.fn(() => ({
     checkStagedGate: mockCheckStagedGate,
     getStagedUploadUrls: mockGetStagedUploadUrls,
@@ -25,17 +25,17 @@ vi.mock('@sherlo/sdk-client', () => ({
 }));
 
 // describeDiffSources stays REAL - the published reason is built from it.
-vi.mock('../../../helpers', async () => {
-  const stagedGate = await vi.importActual<typeof import('../../../helpers/stagedGate')>(
-    '../../../helpers/stagedGate'
+vi.mock("../../../helpers", async () => {
+  const stagedGate = await vi.importActual<typeof import("../../../helpers/stagedGate")>(
+    "../../../helpers/stagedGate",
   );
 
   return {
     describeDiffSources: stagedGate.describeDiffSources,
-    getAppBuildUrl: vi.fn(() => 'http://app/build'),
-    getBuildRunConfig: vi.fn(() => ({ ios: { devices: [], s3Key: 'unset' } })),
-    getGitInfo: vi.fn(async () => ({ commitHash: 'c', branchName: 'b', commitName: 'm' })),
-    getPlatformsToTest: vi.fn(() => ['ios']),
+    getAppBuildUrl: vi.fn(() => "http://app/build"),
+    getBuildRunConfig: vi.fn(() => ({ ios: { devices: [], s3Key: "unset" } })),
+    getGitInfo: vi.fn(async () => ({ commitHash: "c", branchName: "b", commitName: "m" })),
+    getPlatformsToTest: vi.fn(() => ["ios"]),
     getValidatedCommandParams: vi.fn(),
     handleClientError: vi.fn((error) => {
       throw error;
@@ -54,25 +54,25 @@ vi.mock('../../../helpers', async () => {
   };
 });
 
-vi.mock('../../../helpers/fingerprint', () => ({ computeBaseFingerprint: vi.fn() }));
-vi.mock('../buildBundle', () => ({
+vi.mock("../../../helpers/fingerprint", () => ({ computeBaseFingerprint: vi.fn() }));
+vi.mock("../buildBundle", () => ({
   buildBundleForPlatform: vi.fn(),
   buildGateMetadata: vi.fn(),
 }));
-vi.mock('../uploadStagedArtifacts', () => ({ default: vi.fn() }));
-vi.mock('../appBuild/buildThenPush', () => ({
+vi.mock("../uploadStagedArtifacts", () => ({ default: vi.fn() }));
+vi.mock("../appBuild/buildThenPush", () => ({
   buildThenPush: vi.fn(),
   splitRunKeyOf: vi.fn(() => null),
 }));
 
-import { getValidatedCommandParams as _getValidatedCommandParams } from '../../../helpers';
-import { computeBaseFingerprint as _computeBaseFingerprint } from '../../../helpers/fingerprint';
+import { getValidatedCommandParams as _getValidatedCommandParams } from "../../../helpers";
+import { computeBaseFingerprint as _computeBaseFingerprint } from "../../../helpers/fingerprint";
 import {
   buildBundleForPlatform as _buildBundleForPlatform,
   buildGateMetadata as _buildGateMetadata,
-} from '../buildBundle';
-import _uploadStagedArtifacts from '../uploadStagedArtifacts';
-import { buildThenPush as _buildThenPush } from '../appBuild/buildThenPush';
+} from "../buildBundle";
+import _uploadStagedArtifacts from "../uploadStagedArtifacts";
+import { buildThenPush as _buildThenPush } from "../appBuild/buildThenPush";
 
 const mockGetValidatedCommandParams = vi.mocked(_getValidatedCommandParams);
 const mockComputeBaseFingerprint = vi.mocked(_computeBaseFingerprint);
@@ -87,19 +87,19 @@ let logSpy: ReturnType<typeof vi.spyOn>;
 
 /** The project token this road spends, as getValidatedCommandParams resolves it. */
 const PROJECT_TOKEN_CREDENTIAL = {
-  kind: 'projectToken',
-  token: 'token-value',
-  apiToken: 'api',
+  kind: "projectToken",
+  token: "token-value",
+  apiToken: "api",
   projectIndex: 3,
-  teamId: 'team',
+  teamId: "team",
 } as const;
 
 const IOS_DEVICE = {
-  id: 'test-iphone',
-  osVersion: '17.0',
-  theme: 'light',
-  locale: 'en',
-  fontScale: '1.0',
+  id: "test-iphone",
+  osVersion: "17.0",
+  theme: "light",
+  locale: "en",
+  fontScale: "1.0",
 };
 
 /**
@@ -118,40 +118,40 @@ beforeEach(async () => {
   vi.clearAllMocks();
   delete process.env.CI;
 
-  exitSpy = vi.spyOn(process, 'exit').mockImplementation((code?: number) => {
+  exitSpy = vi.spyOn(process, "exit").mockImplementation((code?: number) => {
     throw new Error(`process.exit(${code})`);
   });
-  logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+  logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
 
   mockGetValidatedCommandParams.mockReturnValue({
-    projectRoot: '/proj',
+    projectRoot: "/proj",
     credential: PROJECT_TOKEN_CREDENTIAL,
     devices: [IOS_DEVICE],
     wait: false,
   } as any);
   mockComputeBaseFingerprint.mockResolvedValue({
-    android: { hash: 'BASE_FP' },
-    ios: { hash: 'BASE_FP' },
+    android: { hash: "BASE_FP" },
+    ios: { hash: "BASE_FP" },
   } as any);
   mockBuildBundleForPlatform.mockResolvedValue({
-    bundlePath: '/tmp/bundle.ios.js',
-    bundleFormat: 'plain-js',
+    bundlePath: "/tmp/bundle.ios.js",
+    bundleFormat: "plain-js",
     bundleSizeMb: 1.5,
-    bundleHash: 'abc123',
+    bundleHash: "abc123",
     assetInventory: [],
-    bundler: 'expo',
+    bundler: "expo",
   } as any);
-  mockBuildGateMetadata.mockResolvedValue({ engineClass: 'hermes' } as any);
+  mockBuildGateMetadata.mockResolvedValue({ engineClass: "hermes" } as any);
   mockGetStagedUploadUrls.mockResolvedValue({
-    stagedPresignedUploadUrls: { ios: { jsBundle: { s3Key: 'js', url: 'http://s3/js' } } },
+    stagedPresignedUploadUrls: { ios: { jsBundle: { s3Key: "js", url: "http://s3/js" } } },
   });
-  mockUploadStagedArtifacts.mockResolvedValue({ jsBundleS3Key: 'js' });
+  mockUploadStagedArtifacts.mockResolvedValue({ jsBundleS3Key: "js" });
   mockOpenBuild.mockResolvedValue({
     build: { index: 7 },
     buildRun: { config: { ios: { devices: [] } } },
   });
 
-  const mod = await import('../stagedRun');
+  const mod = await import("../stagedRun");
   stagedRun = mod.default;
 });
 
@@ -162,7 +162,7 @@ afterEach(() => {
 
 /** Everything the command printed, as one string. */
 function printed(): string {
-  return logSpy.mock.calls.map((c: unknown[]) => c.join(' ')).join('\n');
+  return logSpy.mock.calls.map((c: unknown[]) => c.join(" ")).join("\n");
 }
 
 /**
@@ -172,7 +172,7 @@ function printed(): string {
 function outputKeys(): Record<string, string> {
   const keys: Record<string, string> = {};
 
-  for (const line of printed().split('\n')) {
+  for (const line of printed().split("\n")) {
     const match = /^(native-needed|reason|base-fingerprint|url)=(.*)$/.exec(line.trim());
     if (match) keys[match[1]] = match[2];
   }
@@ -184,12 +184,12 @@ function outputKeys(): Record<string, string> {
 // The app build: a platform the run cannot stage is built, never stopped on
 // ---------------------------------------------------------------------------
 
-describe('a platform that cannot take the staged road goes to the app build', () => {
+describe("a platform that cannot take the staged road goes to the app build", () => {
   beforeEach(() => {
-    mockBuildThenPush.mockResolvedValue({ url: 'http://built' });
+    mockBuildThenPush.mockResolvedValue({ url: "http://built" });
   });
 
-  it('a push whose base fingerprint cannot be computed builds the app instead of stopping', async () => {
+  it("a push whose base fingerprint cannot be computed builds the app instead of stopping", async () => {
     mockComputeBaseFingerprint.mockResolvedValue({
       android: { hash: null },
       ios: { hash: null },
@@ -199,31 +199,31 @@ describe('a platform that cannot take the staged road goes to the app build', ()
 
     expect(mockBuildThenPush).toHaveBeenCalledTimes(1);
     expect(mockBuildThenPush.mock.calls[0][0].refusals).toEqual([
-      { outcome: 'not-stageable', platform: 'ios', diff: [] },
+      { outcome: "not-stageable", platform: "ios", diff: [] },
     ]);
     expect(mockCheckStagedGate).not.toHaveBeenCalled();
-    expect(result).toEqual({ url: 'http://built' });
+    expect(result).toEqual({ url: "http://built" });
     expect(exitSpy).not.toHaveBeenCalled();
-    expect(printed()).not.toContain('native-needed');
+    expect(printed()).not.toContain("native-needed");
   });
 
-  it('a staged gate that refuses a platform hands it to the app build, and prints no native-needed line', async () => {
+  it("a staged gate that refuses a platform hands it to the app build, and prints no native-needed line", async () => {
     mockCheckStagedGate.mockResolvedValue({
-      outcome: 'full-build-needed',
-      diff: ['engineClass'],
+      outcome: "full-build-needed",
+      diff: ["engineClass"],
     });
 
     const result = await stagedRun({});
 
     expect(mockBuildThenPush).toHaveBeenCalledTimes(1);
     expect(mockBuildThenPush.mock.calls[0][0].refusals).toEqual([
-      { outcome: 'full-build-needed', platform: 'ios', diff: ['engineClass'] },
+      { outcome: "full-build-needed", platform: "ios", diff: ["engineClass"] },
     ]);
     expect(mockOpenBuild).not.toHaveBeenCalled();
-    expect(result).toEqual({ url: 'http://built' });
+    expect(result).toEqual({ url: "http://built" });
     expect(exitSpy).not.toHaveBeenCalled();
-    expect(printed()).not.toContain('native-needed');
-    expect(printed()).not.toContain('--android <path>');
+    expect(printed()).not.toContain("native-needed");
+    expect(printed()).not.toContain("--android <path>");
   });
 });
 
@@ -231,54 +231,54 @@ describe('a platform that cannot take the staged road goes to the app build', ()
 // fast-completed
 // ---------------------------------------------------------------------------
 
-describe('fast path ran to completion', () => {
+describe("fast path ran to completion", () => {
   beforeEach(() => {
-    mockCheckStagedGate.mockResolvedValue({ outcome: 'fast', diff: [] });
+    mockCheckStagedGate.mockResolvedValue({ outcome: "fast", diff: [] });
   });
 
-  it('prints no routing keys, opens the build, and returns the review URL - never as a url= line', async () => {
+  it("prints no routing keys, opens the build, and returns the review URL - never as a url= line", async () => {
     // The run reached a build. The address is printed ONCE, on the `🔗 Review:` line, whoever is
     // reading: there is no `url=` key for a machine, the GitHub
     // Action reads the address off the emoji line (actions/lib/cliOutputs.mjs). The routing keys
     // this file is about are published either way, so `CI` is stated here rather than inherited
     // from whatever machine runs the suite.
-    process.env.CI = 'true';
+    process.env.CI = "true";
 
     const result = await stagedRun({});
 
     const output = outputKeys();
-    expect(output['native-needed']).toBeUndefined();
-    expect(output['base-fingerprint']).toBeUndefined();
+    expect(output["native-needed"]).toBeUndefined();
+    expect(output["base-fingerprint"]).toBeUndefined();
     expect(output.url).toBeUndefined();
 
     expect(mockOpenBuild).toHaveBeenCalledTimes(1);
-    expect(result).toEqual({ url: 'http://app/build' });
+    expect(result).toEqual({ url: "http://app/build" });
     expect(exitSpy).not.toHaveBeenCalled();
   });
 
-  it('prints no routing keys for a person either, and no url= line', async () => {
+  it("prints no routing keys for a person either, and no url= line", async () => {
     delete process.env.CI;
 
     await stagedRun({});
 
     const output = outputKeys();
-    expect(output['native-needed']).toBeUndefined();
-    expect(output['base-fingerprint']).toBeUndefined();
+    expect(output["native-needed"]).toBeUndefined();
+    expect(output["base-fingerprint"]).toBeUndefined();
     expect(output.url).toBeUndefined();
   });
 
-  it('prints no machine lines before the run closer', async () => {
+  it("prints no machine lines before the run closer", async () => {
     await stagedRun({});
 
-    expect(printed()).not.toContain('native-needed');
+    expect(printed()).not.toContain("native-needed");
   });
 
-  it('asks the gate twice: fingerprint first, then the real bundle identity', async () => {
+  it("asks the gate twice: fingerprint first, then the real bundle identity", async () => {
     await stagedRun({});
 
     expect(mockCheckStagedGate).toHaveBeenCalledTimes(2);
-    expect(mockCheckStagedGate.mock.calls[0][0].gateMetadata).toEqual({ derivedFrom: 'none' });
-    expect(mockCheckStagedGate.mock.calls[1][0].gateMetadata).toEqual({ engineClass: 'hermes' });
+    expect(mockCheckStagedGate.mock.calls[0][0].gateMetadata).toEqual({ derivedFrom: "none" });
+    expect(mockCheckStagedGate.mock.calls[1][0].gateMetadata).toEqual({ engineClass: "hermes" });
   });
 });
 
@@ -286,13 +286,13 @@ describe('fast path ran to completion', () => {
 // Tool errors and previews publish NOTHING
 // ---------------------------------------------------------------------------
 
-describe('nothing is published when there is no routing decision', () => {
-  it('a genuine tool error throws and writes no key (the CI discriminator)', async () => {
-    mockCheckStagedGate.mockRejectedValue(new Error('Invalid token'));
+describe("nothing is published when there is no routing decision", () => {
+  it("a genuine tool error throws and writes no key (the CI discriminator)", async () => {
+    mockCheckStagedGate.mockRejectedValue(new Error("Invalid token"));
 
-    await expect(stagedRun({})).rejects.toThrow('Invalid token');
+    await expect(stagedRun({})).rejects.toThrow("Invalid token");
 
     expect(outputKeys()).toEqual({});
-    expect(printed()).not.toContain('native-needed');
+    expect(printed()).not.toContain("native-needed");
   });
 });

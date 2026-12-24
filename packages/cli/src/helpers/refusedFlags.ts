@@ -1,8 +1,8 @@
-import { PLATFORM_OPTION } from '../commands/test/appBuild/buildSettings';
-import { ANDROID_OPTION, IOS_OPTION, TOKEN_OPTION } from '../constants';
-import { renderBinaryPathFlagGone, renderPlatformUnknown } from '../render/appBuild';
-import { renderTokenGone } from '../render/pushCredential';
-import throwError from './throwError';
+import { PLATFORM_OPTION } from "../commands/test/appBuild/buildSettings";
+import { ANDROID_OPTION, IOS_OPTION, TOKEN_OPTION } from "../constants";
+import { renderBinaryPathFlagGone, renderPlatformUnknown } from "../render/appBuild";
+import { renderTokenGone } from "../render/pushCredential";
+import throwError from "./throwError";
 
 /**
  * Sherlo 3 takes a push's credential from SHERLO_TOKEN or the saved login only, so a token on the command line is refused before anything runs - exit 1, naming the
@@ -22,7 +22,7 @@ export function refuseTokenFlag(command: string, options: { [TOKEN_OPTION]?: str
  */
 export function refuseUnknownPlatformFlag(options: { [PLATFORM_OPTION]?: string }) {
   const givenPlatform = options[PLATFORM_OPTION];
-  if (givenPlatform === undefined || givenPlatform === 'android' || givenPlatform === 'ios') return;
+  if (givenPlatform === undefined || givenPlatform === "android" || givenPlatform === "ios") return;
 
   throwError(renderPlatformUnknown(givenPlatform));
 }

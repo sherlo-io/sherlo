@@ -17,8 +17,8 @@
  *     <platform>.command    a build command of the project's own, run instead of Sherlo's
  *     <platform>.output     where that command writes the app build
  */
-import { createHash } from 'crypto';
-import type { Platform } from '@sherlo/api-types';
+import { createHash } from "crypto";
+import type { Platform } from "@sherlo/api-types";
 
 /** The flags that steer a build, as commander hands them over. */
 export type BuildFlags = {
@@ -43,7 +43,7 @@ export type PlatformBuildSettings = {
 
 /** The `build` block, every key optional. */
 export type BuildSettings = {
-  tool?: 'native' | 'eas';
+  tool?: "native" | "eas";
   parallel?: boolean;
   env?: Record<string, string>;
   easProfile?: string;
@@ -52,19 +52,19 @@ export type BuildSettings = {
 };
 
 /** `sherlo build`. */
-export const BUILD_COMMAND = 'build';
+export const BUILD_COMMAND = "build";
 
 /** The flags, by the key commander hands each one over under. */
-export const PLATFORM_OPTION = 'platform';
-export const RUN_ID_OPTION = 'runId';
-export const BUILD_CACHE_OPTION = 'buildCache';
-export const PARALLEL_BUILDS_OPTION = 'parallelBuilds';
+export const PLATFORM_OPTION = "platform";
+export const RUN_ID_OPTION = "runId";
+export const BUILD_CACHE_OPTION = "buildCache";
+export const PARALLEL_BUILDS_OPTION = "parallelBuilds";
 
 /** The eas.json profile a project builds on EAS with when the config names none. */
-export const DEFAULT_EAS_PROFILE = 'sherlo';
+export const DEFAULT_EAS_PROFILE = "sherlo";
 
 /** The Gradle task a stock app's release build is. `:app:` keeps library modules out of it. */
-export const DEFAULT_ANDROID_TASK = ':app:assembleRelease';
+export const DEFAULT_ANDROID_TASK = ":app:assembleRelease";
 
 /** Where one platform's build writes everything its build tool says. */
 export function buildLogPath(platform: Platform): string {
@@ -83,27 +83,27 @@ export function buildSettingsDigest(settings: BuildSettings, platform: Platform)
     easProfile: settings.easProfile ?? null,
     platform: sortedByKey(settings[platform] ?? {}),
   };
-  return createHash('sha256').update(JSON.stringify(settingsThatShapeTheBuild)).digest('hex');
+  return createHash("sha256").update(JSON.stringify(settingsThatShapeTheBuild)).digest("hex");
 }
 
 /** The digest of each of `platforms`, which the service files each registered base under. */
 export function buildSettingsDigestsOf(
   settings: BuildSettings,
-  platforms: Platform[]
+  platforms: Platform[],
 ): Partial<Record<Platform, string>> {
   return Object.fromEntries(
-    platforms.map((platform) => [platform, buildSettingsDigest(settings, platform)])
+    platforms.map((platform) => [platform, buildSettingsDigest(settings, platform)]),
   );
 }
 
 function sortedByKey<Value>(record: Record<string, Value>): Record<string, Value> {
   return Object.fromEntries(
-    Object.entries(record).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    Object.entries(record).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
   );
 }
 
 /** The `build` block a command's params carry, read off the config file it came from. */
 export function readBuildSettings(commandParams: object): BuildSettings {
   const settings = (commandParams as { buildSettings?: unknown }).buildSettings;
-  return settings && typeof settings === 'object' ? (settings as BuildSettings) : {};
+  return settings && typeof settings === "object" ? (settings as BuildSettings) : {};
 }

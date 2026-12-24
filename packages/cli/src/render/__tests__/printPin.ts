@@ -12,7 +12,7 @@
  * out" - this is that sentence as a command. It prints; it never writes the test file,
  * because reading the bytes before pinning them is the point of a pin.
  */
-import chalk from 'chalk';
+import chalk from "chalk";
 
 // Colour is pinned BEFORE any render module loads: several bake chalk strings at import
 // time, so the import has to be dynamic and come second.
@@ -25,21 +25,21 @@ if (!source) {
 }
 
 const spell = (value: unknown): string =>
-  '`' +
+  "`" +
   String(value)
-    .replace(/\\/g, '\\\\')
-    .replace(/`/g, '\\`')
-    .replace(/\$\{/g, '\\${')
-    .replace(/\x1b/g, '${ESC}') +
-  '`';
+    .replace(/\\/g, "\\\\")
+    .replace(/`/g, "\\`")
+    .replace(/\$\{/g, "\\${")
+    .replace(/\x1b/g, "${ESC}") +
+  "`";
 
 // The package is CommonJS, so no top-level await: the render module is loaded inside main.
 void (async () => {
-  const { renderSegment } = await import('../renderSegment');
+  const { renderSegment } = await import("../renderSegment");
   const segment = JSON.parse(source);
   const { stream, prints } = renderSegment(segment);
   console.log(`    stream: '${stream}',`);
-  console.log('    prints: [');
-  for (const call of prints) console.log(`      [${call.map(spell).join(', ')}],`);
-  console.log('    ],');
+  console.log("    prints: [");
+  for (const call of prints) console.log(`      [${call.map(spell).join(", ")}],`);
+  console.log("    ],");
 })();

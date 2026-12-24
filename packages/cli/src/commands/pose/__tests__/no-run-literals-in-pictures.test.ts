@@ -6,11 +6,11 @@
  * sides: a picture states <USER_EMAIL>, never the literal. What a scenario chose on purpose - the
  * team, the project, the device, the Storybook version it installs - stays literal.
  */
-import fs from 'fs';
-import path from 'path';
-import { describe, expect, it } from 'vitest';
-import { maskScreen } from '../maskScreen';
-import { POSES_ROOT } from '../catalogue';
+import fs from "fs";
+import path from "path";
+import { describe, expect, it } from "vitest";
+import { maskScreen } from "../maskScreen";
+import { POSES_ROOT } from "../catalogue";
 
 /** Every file under `dir` whose name ends with `suffix`. */
 function filesUnder(dir: string, suffix: string): string[] {
@@ -22,30 +22,30 @@ function filesUnder(dir: string, suffix: string): string[] {
 }
 
 /** Every committed picture: the styled screen (`.txt`) and its plain log (`.log.txt`). */
-const PICTURES = filesUnder(POSES_ROOT, '.txt');
+const PICTURES = filesUnder(POSES_ROOT, ".txt");
 
 /** The `email` values a pose document states anywhere: the logins it is signed in as. */
 function addressesOfPose(poseFile: string): string[] {
-  return [...fs.readFileSync(poseFile, 'utf8').matchAll(/"email":\s*"([^"]+)"/g)].map(
-    (match) => match[1]
+  return [...fs.readFileSync(poseFile, "utf8").matchAll(/"email":\s*"([^"]+)"/g)].map(
+    (match) => match[1],
   );
 }
 
 /** The pose document a picture was rendered from. */
 function poseOf(picture: string): string {
-  return picture.replace(/(\.log)?\.txt$/, '.pose.json');
+  return picture.replace(/(\.log)?\.txt$/, ".pose.json");
 }
 
-describe('a picture states nothing one run picks', () => {
-  it('finds the pictures', () => {
+describe("a picture states nothing one run picks", () => {
+  it("finds the pictures", () => {
     expect(PICTURES.length).toBeGreaterThan(100);
   });
 
-  it('states no literal address the run was signed in as', () => {
+  it("states no literal address the run was signed in as", () => {
     const literal = PICTURES.flatMap((picture) => {
       const pose = poseOf(picture);
       if (!fs.existsSync(pose)) return [];
-      const screen = fs.readFileSync(picture, 'utf8');
+      const screen = fs.readFileSync(picture, "utf8");
       return addressesOfPose(pose)
         .filter((address) => screen.includes(address))
         .map((address) => `${path.relative(POSES_ROOT, picture)}: ${address}`);
@@ -53,28 +53,28 @@ describe('a picture states nothing one run picks', () => {
     expect(literal).toEqual([]);
   });
 
-  it('folds the signed-in address, and keeps the Storybook version, team, project and device literal', () => {
+  it("folds the signed-in address, and keeps the Storybook version, team, project and device literal", () => {
     const screen = [
-      '✔ Installed Storybook    10.7.2',
+      "✔ Installed Storybook    10.7.2",
       "ERROR: anna@example.com can't create projects in Storefront",
-      '✔ Using team    Storefront',
-      '✔ Created project    Acme Shop',
-      '✔ Devices    Pixel 7 (Android 14)',
-      '➜ Email: contact@sherlo.io',
-    ].join('\n');
+      "✔ Using team    Storefront",
+      "✔ Created project    Acme Shop",
+      "✔ Devices    Pixel 7 (Android 14)",
+      "➜ Email: contact@sherlo.io",
+    ].join("\n");
 
-    const masked = maskScreen(screen, { signedInAddresses: ['anna@example.com'] });
+    const masked = maskScreen(screen, { signedInAddresses: ["anna@example.com"] });
 
-    expect(masked).toContain('Installed Storybook    10.7.2');
+    expect(masked).toContain("Installed Storybook    10.7.2");
     expect(masked).toContain("ERROR: <USER_EMAIL> can't create projects in Storefront");
-    expect(masked).toContain('Using team    Storefront');
-    expect(masked).toContain('Created project    Acme Shop');
-    expect(masked).toContain('Pixel 7 (Android 14)');
-    expect(masked).toContain('contact@sherlo.io');
+    expect(masked).toContain("Using team    Storefront");
+    expect(masked).toContain("Created project    Acme Shop");
+    expect(masked).toContain("Pixel 7 (Android 14)");
+    expect(masked).toContain("contact@sherlo.io");
   });
 
-  it('keeps an address the run was not signed in as', () => {
-    const typed = 'Invited piotr@example.com to Storefront';
-    expect(maskScreen(typed, { signedInAddresses: ['anna@example.com'] })).toBe(typed);
+  it("keeps an address the run was not signed in as", () => {
+    const typed = "Invited piotr@example.com to Storefront";
+    expect(maskScreen(typed, { signedInAddresses: ["anna@example.com"] })).toBe(typed);
   });
 });

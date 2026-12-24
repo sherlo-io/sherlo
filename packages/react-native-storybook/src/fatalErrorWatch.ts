@@ -4,7 +4,7 @@
  * error as the scene's own (./getStorybook/storyErrorRegistry), so the scene answers it as thrown
  * and never as ready: an error beats a ready answer (./storyReady).
  */
-import { recordStoryError } from './getStorybook/storyErrorRegistry';
+import { recordStoryError } from "./getStorybook/storyErrorRegistry";
 
 type ErrorHandler = (error: unknown, isFatal?: boolean) => void;
 type ErrorUtilsLike = {
@@ -29,8 +29,8 @@ export function watchForFatalError(sceneId: string): void {
       recordStoryError(watchedSceneId, {
         name: thrown.name,
         message: thrown.message,
-        stack: thrown.stack ?? '',
-        componentStack: '',
+        stack: thrown.stack ?? "",
+        componentStack: "",
       });
     }
     previous?.(error, isFatal);

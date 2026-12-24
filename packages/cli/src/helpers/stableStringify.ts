@@ -11,17 +11,17 @@
  * their stableStringify bytes, so the two producers must never drift.
  */
 function stableStringify(value: unknown): string {
-  if (value === null || typeof value !== 'object') {
+  if (value === null || typeof value !== "object") {
     return JSON.stringify(value);
   }
   if (Array.isArray(value)) {
-    return '[' + value.map(stableStringify).join(',') + ']';
+    return "[" + value.map(stableStringify).join(",") + "]";
   }
   const keys = Object.keys(value).sort();
   const parts = keys.map(
-    (key) => JSON.stringify(key) + ':' + stableStringify((value as Record<string, unknown>)[key])
+    (key) => JSON.stringify(key) + ":" + stableStringify((value as Record<string, unknown>)[key]),
   );
-  return '{' + parts.join(',') + '}';
+  return "{" + parts.join(",") + "}";
 }
 
 export default stableStringify;

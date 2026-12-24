@@ -19,32 +19,32 @@
  * Its line says what was installed as Sherlo's line does. It does not say "lite": that changes
  * nothing anyone does next, and the stories guide and `.rnstorybook/index.ts` say it where it matters.
  */
-import fs from 'fs';
-import path from 'path';
+import fs from "fs";
+import path from "path";
 import {
   STORYBOOK_INSTALLER,
   STORYBOOK_REACT_NATIVE_PACKAGE_NAME,
   STORYBOOK_VERSIONS,
-} from '../../../constants';
-import { getCwd, spinner as createSpinner, throwError } from '../../../helpers';
+} from "../../../constants";
+import { getCwd, spinner as createSpinner, throwError } from "../../../helpers";
 import {
   renderStorybookDownloadFailed,
   renderStorybookInstallerFailed,
-} from '../../../render/initInstallRefusals';
+} from "../../../render/initInstallRefusals";
 import {
   renderFailedInitStepLine,
   renderInitStepLine,
   renderPnpmSettingsLine,
   renderRunningInstallStep,
-} from '../../../render/initSteps';
-import type { StorybookInstallFailure } from '../../../seams/installFailures';
-import { workstation } from '../../../seams/workstation';
-import { managerCommand, withYarnJson } from '../dependencies/installCommands';
-import { printLines } from '../helpers';
-import detectPackageManager from '../helpers/detectPackageManager';
-import findPackageJsonPaths, { pnpmWorkspaceFile } from '../requirements/findPackageJsonPaths';
-import getPackageVersion from '../requirements/getPackageVersion';
-import storybookRootName from './storybookRootName';
+} from "../../../render/initSteps";
+import type { StorybookInstallFailure } from "../../../seams/installFailures";
+import { workstation } from "../../../seams/workstation";
+import { managerCommand, withYarnJson } from "../dependencies/installCommands";
+import { printLines } from "../helpers";
+import detectPackageManager from "../helpers/detectPackageManager";
+import findPackageJsonPaths, { pnpmWorkspaceFile } from "../requirements/findPackageJsonPaths";
+import getPackageVersion from "../requirements/getPackageVersion";
+import storybookRootName from "./storybookRootName";
 
 /** Answers whether this run installed Storybook, which decides the example-stories next step. */
 async function storybook({
@@ -67,20 +67,20 @@ async function storybook({
     workspaceSettingsFile && fs.existsSync(workspaceSettingsFile)
       ? workspaceSettingsFile
       : pnpmWorkspaceFile(projectRoot);
-  const installerCommand = managerCommand(tool, 'execute', [
+  const installerCommand = managerCommand(tool, "execute", [
     STORYBOOK_INSTALLER.spec,
     ...STORYBOOK_INSTALLER.flags,
   ]);
   // npm alone saves a named version with a caret unless told to keep it exact.
   const command = `${managerCommand(
     tool,
-    'add',
-    Object.entries(STORYBOOK_VERSIONS).map(([name, version]) => `${name}@${version}`)
-  )}${tool === 'npm' ? ' --save-exact' : ''}`;
+    "add",
+    Object.entries(STORYBOOK_VERSIONS).map(([name, version]) => `${name}@${version}`),
+  )}${tool === "npm" ? " --save-exact" : ""}`;
 
   // The longest step: a spinner in a terminal, and one line for an agent reading a pipe, so neither
   // takes the wait for a hang.
-  const spinner = createSpinner(renderRunningInstallStep('installing-storybook')).start();
+  const spinner = createSpinner(renderRunningInstallStep("installing-storybook")).start();
 
   // Read before the install writes it, so the line says Created for a file that was not there, as
   // the Metro config's does.
@@ -99,18 +99,18 @@ async function storybook({
     const { step, output, logFile } = error as StorybookInstallFailure;
     // The install after the trim fails with Storybook's files written, and the rerun keeps them as
     // they are, so their registration is finished before the refusal.
-    if (step === 'packages') storybookRootName();
+    if (step === "packages") storybookRootName();
 
     spinner.stop();
-    printLines(renderFailedInitStepLine('installing-storybook'));
+    printLines(renderFailedInitStepLine("installing-storybook"));
 
     // The tool picks the package manager's output and log. A failed download names the plain
     // install: package.json already names every package, at the versions Sherlo tested.
     throwError({
-      ...(step === 'installer'
+      ...(step === "installer"
         ? renderStorybookInstallerFailed({ command: installerCommand, tool, output, logFile })
         : renderStorybookDownloadFailed({
-            command: managerCommand(tool, 'install', []),
+            command: managerCommand(tool, "install", []),
             tool,
             output,
             logFile,
@@ -125,14 +125,14 @@ async function storybook({
   // are part of installing it and get no line of their own.
   printLines([
     renderInitStepLine({
-      step: 'installed-storybook',
-      outcome: 'done',
+      step: "installed-storybook",
+      outcome: "done",
       // NEVER A NULL VERSION: where no package.json of it is on disk to read (Yarn 4 keeps packages
       // in its own store), the version is the exact one the install just added.
       // THE BARE VERSION, as the Checked the app line writes Expo's.
       detail:
         getPackageVersion(STORYBOOK_REACT_NATIVE_PACKAGE_NAME) ??
-        STORYBOOK_VERSIONS['@storybook/react-native'],
+        STORYBOOK_VERSIONS["@storybook/react-native"],
     }),
     ...(updatedPnpmSettings
       ? [

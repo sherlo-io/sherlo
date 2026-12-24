@@ -7,12 +7,12 @@
  * blank lines are content, so they live here with the words. The sections themselves are the
  * `./init*.ts` files beside this one.
  */
-import chalk from 'chalk';
-import path from 'path';
+import chalk from "chalk";
+import path from "path";
 import {
   STORYBOOK_UI_ROOT,
   STORYBOOK_VIEW_IMPORT,
-} from '../commands/init/storybookAccess/startFileBranch';
+} from "../commands/init/storybookAccess/startFileBranch";
 
 /**
  * A section title, underlined, with two blank lines above it and one below.
@@ -21,15 +21,15 @@ import {
  * terminal draws (an emoji JavaScript counts as one character, a terminal draws two columns wide).
  */
 export function renderSectionTitle(title: string, underlineLength?: number): string[] {
-  return ['', '', chalk.bold(title), chalk.dim('═'.repeat(underlineLength ?? title.length)), ''];
+  return ["", "", chalk.bold(title), chalk.dim("═".repeat(underlineLength ?? title.length)), ""];
 }
 
 /** A bold subtitle, with two blank lines above it and one below. */
 export function renderSubtitle(title: string): string[] {
-  return ['', '', chalk.bold(title), ''];
+  return ["", "", chalk.bold(title), ""];
 }
 
-export type CheckLineType = 'success' | 'fail';
+export type CheckLineType = "success" | "fail";
 
 /** One line of a section's outcome: a green tick, or a red cross, then what it is about. */
 export function renderCheckLine({
@@ -60,7 +60,7 @@ export function renderCode(line: string): string {
       keyword?: string,
       literal?: string,
       key?: string,
-      call?: string
+      call?: string,
     ) => {
       if (comment !== undefined) return chalk.dim(token);
       if (text !== undefined) return chalk.green(token);
@@ -72,7 +72,7 @@ export function renderCode(line: string): string {
       if (/^[A-Z]/.test(token)) return chalk.yellow(token);
       // BRACKETS AND PUNCTUATION ARE DIMMED, so the words between them stand out.
       return chalk.dim(token);
-    }
+    },
   );
 }
 
@@ -90,12 +90,12 @@ export function renderStorybookMainFile({
 }): string[] {
   return [
     renderCode("import type { StorybookConfig } from '@storybook/react-native';"),
-    '',
-    renderCode('const main: StorybookConfig = {'),
+    "",
+    renderCode("const main: StorybookConfig = {"),
     renderCode(`  stories: [${storiesGlob({ storybookFolder, storiesFolder })}],`),
-    renderCode('};'),
-    '',
-    renderCode('export default main;'),
+    renderCode("};"),
+    "",
+    renderCode("export default main;"),
   ];
 }
 
@@ -108,10 +108,10 @@ export function renderStorybookMainFile({
 export function renderStorybookIndexFile(): string[] {
   return [
     renderCode(STORYBOOK_VIEW_IMPORT),
-    '',
+    "",
     renderCode(STORYBOOK_UI_ROOT),
-    '',
-    renderCode('export default StorybookUIRoot;'),
+    "",
+    renderCode("export default StorybookUIRoot;"),
   ];
 }
 
@@ -127,7 +127,7 @@ export function storiesGlob({
   storybookFolder: string;
   storiesFolder: string;
 }): string {
-  const subfolders = storiesFolder === '.' ? '' : '**/';
+  const subfolders = storiesFolder === "." ? "" : "**/";
   return `'${importPath(storybookFolder, storiesFolder)}/${subfolders}*.stories.?(ts|tsx|js|jsx)'`;
 }
 
@@ -147,6 +147,6 @@ const CODE_TOKEN =
   /(\/\/.*$)|('[^']*')|\b(import|from|export|default|const|let|var|if|else|return|as|function)\b|\b(true|false|null|\d+)\b|\b([A-Za-z_]\w*)(?=\s*:)|\b([A-Za-z_]\w*)(?=\()|\b[A-Z]\w*|[[\]{}();,=<>/.:]+/g;
 
 const CHECK_LINE_LOOK = {
-  success: { color: 'green', icon: '✔' },
-  fail: { color: 'red', icon: '✖' },
+  success: { color: "green", icon: "✔" },
+  fail: { color: "red", icon: "✖" },
 } as const;

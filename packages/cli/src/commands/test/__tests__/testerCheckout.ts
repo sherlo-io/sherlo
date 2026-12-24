@@ -34,15 +34,15 @@
  * workflow opts into: a flag that CI must remember to set is a flag a future
  * workflow forgets, and forgetting would restore the exact silence this replaces.
  */
-import * as fs from 'fs';
-import * as path from 'path';
-import { expect, it } from 'vitest';
+import * as fs from "fs";
+import * as path from "path";
+import { expect, it } from "vitest";
 
 /**
  * The repository root of THIS checkout - six levels up from
  * `packages/cli/src/commands/test/__tests__`.
  */
-const CLI_REPO_ROOT = path.resolve(__dirname, '../../../../../..');
+const CLI_REPO_ROOT = path.resolve(__dirname, "../../../../../..");
 
 /**
  * The sherlo-tester checkout holding the committed fixtures and the shipped
@@ -69,18 +69,18 @@ const CLI_REPO_ROOT = path.resolve(__dirname, '../../../../../..');
 const TESTER_ROOT_OVERRIDE = process.env.SHERLO_TESTER_ROOT?.trim();
 
 export const TESTER_ROOT =
-  TESTER_ROOT_OVERRIDE || path.resolve(CLI_REPO_ROOT, '..', 'sherlo-tester');
+  TESTER_ROOT_OVERRIDE || path.resolve(CLI_REPO_ROOT, "..", "sherlo-tester");
 
 /**
  * The file every ratchet needs before it can do anything: the shipped masker.
  * Its presence is the checkout's presence - a fixture-only copy would satisfy a
  * directory check and then fail at import time with a far worse message.
  */
-const MASKER_PATH = path.join(TESTER_ROOT, 'e2e/helpers/test-app-init.ts');
+const MASKER_PATH = path.join(TESTER_ROOT, "e2e/helpers/test-app-init.ts");
 
 export const TESTER_AVAILABLE = fs.existsSync(MASKER_PATH);
 
-const IN_CI = process.env.CI === 'true' || process.env.CI === '1';
+const IN_CI = process.env.CI === "true" || process.env.CI === "1";
 
 /**
  * Registers the two cases that make the skip visible and, in CI, impossible.
@@ -90,7 +90,7 @@ const IN_CI = process.env.CI === 'true' || process.env.CI === '1';
  * vanish under exactly the condition it exists to catch.
  */
 export function declareTesterCheckoutGate(): void {
-  it('THE CHECKOUT GATE: sherlo-tester is MANDATORY in CI, optional on a laptop', () => {
+  it("THE CHECKOUT GATE: sherlo-tester is MANDATORY in CI, optional on a laptop", () => {
     if (!IN_CI) return;
     expect(
       TESTER_AVAILABLE,
@@ -101,21 +101,21 @@ export function declareTesterCheckoutGate(): void {
         `workflow is supposed to check the repository out via scripts/checkout-tester.sh and point ` +
         `SHERLO_TESTER_ROOT at it - if that step was removed, restore it; if it failed, its own ` +
         `error says whether the ref or the token was the problem. Do not "fix" this by relaxing ` +
-        `the gate.`
+        `the gate.`,
     ).toBe(true);
   });
 
   it.skipIf(TESTER_AVAILABLE || IN_CI)(
-    'SKIPPED (classified, local only): no sherlo-tester checkout, so the byte cases cannot run',
+    "SKIPPED (classified, local only): no sherlo-tester checkout, so the byte cases cannot run",
     () => {
       expect(TESTER_AVAILABLE).toBe(false);
-    }
+    },
   );
 }
 
 /** Read a fixture committed in sherlo-tester, by its tester-relative path. */
 export function committedFixture(fixture: string): string {
-  return fs.readFileSync(path.join(TESTER_ROOT, fixture), 'utf8');
+  return fs.readFileSync(path.join(TESTER_ROOT, fixture), "utf8");
 }
 
 /** Whether a tester-relative fixture path exists in the checkout. */
@@ -130,6 +130,6 @@ export async function testerMasker(): Promise<Record<string, (raw: string) => st
 
 /** The shipped CLI-output masker, whose module sits beside the app-init one. */
 export async function testBundledMasker(): Promise<Record<string, (raw: string) => string>> {
-  const modulePath = path.join(TESTER_ROOT, 'e2e/helpers/test-bundled/mask-cli-output.ts');
+  const modulePath = path.join(TESTER_ROOT, "e2e/helpers/test-bundled/mask-cli-output.ts");
   return import(/* @vite-ignore */ modulePath);
 }

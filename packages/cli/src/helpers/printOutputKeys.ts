@@ -1,4 +1,4 @@
-import { emit } from './transcriptSink';
+import { emit } from "./transcriptSink";
 
 /**
  * Print machine-readable `key=value` lines on stdout - the CI-agnostic form of a
@@ -14,7 +14,7 @@ import { emit } from './transcriptSink';
  * ../render/pushSpine.
  */
 function printOutputKeys(entries: Record<string, string | number | boolean | undefined>): void {
-  emit({ kind: 'output-keys', entries });
+  emit({ kind: "output-keys", entries });
 }
 
 export default printOutputKeys;

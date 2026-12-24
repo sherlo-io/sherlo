@@ -1,24 +1,24 @@
-import path from 'path';
-import { getCwd } from '../../../helpers';
-import { readProjectJson } from '../../../helpers/projectJson';
-import readAppConfig, { pluginOptions } from '../../../helpers/readAppConfig';
-import { readIfThere } from '../../../seams/iosConfiguration';
+import path from "path";
+import { getCwd } from "../../../helpers";
+import { readProjectJson } from "../../../helpers/projectJson";
+import readAppConfig, { pluginOptions } from "../../../helpers/readAppConfig";
+import { readIfThere } from "../../../seams/iosConfiguration";
 
-export const EVENT = '5_config';
+export const EVENT = "5_config";
 
 /** One Android phone: the first test needs one build, and an Android build works on any machine. */
 const DEFAULT_DEVICES = [
   {
-    id: 'pixel.7.pro',
-    osVersion: '13',
+    id: "pixel.7.pro",
+    osVersion: "13",
   } as const,
 ];
 
 /** The one Android phone for an app whose lowest Android is above 13. */
 const ANDROID_14_DEVICES = [
   {
-    id: 'pixel.8',
-    osVersion: '14',
+    id: "pixel.8",
+    osVersion: "14",
   } as const,
 ];
 
@@ -27,27 +27,27 @@ const DEFAULT_PHONE_API_LEVEL = 33;
 
 /** The files a React Native app states its lowest Android in. */
 const MIN_SDK_FILES = [
-  'android/build.gradle',
-  'android/app/build.gradle',
-  'android/gradle.properties',
+  "android/build.gradle",
+  "android/app/build.gradle",
+  "android/gradle.properties",
 ];
 
 /** The lowest Android the `expo-build-properties` plugin among `plugins` sets, if any. */
 function minSdkOfPlugins(plugins: unknown): number | undefined {
-  const level = Number(pluginOptions(plugins, 'expo-build-properties')?.android?.minSdkVersion);
+  const level = Number(pluginOptions(plugins, "expo-build-properties")?.android?.minSdkVersion);
   return level || undefined;
 }
 
 /** The app's lowest Android API level (`minSdkVersion` or `minSdk`), or undefined when no source states a number. */
 async function readMinSdk(root: string): Promise<number | undefined> {
   for (const file of MIN_SDK_FILES) {
-    const text = readIfThere(path.join(root, file)) ?? '';
+    const text = readIfThere(path.join(root, file)) ?? "";
     const found = /\bminSdk(?:Version)?\s*[=\s]\s*(\d+)/.exec(text)?.[1];
     if (found) return Number(found);
   }
 
   return (
-    minSdkOfPlugins(readProjectJson(root, 'app.json')?.expo?.plugins) ??
+    minSdkOfPlugins(readProjectJson(root, "app.json")?.expo?.plugins) ??
     minSdkOfPlugins((await readAppConfig(root))?.plugins)
   );
 }

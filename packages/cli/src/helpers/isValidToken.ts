@@ -1,7 +1,7 @@
-import { PROJECT_API_TOKEN_LENGTH, TEAM_ID_LENGTH } from '@sherlo/shared';
-import reporting from './reporting';
-import getTokenParts from './getTokenParts';
-import isPersonalToken from './isPersonalToken';
+import { PROJECT_API_TOKEN_LENGTH, TEAM_ID_LENGTH } from "@sherlo/shared";
+import reporting from "./reporting";
+import getTokenParts from "./getTokenParts";
+import isPersonalToken from "./isPersonalToken";
 
 /**
  * Is this a well-formed PROJECT token? The question is about the composite
@@ -16,10 +16,10 @@ import isPersonalToken from './isPersonalToken';
 function isValidToken(token: string): boolean {
   if (isPersonalToken(token)) {
     reporting.addBreadcrumb({
-      category: 'auth',
+      category: "auth",
       message:
-        'Token validation failed - a personal token was given where a project token is required',
-      level: 'warning',
+        "Token validation failed - a personal token was given where a project token is required",
+      level: "warning",
     });
 
     return false;
@@ -33,25 +33,25 @@ function isValidToken(token: string): boolean {
     Number.isInteger(projectIndex) &&
     projectIndex >= 1
   ) {
-    reporting.setContext('Project', { teamId, projectIndex });
-    reporting.setTag('team_id', teamId);
+    reporting.setContext("Project", { teamId, projectIndex });
+    reporting.setTag("team_id", teamId);
     // Sentry tags must be strings; projectIndex is a number from the parsed token.
-    reporting.setTag('project_index', String(projectIndex));
+    reporting.setTag("project_index", String(projectIndex));
     reporting.addBreadcrumb({
-      category: 'auth',
-      message: 'Token validated successfully',
+      category: "auth",
+      message: "Token validated successfully",
       data: { teamId, projectIndex },
-      level: 'info',
+      level: "info",
     });
 
     return true;
   }
 
-  reporting.setContext('Project', { teamId: '[unknown]', projectIndex: '[unknown]' });
+  reporting.setContext("Project", { teamId: "[unknown]", projectIndex: "[unknown]" });
   reporting.addBreadcrumb({
-    category: 'auth',
-    message: 'Token validation failed — invalid format',
-    level: 'warning',
+    category: "auth",
+    message: "Token validation failed — invalid format",
+    level: "warning",
   });
 
   return false;

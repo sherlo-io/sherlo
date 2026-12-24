@@ -1,11 +1,11 @@
-import { DEVICES_OPTION, EXCLUDE_OPTION, INCLUDE_OPTION } from '../../../constants';
-import { InvalidatedConfig, Options } from '../../../types';
-import getConfigWithNormalizedDevices from './getConfigWithNormalizedDevices';
-import parseConfigFile from './parseConfigFile';
-import resolveConfigPath from './resolveConfigPath';
+import { DEVICES_OPTION, EXCLUDE_OPTION, INCLUDE_OPTION } from "../../../constants";
+import { InvalidatedConfig, Options } from "../../../types";
+import getConfigWithNormalizedDevices from "./getConfigWithNormalizedDevices";
+import parseConfigFile from "./parseConfigFile";
+import resolveConfigPath from "./resolveConfigPath";
 
 function getNormalizedConfig(
-  options: Options<'any', 'withDefaults', 'normalized'>
+  options: Options<"any", "withDefaults", "normalized">,
 ): InvalidatedConfig {
   const parsedConfig = parseConfigFile(resolveConfigPath(options));
 
@@ -25,7 +25,7 @@ export default getNormalizedConfig;
  */
 function withTheRunsScope(
   config: InvalidatedConfig,
-  options: Options<'any', 'withDefaults', 'normalized'>
+  options: Options<"any", "withDefaults", "normalized">,
 ): InvalidatedConfig {
   return {
     ...config,

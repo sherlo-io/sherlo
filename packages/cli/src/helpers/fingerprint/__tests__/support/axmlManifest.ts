@@ -33,12 +33,12 @@ export function buildAxmlWithMetaData(metaDataList: MetaData[]): Buffer {
     return i;
   };
 
-  const STR_ANDROID = indexOf('android');
-  const STR_NS_URI = indexOf('http://schemas.android.com/apk/res/android');
-  const STR_MANIFEST = indexOf('manifest');
-  const STR_META_DATA = indexOf('meta-data');
-  const STR_NAME = indexOf('name');
-  const STR_VALUE = indexOf('value');
+  const STR_ANDROID = indexOf("android");
+  const STR_NS_URI = indexOf("http://schemas.android.com/apk/res/android");
+  const STR_MANIFEST = indexOf("manifest");
+  const STR_META_DATA = indexOf("meta-data");
+  const STR_NAME = indexOf("name");
+  const STR_VALUE = indexOf("value");
   for (const md of metaDataList) {
     indexOf(md.name);
     if (md.valueString !== undefined) indexOf(md.valueString);
@@ -50,7 +50,7 @@ export function buildAxmlWithMetaData(metaDataList: MetaData[]): Buffer {
   let dataCursor = 0;
   for (const s of strings) {
     stringOffsets.push(dataCursor);
-    const utf8 = Buffer.from(s, 'utf8');
+    const utf8 = Buffer.from(s, "utf8");
     const len = utf8.length;
     if (len < 0x80) {
       stringDataParts.push(Buffer.from([len]));

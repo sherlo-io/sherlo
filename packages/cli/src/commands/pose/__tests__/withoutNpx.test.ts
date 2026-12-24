@@ -1,5 +1,5 @@
-import childProcess from 'child_process';
-import { describe, expect, it } from 'vitest';
+import childProcess from "child_process";
+import { describe, expect, it } from "vitest";
 
 /** The exit code a start of `command` ends with, and how long it took. */
 function endOf(command: string, args: string[]): Promise<{ code: number | null; ms: number }> {
@@ -7,20 +7,20 @@ function endOf(command: string, args: string[]): Promise<{ code: number | null; 
   return new Promise((resolve) => {
     childProcess
       .spawn(command, args)
-      .on('close', (code) => resolve({ code, ms: Date.now() - startedAt }));
+      .on("close", (code) => resolve({ code, ms: Date.now() - startedAt }));
   });
 }
 
-describe('no unit test of the CLI starts a real npx', () => {
-  it('a start of npx ends at once with exit code 1', async () => {
-    const { code, ms } = await endOf('npx', ['expo', 'config', '--json']);
+describe("no unit test of the CLI starts a real npx", () => {
+  it("a start of npx ends at once with exit code 1", async () => {
+    const { code, ms } = await endOf("npx", ["expo", "config", "--json"]);
 
     expect(code).toBe(1);
     expect(ms).toBeLessThan(2000);
   });
 
-  it('a start of any other command runs as it does', async () => {
-    const { code } = await endOf(process.execPath, ['-e', 'process.exit(3)']);
+  it("a start of any other command runs as it does", async () => {
+    const { code } = await endOf(process.execPath, ["-e", "process.exit(3)"]);
 
     expect(code).toBe(3);
   });

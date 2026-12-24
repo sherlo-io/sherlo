@@ -1,13 +1,13 @@
 /**
  * THE REFUSAL OF A YARN 2+ APP THAT WOULD INSTALL WITH PLUG'N'PLAY, with the change that stops it.
  */
-import fs from 'fs';
-import path from 'path';
-import { getCwd, throwError } from '../../../helpers';
-import foldersUpToRoot from '../../../helpers/foldersUpToRoot';
-import { renderPlugNPlay } from '../../../render/initAppRefusals';
-import { readIfThere } from '../../../seams/iosConfiguration';
-import { folderHoldingYarnLock } from '../helpers/detectPackageManager';
+import fs from "fs";
+import path from "path";
+import { getCwd, throwError } from "../../../helpers";
+import foldersUpToRoot from "../../../helpers/foldersUpToRoot";
+import { renderPlugNPlay } from "../../../render/initAppRefusals";
+import { readIfThere } from "../../../seams/iosConfiguration";
+import { folderHoldingYarnLock } from "../helpers/detectPackageManager";
 
 /**
  * YARN 2+ INSTALLS WITH PLUG'N'PLAY UNLESS A .yarnrc.yml SAYS OTHERWISE. Yarn reads every
@@ -19,8 +19,8 @@ import { folderHoldingYarnLock } from '../helpers/detectPackageManager';
  */
 export function refusePlugNPlay(): void {
   for (const directory of foldersUpToRoot(path.resolve(getCwd()))) {
-    const yarnrc = path.join(directory, '.yarnrc.yml');
-    const line = (readIfThere(yarnrc) ?? '').match(/^nodeLinker:.*$/m)?.[0];
+    const yarnrc = path.join(directory, ".yarnrc.yml");
+    const line = (readIfThere(yarnrc) ?? "").match(/^nodeLinker:.*$/m)?.[0];
     if (line) {
       if (!/^nodeLinker:\s*["']?pnp["']?\s*(#.*)?$/.test(line)) return;
       return throwError(
@@ -28,17 +28,17 @@ export function refusePlugNPlay(): void {
           yarnrc: path.relative(getCwd(), yarnrc),
           pnpLine: line.trim(),
           yarnrcExists: true,
-        })
+        }),
       );
     }
   }
 
-  const yarnrc = path.join(folderHoldingYarnLock(getCwd()) ?? getCwd(), '.yarnrc.yml');
+  const yarnrc = path.join(folderHoldingYarnLock(getCwd()) ?? getCwd(), ".yarnrc.yml");
   throwError(
     renderPlugNPlay({
       yarnrc: path.relative(getCwd(), yarnrc),
       pnpLine: null,
       yarnrcExists: fs.existsSync(yarnrc),
-    })
+    }),
   );
 }

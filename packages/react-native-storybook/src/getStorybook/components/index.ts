@@ -1,1 +1,1 @@
-export { default as TestingMode } from './TestingMode';
+export { default as TestingMode } from "./TestingMode";

@@ -4,19 +4,19 @@
  * a per-request timeout for the single-shot reads, and errors surfaced rather than thrown as
  * opaque client failures. All three are load-bearing for the exit-code contract.
  */
-import fetch from 'node-fetch';
-import { SETUP_REQUEST_TIMEOUT_MS } from '../constants';
-import { throwIfAccountDisabled } from './accountDisabled';
-import { isRefusalErrorType } from '../seams/serviceRefusedToken';
+import fetch from "node-fetch";
+import { SETUP_REQUEST_TIMEOUT_MS } from "../constants";
+import { throwIfAccountDisabled } from "./accountDisabled";
+import { isRefusalErrorType } from "../seams/serviceRefusedToken";
 
 export class AuthError extends Error {
   constructor(
     message: string,
     /** The short words the setup commands have always shown for this refusal. */
-    readonly setupMessage: string = message
+    readonly setupMessage: string = message,
   ) {
     super(message);
-    this.name = 'AuthError';
+    this.name = "AuthError";
   }
 }
 
@@ -26,10 +26,10 @@ export class CodedRequestError extends Error {
     message: string,
     readonly code: string,
     /** The service's GraphQL errors, when the failure is its GraphQL answer. */
-    readonly graphqlErrors: ServiceGraphqlError[] = []
+    readonly graphqlErrors: ServiceGraphqlError[] = [],
   ) {
     super(message);
-    this.name = 'CodedRequestError';
+    this.name = "CodedRequestError";
   }
 }
 
@@ -37,11 +37,11 @@ export class CodedRequestError extends Error {
 export type ServiceGraphqlError = { errorType?: string; message?: string };
 
 /** How `postGraphql` begins the message of a failed GraphQL answer, before the errors as JSON. */
-export const GRAPHQL_ERRORS_PREFIX = 'GraphQL errors: ';
+export const GRAPHQL_ERRORS_PREFIX = "GraphQL errors: ";
 
 /** The service's own messages of a failed GraphQL answer, as one line for the screen. */
 export function joinGraphqlErrorMessages(errors: { message?: string }[]): string {
-  return errors.map((error) => error.message ?? 'unknown error').join('; ');
+  return errors.map((error) => error.message ?? "unknown error").join("; ");
 }
 
 /**
@@ -68,10 +68,10 @@ export async function postGraphql<Data>({
   sendRequest?: typeof fetch;
 }): Promise<Data | undefined> {
   const response = await sendRequest(endpointUrl, {
-    method: 'POST',
+    method: "POST",
     ...(timeoutMs !== undefined ? { timeout: timeoutMs } : {}),
     headers: {
-      'Content-Type': 'application/json',
+      "Content-Type": "application/json",
       Authorization: JSON.stringify({ authToken: apiToken }),
     },
     body: JSON.stringify({ query, variables }),
@@ -80,34 +80,34 @@ export async function postGraphql<Data>({
   if (response.status === 401 || response.status === 403) {
     throw new AuthError(
       `Authentication failed (HTTP ${response.status}) - check your token`,
-      `HTTP ${response.status}`
+      `HTTP ${response.status}`,
     );
   }
 
   if (!response.ok) {
     throw new CodedRequestError(
       `HTTP ${response.status}: ${response.statusText}`,
-      `http${response.status}`
+      `http${response.status}`,
     );
   }
 
   const json = (await response.json()) as { data?: Data; errors?: unknown[] };
 
   if (json.errors?.length) {
-    const errorTypes = json.errors.map((e: any) => e?.errorType ?? '').filter(Boolean);
+    const errorTypes = json.errors.map((e: any) => e?.errorType ?? "").filter(Boolean);
     throwIfAccountDisabled(errorTypes);
 
     const isAuthError = errorTypes.some(isRefusalErrorType);
     if (isAuthError) {
       throw new AuthError(
-        'Authentication failed - GraphQL authorization error. Check your token.',
-        'GraphQL authorization error'
+        "Authentication failed - GraphQL authorization error. Check your token.",
+        "GraphQL authorization error",
       );
     }
     throw new CodedRequestError(
       `${GRAPHQL_ERRORS_PREFIX}${JSON.stringify(json.errors)}`,
-      errorTypes[0] ?? 'graphqlError',
-      json.errors as ServiceGraphqlError[]
+      errorTypes[0] ?? "graphqlError",
+      json.errors as ServiceGraphqlError[],
     );
   }
 
@@ -118,7 +118,7 @@ export async function postGraphql<Data>({
 export class ServiceAnswerError extends Error {
   constructor(readonly errors: ServiceGraphqlError[]) {
     super(joinGraphqlErrorMessages(errors));
-    this.name = 'ServiceAnswerError';
+    this.name = "ServiceAnswerError";
   }
 }
 

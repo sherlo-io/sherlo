@@ -1,7 +1,7 @@
-import type { StoryMocks } from './mockDeclaration';
+import type { StoryMocks } from "./mockDeclaration";
 
 /** The methods a rule may name. A matcher that names none matches whatever method was used. */
-export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD' | 'OPTIONS';
+export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | "OPTIONS";
 
 /**
  * Which requests a rule answers. Every field a matcher names has to match; a matcher that names
@@ -54,7 +54,7 @@ export interface SocketMatcher {
  * - `'refuse'`: the socket never opens. On the next tick it fires a `close` with code 1008
  *   (SOCKET_REFUSED_CODE), the same on every boot.
  */
-export type SocketAnswer = 'pending' | 'refuse';
+export type SocketAnswer = "pending" | "refuse";
 
 /**
  * One socket matcher and the answer it gives. `declaredAt` is the call-stack line of the
@@ -71,9 +71,9 @@ export interface SocketRule {
  * that a request no rule matches may reach the real network instead of being refused.
  */
 export type NetworkMockDeclaration =
-  | { kind: 'network'; rule: NetworkRule }
-  | { kind: 'network'; socket: SocketRule }
-  | { kind: 'network'; passthrough: true };
+  | { kind: "network"; rule: NetworkRule }
+  | { kind: "network"; socket: SocketRule }
+  | { kind: "network"; passthrough: true };
 
 /** Every network mock one story declared, as the wrappers read them. */
 export interface NetworkMocks {
@@ -101,9 +101,9 @@ export const NO_NETWORK_MOCKS: NetworkMocks = { rules: [], passthrough: false, s
  */
 export function mockRequest<Body = unknown>(
   matcher: RequestMatcher,
-  answer: RequestAnswer<Body>
+  answer: RequestAnswer<Body>,
 ): NetworkMockDeclaration {
-  return { kind: 'network', rule: { matcher, answer } };
+  return { kind: "network", rule: { matcher, answer } };
 }
 
 /**
@@ -111,7 +111,7 @@ export function mockRequest<Body = unknown>(
  * a request is refused (see UnmockedRequestError), because a screenshot that quietly depended on
  * a live server is the bug the mock exists to remove.
  */
-mockRequest.passthrough = (): NetworkMockDeclaration => ({ kind: 'network', passthrough: true });
+mockRequest.passthrough = (): NetworkMockDeclaration => ({ kind: "network", passthrough: true });
 
 /**
  * Declare what a WebSocket the story's screen opens gets, for this story only.
@@ -123,8 +123,8 @@ mockRequest.passthrough = (): NetworkMockDeclaration => ({ kind: 'network', pass
  */
 mockRequest.socket = (matcher: SocketMatcher, answer: SocketAnswer): NetworkMockDeclaration => {
   // Line 0 is "Error", line 1 this function: line 2 is whoever declared the fake.
-  const declaredAt = (new Error().stack ?? '').split('\n')[2]?.trim();
-  return { kind: 'network', socket: { matcher, answer, ...(declaredAt && { declaredAt }) } };
+  const declaredAt = (new Error().stack ?? "").split("\n")[2]?.trim();
+  return { kind: "network", socket: { matcher, answer, ...(declaredAt && { declaredAt }) } };
 };
 
 /** The network mocks among `mocks`, in the order declared: when two match, the last one answers. */
@@ -136,9 +136,9 @@ export function networkMocksOf(mocks: StoryMocks): NetworkMocks {
   let passthrough = false;
 
   mocks.forEach((declaration) => {
-    if (declaration.kind !== 'network') return;
-    if ('passthrough' in declaration) passthrough = true;
-    else if ('socket' in declaration) sockets.push(declaration.socket);
+    if (declaration.kind !== "network") return;
+    if ("passthrough" in declaration) passthrough = true;
+    else if ("socket" in declaration) sockets.push(declaration.socket);
     else rules.push(declaration.rule);
   });
 

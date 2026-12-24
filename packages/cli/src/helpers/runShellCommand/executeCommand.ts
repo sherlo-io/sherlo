@@ -1,5 +1,5 @@
-import { exec, ExecException } from 'child_process';
-import { StringDecoder } from 'string_decoder';
+import { exec, ExecException } from "child_process";
+import { StringDecoder } from "string_decoder";
 
 /**
  * Executes a command with the given options
@@ -9,13 +9,13 @@ function executeCommand({
   projectRoot,
   encoding,
   env,
-  envMode = 'merge',
+  envMode = "merge",
   timeoutMs,
   keepPrintedOrder = false,
 }: {
   command: string;
   projectRoot: string;
-  encoding: 'utf8' | 'buffer';
+  encoding: "utf8" | "buffer";
   env?: NodeJS.ProcessEnv;
   /**
    * How `env` combines with the CLI's ambient environment:
@@ -25,7 +25,7 @@ function executeCommand({
    *     deterministic across commands regardless of the env the CLI was launched
    *     with (SHERLO-1744 - the autolinking resolve subprocess).
    */
-  envMode?: 'merge' | 'replace';
+  envMode?: "merge" | "replace";
   /** Kill the command and reject when it runs longer than this many milliseconds. */
   timeoutMs?: number;
   /**
@@ -46,21 +46,21 @@ function executeCommand({
       timeout: timeoutMs,
       maxBuffer: 1 * 1024 * 1024 * 1024, // 1GB max buffer - very safe limit
       env:
-        envMode === 'replace'
-          ? { FORCE_COLOR: 'true', ...env }
-          : { ...process.env, FORCE_COLOR: 'true', ...env },
+        envMode === "replace"
+          ? { FORCE_COLOR: "true", ...env }
+          : { ...process.env, FORCE_COLOR: "true", ...env },
     };
 
     // Set encoding only if it's 'utf8', for 'buffer' we don't set it to get Buffer output
-    if (encoding === 'utf8') {
-      options.encoding = 'utf8';
+    if (encoding === "utf8") {
+      options.encoding = "utf8";
     } else {
       options.encoding = null; // This will make stdout a Buffer
     }
 
     // What the command printed, from both streams in the order it came: the callback below holds
     // each stream whole, so a failure could not say which line came first.
-    let printed = '';
+    let printed = "";
     const child = exec(
       command,
       options,
@@ -68,8 +68,8 @@ function executeCommand({
         if (error) {
           const enhancedError = new Error(`\`${command}\` command failed`);
 
-          const stdoutStr = stdout.toString('utf8').trim();
-          const stderrStr = stderr.toString('utf8').trim();
+          const stdoutStr = stdout.toString("utf8").trim();
+          const stderrStr = stderr.toString("utf8").trim();
 
           Object.assign(enhancedError, {
             ...error,
@@ -81,19 +81,19 @@ function executeCommand({
           reject(enhancedError);
         }
 
-        if (typeof stdout === 'string') {
+        if (typeof stdout === "string") {
           resolve(stdout.trim());
         } else {
           resolve(stdout);
         }
-      }
+      },
     );
     if (!keepPrintedOrder) return;
     // One decoder per stream, so a character split across two chunks of one stream stays whole.
     for (const stream of [child.stdout, child.stderr]) {
-      const decoder = new StringDecoder('utf8');
-      stream?.on('data', (chunk: string | Buffer) => {
-        printed += typeof chunk === 'string' ? chunk : decoder.write(chunk);
+      const decoder = new StringDecoder("utf8");
+      stream?.on("data", (chunk: string | Buffer) => {
+        printed += typeof chunk === "string" ? chunk : decoder.write(chunk);
       });
     }
   });

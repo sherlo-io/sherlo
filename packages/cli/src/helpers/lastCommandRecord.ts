@@ -5,17 +5,17 @@
  * hidden, its exit code and, when it failed, the last lines it printed with tokens blanked. Each command overwrites the last. A record that cannot be written or
  * read is left out, and never changes how a command ends.
  */
-import fs from 'fs';
-import path from 'path';
-import { SHERLO_TEMP_DIRECTORY } from '../constants';
-import { INTRO_HEADER, INTRO_TAGLINE } from '../render/renderSegment';
-import { projectFiles } from '../seams/projectFiles';
-import type { FeedbackContext } from '../seams/serverCalls';
-import { blankSecrets } from './blankSecrets';
-import stripAnsi from './stripAnsi';
+import fs from "fs";
+import path from "path";
+import { SHERLO_TEMP_DIRECTORY } from "../constants";
+import { INTRO_HEADER, INTRO_TAGLINE } from "../render/renderSegment";
+import { projectFiles } from "../seams/projectFiles";
+import type { FeedbackContext } from "../seams/serverCalls";
+import { blankSecrets } from "./blankSecrets";
+import stripAnsi from "./stripAnsi";
 
-const RECORD_FILENAME = 'last-command.json';
-const HIDDEN = '[hidden]';
+const RECORD_FILENAME = "last-command.json";
+const HIDDEN = "[hidden]";
 const MAX_ERROR_LINES = 20;
 
 type CommandRecord = {
@@ -29,8 +29,8 @@ type CommandRecord = {
 export function hideTokens(options: unknown): { [name: string]: unknown } {
   return Object.fromEntries(
     Object.entries(options ?? {}).map(([name, value]) =>
-      /token$/i.test(name) && value ? [name, HIDDEN] : [name, value]
-    )
+      /token$/i.test(name) && value ? [name, HIDDEN] : [name, value],
+    ),
   );
 }
 
@@ -38,7 +38,7 @@ let lastPrintedLines: string[] = [];
 let isInFooter = false;
 
 const BANNER_LINES = new Set(
-  [...INTRO_HEADER.split('\n'), INTRO_TAGLINE].map((line) => line.trim()).filter(Boolean)
+  [...INTRO_HEADER.split("\n"), INTRO_TAGLINE].map((line) => line.trim()).filter(Boolean),
 );
 const FOOTER_START = /^(─{10}|AI agents:)/;
 
@@ -56,7 +56,7 @@ function keepLastPrintedLines() {
 
     stream.write = ((chunk: string | Uint8Array, ...rest: unknown[]) => {
       const lines = stripAnsi(String(chunk))
-        .split('\n')
+        .split("\n")
         .filter((line) => line.trim() && keepsErrorLine(line));
       lastPrintedLines = [...lastPrintedLines, ...lines].slice(-MAX_ERROR_LINES);
 
@@ -74,7 +74,7 @@ export function recordLastCommand(command: string, options: unknown) {
   isInFooter = false;
   keepLastPrintedLines();
 
-  process.once('exit', (exitCode) => {
+  process.once("exit", (exitCode) => {
     // A command that ended well has no error to hand over.
     const errorLines = exitCode === 0 ? [] : lastPrintedLines.map(blankSecrets);
     writeRecord(file, { command, flags, exitCode, errorLines });
@@ -82,11 +82,11 @@ export function recordLastCommand(command: string, options: unknown) {
 }
 
 /** The last command this project ran, as `sherlo feedback` sends it; absent when none is recorded. */
-export function readLastCommand(): FeedbackContext['lastCommand'] {
+export function readLastCommand(): FeedbackContext["lastCommand"] {
   try {
-    const record: CommandRecord = JSON.parse(fs.readFileSync(recordPath(), 'utf8'));
+    const record: CommandRecord = JSON.parse(fs.readFileSync(recordPath(), "utf8"));
 
-    if (typeof record.command !== 'string' || typeof record.exitCode !== 'number') return undefined;
+    if (typeof record.command !== "string" || typeof record.exitCode !== "number") return undefined;
 
     return {
       command: record.command,
@@ -110,8 +110,8 @@ function writeRecord(file: string, record: CommandRecord) {
     fs.mkdirSync(folder, { recursive: true });
 
     // So the record never marks the next run's `git status` dirty.
-    const gitignore = path.join(folder, '.gitignore');
-    if (!fs.existsSync(gitignore)) fs.writeFileSync(gitignore, '*\n');
+    const gitignore = path.join(folder, ".gitignore");
+    if (!fs.existsSync(gitignore)) fs.writeFileSync(gitignore, "*\n");
 
     fs.writeFileSync(file, JSON.stringify(record, null, 2));
   } catch {

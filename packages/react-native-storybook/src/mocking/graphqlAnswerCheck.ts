@@ -1,7 +1,7 @@
-import type { AnswerFinding } from '../sealedCore/seam';
-import { addressParamsOf, jsonObjectOf, persistedQueryHashOf } from './networkRequestText';
-import { graphqlDocumentOf, graphqlOperationOf, requestItemsOf } from './graphqlQueryText';
-import type { GraphqlField, GraphqlNamedFragment, GraphqlSelection } from './graphqlQueryText';
+import type { AnswerFinding } from "../sealedCore/seam";
+import { addressParamsOf, jsonObjectOf, persistedQueryHashOf } from "./networkRequestText";
+import { graphqlDocumentOf, graphqlOperationOf, requestItemsOf } from "./graphqlQueryText";
+import type { GraphqlField, GraphqlNamedFragment, GraphqlSelection } from "./graphqlQueryText";
 
 /**
  * WHAT A FAKED GRAPHQL ANSWER LACKS, READ FROM THE QUERY IT ANSWERS.
@@ -43,11 +43,11 @@ type Walk = {
 export function graphqlAnswerFindings(
   url: string,
   body: string | undefined,
-  answerBody: unknown
+  answerBody: unknown,
 ): AnswerFinding[] {
   const items = requestItemsOf(body);
   const answer =
-    typeof answerBody === 'string' ? (jsonObjectOf(answerBody) as unknown) : answerBody;
+    typeof answerBody === "string" ? (jsonObjectOf(answerBody) as unknown) : answerBody;
   // A batch is answered by a list, item by item; a GET carries its query in the address alone.
   const isBatch = Array.isArray(jsonObjectOf(body));
   const answers = isBatch ? (Array.isArray(answer) ? (answer as unknown[]) : []) : [answer];
@@ -61,17 +61,17 @@ export function graphqlAnswerFindings(
 function findingsOfItem(
   url: string,
   item: Record<string, unknown> | undefined,
-  answer: unknown
+  answer: unknown,
 ): AnswerFinding[] {
   const fromUrl = addressParamsOf(url);
   const query = item?.query ?? fromUrl.query;
   // The one reading of the operation, asked of this item alone.
   const operation = graphqlOperationOf(url, item === undefined ? undefined : JSON.stringify(item));
 
-  if (typeof query !== 'string' || query.trim() === '') {
+  if (typeof query !== "string" || query.trim() === "") {
     const extensions = item?.extensions ?? jsonObjectOf(fromUrl.extensions);
     if (persistedQueryHashOf(extensions) === undefined) return [];
-    return [finding('no-query-text', operation)];
+    return [finding("no-query-text", operation)];
   }
 
   const document = graphqlDocumentOf(query);
@@ -94,21 +94,21 @@ function findingsOfItem(
 
 function dataOf(answer: unknown): Record<string, unknown> | undefined {
   const data = (answer as { data?: unknown } | null | undefined)?.data;
-  return typeof data === 'object' && data !== null && !Array.isArray(data)
+  return typeof data === "object" && data !== null && !Array.isArray(data)
     ? (data as Record<string, unknown>)
     : undefined;
 }
 
 function finding(
-  kind: AnswerFinding['kind'],
+  kind: AnswerFinding["kind"],
   operation: string | undefined,
   path: string[] = [],
-  expected?: string
+  expected?: string,
 ): AnswerFinding {
   return {
     kind,
     ...(operation !== undefined && { operation }),
-    ...(path.length > 0 && { path: path.join('.') }),
+    ...(path.length > 0 && { path: path.join(".") }),
     ...(expected !== undefined && { expected }),
   };
 }
@@ -126,26 +126,26 @@ function walkNode(
   selections: GraphqlSelection[],
   path: string[],
   walk: Walk,
-  atRoot = false
+  atRoot = false,
 ): void {
   if (Array.isArray(node)) {
     node.forEach((item, index) => walkNode(item, selections, [...path, String(index)], walk));
     return;
   }
   if (node === null || node === undefined) return;
-  if (typeof node !== 'object') {
+  if (typeof node !== "object") {
     // Reached only as an item of a list: the query selects fields inside it, so it must be an object.
     const expected = `an object, the answer has a ${typeof node}`;
-    record(walk, finding('field-wrong-type', walk.operation, path, expected));
+    record(walk, finding("field-wrong-type", walk.operation, path, expected));
     return;
   }
 
   const answered = node as Record<string, unknown>;
-  const typename = typeof answered.__typename === 'string' ? answered.__typename : undefined;
+  const typename = typeof answered.__typename === "string" ? answered.__typename : undefined;
   const conditions = [...new Set(typeConditionsAt(selections, walk.fragments, new Set()))];
-  const expectedTypes = conditions.length > 0 ? conditions.join(' | ') : undefined;
+  const expectedTypes = conditions.length > 0 ? conditions.join(" | ") : undefined;
   const applying = mergedByKey(
-    fieldsThatApply(selections, typename, walk.fragments, new Set(), false, atRoot)
+    fieldsThatApply(selections, typename, walk.fragments, new Set(), false, atRoot),
   );
 
   if (typename !== undefined && expectedTypes !== undefined && !conditions.includes(typename)) {
@@ -154,10 +154,10 @@ function walkNode(
     const mayBeInterface = new Set(unmatched.filter((key) => !key.proven).map(({ key }) => key));
     const neverRead = unmatched.filter(
       ({ key, proven }) =>
-        proven && !mayBeInterface.has(key) && !readKeys.has(key) && answered[key] !== undefined
+        proven && !mayBeInterface.has(key) && !readKeys.has(key) && answered[key] !== undefined,
     );
     if (neverRead.length > 0) {
-      record(walk, finding('typename-matches-no-fragment', walk.operation, path, expectedTypes));
+      record(walk, finding("typename-matches-no-fragment", walk.operation, path, expectedTypes));
     }
   }
 
@@ -165,22 +165,22 @@ function walkNode(
     const value = answered[field.key];
     if (value === undefined) {
       if (field.conditional) return;
-      if (field.name === '__typename') {
+      if (field.name === "__typename") {
         // The client keys the root by itself and never reads its type name.
         if (atRoot) return;
-        record(walk, finding('typename-missing', walk.operation, path, expectedTypes));
+        record(walk, finding("typename-missing", walk.operation, path, expectedTypes));
       } else {
-        record(walk, finding('field-missing', walk.operation, [...path, field.key], field.name));
+        record(walk, finding("field-missing", walk.operation, [...path, field.key], field.name));
       }
       return;
     }
     if (value === null) return;
     // With no schema a field with no selection may be a custom JSON scalar: any value answers it.
     if (field.selections === undefined) return;
-    if (typeof value !== 'object') {
+    if (typeof value !== "object") {
       // The query selects inside this field, so only an object or a list can answer it.
       const expected = `an object or a list, the answer has a ${typeof value}`;
-      record(walk, finding('field-wrong-type', walk.operation, [...path, field.key], expected));
+      record(walk, finding("field-wrong-type", walk.operation, [...path, field.key], expected));
       return;
     }
     walkNode(value, field.selections, [...path, field.key], walk);
@@ -189,12 +189,12 @@ function walkNode(
   // What the answer holds that no selection of the query reaches, whatever the node's type.
   const asked = new Set(
     fieldsThatApply(selections, typename, walk.fragments, new Set(), false, true).map(
-      ({ key }) => key
-    )
+      ({ key }) => key,
+    ),
   );
   Object.keys(answered).forEach((key) => {
-    if (key === '__typename' || answered[key] === undefined || asked.has(key)) return;
-    record(walk, finding('field-extra', walk.operation, [...path, key]));
+    if (key === "__typename" || answered[key] === undefined || asked.has(key)) return;
+    record(walk, finding("field-extra", walk.operation, [...path, key]));
   });
 }
 
@@ -202,10 +202,10 @@ function walkNode(
 function fragmentOf(
   selection: GraphqlSelection,
   fragments: Fragments,
-  spreadsFollowed: Set<string>
+  spreadsFollowed: Set<string>,
 ): { on?: string; selections: GraphqlSelection[]; followed: Set<string> } | undefined {
-  if (selection.kind === 'field') return undefined;
-  if (selection.kind === 'inline') return { ...selection, followed: spreadsFollowed };
+  if (selection.kind === "field") return undefined;
+  if (selection.kind === "inline") return { ...selection, followed: spreadsFollowed };
 
   const named = fragments.get(selection.name);
   if (named === undefined || spreadsFollowed.has(selection.name)) return undefined;
@@ -216,7 +216,7 @@ function fragmentOf(
 function typeConditionsAt(
   selections: GraphqlSelection[],
   fragments: Fragments,
-  spreadsFollowed: Set<string>
+  spreadsFollowed: Set<string>,
 ): string[] {
   return selections.flatMap((selection) => {
     const fragment = fragmentOf(selection, fragments, spreadsFollowed);
@@ -237,10 +237,10 @@ function keysUnderUnmatchedFragments(
   typename: string,
   walk: Walk,
   spreadsFollowed: Set<string>,
-  underUnmatched?: { proven: boolean }
+  underUnmatched?: { proven: boolean },
 ): { key: string; proven: boolean }[] {
   return selections.flatMap((selection) => {
-    if (selection.kind === 'field') {
+    if (selection.kind === "field") {
       return underUnmatched ? [{ key: selection.key, proven: underUnmatched.proven }] : [];
     }
     const fragment = fragmentOf(selection, walk.fragments, spreadsFollowed);
@@ -254,16 +254,16 @@ function keysUnderUnmatchedFragments(
       typename,
       walk,
       fragment.followed,
-      unmatched
+      unmatched,
     );
   });
 }
 
 /** Every `__typename` the answer names anywhere: each is a concrete type, never an interface. */
 function typenamesIn(value: unknown, named: Set<string> = new Set()): Set<string> {
-  if (typeof value !== 'object' || value === null) return named;
+  if (typeof value !== "object" || value === null) return named;
   const typename = (value as { __typename?: unknown }).__typename;
-  if (typeof typename === 'string') named.add(typename);
+  if (typeof typename === "string") named.add(typename);
   Object.values(value).forEach((inner) => typenamesIn(inner, named));
   return named;
 }
@@ -275,11 +275,11 @@ function fieldsThatApply(
   fragments: Fragments,
   spreadsFollowed: Set<string>,
   underCondition = false,
-  atRoot = false
+  atRoot = false,
 ): GraphqlField[] {
   return selections.flatMap((selection): GraphqlField[] => {
     const conditional = underCondition || selection.conditional;
-    if (selection.kind === 'field') return [{ ...selection, conditional }];
+    if (selection.kind === "field") return [{ ...selection, conditional }];
 
     const fragment = fragmentOf(selection, fragments, spreadsFollowed);
     if (fragment === undefined) return [];
@@ -290,7 +290,7 @@ function fieldsThatApply(
       fragments,
       fragment.followed,
       conditional,
-      atRoot
+      atRoot,
     );
   });
 }

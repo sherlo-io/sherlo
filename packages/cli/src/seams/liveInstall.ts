@@ -3,13 +3,13 @@
  * the command really runs, and a failure is thrown as ./installFailures builds it, with the whole
  * output written to setup's log file.
  */
-import fs from 'fs';
-import runShellCommand from '../helpers/runShellCommand';
+import fs from "fs";
+import runShellCommand from "../helpers/runShellCommand";
 import {
   installFailure,
   storybookInstallFailure,
   type StorybookInstallFailure,
-} from './installFailures';
+} from "./installFailures";
 
 /** Far past any install that is still working, so a hung one fails with its output and log file. */
 const INSTALL_TIME_LIMIT_MS = 20 * 60_000;
@@ -22,7 +22,7 @@ export async function runInstall(params: {
   command: string;
   projectRoot: string;
   env?: NodeJS.ProcessEnv;
-  step?: StorybookInstallFailure['step'];
+  step?: StorybookInstallFailure["step"];
 }): Promise<void> {
   const { step, ...shellCommand } = params;
   try {

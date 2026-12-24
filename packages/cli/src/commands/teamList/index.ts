@@ -1,1 +1,1 @@
-export { default } from './teamList';
+export { default } from "./teamList";

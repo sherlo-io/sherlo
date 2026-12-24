@@ -19,7 +19,7 @@
  * The event names that travel on the channel are not imported from Storybook's core package: it is
  * only a peer dependency of `@storybook/react-native`, and is not sure to be reachable from here.
  */
-import type { StorybookChannel } from '../sealedCore/seam';
+import type { StorybookChannel } from "../sealedCore/seam";
 
 /** What a read of Storybook's own fields found: the value, or why there is none. */
 export type StorybookRead<T> = { value: T; error: null } | { value: null; error: string };
@@ -40,7 +40,7 @@ export function keepStartedStorybook(view: unknown, version: string): void {
  * on swaps the view's channel for the socket's, and leaves the global on the old one.
  */
 export function readStorybookChannel(
-  view: unknown = startedStorybook?.view
+  view: unknown = startedStorybook?.view,
 ): StorybookRead<StorybookChannel> {
   return guardedRead("Storybook's channel", () => {
     const storybookView = view as
@@ -57,7 +57,7 @@ export function readStorybookChannel(
 
 /** The id of the story Storybook has on screen, or null while it has not picked one yet. */
 export function readStorybooksCurrentStory(view: unknown): StorybookRead<string | null> {
-  return guardedRead('the story Storybook shows', () => {
+  return guardedRead("the story Storybook shows", () => {
     const preview = previewOf(view);
     if (!preview) return NOT_THERE;
     const selection = preview.currentSelection as { storyId?: string } | null | undefined;
@@ -67,7 +67,7 @@ export function readStorybooksCurrentStory(view: unknown): StorybookRead<string 
 
 /** Whether Storybook has named the story it looks for as it starts. */
 export function readWhetherStorybookNamedItsStory(view: unknown): StorybookRead<boolean> {
-  return guardedRead('the story Storybook looks for', () => {
+  return guardedRead("the story Storybook looks for", () => {
     const selectionStore = previewOf(view)?.selectionStore as
       | { selectionSpecifier?: unknown }
       | undefined;
@@ -84,9 +84,9 @@ export function readWhetherStorybookNamedItsStory(view: unknown): StorybookRead<
  * storage it was handed, if any: with no story that keeping throws, after the story is off the view.
  */
 export function clearStorybooksStory(view: unknown): StorybookRead<true> {
-  return guardedRead('way Storybook hands its view a story', () => {
+  return guardedRead("way Storybook hands its view a story", () => {
     const storybookView = view as { _setStory?: unknown } | undefined;
-    if (typeof storybookView?._setStory !== 'function') return NOT_THERE;
+    if (typeof storybookView?._setStory !== "function") return NOT_THERE;
     try {
       storybookView._setStory(null);
     } catch (_keepingThePickThrew) {
@@ -99,7 +99,7 @@ export function clearStorybooksStory(view: unknown): StorybookRead<true> {
 /* ========================================================================== */
 
 /** What a read answers when the field it reads is not on Storybook. */
-const NOT_THERE = Symbol('not there');
+const NOT_THERE = Symbol("not there");
 
 type StorybookPreview = { currentSelection?: unknown; selectionStore?: unknown };
 
@@ -127,15 +127,15 @@ function guardedRead<T>(what: string, read: () => T | typeof NOT_THERE): Storybo
 
 /** Storybook for React Native, with the version Sherlo's start wrapper handed over. */
 function storybookNamed(): string {
-  return `@storybook/react-native ${startedStorybook?.version ?? 'unknown'}`;
+  return `@storybook/react-native ${startedStorybook?.version ?? "unknown"}`;
 }
 
 function isChannel(candidate: unknown): candidate is StorybookChannel {
   const channel = candidate as Partial<StorybookChannel> | undefined;
   return (
-    typeof channel?.on === 'function' &&
-    typeof channel?.off === 'function' &&
-    typeof channel?.emit === 'function'
+    typeof channel?.on === "function" &&
+    typeof channel?.off === "function" &&
+    typeof channel?.emit === "function"
   );
 }
 
