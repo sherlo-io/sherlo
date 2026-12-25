@@ -77,7 +77,6 @@ import {
   LOGIN_COMMAND,
 } from './constants';
 import { CACHE_DIR_ENV_VAR } from './seams/cacheFolder';
-import { addDevtoolsCommands } from './devtoolsCommands';
 import { printTheLogoInATerminal } from './seams/terminal';
 import { LOGOUT_COMMAND } from './commands/logout/constants';
 import { FEEDBACK_COMMAND } from './commands/feedback/constants';
@@ -107,7 +106,11 @@ import { savedLogins } from './seams/savedLogins';
 // Disable all Node.js warnings
 process.removeAllListeners('warning');
 
-async function start() {
+/**
+ * Run the command the arguments name. `addMoreCommands` adds to the program what this file cannot
+ * import: ./devtoolsCommands, whose `pose` command itself calls `start`.
+ */
+async function start(addMoreCommands: (program: Command) => void = () => {}) {
   try {
     reporting.init();
 
@@ -136,7 +139,7 @@ async function start() {
     addCoverageCommand(program);
     addSuggestCommand(program);
     addPreviewCommand(program);
-    addDevtoolsCommands(program);
+    addMoreCommands(program);
 
     if (process.argv.length === 2) {
       console.log('Choose a Sherlo command. Use --help for more information.');

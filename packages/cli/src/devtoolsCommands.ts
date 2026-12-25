@@ -28,8 +28,8 @@ export function addDevtoolsCommands(program: Command) {
   if (process.env.SHERLO_DEVTOOLS !== '1') return;
 
   // `pose <pose.json|->` runs one command against a declared world (see ./commands/pose/pose).
-  // The command is loaded only when it runs: it reaches back into ./start, so a static import
-  // would be a load-time cycle.
+  // The command is loaded only when it runs. It calls ./start, so ./start never imports this file:
+  // ./index hands these commands to it, and so does the posed run, which gets them here.
   program
     .command(`${POSE_COMMAND} <pose>`)
     .description(DESCRIPTION[POSE_COMMAND])
@@ -38,7 +38,7 @@ export function addDevtoolsCommands(program: Command) {
     .action(async (documentPath: string, actionOptions: { terminal: boolean; play?: string }) => {
       const { pose } = await import('./commands/pose/pose');
 
-      await pose(documentPath, actionOptions);
+      await pose(documentPath, { ...actionOptions, addMoreCommands: addDevtoolsCommands });
     });
 
   // `mask` folds a screen this tool did not print itself (see ./commands/pose/maskScreen). The

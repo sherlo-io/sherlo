@@ -10,7 +10,7 @@ import { version as cliVersion } from '../../package.json';
 import { flagWord, readTeamFlags } from './scenesFlag';
 import type { TeamFeatureFlags } from '../render/teamList';
 import { type PosedFiles, writePosedFile } from './projectFiles';
-import type { Workstation } from './workstation';
+import type { Workstation } from './workstationType';
 import { installFailure, storybookInstallFailure } from './installFailures';
 
 /** An act the pose could not answer, and the reason - recorded the way an unscripted call is. */

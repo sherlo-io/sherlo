@@ -28,7 +28,6 @@ import {
   WAIT_OPTION,
   WAIT_TIMEOUT_OPTION,
 } from './constants';
-import type { BuildStatus } from './helpers/buildStatusRequest';
 
 /* === GENERAL === */
 
@@ -286,14 +285,6 @@ export type FeedbackContext = {
   project?: { teamId: string; projectIndex: number };
   devices?: Config['devices'];
 };
-
-/**
- * What `getBuildStatus` answers: THE WIRE'S OWN SHAPE (../helpers/buildStatusRequest), named here
- * because a pose scripts it and the pose contract publishes it under this name. A pose describing a
- * build the backend cannot send would let a product design be approved off a state that can never
- * occur, which is why this is the wire's type and not a copy of it.
- */
-export type BuildStatusAnswer = BuildStatus;
 
 /**
  * ONE PLATFORM OF A BUILD, as `getBuildStatus` answers it (the wire shape in

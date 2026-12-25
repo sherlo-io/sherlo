@@ -3,7 +3,7 @@
  *
  * Pure, like everything under ./: the finding in, a line out.
  */
-import type { AnswerFinding } from './capturedScene';
+import type { AnswerFinding } from './sceneTypes';
 
 /** One finding about a mock GraphQL answer, as the app listed it. */
 export function findingLine({ kind, operation, path, expected }: AnswerFinding): string {

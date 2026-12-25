@@ -32,6 +32,8 @@ vi.mock('../commands', async (importOriginal) => ({
 vi.mock('../commands/pose/pose', () => ({ pose: vi.fn() }));
 vi.mock('../commands/pose/maskScreen', () => ({ mask: vi.fn() }));
 
+import { pose } from '../commands/pose/pose';
+import { addDevtoolsCommands } from '../devtoolsCommands';
 import start from '../start';
 
 let exitCodes: unknown[];
@@ -81,7 +83,7 @@ describe('which commands leave a record of how they ended', () => {
     process.argv = ['node', 'sherlo', ...argv];
     reportingInit.mockReset();
     recordLastCommand.mockClear();
-    await start();
+    await start(addDevtoolsCommands);
     process.argv = argvBefore;
     return recordLastCommand.mock.calls.map(([command]) => command);
   }
@@ -97,5 +99,13 @@ describe('which commands leave a record of how they ended', () => {
   it('pose and mask are not recorded', async () => {
     expect(await commandsRecordedWhenRunning('pose', 'some-pose.md')).toEqual([]);
     expect(await commandsRecordedWhenRunning('mask')).toEqual([]);
+  });
+
+  it('a posed run is handed the devtools commands, so its own help can list them', async () => {
+    await commandsRecordedWhenRunning('pose', 'some-pose.json');
+    expect(pose).toHaveBeenLastCalledWith('some-pose.json', {
+      terminal: true,
+      addMoreCommands: addDevtoolsCommands,
+    });
   });
 });

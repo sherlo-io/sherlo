@@ -4,7 +4,7 @@
  *
  * Two properties are pinned here and they are not the same kind of thing:
  *
- *  1. THE WIRE SHAPE, in the house style of openBuildPayload.contract.test.ts.
+ *  1. THE WIRE SHAPE.
  *     The load-bearing part is that `teamId` travels as a GraphQL VARIABLE: the
  *     api's personal-token authorizer reads the team it checks the caller's
  *     role against out of `requestContext.variables`, so a document that inlines

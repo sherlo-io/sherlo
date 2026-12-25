@@ -19,7 +19,7 @@ import parseBabelProgram from '../helpers/parseBabelProgram';
 import toPosixPath from '../helpers/toPosixPath';
 import type { ComponentProps, CoverageProps, PropFinding } from '../render/coverage';
 import { MAX_NAMED_VALUES } from '../render/coverage';
-import type { SourceFile } from './componentGaps';
+import type { SourceFile } from './sourceFile';
 
 /** One finite prop of a component: every value its type allows, each named as `literalName` names it. */
 export type FiniteProp = { prop: string; values: string[] };

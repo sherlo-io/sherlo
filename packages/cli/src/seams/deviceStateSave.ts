@@ -14,8 +14,8 @@
  */
 import fs from 'fs';
 import path from 'path';
-import { deviceState } from './deviceState';
-import type { SceneApp, SceneDevice } from './deviceState';
+import { deviceState } from './deviceRunner';
+import type { SceneApp, SceneDevice } from './deviceStateTypes';
 
 /** The parts of an iOS app's data container that hold the app's own data. */
 export const IOS_DATA_PARTS = ['Documents', 'Library', 'tmp'] as const;

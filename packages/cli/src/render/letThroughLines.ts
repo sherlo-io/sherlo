@@ -6,7 +6,7 @@
  */
 import chalk from 'chalk';
 import { ruleOf } from './mockRuleLine';
-import type { SceneLeft } from './capturedScene';
+import type { SceneLeft } from './sceneTypes';
 
 /** Requests a rule of the scene let reach the real network: the picture may change between runs. */
 export function letThroughLines(letThrough: SceneLeft['letThrough']): string[] {

@@ -8,8 +8,8 @@
  */
 import fs from 'fs';
 import path from 'path';
-import { deviceState } from './deviceState';
-import type { SceneApp, SceneDevice } from './deviceState';
+import { deviceState } from './deviceRunner';
+import type { SceneApp, SceneDevice } from './deviceStateTypes';
 import {
   BULLETIN_BOARD,
   POST_NOTIFICATIONS,

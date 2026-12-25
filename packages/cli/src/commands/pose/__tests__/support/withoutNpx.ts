@@ -18,13 +18,18 @@
  * posed folder. It is a small program: a Node started in its place costs tens of milliseconds, and
  * a file of posed pushes starts hundreds. Every other command (the `git` reads) runs as it does.
  * The committed screens still hold: the catalogue compares the bytes.
+ *
+ * `OUTSIDE_WORLD_NPX=1`, read at each start, lets `npx` through: the faked outside world
+ * (`src/__tests__/outsideWorld`) sets it, and only it, having placed a script of its own named
+ * `npx` first on `PATH`.
  */
 import { createRequire } from 'module';
 
 const childProcess = createRequire(import.meta.url)('child_process') as Record<string, unknown>;
 const FAILS_AT_ONCE = '/usr/bin/false';
 
-const startsNpx = (file: unknown): boolean => file === 'npx' || String(file).startsWith('npx ');
+const startsNpx = (file: unknown): boolean =>
+  process.env.OUTSIDE_WORLD_NPX !== '1' && (file === 'npx' || String(file).startsWith('npx '));
 
 for (const name of ['spawn', 'execFile'] as const) {
   const original = childProcess[name] as (...args: unknown[]) => unknown;

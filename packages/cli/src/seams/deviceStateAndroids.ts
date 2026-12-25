@@ -7,7 +7,7 @@
  * phone, and the plain `emulator-NNNN` or USB entry is the one kept. A phone that does not answer
  * is kept as it is.
  */
-import type { SceneDevice } from './deviceState';
+import type { SceneDevice } from './deviceStateTypes';
 
 type RunAdb = (tool: 'adb', args: string[], options?: { timeoutMs?: number }) => Promise<string>;
 

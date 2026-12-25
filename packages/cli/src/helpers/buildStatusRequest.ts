@@ -15,7 +15,6 @@
  */
 import { PLATFORM_LABEL } from '../constants';
 import { postGraphql } from './graphqlRequest';
-// TYPE-ONLY: the types take this module's wire shape, so a value import back would be a cycle.
 import type { BuildStatusPlatform } from '../types';
 
 /**
@@ -217,6 +216,14 @@ type WireRunFailure = {
 
 /** One poll answer for a build that exists, as the loop and the deciders see it. */
 export type BuildStatus = NonNullable<BuildStatusResponse['getBuildStatus']>;
+
+/**
+ * What `getBuildStatus` answers: THE WIRE'S OWN SHAPE, under the name a pose scripts it by and the
+ * pose contract publishes it by. A pose describing a build the backend cannot send would let a
+ * product design be approved off a state that can never occur, which is why this is the wire's type
+ * and not a copy of it.
+ */
+export type BuildStatusAnswer = BuildStatus;
 
 /**
  * What the query asks for about one platform of the run: the fields of {@link BuildStatusPlatform}.

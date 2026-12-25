@@ -13,7 +13,7 @@
  */
 import chalk from 'chalk';
 import type { DiffScopeNumbers } from '../types';
-import { platformWithEmoji, type PlatformCapture } from './testSteps';
+import { platformWithEmoji, type PlatformCapture } from './platformCapture';
 
 const QUICK_CHECK_FAILED_WORDS =
   'the quick check could not finish, so every story the change can reach';

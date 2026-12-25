@@ -10,6 +10,7 @@ import fs from 'fs';
 import path from 'path';
 import { describe, expect, it, vi } from 'vitest';
 import { version as cliVersion } from '../../../../package.json';
+import { addDevtoolsCommands } from '../../../devtoolsCommands';
 import start from '../../../start';
 import { CLASSES_THE_TOOL_FOLDS, maskScreen } from '../maskScreen';
 import { applyMasks } from '../pose';
@@ -579,7 +580,7 @@ async function runMask(
 
   let threw: unknown;
   try {
-    await start();
+    await start(addDevtoolsCommands);
   } catch (error) {
     threw = error;
   } finally {

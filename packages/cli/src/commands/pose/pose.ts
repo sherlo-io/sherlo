@@ -39,6 +39,7 @@ import readline from 'readline';
 import { Console } from 'console';
 import { Writable } from 'stream';
 import chalk from 'chalk';
+import type { Command } from 'commander';
 import start from '../../start';
 import { installProjectFiles, posedProjectFiles } from '../../seams/projectFiles';
 import { installSurroundings, posedSurroundings } from '../../seams/surroundings';
@@ -121,6 +122,8 @@ export type PoseOptions = {
    * seconds, and the writes are saved, masked, as a cast. The screen printed is the still one.
    */
   play?: string;
+  /** What ../../start adds to the program beside its own commands: ../../devtoolsCommands hands itself in. */
+  addMoreCommands?: (program: Command) => void;
 };
 
 /**
@@ -132,7 +135,7 @@ export type PoseOptions = {
  */
 export async function runPose(
   commandPose: CommandPose,
-  { terminal, play }: PoseOptions = { terminal: true }
+  { terminal, play, addMoreCommands }: PoseOptions = { terminal: true }
 ): Promise<PosedScreen> {
   const playClock = play !== undefined ? playingTheClock() : undefined;
   const files = posedProjectFiles(commandPose.files, commandPose.workingFolder);
@@ -203,7 +206,7 @@ export async function runPose(
 
   let threw = false;
   try {
-    await Promise.race([start(), stoppedWhileWaiting]);
+    await Promise.race([start(addMoreCommands), stoppedWhileWaiting]);
   } catch {
     // Every ending comes back through here - the posed `process.exit` throws to unwind the stack
     // - so the code is read off the capture, which recorded the FIRST one.

@@ -24,6 +24,7 @@ import {
   getEndpointUrl,
   SINGLE_READ_TIMEOUT_MS,
   type BuildStatus,
+  type BuildStatusAnswer,
 } from '../helpers/buildStatusRequest';
 import {
   fetchStoriesDiffScopePage,
@@ -54,9 +55,10 @@ import type { ProjectCreated } from '../render/projectCreated';
 import type { ProjectList } from '../render/projectList';
 import type { TeamCreated } from '../render/teamCreated';
 import type { TeamList } from '../render/teamList';
-import type { PlatformCapture } from '../render/testSteps';
+import type { PlatformCapture } from '../render/platformCapture';
+import type { GitHubIdTokenTrade } from './gitHubIdTokenTrade';
+import type { PersonOfToken } from './personOfToken';
 import type {
-  BuildStatusAnswer,
   Config,
   DiffScopeNumbers,
   FeedbackContext,
@@ -201,16 +203,7 @@ export type ServerCalls = {
   tradeGitHubIdToken(request: { repository: string; teamId: string }): Promise<GitHubIdTokenTrade>;
 };
 
-/** The service's answer to {@link ServerCalls.tradeGitHubIdToken}. */
-export type GitHubIdTokenTrade =
-  | { status: 'signed-in'; token: string }
-  | { status: 'not-connected'; teamName: string };
-
-/**
- * The person a personal token belongs to. `name` is one string, as they signed up with it. `email`
- * is null when the service has none for the account.
- */
-export type PersonOfToken = { name: string; email: string | null };
+export type { GitHubIdTokenTrade, PersonOfToken };
 
 /** A login the service started for this run: what to open, and what only this run may ask with. */
 export type PendingCliLogin = {

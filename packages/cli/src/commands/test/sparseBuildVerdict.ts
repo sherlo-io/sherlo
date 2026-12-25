@@ -54,7 +54,7 @@
  *     green today and stays green: it records a full set of `noChanges` entries,
  *     so the server's status is `noChanges` and no new arm is involved.
  */
-import type { BuildStatus } from './waitForBuildResult';
+import type { BuildStatus } from '../../helpers/buildStatusRequest';
 import type { TranscriptSegment } from '../../render/segments';
 import { EXIT_BLOCK, EXIT_GREEN, exitCodeForUnfinishedReview } from '../../helpers/exitCodes';
 

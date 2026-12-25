@@ -11,7 +11,7 @@
  * whitespace-stripped query document, so `whoAmI` is a ROUTING KEY, not a label.
  */
 import { postSetupGraphql } from '../helpers/graphqlRequest';
-import type { PersonOfToken } from './serverCalls';
+import type { PersonOfToken } from './personOfToken';
 import {
   ListTeamsAuthError,
   REAL_LIST_TEAMS_EFFECTS,

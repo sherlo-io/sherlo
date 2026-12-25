@@ -4,7 +4,7 @@
  * Pure, like everything under ./: the scene's record in, lines out.
  */
 import chalk from 'chalk';
-import type { SceneLeft } from './capturedScene';
+import type { SceneLeft } from './sceneTypes';
 
 /** How the three endings a last run can have are told. */
 export const ENDING_WORDS = {

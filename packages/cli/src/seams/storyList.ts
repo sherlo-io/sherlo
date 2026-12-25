@@ -6,7 +6,7 @@
 import { withPortTheAppAsks } from './appBundlerPort';
 import { keepStrings } from './appLog';
 import { askTheBundlerLine } from './bundlerLine';
-import type { CaptureResult } from './captureSocket';
+import type { CaptureResult } from './captureOutcome';
 
 /** How long the tool waits: the line answers from memory, so any real delay is another server. */
 const LIST_PATIENCE_MS = 5000;

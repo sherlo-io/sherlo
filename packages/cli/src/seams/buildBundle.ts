@@ -21,7 +21,7 @@ import { dependsOnExpo, readProjectJson } from '../helpers/projectJson';
 import getSizeInMB from '../helpers/uploadOrPrintBinaryReuse/uploadBuild/getSizeInMB';
 import { buildEnvironment } from './appBuilder';
 import { readBundledSdkProtocolVersion } from './readBundledSdkProtocolVersion';
-import { makeProjectSherloFolder } from './cacheFolder';
+import { makeProjectSherloFolder } from './projectSherloFolder';
 import type { BuildSettings } from '../helpers/buildSettings';
 import { BUNDLER_SETUP_ERROR_LINE, BUNDLER_SETUP_ERROR_MARKERS } from '../constants';
 import {

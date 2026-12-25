@@ -1,0 +1,117 @@
+import type { TeamFeatureFlags } from '../render/teamList';
+import type { AsyncStorageRelease } from './asyncStorageRelease';
+
+/** Every act `sherlo init` performs on the machine it runs on, and nothing else (./workstation). */
+export type Workstation = {
+  /**
+   * The version of the Sherlo CLI running setup, e.g. `3.0.1`: the SDK setup asks for is read off
+   * it. A pose names it to draw a release (a release-day install, a major not on the registry yet)
+   * while the tool itself is a prerelease.
+   */
+  sherloVersion(): string;
+
+  /** Add one package to the project through its package manager. */
+  addPackage(params: {
+    /** The package the command asked for, e.g. `@sherlo/react-native-storybook`. */
+    packageSpec: string;
+    /** The whole command line, e.g. `yarn add -D @sherlo/react-native-storybook`. */
+    command: string;
+    projectRoot: string;
+    env?: NodeJS.ProcessEnv;
+  }): Promise<void>;
+
+  /**
+   * Set Storybook's lite setup up in a project that has none: run
+   * Storybook's installer with its install skipped, trim what it added that setup does not keep,
+   * write `.rnstorybook/index.ts`, then install once. Answers whether it wrote pnpm's `allowBuilds`
+   * answer for esbuild into `pnpmSettingsFile`, without which pnpm stops the install, so the
+   * checklist can say the person's pnpm settings changed. A failure is a `StorybookInstallFailure`
+   * (./installFailures), naming which of the two runs failed.
+   */
+  installStorybook(params: {
+    /** Storybook's installer, e.g. `yarn dlx create-storybook@11.0.1 --type react_native ...`. */
+    installerCommand: string;
+    /** The install after the trim, e.g. `yarn add @storybook/react-native@11.0.1 ...`. */
+    command: string;
+    projectRoot: string;
+    /**
+     * The `pnpm-workspace.yaml` pnpm reads its settings from: the workspace root's in a pnpm
+     * monorepo, else the project's own. pnpm never reads one in an app folder of a workspace.
+     */
+    pnpmSettingsFile: string;
+  }): Promise<{ updatedPnpmSettings: boolean }>;
+
+  /**
+   * The release of async-storage setup would add, and the iOS version its podspec declares: read
+   * from the registry only for the version an Expo app's SDK bundles (a bare app gets its pinned
+   * version with no read). Null when it cannot be read, which setup treats as a release it cannot
+   * vouch for and skips. A pose states no registry, so the posed half
+   * answers null.
+   */
+  readAsyncStorageRelease(version: string): Promise<AsyncStorageRelease | null>;
+
+  /** What the service said about the team of the chosen project; undefined, which is off, if unasked. */
+  scenesFlag(): 'on' | 'off' | undefined;
+  /** What the service said about agent skills for that team; undefined, which is off, if unasked. */
+  agentSkillsFlag(): 'on' | 'off' | undefined;
+  /** Ask the service about that team and keep the answer for `scenesFlag()`; a pose asks nothing. */
+  askScenesFlag(configProject: unknown): Promise<void>;
+  /**
+   * Settle setup's team flags, kept for `scenesFlag()` and `agentSkillsFlag()`: `listedFlags` when
+   * setup listed the teams, so nothing is asked twice; with none, the service is asked about the
+   * team of `configProject` with `personalToken`, the login setup found the project with. A failed
+   * call rejects, so setup refuses it rather than read the flags as off. A pose answers from its
+   * `api`, as a real run is answered.
+   */
+  settleTeamFlags(
+    configProject: string,
+    listedFlags: TeamFeatureFlags | undefined,
+    personalToken: string
+  ): Promise<void>;
+
+  /** Run one git command line in the project folder; rejects when git fails (not a git folder). */
+  readGit(params: { command: string; projectRoot: string }): Promise<string>;
+
+  /**
+   * The real host behind an SSH host name, as this machine's SSH config maps it: `ssh -G <host>`
+   * prints the configuration after its Host and Match blocks, and its `hostname` line is the answer
+   * (`github-work` -> `github.com`). Null when ssh is missing or fails.
+   */
+  readSshHostName(host: string): Promise<string | null>;
+
+  /**
+   * How long modern Yarn holds a new version back, in minutes: `yarn config get npmMinimalAgeGate`
+   * in the project folder prints the setting parsed to its unit, minutes (Yarn's plugin-npm
+   * declares it a DURATION in MINUTES, default `1d`, so 1440). Null when Yarn cannot answer.
+   */
+  readYarnAgeGateMinutes(projectRoot: string): Promise<number | null>;
+
+  /** The version `pnpm --version` prints in this folder, null when pnpm cannot answer. */
+  readPnpmVersion(folder: string): Promise<string | null>;
+
+  /**
+   * Storybook's own loader (`storybook/internal/common`) as the app has it installed: setup reads
+   * the app's story list through it, so a story file counts only where Storybook itself would load
+   * it. Throws when the app has no `storybook` package.
+   */
+  storybookLoader(projectRoot: string): StorybookLoader;
+
+  /** The app's resolved Expo config as JSON text, from Expo's own command; rejects when it fails. */
+  readExpoConfig(projectRoot: string): Promise<string>;
+
+  /** Whether there is a person at the keyboard who could answer a question at all. */
+  somebodyIsAtTheKeyboard(): boolean;
+};
+
+/**
+ * The two parts of `storybook/internal/common` setup calls: the app's main config, loaded the way
+ * Storybook loads it, and its `stories` turned into the matchers Storybook tests a file against
+ * (a file's path from the app folder, written `./src/Button.stories.tsx`).
+ */
+export type StorybookLoader = {
+  loadMainConfig(options: { configDir: string; cwd: string }): Promise<{ stories?: unknown }>;
+  normalizeStories(
+    stories: unknown,
+    options: { configDir: string; workingDir: string }
+  ): { importPathMatcher: RegExp }[];
+};

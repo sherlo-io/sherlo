@@ -10,20 +10,18 @@
  *     itself - the first write lays a `.gitignore` that keeps only itself and `data.json` (the file
  *     EAS mode uploads) - so nobody adds it to their own `.gitignore`.
  */
-import fs from 'fs';
 import path from 'path';
-import { SHERLO_TEMP_DATA_FILENAME, SHERLO_TEMP_DIRECTORY } from '../constants';
+import { SHERLO_TEMP_DIRECTORY } from '../constants';
 import { appBuilder } from './appBuilder';
 import { projectFiles } from './projectFiles';
+
+export { makeProjectSherloFolder } from './projectSherloFolder';
 
 /** The setting that names Sherlo's cache folder in place of the computer's. */
 export const CACHE_DIR_ENV_VAR = 'SHERLO_CACHE_DIR';
 
 /** The local build cache, inside Sherlo's cache folder. */
 const LOCAL_BUILD_CACHE = 'build-cache';
-
-/** What the project's `.sherlo/.gitignore` says: ignore everything but itself and `data.json`. */
-const SHERLO_FOLDER_GITIGNORE = `*\n!.gitignore\n!${SHERLO_TEMP_DATA_FILENAME}\n`;
 
 /**
  * Sherlo's cache folder on this machine. A relative `SHERLO_CACHE_DIR` is read from the folder the
@@ -54,19 +52,4 @@ export function localBuildCacheFolder(buildCacheFlag: string | undefined): strin
   if (buildCacheFlag) return path.resolve(projectFiles().root(), buildCacheFlag);
 
   return path.join(sherloCacheFolder(), LOCAL_BUILD_CACHE);
-}
-
-/**
- * The project's `.sherlo/` folder, made when it is missing, with its `.gitignore` laid when that
- * is missing - the one writer every file the tool keeps in the project goes through. A
- * `.gitignore` that is there is the developer's, and is never written over.
- */
-export function makeProjectSherloFolder(projectRoot: string): string {
-  const sherloFolder = path.join(projectRoot, SHERLO_TEMP_DIRECTORY);
-  fs.mkdirSync(sherloFolder, { recursive: true });
-
-  const gitignorePath = path.join(sherloFolder, '.gitignore');
-  if (!fs.existsSync(gitignorePath)) fs.writeFileSync(gitignorePath, SHERLO_FOLDER_GITIGNORE);
-
-  return sherloFolder;
 }

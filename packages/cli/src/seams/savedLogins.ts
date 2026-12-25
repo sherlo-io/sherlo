@@ -20,7 +20,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import type { PendingCliLogin } from './serverCalls';
-import { surroundings } from './surroundings';
+import { timeNow } from './surroundingsInstalled';
 
 /** One saved login: the token the service minted for it, and whose it is. */
 export type SavedLogin = {
@@ -312,7 +312,7 @@ export function savedLoginsKeptIn(keychain: Keychain): SavedLogins {
  */
 export function hasExpired(pendingLogin: PendingLogin): boolean {
   const expiresAt = Date.parse(pendingLogin.expiresAt);
-  return Number.isNaN(expiresAt) || surroundings().now() >= expiresAt;
+  return Number.isNaN(expiresAt) || timeNow() >= expiresAt;
 }
 
 /** The pending login when it has not expired; an expired one is forgotten as it is read. */

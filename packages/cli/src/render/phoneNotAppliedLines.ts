@@ -4,7 +4,7 @@
  * Pure, like everything under ./: the scene's record in, lines out; nothing when its case does not apply.
  */
 import chalk from 'chalk';
-import type { SceneLeft } from './capturedScene';
+import type { SceneLeft } from './sceneTypes';
 
 /** The phone settings the scene asked for and Sherlo could not write, said before anything else. */
 export function phoneNotAppliedLines(left: SceneLeft): string[] {

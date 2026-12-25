@@ -25,6 +25,7 @@ import type { CommandPose } from '../../../seams/commandPose';
 import { readPoseDocument } from '../readPose';
 import { installProjectFiles, posedProjectFiles } from '../../../seams/projectFiles';
 import { POSES_ROOT } from '../catalogue';
+import { addDevtoolsCommands } from '../../../devtoolsCommands';
 
 /** The one scenario the pty ratchet drives - a refusal that reaches no seam but the project folder. */
 const PTY_SCENARIO = path.join(POSES_ROOT, 'test', 'refusal-token-malformed.pose.json');
@@ -149,16 +150,19 @@ describe('sherlo pose runs one command against a declared world', () => {
     // verb that takes a JSON document describing a run they are not making, and a verb that is
     // only ALMOST hidden is one somebody finds by accident and files a bug about.
     const helpFor = async (devtools: string | undefined): Promise<string> => {
-      const { screen } = await runPose({
-        pose: 1,
-        argv: ['--help'],
-        files: {},
-        env: devtools === undefined ? {} : { SHERLO_DEVTOOLS: devtools },
-        git: 'none',
-        bundles: {},
-        api: [],
-        masks: {},
-      });
+      const { screen } = await runPose(
+        {
+          pose: 1,
+          argv: ['--help'],
+          files: {},
+          env: devtools === undefined ? {} : { SHERLO_DEVTOOLS: devtools },
+          git: 'none',
+          bundles: {},
+          api: [],
+          masks: {},
+        },
+        { terminal: true, addMoreCommands: addDevtoolsCommands }
+      );
 
       return screen;
     };

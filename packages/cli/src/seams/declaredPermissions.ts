@@ -11,8 +11,8 @@
  */
 import path from 'path';
 import type { ScenePermission } from '../../../react-native-storybook/metro/sceneFiles';
-import { deviceState } from './deviceState';
-import type { SceneTarget } from './deviceState';
+import { deviceState } from './deviceRunner';
+import type { SceneTarget } from './deviceStateTypes';
 import { androidPermissionStates, POST_NOTIFICATIONS } from './deviceStateSave';
 
 /** Each scene permission by the name each platform gives it: the one table. */

@@ -6,7 +6,7 @@
  * the app threw, the play step that found no view, and last the route the ready view never showed
  * on. Logged errors and warnings are not a cause: they sit in scenes that came up too.
  */
-import type { PlayMissing } from './capturedScene';
+import type { PlayMissing } from './sceneTypes';
 import type { SceneStop } from './sceneStop';
 
 /** The fields of a scene's record the key reads, whichever ending the record is. */

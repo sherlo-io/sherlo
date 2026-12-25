@@ -11,8 +11,7 @@
  * stops the field from silently returning via a bad merge or a restored helper.
  * Do not delete it as redundant.
  *
- * (The openBuild sender is pinned the same way in
- * commands/test/__tests__/openBuildPayload.contract.test.ts.)
+ * (commands/test/__tests__/openTest.test.ts pins the whole request of the openBuild sender.)
  */
 import zlib from 'zlib';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

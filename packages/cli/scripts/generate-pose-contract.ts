@@ -59,14 +59,10 @@ const ROOT_TYPE = 'CommandPose';
 
 /** The posed types declared below the seams, by file: a lower layer uses them too. */
 const TYPES_BELOW_THE_SEAMS: Record<string, string[]> = {
-  'types.ts': [
-    'BuildStatusAnswer',
-    'BuildStatusPlatform',
-    'DiffScopeNumbers',
-    'PlatformDiffScope',
-    'PushFactsPlatform',
-  ],
-  'render/capturedScene.ts': ['AnswerFinding', 'UnansweredRequest'],
+  'types.ts': ['BuildStatusPlatform', 'DiffScopeNumbers', 'PlatformDiffScope', 'PushFactsPlatform'],
+  'helpers/buildStatusRequest.ts': ['BuildStatusAnswer'],
+  'render/sceneTypes.ts': ['AnswerFinding'],
+  'render/unansweredRequest.ts': ['UnansweredRequest'],
 };
 
 /* ========================================================================== */

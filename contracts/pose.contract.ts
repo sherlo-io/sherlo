@@ -1103,10 +1103,10 @@ export type ApiError = {
 };
 
 /**
- * What `getBuildStatus` answers: THE WIRE'S OWN SHAPE (../helpers/buildStatusRequest), named here
- * because a pose scripts it and the pose contract publishes it under this name. A pose describing
- * a build the backend cannot send would let a product design be approved off a state that can
- * never occur, which is why this is the wire's type and not a copy of it.
+ * What `getBuildStatus` answers: THE WIRE'S OWN SHAPE, under the name a pose scripts it by and the
+ * pose contract publishes it by. A pose describing a build the backend cannot send would let a
+ * product design be approved off a state that can never occur, which is why this is the wire's
+ * type and not a copy of it.
  */
 export type BuildStatusAnswer = {
   runStatus: 'canceled' | 'error' | 'finished' | 'inProgress' | 'queued' | 'waiting';
@@ -1644,7 +1644,7 @@ export type UnansweredRequest = {
   library?: string;
   /**
    * Set on the Mac, never by the app: the package under node_modules whose code holds the host
-   * (see ./senderByCode).
+   * (see ../seams/senderByCode).
    */
   codeNames?: string;
 };

@@ -20,19 +20,12 @@ import { Platform, StagedPlatformUploadUrls, StagedPresignedUploadUrl } from '@s
 import { PLATFORM_LABEL } from '../constants';
 import logWarning from './logWarning';
 import reporting from '../helpers/reporting';
-import { putWithRetries } from './uploadBuild';
-import { nativeBuild } from './nativeBuild';
+import { putWithRetries, REAL_BINARY_UPLOAD_EFFECTS } from './uploadBuild';
+import { installedNativeBuild, type StagedUploadKeys } from './nativeBuildInstalled';
 import type { PhoneSide } from './phoneSide';
 import type { BundleResult } from './buildBundle';
 
-export type StagedUploadKeys = {
-  jsBundleS3Key: string;
-  assetsS3Key?: string;
-  /** S3 key of the uploaded module manifest (SHERLO-1894). Absent unless a manifest was uploaded. */
-  manifestS3Key?: string;
-  /** S3 key of the uploaded phone side. Absent unless the file was uploaded. */
-  phoneSideS3Key?: string;
-};
+export type { StagedUploadKeys };
 
 /**
  * getStagedUploadUrls with the SHERLO-1894 `manifest` slot the api department is
@@ -185,6 +178,6 @@ export async function putBuffer({
     what: `${PLATFORM_LABEL[platform]} ${label}`,
     uploadUrl,
     buildData: buffer,
-    effects: { putBinary: (url, data) => nativeBuild().putBinary(url, data) },
+    effects: installedNativeBuild() ?? REAL_BINARY_UPLOAD_EFFECTS,
   });
 }

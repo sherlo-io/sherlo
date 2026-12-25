@@ -13,7 +13,7 @@
  */
 import { kindOfAddress, senderOf, senderWords, vendorOf } from './requestSender';
 import type { Sender } from './requestSender';
-import type { UnansweredRequest } from './capturedScene';
+import type { UnansweredRequest } from './unansweredRequest';
 import { ruleOf } from './mockRuleLine';
 import { quoted } from './quotedText';
 

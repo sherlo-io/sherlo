@@ -33,7 +33,7 @@ import type { ProjectList } from './projectList';
 import type { OpenedStory } from './openedStory';
 import type { CapturedStory } from './capturedStory';
 import type { OpenedScene } from './openedScene';
-import type { CapturedScene, ScenePicture } from './capturedScene';
+import type { CapturedScene, ScenePicture } from './sceneTypes';
 import type { AllScenesSummary } from './capturedAllScenes';
 import type { SceneRunLine } from './sceneRunLine';
 import type { CoverageScreen } from './coverage';

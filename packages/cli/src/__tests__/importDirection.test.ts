@@ -84,24 +84,76 @@ function fileNamed(module: string, importer: string): string | undefined {
   return file?.startsWith('..') ? undefined : file;
 }
 
+/** The source files one source imports, relative to `src`. */
+function importedFiles(importer: string, text: string): string[] {
+  return relativeModulesIn(text).flatMap((module) => fileNamed(module, importer) ?? []);
+}
+
 /** The imports in one source that go up a layer, each as `file -> file`. */
 function upwardImports(importer: string, text: string): string[] {
-  return relativeModulesIn(text)
-    .flatMap((module) => fileNamed(module, importer) ?? [])
+  return importedFiles(importer, text)
     .filter((imported) => layerOf(imported) > layerOf(importer))
     .map((imported) => `${importer} -> ${imported}`);
 }
 
+/**
+ * The circles in the imports, each as `file -> file -> the first file`: every import that leads
+ * back to a file already on the way to it. Each file is walked once, so of several circles through
+ * the same files some show only after the first is broken.
+ */
+function circlesIn(importsOf: Map<string, string[]>): string[] {
+  const circles: string[] = [];
+  const walked = new Set<string>();
+
+  const walk = (file: string, wayHere: string[]) => {
+    if (wayHere.includes(file)) {
+      circles.push([...wayHere.slice(wayHere.indexOf(file)), file].join(' -> '));
+      return;
+    }
+    if (walked.has(file)) return;
+
+    walked.add(file);
+    for (const imported of importsOf.get(file) ?? []) walk(imported, [...wayHere, file]);
+  };
+  for (const file of importsOf.keys()) walk(file, []);
+
+  return [...new Set(circles)];
+}
+
 describe('the direction of the imports', () => {
+  const sources = sourceFiles().map((file) => ({
+    file,
+    text: fs.readFileSync(path.join(SOURCE_ROOT, file), 'utf8'),
+  }));
+
   it('no source file imports from a layer above its own', () => {
-    const upward = sourceFiles().flatMap((file) =>
-      upwardImports(file, fs.readFileSync(path.join(SOURCE_ROOT, file), 'utf8'))
-    );
+    const upward = sources.flatMap(({ file, text }) => upwardImports(file, text));
 
     expect(
       upward,
       'move what is imported to the layer of its importer or below, or pass it in as an argument'
     ).toEqual([]);
+  });
+
+  it('no file imports its way back to itself', () => {
+    const importsOf = new Map(sources.map(({ file, text }) => [file, importedFiles(file, text)]));
+
+    expect(
+      circlesIn(importsOf),
+      'move what the files share to a lower file, or import the file that declares it, not an index'
+    ).toEqual([]);
+  });
+
+  it('CONTROL: a circle is seen, and two ways to one file are none', () => {
+    const importsOf = new Map([
+      ['a.ts', ['b.ts', 'c.ts']],
+      ['b.ts', ['d.ts']],
+      ['c.ts', ['d.ts']],
+    ]);
+    expect(circlesIn(importsOf)).toEqual([]);
+
+    importsOf.set('d.ts', ['b.ts']);
+    expect(circlesIn(importsOf)).toEqual(['b.ts -> d.ts -> b.ts']);
   });
 
   it('CONTROL: every way to name a module of a higher layer is seen', () => {

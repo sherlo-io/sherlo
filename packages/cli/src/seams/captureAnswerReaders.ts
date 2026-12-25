@@ -5,7 +5,7 @@
  */
 import type { WindowReason } from './windowReason';
 import { readWindowReason } from './windowReason';
-import type { WaitOutcome } from './captureSocket';
+import type { WaitOutcome } from './captureOutcome';
 
 /** How the stabilization ended, or `timed-out` when the relay said nothing readable about it. */
 export function readSettled(value: unknown): { ms: number; frames: number } | 'timed-out' {

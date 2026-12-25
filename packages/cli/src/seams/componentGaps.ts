@@ -15,10 +15,10 @@ import path from 'path';
 import parseBabelProgram from '../helpers/parseBabelProgram';
 import walkNodes from '../helpers/walkNodes';
 import type { CoverageFindings, CoverageGap } from '../render/coverage';
+import type { SourceFile } from './sourceFile';
 import { isExcludedStory, isStoryFile } from './storyPropValues';
 
-/** One source file of the app: its path from the project folder, and its text. */
-export type SourceFile = { path: string; text: string };
+export type { SourceFile };
 
 export const EXTENSIONS = ['.ts', '.tsx', '.js', '.jsx'];
 export const NOT_APP_CODE = /\.(test|spec)\.[jt]sx?$|\.d\.ts$/;

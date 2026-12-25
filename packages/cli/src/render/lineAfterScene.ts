@@ -2,7 +2,7 @@
  * THE LINE OF THE SCENE THAT JUST FINISHED, and what a run of every scene remembers after it
  * (./capturedAllScenes). Pure, like everything under ./.
  */
-import type { UnansweredRequest } from './capturedScene';
+import type { UnansweredRequest } from './unansweredRequest';
 import { streakAfter } from './sceneCause';
 import type { CauseStreak } from './sceneCause';
 import { explainRefusals } from './refusalExplanation';

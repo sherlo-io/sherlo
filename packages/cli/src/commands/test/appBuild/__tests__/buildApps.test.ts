@@ -11,6 +11,7 @@ import type { Platform } from '@sherlo/api-types';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { captureTranscript } from '../../../../seams/transcriptSink';
 import { type AppBuilder, installAppBuilder } from '../../../../seams/appBuilder';
+import { installBundler, posedBundler, type PosedBundle } from '../../../../seams/bundler';
 import { installNativeBuild, type NativeBuild } from '../../../../seams/nativeBuild';
 import type { BaseFingerprints } from '../../../../helpers/fingerprint';
 import uploadOrReuseBuildsAndRunTests, {
@@ -58,6 +59,7 @@ function fakeBuilder(answers: Partial<AppBuilder> = {}) {
 
 let uninstallBuilder: () => void = () => undefined;
 let uninstallNativeBuild: () => void = () => undefined;
+let uninstallBundler: () => void = () => undefined;
 let uninstallNoFingerprint: () => void = () => undefined;
 let projectRoot: string;
 
@@ -75,6 +77,8 @@ afterEach(() => {
   uninstallBuilder();
   uninstallNativeBuild();
   uninstallNativeBuild = () => undefined;
+  uninstallBundler();
+  uninstallBundler = () => undefined;
   uninstallNoFingerprint();
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
@@ -391,6 +395,16 @@ describe('sherlo test builds the app on this machine', () => {
   // the JS bundle inside it is the project's own: the push goes on with it, saying why.
   it("with no fingerprint the push runs on the app's embedded bundle and warns the fingerprint was skipped", async () => {
     fakeBuilder();
+    // The extra pass that makes each app's module map, over a bundler that writes none.
+    const bundle = {
+      bundlePath: '/bundled/main.jsbundle',
+      bundleSizeMb: 1,
+      bundleFormat: 'plain-js',
+      bundler: 'metro',
+      assets: [],
+      storyClosureKeys: null,
+    } satisfies PosedBundle;
+    uninstallBundler = installBundler(posedBundler({ android: bundle, ios: bundle }));
     const { appBuildPaths, platformRows, madeBy } = await build({
       toBuild: BOTH,
       fingerprints: NO_FINGERPRINT,
@@ -447,6 +461,7 @@ describe('sherlo test builds the app on this machine', () => {
     expect(extractGateMetadataFor).not.toHaveBeenCalled();
     const warning = 'Fingerprint skipped - @expo/fingerprint returned an empty hash.';
     expect(stdout.split(warning)).toHaveLength(2);
+    expect(stdout).toContain('The Android bundle holds no module manifest; continuing without it.');
     expect(stdout).not.toContain('Staged uploads unavailable');
   });
 

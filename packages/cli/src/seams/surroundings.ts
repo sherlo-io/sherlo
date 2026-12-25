@@ -23,6 +23,7 @@ import { degradeGitInfo, readGitInfoFromDisk } from './getGitInfo';
 import { LIVE_WEB_APP } from '../helpers/getAppDomain';
 import type { FolderHistory } from '../render/initStorybookRefusals';
 import { emit } from './transcriptSink';
+import { installedSurroundings, type Surroundings } from './surroundingsInstalled';
 import { workstation } from './workstation';
 
 /** A git read, through the workstation seam. */
@@ -30,35 +31,7 @@ function readGit(params: { command: string; projectRoot: string }): Promise<stri
   return workstation().readGit(params);
 }
 
-/** What a command reads from outside its project folder. */
-export type Surroundings = {
-  /**
-   * Make this run's settings the ones every `process.env` read answers from.
-   * Returns the function that puts back what was there before.
-   */
-  installSettings(): () => void;
-  /** What the git read answers for a project folder. */
-  readGitInfo(projectRoot: string, options?: { branchOverride?: string }): Promise<GitInfo>;
-  /**
-   * Where the project's repository is published: the address of EVERY remote it names, whatever
-   * the remote is called (`origin` is only git's default name), empty when it has none yet (or is
-   * no repository at all). Setup reads it to decide whether to add a GitHub workflow.
-   */
-  readGitRemotes(projectRoot: string): Promise<string[]>;
-  /**
-   * What git knows of a folder (relative to the project folder) that is gone from it. Setup reads
-   * it to tell a missing Storybook folder that can be restored - and print the exact command that
-   * restores it - from one git never held, and says nothing of git when git could not answer.
-   */
-  folderHistory(projectRoot: string, folder: string): Promise<FolderHistory>;
-  /**
-   * What the clock answers while a command waits, in milliseconds since the epoch - the wait
-   * loop's deadline and every "has the deadline passed" read come through here.
-   */
-  now(): number;
-  /** Let time pass between two polls of the wait loop. A posed run never sleeps: its clock is the pose's. */
-  sleep(ms: number): Promise<void>;
-};
+export { installSurroundings, type Surroundings } from './surroundingsInstalled';
 
 /**
  * More sleeps than any pose scripts polls for: one sleep follows each poll, and a pose scripts its
@@ -113,20 +86,9 @@ export function getGitInfo(
   return surroundings().readGitInfo(projectRoot, options);
 }
 
-let installed: Surroundings = liveSurroundings;
-
 /** The surroundings in force. */
 export function surroundings(): Surroundings {
-  return installed;
-}
-
-/** Install surroundings for the duration of one posed run; the returned function undoes it. */
-export function installSurroundings(next: Surroundings): () => void {
-  const previous = installed;
-  installed = next;
-  return () => {
-    installed = previous;
-  };
+  return installedSurroundings() ?? liveSurroundings;
 }
 
 /**

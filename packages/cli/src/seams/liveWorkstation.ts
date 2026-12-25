@@ -16,7 +16,7 @@ import {
   rememberedScenesFlag,
   settleTeamFlags,
 } from './scenesFlag';
-import type { Workstation } from './workstation';
+import type { Workstation } from './workstationType';
 import { readAsyncStorageRelease } from './asyncStorageRelease';
 import { runInstall } from './liveInstall';
 import { installStorybookOnDisk } from './liveStorybookInstall';

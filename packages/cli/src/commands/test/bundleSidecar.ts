@@ -43,7 +43,7 @@ import {
   readLockfilePackages,
   type PackageVersions,
 } from '../../helpers/lockfilePackages';
-import type { RecordedBaseFingerprint } from './recordedBaseFingerprint';
+import type { RecordedBaseFingerprint } from './baseFingerprintRecord';
 
 export type { PackageVersions } from '../../helpers/lockfilePackages';
 

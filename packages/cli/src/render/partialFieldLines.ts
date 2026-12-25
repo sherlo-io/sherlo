@@ -5,7 +5,7 @@
  */
 import chalk from 'chalk';
 import { PARTIAL_READ } from './partialRead';
-import type { SceneLeft } from './capturedScene';
+import type { SceneLeft } from './sceneTypes';
 
 /** The partial fields the scene does not name, from what the app logged, and the block that names them. */
 export function partialFieldLines(logged: SceneLeft['loggedErrors']): string[] {

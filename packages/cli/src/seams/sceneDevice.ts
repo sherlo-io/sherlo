@@ -31,8 +31,8 @@ import type {
 import type { SceneLeft } from '../render/capturedScene';
 import { PLATFORM_NAMES } from './declaredPermissions';
 import type { DeclaredPermissions } from './declaredPermissions';
-import { deviceState } from './deviceState';
-import type { SceneApp, SceneDevice } from './deviceState';
+import { deviceState } from './deviceRunner';
+import type { SceneApp, SceneDevice } from './deviceStateTypes';
 import { androidPermissionStates, setIosNotifications } from './deviceStateSave';
 
 /** The SDK's reader of scene files: a plain script that parses source, so it loads only when asked. */

@@ -3,7 +3,7 @@
  * like everything under ./: state in, lines out.
  */
 import chalk from 'chalk';
-import type { UnansweredRequest } from './capturedScene';
+import type { UnansweredRequest } from './unansweredRequest';
 import { seconds } from './capturedStory';
 import { outcomeOf, type SceneOutcome } from './sceneOutcome';
 import { neverSettledLines } from './sceneLeftLines';
