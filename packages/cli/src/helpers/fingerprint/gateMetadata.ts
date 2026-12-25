@@ -5,7 +5,7 @@
  * staging-gate runs can validate compatibility without re-sniffing the binary.
  *
  * This module produces the canonical per-platform `GateMetadataInput` shape
- * that matches the sherlo-api #261 contract field-for-field.
+ * that matches the server's contract field-for-field.
  */
 import fs from 'fs';
 import path from 'path';
@@ -21,7 +21,7 @@ import getPackageVersion from '../../commands/init/requirements/getPackageVersio
 import { toBaseSemver } from '../../commands/test/readBundledSdkProtocolVersion';
 
 // ---------------------------------------------------------------------------
-// Types - canonical per-platform GateMetadataInput (matches sherlo-api #261)
+// Types - canonical per-platform GateMetadataInput (matches the server)
 // ---------------------------------------------------------------------------
 
 /** Runtime JS engine class, derived from PROJECT CONFIG per platform. */

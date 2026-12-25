@@ -19,7 +19,7 @@ afterEach(() => {
   for (const dir of tmpDirs.splice(0)) {
     try {
       fs.rmSync(dir, { recursive: true, force: true });
-    } catch (_) {}
+    } catch {}
   }
 });
 

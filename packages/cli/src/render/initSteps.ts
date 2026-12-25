@@ -88,7 +88,7 @@ export function renderFailedStepLine(name: string): string[] {
 
 /**
  * Setup's steps, by what each one did. SETUP'S STEP NAMES ARE WRITTEN HERE, with every other line
- * it prints, so the reach test (../commands/pose/__tests__/initRenderReach.test.ts) sees which ones
+ * it prints, so the reach test (../commands/pose/__tests__/support/initRenderReach.ts) sees which ones
  * a pose draws; `sherlo test` names its own steps (./testSteps).
  */
 export type InitStep =

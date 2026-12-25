@@ -1600,35 +1600,23 @@ function readPosedWorkstation(value: unknown, path: string, problems: string[]):
         reportUnknownFields(object7, ['wrote', 'failed'], where6, problems);
       }
     }
-    if ('pods' in object1) {
-      expectOneOf(object1.pods, ['installed', 'current'], at(path, 'pods'), problems);
-    }
     if ('scenes' in object1) {
       expectOneOf(object1.scenes, ['on', 'off'], at(path, 'scenes'), problems);
-    }
-    if ('podInstall' in object1) {
-      const where10 = at(path, 'podInstall');
-      const object11 = asObject(object1.podInstall, where10, problems);
-      if (object11) {
-        expectLiteral(object11.through, 'bundler', at(where10, 'through'), problems);
-        expectLiteral(object11.sherloBuild, 'unset', at(where10, 'sherloBuild'), problems);
-        reportUnknownFields(object11, ['through', 'sherloBuild'], where10, problems);
-      }
     }
     if ('enter' in object1) {
       expectOneOf(object1.enter, ['pressed', 'closed', 'nobody'], at(path, 'enter'), problems);
     }
     if ('sshHostNames' in object1) {
-      const where12 = at(path, 'sshHostNames');
-      const map13 = asObject(object1.sshHostNames, where12, problems);
-      if (map13) {
-        for (const key14 of Object.keys(map13)) {
-          const oneOf15 = map13[key14];
-          const where16 = atKey(where12, key14);
-          if (typeof oneOf15 === 'string' || oneOf15 === null) {
+      const where10 = at(path, 'sshHostNames');
+      const map11 = asObject(object1.sshHostNames, where10, problems);
+      if (map11) {
+        for (const key12 of Object.keys(map11)) {
+          const oneOf13 = map11[key12];
+          const where14 = atKey(where10, key12);
+          if (typeof oneOf13 === 'string' || oneOf13 === null) {
             // the value is one of these
           } else {
-            reportWrongShape(oneOf15, 'a string or `null`', where16, problems);
+            reportWrongShape(oneOf13, 'a string or `null`', where14, problems);
           }
         }
       }
@@ -1645,9 +1633,7 @@ function readPosedWorkstation(value: unknown, path: string, problems: string[]):
         'cli',
         'install',
         'storybook',
-        'pods',
         'scenes',
-        'podInstall',
         'enter',
         'sshHostNames',
         'yarnAgeGateMinutes',

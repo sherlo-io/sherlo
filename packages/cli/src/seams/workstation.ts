@@ -1,16 +1,14 @@
 /**
  * THE WORKSTATION SEAM - the things `sherlo init` does TO this machine rather than reads off it.
  *
- *     live   - the package manager and `pod install`, run inside the project; the person at the
- *              keyboard.
- *     posed  - the pose's `workstation`: the package the manager answered with, whether the pods
- *              installed, and whether anybody was at the keyboard.
+ *     live   - the package manager, run inside the project; the person at the keyboard.
+ *     posed  - the pose's `workstation`: the package the manager answered with, and whether
+ *              anybody was at the keyboard.
  *
  * `sherlo init` is the one command that ACTS on the machine. It runs the package manager to add
- * Sherlo and runs `pod install` when the project has an iOS Podfile. Neither exists on a machine
- * that only has the pose - there is no registry to install from and no CocoaPods - so both are
- * here, behind one answer, and the shipped code around them runs unforked: the spinners, the
- * cancel branch, every printed line.
+ * Sherlo. A machine that only has the pose has no registry to install from, so the install is
+ * here, behind one answer, and the shipped code around it runs unforked: the spinners, the cancel
+ * branch, every printed line.
  *
  * THE POSED HALF NEVER PRINTS, and that is the boundary: a pose answers only whether there is
  * somebody to ask. A pose that could put a byte on the screen would be supplying words, and a pose
@@ -22,8 +20,8 @@
  * ------------------------------------------------------------------------
  * WHY AN UNANSWERED INSTALL IS RECORDED AND NOT THROWN.
  *
- * The tool turns a failed install into its own refusal - "Failed to install Sherlo automatically",
- * or "Failed to install Pods automatically" - and ends the run there. A posed install that threw
+ * The tool turns a failed install into its own refusal - "Sherlo couldn't be installed" - and ends
+ * the run there. A posed install that threw
  * would therefore replace the screen the pose exists to show with the tool's install-failure
  * screen, and whoever read it would be looking at a product state the pose never described. So the
  * refusal is RECORDED, the run carries on, and the refusal block printed under the screen - with
@@ -93,24 +91,6 @@ export type Workstation = {
    * answers null.
    */
   readAsyncStorageRelease(version: string): Promise<AsyncStorageRelease | null>;
-
-  /** Run `pod install` in the project's iOS folder. */
-  installPods(params: {
-    /** The whole command line, e.g. `cd ios && pod install`. */
-    command: string;
-    projectRoot: string;
-    /**
-     * Whether the command runs with SHERLO_BUILD unset, which links Sherlo into
-     * the app target's debug-mapped configurations only.
-     */
-    sherloBuildUnset?: boolean;
-  }): Promise<void>;
-
-  /**
-   * Whether the project's installed pods already match its Podfile.lock and link Sherlo into a
-   * configuration, so `pod install` would change nothing that matters and is skipped.
-   */
-  podsAreCurrent(iosFolder: string): boolean;
 
   /** What the service said about the team of the chosen project; undefined, which is off, if unasked. */
   scenesFlag(): 'on' | 'off' | undefined;

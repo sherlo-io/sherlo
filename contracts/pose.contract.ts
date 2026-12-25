@@ -704,27 +704,11 @@ export type PosedWorkstation = {
     };
   };
   /**
-   * What `pod install` answered, for a project whose `files` hold `ios/Podfile`: the pods
-   * installed. Left out for a project with no Podfile, where setup never runs it. Either mismatch
-   * is a refusal of the pose: a Podfile and no `pods`, or `pods` and no Podfile. `"current"` says
-   * the installed pods already match the lockfile, so setup skips `pod install` and never asks it.
-   */
-  pods?: 'installed' | 'current';
-  /**
    * Whether the service has scenes on for the project's team, for a command that asks nothing
    * (open, capture). Left out: nothing answers. Setup asks the pose's `api` instead (its team
    * list), so a setup that reaches the team's flags with this stated is a refusal of the pose.
    */
   scenes?: 'on' | 'off';
-  /**
-   * HOW `pod install` WAS RUN, when the pose states it: `through: 'bundler'` is `bundle exec pod
-   * install` (a Gemfile names cocoapods), `sherloBuild: 'unset'` is the environment without
-   * SHERLO_BUILD. Stated, the command must have run so; a mismatch is a refusal of the pose.
-   */
-  podInstall?: {
-    through: 'bundler';
-    sherloBuild: 'unset';
-  };
   /**
    * Whether somebody was at the keyboard: `nobody` is no terminal, or `CI` set, as when an agent
    * or a CI job runs setup; the other two words say a person sat there.
@@ -1251,8 +1235,7 @@ export type BuildStatusAnswer = {
    * narrowed union, because `@sherlo/api-types` is not the source of this hand-written wire shape
    * (see this file's module doc) and a value this CLI has not learned yet must still pass through
    * rather than fail to parse. Absent for a build with no view rows yet on an older API. `null` is
-   * what the server sends for a build whose run ended in `error` before any view row existed (run
-   * 36186659445, sherlo-tester's Honest Failure storyline, slot `errored-build`).
+   * what the server sends for a build whose run ended in `error` before any view row existed.
    */
   stories?: Array<{
     name: string;
@@ -1270,9 +1253,8 @@ export type BuildStatusAnswer = {
   /**
    * The Diff Scope block: what `sherlo view --metadata` prints as `diffScope`. Hand-typed rather
    * than imported from `@sherlo/api-types` for the same reason every other field of this wire
-   * shape is (see this file's module doc) - server commit e7c7d5a (sherlo-api `feature/sherlo-3`)
-   * added it and the portal tarball this repo builds against may not carry it yet. Absent on an
-   * older API.
+   * shape is (see this file's module doc) - the server added it and the portal tarball this repo
+   * builds against may not carry it yet. Absent on an older API.
    */
   diffScope?: {
     reason: string;

@@ -713,7 +713,7 @@ export function stripVersionLines(filePath: string, content: string): string {
       .join('\n');
   }
 
-  if (/Podfile\.lock$/.test(filePath)) return stripCocoapodsLine(content);
+  if (filePath.endsWith('Podfile.lock')) return stripCocoapodsLine(content);
 
   return content;
 }

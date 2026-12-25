@@ -150,8 +150,7 @@ export type BuildStatusResponse = {
      * value this CLI has not learned yet must still pass through rather than
      * fail to parse. Absent for a build with no view rows yet on an older API.
      * `null` is what the server sends for a build whose run ended in `error`
-     * before any view row existed (run 36186659445, sherlo-tester's Honest
-     * Failure storyline, slot `errored-build`).
+     * before any view row existed.
      */
     stories?:
       | {
@@ -168,9 +167,9 @@ export type BuildStatusResponse = {
      * The Diff Scope block: what
      * `sherlo view --metadata` prints as `diffScope`. Hand-typed rather than
      * imported from `@sherlo/api-types` for the same reason every other field
-     * of this wire shape is (see this file's module doc) - server commit
-     * e7c7d5a (sherlo-api `feature/sherlo-3`) added it and the portal tarball
-     * this repo builds against may not carry it yet. Absent on an older API.
+     * of this wire shape is (see this file's module doc) - the server added it
+     * and the portal tarball this repo builds against may not carry it yet.
+     * Absent on an older API.
      */
     diffScope?: {
       reason: string;
@@ -274,9 +273,8 @@ export async function fetchBuildStatus(
     apiToken,
     timeoutMs,
     variables,
-    // ⚠ THIS IS THE SECOND `getBuildStatus` DOCUMENT, AND THE OTHER ONE IS IN
-    // ANOTHER REPO: sherlo-api-full's sdk client ships its own at
-    // packages/clients/sdk/src/requests/queries/getBuildStatus.ts.
+    // ⚠ THIS IS THE SECOND `getBuildStatus` DOCUMENT, AND THE OTHER ONE IS NOT
+    // HERE: the sdk client ships its own.
     //
     // The duplication is deliberate, not an oversight: the poll goes over the raw request of
     // ./graphqlRequest, which the sdk client cannot give (see there).

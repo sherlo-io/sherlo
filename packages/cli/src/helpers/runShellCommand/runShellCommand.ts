@@ -52,11 +52,7 @@ async function runShellCommand({
     ) {
       return await tryToFixPermissionAndRetryOnce({
         error: error as Error & { stderr?: string },
-        command,
         projectRoot,
-        encoding,
-        env,
-        envMode,
       });
     }
 

@@ -74,7 +74,7 @@ export function componentGaps(params: {
         isComponent &&
         file.path.endsWith('.tsx') &&
         /^[A-Z]/.test(label) &&
-        !/Provider$/.test(label)
+        !label.endsWith('Provider')
       ) {
         components.set(key({ file: file.path, name }), { file: file.path, name: label });
       }

@@ -99,14 +99,15 @@ function closeServer(server: http.Server, line: WebSocketServer): Promise<void> 
 async function startRelay(): Promise<RunningRelay> {
   const server = http.createServer(answerThePlainGet);
   // `ws` types its classes more strictly than the line's own narrow view of the one it uses.
-  let line!: WebSocketServer;
+  const lines: WebSocketServer[] = [];
   class RememberedLine extends WebSocketServer {
     constructor(...args: ConstructorParameters<typeof WebSocketServer>) {
       super(...args);
-      line = this;
+      lines.push(this);
     }
   }
   attach(server, RememberedLine as unknown as WebSocketServerClass, { appHoldMs: APP_HOLD_MS });
+  const line = lines[0]!;
   await new Promise<void>((listening) => server.listen(0, '127.0.0.1', listening));
   const port = (server.address() as AddressInfo).port;
 

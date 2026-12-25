@@ -34,7 +34,7 @@ export const PLATFORM_LABEL: { [platform in Platform]: string } = {
 
 export const IOS_FILE_TYPES = ['.app', '.tar.gz', '.tar'] as const;
 
-// Mirrors sherlo-runner src/executor/android/constants.ts
+// Mirrors the Android constants of the machine that runs the tests
 export const ANDROID_ARM64_ABI = 'arm64-v8a';
 
 /** The processor kinds every Android app must hold native code for. */

@@ -124,15 +124,6 @@ describe('init through the sixth seam', () => {
     expect(exitCode).toBe(0);
   });
 
-  it('CONTROL: the watched door IS the one a live pod install goes through', async () => {
-    await liveWorkstation.installPods({
-      command: 'cd ios && pod install',
-      projectRoot: '/nowhere',
-    });
-
-    expect(packageManagerRuns).toEqual(['cd ios && pod install']);
-  });
-
   it('CONTROL: the watched door IS the one a live install goes through', async () => {
     // Without this, a mock aimed at a path nothing imports any more would leave every "no real
     // package manager ran" assertion above passing while watching nothing at all.

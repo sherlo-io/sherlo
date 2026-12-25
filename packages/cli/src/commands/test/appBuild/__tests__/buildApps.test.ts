@@ -32,9 +32,7 @@ function fakeBuilder(answers: Partial<AppBuilder> = {}) {
     listIosSchemes: vi.fn(async () => ['Storefront']),
     readIosAppTarget: vi.fn(async () => null),
     listAndroidFlavorTasks: vi.fn(async () => []),
-    findCachedBuild: vi.fn(
-      async (_: Parameters<AppBuilder['findCachedBuild']>[0]): Promise<string | null> => null
-    ),
+    findCachedBuild: vi.fn<AppBuilder['findCachedBuild']>(async () => null),
     keepInCache: vi.fn(async () => undefined),
     generateNativeFolder: vi.fn(async () => undefined),
     compile: vi.fn(async ({ platform }: { platform: Platform }) => ({
@@ -403,7 +401,9 @@ describe('sherlo test builds the app on this machine', () => {
       s3Key: `${platform}-s3-key`,
       buildType: 'preview' as const,
     });
-    const openBuild = vi.fn(async (_: Record<string, unknown>) => ({ build: { index: 5 } }));
+    const openBuild = vi.fn<
+      (request: Record<string, unknown>) => Promise<{ build: { index: number } }>
+    >(async () => ({ build: { index: 5 } }));
     const extractGateMetadataFor = vi.fn();
     const effects = {
       resolveBinaries: async () => ({

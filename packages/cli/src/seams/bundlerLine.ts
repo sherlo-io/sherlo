@@ -127,7 +127,7 @@ async function wakeTheLine(
           kind: 'not-in-sherlos-words',
           detail: `the line speaks protocol ${String(said?.protocolVersion)}, not ${PROTOCOL_VERSION}`,
         };
-  } catch (_error) {
+  } catch {
     return { kind: 'not-in-sherlos-words', detail: 'the GET answered in words that are not JSON' };
   }
 }
@@ -191,7 +191,7 @@ function readReply(frame: string, askId: string): ReplyMessage['reply'] | undefi
   try {
     const message = JSON.parse(frame) as Partial<ReplyMessage> | null;
     return message?.action === 'reply' && message.askId === askId ? message.reply : undefined;
-  } catch (_error) {
+  } catch {
     return undefined;
   }
 }

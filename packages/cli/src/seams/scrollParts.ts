@@ -1,6 +1,5 @@
 /**
- * A SCENE THAT SCROLLS, SHOT WHOLE on the Mac, as the cloud runner shoots a tall story
- * (sherlo-runner src/executor/executor.ts, constants.ts, utils/getScrollViewportCount.ts): the
+ * A SCENE THAT SCROLLS, SHOT WHOLE on the Mac, as the cloud runner shoots a tall story: the
  * app is asked whether the scene scrolls; if it does, a picture is taken at each step of half the
  * scrolling area, to the end of the scroll, and the parts are joined (./stitchScrollParts).
  *

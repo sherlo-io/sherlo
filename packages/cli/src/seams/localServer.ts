@@ -39,8 +39,7 @@ export type Site = {
 /**
  * A server that is up. `stopped` settles when it ends: Ctrl+C was pressed, or `stop()` ran.
  * `opened` settles once the page has opened: it read its report a second time. The page reads it
- * once as it opens and then every second (sherlo-frontend apps/local-report/src/pages/index.tsx),
- * so the second read means the first was drawn. It also settles when no page opened in a minute.
+ * once as it opens and then every second, so the second read means the first was drawn. It also settles when no page opened in a minute.
  */
 export type RunningServer = {
   address: string;

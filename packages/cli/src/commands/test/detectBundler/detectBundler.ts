@@ -28,7 +28,7 @@ function detectBundler(projectRoot: string): ProjectType {
   } catch {
     /* ignore */
   }
-  const deps = { ...(pkg.dependencies ?? {}), ...(pkg.devDependencies ?? {}) };
+  const deps = { ...pkg.dependencies, ...pkg.devDependencies };
   const hasExpoDep = 'expo' in deps;
   const hasExpoConfig =
     fs.existsSync(path.join(projectRoot, 'app.config.js')) ||

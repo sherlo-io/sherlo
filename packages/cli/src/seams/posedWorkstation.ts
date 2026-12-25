@@ -55,27 +55,11 @@ export type PosedWorkstation = {
     failed?: { step: 'installer' | 'packages'; stdout: string; stderr: string };
   };
   /**
-   * What `pod install` answered, for a project whose `files` hold `ios/Podfile`: the pods
-   * installed. Left out for a project with no Podfile, where setup never runs it. Either mismatch
-   * is a refusal of the pose: a Podfile and no `pods`, or `pods` and no Podfile. `"current"` says
-   * the installed pods already match the lockfile, so setup skips `pod install` and never asks it.
-   */
-  pods?: 'installed' | 'current';
-  /**
    * Whether the service has scenes on for the project's team, for a command that asks nothing
    * (open, capture). Left out: nothing answers. Setup asks the pose's `api` instead (its team list),
    * so a setup that reaches the team's flags with this stated is a refusal of the pose.
    */
   scenes?: 'on' | 'off';
-  /**
-   * HOW `pod install` WAS RUN, when the pose states it: `through: 'bundler'` is `bundle exec pod
-   * install` (a Gemfile names cocoapods), `sherloBuild: 'unset'` is the environment without
-   * SHERLO_BUILD. Stated, the command must have run so; a mismatch is a refusal of the pose.
-   */
-  podInstall?: {
-    through: 'bundler';
-    sherloBuild: 'unset';
-  };
   /**
    * Whether somebody was at the keyboard: `nobody` is no terminal, or `CI` set, as when an agent or
    * a CI job runs setup; the other two words say a person sat there.
@@ -114,15 +98,13 @@ function rangeAllowsVersion(range: string, version: string): boolean {
 
 /**
  * The workstation a pose declares. A pose with no `workstation` running `init` is a terminal
- * nobody sits at: the installs are refused and the prompt is refused, and none of them reaches a
- * real package manager, a real CocoaPods or a real keyboard.
+ * nobody sits at: the install is refused and the prompt is refused, and neither of them reaches a
+ * real package manager or a real keyboard.
  */
 export function posedWorkstation(
   posed: PosedWorkstation | undefined
 ): Workstation & { refusals(): UnansweredAct[] } {
   const refusals: UnansweredAct[] = [];
-  let packageInstallWasAsked = false;
-  let podInstallWasAsked = false;
   let settledFlags: TeamFeatureFlags | undefined;
   const sherloVersion = posed?.cli ?? cliVersion;
 
@@ -132,28 +114,11 @@ export function posedWorkstation(
   }
 
   return {
-    // Read once the run is over, so an answer the command never asked for is known by then: pods
-    // stated for a project with no Podfile describe a `pod install` the setup never ran. A run that
-    // stopped before the dependencies step (its package install is that step's first act) asked
-    // neither install, so its unused `pods` is no more refused than its unused `install`.
-    refusals: () =>
-      posed?.pods === 'installed' && packageInstallWasAsked && !podInstallWasAsked
-        ? [
-            ...refusals,
-            {
-              call: 'installPods',
-              problem:
-                'the pose answers `pod install` with `"pods": "installed"`, and the command ' +
-                'never ran it - the project holds no `ios/Podfile`',
-            },
-          ]
-        : refusals,
+    refusals: () => refusals,
 
     sherloVersion: () => sherloVersion,
 
     addPackage: async ({ packageSpec, projectRoot }) => {
-      packageInstallWasAsked = true;
-
       if (!posed) {
         // Recorded, not thrown - see this file's header for why the run carries on from here.
         refuse(
@@ -250,32 +215,6 @@ export function posedWorkstation(
 
     // A pose writes the Storybook files itself (`wrote`), so setup never asks the registry.
     readAsyncStorageRelease: async () => null,
-
-    installPods: async ({ command, sherloBuildUnset }) => {
-      podInstallWasAsked = true;
-
-      if (posed?.podInstall) {
-        const throughBundler = command.includes('bundle exec pod install');
-        if (!throughBundler || !sherloBuildUnset) {
-          refuse(
-            'installPods',
-            `the pose answers a \`pod install\` run through Bundler with SHERLO_BUILD unset, and the ` +
-              `command ran \`${command}\`${sherloBuildUnset ? '' : ' with SHERLO_BUILD set'}`
-          );
-        }
-      }
-
-      if (posed?.pods !== 'installed') {
-        // Recorded, not thrown, exactly like an unanswered `addPackage` - see this file's header.
-        refuse(
-          'installPods',
-          'the project holds `ios/Podfile`, so the command ran `pod install` - say ' +
-            '`"pods": "installed"` in the workstation of the pose'
-        );
-      }
-    },
-
-    podsAreCurrent: () => posed?.pods === 'current',
 
     scenesFlag: () => (settledFlags ? flagWord(settledFlags.scenes) : posed?.scenes),
     agentSkillsFlag: () => settledFlags && flagWord(settledFlags.agentSkills),

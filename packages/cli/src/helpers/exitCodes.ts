@@ -19,7 +19,7 @@
  *               128+SIGINT(2) code.
  *
  * GitHub check mapping (for reference):
- * (as sherlo-api's mapBuildStateToCheckRun sends it: reported → failure,
+ * (as the server sends it: reported → failure,
  * unreviewed → action_required, errored → failure, systemErrored → neutral,
  * cancelled → cancelled)
  *   exit 0 → conclusion: "success"

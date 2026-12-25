@@ -40,7 +40,7 @@ export function createPlayClock(
 
     pass: async () => {
       virtualNow += PLAY_WAIT_MS;
-      for (const tick of [...live.values()]) tick();
+      for (const tick of Array.from(live.values())) tick();
     },
 
     setInterval: (callback) => {
@@ -61,8 +61,8 @@ export function createPlayClock(
 export type PlayChunk = { atMs: number; data: string };
 
 /**
- * The cast of a played run: asciinema v2, the shape sherlo-tester's `buildCast`
- * (e2e/helpers/cli-cast.ts) writes - a header line, then one `[seconds, "o", data]` line per write.
+ * The cast of a played run: asciinema v2, the shape the end-to-end tests write - a header line,
+ * then one `[seconds, "o", data]` line per write.
  * Writes as given: the caller masks them first (see {@link cutAtTerminators}).
  */
 export function buildPlayCast(params: {

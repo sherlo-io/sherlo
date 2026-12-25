@@ -1,6 +1,6 @@
 /**
  * THE LIVE HALF OF THE WORKSTATION SEAM (./workstation): the shipped answers. The package manager
- * and CocoaPods really run, and the keyboard is really read.
+ * really runs, and the keyboard is really read.
  */
 import { execFile } from 'child_process';
 import { createRequire } from 'module';
@@ -8,7 +8,6 @@ import path from 'path';
 import { SETUP_REQUEST_TIMEOUT_MS } from '../constants';
 import { runningAgent } from '../commands/feedback/runningAgent';
 import { version as cliVersion } from '../../package.json';
-import { installedPodsAreCurrent } from '../helpers/installedPods';
 import { hasCoreVersion } from '../helpers/isPackageVersionCompatible';
 import runShellCommand from '../helpers/runShellCommand';
 import {
@@ -40,8 +39,7 @@ async function readSetting(
 }
 
 /**
- * The shipped answers: the package manager and CocoaPods really run, and the keyboard is really
- * read.
+ * The shipped answers: the package manager really runs, and the keyboard is really read.
  */
 export const liveWorkstation: Workstation = {
   sherloVersion: () => cliVersion,
@@ -55,25 +53,6 @@ export const liveWorkstation: Workstation = {
     installStorybookOnDisk(params, (version) => liveWorkstation.readAsyncStorageRelease(version)),
 
   readAsyncStorageRelease,
-
-  // CocoaPods fails with `Unicode Normalization not appropriate for ASCII-8BIT` when no locale is
-  // set, as on a CI machine. So an environment naming no locale gets UTF-8 for both, and one that
-  // names a locale through either variable is passed as it is.
-  installPods: async ({ command, projectRoot, sherloBuildUnset }) => {
-    const environmentNamesALocale = Boolean(process.env.LANG || process.env.LC_ALL);
-    // The command's environment is merged over the ambient one, so an undefined value is what
-    // takes SHERLO_BUILD out of it.
-    await runShellCommand({
-      command,
-      projectRoot,
-      env: {
-        ...(environmentNamesALocale ? process.env : { LANG: 'en_US.UTF-8', LC_ALL: 'en_US.UTF-8' }),
-        ...(sherloBuildUnset ? { SHERLO_BUILD: undefined } : {}),
-      },
-    });
-  },
-
-  podsAreCurrent: (iosFolder) => installedPodsAreCurrent(iosFolder),
 
   scenesFlag: rememberedScenesFlag,
   agentSkillsFlag: rememberedAgentSkillsFlag,

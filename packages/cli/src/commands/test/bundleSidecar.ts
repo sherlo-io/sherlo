@@ -360,8 +360,8 @@ export function computeDependencyClosure(projectRoot: string): DependencyClosure
   try {
     const pkg = JSON.parse(fs.readFileSync(path.join(projectRoot, 'package.json'), 'utf8'));
     const merged: Record<string, unknown> = {
-      ...(pkg?.dependencies ?? {}),
-      ...(pkg?.devDependencies ?? {}),
+      ...pkg?.dependencies,
+      ...pkg?.devDependencies,
     };
     declared = Object.keys(merged)
       .sort()

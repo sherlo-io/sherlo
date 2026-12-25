@@ -311,7 +311,7 @@ const LIVE_HALF_SET: { file: string; seam: string }[] = [
   },
   // bundler (packages/cli/src/seams/bundler.ts)
   { file: 'commands/test/buildBundle.ts', seam: 'bundler' },
-  // workstation (packages/cli/src/seams/workstation.ts) - executeCommand's shared retry
+  // workstation (packages/cli/src/seams/workstation.ts) - the permission fix
   // (tryToFixPermissionAndRetryOnce.ts) and runShellCommand.ts are its own live half too, and
   // it is also the one door every nativeBuild helper above shells out through.
   { file: 'helpers/runShellCommand/executeCommand.ts', seam: 'workstation' },
@@ -561,7 +561,10 @@ describe('every door is a seam', () => {
     // became a seam act, so an empty list above means a clean tree, not a blind scan.
     const podInstallBeforeTheSeam = "import { getCwd, runShellCommand } from '../../../helpers';";
     expect(
-      shellRunnerImports(path.join(initDir, 'dependencies/installPods.ts'), podInstallBeforeTheSeam)
+      shellRunnerImports(
+        path.join(initDir, 'dependencies/installSherlo.ts'),
+        podInstallBeforeTheSeam
+      )
     ).toHaveLength(1);
 
     expect(
@@ -573,13 +576,10 @@ describe('every door is a seam', () => {
         : undefined
     ).toEqual([]);
 
-    // And the two installs are the seam's acts, by name.
+    // And the SDK install is the seam's act, by name.
     const initSource = (relative: string) => fs.readFileSync(path.join(initDir, relative), 'utf8');
     expect(initSource('dependencies/installSherlo.ts')).toMatch(
       /workstation\(\)\s*\.\s*addPackage\(/
-    );
-    expect(initSource('dependencies/installPods.ts')).toMatch(
-      /workstation\(\)\s*\.\s*installPods\(/
     );
   });
 

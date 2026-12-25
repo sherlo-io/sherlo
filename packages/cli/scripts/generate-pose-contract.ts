@@ -28,6 +28,7 @@ import os from 'os';
 import path from 'path';
 import {
   SyntaxKind,
+  isPropertySignatureDeclaration,
   type LiteralTypeNode,
   type Node,
   type NumericLiteral,
@@ -409,7 +410,7 @@ function fieldOf(
   // `capture?: PosedCapture` would come back as PosedCapture's four branches with the name it was
   // written under gone, and the contract would write the shape out again instead of naming it.
   const written =
-    declaration.kind === SyntaxKind.PropertySignature && declaration.type
+    isPropertySignatureDeclaration(declaration) && declaration.type
       ? checker.getTypeFromTypeNode(declaration.type)
       : checker.getTypeOfSymbolAtLocation(property, declaration);
   if (!written) throw new Error(`\`${property.name}\` has no type to read`);

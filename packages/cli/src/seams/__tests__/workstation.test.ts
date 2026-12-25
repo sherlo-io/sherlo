@@ -1,90 +1,18 @@
 /**
- * The live workstation's `pod install`: CocoaPods stops with `Unicode Normalization not appropriate
- * for ASCII-8BIT` when the terminal names no language, as on a CI machine, so the live act hands it
- * a UTF-8 one when the environment names none.
- *
- * The shell runner is mocked at its leaf, so the environment the child process would have been
- * started with is what is read, and no `pod install` runs.
- *
- * The posed workstation's refusals: a `pods` answer the run never used is refused only when the run
- * reached the dependencies step. Its install lays the package into node_modules at the version the
- * pose answers.
+ * The posed workstation's install lays the package into node_modules at the version the pose
+ * answers, and refuses what it cannot answer. Also the scenes flag and the live keyboard.
  */
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { defaultAgents } from 'agent-cli-detector';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { version as cliVersion } from '../../../package.json';
 import { sherloSdkVersionRange } from '../../commands/init/dependencies/installCommands';
 import { forgetScenesFlag } from '../../helpers/scenesFlag';
 import { installSavedLogins, liveSavedLogins } from '../savedLogins';
 import { installServerCalls, liveServerCalls } from '../serverCalls';
 import { liveWorkstation, posedWorkstation } from '../workstation';
-
-const { shellRuns } = vi.hoisted(() => ({
-  shellRuns: [] as { command: string; env?: NodeJS.ProcessEnv }[],
-}));
-
-vi.mock('../../helpers/runShellCommand/executeCommand', () => ({
-  default: (run: { command: string; env?: NodeJS.ProcessEnv }) => {
-    shellRuns.push(run);
-    return Promise.resolve('');
-  },
-}));
-
-const ambientLocale = { LANG: process.env.LANG, LC_ALL: process.env.LC_ALL };
-
-beforeEach(() => {
-  shellRuns.length = 0;
-});
-
-afterEach(() => {
-  restoreVariable('LANG', ambientLocale.LANG);
-  restoreVariable('LC_ALL', ambientLocale.LC_ALL);
-});
-
-describe('the live pod install', () => {
-  it('the live pod install runs with a UTF-8 locale when the environment names none', async () => {
-    delete process.env.LANG;
-    delete process.env.LC_ALL;
-
-    await liveWorkstation.installPods({
-      command: 'cd ios && pod install',
-      projectRoot: '/nowhere',
-    });
-
-    expect(shellRuns).toHaveLength(1);
-    expect(shellRuns[0].env).toMatchObject({ LANG: 'en_US.UTF-8', LC_ALL: 'en_US.UTF-8' });
-  });
-
-  it('the live pod install keeps a locale the environment already names', async () => {
-    process.env.LANG = 'de_DE.UTF-8';
-    process.env.LC_ALL = 'pl_PL.UTF-8';
-
-    await liveWorkstation.installPods({
-      command: 'cd ios && pod install',
-      projectRoot: '/nowhere',
-    });
-
-    expect(shellRuns).toHaveLength(1);
-    expect(shellRuns[0].env).toMatchObject({ LANG: 'de_DE.UTF-8', LC_ALL: 'pl_PL.UTF-8' });
-  });
-
-  it('the live pod install keeps the locale LANG names when LC_ALL is unset', async () => {
-    process.env.LANG = 'pl_PL.UTF-8';
-    delete process.env.LC_ALL;
-
-    await liveWorkstation.installPods({
-      command: 'cd ios && pod install',
-      projectRoot: '/nowhere',
-    });
-
-    expect(shellRuns).toHaveLength(1);
-    expect(shellRuns[0].env?.LANG).toBe('pl_PL.UTF-8');
-    expect(shellRuns[0].env).not.toHaveProperty('LC_ALL');
-  });
-});
 
 describe('the scenes flag at the workstation', () => {
   it('the live workstation answers the scenes flag the CLI read for this run', async () => {
@@ -204,36 +132,6 @@ describe("setup's team flags at a posed workstation", () => {
 });
 
 describe('the posed workstation', () => {
-  it('a pose that answers pod install is not refused when the run stopped before it', () => {
-    const posed = posedWorkstation({
-      install: { package: '@sherlo/react-native-storybook@2.0.2' },
-      pods: 'installed',
-      enter: 'pressed',
-    });
-
-    // Nothing is asked: the run ended before the dependencies step, as when requirements refused.
-
-    expect(posed.refusals()).toEqual([]);
-  });
-
-  it('a pose that answers pod install is refused when the dependencies step ran and never asked for it', async () => {
-    const posed = posedWorkstation({
-      install: { package: '@sherlo/react-native-storybook@3.0.0' },
-      pods: 'installed',
-      enter: 'pressed',
-    });
-
-    const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'posed-install-'));
-    await posed.addPackage({
-      packageSpec: '@sherlo/react-native-storybook@^3',
-      command: 'yarn add @sherlo/react-native-storybook@^3',
-      projectRoot,
-    });
-    fs.rmSync(projectRoot, { recursive: true, force: true });
-
-    expect(posed.refusals()).toEqual([expect.objectContaining({ call: 'installPods' })]);
-  });
-
   it.each([
     ['the version the pose names', '3.0.1', '@sherlo/react-native-storybook@3.0.0', '3.0.0'],
     [
@@ -332,10 +230,3 @@ describe('the live keyboard', () => {
     expect(liveWorkstation.somebodyIsAtTheKeyboard()).toBe(true);
   });
 });
-
-/* ========================================================================== */
-
-function restoreVariable(name: 'LANG' | 'LC_ALL', value: string | undefined): void {
-  if (value === undefined) delete process.env[name];
-  else process.env[name] = value;
-}

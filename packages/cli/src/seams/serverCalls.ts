@@ -90,13 +90,13 @@ export type OpenBuildAnswer = Awaited<ReturnType<SdkClient['openBuild']>> & {
   hasCiToken?: boolean;
 };
 /** The two questions a real push asks before it opens a build - the sdk client's own shapes. */
-export type NextBuildInfoRequest = Parameters<SdkClient['getNextBuildInfo']>[0];
-export type SdkNextBuildInfoAnswer = Awaited<ReturnType<SdkClient['getNextBuildInfo']>>;
-export type StagedUploadUrlsRequest = Parameters<SdkClient['getStagedUploadUrls']>[0];
-export type StagedUploadUrlsAnswer = Awaited<ReturnType<SdkClient['getStagedUploadUrls']>>;
+type NextBuildInfoRequest = Parameters<SdkClient['getNextBuildInfo']>[0];
+type SdkNextBuildInfoAnswer = Awaited<ReturnType<SdkClient['getNextBuildInfo']>>;
+type StagedUploadUrlsRequest = Parameters<SdkClient['getStagedUploadUrls']>[0];
+type StagedUploadUrlsAnswer = Awaited<ReturnType<SdkClient['getStagedUploadUrls']>>;
 /** What one of `sherlo init`'s progress reports is sent with, and what it answers back. */
-export type TrackCliInitRequest = Parameters<SdkClient['trackCliInit']>[0];
-export type TrackCliInitAnswer = Awaited<ReturnType<SdkClient['trackCliInit']>>;
+type TrackCliInitRequest = Parameters<SdkClient['trackCliInit']>[0];
+type TrackCliInitAnswer = Awaited<ReturnType<SdkClient['trackCliInit']>>;
 
 /** Every operation a command asks the backend, and nothing else. */
 export type ServerCalls = {
@@ -258,7 +258,7 @@ export type PendingCliLogin = {
  * What a poll of a pending login answers. Only `approved` carries the token, and only once: a
  * later poll of the same login answers `used`.
  */
-export type CliLoginAnswer =
+type CliLoginAnswer =
   | { status: 'pending' | 'cancelled' | 'expired' | 'used' }
   | { status: 'approved'; email: string; token: string };
 
@@ -267,8 +267,8 @@ export type CliLoginAnswer =
  * `startedRun` is set for the job whose upload brought the run's last platform in: the devices of
  * the whole test and what each platform captures.
  */
-export type JoinBuildRequest = Parameters<SdkClient['joinBuild']>[0];
-export type JoinBuildAnswer = Awaited<ReturnType<SdkClient['joinBuild']>>;
+type JoinBuildRequest = Parameters<SdkClient['joinBuild']>[0];
+type JoinBuildAnswer = Awaited<ReturnType<SdkClient['joinBuild']>>;
 
 /**
  * The run that just started, as the service tells the EAS upload that brought its last platform
@@ -279,16 +279,16 @@ export type JoinBuildAnswer = Awaited<ReturnType<SdkClient['joinBuild']>>;
 export type StartedRun = { devices: Config['devices']; capture: PlatformCapture[] };
 
 /** What an EAS build's delivery and a run's closing are sent and answer - the sdk client's own shapes. */
-export type AsyncUploadRequest = Parameters<SdkClient['asyncUpload']>[0];
+type AsyncUploadRequest = Parameters<SdkClient['asyncUpload']>[0];
 /** The client's answer, and the started run when this EAS build was the last one in ({@link StartedRun}). */
-export type AsyncUploadAnswer = Awaited<ReturnType<SdkClient['asyncUpload']>> & {
+type AsyncUploadAnswer = Awaited<ReturnType<SdkClient['asyncUpload']>> & {
   startedRun?: StartedRun;
 };
-export type CloseBuildRequest = Parameters<SdkClient['closeBuild']>[0];
-export type CloseBuildAnswer = Awaited<ReturnType<SdkClient['closeBuild']>>;
+type CloseBuildRequest = Parameters<SdkClient['closeBuild']>[0];
+type CloseBuildAnswer = Awaited<ReturnType<SdkClient['closeBuild']>>;
 
 /** What the staged gate is asked and what it answers - the sdk client's own shapes. */
-export type CheckStagedGateRequest = Parameters<SdkClient['checkStagedGate']>[0];
+type CheckStagedGateRequest = Parameters<SdkClient['checkStagedGate']>[0];
 export type CheckStagedGateAnswer = Awaited<ReturnType<SdkClient['checkStagedGate']>>;
 
 /**
@@ -882,7 +882,7 @@ export type ScriptedCall =
  * ruling) - and a posed run that quietly carried on past a call it could not answer would print
  * a screen nobody could trust.
  */
-export type UnscriptedCall = { call: string; problem: string };
+type UnscriptedCall = { call: string; problem: string };
 
 export type PosedServerCalls = ServerCalls & {
   /** Every call the pose could not answer, in the order they were made. */
