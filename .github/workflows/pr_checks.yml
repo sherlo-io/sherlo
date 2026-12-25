@@ -18,6 +18,8 @@ jobs:
       # Whether this run gets the package token: a pull request from a fork or from Dependabot gets
       # none. A step's `if:` cannot read secrets, so the job exposes the answer here.
       HAS_PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN != '' }}
+      # Every install reads @sherlo-io/time-limits from GitHub's package registry (.yarnrc.yml).
+      GITHUB_PACKAGES_TOKEN: ${{ github.token }}
     permissions:
       actions: read
       contents: read
@@ -40,11 +42,10 @@ jobs:
           node-version: '24'
 
       - name: Install with the sherlo libraries
-        uses: ./.github/actions/install-with-libs
-        with:
-          app-id: ${{ secrets.SHERLO_BOT_APP_ID }}
-          private-key: ${{ secrets.SHERLO_BOT_PRIVATE_KEY }}
-          package-token: ${{ secrets.PACKAGE_TOKEN }}
+        run: ./scripts/init-env.sh
+        env:
+          CLIENT_STAGE: dev
+          PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
 
       - name: Lint
         working-directory: ${{ matrix.package.dir }}
@@ -82,8 +83,7 @@ jobs:
       # starts. Not redundant with the Typecheck above: `tsc -p` checks every file
       # under the package, while ncc type-checks only the graph reachable from
       # `src/index.ts` - but ncc is the one that ships, and the one e2e installs
-      # through. Keep both. See manual_tests.yml, which carries the same step on
-      # the dispatch path along with the full account of why.
+      # through. Keep both.
       - name: Packaged build (the gate every e2e run installs through)
         if: matrix.package.name == 'cli'
         working-directory: ${{ matrix.package.dir }}
@@ -99,32 +99,6 @@ jobs:
         if: matrix.package.name == 'cli'
         working-directory: ${{ matrix.package.dir }}
         run: yarn check:packed-fingerprint
-
-      # THE BYTE RATCHET's other half, for the cli package only (nothing in
-      # react-native-storybook compares against a committed fixture). The CLI's
-      # render-layer suites compare what the CLI renders against fixtures
-      # committed in sherlo-tester; without this checkout those cases classify as
-      # SKIPPED and the lane goes green having proved nothing about what a real
-      # user sees - which is precisely how a render-layer refactor could change
-      # the product with a green PR. The checkout gate in
-      # packages/cli/src/commands/test/__tests__/testerCheckout.ts REDS in CI if
-      # this step is ever removed. See scripts/checkout-tester.sh for how the
-      # sherlo-tester ref is resolved from the PR's base branch, and what a ref
-      # mismatch across the two repositories does.
-      - name: Create GH App Token (sherlo-tester clone)
-        if: matrix.package.name == 'cli'
-        id: tester_token
-        uses: tibdex/github-app-token@v2
-        with:
-          app_id: ${{ secrets.SHERLO_BOT_APP_ID }}
-          private_key: ${{ secrets.SHERLO_BOT_PRIVATE_KEY }}
-
-      - name: Check out sherlo-tester (byte-ratchet fixtures)
-        if: matrix.package.name == 'cli'
-        # A run started by hand has no PR base, so it compares against the branch it runs on.
-        run: ./scripts/checkout-tester.sh "${GITHUB_BASE_REF:-$GITHUB_REF_NAME}" "${{ runner.temp }}/sherlo-tester"
-        env:
-          TESTER_CLONE_TOKEN: ${{ steps.tester_token.outputs.token }}
 
       # THE SDK PACKED AS A PUBLISH PACKS IT, once, for the SDK suite's packaging rules to read
       # (src/__tests__/sealedCorePackaging.test.ts). The pack fetches the pinned core from package
@@ -142,10 +116,6 @@ jobs:
       - name: Unit tests
         working-directory: ${{ matrix.package.dir }}
         env:
-          # Deliberately OUTSIDE this repository's tree, so 4,700 sherlo-tester
-          # files never reach eslint, tsc or vitest's own file discovery. Empty
-          # for react-native-storybook, whose suite never reads it.
-          SHERLO_TESTER_ROOT: ${{ matrix.package.name == 'cli' && format('{0}/sherlo-tester', runner.temp) || '' }}
           # The SDK suite's pin rules look the pinned core up in package storage with this token.
           # The CLI's suite gets none.
           PACKAGE_TOKEN: ${{ matrix.package.name == 'react-native-storybook' && secrets.PACKAGE_TOKEN || '' }}

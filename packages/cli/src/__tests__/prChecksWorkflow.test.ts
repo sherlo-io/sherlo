@@ -23,11 +23,6 @@ function jobText(jobId: string): string {
   return nextJob === -1 ? rest : rest.slice(0, nextJob);
 }
 
-const installActionText = fs.readFileSync(
-  path.resolve(WORKFLOWS, '../actions/install-with-libs/action.yml'),
-  'utf8'
-);
-
 describe('the pull request checks workflow', () => {
   it('pr_checks ends in one final job named checks that waits for every package job', () => {
     expect(jobIds[jobIds.length - 1]).toBe('checks');
@@ -60,7 +55,7 @@ describe('the pull request checks workflow', () => {
   it('the type checks run sherlo-dev type-check after installing the Bun version dev-tools pins', () => {
     const job = jobText('package-checks');
     const setupBun = job.indexOf('oven-sh/setup-bun@v2');
-    expect(setupBun).toBeGreaterThan(job.indexOf('./.github/actions/install-with-libs'));
+    expect(setupBun).toBeGreaterThan(job.indexOf('./scripts/init-env.sh'));
     expect(job).toContain('bun-version-file: node_modules/@sherlo-io/dev-tools/.bun-version');
     expect(job.indexOf('yarn sherlo-dev type-check ${{ matrix.package.dir }}')).toBeGreaterThan(
       setupBun
@@ -76,13 +71,22 @@ describe('the pull request checks workflow', () => {
     );
     expect(triggers).toMatch(/^ {2}workflow_dispatch:/m);
     expect(triggers).toMatch(/^ {2}pull_request:/m);
-    // The install action resolves the libraries for a run started by hand, which has no PR refs.
-    expect(installActionText).toContain('"$EVENT_NAME" = "workflow_dispatch"');
-    expect(installActionText).toContain('HEAD_BRANCH="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"');
-    expect(installActionText).not.toContain('"$GITHUB_HEAD_REF" == epic/*');
-    // The tester checkout compares against the branch name when there is no PR base.
-    expect(workflowWithoutComments).toContain(
-      'checkout-tester.sh "${GITHUB_BASE_REF:-$GITHUB_REF_NAME}"'
-    );
+    expect(workflowWithoutComments).toContain('run: ./scripts/init-env.sh');
+  });
+
+  it('only the release holds the app key, and no workflow reaches another repository of ours', () => {
+    const github = path.resolve(WORKFLOWS, '..');
+    const files = fs
+      .readdirSync(github, { recursive: true, encoding: 'utf8' })
+      .filter((file) => file.endsWith('.yml'))
+      .map((file) => ({
+        name: path.basename(file),
+        text: fs.readFileSync(path.join(github, file), 'utf8'),
+      }));
+    const namesOf = (matching: RegExp) =>
+      files.filter(({ text }) => matching.test(text)).map(({ name }) => name);
+
+    expect(namesOf(/SHERLO_BOT_PRIVATE_KEY/)).toEqual(['release-sherlo-packages.yml']);
+    expect(namesOf(/(repos\/|github\.com\/|repository:\s*)sherlo-io\//)).toEqual([]);
   });
 });

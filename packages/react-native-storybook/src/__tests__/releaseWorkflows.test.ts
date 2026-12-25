@@ -82,25 +82,26 @@ describe('what a release does around the publish', () => {
   it("A release whose pinned core's source tree is on no commit of sherlo-runner's default branch or of a runner release branch stops before it commits anything", () => {
     const { steps, positionOf } = releaseSteps();
     const mergeCheckPosition = positionOf(
-      "Check the pinned core's source tree is on sherlo-runner's default branch or a runner release branch"
+      "Check the pinned core's source tree is on its source's default branch or a release branch"
     );
     const mergeCheck = steps[mergeCheckPosition];
     expect(mergeCheck.body).toContain(
       '.sourceTree packages/react-native-storybook/sherlo-core.json'
     );
-    expect(mergeCheck.body).toContain('repos/sherlo-io/sherlo-runner/commits?sha=');
+    expect(mergeCheck.body).toContain('repos/$CORE_SOURCE_REPO/commits?sha=');
     expect(mergeCheck.body).toContain('path=core');
-    expect(mergeCheck.body).toContain('repos/sherlo-io/sherlo-runner/git/trees/');
+    expect(mergeCheck.body).toContain('repos/$CORE_SOURCE_REPO/git/trees/');
     expect(mergeCheck.body).toContain('exit 1');
+    expect(mergeCheck.body).toContain('CORE_SOURCE_REPO: ${{ secrets.CORE_SOURCE_REPO }}');
 
-    // It reads sherlo-runner with the bot's token, minted before it...
+    // It reads the core's source repository with the bot's token, minted before it...
     expect(mergeCheck.body).toContain('GH_TOKEN: ${{ steps.github_app_token.outputs.token }}');
     expect(positionOf('Create GH App Token')).toBeLessThan(mergeCheckPosition);
     // ...on the checked-out pin, which only exists after the checkout...
     const checkoutPosition = steps.findIndex((step) => step.body.includes('actions/checkout'));
     expect(checkoutPosition).toBeLessThan(mergeCheckPosition);
-    // ...looks on the default branch and on every runner release branch...
-    expect(mergeCheck.body).toContain('gh api repos/sherlo-io/sherlo-runner/branches --paginate');
+    // ...looks on the default branch and on every release branch there...
+    expect(mergeCheck.body).toContain('gh api repos/$CORE_SOURCE_REPO/branches --paginate');
     expect(mergeCheck.body).toContain('startswith("release/r")');
     expect(mergeCheck.body).toMatch(/for BRANCH in "\$DEFAULT_BRANCH" \$RELEASE_BRANCHES/);
     // ...and passes only a source tree that a commit changing `core` there holds, however that

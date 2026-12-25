@@ -45,11 +45,9 @@ Each package's `test` script is guarded by `../../scripts/require-test-exec-opti
 ALLOW_LOCAL_TEST_EXEC=1 yarn test   # run from packages/cli or packages/react-native-storybook
 ```
 
-Otherwise the suites run on GitHub Actions - automatically on pull requests via `.github/workflows/pr_checks.yml`, and on demand via `.github/workflows/manual_tests.yml`:
+Otherwise the suites run on GitHub Actions - on pull requests through `.github/workflows/pr_checks.yml`, and by hand:
 
 ```bash
-gh workflow run manual_tests.yml -f package=cli|react-native-storybook|both -f path_filter=... -f test_name=...
+gh workflow run pr_checks.yml --ref <branch>
 gh run watch
 ```
-
-`path_filter` is one or more space-separated vitest path substrings and `test_name` is a vitest `-t` title pattern; leave either empty to run the whole suite.

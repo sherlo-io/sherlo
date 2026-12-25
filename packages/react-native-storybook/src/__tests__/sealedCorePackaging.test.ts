@@ -718,11 +718,9 @@ describe('what CI and a release check', () => {
           .map((step) => ({ workflowFile, stepName: step.name, body: step.body }))
       );
 
-    // The release and the packaging check on a pull request and by hand.
+    // The release and the packaging check on a pull request.
     const workflowsThatPack = new Set(packingSteps.map(({ workflowFile }) => workflowFile));
-    expect([...workflowsThatPack].sort()).toEqual(
-      [...RELEASE_WORKFLOWS, 'pr_checks.yml', 'manual_tests.yml'].sort()
-    );
+    expect([...workflowsThatPack].sort()).toEqual([...RELEASE_WORKFLOWS, 'pr_checks.yml'].sort());
     const stepsWithoutToken = packingSteps
       // The secret itself, or - in a step both packages' jobs share - the secret for the SDK's.
       .filter(
