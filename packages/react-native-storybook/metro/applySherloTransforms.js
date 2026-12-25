@@ -794,6 +794,17 @@ function resolveThroughConfig(config) {
   };
 }
 
+/**
+ * What a bundle that cannot run Sherlo loads for `moduleName`: the stand-in (src/offStandIn.ts)
+ * for the SDK's package, so the app's own imports of it still resolve, and any other module as
+ * asked.
+ */
+function withStandInForSdk(moduleName) {
+  return moduleName === '@sherlo/react-native-storybook'
+    ? '@sherlo/react-native-storybook/dist/offStandIn.js'
+    : moduleName;
+}
+
 // ---------------------------------------------------------------------------
 // The line, on the bundler's own port
 // ---------------------------------------------------------------------------
@@ -969,6 +980,13 @@ function applySherloTransforms(result, opts, incoming) {
   var delegateResolve = resolveThroughConfig(result);
 
   function resolveRequest(context, moduleName, platform) {
+    // The SDK runs on a phone's native side, which a web bundle does not have. Expo also makes a web
+    // bundle inside a phone's release build, to list the routes of an app with a web server, and
+    // runs it in Node: the real SDK there would end the whole build.
+    if (platform === 'web') {
+      return delegateResolve(context, withStandInForSdk(moduleName), platform);
+    }
+
     if (context.originModulePath === wrapperPath) {
       return delegateResolve(context, moduleName, platform);
     }
@@ -1326,6 +1344,7 @@ module.exports.applySherloTransforms = applySherloTransforms;
 module.exports.generateWrapper = generateWrapper;
 module.exports.aStoryOrSceneFileChangedSince = aStoryOrSceneFileChangedSince;
 module.exports.resolveThroughConfig = resolveThroughConfig;
+module.exports.withStandInForSdk = withStandInForSdk;
 module.exports.isInsideFolder = mockShims.isInsideFolder;
 module.exports.writeDisabledFlagPolyfill = writeDisabledFlagPolyfill;
 // Exported for SHERLO-1890 spike unit tests (module manifest sidecar).

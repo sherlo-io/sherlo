@@ -19,7 +19,6 @@ var sherloCacheFolder = require('./projectPaths').sherloCacheFolder;
 var resolvesToFile = require('./mockShims').resolvesToFile;
 
 var SDK_PACKAGE_NAME = '@sherlo/react-native-storybook';
-var STAND_IN_MODULE = '@sherlo/react-native-storybook/dist/offStandIn.js';
 
 // Storybook's two Metro wrappers: the older one in its metro folder, on the versions that have it,
 // and the newer one at its package root.
@@ -114,10 +113,11 @@ function withoutSherloOrStorybook(config, opts, storybookWrapper) {
   var storybookConfigDir = resolveConfigDir(projectRootOf(config), opts);
 
   function resolveRequest(context, moduleName, platform) {
-    if (moduleName === SDK_PACKAGE_NAME) {
-      return resolveAsTheProjectDoes(context, STAND_IN_MODULE, platform);
-    }
-    var resolution = resolveAsTheProjectDoes(context, moduleName, platform);
+    var resolution = resolveAsTheProjectDoes(
+      context,
+      applySherloTransforms.withStandInForSdk(moduleName),
+      platform
+    );
     var isInsideStorybookConfigDir =
       resolution &&
       resolution.type === 'sourceFile' &&

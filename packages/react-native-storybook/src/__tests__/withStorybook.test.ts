@@ -202,6 +202,24 @@ describe('applySherloTransforms - Sherlo transforms applied', () => {
     fs.rmSync(tmpDir, { recursive: true, force: true });
     expect(resolved).toEqual({ type: 'sourceFile', filePath: '/real/@storybook/react-native' });
   });
+
+  it('a web bundle gets the stand-in for the SDK and no redirect, and a phone bundle the SDK itself', () => {
+    const resolveRequest = runTransform().resolver.resolveRequest;
+    const appModule = {
+      originModulePath: '/app/src/app/_layout.tsx',
+      resolveRequest: (_ctx: any, mod: string) => ({ type: 'sourceFile', filePath: mod }),
+    };
+    const fileFor = (moduleName: string, platform: string) =>
+      resolveRequest(appModule, moduleName, platform).filePath;
+
+    expect(fileFor('@sherlo/react-native-storybook', 'web')).toBe(
+      '@sherlo/react-native-storybook/dist/offStandIn.js'
+    );
+    expect(fileFor('@storybook/react-native', 'web')).toBe('@storybook/react-native');
+    expect(fileFor('@sherlo/react-native-storybook', 'android')).toBe(
+      '@sherlo/react-native-storybook'
+    );
+  });
 });
 
 // ---------------------------------------------------------------------------
