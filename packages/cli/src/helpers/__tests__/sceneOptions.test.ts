@@ -27,7 +27,7 @@ describe('the scene options', () => {
     workstationSaying('on');
     expect(openSceneOptions()).toEqual(['scene']);
     expect(captureSceneOptions()).toEqual(
-      expect.arrayContaining(['scene', 'allScenes', 'stopOnRepeat', 'discover', 'png'])
+      expect.arrayContaining(['scene', 'allScenes', 'discover', 'png'])
     );
     restore();
 

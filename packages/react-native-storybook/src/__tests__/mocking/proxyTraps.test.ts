@@ -3,7 +3,6 @@ vi.mock('../../SherloModule', () => ({
 }));
 
 import createMockable, { createLazyMockable } from '../../mocking/createMockable';
-import { original } from '../../mocking/overlay';
 import { activateMocks, clearMocks } from '../../mocking/registry';
 
 afterEach(() => {
@@ -26,28 +25,10 @@ describe('a faked class', () => {
     }
   }
 
-  it('a faked class keeps its real statics and a faked method can call the original', () => {
+  it('a faked class keeps its real statics', () => {
     const shim = createMockable('app/client', { __esModule: true, Client }) as Exports;
-    activateMocks({
-      'app/client': {
-        Client: {
-          prototype: {
-            send(this: unknown, message: string) {
-              return `fake(${(original(this, 'send') as (text: string) => string)(message)})`;
-            },
-          },
-        },
-      },
-    });
-
-    const made = new shim.Client();
-    expect(made.send('a')).toBe('fake(real:a)');
-    expect(made.ping()).toBe('pong');
-    expect(shim.Client.kind).toBe('real kind');
-    expect(shim.Client.create()).toBeInstanceOf(Client);
 
     // A fake class stands in for the real one and still has its statics.
-    clearMocks();
     activateMocks({
       'app/client': {
         Client: class FakeClient {
@@ -61,6 +42,7 @@ describe('a faked class', () => {
     expect(fakeMade.send()).toBe('fake');
     expect(fakeMade.ping()).toBe('pong');
     expect(shim.Client.kind).toBe('real kind');
+    expect(shim.Client.create()).toBeInstanceOf(Client);
   });
 
   it('an arrow function faking a class keeps its own empty prototype, so React calls it and never constructs it', () => {

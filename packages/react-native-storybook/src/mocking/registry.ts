@@ -4,7 +4,6 @@ import { MockSet, ModuleExports } from './types';
 import SherloModule from '../SherloModule';
 import { restoreClock } from './clock';
 import { forgetLackedFields } from './mergeMocks';
-import { restoreRandom } from './random';
 
 /**
  * What one story's mocks met while the story was on screen: the mocked modules a read reached, and
@@ -89,7 +88,7 @@ const builtBeforeMock = new Set<string>();
 // the single choke point - activateStoryMocks delegates here, so both public entry
 // points are covered. Interactive 'storybook' mode is a legitimate mock context and
 // is intentionally NOT blocked.
-// The same check clock/random installation gates on (activateStoryMocks), so a shipped app -
+// The same check clock installation gates on (activateStoryMocks), so a shipped app -
 // which reports 'default' - never installs any of it.
 function isMockingModeActive(): boolean {
   const mode = SherloModule.getMode();
@@ -162,7 +161,6 @@ function endActivation(): void {
 // and the real fetch and XMLHttpRequest are back in place (see ./network).
 function clearMocks(): void {
   restoreClock();
-  restoreRandom();
   endActivation();
   clearNetworkMocks();
 }

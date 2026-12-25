@@ -42,12 +42,6 @@ const carriesStatics = (value: ModuleExports): boolean =>
   typeof value === 'function' &&
   Reflect.ownKeys(value).some((key) => !KEYS_EVERY_FUNCTION_HAS.includes(key));
 
-type Layer = { fake: ModuleExports; realObject: () => ModuleExports | undefined };
-
-// The layers made: a layer's own answer for what is real beneath it, found from the layer itself or
-// from any object that has it in its prototype chain (`original`).
-const layers = new WeakMap<object, Layer>();
-
 // One layer per fake, so a part read twice is the same object (a component keeps its identity), and
 // for a real part that is in hand, per that part.
 const layersOfFake = new WeakMap<object, { real: unknown; layer: ModuleExports }>();
@@ -153,23 +147,5 @@ function layerOver(fake: ModuleExports, real: () => unknown, realIsInHand: boole
     },
   });
 
-  layers.set(proxy, { fake, realObject });
   return proxy;
-}
-
-/**
- * The real `key` of the part a fake is part of, for a fake method to call: `original(this, key)`
- * answers the real method bound to `this` (any other real part as it is). `self` is the faked
- * object itself, or an instance of a faked class.
- */
-export function original(self: unknown, key: PropertyKey): unknown {
-  for (let found = self; isObjectOrFunction(found); found = Object.getPrototypeOf(found)) {
-    const layer = layers.get(found);
-    const real = layer?.realObject();
-    if (!real) continue;
-
-    const part: unknown = Reflect.get(real, key, self);
-    return typeof part === 'function' ? part.bind(self) : part;
-  }
-  throw new TypeError('Sherlo: original(this, key) is called from a fake, with its `this`');
 }

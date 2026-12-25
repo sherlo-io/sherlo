@@ -140,7 +140,6 @@ export async function buildThenPush({
     settings,
     fingerprints,
     cacheDirFlag: passedOptions.buildCache,
-    parallelBuildsFlag: passedOptions.parallelBuilds,
     command: 'test',
     project: {
       teamId: commandParams.credential.teamId,

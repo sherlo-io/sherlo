@@ -154,8 +154,6 @@ export const CAPTURE_COMMAND = 'capture';
 export const PREVIEW_COMMAND = 'preview';
 /** `sherlo suggest` - rank what to test next, from code and git. */
 export const SUGGEST_COMMAND = 'suggest';
-/** `sherlo suggest --dir <path>` - the app folder to read, instead of the one you stand in. */
-export const DIR_OPTION = 'dir';
 /** `sherlo suggest --all` - list every item, not the top 10. */
 export const ALL_OPTION = 'all';
 /** `sherlo suggest --facts <file>` - what to know to write the test of one screen or component. */
@@ -228,12 +226,6 @@ export const ALL_SCENES_OPTION = 'allScenes';
 /** The refusal when `--all-scenes` is given with a story, a scene, a picture path or `--discover`. */
 export function allScenesRefusal(): string {
   return `\`npx sherlo capture --all-scenes\` takes none of \`--${STORY_OPTION}\`, \`--${SCENE_OPTION}\`, \`--${PNG_OPTION}\` or \`--${DISCOVER_OPTION}\`.`;
-}
-/** `sherlo capture --all-scenes --stop-on-repeat` - stop when 2 scenes in a row end for one cause, instead of warning once and carrying on. */
-export const STOP_ON_REPEAT_OPTION = 'stopOnRepeat';
-/** The refusal when `--stop-on-repeat` is given without `--all-scenes`. */
-export function stopOnRepeatRefusal(): string {
-  return `\`npx sherlo capture --stop-on-repeat\` needs \`--all-scenes\`.`;
 }
 /**
  * `sherlo capture --scene <id> --discover` - hold every request the scene makes that no mock

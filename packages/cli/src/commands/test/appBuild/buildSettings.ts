@@ -28,8 +28,6 @@ export type BuildFlags = {
   runId?: string;
   /** `--build-cache <dir>`: where the local build cache is kept (./cacheFolder). */
   buildCache?: string;
-  /** `--parallel-builds`: build both platforms at once. */
-  parallelBuilds?: boolean;
 };
 
 /** One platform's part of the `build` block. */
@@ -58,7 +56,6 @@ export const BUILD_COMMAND = 'build';
 export const PLATFORM_OPTION = 'platform';
 export const RUN_ID_OPTION = 'runId';
 export const BUILD_CACHE_OPTION = 'buildCache';
-export const PARALLEL_BUILDS_OPTION = 'parallelBuilds';
 
 /** The eas.json profile a project builds on EAS with when the config names none. */
 export const DEFAULT_EAS_PROFILE = 'sherlo';

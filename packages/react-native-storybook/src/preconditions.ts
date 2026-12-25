@@ -15,7 +15,7 @@ export type PreconditionOrigin = 'scene file' | 'shared';
  * settings, and the member.
  */
 export type PreconditionParts = {
-  /** Fakes of a library (`mock`, `mockClock`, `mockRandom`) and of requests (`mockRequest`). */
+  /** Fakes of a library (`mock`, `mockClock`) and of requests (`mockRequest`). */
   mocks?: StoryMocks;
   /** Real objects that start already holding the state the scene needs. */
   startStates?: StartState[];
@@ -69,20 +69,43 @@ export function partsOf(
 }
 
 /**
- * Puts preconditions together as one, for a shared function that stands for several
- * (`signedInWithInbox = () => given(signedIn(), withInbox())`). The order is kept and the parts are
- * marked as shared; the scene reads the list as it was handed.
+ * Puts several starting points together under one name, to share between scene files.
+ *
+ * ```ts
+ * // signedIn and withInbox are functions of the app's own team.
+ * export const signedInWithInbox = () => given(signedIn(), withInbox());
+ * ```
+ *
+ * No options. The order is kept, and a later entry wins.
  */
 export function given(...parts: Given[]): PreconditionParts[] {
   return partsOf(parts, 'shared');
 }
 
-/** The member is signed out: the app starts at its signed-out screens. */
+/**
+ * Starts the scene with nobody signed in.
+ *
+ * ```ts
+ * // in a scene
+ * given: [signedOut()];
+ * ```
+ *
+ * No options.
+ */
 export function signedOut(): PreconditionParts {
   return { member: 'signed-out' };
 }
 
-/** The member is on a fresh install: no sign-in, no saved data, no answered permission dialog. */
+/**
+ * Starts the scene as the first run after install: no sign-in, no saved data, no answered permission dialog.
+ *
+ * ```ts
+ * // in a scene
+ * given: [freshInstall()];
+ * ```
+ *
+ * No options.
+ */
 export function freshInstall(): PreconditionParts {
   return { member: 'fresh-install' };
 }

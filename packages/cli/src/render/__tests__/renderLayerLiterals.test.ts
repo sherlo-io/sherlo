@@ -1817,37 +1817,6 @@ const PINS: Pin[] = [
   },
 
   {
-    kind: 'scene-run-line',
-    what: '`sherlo capture --all-scenes --stop-on-repeat` - the same cause again: the run stops there and says how many scenes were not run',
-    segment: {
-      kind: 'scene-run-line',
-      line: {
-        sceneId: 'kindred--chat-empty',
-        ending: 'never-reached',
-        ready: 'chat.input.message',
-        refused: 1,
-        sameCause: {
-          remaining: 1,
-          cause: 'the app thinks it is offline',
-          fake: 'rule: GET generate_204',
-          stopped: true,
-        },
-      },
-    },
-    stream: 'stdout',
-    prints: [
-      [
-        `${ESC}[31m✖${ESC}[39m  ${ESC}[1mkindred--chat-empty${ESC}[22m never reached - no view chat.input.message showed${ESC}[2m · 1 refused${ESC}[22m`,
-      ],
-      [`${ESC}[33m◦${ESC}[39m  1 more scene not run, same cause: the app thinks it is offline`],
-      ['     rule: GET generate_204'],
-      [
-        `${ESC}[2m   Paste it once where the scenes share their mocks, then capture again.${ESC}[22m`,
-      ],
-    ],
-  },
-
-  {
     kind: 'all-scenes-summary',
     what: '`sherlo capture --all-scenes` closing lines - a blank line, the counts, the dim line saying where the files are, a blank line',
     segment: {

@@ -291,7 +291,9 @@ describe('the command timeout', () => {
 
     // A command that keeps the timeout does take it, so the zero above means something.
     const emptyFolder = fs.mkdtempSync(path.join(os.tmpdir(), 'sherlo-timeout-'));
-    await runCli('suggest', '--dir', emptyFolder, '--json');
+    const restore = installProjectFiles({ root: () => emptyFolder });
+    await runCli('suggest', '--json');
+    restore();
     fs.rmSync(emptyFolder, { recursive: true, force: true });
     expect(timedCommands.count).toBe(1);
   });
@@ -406,7 +408,7 @@ describe('scenes by the team flag', () => {
       await runCli(command, '--help');
 
       expect(stdout, command).toContain('--story');
-      expect(stdout, command).not.toMatch(/scene|--png|--stop-on-repeat/i);
+      expect(stdout, command).not.toMatch(/scene|--png/i);
     }
   });
 
@@ -417,7 +419,7 @@ describe('scenes by the team flag', () => {
 
     stdout = '';
     await runCli('capture', '--help');
-    for (const option of ['--scene', '--all-scenes', '--stop-on-repeat', '--discover', '--png']) {
+    for (const option of ['--scene', '--all-scenes', '--discover', '--png']) {
       expect(stdout, option).toContain(option);
     }
   });
@@ -435,14 +437,25 @@ describe('scenes by the team flag', () => {
     );
 
     teamAnswers(true);
-    await runCli('suggest', '--dir', folder, '--json');
+    await runCli('suggest', '--json');
     expect(JSON.parse(stdout).items.map((item: { kind: string }) => item.kind)).toContain('scene');
 
     forgetScenesFlag();
     teamAnswers(false);
     stdout = '';
-    await runCli('suggest', '--dir', folder, '--json');
+    await runCli('suggest', '--json');
     const kinds = JSON.parse(stdout).items.map((item: { kind: string }) => item.kind);
     expect(kinds).toEqual(['story']);
+  });
+});
+
+describe('the package', () => {
+  it('offers no library entry: it is run, never imported', () => {
+    const manifest = JSON.parse(
+      fs.readFileSync(path.resolve(__dirname, '../../package.json'), 'utf8')
+    );
+    expect(manifest.main).toBeUndefined();
+    expect(manifest.types).toBeUndefined();
+    expect(manifest.exports).toEqual({ './package.json': './package.json' });
   });
 });

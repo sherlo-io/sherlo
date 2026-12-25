@@ -22,7 +22,6 @@ import type { StoryMocks } from '../../mocking/mockDeclaration';
 import { given, partsOf } from '../../preconditions';
 import type { PreconditionParts } from '../../preconditions';
 import { mockClock } from '../../mocking/clock';
-import { mockRandom } from '../../mocking/random';
 
 const SCENE_FILE = './src/chat.scenes.tsx';
 const SCENE_ID = 'chat--conversation';
@@ -168,18 +167,15 @@ describe('mocks resolve in a scene file', () => {
     expect(origins).toEqual(['scene file', 'shared', 'scene file', 'shared']);
   });
 
-  it("a scene's clock and random numbers are fixed the moment its mocks go on, before the app's first module", () => {
+  it("a scene's clock is fixed the moment its mocks go on, before the app's first module", () => {
     bundlerStartedHaving([]);
     const moment = '2020-01-02T03:04:05.000Z';
 
     // A loop the app starts on its first frame reads the clock straight after this call, with no
     // import awaited: a clock that only arrived later gave each capture its own angle.
-    activateSceneMocks(SCENE_ID, [inScene([mockClock(moment), mockRandom(42)])], SCENE_FILE);
-    const firstRandom = Math.random();
+    activateSceneMocks(SCENE_ID, [inScene([mockClock(moment)])], SCENE_FILE);
 
     expect(Date.now()).toBe(Date.parse(moment));
-    activateSceneMocks(SCENE_ID, [inScene([mockClock(moment), mockRandom(42)])], SCENE_FILE);
-    expect(Math.random()).toBe(firstRandom);
   });
 
   it('two copies of the mock registry fail loudly', async () => {

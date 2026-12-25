@@ -88,14 +88,12 @@ function build({
   settings = {},
   command = 'test',
   cacheDirFlag,
-  parallelBuildsFlag,
   fingerprints = { android: { hash: FINGERPRINT }, ios: { hash: FINGERPRINT } },
 }: {
   toBuild: PlatformToBuild[];
   settings?: BuildSettings;
   command?: 'test' | 'build';
   cacheDirFlag?: string;
-  parallelBuildsFlag?: boolean;
   fingerprints?: BaseFingerprints;
 }) {
   return buildApps({
@@ -106,7 +104,6 @@ function build({
     command,
     storedPlatformRows: [],
     ...(cacheDirFlag ? { cacheDirFlag } : {}),
-    ...(parallelBuildsFlag ? { parallelBuildsFlag } : {}),
   });
 }
 
@@ -660,10 +657,6 @@ describe('sherlo test builds the app on this machine', () => {
 
     mostAtOnce = 0;
     await build({ toBuild: BOTH, settings: { parallel: true } });
-    expect(mostAtOnce).toBe(2);
-
-    mostAtOnce = 0;
-    await build({ toBuild: BOTH, parallelBuildsFlag: true });
     expect(mostAtOnce).toBe(2);
 
     expect(builder.hostSystem).toHaveBeenCalled();

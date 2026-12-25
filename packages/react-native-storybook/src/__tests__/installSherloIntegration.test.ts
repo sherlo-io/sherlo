@@ -12,6 +12,8 @@
  *  - testing + disabled → + WITHSTORYBOOK_DISABLED
  */
 
+import { readFileSync } from 'fs';
+import { resolve } from 'path';
 import {
   __getSentMessages,
   __resetConnection,
@@ -53,6 +55,17 @@ describe('installSherloIntegration - mode guard', () => {
     __setNativeMode('storybook');
     await import('../index');
     expect(getSentActions()).toEqual(['hello']);
+  });
+});
+
+describe('the public entry', () => {
+  // Metro puts every import above a module's own statements, and the last import of the entry runs
+  // a scene file that imports the entry back: a value declared here would not be there yet.
+  it('declares no public value of its own, only re-exports them', () => {
+    const entry = readFileSync(resolve(__dirname, '../index.ts'), 'utf8');
+
+    expect(entry).not.toMatch(/^export (const|let|var|function|class|default)\b/m);
+    expect(entry).toContain("} from './publicCalls';");
   });
 });
 

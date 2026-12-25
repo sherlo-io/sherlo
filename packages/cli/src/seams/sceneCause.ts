@@ -56,22 +56,21 @@ function stepName(step: PlayMissing): string {
   return `swipe ${step.direction} on ${step.swipe}`;
 }
 
-/** How many scenes in a row ending with one cause make a run warn, or stop with `--stop-on-repeat`. */
+/** How many scenes in a row ending with one cause make a run warn. */
 export const REPEAT_LIMIT = 2;
 
 /** What a run of every scene remembers of the causes so far: the last one, how long it has run, whether it warned. */
 export type CauseStreak = { cause?: string; count: number; warned: boolean };
 
 /**
- * The streak after one more scene, and whether that scene is the one to warn (once per run) or the
- * run is on a repeat. A scene with no cause, or another cause, starts the count again.
+ * The streak after one more scene, and whether that scene is the one to warn (once per run). A
+ * scene with no cause, or another cause, starts the count again.
  */
 export function streakAfter(
   streak: CauseStreak,
   cause: string | undefined
-): { streak: CauseStreak; repeated: boolean; warn: boolean } {
+): { streak: CauseStreak; warn: boolean } {
   const count = cause === undefined ? 0 : cause === streak.cause ? streak.count + 1 : 1;
-  const repeated = count >= REPEAT_LIMIT;
-  const warn = repeated && !streak.warned;
-  return { streak: { cause, count, warned: streak.warned || warn }, repeated, warn };
+  const warn = count >= REPEAT_LIMIT && !streak.warned;
+  return { streak: { cause, count, warned: streak.warned || warn }, warn };
 }

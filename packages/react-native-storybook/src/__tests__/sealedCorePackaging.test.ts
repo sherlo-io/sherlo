@@ -326,11 +326,12 @@ describe('what the published package carries', () => {
     const exportsMap = JSON.parse(
       fs.readFileSync(path.join(unpackedPackageDir, 'package.json'), 'utf8')
     ).exports;
-    for (const entryName of ['./metro/withStorybook', './metro/polyfill']) {
+    for (const entryName of ['./metro/withStorybook']) {
       expect(fs.existsSync(path.join(unpackedPackageDir, exportsMap[entryName].default))).toBe(
         true
       );
     }
+    expect(fs.existsSync(path.join(unpackedPackageDir, 'dist-metro', 'polyfill.js'))).toBe(true);
   });
 
   it('the published Xcode project reader loads with plain Node from the package root, where the linking config finds it', (context) => {
@@ -367,11 +368,8 @@ describe('what the published package carries', () => {
     if (!hasThePacks) context.skip();
     const { unpackedPackageDir, packedFiles } = theNpmPack();
 
-    const exportsMap = JSON.parse(
-      fs.readFileSync(path.join(unpackedPackageDir, 'package.json'), 'utf8')
-    ).exports;
     const { attach, PROTOCOL_VERSION } = require(
-      path.join(unpackedPackageDir, exportsMap['./metro/sherloLine'].require)
+      path.join(unpackedPackageDir, 'dist-metro', 'sherloLine.js')
     );
     expect(typeof attach).toBe('function');
     expect(PROTOCOL_VERSION).toBe(1);

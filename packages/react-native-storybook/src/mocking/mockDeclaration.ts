@@ -1,43 +1,16 @@
-import type { NetworkMockDeclaration } from './networkDeclaration';
 import { mergeDefinitions } from './mergeDefinitions';
-import { DeepPartial, MockDefinition, MockSet, MOCKED_MODULE_KEY } from './types';
+import { MOCKED_MODULE_KEY } from './types';
+import type {
+  DeepPartial,
+  MockDeclaration,
+  MockDefinition,
+  MockSet,
+  ModuleMockDeclaration,
+  NetworkMockDeclaration,
+  StoryMocks,
+} from '../interface';
 
-/**
- * One module mock a story hands over: the module it stands in for, and what to serve for it.
- *
- * `moduleKey` answers the name of that module. A declaration made by `mock` learns the name
- * by awaiting its own import: the bundler has redirected that import to the module's shim,
- * and the shim answers `MOCKED_MODULE_KEY` with the key it was made for. So the name is never
- * a string the story wrote, and never the importer's source text read back as one.
- *
- * `specifierAsWritten` is the module the import names, as the story file wrote it. The bundler's
- * transform of story files hands it to `mock` (metro/mockSpecifierTransformer.js), so it is as new
- * as the file. It names the module in a failure when no shim answered, and never decides which
- * mock applies.
- *
- * `keyAtDeclaration` is the key of a declaration that mocks no module and so waits for no import
- * (`mockClock`, `mockRandom`): a scene's boot installs it at once, before the app's first module,
- * so a loop the app starts on its first frame already reads the frozen clock.
- */
-export interface ModuleMockDeclaration {
-  kind: 'module';
-  moduleKey: () => Promise<string | undefined>;
-  definition: MockDefinition;
-  specifierAsWritten?: string;
-  keyAtDeclaration?: string;
-}
-
-/**
- * One mock a story hands over, of whichever kind: a module's exports (`mock`) or a network rule
- * (`mockRequest`). `kind` is what tells them apart everywhere both travel in one list.
- */
-export type MockDeclaration = ModuleMockDeclaration | NetworkMockDeclaration;
-
-/**
- * A story's mocks: the declarations it lists, or the older object keyed by module-name
- * strings, which stays accepted and stays untyped.
- */
-export type StoryMocks = MockDeclaration[] | MockSet;
+export type { MockDeclaration, ModuleMockDeclaration, StoryMocks } from '../interface';
 
 export function isModuleDeclaration(
   declaration: MockDeclaration
@@ -94,17 +67,6 @@ export function specifierInUnshimmedName(key: string): string | undefined {
   return quoted ? (JSON.parse(quoted[0]) as string) : undefined;
 }
 
-/**
- * Declare a mock for the module `importModule` imports.
- *
- * `M` is inferred from the import expression, so `definition` is checked against the module's
- * own exports, at any depth: a part the module does not have, or a part of the wrong shape, is an
- * error in the editor before anything runs. The definition names only the parts it changes; every
- * other part stays the real one. It is either those parts, or a factory that receives the real
- * module and returns them.
- *
- *   mocks: [mock(() => import('./whoAmI'), { whoAmI: () => 'Ada Lovelace' })]
- */
 export function mock<M>(
   importModule: () => Promise<M>,
   definition: DeepPartial<M> | ((original: M) => DeepPartial<M>)

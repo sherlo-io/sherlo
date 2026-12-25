@@ -56,19 +56,6 @@
       "require": "./dist/mocking/index.js",
       "default": "./dist/mocking/index.js"
     },
-    "./metro/detectStorybookSetup": {
-      "require": "./dist-metro/detectStorybookSetup.js",
-      "default": "./dist-metro/detectStorybookSetup.js"
-    },
-    "./metro/polyfill": {
-      "require": "./dist-metro/polyfill.js",
-      "default": "./dist-metro/polyfill.js"
-    },
-    "./metro/sherloLine": {
-      "types": "./metro/sherloLine.d.ts",
-      "require": "./dist-metro/sherloLine.js",
-      "default": "./dist-metro/sherloLine.js"
-    },
     "./dist/getStorybook/index.js": "./dist/getStorybook/index.js",
     "./dist/addStorybookToDevMenu.js": "./dist/addStorybookToDevMenu.js",
     "./dist/SherloModule.js": "./dist/SherloModule.js",

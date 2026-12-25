@@ -23,7 +23,6 @@ import {
 import {
   BUILD_CACHE_OPTION,
   BUILD_COMMAND,
-  PARALLEL_BUILDS_OPTION,
   PLATFORM_OPTION,
   RUN_ID_OPTION,
 } from './commands/test/appBuild/buildSettings';
@@ -69,7 +68,6 @@ import {
   PREVIEW_COMMAND,
   SUGGEST_COMMAND,
   ALL_OPTION,
-  DIR_OPTION,
   FACTS_OPTION,
   COVERAGE_COMMAND,
   JSON_OPTION,
@@ -382,11 +380,6 @@ const OPTION_DEFINITION: Record<string, [string, string]> = {
       `${CACHE_DIR_ENV_VAR}, else in the computer's cache folder). A build whose native code and build settings are ` +
       'unchanged is taken from here instead of compiled.',
   ],
-  [PARALLEL_BUILDS_OPTION]: [
-    '--parallel-builds',
-    'Build Android and iOS at the same time instead of one after the other. Needs a ' +
-      'machine with the memory for two compilers.',
-  ],
   [WRITE_OPTION]: [
     `--${WRITE_OPTION} <file>`,
     'Write the digests and their pre-image (native sources, lockfiles, autolinked modules, ' +
@@ -438,7 +431,7 @@ function addSuggestCommand(program: Command) {
   addCommand({
     program,
     command: SUGGEST_COMMAND,
-    options: [DIR_OPTION, ALL_OPTION, FACTS_OPTION, JSON_OPTION],
+    options: [ALL_OPTION, FACTS_OPTION, JSON_OPTION],
     action: suggest,
   });
 }
@@ -519,7 +512,6 @@ function addTestCommand(program: Command) {
       PLATFORM_OPTION,
       RUN_ID_OPTION,
       BUILD_CACHE_OPTION,
-      PARALLEL_BUILDS_OPTION,
       ...devtoolsOptions,
     ],
     // `withTimeout: false`: the first build of an app can run past the command timeout, and it ends
@@ -555,13 +547,7 @@ function addBuildCommand(program: Command) {
   addCommand({
     program,
     command: BUILD_COMMAND,
-    options: [
-      CONFIG_OPTION,
-      PROJECT_ROOT_OPTION,
-      PLATFORM_OPTION,
-      BUILD_CACHE_OPTION,
-      PARALLEL_BUILDS_OPTION,
-    ],
+    options: [CONFIG_OPTION, PROJECT_ROOT_OPTION, PLATFORM_OPTION, BUILD_CACHE_OPTION],
     // The intro comes first, as on `sherlo test`.
     action: (options) => {
       printTheLogoInATerminal();

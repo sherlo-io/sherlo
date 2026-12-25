@@ -127,7 +127,7 @@ function knownAtBundlerStart(mocks: StoryMocks, filePath: string): MockSet {
 }
 
 // Each module mock of `declarations` whose stand-in's name the scan recorded, by that name, and
-// each that names its key itself (the clock, the random numbers); a later declaration of the same
+// each that names its key itself (the clock); a later declaration of the same
 // module wins, as resolveDeclarations has it.
 function moduleMocksKnownAtBundlerStart(
   declarations: MockDeclaration[],

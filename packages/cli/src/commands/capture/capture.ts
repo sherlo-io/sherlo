@@ -19,7 +19,6 @@ import {
   PNG_OPTION,
   PORT_OPTION,
   SCENE_OPTION,
-  STOP_ON_REPEAT_OPTION,
   STORY_OPTION,
   TREE_OPTION,
   allScenesRefusal,
@@ -27,7 +26,6 @@ import {
   listRefusal,
   pngWithoutSceneRefusal,
   sceneWithStoryRefusal,
-  stopOnRepeatRefusal,
 } from '../../constants';
 import { throwError } from '../../helpers';
 import getCwd from '../../helpers/getCwd';
@@ -75,9 +73,6 @@ async function capture(passedOptions: CaptureOptions): Promise<void> {
       throwError({ message: allScenesRefusal() });
     }
     return captureEveryScene(passedOptions);
-  }
-  if (passedOptions[STOP_ON_REPEAT_OPTION]) {
-    throwError({ message: stopOnRepeatRefusal() });
   }
   if (sceneId && storyId) {
     throwError({ message: sceneWithStoryRefusal('capture') });
@@ -207,8 +202,8 @@ async function captureScene(sceneId: string, passedOptions: CaptureOptions): Pro
  * `sherlo capture --all-scenes` - every scene the app declares, one after another, each kept the
  * same way. The scenes are read where `--scene` finds one. Each prints one line as it finishes
  * (../../render/capturedAllScenes); a scene failing for the cause the one before it did warns
- * once and the run carries on - or stops, with `--stop-on-repeat` - and a closing summary counts
- * the endings and says where the captures are.
+ * once and the run carries on, and a closing summary counts the endings and says where the
+ * captures are.
  */
 async function captureEveryScene(passedOptions: CaptureOptions): Promise<void> {
   const sceneIds = sceneIdsOfApp(getCwd());
@@ -231,17 +226,8 @@ async function captureEveryScene(passedOptions: CaptureOptions): Promise<void> {
     failed = failed || sceneFailed(answer, discover);
     counts[outcomeOf(answer.kind)] += 1;
     const remaining = sceneIds.length - index - 1;
-    const stopOnRepeat = passedOptions[STOP_ON_REPEAT_OPTION] === true;
-    const after = lineAfterScene(
-      sceneId,
-      answer,
-      sceneCauseOf(answer),
-      remaining,
-      stopOnRepeat,
-      streak
-    );
+    const after = lineAfterScene(sceneId, answer, sceneCauseOf(answer), remaining, streak);
     streak = after.streak;
-    const { stopping } = after;
     if (asJson) scenes.push({ sceneId, record });
     else emit({ kind: 'scene-run-line', line: after.line });
     // Code that does not build fails every scene the same way: it is said once, before the rest run.
@@ -252,7 +238,6 @@ async function captureEveryScene(passedOptions: CaptureOptions): Promise<void> {
       });
       break;
     }
-    if (stopping) break;
   }
   if (asJson) {
     // One document for the whole run; each scene's record is what `--scene <id> --json` prints.

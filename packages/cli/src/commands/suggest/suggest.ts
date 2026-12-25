@@ -7,7 +7,7 @@
  * `--facts <file>` prints what to know to write the test of one screen (./screenFacts).
  */
 import path from 'path';
-import { ALL_OPTION, DIR_OPTION, FACTS_OPTION, JSON_OPTION } from '../../constants';
+import { ALL_OPTION, FACTS_OPTION, JSON_OPTION } from '../../constants';
 import { throwError } from '../../helpers';
 import getCwd from '../../helpers/getCwd';
 import { openAppTypes, readAppFiles } from '../../seams/coverageScan';
@@ -18,7 +18,6 @@ import { scenesOn } from '../../helpers/sceneOptions';
 import { suggestItems, topOfEachKind, type SuggestItem } from './suggestItems';
 
 export type SuggestOptions = {
-  [DIR_OPTION]?: string;
   [ALL_OPTION]?: boolean;
   [FACTS_OPTION]?: string;
   [JSON_OPTION]?: boolean;
@@ -62,7 +61,7 @@ function line(rank: number, item: SuggestItem, widths: { name: number; file: num
 }
 
 async function suggest(passedOptions: SuggestOptions): Promise<void> {
-  const root = path.resolve(passedOptions[DIR_OPTION] ?? getCwd());
+  const root = path.resolve(getCwd());
   const { files, tsconfig } = await readAppFiles(root);
 
   const factsFile = passedOptions[FACTS_OPTION];

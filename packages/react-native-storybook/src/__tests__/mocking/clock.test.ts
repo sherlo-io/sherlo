@@ -1,6 +1,6 @@
 /**
- * A story freezes the clock to a moment and seeds random, so a screen that shows a date or a
- * shuffle shows the same thing every time.
+ * A story freezes the clock to a moment, so a screen that shows a date shows the same thing every
+ * time.
  */
 const { mockGetMode } = vi.hoisted(() => ({ mockGetMode: vi.fn() }));
 
@@ -17,7 +17,6 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { activateStoryMocks } from '../../mocking/activateStoryMocks';
 import { clearMocks } from '../../mocking/registry';
 import { mockClock } from '../../mocking/clock';
-import { mockRandom } from '../../mocking/random';
 import { resolveDeclarations } from '../../mocking/mockDeclaration';
 
 afterEach(() => {
@@ -55,43 +54,13 @@ describe('the clock is frozen by the story', () => {
   });
 });
 
-describe('random is seeded by the story', () => {
-  it('random repeats the same sequence from the seed on every activation', async () => {
-    mockGetMode.mockReturnValue('testing');
-
-    activateStoryMocks(await resolveDeclarations([mockRandom(42)]));
-    const first = [Math.random(), Math.random(), Math.random()];
-
-    activateStoryMocks(await resolveDeclarations([mockRandom(42)]));
-    const second = [Math.random(), Math.random(), Math.random()];
-
-    expect(second).toEqual(first);
-  });
-
-  it('leaving the story restores the real random', async () => {
-    mockGetMode.mockReturnValue('testing');
-    const realRandom = Math.random;
-
-    activateStoryMocks(await resolveDeclarations([mockRandom(42)]));
-    expect(Math.random).not.toBe(realRandom);
-
-    activateStoryMocks({});
-
-    expect(Math.random).toBe(realRandom);
-  });
-});
-
-describe('the clock and random follow the story', () => {
-  it('neither is installed outside testing and storybook mode', async () => {
+describe('the clock follows the story', () => {
+  it('the clock is not installed outside testing and storybook mode', async () => {
     mockGetMode.mockReturnValue('default');
-    const realRandom = Math.random;
     const realDate = Date;
 
-    activateStoryMocks(
-      await resolveDeclarations([mockClock('2020-01-02T03:04:05.000Z'), mockRandom(42)])
-    );
+    activateStoryMocks(await resolveDeclarations([mockClock('2020-01-02T03:04:05.000Z')]));
 
-    expect(Math.random).toBe(realRandom);
     expect(Date).toBe(realDate);
   });
 });

@@ -64,9 +64,47 @@ export type SceneFile = {
 };
 
 /**
- * The one function a scene file calls: `export default scenes({ scenes: { Conversation: {...} } })`.
- * It records what it is given and runs nothing; the bundler lists the scene names while it bundles,
- * and the play steps are built from this record when a scene is opened.
+ * Describes whole screens of the app: what each starts from, how to get there and when it is ready. It is written in a scene file beside the screen.
+ *
+ * ```ts
+ * // Inbox.scenes.ts
+ * import { scenes, signedOut } from '@sherlo/react-native-storybook/scenes';
+ *
+ * export default scenes({
+ *   scenes: {
+ *     Welcome: {
+ *       given: [signedOut()],
+ *       play: [{ tap: 'sign-in-button' }],
+ *       ready: { text: 'Your email' },
+ *     },
+ *   },
+ * });
+ * ```
+ *
+ * | Field | Default | What it is |
+ * | --- | --- | --- |
+ * | `given` | none | What the scene starts from: mocks, start states, permissions, location, the member. A later entry wins |
+ * | `play` | none | Steps that lead to the screen: `tap`, `longPress`, `type`, `swipe`, `open`, `ready` |
+ * | `ready` | none | What must be on the screen before the picture: `testID`, `text`, `label`, and `gone` for test ids that must have left. Each is a text or a list. A plain text means a test id |
+ * | `ready.timeoutMs` | `30000` | How long to wait |
+ * | `ready.requestsIdle` | waits | `false` stops waiting for requests in flight |
+ *
+ * `given` also takes `device.permissions` (`camera`, `microphone`, `photos`, `contacts`, `location`, `notifications`, `calendar`, each `granted` or `denied`) and `device.location` (`latitude`, `longitude`).
+ *
+ * A scene's id is the file name and the scene name, for example `inbox--welcome`.
+ *
+ * What goes wrong, while bundling:
+ *
+ * - `Two scenes have the id <id>: <key> in <file> and <key> in <file>. Give one of them another name.`
+ * - `Scene file <file>: <where> has a "<setup|device|mocks>" key, which scenes no longer take. List what the scene starts from in "given" instead, such as given: [signedOut(), mock(...)].`
+ * - `Scene file <file>: scene <name> has an input "<input>", which a scene does not take (given, play, ready).`
+ * - `Scene file <file>: ... has a "play" step "<kind>", which is no step (tap, longPress, type, swipe, open, ready).` A `swipe` in a direction that does not exist is refused the same way.
+ * - `Scene file <file>: the <device|member> of scene <name> must be known when the bundle is made (plain values, or functions of the team that return them), because the phone is set before the app starts.`
+ *
+ * What goes wrong, on the phone:
+ *
+ * - `Scene <id> could not play step <n> of <total> (<step>): <reason>`, where the reason is for example `no visible view with <target> after 5 s`, `"<x>" is not a link (expected scheme://path)` or `needs a ready after it (a ready step, or the scene's ready)`
+ * - `Story <id> was not ready after <seconds> s: <reasons>.`
  */
 export function scenes(file: SceneFile): SceneFile {
   return file;

@@ -368,6 +368,13 @@ describe('package.json exports map - deep-import subpaths', () => {
     expect(exports['./dist/*/index.js']).toBeUndefined();
   });
 
+  it('offers no entry for a file that is loaded by its path', () => {
+    const exports = pkgJson.exports as Record<string, unknown>;
+    expect(exports['./metro/detectStorybookSetup']).toBeUndefined();
+    expect(exports['./metro/polyfill']).toBeUndefined();
+    expect(exports['./metro/sherloLine']).toBeUndefined();
+  });
+
   for (const { subpath, resolvedFile } of DEEP_IMPORTS) {
     it(`explicit export exists for ${subpath}`, () => {
       const exports = pkgJson.exports as Record<string, unknown>;

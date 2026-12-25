@@ -215,7 +215,7 @@ function runInstalledFingerprint(projectDir) {
     [
       'let computeBaseFingerprint;',
       'try {',
-      "  ({ computeBaseFingerprint } = require('sherlo'));",
+      "  ({ computeBaseFingerprint } = require('./node_modules/sherlo/dist/index.js'));",
       '} catch (error) {',
       "  console.log('SHERLO_CLI_LOAD_CRASH ' + (error && error.message ? error.message : String(error)));",
       '  process.exit(0);',

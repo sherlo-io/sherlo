@@ -8,8 +8,8 @@
  *      Java 17 or newer and an Android SDK, and an iOS workspace with more than one scheme needs the
  *      config to name one. A run that cannot finish stops here, having spent nothing. A platform
  *      built by the project's own command is not checked: the machine is that command's business.
- *   2. PER PLATFORM, ONE AFTER THE OTHER (unless `build.parallel` or `--parallel-builds` asks for both at once - two compilers at once fight
- *      for the same cores and memory):
+ *   2. PER PLATFORM, ONE AFTER THE OTHER (unless `build.parallel` asks for both at once - two
+ *      compilers at once fight for the same cores and memory):
  *        - the local build cache (./cacheFolder), keyed by the platform, the base fingerprint and
  *          the build settings - a hit compiles nothing, and no fingerprint skips it;
  *        - `expo prebuild` for an Expo app whose native folder is not there, taken away again after;
@@ -72,7 +72,6 @@ export async function buildApps({
   settings,
   fingerprints,
   cacheDirFlag,
-  parallelBuildsFlag,
   command,
   project,
   storedPlatformRows,
@@ -84,8 +83,6 @@ export async function buildApps({
   fingerprints: BaseFingerprints;
   /** `--build-cache <dir>`, when the command line names one. */
   cacheDirFlag?: string;
-  /** `--parallel-builds`: build every platform at once, as `build.parallel` does. */
-  parallelBuildsFlag?: boolean;
   /** Which command builds: `sherlo build` only keeps the app build in the cache, and says so. */
   command: AppBuildCommand;
   /**
@@ -295,7 +292,7 @@ export async function buildApps({
     if (iosPick?.configuration) iosConfiguration = iosPick.configuration.name;
   }
 
-  if (settings.parallel || parallelBuildsFlag) {
+  if (settings.parallel) {
     await Promise.all(toBuild.map(buildOnePlatform));
   } else {
     for (const platformToBuild of toBuild) {

@@ -14,30 +14,33 @@
  */
 import { Alert } from 'react-native';
 
-import type { ModuleMockDeclaration } from './mocking/mockDeclaration';
-import type { DeepPartial } from './mocking/types';
 import type {
+  DeepPartial,
+  ModuleMockDeclaration,
   NetworkMockDeclaration,
   RequestAnswer,
   RequestMatcher,
   SocketAnswer,
   SocketMatcher,
-} from './mocking/networkDeclaration';
-import type { ReadyOutcome } from './storyReady';
-import type { ReadyRule } from './types';
+  StartState,
+} from './interface';
 
-export type { MockDeclaration } from './mocking/mockDeclaration';
 export type {
+  DeepPartial,
   HttpMethod,
+  MockDeclaration,
+  ModuleMockDeclaration,
   NetworkMockDeclaration,
   NetworkRule,
   RequestAnswer,
   RequestMatcher,
+  SherloParameters,
   SocketAnswer,
   SocketMatcher,
   SocketRule,
-} from './mocking/networkDeclaration';
-export type * from './types';
+  StartState,
+  StorybookViewMode,
+} from './interface';
 
 export const isStorybookMode = false;
 
@@ -61,11 +64,6 @@ export function mock<M>(
   };
 }
 
-// No fake runs in a build without Sherlo, so there is no real part to reach.
-export function original(_self: unknown, _key: PropertyKey): unknown {
-  return undefined;
-}
-
 export function mockRequest<Body = unknown>(
   matcher: RequestMatcher,
   answer: RequestAnswer<Body>
@@ -80,14 +78,6 @@ mockRequest.socket = (matcher: SocketMatcher, answer: SocketAnswer): NetworkMock
   socket: { matcher, answer },
 });
 
-// Type-only, erased at build: nothing of ./storyReady reaches a build without Sherlo.
-export type { ReadyOutcome } from './storyReady';
-
-/** Nothing is on screen to wait for in a build without Sherlo: it answers that the views are shown. */
-export function awaitReady(_rule: string | ReadyRule): Promise<ReadyOutcome> {
-  return Promise.resolve({ outcome: 'shown' });
-}
-
 export function mockClock(moment: string | number | Date): ModuleMockDeclaration {
   return {
     kind: 'module',
@@ -96,29 +86,9 @@ export function mockClock(moment: string | number | Date): ModuleMockDeclaration
   };
 }
 
-export function mockRandom(seed: number): ModuleMockDeclaration {
-  return {
-    kind: 'module',
-    moduleKey: () => Promise.resolve(undefined),
-    definition: { seed } as ModuleMockDeclaration['definition'],
-  };
-}
-
-export type { StartState } from './mocking/startState';
-
 // Nothing starts in a build without Sherlo: the precondition is shaped like one and never read.
-export function startState<T extends object>(
-  _target: T,
-  _fields: DeepPartial<T>
-): import('./mocking/startState').StartState {
+export function startState<T extends object>(_target: T, _fields: DeepPartial<T>): StartState {
   return { activate: () => undefined };
-}
-
-export class UnmockedRequestError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = 'UnmockedRequestError';
-  }
 }
 
 // The typecheck keeps this file's exports the SDK's own: a name the SDK exports and this file

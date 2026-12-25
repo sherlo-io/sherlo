@@ -1,6 +1,6 @@
 /**
  * The line of each scene in `sherlo capture --all-scenes` and what the run remembers between
- * scenes: a cause repeated by three scenes in a row warns once, and stops the run only when asked to.
+ * scenes: a cause repeated by two scenes in a row warns once.
  */
 import { describe, expect, it } from 'vitest';
 import { renderAllScenesSummary } from '../capturedAllScenes';
@@ -21,7 +21,6 @@ describe('the line a scene prints in a run of every scene', () => {
       { kind: 'scene', bootMs: 2000, settled: { ms: 900 }, reached: { ms: 1500 } },
       undefined,
       3,
-      false,
       START
     );
 
@@ -29,33 +28,22 @@ describe('the line a scene prints in a run of every scene', () => {
   });
 
   it('warns once when the second scene in a row never got ready for the same cause', () => {
-    const first = lineAfterScene('a', NEVER_REACHED, CAUSE, 3, false, START);
-    const second = lineAfterScene('b', NEVER_REACHED, CAUSE, 2, false, first.streak);
-    const third = lineAfterScene('c', NEVER_REACHED, CAUSE, 1, false, second.streak);
+    const first = lineAfterScene('a', NEVER_REACHED, CAUSE, 3, START);
+    const second = lineAfterScene('b', NEVER_REACHED, CAUSE, 2, first.streak);
+    const third = lineAfterScene('c', NEVER_REACHED, CAUSE, 1, second.streak);
 
     expect(first.line.sameCause).toBeUndefined();
     expect(second.line.sameCause).toMatchObject({ remaining: 2 });
     expect(third.line.sameCause).toBeUndefined();
   });
 
-  it('stops the run at a repeated cause only when asked to', () => {
-    const first = lineAfterScene('a', NEVER_REACHED, CAUSE, 3, true, START);
-    const second = lineAfterScene('b', NEVER_REACHED, CAUSE, 2, true, first.streak);
-    const notAsked = lineAfterScene('b', NEVER_REACHED, CAUSE, 2, false, first.streak);
-
-    expect(first.stopping).toBe(false);
-    expect(second.stopping).toBe(true);
-    expect(second.line.sameCause).toMatchObject({ stopped: true });
-    expect(notAsked.stopping).toBe(false);
-  });
-
   it('prints the paste hint only when the shared cause brings a fake to paste', () => {
-    const withFake = lineAfterScene('c', NEVER_REACHED, CAUSE, 1, false, {
+    const withFake = lineAfterScene('c', NEVER_REACHED, CAUSE, 1, {
       cause: CAUSE,
       count: 2,
       warned: false,
     });
-    const noFake = lineAfterScene('c', { kind: 'never-reached' }, CAUSE, 1, false, {
+    const noFake = lineAfterScene('c', { kind: 'never-reached' }, CAUSE, 1, {
       cause: CAUSE,
       count: 2,
       warned: false,

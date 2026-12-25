@@ -5,7 +5,6 @@
 import {
   ALL_OPTION,
   DEFAULT_BUNDLER_PORT,
-  DIR_OPTION,
   FACTS_OPTION,
   JSON_OPTION,
   LIST_OPTION,
@@ -52,7 +51,6 @@ export const LOCAL_COMMAND_OPTION_DEFINITION: Record<string, [string, string]> =
     `--${TIMEOUT_OPTION} <seconds>`,
     `How long \`--${WAIT_OPTION}\` waits for the app to report the story (default: 30)`,
   ],
-  [DIR_OPTION]: [`--${DIR_OPTION} <path>`, 'The app folder to read (default: where you stand)'],
   [ALL_OPTION]: [`--${ALL_OPTION}`, 'List every item, not the top 10'],
   [FACTS_OPTION]: [
     `--${FACTS_OPTION} <file>`,

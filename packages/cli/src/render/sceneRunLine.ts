@@ -29,10 +29,9 @@ export type SceneRunLine = {
   settledMs?: number;
   /**
    * This scene failed for the cause the one before it did: the scenes still to run may fail the same
-   * way. Said once per run, with the fake that answers the cause when there is one; `stopped` says
-   * the run stopped there (`--stop-on-repeat`) and the scenes still to run were not run.
+   * way. Said once per run, with the fake that answers the cause when there is one.
    */
-  sameCause?: { remaining: number; cause: string; fake?: string; stopped?: true };
+  sameCause?: { remaining: number; cause: string; fake?: string };
 };
 
 /** Coloured when called, not when loaded: the terminal's colour level is decided after the modules load. */
@@ -63,7 +62,7 @@ export function renderSceneRunLine(line: SceneRunLine): string[] {
       : []),
     ...(sameCause
       ? [
-          `${chalk.yellow('◦')}  ${sameCause.remaining} more ${sameCause.remaining === 1 ? 'scene' : 'scenes'} ${sameCause.stopped ? 'not run, same cause' : 'may fail the same way'}: ${sameCause.cause}`,
+          `${chalk.yellow('◦')}  ${sameCause.remaining} more ${sameCause.remaining === 1 ? 'scene' : 'scenes'} may fail the same way: ${sameCause.cause}`,
           // The fake is what the hint tells to paste: a cause with none has nothing to paste.
           ...(sameCause.fake
             ? [

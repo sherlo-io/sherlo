@@ -42,12 +42,6 @@ describe("the SDK's stand-in in a build without Sherlo", () => {
     expect(standIn.mockRequest({ url: 'https://example.com' }, { body: [] }).kind).toBe('network');
     expect(standIn.mockRequest.passthrough().kind).toBe('network');
     expect(standIn.mockClock('2020-01-02T03:04:05.000Z').kind).toBe('module');
-    expect(standIn.mockRandom(42).kind).toBe('module');
-
-    const refusal = new standIn.UnmockedRequestError('no rule');
-    expect(refusal).toBeInstanceOf(Error);
-    expect(refusal.name).toBe('UnmockedRequestError');
-    expect(refusal.message).toBe('no rule');
   });
 
   it("imports nothing of Sherlo's native module and nothing of Storybook", () => {
