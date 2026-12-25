@@ -15,9 +15,9 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('../../../helpers', () => ({
   getAppBuildUrl: vi.fn(() => 'http://app/build'),
-  handleClientError: mocks.handleClientError,
   reporting: { setTag: vi.fn() },
 }));
+vi.mock('../../shared/handleClientError', () => ({ default: mocks.handleClientError }));
 vi.mock('../../../seams/serverCalls', () => ({
   serverCalls: () => ({ openBuild: mocks.openBuild, getBuildStatus: mocks.getBuildStatus }),
 }));
@@ -99,6 +99,7 @@ describe('opening the test', () => {
 
   it('the test command takes no flag that asks for every story', async () => {
     vi.doUnmock('../../../helpers');
+    vi.doUnmock('../../shared/handleClientError');
     vi.doUnmock('../../../seams/serverCalls');
     vi.doUnmock('../closeTheRun');
     vi.doUnmock('../../../seams/surroundings');

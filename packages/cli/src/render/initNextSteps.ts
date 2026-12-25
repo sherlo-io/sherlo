@@ -82,7 +82,7 @@ export function renderNextSteps({
    */
   leftOutStory: string | null;
   /**
-   * The app's Storybook folder as the Metro wrapper finds it (../commands/init/steps/storybookFolder):
+   * The app's Storybook folder as the Metro wrapper finds it (../seams/storybookFolder):
    * `.rnstorybook`, or `.storybook` kept by an app upgraded from Storybook 8. Null when setup found
    * none: the steps then name no folder and no file in it, as any name would be a guess.
    */

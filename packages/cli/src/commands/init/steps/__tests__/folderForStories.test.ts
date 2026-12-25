@@ -4,7 +4,7 @@ import path from 'path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const app = vi.hoisted(() => ({ root: '' }));
-vi.mock('../../../../helpers', () => ({ getCwd: () => app.root }));
+vi.mock('../../../../seams/getCwd', () => ({ default: () => app.root }));
 vi.mock('../hasStoriesOfItsOwn', () => ({ firstStoryFile: () => null }));
 vi.mock('../../requirements/getDeclaredPackageVersion', () => ({ default: async () => null }));
 vi.mock('../rootComponentFile', () => ({

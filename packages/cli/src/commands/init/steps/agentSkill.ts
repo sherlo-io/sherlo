@@ -8,7 +8,7 @@
  * "(already done)".
  */
 import path from 'path';
-import { getCwd } from '../../../helpers';
+import getCwd from '../../../seams/getCwd';
 import { readTextIfThere } from '../../../helpers/installedPods';
 import { renderAgentSkillLine } from '../../../render/initSteps';
 import { workstation } from '../../../seams/workstation';

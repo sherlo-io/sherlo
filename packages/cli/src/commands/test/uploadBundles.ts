@@ -21,12 +21,13 @@
  * uploaded under. Neither is decided here.
  */
 import { Platform, StagedPlatformUploadUrls } from '@sherlo/api-types';
-import { handleClientError, reporting } from '../../helpers';
+import handleClientError from '../shared/handleClientError';
+import { reporting } from '../../helpers';
 import { nativeBuild } from '../../seams/nativeBuild';
 import type { PhoneSide } from '../../seams/phoneSide';
 import { serverCalls } from '../../seams/serverCalls';
-import type { BundleResult } from './buildBundle';
-import { type StagedUploadKeys } from './uploadStagedArtifacts';
+import type { BundleResult } from '../../seams/buildBundle';
+import { type StagedUploadKeys } from '../../seams/uploadStagedArtifacts';
 
 /**
  * The two effects the upload step performs, as parameters so an expectation

@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import deepenShallowClone from '../deepenShallowClone';
-import { ANCESTOR_LIMIT } from '../getGitInfo';
+import { ANCESTOR_LIMIT } from '../../seams/getGitInfo';
 import runShellCommand from '../runShellCommand';
 import fakeGit from './support/fakeGit';
 import GitFixture from './support/gitFixture';

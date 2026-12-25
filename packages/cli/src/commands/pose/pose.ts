@@ -66,9 +66,9 @@ import {
   type PlayChunk,
 } from './playClock';
 import { maskScreen } from './maskScreen';
-import flagValue from '../shared/flagValue';
+import flagValue from '../../helpers/flagValue';
 import exitAfterOutput from '../../helpers/exitAfterOutput';
-import resolveConfigPath from '../../helpers/getValidatedCommandParams/getNormalizedConfig/resolveConfigPath';
+import resolveConfigPath from '../shared/getValidatedCommandParams/getNormalizedConfig/resolveConfigPath';
 
 /**
  * The width a posed screen is drawn at.

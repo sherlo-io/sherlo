@@ -15,9 +15,9 @@ vi.mock('../../../../seams/bundler', () => ({
   bundler: () => ({ bundleFor: vi.fn(), gateMetadataFor: vi.fn() }),
 }));
 
-import { uploadFreshBundles } from '../../../../helpers/uploadFreshBundles';
-import { captureTranscript } from '../../../../helpers/transcriptSink';
-import waitForBuildResult, { readBuildScreenKind } from '../../../../helpers/waitForBuildResult';
+import { uploadFreshBundles } from '../../uploadFreshBundles';
+import { captureTranscript } from '../../../../seams/transcriptSink';
+import waitForBuildResult, { readBuildScreenKind } from '../../waitForBuildResult';
 import { renderVerdictPassed } from '../../../../render/verdictCloser';
 import {
   countBundleScenes,
@@ -25,7 +25,7 @@ import {
   countStoriesIn,
   titledStoryFilesIn,
   validateModuleManifestBuffer,
-} from '../../readModuleManifest';
+} from '../../../../seams/readModuleManifest';
 import { describeWhatRuns } from '../../../../render/testSteps';
 import { capturePerPlatform } from '../../capturePerPlatform';
 import { pushFactsOf } from '../pushFacts';

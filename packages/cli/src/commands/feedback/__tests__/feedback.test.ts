@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import feedback from '../feedback';
 import { AccountDisabledError } from '../../../helpers/accountDisabled';
-import { captureTranscript } from '../../../helpers/transcriptSink';
+import { captureTranscript } from '../../../seams/transcriptSink';
 import {
   installProjectFiles,
   posedProjectFiles,
@@ -17,9 +17,9 @@ import { installSavedLogins, posedSavedLogins } from '../../../seams/savedLogins
 import {
   installServerCalls,
   ServiceRefusedTokenError,
-  type FeedbackContext,
   type ServerCalls,
 } from '../../../seams/serverCalls';
+import type { FeedbackContext } from '../../../types';
 import { installSurroundings, posedSurroundings } from '../../../seams/surroundings';
 
 const SERVICE_ADDRESS = 'https://api.sherlo.io/graphql';

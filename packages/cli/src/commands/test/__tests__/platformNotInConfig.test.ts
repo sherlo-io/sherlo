@@ -7,14 +7,14 @@ const { mockEmit, mockGetNormalizedConfig, mockServerCalls } = vi.hoisted(() => 
   mockServerCalls: vi.fn(),
 }));
 
-vi.mock('../../../helpers/transcriptSink', () => ({ emit: mockEmit }));
-vi.mock('../../../helpers/getValidatedCommandParams/getNormalizedConfig', () => ({
+vi.mock('../../../seams/transcriptSink', () => ({ emit: mockEmit }));
+vi.mock('../../shared/getValidatedCommandParams/getNormalizedConfig', () => ({
   default: mockGetNormalizedConfig,
 }));
-vi.mock('../../../helpers/getValidatedCommandParams/getNormalizedOptions', () => ({
+vi.mock('../../shared/getValidatedCommandParams/getNormalizedOptions', () => ({
   default: (options: object) => options,
 }));
-vi.mock('../../../helpers/getValidatedCommandParams/getOptionsWithDefaults', () => ({
+vi.mock('../../shared/getValidatedCommandParams/getOptionsWithDefaults', () => ({
   default: (options: object) => options,
 }));
 // No call to the service may happen here: the seam is watched and must stay untouched.

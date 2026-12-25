@@ -7,7 +7,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { makeProjectSherloFolder } from '../cacheFolder';
+import { makeProjectSherloFolder } from '../../../../seams/cacheFolder';
 import { refuseWhenEasLeavesTheHandOverOut } from '../easHandOver';
 
 let projectRoot: string;

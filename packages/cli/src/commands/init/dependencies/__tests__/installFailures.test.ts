@@ -9,7 +9,7 @@ const workstationAnswers = vi.hoisted(() => ({
   sherloVersion: () => '3.0.1',
 }));
 
-vi.mock('../../../../helpers/getCwd', () => ({ default: () => projectRoot.path }));
+vi.mock('../../../../seams/getCwd', () => ({ default: () => projectRoot.path }));
 vi.mock('../../../../helpers/reporting', () => ({ default: { captureException: vi.fn() } }));
 vi.mock('../../../../helpers/spinner', () => ({
   default: () => {

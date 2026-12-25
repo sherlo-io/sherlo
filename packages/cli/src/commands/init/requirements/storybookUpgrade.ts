@@ -20,7 +20,7 @@
  */
 import { dirname, relative } from 'path';
 import { STORYBOOK_REACT_NATIVE_PACKAGE_NAME } from '../../../constants';
-import { getCwd } from '../../../helpers';
+import getCwd from '../../../seams/getCwd';
 import { compareCoreVersions, coreVersionParts } from '../../../helpers/isPackageVersionCompatible';
 import type { StorybookUpgrade } from '../../../render/initStorybookRefusals';
 import { workstation } from '../../../seams/workstation';

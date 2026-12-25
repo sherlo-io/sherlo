@@ -34,14 +34,7 @@ vi.mock('../../../helpers', async () => {
     describeDiffSources: stagedGate.describeDiffSources,
     getAppBuildUrl: vi.fn(() => 'http://app/build'),
     getBuildRunConfig: vi.fn(() => ({ ios: { devices: [], s3Key: 'unset' } })),
-    getGitInfo: vi.fn(async () => ({ commitHash: 'c', branchName: 'b', commitName: 'm' })),
     getPlatformsToTest: vi.fn(() => ['ios']),
-    getValidatedCommandParams: vi.fn(),
-    handleClientError: vi.fn((error) => {
-      throw error;
-    }),
-    logWarning: vi.fn(),
-    printSherloIntro: vi.fn(),
     reporting: {
       flush: vi.fn().mockResolvedValue(undefined),
       addBreadcrumb: vi.fn(),
@@ -50,28 +43,42 @@ vi.mock('../../../helpers', async () => {
     throwError: vi.fn(({ message }: { message: string }) => {
       throw new Error(message);
     }),
-    waitForBuildResult: vi.fn(async () => 0),
   };
 });
 
+vi.mock('../../../seams/surroundings', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  getGitInfo: vi.fn(async () => ({ commitHash: 'c', branchName: 'b', commitName: 'm' })),
+}));
+vi.mock('../../shared/getValidatedCommandParams', () => ({ default: vi.fn() }));
+vi.mock('../../shared/handleClientError', () => ({
+  default: vi.fn((error) => {
+    throw error;
+  }),
+}));
+vi.mock('../waitForBuildResult', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  default: vi.fn(async () => 0),
+}));
+
 vi.mock('../../../helpers/fingerprint', () => ({ computeBaseFingerprint: vi.fn() }));
-vi.mock('../buildBundle', () => ({
+vi.mock('../../../seams/buildBundle', () => ({
   buildBundleForPlatform: vi.fn(),
   buildGateMetadata: vi.fn(),
 }));
-vi.mock('../uploadStagedArtifacts', () => ({ default: vi.fn() }));
+vi.mock('../../../seams/uploadStagedArtifacts', () => ({ default: vi.fn() }));
 vi.mock('../appBuild/buildThenPush', () => ({
   buildThenPush: vi.fn(),
   splitRunKeyOf: vi.fn(() => null),
 }));
 
-import { getValidatedCommandParams as _getValidatedCommandParams } from '../../../helpers';
+import _getValidatedCommandParams from '../../shared/getValidatedCommandParams';
 import { computeBaseFingerprint as _computeBaseFingerprint } from '../../../helpers/fingerprint';
 import {
   buildBundleForPlatform as _buildBundleForPlatform,
   buildGateMetadata as _buildGateMetadata,
-} from '../buildBundle';
-import _uploadStagedArtifacts from '../uploadStagedArtifacts';
+} from '../../../seams/buildBundle';
+import _uploadStagedArtifacts from '../../../seams/uploadStagedArtifacts';
 import { buildThenPush as _buildThenPush } from '../appBuild/buildThenPush';
 
 const mockGetValidatedCommandParams = vi.mocked(_getValidatedCommandParams);

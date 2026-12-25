@@ -12,7 +12,7 @@
  */
 import path from 'path';
 import { EXPO_ROUTER_PACKAGE_NAME } from '../../../constants';
-import { getCwd } from '../../../helpers';
+import getCwd from '../../../seams/getCwd';
 import { isPathOfKind } from '../../../helpers/isFile';
 import getDeclaredPackageVersion from '../requirements/getDeclaredPackageVersion';
 import { firstStoryFile } from './hasStoriesOfItsOwn';

@@ -121,6 +121,8 @@ export const EAS_BUILD_ON_COMPLETE_COMMAND = 'eas-build-on-complete';
  * `sherlo eas-build-on-complete` too, which tells the two apart by the script it was run as.
  */
 export const EAS_BUILD_ON_CANCEL_SCRIPT = 'eas-build-on-cancel';
+/** `sherlo login` - a bare verb, like `test` and `init`. */
+export const LOGIN_COMMAND = 'login';
 export const FINGERPRINT_COMMAND = 'fingerprint';
 export const VIEW_COMMAND = 'view';
 /** The `project` resource group. It does nothing on its own - see the subcommands below. */
@@ -165,6 +167,26 @@ export const FULL_INIT_COMMAND = 'npx sherlo init';
 /** The port a React Native bundler serves on unless somebody moved it. */
 export const DEFAULT_BUNDLER_PORT = 8081;
 
+/**
+ * What the bundler's SHERLO_BUILD is set to for a push: Storybook alone, on
+ * Storybook's default setup. The CLI only writes this value; the SDK parses it.
+ */
+export const SHERLO_BUILD_FOR_PUSH = 'storybook';
+
+/**
+ * The starts of the messages the SDK throws when the bundler must stop on a setup
+ * problem: an unknown SHERLO_BUILD value, or no app entry file.
+ * bundlerSetupErrorMarkers.test.ts checks each against the SDK's own message.
+ */
+export const BUNDLER_SETUP_ERROR_MARKERS = [
+  'Unknown SHERLO_BUILD value',
+  "Sherlo could not find your app's entry file",
+] as const;
+
+/** Approved line `cli.test.bundler-setup-error`. */
+export const BUNDLER_SETUP_ERROR_LINE =
+  'The bundler stopped because of a setup problem. Its message above says what to fix.';
+
 /* OPTIONS */
 
 export const ANDROID_OPTION = 'android';
@@ -185,6 +207,7 @@ export const IOS_OPTION = 'ios';
  */
 export const LAYER_OPTION = 'layer';
 export const MESSAGE_OPTION = 'message';
+export const PLATFORM_OPTION = 'platform';
 export const PROFILE_OPTION = 'profile';
 export const PROJECT_ROOT_OPTION = 'projectRoot';
 export const TOKEN_OPTION = 'token';

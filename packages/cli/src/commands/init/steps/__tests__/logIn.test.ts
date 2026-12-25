@@ -1,6 +1,6 @@
 import ansiEscapes from 'ansi-escapes';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { captureTranscript } from '../../../../helpers/transcriptSink';
+import { captureTranscript } from '../../../../seams/transcriptSink';
 import { renderLoginLink } from '../../../../render/login';
 import { installBrowser, posedBrowser } from '../../../../seams/browser';
 import {
@@ -19,8 +19,8 @@ import logIn, { type Person } from '../logIn';
 const terminal = vi.hoisted(() => ({ isOne: false }));
 
 // The one check every spinner and erase asks: the test says whether this run is a person's terminal.
-vi.mock('../../../shared/terminal', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../../shared/terminal')>()),
+vi.mock('../../../../seams/terminal', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../../seams/terminal')>()),
   printsToATerminal: () => terminal.isOne,
 }));
 

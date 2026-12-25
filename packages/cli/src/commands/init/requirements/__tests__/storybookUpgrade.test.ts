@@ -6,10 +6,7 @@ import storybookUpgrade, { isStorybookPackage } from '../storybookUpgrade';
 
 let root: string;
 
-vi.mock('../../../../helpers', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../../../helpers')>()),
-  getCwd: () => root,
-}));
+vi.mock('../../../../seams/getCwd', () => ({ default: () => root }));
 
 vi.mock('../findPackageJsonPaths', () => ({
   default: async () => ({ current: path.join(root, 'package.json'), monorepoRoot: null }),

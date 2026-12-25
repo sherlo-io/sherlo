@@ -10,10 +10,11 @@
  */
 import fs from 'fs';
 import path from 'path';
-import { getCwd } from '../../../helpers';
+import getCwd from '../../../seams/getCwd';
 import readAppConfig, { pluginOptions } from '../../../helpers/readAppConfig';
 import type { RootComponentFile } from '../../../render/initOpenStorybookSteps';
-import { firstExistingFile } from './storybookFolder';
+import { firstExistingFile } from '../../../seams/storybookFolder';
+import { workstation } from '../../../seams/workstation';
 
 /** In the order tried: the first is the most common, named when none exists. */
 const SCRIPT_EXTENSIONS = ['tsx', 'ts', 'jsx', 'js'];
@@ -23,7 +24,7 @@ const SCRIPT_EXTENSIONS = ['tsx', 'ts', 'jsx', 'js'];
  * else the Expo CLI's default.
  */
 async function expoRouterFolder(projectRoot: string): Promise<string> {
-  const expoConfig = await readAppConfig(projectRoot);
+  const expoConfig = await readAppConfig(projectRoot, workstation().readExpoConfig);
   const configuredRoot: unknown =
     pluginOptions(expoConfig?.plugins, 'expo-router')?.root ?? expoConfig?.extra?.router?.root;
   if (typeof configuredRoot === 'string') return path.posix.normalize(configuredRoot);

@@ -7,15 +7,16 @@
  * own.
  */
 import type { Platform } from '@sherlo/api-types';
-import { getAppBuildUrl, handleClientError, reporting } from '../../helpers';
+import { getAppBuildUrl, reporting } from '../../helpers';
+import handleClientError from '../shared/handleClientError';
 import type { BuildStatus } from '../../helpers/buildStatusRequest';
-import { emit } from '../../helpers/transcriptSink';
-import { isServerBypassed } from '../../helpers/waitForBuildResult';
+import { emit } from '../../seams/transcriptSink';
+import { isServerBypassed } from './waitForBuildResult';
 import type { PlatformRow } from '../../render/runRows';
 import type { PlatformCapture, SherloProject } from '../../render/testSteps';
 import { serverCalls, type OpenBuildAnswer, type OpenBuildRequest } from '../../seams/serverCalls';
 import type { CommandParams, Config, Options } from '../../types';
-import type { BuildFlags } from './appBuild/buildSettings';
+import type { BuildFlags } from '../../helpers/buildSettings';
 import { joinTheRun } from './appBuild/joinTheRun';
 import { pushFactsOf } from './appBuild/pushFacts';
 import { capturePerPlatform, picturesInPlan } from './capturePerPlatform';
@@ -31,7 +32,7 @@ import {
   countBundleScenes,
   countBundleStories,
   type ValidatedModuleManifest,
-} from './readModuleManifest';
+} from '../../seams/readModuleManifest';
 
 /**
  * Open the test (or, for one job of a split CI run, join the run its CI run shares), print its
@@ -160,7 +161,7 @@ export async function openAndEndTheTest({
  * check cleared every story AND the test is finished. A cleared check alone decides nothing: the
  * server closes such a test only on some pushes, and the rest go on to capture on the phones
  * (./waitForQuickCheck waits for the close). THE ONE PLACE that decides it, for the staged road
- * here and the build road (../../helpers/uploadOrReuseBuildsAndRunTests).
+ * here and the build road (./uploadOrReuseBuildsAndRunTests).
  */
 export function serverClosedTheTest(
   openBuildReturn: OpenBuildAnswer,
@@ -198,7 +199,7 @@ function countInBundleOf(
  * A platform with no `captureScope` adds no count, never an invented "captured everything". A test
  * the server closed without a device run has no started row (./closeTheRun ends it).
  *
- * Exported because the standard road (../../helpers/uploadOrReuseBuildsAndRunTests) prints the
+ * Exported because the standard road (./uploadOrReuseBuildsAndRunTests) prints the
  * same row. Answers how many pictures the plan takes, which sizes the default wait; none when no row.
  */
 export function printTestStarted({

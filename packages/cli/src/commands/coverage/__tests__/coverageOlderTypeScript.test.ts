@@ -9,8 +9,8 @@ import path from 'path';
 import * as classicTypeScript from 'typescript-5';
 import { describe, expect, it } from 'vitest';
 import { classicComponentTypes } from '../../../seams/coverageScan';
-import type { SourceFile } from '../componentGaps';
-import { storyPropValues } from '../storyPropValues';
+import type { SourceFile } from '../../../seams/componentGaps';
+import { storyPropValues } from '../../../seams/storyPropValues';
 
 const APP: SourceFile[] = [
   {

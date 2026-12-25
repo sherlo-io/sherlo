@@ -9,8 +9,8 @@ const mocks = vi.hoisted(() => ({
 vi.mock('../../../seams/serverCalls', () => ({
   serverCalls: () => ({ getStagedUploadUrls: mocks.getStagedUploadUrls }),
 }));
-vi.mock('../uploadStagedArtifacts', () => ({ putBuffer: mocks.putBuffer }));
-vi.mock('../../../helpers/logWarning', () => ({ default: mocks.logWarning }));
+vi.mock('../../../seams/uploadStagedArtifacts', () => ({ putBuffer: mocks.putBuffer }));
+vi.mock('../../../seams/logWarning', () => ({ default: mocks.logWarning }));
 
 import { stageTheModuleMap } from '../stageTheModuleMap';
 

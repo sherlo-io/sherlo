@@ -11,18 +11,25 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('../../../helpers', () => ({
   getAppBuildUrl: vi.fn(() => 'http://app/build'),
   getBuildRunConfig: vi.fn(() => ({ ios: {} })),
-  getGitInfo: vi.fn(),
   getPlatformsToTest: vi.fn(() => ['ios']),
-  getValidatedCommandParams: vi.fn(() => ({
-    devices: [],
-    credential: { token: 'token-value', projectIndex: 3, teamId: 'team' },
-  })),
-  handleClientError: vi.fn((error) => {
-    throw error;
-  }),
   reporting: { flush: vi.fn(), addBreadcrumb: vi.fn(), setTag: vi.fn() },
   throwError: vi.fn(({ message }: { message: string }) => {
     throw new Error(message);
+  }),
+}));
+vi.mock('../../../seams/surroundings', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  getGitInfo: vi.fn(),
+}));
+vi.mock('../../shared/getValidatedCommandParams', () => ({
+  default: vi.fn(() => ({
+    devices: [],
+    credential: { token: 'token-value', projectIndex: 3, teamId: 'team' },
+  })),
+}));
+vi.mock('../../shared/handleClientError', () => ({
+  default: vi.fn((error) => {
+    throw error;
   }),
 }));
 
@@ -34,7 +41,7 @@ vi.mock('../deriveSimManifest', () => ({
   default: vi.fn(() => ({ raw: '{}', parsed: { storyClosures: {} } })),
 }));
 vi.mock('../composeSimWorldFile', () => ({ default: vi.fn(() => Buffer.from('{}')) }));
-vi.mock('../uploadStagedArtifacts', () => ({ putBuffer: vi.fn() }));
+vi.mock('../../../seams/uploadStagedArtifacts', () => ({ putBuffer: vi.fn() }));
 vi.mock('../closeTheRun', () => ({ closeTheRun: vi.fn() }));
 vi.mock('../appBuild/joinTheRun', () => ({
   joinTheRun: vi.fn(async () => ({ build: { index: 7 }, waitingFor: [] })),

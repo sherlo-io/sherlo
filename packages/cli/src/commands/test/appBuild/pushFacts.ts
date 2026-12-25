@@ -10,7 +10,8 @@
  */
 import type { Platform } from '@sherlo/api-types';
 import { describeChange, type WhyANewAppBuild } from '../../../render/appBuild';
-import type { PushFacts, PushFactsPlatform } from '../../../seams/serverCalls';
+import type { PushFacts } from '../../../seams/serverCalls';
+import type { PushFactsPlatform } from '../../../types';
 import { ciRunKey } from './ciRun';
 
 /** How the push got one platform's app build, and why it was a new one; none for a stored one. */

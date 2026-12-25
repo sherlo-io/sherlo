@@ -4,7 +4,7 @@
  *
  * It lives in its own module because THREE callers share it and one of them is a seam: the
  * `--wait` poll loop, the single read `sherlo view` takes before it prints, and the single read a
- * server-bypassed build's closer takes (all in ./waitForBuildResult), reached through
+ * server-bypassed build's closer takes (all in ../commands/test/waitForBuildResult), reached through
  * ../seams/serverCalls so a pose can answer them instead of the network. Leaving it inside the
  * wait loop would have made that seam import the loop and the loop import the seam.
  *
@@ -15,13 +15,13 @@
  */
 import { PLATFORM_LABEL } from '../constants';
 import { postGraphql } from './graphqlRequest';
-// TYPE-ONLY: the seam imports this module's read, so a value import back would be a cycle.
-import type { BuildStatusPlatform } from '../seams/serverCalls';
+// TYPE-ONLY: the types take this module's wire shape, so a value import back would be a cycle.
+import type { BuildStatusPlatform } from '../types';
 
 /**
  * The `getBuildStatus` wire shape, exported because two things outside this file
  * must be typed against it and neither may keep its own copy: the sparse-build
- * verdict decider (helpers/sparseBuildVerdict.ts) and the verdict transcript
+ * verdict decider (commands/test/sparseBuildVerdict.ts) and the verdict transcript
  * catalog, whose scripted states ARE poll responses. A scenario that could
  * describe a build the backend cannot shape would let a product design be
  * approved off a state that can never occur.

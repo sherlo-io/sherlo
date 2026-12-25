@@ -9,17 +9,17 @@ import os from 'os';
 import path from 'path';
 import type { Platform } from '@sherlo/api-types';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { captureTranscript } from '../../../../helpers/transcriptSink';
+import { captureTranscript } from '../../../../seams/transcriptSink';
 import { type AppBuilder, installAppBuilder } from '../../../../seams/appBuilder';
 import { installNativeBuild, type NativeBuild } from '../../../../seams/nativeBuild';
 import type { BaseFingerprints } from '../../../../helpers/fingerprint';
 import uploadOrReuseBuildsAndRunTests, {
   type PushEffects,
-} from '../../../../helpers/uploadOrReuseBuildsAndRunTests';
+} from '../../uploadOrReuseBuildsAndRunTests';
 import { cacheKeyOf } from '../appBuildCacheKeys';
 import { buildApps, type PlatformToBuild } from '../buildApps';
-import { type BuildSettings, buildSettingsDigest } from '../buildSettings';
-import { localBuildCacheFolder, makeProjectSherloFolder } from '../cacheFolder';
+import { type BuildSettings, buildSettingsDigest } from '../../../../helpers/buildSettings';
+import { localBuildCacheFolder, makeProjectSherloFolder } from '../../../../seams/cacheFolder';
 
 const FINGERPRINT = 'a067c443815d678ab7dbd35a9e4e3b62ff6ec2b7eb803af2e09255c94198cc5d';
 

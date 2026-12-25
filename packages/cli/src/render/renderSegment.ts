@@ -173,7 +173,7 @@ export function renderSegment(segment: TranscriptSegment): RenderedSegment {
       };
 
     // A STEP IN PROGRESS, as a log shows it: one plain line, printed once when the step starts (a
-    // terminal shows a spinner instead, ../commands/shared/terminal).
+    // terminal shows a spinner instead, ../seams/terminal).
     case 'platform-bundle-start':
     case 'quick-check-waiting':
     case 'app-build-generating':
@@ -413,7 +413,7 @@ export function renderSegment(segment: TranscriptSegment): RenderedSegment {
         ).map((line) => [line]),
       };
 
-    /* GATED on showsOnlyBranchChanges - see ./verdictCloser and helpers/sparseBuildVerdict. */
+    /* GATED on showsOnlyBranchChanges - see ./verdictCloser and commands/test/sparseBuildVerdict. */
 
     case 'verdict-no-changes':
       return { stream: 'stdout', prints: renderVerdictNoChanges().map((line) => [line]) };

@@ -11,10 +11,15 @@ import type { Platform } from '@sherlo/api-types';
 import type { BuildStatus } from '../../helpers/buildStatusRequest';
 import { hasDiffScopeNumbers, renderDiffScopeLines } from '../../render/diffScopeLines';
 import type { PlatformCapture } from '../../render/testSteps';
-import { serverCalls, type DiffScopeNumbers, type OpenBuildAnswer } from '../../seams/serverCalls';
+import { serverCalls, type OpenBuildAnswer } from '../../seams/serverCalls';
+import type { DiffScopeNumbers } from '../../types';
 import { surroundings } from '../../seams/surroundings';
-import { whileShowing } from '../shared/terminal';
-import { countScenesIn, countStoriesIn, type ValidatedModuleManifest } from './readModuleManifest';
+import { whileShowing } from '../../seams/terminal';
+import {
+  countScenesIn,
+  countStoriesIn,
+  type ValidatedModuleManifest,
+} from '../../seams/readModuleManifest';
 
 /** The longest the command line waits for the quick check, in seconds. */
 export const QUICK_CHECK_WAIT_LIMIT_SECONDS = 120;

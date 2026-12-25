@@ -11,15 +11,15 @@ import { installSavedLogins, posedSavedLogins } from '../../../seams/savedLogins
 import { installServerCalls, posedServerCalls } from '../../../seams/serverCalls';
 import { installSurroundings, posedSurroundings } from '../../../seams/surroundings';
 import projectCreate from '../../projectCreate/projectCreate';
-import { CreateProjectAuthError } from '../../projectCreate/createProjectRequest';
+import { CreateProjectAuthError } from '../../../seams/createProjectRequest';
 import projectList from '../../projectList/projectList';
-import { ListProjectsAuthError } from '../../projectList/listProjectsRequest';
+import { ListProjectsAuthError } from '../../../seams/listProjectsRequest';
 import teamCreate from '../../teamCreate/teamCreate';
-import { CreateTeamAuthError } from '../../teamCreate/createTeamRequest';
+import { CreateTeamAuthError } from '../../../seams/createTeamRequest';
 import teamList from '../../teamList/teamList';
-import { ListTeamsAuthError } from '../../teamList/listTeamsRequest';
+import { ListTeamsAuthError } from '../../../seams/listTeamsRequest';
 import { AccountDisabledError } from '../../../helpers/accountDisabled';
-import handleClientError from '../../../helpers/handleClientError';
+import handleClientError from '../handleClientError';
 import { checkGate } from '../../test/askTheStagedGate';
 import refuseRejectedLogin from '../refuseRejectedLogin';
 

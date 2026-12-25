@@ -37,7 +37,7 @@ const DOOR_RULES = [
 ] as const;
 
 type DoorViolation = {
-  /** Repo-relative path, e.g. `packages/cli/src/commands/test/buildBundle.ts`. */
+  /** Repo-relative path, e.g. `packages/cli/src/commands/test/bundleSidecar.ts`. */
   file: string;
   ruleId: (typeof DOOR_RULES)[number];
   /** Which door this particular message is about - see `categorize` below. */
@@ -167,30 +167,6 @@ const DIRECTORY_EXCEPTIONS: { dir: string; door: DoorViolation['door']; reason: 
 
 const FILE_EXCEPTIONS: { file: string; door: DoorViolation['door']; reason: string }[] = [
   {
-    file: 'helpers/uploadOrPrintBinaryReuse/uploadBuild/uploadBuild.ts',
-    door: 'node-core',
-    reason:
-      'the live half of the nativeBuild seam, reached only from its seam or from another live half',
-  },
-  {
-    file: 'commands/test/uploadStagedArtifacts.ts',
-    door: 'node-core',
-    reason:
-      'the live half of the nativeBuild seam, reached only from its seam or from another live half',
-  },
-  {
-    file: 'commands/test/uploadStagedArtifacts.ts',
-    door: 'fs-root',
-    reason:
-      "packs the bundler's assets output into a scratch tarball under the OS temp directory before uploading it, then deletes it",
-  },
-  {
-    file: 'commands/test/buildBundle.ts',
-    door: 'node-core',
-    reason:
-      'the live half of the bundler seam, reached only from its seam or from another live half',
-  },
-  {
     file: 'commands/test/bundleSidecar.ts',
     door: 'fs-root',
     reason:
@@ -283,8 +259,7 @@ function findValueImportEdges(): ValueImportEdge[] {
  */
 const LIVE_HALF_SET: { file: string; seam: string }[] = [
   // nativeBuild (packages/cli/src/seams/nativeBuild.ts)
-  { file: 'helpers/uploadOrPrintBinaryReuse/uploadBuild/uploadBuild.ts', seam: 'nativeBuild' },
-  { file: 'helpers/uploadOrPrintBinaryReuse/uploadBuild/index.ts', seam: 'nativeBuild' },
+  { file: 'seams/uploadBuild.ts', seam: 'nativeBuild' },
   {
     file: 'helpers/uploadOrPrintBinaryReuse/uploadBuild/getBuildData/getBuildData.ts',
     seam: 'nativeBuild',
@@ -293,9 +268,9 @@ const LIVE_HALF_SET: { file: string; seam: string }[] = [
     file: 'helpers/uploadOrPrintBinaryReuse/uploadBuild/getBuildData/compressDirectoryToTarGzip.ts',
     seam: 'nativeBuild',
   },
-  { file: 'commands/test/uploadStagedArtifacts.ts', seam: 'nativeBuild' },
+  { file: 'seams/uploadStagedArtifacts.ts', seam: 'nativeBuild' },
   { file: 'helpers/fingerprint/baseFingerprint.ts', seam: 'nativeBuild' },
-  { file: 'helpers/fingerprint/gateMetadata.ts', seam: 'nativeBuild' },
+  { file: 'seams/gateMetadata.ts', seam: 'nativeBuild' },
   { file: 'helpers/readBuiltAppSherloJson.ts', seam: 'nativeBuild' },
   {
     file: 'helpers/getValidatedBinariesInfoAndNextBuildIndex/getBinariesInfoAndNextBuildIndex/getLocalBinariesInfo/accessFileInArchive.ts',
@@ -310,7 +285,7 @@ const LIVE_HALF_SET: { file: string; seam: string }[] = [
     seam: 'nativeBuild',
   },
   // bundler (packages/cli/src/seams/bundler.ts)
-  { file: 'commands/test/buildBundle.ts', seam: 'bundler' },
+  { file: 'seams/buildBundle.ts', seam: 'bundler' },
   // workstation (packages/cli/src/seams/workstation.ts) - the permission fix
   // (tryToFixPermissionAndRetryOnce.ts) and runShellCommand.ts are its own live half too, and
   // it is also the one door every nativeBuild helper above shells out through.
@@ -318,8 +293,9 @@ const LIVE_HALF_SET: { file: string; seam: string }[] = [
   { file: 'helpers/runShellCommand/tryToFixPermissionAndRetryOnce.ts', seam: 'workstation' },
   { file: 'helpers/runShellCommand/runShellCommand.ts', seam: 'workstation' },
   { file: 'helpers/runShellCommand/index.ts', seam: 'workstation' },
+  { file: 'helpers/runExpoConfig.ts', seam: 'workstation' },
   // surroundings (packages/cli/src/seams/surroundings.ts)
-  { file: 'helpers/getGitInfo.ts', seam: 'surroundings' },
+  { file: 'seams/getGitInfo.ts', seam: 'surroundings' },
 ];
 
 const SEAM_FILE: Record<string, string> = {
@@ -348,44 +324,50 @@ const ALLOWED_ADDITIONAL_IMPORTERS: { file: string; of: string; reason: string }
       "is the workstation seam's own live half, split from seams/liveWorkstation.ts for length: a posed run installs the posed workstation and never reaches it",
   },
   {
-    file: 'helpers/uploadOrPrintBinaryReuse/uploadOrPrintBinaryReuse.ts',
-    of: 'helpers/uploadOrPrintBinaryReuse/uploadBuild/index.ts',
+    file: 'seams/liveWorkstation.ts',
+    of: 'helpers/runExpoConfig.ts',
+    reason:
+      "is the workstation seam's own live half: a posed run installs the posed workstation, whose readExpoConfig runs no command",
+  },
+  {
+    file: 'commands/test/uploadOrPrintBinaryReuse/uploadOrPrintBinaryReuse.ts',
+    of: 'seams/uploadBuild.ts',
     reason:
       "calls uploadBuild's shared retry/orchestration loop, but always supplies its own effects sourced from nativeBuild() in force - it never falls through to uploadBuild's real-machine default",
   },
   {
     file: 'commands/test/simRun.ts',
-    of: 'commands/test/uploadStagedArtifacts.ts',
+    of: 'seams/uploadStagedArtifacts.ts',
     reason:
       'calls putBuffer, which itself PUTs through nativeBuild().putBinary - a posed sim run sends nothing real',
   },
   {
     file: 'commands/test/stageTheModuleMap.ts',
-    of: 'commands/test/uploadStagedArtifacts.ts',
+    of: 'seams/uploadStagedArtifacts.ts',
     reason:
       'calls putBuffer to stage a module map (the EAS hook and the local native build road both stage theirs through it), which itself PUTs through nativeBuild().putBinary - a posed run or hook sends nothing real',
   },
   {
     file: 'commands/test/bundleSidecar.ts',
-    of: 'commands/test/buildBundle.ts',
+    of: 'seams/buildBundle.ts',
     reason:
       'imports only getExpoSdkVersion, which reads app.json/package.json inside the project - never the spawning export',
   },
   {
     file: 'commands/test/suppliedBundle.ts',
-    of: 'commands/test/buildBundle.ts',
+    of: 'seams/buildBundle.ts',
     reason:
       'imports only inspectBundleArtifacts, which reads the supplied bundle file - never the spawning export',
   },
   {
-    file: 'helpers/fingerprint/registerBase.ts',
+    file: 'commands/test/registerBase.ts',
     of: 'helpers/fingerprint/baseFingerprint.ts',
     reason:
       'computes a fingerprint itself only when its caller omits baseFingerprintHash - the one non-exempt caller (uploadOrReuseBuildsAndRunTests.ts) always hands it the fingerprint its own caller took before the build, so this fallback is never reached',
   },
   {
-    file: 'helpers/fingerprint/registerBase.ts',
-    of: 'helpers/fingerprint/gateMetadata.ts',
+    file: 'commands/test/registerBase.ts',
+    of: 'seams/gateMetadata.ts',
     reason:
       "wraps extractGateMetadata as its own default effect, but the one non-exempt caller (uploadOrReuseBuildsAndRunTests.ts) always overrides it with nativeBuild()'s - this default is never reached",
   },

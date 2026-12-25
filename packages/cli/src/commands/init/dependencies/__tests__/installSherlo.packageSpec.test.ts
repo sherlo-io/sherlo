@@ -10,7 +10,7 @@ const workstationAnswers = vi.hoisted(() => ({
   sherloVersion: () => '3.0.1',
 }));
 
-vi.mock('../../../../helpers/getCwd', () => ({ default: () => projectRoot.path }));
+vi.mock('../../../../seams/getCwd', () => ({ default: () => projectRoot.path }));
 vi.mock('../../../../helpers/reporting', () => ({ default: { captureException: vi.fn() } }));
 vi.mock('../../../../helpers/spinner', () => ({
   default: () => {
@@ -20,7 +20,7 @@ vi.mock('../../../../helpers/spinner', () => ({
 }));
 vi.mock('../../../../seams/workstation', () => ({ workstation: () => workstationAnswers }));
 
-import { versionOfSpecifier } from '../../../test/lockfilePackages';
+import { versionOfSpecifier } from '../../../../helpers/lockfilePackages';
 import { sherloSdkPackageSpec, sherloSdkVersionRange } from '../installCommands';
 import installSherlo from '../installSherlo';
 

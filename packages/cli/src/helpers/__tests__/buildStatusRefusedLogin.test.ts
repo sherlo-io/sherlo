@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AccountDisabledError } from '../accountDisabled';
 import { AuthError } from '../buildStatusRequest';
 import { EXIT_ERROR } from '../exitCodes';
-import waitForBuildResult from '../waitForBuildResult';
+import waitForBuildResult from '../../commands/test/waitForBuildResult';
 
 chalk.level = 0;
 

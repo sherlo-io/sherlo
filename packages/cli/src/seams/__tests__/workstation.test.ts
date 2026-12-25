@@ -9,7 +9,7 @@ import { defaultAgents } from 'agent-cli-detector';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { version as cliVersion } from '../../../package.json';
 import { sherloSdkVersionRange } from '../../commands/init/dependencies/installCommands';
-import { forgetScenesFlag } from '../../helpers/scenesFlag';
+import { forgetScenesFlag } from '../scenesFlag';
 import { installSavedLogins, liveSavedLogins } from '../savedLogins';
 import { installServerCalls, liveServerCalls } from '../serverCalls';
 import { liveWorkstation, posedWorkstation } from '../workstation';

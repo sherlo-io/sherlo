@@ -15,7 +15,7 @@ import {
   countStoriesIn,
   titledStoryFilesIn,
   type ValidatedModuleManifest,
-} from './readModuleManifest';
+} from '../../seams/readModuleManifest';
 
 /** A platform the server made no decision for (no `captureScope`) is left out, never invented. */
 export function capturePerPlatform({

@@ -14,7 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import capture from '../../commands/capture/capture';
 import open from '../../commands/open/open';
 import { SCENE_OPTION } from '../../constants';
-import { captureTranscript } from '../../helpers/transcriptSink';
+import { captureTranscript } from '../transcriptSink';
 import { installCaptureSocket } from '../captureSocket';
 import { installLetterbox } from '../letterbox';
 import type { Letterbox } from '../letterbox';

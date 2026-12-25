@@ -1,7 +1,7 @@
 /**
  * THE BUNDLER SEAM - what bundling the app answers.
  *
- *     live   - the project's own bundler, run for real (../commands/test/buildBundle).
+ *     live   - the project's own bundler, run for real (./buildBundle).
  *     posed  - the pose's `bundles`, one entry per platform.
  *
  * The bundling loop that prints `🤖 Building android bundle...` and the line under it is the
@@ -11,12 +11,8 @@
  */
 import { Platform } from '@sherlo/api-types';
 import type { GateMetadataInput } from '../helpers/fingerprint';
-import type { BuildSettings } from '../commands/test/appBuild/buildSettings';
-import {
-  buildBundleForPlatform,
-  buildGateMetadata,
-  type BundleResult,
-} from '../commands/test/buildBundle';
+import type { BuildSettings } from '../helpers/buildSettings';
+import { buildBundleForPlatform, buildGateMetadata, type BundleResult } from './buildBundle';
 
 /** The two awaits the bundling loop wraps its transcript around. */
 export type Bundler = {

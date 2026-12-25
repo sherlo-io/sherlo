@@ -5,7 +5,9 @@ import {
   SHERLO_TEMP_DIRECTORY,
   TEST_COMMAND,
 } from '../../../constants';
-import { getCwd, getErrorWithCustomMessage, logWarning, throwError } from '../../../helpers';
+import getCwd from '../../../seams/getCwd';
+import { getErrorWithCustomMessage, throwError } from '../../../helpers';
+import logWarning from '../../../seams/logWarning';
 import type { HandOverFile } from '../../test/appBuild/createSherloTempDirectory';
 
 /**

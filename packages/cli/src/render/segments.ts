@@ -24,8 +24,8 @@
  */
 import { Platform } from '@sherlo/api-types';
 import type { IosConfigurationSource } from './appBuild';
-import type { BundleFormat } from '../commands/test/buildBundle';
-import type { Config } from '../types';
+import type { BundleFormat } from '../helpers/fingerprint/gateMetadataTypes';
+import type { Config, FeedbackContext } from '../types';
 import type { ViewJson, ViewStory } from './buildView';
 import type { ProjectCreatedLines } from './projectCreated';
 import type { TeamCreated } from './teamCreated';
@@ -40,7 +40,6 @@ import type { CoverageScreen } from './coverage';
 import type { TeamList } from './teamList';
 import type { AppFailedToStart, VerdictScreen } from './verdictCloser';
 import type { FeedbackKind, LastCommand } from './feedback';
-import type { FeedbackContext } from '../seams/serverCalls';
 import type { IntroducedCommand, PlatformCapture, SherloProject, ScreenKind } from './testSteps';
 import type { PlatformRow, RowsAbove, TestWaitsFor } from './runRows';
 import type { NoPicture, RunFailure } from './waitDetail';
@@ -338,7 +337,7 @@ export type TranscriptSegment =
    * GATED. The three kinds below are emitted by the shipped wait loop, but   *
    * ONLY for a build the server marked `showsOnlyBranchChanges` - a project  *
    * that opted into sparse builds. They are reachable only from             *
-   * `decideSparseBuildVerdict` (helpers/sparseBuildVerdict.ts); a build with *
+   * `decideSparseBuildVerdict` (commands/test/sparseBuildVerdict.ts); a build with *
    * no gate on it never reaches any of them. See that module's header.       *
    * ---------------------------------------------------------------------- */
   /** `✅ No visual changes` / `All snapshots match their baselines.` (the check's own copy). */

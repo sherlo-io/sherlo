@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { renderCapturedScene } from '../../render/capturedScene';
 import { installDeviceState, posedDeviceState } from '../deviceState';
-import { sceneCauseOf } from '../sceneCause';
+import { sceneCauseOf } from '../../render/sceneCause';
 import { endingOfStillScreen, waitForStillScreen } from '../stillScreen';
 
 const QUICK = { stillMs: 60, loadingMs: 300, lookEveryMs: 10 };

@@ -27,7 +27,7 @@ import { spawn } from 'child_process';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import getCwd from '../helpers/getCwd';
+import getCwd from './getCwd';
 import throwError from '../helpers/throwError';
 import { cleanTheDevice, saveDeviceState } from './deviceStateSave';
 import { restoreDeviceState } from './deviceStateRestore';

@@ -28,9 +28,9 @@ import {
   sceneWithStoryRefusal,
 } from '../../constants';
 import { throwError } from '../../helpers';
-import getCwd from '../../helpers/getCwd';
+import getCwd from '../../seams/getCwd';
 import { sceneIdsOfApp } from '../../seams/sceneDevice';
-import { emit } from '../../helpers/transcriptSink';
+import { emit } from '../../seams/transcriptSink';
 import { EXIT_BLOCK } from '../../helpers/exitCodes';
 import exitAfterOutput from '../../helpers/exitAfterOutput';
 import { STABILIZATION_SETTINGS } from '../../seams/bundlerLine';
@@ -45,16 +45,15 @@ import {
 import { readPort } from '../../helpers/readPort';
 import { keepTheCapture, openCapture, runScene, savePicture } from './runScene';
 import type { CaptureResult } from '../../seams/captureSocket';
-import type { PortTheAppAsks } from '../../seams/appBundlerPort';
+import type { PortTheAppAsks, NoAppEnding } from '../../render/noAppLines';
 import type { CaptureOptions } from './captureOptions';
 import type { SceneCaptureResult } from '../../seams/liveScene';
 import type { CapturedStory } from '../../render/capturedStory';
 import { pngPictureWritten } from '../../render/capturedScene';
 import type { CapturedScene } from '../../render/capturedScene';
-import type { NoAppEnding } from '../../render/noAppLines';
 import { lineAfterScene } from '../../render/lineAfterScene';
-import { sceneCauseOf } from '../../seams/sceneCause';
-import type { CauseStreak } from '../../seams/sceneCause';
+import { sceneCauseOf } from '../../render/sceneCause';
+import type { CauseStreak } from '../../render/sceneCause';
 import { outcomeOf } from '../../render/sceneOutcome';
 import type { SceneOutcome } from '../../render/sceneOutcome';
 

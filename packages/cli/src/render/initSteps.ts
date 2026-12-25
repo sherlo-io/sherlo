@@ -8,7 +8,7 @@
  * Pure, like everything under ./: state in, print-call arguments out.
  */
 import chalk from 'chalk';
-import typedInitCommand from '../commands/init/typedInitCommand';
+import typedInitCommand from '../helpers/typedInitCommand';
 import { renderCode } from './initLines';
 
 /** How wide the step names are padded, so every step's detail starts in the same column. */

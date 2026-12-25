@@ -49,17 +49,6 @@ export function filesTheInstallChanged({
   return { changed, changedInTheApp };
 }
 
-/** CocoaPods' own "in sync" test: the installed pods' manifest equals the lockfile, byte for byte. */
-export function podsAreCurrent(iosFolder: string): boolean {
-  const lockfile = path.join(iosFolder, 'Podfile.lock');
-  const manifest = path.join(iosFolder, 'Pods/Manifest.lock');
-  return (
-    fs.existsSync(lockfile) &&
-    fs.existsSync(manifest) &&
-    fs.readFileSync(lockfile).equals(fs.readFileSync(manifest))
-  );
-}
-
 /** The most lines of an error's block that follow its first line. */
 const MAX_BLOCK_LINES_AFTER_ERROR = 8;
 

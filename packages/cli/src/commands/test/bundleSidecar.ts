@@ -32,15 +32,20 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { Platform } from '@sherlo/api-types';
-import type { GateMetadataInput } from '../../helpers/fingerprint/gateMetadata';
+import type { GateMetadataInput } from '../../helpers/fingerprint/gateMetadataTypes';
 import { sha256OfBuffer } from '../../helpers/sha256OfBuffer';
-import getPackageVersion from '../../commands/init/requirements/getPackageVersion';
-import { readBundledSdkProtocolVersion, toBaseSemver } from './readBundledSdkProtocolVersion';
-import { getExpoSdkVersion, type BundleFormat } from './buildBundle';
-import { findLockfile, readLockfilePackages, type PackageVersions } from './lockfilePackages';
+import getPackageVersion from '../../seams/getPackageVersion';
+import { readBundledSdkProtocolVersion } from '../../seams/readBundledSdkProtocolVersion';
+import { toBaseSemver } from '../../helpers/sdkPackage';
+import { getExpoSdkVersion, type BundleFormat } from '../../seams/buildBundle';
+import {
+  findLockfile,
+  readLockfilePackages,
+  type PackageVersions,
+} from '../../helpers/lockfilePackages';
 import type { RecordedBaseFingerprint } from './recordedBaseFingerprint';
 
-export type { PackageVersions } from './lockfilePackages';
+export type { PackageVersions } from '../../helpers/lockfilePackages';
 
 // ---------------------------------------------------------------------------
 // Schema

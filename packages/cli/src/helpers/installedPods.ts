@@ -1,6 +1,5 @@
 import fs from 'fs';
 import path from 'path';
-import { podsAreCurrent } from '../seams/podTouchedFiles';
 
 /** The Sherlo pod as an xcconfig names it: a library or framework, with `-` or `_`. */
 const SHERLO_POD_NAME = /sherlo[-_]react[-_]native[-_]storybook/;
@@ -57,6 +56,17 @@ function linkerFlagsOf(xcconfig: string): string {
         /^\s*OTHER_LDFLAGS\s*=/.test(line) || !/^\s*[A-Za-z_]\w*(\[[^\]]*\])*\s*=/.test(line)
     )
     .join('\n');
+}
+
+/** CocoaPods' own "in sync" test: the installed pods' manifest equals the lockfile, byte for byte. */
+export function podsAreCurrent(iosFolder: string): boolean {
+  const lockfile = path.join(iosFolder, 'Podfile.lock');
+  const manifest = path.join(iosFolder, 'Pods/Manifest.lock');
+  return (
+    fs.existsSync(lockfile) &&
+    fs.existsSync(manifest) &&
+    fs.readFileSync(lockfile).equals(fs.readFileSync(manifest))
+  );
 }
 
 /**

@@ -11,9 +11,9 @@ import { renderCoverage } from '../../../render/coverage';
 import type { CoverageProps } from '../../../render/coverage';
 import { nativeComponentTypes } from '../../../seams/coverageScan';
 import type { OpenComponentTypes } from '../../../seams/coverageScan';
-import { componentGaps } from '../componentGaps';
-import type { SourceFile } from '../componentGaps';
-import { storyPropValues } from '../storyPropValues';
+import { componentGaps } from '../../../seams/componentGaps';
+import type { SourceFile } from '../../../seams/componentGaps';
+import { storyPropValues } from '../../../seams/storyPropValues';
 
 const component = (name: string) => `export function ${name}() {\n  return <View />;\n}\n`;
 

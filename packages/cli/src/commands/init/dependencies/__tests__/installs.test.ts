@@ -10,7 +10,7 @@ const workstationAnswers = vi.hoisted(() => ({
 }));
 const printedByPackageManager = vi.hoisted(() => ({ text: '' }));
 
-vi.mock('../../../../helpers/getCwd', () => ({ default: () => projectRoot.path }));
+vi.mock('../../../../seams/getCwd', () => ({ default: () => projectRoot.path }));
 vi.mock('../../../../helpers/reporting', () => ({ default: { captureException: vi.fn() } }));
 vi.mock('../../../../helpers/spinner', () => ({
   default: () => {

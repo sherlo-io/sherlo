@@ -49,7 +49,7 @@
  */
 import crypto from 'crypto';
 import stableStringify from '../../helpers/stableStringify';
-import type { ValidatedModuleManifest } from './readModuleManifest';
+import type { ValidatedModuleManifest } from '../../seams/readModuleManifest';
 import type { SimModule, SimWorld } from './simWorld';
 
 /**

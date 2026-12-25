@@ -3,18 +3,18 @@
  *
  * ZERO CONFIG, and no token. Files come from ../../seams/coverageScan (the same reader as
  * `sherlo coverage`); the variants a story lacks come from `coverage --props`' reader
- * (../coverage/storyPropValues) when the app has TypeScript. See ./suggestItems for the ranking.
+ * (../../seams/storyPropValues) when the app has TypeScript. See ./suggestItems for the ranking.
  * `--facts <file>` prints what to know to write the test of one screen (./screenFacts).
  */
 import path from 'path';
 import { ALL_OPTION, FACTS_OPTION, JSON_OPTION } from '../../constants';
 import { throwError } from '../../helpers';
-import getCwd from '../../helpers/getCwd';
+import getCwd from '../../seams/getCwd';
 import { openAppTypes, readAppFiles } from '../../seams/coverageScan';
-import { storyPropValues } from '../coverage/storyPropValues';
+import { storyPropValues } from '../../seams/storyPropValues';
 import { gitHistory } from './gitHistory';
 import { factsFileOf, factsLines, screenFacts } from './screenFacts';
-import { scenesOn } from '../../helpers/sceneOptions';
+import { scenesOn } from '../shared/sceneOptions';
 import { suggestItems, topOfEachKind, type SuggestItem } from './suggestItems';
 
 export type SuggestOptions = {

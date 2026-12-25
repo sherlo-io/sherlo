@@ -28,6 +28,7 @@ import {
   WAIT_OPTION,
   WAIT_TIMEOUT_OPTION,
 } from './constants';
+import type { BuildStatus } from './helpers/buildStatusRequest';
 
 /* === GENERAL === */
 
@@ -53,7 +54,7 @@ export type Config = {
   /**
    * The project a push on a person's credential goes to: the team id, a slash and the project's
    * number, such as `k3j9x2ab/4`. Not a secret. Its shape is checked where the credential is
-   * resolved (helpers/getValidatedCommandParams/validateCommandParams/resolvePushCredential).
+   * resolved (commands/shared/getValidatedCommandParams/validateCommandParams/resolvePushCredential).
    */
   projectId?: string;
   android?: string;
@@ -165,7 +166,7 @@ export type CommandParams<C extends Command | 'any' = 'any'> = Config &
 
 /**
  * The credential a push or a view spends, and the project it goes to. Resolved once, before any
- * request, by helpers/getValidatedCommandParams/validateCommandParams/resolvePushCredential.
+ * request, by commands/shared/getValidatedCommandParams/validateCommandParams/resolvePushCredential.
  *
  * `token` is what the push hands the server seam, whole, whichever the kind.
  *
@@ -242,4 +243,126 @@ export type BinaryInfo = {
   expoSdkVersion?: string;
   hasExpoDevClient?: boolean;
   androidAbis?: string[];
+};
+
+/* === WHAT THE SERVICE ANSWERS, AND WHAT A COMMAND TELLS IT === */
+
+/**
+ * What the service says about one platform's quick check, beside the platform's reason: how many
+ * stories it checked, how many look different, how many it could not check, how many are captured
+ * and how many reuse their last picture, and which files changed.
+ */
+export type DiffScopeNumbers = {
+  // GraphQL sends null for a count the service does not have.
+  storiesChecked?: number | null;
+  storiesLookDifferent?: number | null;
+  storiesCouldNotBeChecked?: number | null;
+  storiesCaptured?: number | null;
+  storiesReused?: number | null;
+  /** The paths of the files the change touched. */
+  changedFiles?: string[];
+  quickCheck?: 'NOT_NEEDED' | 'RUNNING' | 'FINISHED' | 'FAILED';
+  /** Why the quick check failed, when it did. */
+  quickCheckFault?: string;
+};
+
+/** One platform's entry in the answer's `build.diffScopeInfo.platforms`. */
+export type PlatformDiffScope = DiffScopeNumbers & { reason?: string };
+
+/** What `sherlo feedback` sends beside the report. Never a token, a saved login or an environment value. */
+export type FeedbackContext = {
+  /** The AI agent that ran the command, by name ("Claude Code"); absent when a person did. */
+  agent?: string;
+  /** The last Sherlo command this project ran, with its error lines, when one is recorded. */
+  lastCommand?: { command: string; exitCode: number; errorLines: string[]; logFile?: string };
+  cliVersion: string;
+  sdkVersion?: string;
+  reactNativeVersion?: string;
+  expoVersion?: string;
+  storybookVersion?: string;
+  packageManager?: string;
+  operatingSystem: string;
+  /** The team and project number the config's token names; the service picks the sender's team from it. */
+  project?: { teamId: string; projectIndex: number };
+  devices?: Config['devices'];
+};
+
+/**
+ * What `getBuildStatus` answers: THE WIRE'S OWN SHAPE (../helpers/buildStatusRequest), named here
+ * because a pose scripts it and the pose contract publishes it under this name. A pose describing a
+ * build the backend cannot send would let a product design be approved off a state that can never
+ * occur, which is why this is the wire's type and not a copy of it.
+ */
+export type BuildStatusAnswer = BuildStatus;
+
+/**
+ * ONE PLATFORM OF A BUILD, as `getBuildStatus` answers it (the wire shape in
+ * ../helpers/buildStatusRequest): service-known facts beside the facts the push reported about
+ * itself ({@link PushFacts}).
+ */
+export type BuildStatusPlatform = {
+  /** Whether this platform's app build reached the run. `false`: a split or EAS run still waits for it. */
+  arrived: boolean;
+  /**
+   * The capture plan the service decided for this platform, read off the stored decision
+   * (`diffScopeInfo.platforms`), never off the run's results - so a canceled build still has it.
+   * `null` while there is no decision: Diff Scope off, or a split run not sealed yet.
+   */
+  capture?:
+    | ({
+        /** `true`: every story in the bundle was captured. */
+        full: boolean;
+        /** The service's sentence for the decision ("SharedButton.tsx changed"). */
+        reason: string | null;
+        /** The story files captured, as paths. Empty when `full`. */
+        storyFiles: string[];
+        /** The quick check's state and the story counts sit inside the capture plan, as the service has them. */
+      } & DiffScopeNumbers)
+    | null;
+  /** Where the app build came from. `null` before the platform arrived. */
+  appBuild?: {
+    /** `uploaded`: this run sent an app build. `stored`: it took one Sherlo already held. */
+    from: 'uploaded' | 'stored';
+    /** The test the stored app build was first uploaded in. Only with `from: stored`. */
+    storedFromTest?: number | null;
+    /** How the push made the app build it uploaded, as the push reported it. Only with `from: uploaded`. */
+    madeBy?: PushFactsPlatform['madeBy'] | null;
+    /** Why a new app build was made, as the push reported it. */
+    why?: PushFactsPlatform['why'] | null;
+    /** What changed natively since the stored app build, as the push reported it, with `why: native-changed`. */
+    nativeChanges?: string[] | null;
+  } | null;
+  /** How many stories the pushed bundle holds, as the push counted them. */
+  storiesInBundle?: number | null;
+  /** How many scenes the pushed bundle holds, as the push counted them. */
+  scenesInBundle?: number | null;
+};
+
+/**
+ * WHAT ONLY THE PUSH KNOWS about one platform it delivers - the machine that made the app build is
+ * the only witness, so the push reports it on `openBuild`, `joinBuild` or the EAS hook's
+ * `asyncUpload`, the service stores it on the build run, and `getBuildStatus` echoes it
+ * ({@link BuildStatusPlatform}). Self-reported: the CLI vouches for itself, so nothing the web app
+ * trusts may be decided from it.
+ *
+ * The push composes them where it already decides each fact (./commands/test/appBuild/pushFacts)
+ * and sends them with these calls; the calls' posed `with` names them.
+ */
+export type PushFactsPlatform = {
+  /**
+   * How the app build was made: `compiled` on this machine, taken from the local `build-cache`,
+   * made by the project's own build `command`, or by `eas`. Absent when the push sent no app build
+   * (it took a stored one).
+   */
+  madeBy?: 'compiled' | 'build-cache' | 'command' | 'eas';
+  /** Why a new app build was made: `nothing-stored` for this platform yet, or `native-changed` since the stored one. */
+  why?: 'nothing-stored' | 'native-changed';
+  /** The native files and modules that changed since the stored app build, with `why: native-changed`. */
+  nativeChanges?: string[];
+  /** How many stories the pushed bundle holds. */
+  storiesInBundle?: number;
+  /** How many scenes the pushed bundle holds. */
+  scenesInBundle?: number;
+  /** The processor types the Android app holds, as sorted names, when the tool read them from it. */
+  abis?: string[];
 };

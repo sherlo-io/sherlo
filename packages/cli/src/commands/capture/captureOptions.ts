@@ -13,7 +13,7 @@ import {
   STORY_OPTION,
   TREE_OPTION,
 } from '../../constants';
-import { captureSceneOptions } from '../../helpers/sceneOptions';
+import { captureSceneOptions } from '../shared/sceneOptions';
 
 export type CaptureOptions = {
   [STORY_OPTION]?: string;

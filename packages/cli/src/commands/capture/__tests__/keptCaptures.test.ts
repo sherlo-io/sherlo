@@ -5,7 +5,7 @@ import path from 'path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import capture from '../capture';
 import { ALL_SCENES_OPTION, DISCOVER_OPTION, PNG_OPTION, SCENE_OPTION } from '../../../constants';
-import { captureTranscript } from '../../../helpers/transcriptSink';
+import { captureTranscript } from '../../../seams/transcriptSink';
 import { installCaptureSocket } from '../../../seams/captureSocket';
 import { installDeviceState } from '../../../seams/deviceState';
 import { readKeptCaptures } from '../../../seams/localCaptures';

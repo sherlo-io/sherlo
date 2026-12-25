@@ -24,20 +24,15 @@
  */
 import { Platform, StagedPlatformUploadUrls } from '@sherlo/api-types';
 import type { BaseFingerprints } from '../helpers/fingerprint';
-import {
-  computeBaseFingerprint,
-  extractGateMetadata,
-  type GateMetadataInput,
-} from '../helpers/fingerprint';
+import { computeBaseFingerprint, type GateMetadataInput } from '../helpers/fingerprint';
+import { extractGateMetadata } from './gateMetadata';
 import getLocalBinariesInfo, {
   type LocalBinariesInfo,
 } from '../helpers/getValidatedBinariesInfoAndNextBuildIndex/getBinariesInfoAndNextBuildIndex/getLocalBinariesInfo';
-import { REAL_BINARY_UPLOAD_EFFECTS } from '../helpers/uploadOrPrintBinaryReuse/uploadBuild';
+import { REAL_BINARY_UPLOAD_EFFECTS } from './uploadBuild';
 import type { PhoneSide } from './phoneSide';
-import uploadStagedArtifacts, {
-  type StagedUploadKeys,
-} from '../commands/test/uploadStagedArtifacts';
-import type { BundleResult } from '../commands/test/buildBundle';
+import uploadStagedArtifacts, { type StagedUploadKeys } from './uploadStagedArtifacts';
+import type { BundleResult } from './buildBundle';
 
 /** Every read of the machine a real push makes, and every byte it sends up. */
 export type NativeBuild = {

@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
-import { getCwd, throwError } from '../../../helpers';
+import getCwd from '../../../seams/getCwd';
+import { throwError } from '../../../helpers';
 import foldersUpToRoot from '../../../helpers/foldersUpToRoot';
 import { renderFileAccessFailed } from '../../../render/initAppRefusals';
 import { type FailedInitStep, renderFailedInitStepLine } from '../../../render/initSteps';

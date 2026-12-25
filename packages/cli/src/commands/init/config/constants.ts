@@ -1,8 +1,9 @@
 import path from 'path';
-import { getCwd } from '../../../helpers';
+import getCwd from '../../../seams/getCwd';
 import { readProjectJson } from '../../../helpers/projectJson';
 import readAppConfig, { pluginOptions } from '../../../helpers/readAppConfig';
 import { readIfThere } from '../../../seams/iosConfiguration';
+import { workstation } from '../../../seams/workstation';
 
 export const EVENT = '5_config';
 
@@ -48,7 +49,7 @@ async function readMinSdk(root: string): Promise<number | undefined> {
 
   return (
     minSdkOfPlugins(readProjectJson(root, 'app.json')?.expo?.plugins) ??
-    minSdkOfPlugins((await readAppConfig(root))?.plugins)
+    minSdkOfPlugins((await readAppConfig(root, workstation().readExpoConfig))?.plugins)
   );
 }
 

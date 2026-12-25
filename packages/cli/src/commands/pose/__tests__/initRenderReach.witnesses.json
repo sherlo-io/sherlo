@@ -432,5 +432,6 @@
   "throwError.ts reportError: unexpected": "init/config-broken",
   "throwError.ts throwError is never called": "init/config-broken",
   "throwError.ts throwError: errorToReport": "init/config-broken",
-  "throwError.ts throwError: unexpected": "init/config-broken"
+  "throwError.ts throwError: unexpected": "init/config-broken",
+  "throwError.ts throwError: unexpected (#2)": "init/config-broken"
 }

@@ -10,12 +10,12 @@
  * why scenes can't start yet, and the fix.
  */
 import path from 'path';
-import { getCwd } from '../../../helpers';
+import getCwd from '../../../seams/getCwd';
 import { renderInitStepLine, renderScenesCantStartLine } from '../../../render/initSteps';
 import { workstation } from '../../../seams/workstation';
 import { printLines } from '../helpers';
 import writeStartFile from '../storybookAccess/writeStartFile';
-import storybookFolder, { storybookFile } from './storybookFolder';
+import storybookFolder, { storybookFile } from '../../../seams/storybookFolder';
 
 /** Writes the start file for scenes; answers the app entry the next step's registration requires, or null. */
 function startFileForScenes(): string | null {

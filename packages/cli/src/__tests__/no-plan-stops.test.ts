@@ -22,7 +22,7 @@ const PUBLIC_SOURCE_PATHS = [
   '.oxlint',
   'action.yml',
 ];
-const GENERATED_FOLDERS = new Set(['node_modules', 'dist', '.gradle', '.cxx', 'Pods']);
+const GENERATED_FOLDERS = new Set(['node_modules', 'dist', '.gradle', '.cxx', 'Pods', '.devine']);
 const TEXT_EXTENSIONS = new Set([
   '.ts',
   '.tsx',

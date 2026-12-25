@@ -3,7 +3,7 @@
  * every literal it prints when the build reaches a terminal state.
  *
  * Pure, like the rest of `src/render/`: state in, bytes out. The wait loop
- * (helpers/waitForBuildResult.ts) decides WHICH of these happen and in what
+ * (commands/test/waitForBuildResult.ts) decides WHICH of these happen and in what
  * order; this decides what each one looks like.
  *
  * WHY THE BLANK LINES ARE NOT IN HERE. Eight of the blocks below sit between the

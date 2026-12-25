@@ -7,7 +7,7 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import login from '../login';
-import { captureTranscript } from '../../../helpers/transcriptSink';
+import { captureTranscript } from '../../../seams/transcriptSink';
 import { installBrowser, posedBrowser } from '../../../seams/browser';
 import { installSavedLogins, posedSavedLogins, type SavedLogins } from '../../../seams/savedLogins';
 import {
@@ -19,8 +19,8 @@ import { installSurroundings, posedSurroundings } from '../../../seams/surroundi
 
 // The terminal check reads both streams and the environment; here the one stream a case fakes
 // (see pretendStderrIs) stands for the whole terminal.
-vi.mock('../../shared/terminal', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../shared/terminal')>()),
+vi.mock('../../../seams/terminal', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../seams/terminal')>()),
   printsToATerminal: () => Boolean(process.stderr.isTTY),
 }));
 

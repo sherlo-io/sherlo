@@ -30,7 +30,7 @@
  *   - missing-embedded-bundle
  */
 import { Platform } from '@sherlo/api-types';
-import type { GateMetadataInput } from './gateMetadata';
+import type { GateMetadataInput } from './gateMetadataTypes';
 
 // ---------------------------------------------------------------------------
 // Public API

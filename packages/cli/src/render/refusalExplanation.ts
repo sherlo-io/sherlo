@@ -11,9 +11,9 @@
  * - the app's own API was refused (a GraphQL operation, or an address Sherlo does not know);
  * - three or more hosts of known vendor SDKs were refused: fake the services the app starts.
  */
-import { kindOfAddress, senderOf, senderWords, vendorOf } from '../seams/requestSender';
-import type { Sender } from '../seams/requestSender';
-import type { UnansweredRequest } from '../seams/readAppAnswer';
+import { kindOfAddress, senderOf, senderWords, vendorOf } from './requestSender';
+import type { Sender } from './requestSender';
+import type { UnansweredRequest } from './capturedScene';
 import { ruleOf } from './mockRuleLine';
 import { quoted } from './quotedText';
 

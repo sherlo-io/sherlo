@@ -13,10 +13,11 @@
  *
  * Only the login of the service address in use is touched.
  */
-import { printSherloIntro, throwError } from '../../helpers';
+import printSherloIntro from '../../seams/printSherloIntro';
+import { throwError } from '../../helpers';
 import { AccountDisabledError } from '../../helpers/accountDisabled';
 import { getEndpointUrl } from '../../helpers/buildStatusRequest';
-import { emit } from '../../helpers/transcriptSink';
+import { emit } from '../../seams/transcriptSink';
 import { savedLogins } from '../../seams/savedLogins';
 import { serverCalls, ServiceRefusedTokenError } from '../../seams/serverCalls';
 

@@ -193,11 +193,8 @@
     },
     {
       "files": [
-        "packages/cli/src/helpers/uploadOrPrintBinaryReuse/uploadBuild/uploadBuild.ts",
-        "packages/cli/src/commands/test/buildBundle.ts",
         "packages/cli/src/helpers/runShellCommand/executeCommand.ts",
-        "packages/cli/src/helpers/runShellCommand/tryToFixPermissionAndRetryOnce.ts",
-        "packages/cli/src/commands/test/uploadStagedArtifacts.ts"
+        "packages/cli/src/helpers/runShellCommand/tryToFixPermissionAndRetryOnce.ts"
       ],
       "rules": {
         "no-restricted-imports": [
@@ -218,7 +215,6 @@
     },
     {
       "files": [
-        "packages/cli/src/commands/test/uploadStagedArtifacts.ts",
         "packages/cli/src/commands/test/bundleSidecar.ts"
       ],
       "rules": {

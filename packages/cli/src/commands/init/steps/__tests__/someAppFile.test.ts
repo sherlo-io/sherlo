@@ -4,8 +4,8 @@ import path from 'path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const projectRoot = vi.hoisted(() => ({ path: '' }));
-vi.mock('../../../../helpers', () => ({ getCwd: () => projectRoot.path }));
-vi.mock('../storybookFolder', () => ({ default: () => '.rnstorybook' }));
+vi.mock('../../../../seams/getCwd', () => ({ default: () => projectRoot.path }));
+vi.mock('../../../../seams/storybookFolder', () => ({ default: () => '.rnstorybook' }));
 
 import someAppFile from '../someAppFile';
 

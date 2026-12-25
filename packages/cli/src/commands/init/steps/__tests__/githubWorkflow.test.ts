@@ -13,10 +13,7 @@ let sshHostNames: Record<string, string>;
 let pnpmVersion: string | null;
 let pnpmVersionReads: number;
 
-vi.mock('../../../../helpers', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../../../helpers')>()),
-  getCwd: () => root,
-}));
+vi.mock('../../../../seams/getCwd', () => ({ default: () => root }));
 
 vi.mock('../../requirements/findPackageJsonPaths', () => ({
   default: async () => ({ current: path.join(root, 'package.json'), monorepoRoot: null }),

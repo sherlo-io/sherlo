@@ -5,9 +5,9 @@
 import fs from 'fs';
 import { createRequire } from 'module';
 import path from 'path';
-import { packageNameOfSpecifier, versionOfSpecifier } from '../commands/test/lockfilePackages';
+import { packageNameOfSpecifier, versionOfSpecifier } from '../helpers/lockfilePackages';
 import { version as cliVersion } from '../../package.json';
-import { flagWord, readTeamFlags } from '../helpers/scenesFlag';
+import { flagWord, readTeamFlags } from './scenesFlag';
 import type { TeamFeatureFlags } from '../render/teamList';
 import { type PosedFiles, writePosedFile } from './projectFiles';
 import type { Workstation } from './workstation';

@@ -25,7 +25,7 @@ vi.mock('../../helpers/runShellCommand/executeCommand', () => ({
     return '';
   },
 }));
-vi.mock('../../helpers/getCwd', () => ({ default: () => cwd.path }));
+vi.mock('../getCwd', () => ({ default: () => cwd.path }));
 vi.mock('../../helpers/spinner', () => ({
   default: () => {
     const spinner = { start: () => spinner, stop: () => spinner };

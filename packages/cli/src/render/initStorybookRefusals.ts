@@ -4,12 +4,28 @@
  * Pure, like everything under ./: state in, the `message` and `below` that `throwError` prints.
  * What every refusal ends on, and how it is built, is ./initRefusal.
  */
-import type { WithStorybookCall } from '../commands/init/metroConfig/readMetroConfigCode';
-import type { FolderHistory } from '../seams/surroundings';
+
 import { renderCode, renderStorybookIndexFile, renderStorybookMainFile } from './initLines';
 import type { FeedbackReader } from './initFeedback';
 import type { InitRefusal } from './initRefusal';
 import { commandLine, plainWords, choiceName, rerunLines, makeRefusal } from './initRefusal';
+
+/**
+ * What git knows of a folder gone from the project:
+ *
+ *     in-last-commit  - the last commit still holds it: it was deleted and the deletion not committed
+ *     deleted         - a commit deleted it, with that commit's short hash
+ *     never           - git's history never held it
+ *     unknown         - no repository, or the git read failed: nothing is known either way
+ */
+export type FolderHistory =
+  | { held: 'in-last-commit' }
+  | { held: 'deleted'; commit: string }
+  | { held: 'never' }
+  | { held: 'unknown' };
+
+/** The app's own withStorybook call: the config it wraps, and every option but configPath. */
+export type WithStorybookCall = { config: string; otherOptions: string[] };
 
 /**
  * The Storybook upgrade both Storybook refusals end on (../commands/init/requirements/storybookUpgrade):

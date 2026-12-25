@@ -7,7 +7,7 @@
 import fetch from 'node-fetch';
 import { SETUP_REQUEST_TIMEOUT_MS } from '../constants';
 import { throwIfAccountDisabled } from './accountDisabled';
-import { isRefusalErrorType } from '../seams/serviceRefusedToken';
+import isRefusalErrorType from './isRefusalErrorType';
 
 export class AuthError extends Error {
   constructor(

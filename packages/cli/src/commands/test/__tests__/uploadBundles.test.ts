@@ -16,12 +16,10 @@ const mocks = vi.hoisted(() => ({
   }),
 }));
 
-vi.mock('../../../helpers', () => ({
-  handleClientError: mocks.handleClientError,
-  reporting: { addBreadcrumb: vi.fn() },
-}));
+vi.mock('../../../helpers', () => ({ reporting: { addBreadcrumb: vi.fn() } }));
+vi.mock('../../shared/handleClientError', () => ({ default: mocks.handleClientError }));
 
-vi.mock('../uploadStagedArtifacts', () => ({ default: mocks.uploadStagedArtifacts }));
+vi.mock('../../../seams/uploadStagedArtifacts', () => ({ default: mocks.uploadStagedArtifacts }));
 
 import {
   applyBundleToPlatformConfig,

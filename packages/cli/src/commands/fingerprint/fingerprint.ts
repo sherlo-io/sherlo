@@ -57,7 +57,7 @@ import {
   moduleManifestFileName,
   readCliVersion,
 } from '../test/bundleSidecar';
-import { validateModuleManifestBuffer } from '../test/readModuleManifest';
+import { validateModuleManifestBuffer } from '../../seams/readModuleManifest';
 import { THIS_COMMAND } from './constants';
 import { diffFingerprintDocuments } from './diffFingerprintDocuments';
 import {

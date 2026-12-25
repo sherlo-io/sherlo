@@ -11,7 +11,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { checkStageable } from '../notStageable';
-import type { GateMetadataInput } from '../gateMetadata';
+import type { GateMetadataInput } from '../gateMetadataTypes';
 
 // ---------------------------------------------------------------------------
 // Minimal valid metadata used as the "passing" baseline.

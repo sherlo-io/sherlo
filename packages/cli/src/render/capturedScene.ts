@@ -12,6 +12,7 @@
  * the story screen's own. The tree is the story screen's tree: one drawing of a view, not two.
  */
 import chalk from 'chalk';
+import type { RefusedRequest } from '../../../react-native-storybook/src/mocking/refusedRequest';
 import { bundleBuildFailureLines } from './bundleBuildFailure';
 import type { BundleBuildFailure } from './bundleBuildFailure';
 import {
@@ -30,7 +31,34 @@ import { phoneNotAppliedLines } from './phoneNotAppliedLines';
 import { likelyCauseLines, neverReachedLines } from './sceneDiagnosis';
 import { threwLines } from './threwLines';
 import type { SceneStop } from './sceneStop';
-import type { AnswerFinding, LikelyCause, UnansweredRequest } from '../seams/readAppAnswer';
+
+/**
+ * A request that no mock answered; the app lists it whether the story refused it or let it through.
+ * The details are what a discover capture sends (masked, never a whole body); a story record keeps none.
+ */
+export type UnansweredRequest = RefusedRequest & {
+  /** The npm package whose code made the request, when the app's call stack names one. */
+  library?: string;
+  /** Set on the Mac, never by the app: the package under node_modules whose code holds the host (see ./senderByCode). */
+  codeNames?: string;
+};
+
+/** What the SDK finds wrong in a faked GraphQL answer, as the app lists it. */
+export type AnswerFinding = {
+  kind:
+    | 'field-missing'
+    | 'typename-missing'
+    | 'typename-matches-no-fragment'
+    | 'no-query-text'
+    | 'field-extra'
+    | 'field-wrong-type';
+  operation?: string;
+  path?: string;
+  expected?: string;
+};
+
+/** What a never-reached scene's record points to as its likely cause. */
+export type LikelyCause = ('unanswered-requests' | 'logged-errors')[];
 
 /** What the app threw, ran as real code and left unanswered, as the story's record keeps them; each only when there is any. */
 export type SceneLeft = {

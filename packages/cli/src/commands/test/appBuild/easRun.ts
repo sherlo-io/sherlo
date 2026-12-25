@@ -24,26 +24,30 @@
  */
 import path from 'path';
 import type { Platform } from '@sherlo/api-types';
-import { EAS_BUILD_ON_CANCEL_SCRIPT, EAS_BUILD_ON_COMPLETE_COMMAND } from '../../../constants';
 import {
-  getAppBuildUrl,
-  getBuildRunConfig,
-  getGitInfo,
-  handleClientError,
-  throwError,
-} from '../../../helpers';
+  EAS_BUILD_ON_CANCEL_SCRIPT,
+  EAS_BUILD_ON_COMPLETE_COMMAND,
+  SHERLO_BUILD_FOR_PUSH,
+} from '../../../constants';
+import { getAppBuildUrl, getBuildRunConfig, throwError } from '../../../helpers';
+import { getGitInfo } from '../../../seams/surroundings';
+import handleClientError from '../../shared/handleClientError';
 import type { BaseFingerprints } from '../../../helpers/fingerprint';
-import type { GitInfo } from '../../../helpers/getGitInfo';
+import type { GitInfo } from '../../../seams/getGitInfo';
 import { readProjectJson } from '../../../helpers/projectJson';
-import { emit } from '../../../helpers/transcriptSink';
+import { emit } from '../../../seams/transcriptSink';
 import { serverCalls } from '../../../seams/serverCalls';
 import { appBuilder } from '../../../seams/appBuilder';
 import type { CommandParams } from '../../../types';
-import { whileShowing } from '../../shared/terminal';
+import { whileShowing } from '../../../seams/terminal';
 import { closeTheRun } from '../closeTheRun';
-import { SHERLO_BUILD_FOR_PUSH, type THIS_COMMAND } from '../constants';
+import type { THIS_COMMAND } from '../constants';
 import { rowsAbove, printPlatformRowInALog } from '../platformRows';
-import { type BuildSettings, buildSettingsDigestsOf, DEFAULT_EAS_PROFILE } from './buildSettings';
+import {
+  type BuildSettings,
+  buildSettingsDigestsOf,
+  DEFAULT_EAS_PROFILE,
+} from '../../../helpers/buildSettings';
 import createSherloTempDirectory from './createSherloTempDirectory';
 import { refuseWhenEasLeavesTheHandOverOut } from './easHandOver';
 import { pushFactsOf } from './pushFacts';

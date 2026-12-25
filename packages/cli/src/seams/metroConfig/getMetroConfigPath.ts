@@ -1,0 +1,41 @@
+/**
+ * THE METRO CONFIG METRO ITSELF LOADS, found by metro-config's own search (loadConfig.js,
+ * searchForConfigFile): in the app's folder and then each folder above it, the first of
+ * `metro.config.<ext>` and `.config/metro.<ext>`, then a package.json holding a "metro" key. Setup
+ * reads and wires that file, so it never writes a second config Metro would not load, nor misses
+ * one Metro does. Metro stops at the home folder; this search goes on to the top of the disk,
+ * since only folders above the home folder (where no project lives) tell the two apart.
+ */
+import path from 'path';
+import foldersUpToRoot from '../../helpers/foldersUpToRoot';
+import getCwd from '../getCwd';
+import isFile from '../../helpers/isFile';
+import { readProjectJson } from '../../helpers/projectJson';
+
+const EXTENSIONS = ['.js', '.cjs', '.mjs', '.json', '.ts', '.cts', '.mts'];
+const SEARCH_PLACES = ['metro.config', path.join('.config', 'metro')].flatMap((prefix) =>
+  EXTENSIONS.map((extension) => prefix + extension)
+);
+
+function getMetroConfigPath(): string | null {
+  for (const folder of foldersUpToRoot(path.resolve(getCwd()))) {
+    for (const place of SEARCH_PLACES) {
+      const candidate = path.join(folder, place);
+      if (isFile(candidate)) return candidate;
+    }
+    const packageJson = path.join(folder, 'package.json');
+    if (isFile(packageJson) && hasMetroKey(folder)) return packageJson;
+  }
+  return null;
+}
+
+export default getMetroConfigPath;
+
+function hasMetroKey(folder: string): boolean {
+  const content: unknown = readProjectJson(folder, 'package.json');
+  return (
+    typeof content === 'object' &&
+    content !== null &&
+    Object.prototype.hasOwnProperty.call(content, 'metro')
+  );
+}

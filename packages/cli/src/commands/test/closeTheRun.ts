@@ -1,7 +1,7 @@
 /**
  * HOW EVERY TEST THIS COMMAND STARTED ENDS ON SCREEN, in the same grammar `sherlo init` prints.
  * One place, so the staged road, the build road (the push spine,
- * ../../helpers/uploadOrReuseBuildsAndRunTests), the sim road and an EAS run end the same way, and
+ * ./uploadOrReuseBuildsAndRunTests), the sim road and an EAS run end the same way, and
  * on ONE section, with the review link printed once, last:
  *
  *   - with `--wait`, on the verdict (a section, see ../../render/verdictCloser) and the review link
@@ -17,7 +17,11 @@
  * Every road passes the `openBuild` answer's `hasCiToken`, so a project's very first test - which
  * builds the app - suggests pull request tests too.
  */
-import { reporting, waitForBuildResult } from '../../helpers';
+import { reporting } from '../../helpers';
+import waitForBuildResult, {
+  fetchServerBypassReason,
+  printServerBypassCloser,
+} from './waitForBuildResult';
 import {
   EXIT_BLOCK,
   EXIT_ERROR,
@@ -27,12 +31,11 @@ import {
 } from '../../helpers/exitCodes';
 import exitAfterOutput from '../../helpers/exitAfterOutput';
 import isSavedLoginCredential from '../../helpers/isSavedLoginCredential';
-import parseWaitTimeout from '../../helpers/parseWaitTimeout';
-import { emit } from '../../helpers/transcriptSink';
-import { fetchServerBypassReason, printServerBypassCloser } from '../../helpers/waitForBuildResult';
+import parseWaitTimeout from '../shared/parseWaitTimeout';
+import { emit } from '../../seams/transcriptSink';
 import type { PlatformRow } from '../../render/runRows';
 import type { CommandParams } from '../../types';
-import { printsToATerminal } from '../shared/terminal';
+import { printsToATerminal } from '../../seams/terminal';
 import type { THIS_COMMAND } from './constants';
 
 export async function closeTheRun({

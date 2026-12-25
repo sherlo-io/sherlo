@@ -12,7 +12,7 @@
  * Pure, like everything under ./. Words a customer does not know are not used here.
  */
 import chalk from 'chalk';
-import type { DiffScopeNumbers } from '../seams/serverCalls';
+import type { DiffScopeNumbers } from '../types';
 import { platformWithEmoji, type PlatformCapture } from './testSteps';
 
 const QUICK_CHECK_FAILED_WORDS =

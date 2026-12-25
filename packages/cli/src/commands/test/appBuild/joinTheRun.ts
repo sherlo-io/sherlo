@@ -11,15 +11,12 @@
  * road when its platform needed no build at all.
  */
 import type { Platform } from '@sherlo/api-types';
-import { getPlatformsToTest, handleClientError, throwError } from '../../../helpers';
-import { emit } from '../../../helpers/transcriptSink';
+import { getPlatformsToTest, throwError } from '../../../helpers';
+import handleClientError from '../../shared/handleClientError';
+import { emit } from '../../../seams/transcriptSink';
 import type { PlatformRow } from '../../../render/runRows';
-import type { Config } from '../../../types';
-import {
-  type OpenBuildRequest,
-  type PushFactsPlatform,
-  serverCalls,
-} from '../../../seams/serverCalls';
+import type { Config, PushFactsPlatform } from '../../../types';
+import { type OpenBuildRequest, serverCalls } from '../../../seams/serverCalls';
 import { rowsAbove, printPlatformRowInALog } from '../platformRows';
 
 /** The service's refusal when this job built another commit than the run it joins. */

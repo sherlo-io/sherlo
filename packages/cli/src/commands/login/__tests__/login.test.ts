@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest';
 import login from '../login';
 import { runPose } from '../../pose/pose';
 import type { CommandPose } from '../../../seams/commandPose';
-import { captureTranscript } from '../../../helpers/transcriptSink';
+import { captureTranscript } from '../../../seams/transcriptSink';
 import { installBrowser, posedBrowser } from '../../../seams/browser';
 import {
   installSavedLogins,

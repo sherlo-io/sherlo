@@ -34,12 +34,12 @@ vi.mock('../../../helpers/reporting', () => ({
   },
 }));
 
-vi.mock('../../../helpers/getValidatedCommandParams', () => ({ default: vi.fn() }));
+vi.mock('../../shared/getValidatedCommandParams', () => ({ default: vi.fn() }));
 
 // The read and the loop are the command's only two effects. Everything else in
 // this module - the wire shape, the exit codes - stays real.
-vi.mock('../../../helpers/waitForBuildResult', async (importActual) => {
-  const actual = await importActual<typeof import('../../../helpers/waitForBuildResult')>();
+vi.mock('../../test/waitForBuildResult', async (importActual) => {
+  const actual = await importActual<typeof import('../../test/waitForBuildResult')>();
   return { ...actual, default: vi.fn(), waitForTest: vi.fn(), readBuildStatus: vi.fn() };
 });
 
@@ -47,12 +47,12 @@ vi.mock('../../../helpers/waitForBuildResult', async (importActual) => {
 // Mocked dependency accessors
 // ---------------------------------------------------------------------------
 
-import _getValidatedCommandParams from '../../../helpers/getValidatedCommandParams';
+import _getValidatedCommandParams from '../../shared/getValidatedCommandParams';
 import _waitForBuildResult, {
   readBuildStatus as _readBuildStatus,
   waitForTest as _waitForTest,
-} from '../../../helpers/waitForBuildResult';
-import resolvePushCredential from '../../../helpers/getValidatedCommandParams/validateCommandParams/resolvePushCredential';
+} from '../../test/waitForBuildResult';
+import resolvePushCredential from '../../shared/getValidatedCommandParams/validateCommandParams/resolvePushCredential';
 import { installSavedLogins, posedSavedLogins } from '../../../seams/savedLogins';
 import view from '../view';
 
@@ -339,8 +339,8 @@ describe('--wait on a test that ended without a picture for some screens', () =>
 
   /** The test the server answers, read by the command and by the REAL wait loop, so its verdict is the shipped one. */
   async function viewWaiting(build: Record<string, unknown>): Promise<void> {
-    const actual = await vi.importActual<typeof import('../../../helpers/waitForBuildResult')>(
-      '../../../helpers/waitForBuildResult'
+    const actual = await vi.importActual<typeof import('../../test/waitForBuildResult')>(
+      '../../test/waitForBuildResult'
     );
     readBuildStatus.mockReset().mockResolvedValue(build as never);
     waitForBuildResult.mockImplementation(async (args) => {

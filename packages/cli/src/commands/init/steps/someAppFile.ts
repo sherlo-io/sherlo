@@ -1,13 +1,13 @@
 /**
  * IS THERE A FILE OF THE APP'S OWN THAT MATCHES? Walks the project except the folders no one writes
  * app code in: installed packages, git, the native projects, and the app's Storybook folder
- * (./storybookFolder: `.rnstorybook`, or `.storybook` kept from Storybook 8), where Storybook keeps
+ * (../../../seams/storybookFolder: `.rnstorybook`, or `.storybook` kept from Storybook 8), where Storybook keeps
  * its own files and example stories. Stops at the first match.
  */
 import path from 'path';
-import { getCwd } from '../../../helpers';
+import getCwd from '../../../seams/getCwd';
 import findInFiles from '../../../helpers/findInFiles';
-import storybookFolder from './storybookFolder';
+import storybookFolder from '../../../seams/storybookFolder';
 
 const SKIPPED_FOLDERS = new Set(['node_modules', '.git', 'ios', 'android']);
 

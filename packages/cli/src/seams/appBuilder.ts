@@ -23,14 +23,9 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import type { Platform } from '@sherlo/api-types';
-import { SHERLO_BUILD_FOR_PUSH } from '../commands/test/constants';
-import { ANDROID_REQUIRED_ABIS } from '../constants';
-import {
-  buildLogPath,
-  DEFAULT_ANDROID_TASK,
-  DEFAULT_EAS_PROFILE,
-} from '../commands/test/appBuild/buildSettings';
-import { makeProjectSherloFolder } from '../commands/test/appBuild/cacheFolder';
+import { SHERLO_BUILD_FOR_PUSH, ANDROID_REQUIRED_ABIS } from '../constants';
+import { buildLogPath, DEFAULT_ANDROID_TASK, DEFAULT_EAS_PROFILE } from '../helpers/buildSettings';
+import { makeProjectSherloFolder } from './cacheFolder';
 import { hashNativeFolderFiles } from '../helpers/fingerprint/baseFingerprint';
 import { withTheMachineEnv } from '../helpers/fingerprint/deterministicEnv';
 import findGitRoot from '../helpers/findGitRoot';

@@ -12,10 +12,10 @@
  *
  * Pure, like everything under ./: state in, the `message` and `below` that `throwError` prints -
  * but for the setup command each refusal ends on, which repeats the flags typed on this run's
- * command line (../commands/init/typedInitCommand), so a rerun asks for what this run asked for.
+ * command line (../helpers/typedInitCommand), so a rerun asks for what this run asked for.
  */
 import chalk from 'chalk';
-import typedInitCommand from '../commands/init/typedInitCommand';
+import typedInitCommand from '../helpers/typedInitCommand';
 
 export type InitRefusal = { message: string; below: string };
 

@@ -9,11 +9,11 @@
  *
  * A terminal draws the rows together above the test's row, Android first. A log cannot redraw, so
  * each row prints the moment it is known, and the test's row only owes the blank line under them
- * (../shared/terminal decides which).
+ * (../../seams/terminal decides which).
  */
-import { emit } from '../../helpers/transcriptSink';
+import { emit } from '../../seams/transcriptSink';
 import type { PlatformRow, RowsAbove } from '../../render/runRows';
-import { printsToATerminal } from '../shared/terminal';
+import { printsToATerminal } from '../../seams/terminal';
 
 /**
  * Print one platform's row now when the output is a log - a terminal prints nothing yet - and hand

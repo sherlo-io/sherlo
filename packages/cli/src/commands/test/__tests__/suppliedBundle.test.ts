@@ -24,27 +24,27 @@ import path from 'path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Platform } from '@sherlo/api-types';
 
-vi.mock('../detectBundler', () => ({
+vi.mock('../../../helpers/detectBundler', () => ({
   default: vi.fn(() => 'rn'),
   detectEntryFile: vi.fn(() => 'index.js'),
 }));
 
-vi.mock('../../init/requirements/getPackageVersion', () => ({
+vi.mock('../../../seams/getPackageVersion', () => ({
   default: vi.fn(),
 }));
 
 // Only the reader of the installed package is faked; the version stripper stays real.
-vi.mock('../readBundledSdkProtocolVersion', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../readBundledSdkProtocolVersion')>()),
+vi.mock('../../../seams/readBundledSdkProtocolVersion', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../seams/readBundledSdkProtocolVersion')>()),
   readBundledSdkProtocolVersion: vi.fn(),
 }));
 
-import getPackageVersionDefault from '../../init/requirements/getPackageVersion';
-import { readBundledSdkProtocolVersion } from '../readBundledSdkProtocolVersion';
+import getPackageVersionDefault from '../../../seams/getPackageVersion';
+import { readBundledSdkProtocolVersion } from '../../../seams/readBundledSdkProtocolVersion';
 import { emitBundleDir } from '../emitBundleDir';
 import { resolveSuppliedBundle } from '../suppliedBundle';
 import { sidecarFileName, moduleManifestFileName, bundleFileName } from '../bundleSidecar';
-import type { BundleResult } from '../buildBundle';
+import type { BundleResult } from '../../../seams/buildBundle';
 import type { BaseFingerprintResult, GateMetadataInput } from '../../../helpers/fingerprint';
 
 const mockGetPackageVersion = vi.mocked(getPackageVersionDefault);

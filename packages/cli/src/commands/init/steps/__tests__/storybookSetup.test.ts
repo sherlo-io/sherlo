@@ -5,7 +5,7 @@ import { stripVTControlCharacters } from 'util';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const projectRoot = vi.hoisted(() => ({ path: '' }));
-vi.mock('../../../../helpers/getCwd', () => ({ default: () => projectRoot.path }));
+vi.mock('../../../../seams/getCwd', () => ({ default: () => projectRoot.path }));
 
 import { renderNextSteps } from '../../../../render/initNextSteps';
 import storybookSetup from '../storybookSetup';

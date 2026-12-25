@@ -20,14 +20,9 @@ import {
   test,
   view,
 } from './commands';
+import { BUILD_CACHE_OPTION, BUILD_COMMAND, RUN_ID_OPTION } from './helpers/buildSettings';
 import {
-  BUILD_CACHE_OPTION,
-  BUILD_COMMAND,
   PLATFORM_OPTION,
-  RUN_ID_OPTION,
-} from './commands/test/appBuild/buildSettings';
-import { CACHE_DIR_ENV_VAR } from './commands/test/appBuild/cacheFolder';
-import {
   CONTACT_EMAIL,
   DISCORD_URL,
   ANDROID_OPTION,
@@ -79,28 +74,29 @@ import {
   WAIT_OPTION,
   WAIT_TIMEOUT_OPTION,
   WRITE_OPTION,
+  LOGIN_COMMAND,
 } from './constants';
+import { CACHE_DIR_ENV_VAR } from './seams/cacheFolder';
 import { addDevtoolsCommands } from './devtoolsCommands';
-import { printTheLogoInATerminal } from './commands/shared/terminal';
-import { LOGIN_COMMAND } from './commands/login/constants';
+import { printTheLogoInATerminal } from './seams/terminal';
 import { LOGOUT_COMMAND } from './commands/logout/constants';
 import { FEEDBACK_COMMAND } from './commands/feedback/constants';
 import { reporting, withCommandTimeout } from './helpers';
 import exitAfterOutput from './helpers/exitAfterOutput';
 import { LOCAL_COMMAND_OPTION_DEFINITION, SUGGEST_DESCRIPTION } from './helpers/localCommandHelp';
-import { hideTokens, recordLastCommand } from './helpers/lastCommandRecord';
+import { hideTokens, recordLastCommand } from './commands/shared/lastCommandRecord';
 import { captureCommandOptions } from './commands/capture';
 import {
   decideScenesBeforeCommands,
   openSceneOptions,
   SCENE_OPTION_DEFINITION,
-} from './helpers/sceneOptions';
+} from './commands/shared/sceneOptions';
 import {
   refuseBinaryPathFlags,
   refuseTokenFlag,
   refuseUnknownPlatformFlag,
-} from './helpers/refusedFlags';
-import { emit } from './helpers/transcriptSink';
+} from './commands/shared/refusedFlags';
+import { emit } from './seams/transcriptSink';
 import { renderStuckBlock } from './render/initFeedback';
 import type { FeedbackOptions } from './commands/feedback/feedback';
 import { renderFeedbackFormat } from './render/feedback';

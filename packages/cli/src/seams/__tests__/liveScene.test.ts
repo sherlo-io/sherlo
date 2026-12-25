@@ -18,7 +18,7 @@ import { STABILIZATION_SETTINGS } from '../bundlerLine';
 import { liveCaptureSocket } from '../captureSocket';
 import { liveLetterbox } from '../letterbox';
 import { captureLiveScene, readSceneAnswer } from '../liveScene';
-import { sceneCauseOf } from '../sceneCause';
+import { sceneCauseOf } from '../../render/sceneCause';
 import { outcomeOf } from '../../render/sceneOutcome';
 import { installDeviceState, posedDeviceState } from '../deviceState';
 import type { NoTarget, SceneTarget } from '../deviceState';

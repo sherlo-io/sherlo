@@ -15,7 +15,7 @@ const printed = vi.hoisted(() => ({ lines: [] as string[] }));
 /** The SDK version in the app's node_modules; null when the app has none. */
 const installedSdk = vi.hoisted(() => ({ version: null as string | null }));
 
-vi.mock('../../../../helpers/getCwd', () => ({ default: () => projectRoot.path }));
+vi.mock('../../../../seams/getCwd', () => ({ default: () => projectRoot.path }));
 vi.mock('../../../../helpers/reporting', () => ({ default: { captureException: vi.fn() } }));
 vi.mock('../../../../helpers/spinner', () => ({
   default: () => {
@@ -32,7 +32,7 @@ vi.mock('../../helpers/printLines', () => ({
   default: (lines: string[]) => printed.lines.push(...lines),
 }));
 vi.mock('../../../../seams/workstation', () => ({ workstation: () => workstationAnswers }));
-vi.mock('../../requirements/getPackageVersion', () => ({
+vi.mock('../../../../seams/getPackageVersion', () => ({
   default: () => installedSdk.version,
 }));
 

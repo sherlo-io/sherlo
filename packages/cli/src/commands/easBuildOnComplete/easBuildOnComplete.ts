@@ -5,9 +5,11 @@ import {
   PROFILE_OPTION,
   TEST_COMMAND,
 } from '../../constants';
-import { handleClientError, logInfo, throwError } from '../../helpers';
-import { emit } from '../../helpers/transcriptSink';
-import { printTheLogoInATerminal } from '../shared/terminal';
+import handleClientError from '../shared/handleClientError';
+import logInfo from '../../seams/logInfo';
+import { throwError } from '../../helpers';
+import { emit } from '../../seams/transcriptSink';
+import { printTheLogoInATerminal } from '../../seams/terminal';
 import { serverCalls } from '../../seams/serverCalls';
 import { Options } from '../../types';
 import { THIS_COMMAND } from './constants';

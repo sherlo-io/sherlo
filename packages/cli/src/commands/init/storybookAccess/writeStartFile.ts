@@ -6,18 +6,18 @@
  * puts its one registration under `isStorybookMode` and loads the app's entry otherwise.
  *
  * The file is found and read by the SDK's own rules (react-native-storybook
- * metro/detectStorybookSetup.js), in the Storybook folder setup found (../steps/storybookFolder).
+ * metro/detectStorybookSetup.js), in the Storybook folder setup found (../../../seams/storybookFolder).
  * Left as it is, with the reason answered: a start file that already branches on Storybook mode, one
  * that registers nothing yet or is not there (the next step prints the branched registration, or the
- * whole file, from the same text, ./startFileBranch), and one setup cannot rewrite.
+ * whole file, from the same text, ../../../render/startFileBranch), and one setup cannot rewrite.
  * Tested in ./__tests__/writeStartFile.
  */
 import fs from 'fs';
 import path from 'path';
 import toPosixPath from '../../../helpers/toPosixPath';
 import { importPath } from '../../../render/initLines';
-import { detectEntryFile } from '../../test/detectBundler';
-import { modeImportLine, startFileBranch } from './startFileBranch';
+import { detectEntryFile } from '../../../helpers/detectBundler';
+import { modeImportLine, startFileBranch } from '../../../render/startFileBranch';
 
 // What detectEntryFile answers when package.json names no main.
 const DEFAULT_MAIN = 'index.js';

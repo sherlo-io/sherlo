@@ -55,8 +55,8 @@
 import fs from 'fs';
 import path from 'path';
 import { SIM_WORLD_VERSION, type SimRunOutcome } from '@sherlo/api-types';
-import parseConfigFile from '../../helpers/getValidatedCommandParams/getNormalizedConfig/parseConfigFile';
-import resolveConfigPath from '../../helpers/getValidatedCommandParams/getNormalizedConfig/resolveConfigPath';
+import parseConfigFile from '../shared/getValidatedCommandParams/getNormalizedConfig/parseConfigFile';
+import resolveConfigPath from '../shared/getValidatedCommandParams/getNormalizedConfig/resolveConfigPath';
 import throwError from '../../helpers/throwError';
 
 /** The config field that declares a run's sim world - its presence IS sim mode. */

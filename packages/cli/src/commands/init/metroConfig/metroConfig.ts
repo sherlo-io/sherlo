@@ -1,14 +1,15 @@
 import fs from 'fs';
 import path from 'path';
 import { EXPO_PACKAGE_NAME } from '../../../constants';
-import { getCwd, throwError } from '../../../helpers';
+import getCwd from '../../../seams/getCwd';
+import { throwError } from '../../../helpers';
 import { renderFailedInitStepLine, renderInitStepLine } from '../../../render/initSteps';
 import { printLines, refuseFileAccess, trackProgress } from '../helpers';
 import getDeclaredPackageVersion from '../requirements/getDeclaredPackageVersion';
-import { EVENT, NEW_IMPORT_PACKAGE } from './constants';
+import { EVENT, NEW_IMPORT_PACKAGE } from '../../../seams/metroConfig/constants';
 import metroConfigUnreadableRefusal from './metroConfigUnreadableRefusal';
-import readMetroConfigState from './readMetroConfigState';
-import writeMetroConfigUpdate from './writeMetroConfigUpdate';
+import readMetroConfigState from '../../../seams/metroConfig/readMetroConfigState';
+import writeMetroConfigUpdate from '../../../seams/metroConfig/writeMetroConfigUpdate';
 
 /**
  * THE METRO CONFIG IS SETUP'S TO WIRE, never the person's: Storybook does not run without the

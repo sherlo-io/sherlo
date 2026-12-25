@@ -7,7 +7,9 @@
  */
 import fs from 'fs';
 import path from 'path';
-import { getCwd, printSherloIntro, throwError } from '../../helpers';
+import getCwd from '../../seams/getCwd';
+import printSherloIntro from '../../seams/printSherloIntro';
+import { throwError } from '../../helpers';
 import findGitRoot from '../../helpers/findGitRoot';
 import { renderInstalledPackageUnreadable } from '../../render/initAppRefusals';
 import { renderFeedbackLine } from '../../render/initFeedback';
@@ -26,19 +28,19 @@ import refuseFailedServiceCall from './project/refuseFailedServiceCall';
 import githubWorkflow from './steps/githubWorkflow';
 import logIn from './steps/logIn';
 import rootComponentFile from './steps/rootComponentFile';
-import rootRegistration from './steps/rootRegistration';
+import rootRegistration from '../../seams/rootRegistration';
 import sherloSdk from './steps/sherloSdk';
 import startFileForScenes from './steps/startFileForScenes';
 import storybook from './steps/storybook';
 import hasStoriesOfItsOwn from './steps/hasStoriesOfItsOwn';
-import storybookFolder, { storybookFile } from './steps/storybookFolder';
+import storybookFolder, { storybookFile } from '../../seams/storybookFolder';
 import { readStorybookRootName } from './steps/storybookRootName';
 import storybookSetup from './steps/storybookSetup';
 import teamAndProject from './steps/teamAndProject';
 import { EXPO_ROUTER_PACKAGE_NAME, PROJECT_OPTION, TEAM_OPTION } from '../../constants';
 import getDeclaredPackageVersion from './requirements/getDeclaredPackageVersion';
-import { InstalledPackageUnreadableError } from './requirements/getPackageVersion';
-import { setupReader } from '../feedback/runningAgent';
+import { InstalledPackageUnreadableError } from '../../seams/getPackageVersion';
+import { setupReader } from '../../seams/runningAgent';
 
 async function init(options: Options<THIS_COMMAND>) {
   const { sessionId } = await trackProgress({ event: '0_init', sessionId: null, hasStarted: true });

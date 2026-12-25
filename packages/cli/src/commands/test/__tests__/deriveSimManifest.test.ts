@@ -18,7 +18,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import deriveSimManifest, { SIM_MANIFEST_HEADER } from '../deriveSimManifest';
-import { validateModuleManifestBuffer } from '../readModuleManifest';
+import { validateModuleManifestBuffer } from '../../../seams/readModuleManifest';
 import type { SimModule, SimStory, SimWorld } from '../simWorld';
 import stableStringify from '../../../helpers/stableStringify';
 

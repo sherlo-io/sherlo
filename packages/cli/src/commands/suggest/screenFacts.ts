@@ -6,7 +6,7 @@
  */
 import path from 'path';
 import toPosixPath from '../../helpers/toPosixPath';
-import type { SourceFile } from '../coverage/componentGaps';
+import type { SourceFile } from '../../seams/componentGaps';
 import { routeNameOf, screenGraph } from './suggestItems';
 
 export type ScreenFacts = {

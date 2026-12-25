@@ -1,10 +1,10 @@
 import throwError from '../../helpers/throwError';
-import { emit } from '../../helpers/transcriptSink';
+import { emit } from '../../seams/transcriptSink';
 import type { ViewJson } from '../../render/buildView';
 import type { BuildStatus } from '../../helpers/buildStatusRequest';
-import type { StoriesOfDiffScopeByPlatform } from '../../helpers/readStoriesDiffScope';
-import { countNoPicture } from '../../helpers/sparseBuildVerdict';
-import { readBuildScreenKind } from '../../helpers/waitForBuildResult';
+import type { StoriesOfDiffScopeByPlatform } from './readStoriesDiffScope';
+import { countNoPicture } from '../test/sparseBuildVerdict';
+import { readBuildScreenKind } from '../test/waitForBuildResult';
 
 /**
  * EVERYTHING `sherlo view` PRINTS about a build it has already read - and it

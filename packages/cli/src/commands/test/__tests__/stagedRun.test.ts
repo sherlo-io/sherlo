@@ -26,8 +26,8 @@ chalk.level = 0;
 
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ASYNC_UPLOAD_S3_KEY_PLACEHOLDER } from '@sherlo/shared';
-import { buildSettingsDigest } from '../appBuild/buildSettings';
-import { keysTheApiRejects } from '../../../helpers/__tests__/openBuildPlatformConfigKeys';
+import { buildSettingsDigest } from '../../../helpers/buildSettings';
+import { keysTheApiRejects } from './openBuildPlatformConfigKeys';
 
 // ---------------------------------------------------------------------------
 // Hoisted SDK-client mock handles (shared across the factory + assertions).
@@ -62,15 +62,8 @@ vi.mock('../../../helpers', async () => {
     describeDiffSources: stagedGate.describeDiffSources,
     getAppBuildUrl: vi.fn(),
     getBuildRunConfig: vi.fn(),
-    getGitInfo: vi.fn(),
     getPlatformsToTest: vi.fn(),
     getTokenParts: vi.fn(),
-    getValidatedCommandParams: vi.fn(),
-    handleClientError: vi.fn((error) => {
-      throw error;
-    }),
-    logWarning: vi.fn(),
-    printSherloIntro: vi.fn(),
     reporting: {
       flush: vi.fn().mockResolvedValue(undefined),
       addBreadcrumb: vi.fn(),
@@ -79,20 +72,32 @@ vi.mock('../../../helpers', async () => {
     throwError: vi.fn(({ message }: { message: string }) => {
       throw new Error(message);
     }),
-    waitForBuildResult: vi.fn(),
   };
 });
+
+vi.mock('../../../seams/surroundings', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  getGitInfo: vi.fn(),
+}));
+
+vi.mock('../../shared/getValidatedCommandParams', () => ({ default: vi.fn() }));
+
+vi.mock('../../shared/handleClientError', () => ({
+  default: vi.fn((error) => {
+    throw error;
+  }),
+}));
 
 vi.mock('../../../helpers/fingerprint', () => ({
   computeBaseFingerprint: vi.fn(),
 }));
 
-vi.mock('../buildBundle', () => ({
+vi.mock('../../../seams/buildBundle', () => ({
   buildBundleForPlatform: vi.fn(),
   buildGateMetadata: vi.fn(),
 }));
 
-vi.mock('../uploadStagedArtifacts', () => ({
+vi.mock('../../../seams/uploadStagedArtifacts', () => ({
   default: vi.fn(),
 }));
 
@@ -101,7 +106,7 @@ vi.mock('../uploadStagedArtifacts', () => ({
 const { PHONE_SIDES } = vi.hoisted(() => ({
   PHONE_SIDES: { ios: { version: 1, platform: 'ios' } },
 }));
-vi.mock('../../../helpers/phoneSidesOf', () => ({ phoneSidesOf: () => PHONE_SIDES }));
+vi.mock('../phoneSidesOf', () => ({ phoneSidesOf: () => PHONE_SIDES }));
 
 // The build road and the joined run are other files' tests: here only WHAT reaches them matters.
 // A job with a `--platform` joins the run its `--run-id` names; any other job joins none.
@@ -118,11 +123,11 @@ vi.mock('../appBuild/joinTheRun', () => ({
 // stagedRun imports isServerBypassed / printServerBypassCloser / the network
 // fetchServerBypassReason directly from the waitForBuildResult module. Keep the
 // pure helpers real (so bypass detection + the closer text are exercised for
-// real) and mock ONLY the network read, so tests control the reason without
-// hitting the API.
-vi.mock('../../../helpers/waitForBuildResult', async (importActual) => {
-  const actual = await importActual<typeof import('../../../helpers/waitForBuildResult')>();
-  return { ...actual, fetchServerBypassReason: vi.fn() };
+// real) and mock ONLY the wait and the network read, so tests control the reason
+// without hitting the API.
+vi.mock('../waitForBuildResult', async (importActual) => {
+  const actual = await importActual<typeof import('../waitForBuildResult')>();
+  return { ...actual, default: vi.fn(), fetchServerBypassReason: vi.fn() };
 });
 
 // The wait for the quick check keeps its real words and its own test (./waitForQuickCheck.test);
@@ -139,21 +144,21 @@ vi.mock('../waitForQuickCheck', async (importActual) => {
 import {
   getAppBuildUrl as _getAppBuildUrl,
   getBuildRunConfig as _getBuildRunConfig,
-  getGitInfo as _getGitInfo,
   getPlatformsToTest as _getPlatformsToTest,
-  getValidatedCommandParams as _getValidatedCommandParams,
-  printSherloIntro as _printSherloIntro,
-  waitForBuildResult as _waitForBuildResult,
 } from '../../../helpers';
+import { getGitInfo as _getGitInfo } from '../../../seams/surroundings';
+import _getValidatedCommandParams from '../../shared/getValidatedCommandParams';
+import _waitForBuildResult, {
+  fetchServerBypassReason as _fetchServerBypassReason,
+} from '../waitForBuildResult';
 import { computeBaseFingerprint as _computeBaseFingerprint } from '../../../helpers/fingerprint';
 import {
   buildBundleForPlatform as _buildBundleForPlatform,
   buildGateMetadata as _buildGateMetadata,
-} from '../buildBundle';
-import _uploadStagedArtifacts from '../uploadStagedArtifacts';
+} from '../../../seams/buildBundle';
+import _uploadStagedArtifacts from '../../../seams/uploadStagedArtifacts';
 import { buildThenPush as _buildThenPush } from '../appBuild/buildThenPush';
 import { joinTheRun as _joinTheRun } from '../appBuild/joinTheRun';
-import { fetchServerBypassReason as _fetchServerBypassReason } from '../../../helpers/waitForBuildResult';
 import {
   QUICK_CHECK_WAITING_WORDS,
   waitForQuickCheck as _waitForQuickCheck,
@@ -164,7 +169,6 @@ const mockGetBuildRunConfig = vi.mocked(_getBuildRunConfig);
 const mockGetGitInfo = vi.mocked(_getGitInfo);
 const mockGetPlatformsToTest = vi.mocked(_getPlatformsToTest);
 const mockGetValidatedCommandParams = vi.mocked(_getValidatedCommandParams);
-const mockPrintSherloIntro = vi.mocked(_printSherloIntro);
 const mockComputeBaseFingerprint = vi.mocked(_computeBaseFingerprint);
 const mockBuildBundleForPlatform = vi.mocked(_buildBundleForPlatform);
 const mockBuildGateMetadata = vi.mocked(_buildGateMetadata);
@@ -203,7 +207,6 @@ const previousCI = process.env.CI;
 beforeEach(async () => {
   vi.clearAllMocks();
   delete process.env.CI;
-  mockPrintSherloIntro.mockImplementation(() => {});
   const mod = await import('../stagedRun');
   stagedRun = mod.default;
 });

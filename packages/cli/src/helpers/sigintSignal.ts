@@ -1,6 +1,6 @@
 /**
  * Replaces Node's default "exit immediately" SIGINT behavior for the duration
- * of a wait (./waitForBuildResult): the returned promise resolves on the first
+ * of a wait (../commands/test/waitForBuildResult): the returned promise resolves on the first
  * Ctrl-C, letting the poll loop stop cleanly and exit with EXIT_SIGINT.
  * `cleanup` restores the default by removing the listener.
  */

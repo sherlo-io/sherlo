@@ -3,7 +3,7 @@
  * picture, each with its reason, and for a failed run the stage, the device and the cause.
  */
 import chalk from 'chalk';
-import type { BuildStatusAnswer } from '../seams/serverCalls';
+import type { BuildStatusAnswer } from '../types';
 
 /** What the wire says of the screens a finished run ended with no picture for; the pose contract pins its shape, so it is named from there, not copied. */
 export type NoPicture = NonNullable<BuildStatusAnswer['noPicture']>[number];

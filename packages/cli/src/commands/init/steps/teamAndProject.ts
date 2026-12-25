@@ -11,7 +11,7 @@
  *   - The project is made in that team, named after the app.
  */
 import { throwError } from '../../../helpers';
-import { parseConfigProject } from '../../../helpers/getValidatedCommandParams/validateCommandParams/resolvePushCredential';
+import parseConfigProject from '../../../helpers/parseConfigProject';
 import {
   renderNoAccessToCreateProject,
   renderNoAccessToProject,
@@ -32,8 +32,8 @@ import readConfig from '../config/readConfig';
 import { printLines } from '../helpers';
 import { asConfigProject, type ProjectAddress } from '../project/projectAddress';
 import refuseFailedServiceCall, { whyRefused } from '../project/refuseFailedServiceCall';
-import { TeamNotFoundError } from '../../projectList/listProjectsRequest';
-import { ListTeamsAuthError } from '../../teamList/listTeamsRequest';
+import { TeamNotFoundError } from '../../../seams/listProjectsRequest';
+import { ListTeamsAuthError } from '../../../seams/listTeamsRequest';
 import { spendTheLogin, type Person } from './logIn';
 import { appName, teamNameFor } from './projectNaming';
 

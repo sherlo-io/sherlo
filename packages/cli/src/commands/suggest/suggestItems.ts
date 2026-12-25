@@ -30,8 +30,8 @@ import {
   hasJsx,
   type ParsedFile,
   type SourceFile,
-} from '../coverage/componentGaps';
-import { isStoryFile } from '../coverage/storyPropValues';
+} from '../../seams/componentGaps';
+import { isStoryFile } from '../../seams/storyPropValues';
 
 /** What git says about one file over the window. */
 export type FileHistory = {

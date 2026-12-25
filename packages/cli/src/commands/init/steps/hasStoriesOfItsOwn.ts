@@ -1,6 +1,6 @@
 /**
  * DOES THE APP HAVE STORIES OF ITS OWN? A story file anywhere in the project except the app's
- * Storybook folder (./storybookFolder), where Storybook keeps its example stories, and the folders
+ * Storybook folder (../../../seams/storybookFolder), where Storybook keeps its example stories, and the folders
  * no one writes in, that the app's Storybook loads: its main config's `stories` list it, read by
  * Storybook's own loader. A story file the list leaves out never shows in Storybook, so it is not
  * a story the first test can capture. Decides whether setup can start the first test (the app's
@@ -13,7 +13,7 @@
  * `storybook` package and a main config.
  */
 import path from 'path';
-import { getCwd } from '../../../helpers';
+import getCwd from '../../../seams/getCwd';
 import toPosixPath from '../../../helpers/toPosixPath';
 import { workstation } from '../../../seams/workstation';
 import type { StoryListUnreadable } from '../../../render/initNextSteps';

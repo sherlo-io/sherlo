@@ -6,7 +6,7 @@ import packageManagerCommand from '../packageManagerCommand';
 
 const project = vi.hoisted(() => ({ folder: '' }));
 
-vi.mock('../../../../helpers', () => ({ getCwd: () => project.folder }));
+vi.mock('../../../../seams/getCwd', () => ({ default: () => project.folder }));
 
 beforeEach(() => {
   project.folder = fs.mkdtempSync(path.join(os.tmpdir(), 'package-manager-command-'));

@@ -1,6 +1,6 @@
-/**
- * Moved into the render layer as `formatLink` (../render/pushSpine) - the name
- * it always deserved, since it has never printed anything. Re-exported here so
- * the existing call sites resolve to the one implementation.
- */
-export { formatLink as default } from '../render/pushSpine';
+import chalk from 'chalk';
+
+/** A link, underlined. Returns the text; it has never printed anything. */
+export default function printLink(link: string): string {
+  return chalk.underline(link);
+}

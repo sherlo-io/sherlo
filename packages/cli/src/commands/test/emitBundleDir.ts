@@ -20,13 +20,13 @@
 import fs from 'fs';
 import path from 'path';
 import { Platform } from '@sherlo/api-types';
-import { emit } from '../../helpers/transcriptSink';
-import { detectEntryFile } from './detectBundler';
+import { emit } from '../../seams/transcriptSink';
+import { detectEntryFile } from '../../helpers/detectBundler';
 import type { BaseFingerprints, GateMetadataInput } from '../../helpers/fingerprint';
 import { bundler, type Bundler } from '../../seams/bundler';
-import type { BuildSettings } from './appBuild/buildSettings';
-import { whileShowing } from '../shared/terminal';
-import type { BundleResult } from './buildBundle';
+import type { BuildSettings } from '../../helpers/buildSettings';
+import { whileShowing } from '../../seams/terminal';
+import type { BundleResult } from '../../seams/buildBundle';
 import {
   SIDECAR_VERSION,
   assetsDirName,

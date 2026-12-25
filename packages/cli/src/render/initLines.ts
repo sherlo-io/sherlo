@@ -9,10 +9,7 @@
  */
 import chalk from 'chalk';
 import path from 'path';
-import {
-  STORYBOOK_UI_ROOT,
-  STORYBOOK_VIEW_IMPORT,
-} from '../commands/init/storybookAccess/startFileBranch';
+import { STORYBOOK_UI_ROOT, STORYBOOK_VIEW_IMPORT } from './startFileBranch';
 
 /**
  * A section title, underlined, with two blank lines above it and one below.

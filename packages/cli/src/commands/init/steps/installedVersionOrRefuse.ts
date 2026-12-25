@@ -6,10 +6,10 @@ import { throwError } from '../../../helpers';
 import { hasCoreVersion } from '../../../helpers/isPackageVersionCompatible';
 import { renderPackagesNotInstalled } from '../../../render/initAppRefusals';
 import { packageManagerCommand } from '../helpers';
-import { findInstalledPackageJsonPath } from '../requirements/findPackageJsonPaths';
 import getPackageVersion, {
+  findInstalledPackageJsonPath,
   InstalledPackageUnreadableError,
-} from '../requirements/getPackageVersion';
+} from '../../../seams/getPackageVersion';
 
 /**
  * The version node_modules holds. A package package.json lists but node_modules lacks means the

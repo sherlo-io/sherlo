@@ -9,7 +9,7 @@ import type { AppBuildCommand } from '../../../render/appBuild';
 import { ANDROID_REQUIRED_ABIS } from '../../../constants';
 import { appBuilder } from '../../../seams/appBuilder';
 import { nativeBuild } from '../../../seams/nativeBuild';
-import { type BuildSettings, buildSettingsDigest } from './buildSettings';
+import { type BuildSettings, buildSettingsDigest } from '../../../helpers/buildSettings';
 
 /** How many hex characters of the build settings digest a cache key carries. */
 const SETTINGS_DIGEST_IN_KEY = 12;
@@ -18,7 +18,7 @@ const SETTINGS_DIGEST_IN_KEY = 12;
  * The key the local build cache files an app build under, and the name of its folder there: what
  * makes two builds the same build - `<platform>-<base fingerprint>-<12 hex of the settings digest>`.
  * The base fingerprint names the native code, and the build settings are hashed beside it
- * (./buildSettings `buildSettingsDigest`) because the fingerprint never sees them - a changed
+ * (../../../helpers/buildSettings `buildSettingsDigest`) because the fingerprint never sees them - a changed
  * `build.env` must not reuse an app built without it. An iOS build whose pods link Sherlo into its
  * configuration (`linksSherlo`) is kept under a key ending `-sherlo`: the fingerprint never sees
  * which configurations the pods were installed for, and a build under the plain key may lack

@@ -25,10 +25,10 @@ import { printLines } from '../helpers';
 import {
   CreateProjectAuthError,
   CreateProjectNameTooLongError,
-} from '../../projectCreate/createProjectRequest';
-import { ListProjectsAuthError } from '../../projectList/listProjectsRequest';
-import { CreateTeamAuthError } from '../../teamCreate/createTeamRequest';
-import { ListTeamsAuthError } from '../../teamList/listTeamsRequest';
+} from '../../../seams/createProjectRequest';
+import { ListProjectsAuthError } from '../../../seams/listProjectsRequest';
+import { CreateTeamAuthError } from '../../../seams/createTeamRequest';
+import { ListTeamsAuthError } from '../../../seams/listTeamsRequest';
 
 /**
  * Whose refusal a failed call was: the login's (`dead-login`), or the team's or project's while the

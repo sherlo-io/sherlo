@@ -3,7 +3,8 @@
  */
 import fs from 'fs';
 import path from 'path';
-import { getCwd, throwError } from '../../../helpers';
+import getCwd from '../../../seams/getCwd';
+import { throwError } from '../../../helpers';
 import foldersUpToRoot from '../../../helpers/foldersUpToRoot';
 import { renderPlugNPlay } from '../../../render/initAppRefusals';
 import { readIfThere } from '../../../seams/iosConfiguration';

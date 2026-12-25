@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { BUNDLER_SETUP_ERROR_MARKERS } from '../constants';
+import { BUNDLER_SETUP_ERROR_MARKERS } from '../../../constants';
 
 // The other side of the markers: the messages the SDK throws while the bundler loads its config,
 // read from the sibling package's own files, so a reworded message turns this test red.

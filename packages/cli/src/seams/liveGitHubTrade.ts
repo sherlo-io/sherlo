@@ -1,5 +1,5 @@
 import type sdkClient from '@sherlo/sdk-client';
-import requestGitHubIdToken from '../helpers/getValidatedCommandParams/validateCommandParams/requestGitHubIdToken';
+import requestGitHubIdToken from './requestGitHubIdToken';
 import type { GitHubIdTokenTrade } from './serverCalls';
 
 /**

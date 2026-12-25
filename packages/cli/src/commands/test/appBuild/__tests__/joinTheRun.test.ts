@@ -6,17 +6,19 @@ const { mockEmit, mockJoinBuild } = vi.hoisted(() => ({
   mockJoinBuild: vi.fn(),
 }));
 
-vi.mock('../../../../helpers/transcriptSink', () => ({ emit: mockEmit }));
+vi.mock('../../../../seams/transcriptSink', () => ({ emit: mockEmit }));
 vi.mock('../../../../seams/serverCalls', () => ({
   serverCalls: () => ({ joinBuild: mockJoinBuild }),
 }));
 vi.mock('../../../../helpers', async () => ({
   getPlatformsToTest: (await import('../../../../helpers/getPlatformsToTest')).default,
-  handleClientError: vi.fn((error) => {
-    throw error;
-  }),
   throwError: vi.fn(({ message }: { message: string }) => {
     throw new Error(message);
+  }),
+}));
+vi.mock('../../../shared/handleClientError', () => ({
+  default: vi.fn((error) => {
+    throw error;
   }),
 }));
 vi.mock('../../platformRows', () => ({

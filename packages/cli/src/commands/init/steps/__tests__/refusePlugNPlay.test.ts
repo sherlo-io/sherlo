@@ -6,10 +6,7 @@ import { refusePlugNPlay } from '../refusePlugNPlay';
 
 let root: string;
 
-vi.mock('../../../../helpers', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../../../helpers')>()),
-  getCwd: () => root,
-}));
+vi.mock('../../../../seams/getCwd', () => ({ default: () => root }));
 
 beforeEach(() => {
   root = fs.mkdtempSync(path.join(os.tmpdir(), 'sherlo-plug-n-play-'));

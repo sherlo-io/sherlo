@@ -17,11 +17,12 @@
  * complete to be worth anything: one missed read and a posed run inherits the machine it ran on.
  * Swapping the environment itself is complete by construction, which is the property that matters.
  */
-import { quotedShellWord } from '../commands/init/typedInitCommand';
-import type { GitInfo } from '../helpers/getGitInfo';
-import { degradeGitInfo, readGitInfoFromDisk } from '../helpers/getGitInfo';
+import { quotedShellWord } from '../helpers/typedInitCommand';
+import type { GitInfo } from './getGitInfo';
+import { degradeGitInfo, readGitInfoFromDisk } from './getGitInfo';
 import { LIVE_WEB_APP } from '../helpers/getAppDomain';
-import { emit } from '../helpers/transcriptSink';
+import type { FolderHistory } from '../render/initStorybookRefusals';
+import { emit } from './transcriptSink';
 import { workstation } from './workstation';
 
 /** A git read, through the workstation seam. */
@@ -58,20 +59,6 @@ export type Surroundings = {
   /** Let time pass between two polls of the wait loop. A posed run never sleeps: its clock is the pose's. */
   sleep(ms: number): Promise<void>;
 };
-
-/**
- * What git knows of a folder gone from the project:
- *
- *     in-last-commit  - the last commit still holds it: it was deleted and the deletion not committed
- *     deleted         - a commit deleted it, with that commit's short hash
- *     never           - git's history never held it
- *     unknown         - no repository, or the git read failed: nothing is known either way
- */
-export type FolderHistory =
-  | { held: 'in-last-commit' }
-  | { held: 'deleted'; commit: string }
-  | { held: 'never' }
-  | { held: 'unknown' };
 
 /**
  * More sleeps than any pose scripts polls for: one sleep follows each poll, and a pose scripts its
@@ -116,7 +103,7 @@ export const liveSurroundings: Surroundings = {
 
 /**
  * What the git read answers - from a real repository, or from whatever a pose says instead.
- * EVERY caller in the tool comes through here; ../helpers/getGitInfo has no default export, so
+ * EVERY caller in the tool comes through here; ./getGitInfo has no default export, so
  * there is no second way in.
  */
 export function getGitInfo(

@@ -12,17 +12,17 @@ vi.mock('../../../helpers/reporting', () => ({
     flush: vi.fn().mockResolvedValue(true),
   },
 }));
-vi.mock('../../../helpers/getValidatedCommandParams', () => ({ default: vi.fn() }));
-vi.mock('../../../helpers/waitForBuildResult', async (importActual) => {
-  const actual = await importActual<typeof import('../../../helpers/waitForBuildResult')>();
+vi.mock('../../shared/getValidatedCommandParams', () => ({ default: vi.fn() }));
+vi.mock('../../test/waitForBuildResult', async (importActual) => {
+  const actual = await importActual<typeof import('../../test/waitForBuildResult')>();
   return { ...actual, default: vi.fn(), waitForTest: vi.fn(), readBuildStatus: vi.fn() };
 });
 
-import _getValidatedCommandParams from '../../../helpers/getValidatedCommandParams';
+import _getValidatedCommandParams from '../../shared/getValidatedCommandParams';
 import {
   readBuildStatus as _readBuildStatus,
   waitForTest as _waitForTest,
-} from '../../../helpers/waitForBuildResult';
+} from '../../test/waitForBuildResult';
 import { CodedRequestError } from '../../../helpers/graphqlRequest';
 import { installServerCalls, type ServerCalls } from '../../../seams/serverCalls';
 import {

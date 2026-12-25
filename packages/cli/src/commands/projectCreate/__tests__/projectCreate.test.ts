@@ -3,7 +3,7 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import getAppDomain from '../../../helpers/getAppDomain';
-import { captureTranscript } from '../../../helpers/transcriptSink';
+import { captureTranscript } from '../../../seams/transcriptSink';
 import { installServerCalls, posedServerCalls } from '../../../seams/serverCalls';
 import projectCreate from '../projectCreate';
 

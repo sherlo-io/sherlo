@@ -54,7 +54,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import chalk from 'chalk';
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { CapturedTranscript } from '../../helpers/transcriptSink';
+import type { CapturedTranscript } from '../../seams/transcriptSink';
 import type { RenderedSegment } from '../renderSegment';
 import type { TranscriptSegment } from '../segments';
 
@@ -68,7 +68,7 @@ let captureTranscript: (body: () => Promise<void>) => Promise<CapturedTranscript
 beforeAll(async () => {
   chalk.level = 1;
   ({ renderSegment } = await import('../renderSegment'));
-  ({ emit, captureTranscript } = await import('../../helpers/transcriptSink'));
+  ({ emit, captureTranscript } = await import('../../seams/transcriptSink'));
 });
 
 describe('THE CLOSER PRINTS THE ADDRESS ONCE, ON THE LINE WITH THE EMOJI, WHOEVER IS READING', () => {
@@ -2479,7 +2479,7 @@ describe('the sink concatenates segments without editing them', () => {
       captured.stdout,
       mismatch(
         'the buffered stdout transcript',
-        'helpers/transcriptSink.ts',
+        'seams/transcriptSink.ts',
         expected,
         captured.stdout
       )

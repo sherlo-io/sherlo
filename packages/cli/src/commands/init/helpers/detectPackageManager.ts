@@ -13,7 +13,8 @@
  */
 import path from 'path';
 import { type Agent, detect, LOCKS } from 'package-manager-detector';
-import { getCwd, throwError } from '../../../helpers';
+import getCwd from '../../../seams/getCwd';
+import { throwError } from '../../../helpers';
 import foldersUpToRoot from '../../../helpers/foldersUpToRoot';
 import isFile from '../../../helpers/isFile';
 import nearestFolderHolding from '../../../helpers/nearestFolderHolding';

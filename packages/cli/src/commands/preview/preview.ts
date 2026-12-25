@@ -12,7 +12,7 @@
 import path from 'path';
 import { JSON_OPTION } from '../../constants';
 import { throwError } from '../../helpers';
-import getCwd from '../../helpers/getCwd';
+import getCwd from '../../seams/getCwd';
 import {
   renderPreview,
   renderReportBrowserNotOpened,

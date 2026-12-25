@@ -16,7 +16,7 @@ import {
   UNIT_TEST_PRODUCT_TYPE,
 } from '../../../../react-native-storybook/src/__tests__/xcodeProjectFixture';
 import { buildApps } from '../../commands/test/appBuild/buildApps';
-import { captureTranscript, emit } from '../../helpers/transcriptSink';
+import { captureTranscript, emit } from '../transcriptSink';
 import { GRADLE_INIT_SCRIPT } from '../gradleInitScript';
 import { installNativeBuild, type NativeBuild } from '../nativeBuild';
 import { schemeXmlWith } from './xcodeSchemeFixture';

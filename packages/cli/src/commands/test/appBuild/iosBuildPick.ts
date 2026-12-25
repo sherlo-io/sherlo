@@ -12,7 +12,7 @@ import type { SherloProject } from '../../../render/testSteps';
 import { appBuilder } from '../../../seams/appBuilder';
 import { pickIosConfiguration } from '../../../seams/iosConfiguration';
 import { pickIosScheme } from '../../../seams/iosScheme';
-import type { BuildSettings } from './buildSettings';
+import type { BuildSettings } from '../../../helpers/buildSettings';
 
 /**
  * Refuse to build on this machine: the refusal's own words, and under them the line that points to

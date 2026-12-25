@@ -5,11 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 let tmpDir: string;
 
-vi.mock('../../../../helpers/getCwd', () => ({ default: vi.fn() }));
+vi.mock('../../../../seams/getCwd', () => ({ default: vi.fn() }));
 
 beforeEach(async () => {
   tmpDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'sherlo-check-project-'));
-  const { default: getCwd } = await import('../../../../helpers/getCwd');
+  const { default: getCwd } = await import('../../../../seams/getCwd');
   vi.mocked(getCwd).mockReturnValue(tmpDir);
   vi.spyOn(console, 'log').mockImplementation(() => {});
 });

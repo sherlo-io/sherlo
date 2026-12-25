@@ -13,11 +13,12 @@
  */
 import fs from 'fs';
 import path from 'path';
-import { printSherloIntro, throwError } from '../../helpers';
+import printSherloIntro from '../../seams/printSherloIntro';
+import { throwError } from '../../helpers';
 import { AccountDisabledError } from '../../helpers/accountDisabled';
 import { blankReportAndErrorLines } from '../../helpers/blankSecrets';
 import { getEndpointUrl } from '../../helpers/buildStatusRequest';
-import { emit } from '../../helpers/transcriptSink';
+import { emit } from '../../seams/transcriptSink';
 import { FEEDBACK_HELP_LINE, FEEDBACK_KINDS, renderFeedbackFormat } from '../../render/feedback';
 import { projectFiles } from '../../seams/projectFiles';
 import { savedLogins } from '../../seams/savedLogins';

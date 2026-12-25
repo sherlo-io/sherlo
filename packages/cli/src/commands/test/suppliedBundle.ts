@@ -33,11 +33,11 @@
 import fs from 'fs';
 import path from 'path';
 import { Platform } from '@sherlo/api-types';
-import { emit } from '../../helpers/transcriptSink';
+import { emit } from '../../seams/transcriptSink';
 import type { GateMetadataInput } from '../../helpers/fingerprint';
 import { diffFiles, diffPackages, type DeltaEntry } from '../fingerprint/diffFingerprintDocuments';
-import { inspectBundleArtifacts, type BundleResult } from './buildBundle';
-import { validateModuleManifestBuffer } from './readModuleManifest';
+import { inspectBundleArtifacts, type BundleResult } from '../../seams/buildBundle';
+import { validateModuleManifestBuffer } from '../../seams/readModuleManifest';
 import {
   assetsDirName,
   bundleFileName,

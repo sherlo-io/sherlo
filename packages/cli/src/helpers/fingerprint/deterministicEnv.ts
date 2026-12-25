@@ -2,7 +2,7 @@
  * The one environment every part of the fingerprint runs under, and the lock that keeps the
  * machine's own environment from being read while the fingerprint has it swapped out.
  */
-import { SHERLO_BUILD_FOR_PUSH } from '../../commands/test/constants';
+import { SHERLO_BUILD_FOR_PUSH } from '../../constants';
 
 /**
  * Determinism: any subprocess that participates in the fingerprint must see a

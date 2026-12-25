@@ -10,7 +10,7 @@ const workstationAnswers = vi.hoisted(() => ({
   installStorybook: vi.fn(async () => ({ updatedPnpmSettings: false })),
 }));
 
-vi.mock('../../../helpers/getCwd', () => ({ default: () => projectRoot.path }));
+vi.mock('../../../seams/getCwd', () => ({ default: () => projectRoot.path }));
 vi.mock('../../../helpers/spinner', () => ({
   default: () => {
     const spinner = { start: () => spinner, stop: () => spinner };

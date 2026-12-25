@@ -19,7 +19,7 @@ import {
 } from '../../constants';
 import { throwError } from '../../helpers';
 import { readPort } from '../../helpers/readPort';
-import { emit } from '../../helpers/transcriptSink';
+import { emit } from '../../seams/transcriptSink';
 import { EXIT_BLOCK } from '../../helpers/exitCodes';
 import exitAfterOutput from '../../helpers/exitAfterOutput';
 import { letterbox } from '../../seams/letterbox';

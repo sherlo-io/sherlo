@@ -22,7 +22,7 @@ const { getBuildStatus, sleep, whileShowing } = vi.hoisted(() => ({
 
 vi.mock('../../../seams/serverCalls', () => ({ serverCalls: () => ({ getBuildStatus }) }));
 vi.mock('../../../seams/surroundings', () => ({ surroundings: () => ({ sleep }) }));
-vi.mock('../../shared/terminal', () => ({ whileShowing }));
+vi.mock('../../../seams/terminal', () => ({ whileShowing }));
 
 const ASK = { token: 'token', projectIndex: 3, teamId: 'team' };
 

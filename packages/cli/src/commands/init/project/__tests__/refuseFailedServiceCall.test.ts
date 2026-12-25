@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { AccountDisabledError } from '../../../../helpers/accountDisabled';
 import { installServerCalls, posedServerCalls } from '../../../../seams/serverCalls';
-import { CreateProjectAuthError } from '../../../projectCreate/createProjectRequest';
-import { ListProjectsAuthError } from '../../../projectList/listProjectsRequest';
-import { CreateTeamAuthError } from '../../../teamCreate/createTeamRequest';
-import { ListTeamsAuthError } from '../../../teamList/listTeamsRequest';
+import { CreateProjectAuthError } from '../../../../seams/createProjectRequest';
+import { ListProjectsAuthError } from '../../../../seams/listProjectsRequest';
+import { CreateTeamAuthError } from '../../../../seams/createTeamRequest';
+import { ListTeamsAuthError } from '../../../../seams/listTeamsRequest';
 import refuseFailedServiceCall, { whyRefused } from '../refuseFailedServiceCall';
 
 describe('whose refusal a failed service call was', () => {

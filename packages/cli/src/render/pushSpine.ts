@@ -19,6 +19,7 @@
  *   - TWO SPACES AFTER AN ICON align the text with the section titles above it.
  */
 import chalk from 'chalk';
+import printLink from '../helpers/printLink';
 import { projectPageUrl, type SherloProject } from './testSteps';
 
 /**
@@ -57,7 +58,7 @@ export function renderNotice({
   const lines = [head];
 
   if (learnMoreLink) {
-    lines.push(chalk.dim(`↳ Learn more: ${formatLink(learnMoreLink)}`));
+    lines.push(chalk.dim(`↳ Learn more: ${printLink(learnMoreLink)}`));
   }
 
   return lines.join('\n');
@@ -87,12 +88,6 @@ export function renderBranchingOff(project: SherloProject): string[] {
     chalk.yellow(`  Set the main branch in the project's settings: ${projectPageUrl(project)}`),
   ];
 }
-
-/** A link, underlined. Named for what it does - it has never printed anything. */
-export function formatLink(link: string): string {
-  return chalk.underline(link);
-}
-
 /**
  * The machine-readable `key=value` answer lines.
  *

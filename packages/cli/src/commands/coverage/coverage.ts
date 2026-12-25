@@ -12,7 +12,7 @@
  * the developer's news, not the tool's failure, so a scan that came back exits 0.
  */
 import { JSON_OPTION, PROPS_OPTION } from '../../constants';
-import { emit } from '../../helpers/transcriptSink';
+import { emit } from '../../seams/transcriptSink';
 import { coverageScan } from '../../seams/coverageScan';
 
 export type CoverageOptions = {

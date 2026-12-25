@@ -26,7 +26,8 @@ import {
   STORYBOOK_REACT_NATIVE_PACKAGE_NAME,
   STORYBOOK_VERSIONS,
 } from '../../../constants';
-import { getCwd, spinner as createSpinner, throwError } from '../../../helpers';
+import getCwd from '../../../seams/getCwd';
+import { spinner as createSpinner, throwError } from '../../../helpers';
 import {
   renderStorybookDownloadFailed,
   renderStorybookInstallerFailed,
@@ -43,7 +44,7 @@ import { managerCommand, withYarnJson } from '../dependencies/installCommands';
 import { printLines } from '../helpers';
 import detectPackageManager from '../helpers/detectPackageManager';
 import findPackageJsonPaths, { pnpmWorkspaceFile } from '../requirements/findPackageJsonPaths';
-import getPackageVersion from '../requirements/getPackageVersion';
+import getPackageVersion from '../../../seams/getPackageVersion';
 import storybookRootName from './storybookRootName';
 
 /** Answers whether this run installed Storybook, which decides the example-stories next step. */

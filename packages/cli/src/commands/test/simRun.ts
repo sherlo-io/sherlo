@@ -38,25 +38,20 @@ import { Platform } from '@sherlo/api-types';
 import chalk from 'chalk';
 import { Options } from '../../types';
 import exitAfterOutput from '../../helpers/exitAfterOutput';
-import {
-  getBuildRunConfig,
-  getGitInfo,
-  getPlatformsToTest,
-  getValidatedCommandParams,
-  handleClientError,
-  reporting,
-  throwError,
-} from '../../helpers';
+import { getBuildRunConfig, getPlatformsToTest, reporting, throwError } from '../../helpers';
+import { getGitInfo } from '../../seams/surroundings';
+import getValidatedCommandParams from '../shared/getValidatedCommandParams';
+import handleClientError from '../shared/handleClientError';
 import { serverCalls } from '../../seams/serverCalls';
 import { THIS_COMMAND } from './constants';
 import { splitRunKeyOf } from './appBuild/buildThenPush';
-import type { BuildFlags } from './appBuild/buildSettings';
+import type { BuildFlags } from '../../helpers/buildSettings';
 import composeSimWorldFile from './composeSimWorldFile';
 import deriveSimManifest from './deriveSimManifest';
 import { readSimWorld } from './simWorld';
 import { openAndEndTheTest } from './startTheTest';
-import { putBuffer, type StagedUploadUrlsWithManifest } from './uploadStagedArtifacts';
-import type { ValidatedModuleManifest } from './readModuleManifest';
+import { putBuffer, type StagedUploadUrlsWithManifest } from '../../seams/uploadStagedArtifacts';
+import type { ValidatedModuleManifest } from '../../seams/readModuleManifest';
 
 /**
  * The per-platform sim fields of the openBuild config (sim-mode design section

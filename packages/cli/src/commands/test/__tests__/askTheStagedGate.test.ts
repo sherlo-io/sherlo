@@ -8,13 +8,13 @@ const { mockCheckStagedGate } = vi.hoisted(() => ({ mockCheckStagedGate: vi.fn()
 vi.mock('../../../seams/serverCalls', () => ({
   serverCalls: () => ({ checkStagedGate: mockCheckStagedGate }),
 }));
-vi.mock('../../../helpers', () => ({
-  handleClientError: vi.fn((error: unknown) => {
+vi.mock('../../../helpers', () => ({ reporting: { addBreadcrumb: vi.fn() } }));
+vi.mock('../../shared/handleClientError', () => ({
+  default: vi.fn((error: unknown) => {
     throw error;
   }),
-  reporting: { addBreadcrumb: vi.fn() },
 }));
-vi.mock('../appBuild/buildSettings', () => ({ buildSettingsDigest: () => 'digest' }));
+vi.mock('../../../helpers/buildSettings', () => ({ buildSettingsDigest: () => 'digest' }));
 
 import { checkGate } from '../askTheStagedGate';
 

@@ -8,10 +8,10 @@
  * project token.
  *
  * The words are exported on their own for the one place that cannot throw them: the `--wait` loop
- * (../../helpers/waitForBuildResult), which ends a refused credential with its own exit code.
+ * (../test/waitForBuildResult), which ends a refused credential with its own exit code.
  */
 import throwError from '../../helpers/throwError';
-import { LOGIN_COMMAND } from '../login/constants';
+import { LOGIN_COMMAND } from '../../constants';
 
 export const REJECTED_LOGIN_SENTENCE = 'Sherlo no longer accepts the login saved on this computer.';
 export const REJECTED_LOGIN_REASONS =

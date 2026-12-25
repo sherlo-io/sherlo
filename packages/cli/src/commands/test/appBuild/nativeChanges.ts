@@ -20,8 +20,8 @@ import type { BaseFingerprintPreimage } from '../../../helpers/fingerprint/baseF
 import type { ChangesSinceStoredBuild, NativeChange } from '../../../render/appBuild';
 import { appBuilder } from '../../../seams/appBuilder';
 import type { NativeFolderFile, StoredBaseSources } from '../../../seams/serverCalls';
+import autolinkedAsPackages from '../../../helpers/autolinkedAsPackages';
 import {
-  autolinkedAsPackages,
   diffFiles,
   diffPackages,
   type DeltaEntry,

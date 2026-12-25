@@ -17,7 +17,7 @@ import {
 } from '../../../render/initSteps';
 import { savedLogins, type SavedLogin } from '../../../seams/savedLogins';
 import { logInThroughTheBrowser } from '../../login/login';
-import { printsToATerminal } from '../../shared/terminal';
+import { printsToATerminal } from '../../../seams/terminal';
 import { printLines } from '../helpers';
 import refuseFailedServiceCall, { whyRefused } from '../project/refuseFailedServiceCall';
 

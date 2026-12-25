@@ -20,7 +20,6 @@ const mocks = vi.hoisted(() => {
     getSherloTempData: vi.fn(),
     handleClientError: vi.fn(),
     logInfo: vi.fn(),
-    printSherloIntro: vi.fn(),
     throwError: vi.fn((params: any) => {
       throw new Error(params?.message ?? params?.error?.message ?? 'throwError');
     }),
@@ -34,12 +33,9 @@ vi.mock('../helpers', () => ({
   getSherloTempData: mocks.getSherloTempData,
 }));
 
-vi.mock('../../../helpers', () => ({
-  handleClientError: mocks.handleClientError,
-  logInfo: mocks.logInfo,
-  printSherloIntro: mocks.printSherloIntro,
-  throwError: mocks.throwError,
-}));
+vi.mock('../../../helpers', () => ({ throwError: mocks.throwError }));
+vi.mock('../../shared/handleClientError', () => ({ default: mocks.handleClientError }));
+vi.mock('../../../seams/logInfo', () => ({ default: mocks.logInfo }));
 
 import easBuildOnComplete from '../easBuildOnComplete';
 

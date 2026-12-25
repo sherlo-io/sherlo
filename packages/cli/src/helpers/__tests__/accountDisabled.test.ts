@@ -9,10 +9,10 @@ import chalk from 'chalk';
 import fs from 'fs';
 import path from 'path';
 import { describe, expect, it, vi } from 'vitest';
-import createProjectRequest from '../../commands/projectCreate/createProjectRequest';
-import listProjectsRequest from '../../commands/projectList/listProjectsRequest';
-import createTeamRequest from '../../commands/teamCreate/createTeamRequest';
-import listTeamsRequest from '../../commands/teamList/listTeamsRequest';
+import createProjectRequest from '../../seams/createProjectRequest';
+import listProjectsRequest from '../../seams/listProjectsRequest';
+import createTeamRequest from '../../seams/createTeamRequest';
+import listTeamsRequest from '../../seams/listTeamsRequest';
 import refuseFailedServiceCall from '../../commands/init/project/refuseFailedServiceCall';
 import {
   AccountDisabledError,
@@ -20,7 +20,7 @@ import {
   errorTypesOfClientError,
   isAccountDisabled,
 } from '../accountDisabled';
-import handleClientError from '../handleClientError';
+import handleClientError from '../../commands/shared/handleClientError';
 
 chalk.level = 0;
 
@@ -139,7 +139,7 @@ describe('a disabled account stops every command', () => {
         'a disabled account is not a spent login: it must not start a new login',
       'commands/logout/logout.ts':
         'a disabled account keeps its saved login: logging out would only hide the reason',
-      'helpers/waitForBuildResult.ts':
+      'commands/test/waitForBuildResult.ts':
         'the `--wait` loop cannot throw: it hands the words back as its result',
     };
 

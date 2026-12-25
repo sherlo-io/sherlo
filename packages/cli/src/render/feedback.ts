@@ -12,7 +12,7 @@
  * than a missing one.
  */
 import chalk from 'chalk';
-import type { FeedbackContext } from '../seams/serverCalls';
+import type { FeedbackContext } from '../types';
 
 /** A section a report of some kind is written in, with what it holds. */
 type Section = { heading: string; holds: string };

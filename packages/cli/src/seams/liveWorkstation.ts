@@ -5,17 +5,17 @@
 import { execFile } from 'child_process';
 import { createRequire } from 'module';
 import path from 'path';
-import { SETUP_REQUEST_TIMEOUT_MS } from '../constants';
-import { runningAgent } from '../commands/feedback/runningAgent';
+import { runningAgent } from './runningAgent';
 import { version as cliVersion } from '../../package.json';
 import { hasCoreVersion } from '../helpers/isPackageVersionCompatible';
+import runExpoConfig from '../helpers/runExpoConfig';
 import runShellCommand from '../helpers/runShellCommand';
 import {
   decideScenesForProject,
   rememberedAgentSkillsFlag,
   rememberedScenesFlag,
   settleTeamFlags,
-} from '../helpers/scenesFlag';
+} from './scenesFlag';
 import type { Workstation } from './workstation';
 import { readAsyncStorageRelease } from './asyncStorageRelease';
 import { runInstall } from './liveInstall';
@@ -85,12 +85,7 @@ export const liveWorkstation: Workstation = {
   storybookLoader: (projectRoot) =>
     createRequire(path.join(projectRoot, 'package.json'))('storybook/internal/common'),
 
-  readExpoConfig: (projectRoot) =>
-    runShellCommand({
-      command: 'npx expo config --json --type public',
-      projectRoot,
-      timeoutMs: SETUP_REQUEST_TIMEOUT_MS,
-    }),
+  readExpoConfig: runExpoConfig,
 
   /**
    * Is there a human at the keyboard who could actually answer? `isTTY` alone is not enough:

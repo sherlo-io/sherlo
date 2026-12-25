@@ -15,7 +15,8 @@
 import type { BundleBuildFailure } from '../render/bundleBuildFailure';
 import type { CapturedView } from '../render/capturedStory';
 import { readAppError, type AppError } from './appError';
-import { withPortTheAppAsks, type PortTheAppAsks } from './appBundlerPort';
+import { withPortTheAppAsks } from './appBundlerPort';
+import type { PortTheAppAsks } from '../render/noAppLines';
 import { drainAppLog, keepStrings } from './appLog';
 import { askTheBundlerLine, STABILIZATION_SETTINGS } from './bundlerLine';
 import { readCapturedView } from './capturedViewReader';
@@ -26,7 +27,8 @@ import {
   type SceneCaptureResult,
 } from './liveScene';
 import { newsOf, stopNewsOf, type PosedSceneNews, type PosedStopNews } from './posedSceneNews';
-import { readStrings, readUnanswered, type UnansweredRequest } from './readAppAnswer';
+import { readStrings, readUnanswered } from './readAppAnswer';
+import type { UnansweredRequest } from '../render/capturedScene';
 import { readParts, readRoot, readSettled, readWaited } from './captureAnswerReaders';
 import { listLiveStories, type StoryListResult } from './storyList';
 import type { WindowReason } from './windowReason';

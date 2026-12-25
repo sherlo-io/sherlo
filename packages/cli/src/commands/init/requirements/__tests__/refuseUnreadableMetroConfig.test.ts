@@ -14,7 +14,7 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
-vi.mock('../../../../helpers/getCwd', () => ({ default: vi.fn() }));
+vi.mock('../../../../seams/getCwd', () => ({ default: vi.fn() }));
 vi.mock('../../../../helpers/throwError', () => ({
   default: vi.fn((opts: { message: string; below: string }) => {
     throw new Error(opts.message + opts.below);
@@ -26,7 +26,7 @@ async function check(metroConfig: string | null): Promise<void> {
     await fs.promises.writeFile(path.join(tmpDir, 'metro.config.js'), metroConfig, 'utf-8');
   }
 
-  const { default: getCwd } = await import('../../../../helpers/getCwd');
+  const { default: getCwd } = await import('../../../../seams/getCwd');
   vi.mocked(getCwd).mockReturnValue(tmpDir);
 
   const { default: refuseUnreadableMetroConfig } = await import('../refuseUnreadableMetroConfig');
@@ -77,7 +77,7 @@ module.exports = withSherloStorybook(defaultConfig, { enabled: true });`)
         () => true
       );
       const { default: readMetroConfigState } =
-        await import('../../metroConfig/readMetroConfigState');
+        await import('../../../../seams/metroConfig/readMetroConfigState');
       outcomes.push({ config, refused, unreadable: readMetroConfigState().unreadable });
       await fs.promises.rm(path.join(tmpDir, 'metro.config.js'), { force: true });
     }

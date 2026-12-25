@@ -15,7 +15,7 @@
  */
 import fs from 'fs';
 import path from 'path';
-import { getCwd } from '../../../helpers';
+import getCwd from '../../../seams/getCwd';
 import findGitRoot from '../../../helpers/findGitRoot';
 import {
   renderInitStepLine,

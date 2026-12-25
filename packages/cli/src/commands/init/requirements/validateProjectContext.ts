@@ -7,7 +7,7 @@ import { readFile } from 'fs/promises';
 import { load } from 'js-yaml';
 import { dirname, join, relative } from 'path';
 import { REACT_NATIVE_PACKAGE_NAME } from '../../../constants';
-import getCwd from '../../../helpers/getCwd';
+import getCwd from '../../../seams/getCwd';
 import throwError from '../../../helpers/throwError';
 import { declaredDependencies, readProjectJson } from '../../../helpers/projectJson';
 import {

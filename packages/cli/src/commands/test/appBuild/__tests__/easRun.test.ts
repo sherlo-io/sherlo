@@ -29,12 +29,15 @@ vi.mock('../../closeTheRun', () => ({ closeTheRun: mocks.closeTheRun }));
 // What git says and the config's capture plan are not this file's question.
 vi.mock('../../../../helpers', async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  getGitInfo: async () => ({ branchName: 'feature/checkout', commitHash: 'abc', commitName: 'c' }),
   getBuildRunConfig: () => ({ android: { devices: [] }, ios: { devices: [] } }),
+}));
+vi.mock('../../../../seams/surroundings', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  getGitInfo: async () => ({ branchName: 'feature/checkout', commitHash: 'abc', commitName: 'c' }),
 }));
 
 // Starting the EAS builds is only a wait: its spinner is not asked about here.
-vi.mock('../../../shared/terminal', async (importOriginal) => ({
+vi.mock('../../../../seams/terminal', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   whileShowing: async (_kind: unknown, work: () => Promise<unknown>) => work(),
 }));

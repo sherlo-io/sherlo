@@ -47,7 +47,7 @@ export default getBuildRunConfig;
 /* ========================================================================== */
 
 /**
- * The config's whole device list, which ./getValidatedCommandParams/getCommandParams keeps beside
+ * The config's whole device list, which ../commands/shared/getValidatedCommandParams/getCommandParams keeps beside
  * the job's own `devices` (cut to `--platform`).
  */
 function testDevicesOf(commandParams: CommandParams): Config['devices'] {

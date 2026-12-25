@@ -20,8 +20,8 @@ vi.mock('../helpers/reporting', () => ({
 
 const { recordLastCommand } = vi.hoisted(() => ({ recordLastCommand: vi.fn() }));
 
-vi.mock('../helpers/lastCommandRecord', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../helpers/lastCommandRecord')>()),
+vi.mock('../commands/shared/lastCommandRecord', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../commands/shared/lastCommandRecord')>()),
   recordLastCommand,
 }));
 vi.mock('../commands', async (importOriginal) => ({

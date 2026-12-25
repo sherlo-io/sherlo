@@ -28,8 +28,8 @@ vi.mock('../helpers/reporting', () => ({
 }));
 
 // The record's exit handler would write into this folder when the worker ends, beside other files.
-vi.mock('../helpers/lastCommandRecord', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../helpers/lastCommandRecord')>()),
+vi.mock('../commands/shared/lastCommandRecord', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../commands/shared/lastCommandRecord')>()),
   recordLastCommand: vi.fn(),
 }));
 
@@ -49,7 +49,7 @@ vi.mock('../helpers/withCommandTimeout', async (importOriginal) => {
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { forgetScenesFlag } from '../helpers/scenesFlag';
+import { forgetScenesFlag } from '../seams/scenesFlag';
 import { installProjectFiles } from '../seams/projectFiles';
 import { installSavedLogins, liveSavedLogins } from '../seams/savedLogins';
 import { installServerCalls, liveServerCalls } from '../seams/serverCalls';

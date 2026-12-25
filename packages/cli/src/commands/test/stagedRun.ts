@@ -27,20 +27,20 @@ import { Options } from '../../types';
 import {
   getAppBuildUrl,
   getBuildRunConfig,
-  getGitInfo,
   getPlatformsToTest,
-  getValidatedCommandParams,
   reporting,
   throwError,
 } from '../../helpers';
+import { getGitInfo } from '../../seams/surroundings';
+import getValidatedCommandParams from '../shared/getValidatedCommandParams';
 import { computeBaseFingerprint, type GateMetadataInput } from '../../helpers/fingerprint';
 import { baseFingerprintsOf } from '../../helpers/fingerprint/baseFingerprintsOf';
-import type { GitInfo } from '../../helpers/getGitInfo';
-import { readHoldingSegments } from '../../helpers/transcriptSink';
-import { phoneSidesOf } from '../../helpers/phoneSidesOf';
+import type { GitInfo } from '../../seams/getGitInfo';
+import { readHoldingSegments } from '../../seams/transcriptSink';
+import { phoneSidesOf } from './phoneSidesOf';
 import exitAfterOutput from '../../helpers/exitAfterOutput';
 import { THIS_COMMAND } from './constants';
-import type { BundleResult } from './buildBundle';
+import type { BundleResult } from '../../seams/buildBundle';
 import { checkGate, type GateAnswers } from './askTheStagedGate';
 import { parseStagedGateRefusal } from './stagedGateRefusal';
 import { buildThenPush, splitRunKeyOf } from './appBuild/buildThenPush';
@@ -48,19 +48,19 @@ import {
   type BuildFlags,
   buildSettingsDigestsOf,
   readBuildSettings,
-} from './appBuild/buildSettings';
+} from '../../helpers/buildSettings';
 import {
   applyBundleToPlatformConfig,
   realBundleUploadEffects,
   StagedSlotMissingError,
   uploadBundles,
 } from './uploadBundles';
-import type { StagedUploadKeys } from './uploadStagedArtifacts';
+import type { StagedUploadKeys } from '../../seams/uploadStagedArtifacts';
 import { buildBundles } from './bundleAndPreview';
 import { emitBundleDir } from './emitBundleDir';
 import { resolveBaseFingerprintForSuppliedBundle } from './recordedBaseFingerprint';
 import { resolveSuppliedBundles } from './suppliedBundle';
-import { collectModuleManifests } from './readModuleManifest';
+import { collectModuleManifests } from '../../seams/readModuleManifest';
 import { printPlatformRowInALog } from './platformRows';
 import { openAndEndTheTest } from './startTheTest';
 

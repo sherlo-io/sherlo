@@ -13,7 +13,7 @@
  *     + AppRegistry.registerComponent('AcmeShop', () => StorybookUIRoot);
  *     + export default StorybookUIRoot;
  *
- * The name is the one ./rootRegistration reads from the native code. Native code that opens "main",
+ * The name is the one ../../../seams/rootRegistration reads from the native code. Native code that opens "main",
  * or none yet (Expo makes it at build, opening "main"), keeps the Expo index as it is.
  *
  * THE PLAIN-APP INDEX REGISTERS APP.JSON'S NAME: the installer's bare index imports
@@ -31,14 +31,14 @@
  */
 import fs from 'fs';
 import path from 'path';
-import { getCwd } from '../../../helpers';
+import getCwd from '../../../seams/getCwd';
 import { readTextIfThere } from '../../../helpers/installedPods';
 import {
   namedRegistrationCall,
   type RootRegistration,
 } from '../../../render/initOpenStorybookSteps';
-import rootRegistration from './rootRegistration';
-import storybookFolder, { storybookFile } from './storybookFolder';
+import rootRegistration from '../../../seams/rootRegistration';
+import storybookFolder, { storybookFile } from '../../../seams/storybookFolder';
 
 /** The Expo index's import of `registerRootComponent`, a line of its own. */
 const EXPO_IMPORT = /^import\s*\{\s*registerRootComponent\s*\}\s*from\s*['"]expo['"];?[ \t]*$/m;

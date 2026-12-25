@@ -9,7 +9,8 @@
  * lines from the app are drained from the line's feed after it.
  */
 import type { SceneEnding, PlayStep, PlayMissing } from '../render/capturedScene';
-import { withPortTheAppAsks, type PortTheAppAsks } from './appBundlerPort';
+import { withPortTheAppAsks } from './appBundlerPort';
+import type { PortTheAppAsks } from '../render/noAppLines';
 import { drainAppLog, keepStrings, readAppLog } from './appLog';
 import { readAppError } from './appError';
 import { readBundleFailure } from './bundleFailure';

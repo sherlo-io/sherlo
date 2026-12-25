@@ -7,14 +7,14 @@
  * reached through the segment sink.
  */
 import { Platform } from '@sherlo/api-types';
-import { emit } from '../../helpers/transcriptSink';
+import { emit } from '../../seams/transcriptSink';
 import { reporting } from '../../helpers';
 import exitAfterOutput from '../../helpers/exitAfterOutput';
 import type { GateMetadataInput } from '../../helpers/fingerprint';
-import type { BundleResult } from './buildBundle';
-import type { BuildSettings } from './appBuild/buildSettings';
+import type { BundleResult } from '../../seams/buildBundle';
+import type { BuildSettings } from '../../helpers/buildSettings';
 import { bundler, liveBundler, type Bundler } from '../../seams/bundler';
-import { whileShowing } from '../shared/terminal';
+import { whileShowing } from '../../seams/terminal';
 
 /**
  * Build the production bundle + assets for every platform and, alongside each,

@@ -2,9 +2,9 @@
  * THE LINE OF THE SCENE THAT JUST FINISHED, and what a run of every scene remembers after it
  * (./capturedAllScenes). Pure, like everything under ./.
  */
-import type { UnansweredRequest } from '../seams/readAppAnswer';
-import { streakAfter } from '../seams/sceneCause';
-import type { CauseStreak } from '../seams/sceneCause';
+import type { UnansweredRequest } from './capturedScene';
+import { streakAfter } from './sceneCause';
+import type { CauseStreak } from './sceneCause';
 import { explainRefusals } from './refusalExplanation';
 import type { SceneRunLine } from './sceneRunLine';
 
@@ -21,7 +21,7 @@ type SceneAnswer = {
 
 /**
  * The line of the scene that just finished and what the run remembers after it. `cause` is the key
- * the scene did not get ready for (seams/sceneCause), and the run's one memory of it is `streak`:
+ * the scene did not get ready for (render/sceneCause), and the run's one memory of it is `streak`:
  * a scene that fails for the cause of the one before it, with scenes still to run, warns once. A
  * refusal names the cause in its own words and brings the fake that answers it.
  */

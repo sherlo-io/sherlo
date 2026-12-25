@@ -5,7 +5,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { viewJsonOf } from '../../commands/view/printBuildView';
 import { installServerCalls, type ServerCalls } from '../../seams/serverCalls';
-import { readStoriesDiffScope } from '../readStoriesDiffScope';
+import { readStoriesDiffScope } from '../../commands/view/readStoriesDiffScope';
 import {
   CAPTURED_STORY,
   FINISHED_TEST_ON_IOS,

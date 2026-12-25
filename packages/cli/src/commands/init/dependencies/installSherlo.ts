@@ -4,7 +4,8 @@ import {
   SHERLO_REACT_NATIVE_STORYBOOK_PACKAGE_NAME,
   STORYBOOK_REACT_NATIVE_PACKAGE_NAME,
 } from '../../../constants';
-import { getCwd, spinner as createSpinner, throwError } from '../../../helpers';
+import getCwd from '../../../seams/getCwd';
+import { spinner as createSpinner, throwError } from '../../../helpers';
 import {
   renderInstallFailed,
   renderSherloHeldBackByYarn,
@@ -19,12 +20,12 @@ import {
 } from '../../../render/initSteps';
 import type { InstallFailure } from '../../../seams/installFailures';
 import { workstation } from '../../../seams/workstation';
-import { setupReader } from '../../feedback/runningAgent';
-import { versionOfSpecifier } from '../../test/lockfilePackages';
+import { setupReader } from '../../../seams/runningAgent';
+import { versionOfSpecifier } from '../../../helpers/lockfilePackages';
 import { printLines } from '../helpers';
 import detectPackageManager from '../helpers/detectPackageManager';
 import getDeclaredPackageVersion from '../requirements/getDeclaredPackageVersion';
-import getPackageVersion from '../requirements/getPackageVersion';
+import getPackageVersion from '../../../seams/getPackageVersion';
 import { readAllDependencies } from '../requirements/hasDependency';
 import storybookUpgrade, { isStorybookPackage } from '../requirements/storybookUpgrade';
 import { compareCoreVersions, hasCoreVersion } from '../../../helpers/isPackageVersionCompatible';

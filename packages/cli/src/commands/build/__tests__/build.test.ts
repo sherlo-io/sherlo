@@ -9,7 +9,7 @@ import os from 'os';
 import path from 'path';
 import type { Platform } from '@sherlo/api-types';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { captureTranscript } from '../../../helpers/transcriptSink';
+import { captureTranscript } from '../../../seams/transcriptSink';
 import { type AppBuilder, installAppBuilder } from '../../../seams/appBuilder';
 import { installNativeBuild, type NativeBuild } from '../../../seams/nativeBuild';
 import { installServerCalls, type ServerCalls } from '../../../seams/serverCalls';

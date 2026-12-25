@@ -12,7 +12,7 @@
  * Do not delete it as redundant.
  *
  * (The openBuild sender is pinned the same way in
- * helpers/__tests__/openBuildPayload.contract.test.ts.)
+ * commands/test/__tests__/openBuildPayload.contract.test.ts.)
  */
 import zlib from 'zlib';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -65,35 +65,40 @@ vi.mock('@sherlo/sdk-client', () => ({ default: mocks.sdkClient }));
 
 vi.mock('../../../../../helpers', async () => ({
   getAppBuildUrl: mocks.getAppBuildUrl,
-  getCwd: () => '/tmp/project',
   // The real one: the last hook names the other platform's row from the run's devices.
   getPlatformsToTest: (await import('../../../../../helpers/getPlatformsToTest')).default,
   getTokenParts: mocks.getTokenParts,
-  getValidatedBinariesInfoAndNextBuildIndex: mocks.getValidatedBinariesInfoAndNextBuildIndex,
-  handleClientError: mocks.handleClientError,
-  logWarning: mocks.logWarning,
-  uploadOrPrintBinaryReuse: mocks.uploadOrPrintBinaryReuse,
   reporting: mocks.reporting,
 }));
+vi.mock('../../../../../seams/getCwd', () => ({ default: () => '/tmp/project' }));
+vi.mock('../../../../../seams/logWarning', () => ({ default: mocks.logWarning }));
+vi.mock('../../../../shared/handleClientError', () => ({ default: mocks.handleClientError }));
+vi.mock('../../../../test/getValidatedBinariesInfoAndNextBuildIndex', () => ({
+  default: mocks.getValidatedBinariesInfoAndNextBuildIndex,
+}));
+vi.mock('../../../../test/uploadOrPrintBinaryReuse', () => ({
+  default: mocks.uploadOrPrintBinaryReuse,
+}));
+vi.mock('../../../../test/registerBase', () => ({ registerBase: mocks.registerBase }));
 
 vi.mock('../getBuildPath', () => ({ default: mocks.getBuildPath }));
 
 // The module map the EAS build wrote, and the staged upload every road puts it through.
-vi.mock('../../../../test/readModuleManifest', async (importActual) => ({
+vi.mock('../../../../../seams/readModuleManifest', async (importActual) => ({
   // The story count is the real one, read off whatever module map the case hands back.
-  countBundleStories: (await importActual<typeof import('../../../../test/readModuleManifest')>())
-    .countBundleStories,
+  countBundleStories: (
+    await importActual<typeof import('../../../../../seams/readModuleManifest')>()
+  ).countBundleStories,
   readValidatedModuleManifest: mocks.readValidatedModuleManifest,
 }));
-vi.mock('../../../../test/uploadStagedArtifacts', () => ({ putBuffer: mocks.putBuffer }));
+vi.mock('../../../../../seams/uploadStagedArtifacts', () => ({ putBuffer: mocks.putBuffer }));
 
 vi.mock('../../../../../helpers/fingerprint', () => ({
   computeBaseFingerprint: mocks.computeBaseFingerprint,
-  registerBase: mocks.registerBase,
 }));
 
 import { stripVTControlCharacters } from 'util';
-import { captureTranscript } from '../../../../../helpers/transcriptSink';
+import { captureTranscript } from '../../../../../seams/transcriptSink';
 import { installServerCalls, liveServerCalls } from '../../../../../seams/serverCalls';
 import asyncUploadBuildAndRunTests from '../asyncUploadBuildAndRunTests';
 

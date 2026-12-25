@@ -2,10 +2,10 @@
  * THE COVERAGE SCAN SEAM - the one road `sherlo coverage` reads the app down.
  *
  *     live   - the app's own source files, read from the project folder and handed to
- *              ../commands/coverage/componentGaps (which components exist, which files import
+ *              ./componentGaps (which components exist, which files import
  *              them, which story files import which). With `--props` it also opens the app's own
  *              TypeScript program, from the app's own `typescript` package and tsconfig.json, and
- *              hands its answers to ../commands/coverage/storyPropValues.
+ *              hands its answers to ./storyPropValues.
  *     posed  - the pose's `coverage`: what the scan found.
  *
  * A SEAM OF ITS OWN, NOT THE CAPTURE SOCKET. A capture is one story's record; this is the whole
@@ -23,18 +23,9 @@ import type * as NativeAst from 'typescript/unstable/ast';
 import type { FileSystem } from 'typescript/unstable/fs';
 import type * as NativeTypeScript from 'typescript/unstable/sync';
 import { pathToFileURL } from 'url';
-import { componentGaps, rankGaps } from '../commands/coverage/componentGaps';
-import {
-  componentTypesFrom,
-  isStoryFile,
-  literalValue,
-  storyPropValues,
-} from '../commands/coverage/storyPropValues';
-import type {
-  ComponentTypes,
-  TypeNodeShape,
-  TypeReader,
-} from '../commands/coverage/storyPropValues';
+import { componentGaps, rankGaps } from './componentGaps';
+import { componentTypesFrom, isStoryFile, literalValue, storyPropValues } from './storyPropValues';
+import type { ComponentTypes, TypeNodeShape, TypeReader } from './storyPropValues';
 import throwError from '../helpers/throwError';
 import type { CoverageFindings } from '../render/coverage';
 import { projectFiles } from './projectFiles';
