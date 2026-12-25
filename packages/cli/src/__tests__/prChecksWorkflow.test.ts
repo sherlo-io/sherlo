@@ -1,3 +1,4 @@
+import fg from 'fast-glob';
 import * as fs from 'fs';
 import * as path from 'path';
 import { describe, expect, it } from 'vitest';
@@ -76,13 +77,10 @@ describe('the pull request checks workflow', () => {
 
   it('only the release holds the app key, and no workflow reaches another repository of ours', () => {
     const github = path.resolve(WORKFLOWS, '..');
-    const files = fs
-      .readdirSync(github, { recursive: true, encoding: 'utf8' })
-      .filter((file) => file.endsWith('.yml'))
-      .map((file) => ({
-        name: path.basename(file),
-        text: fs.readFileSync(path.join(github, file), 'utf8'),
-      }));
+    const files = fg.sync('**/*.yml', { cwd: github }).map((file) => ({
+      name: path.basename(file),
+      text: fs.readFileSync(path.join(github, file), 'utf8'),
+    }));
     const namesOf = (matching: RegExp) =>
       files.filter(({ text }) => matching.test(text)).map(({ name }) => name);
 
