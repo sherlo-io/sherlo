@@ -276,6 +276,24 @@ describe('what a push says about its repository', () => {
     }
   });
 
+  it('files the run itself writes never make the repository dirty', async () => {
+    const repository = ownRepository();
+    const app = path.join(repository.dir, 'apps', 'shop');
+    fs.mkdirSync(path.join(app, '.sherlo'), { recursive: true });
+    fs.mkdirSync(path.join(app, '.rnstorybook'));
+    repository.commitFile('list the stories', 'apps/shop/.rnstorybook/storybook.requires.js');
+    await realGitOnlyFor('git status');
+
+    repository.writeFile('apps/shop/.sherlo/.gitignore', '*\n!.gitignore\n');
+    repository.writeFile('apps/shop/.rnstorybook/storybook.requires.ts', 'new');
+    repository.writeFile('apps/shop/.rnstorybook/storybook.requires.js', 'written again');
+    expect((await getGitInfo(app)).isDirty).toBe(false);
+
+    // A change of the developer's still does, anywhere in the repository.
+    repository.makeDirty();
+    expect((await getGitInfo(app)).isDirty).toBe(true);
+  });
+
   it('outside a repository or after a failed read the push goes on', async () => {
     const folder = folderWithoutGit();
     const warned = vi.spyOn(console, 'warn').mockImplementation(() => {});
