@@ -7,6 +7,7 @@ import { spawn } from 'child_process';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { pipeline } from 'stream/promises';
 import getCwd from './getCwd';
 import { connectedAndroids } from './deviceStateAndroids';
 import { appIdOf } from './deviceStateAppId';
@@ -53,26 +54,26 @@ export const liveDeviceState: DeviceState = {
       const child = spawn(tool, args, { stdio: ['pipe', 'pipe', 'pipe'], timeout: timeoutMs });
       const out: Buffer[] = [];
       const err: Buffer[] = [];
-      const file = stdoutTo ? fs.createWriteStream(stdoutTo) : undefined;
+      const saved = stdoutTo && pipeline(child.stdout, fs.createWriteStream(stdoutTo));
       // A folder that is missing or not writable is a failed run, not a crash of the process.
-      file?.on('error', (error) => {
-        child.kill();
-        reject(error);
-      });
-      if (file) child.stdout.pipe(file);
-      else child.stdout.on('data', (chunk: Buffer) => out.push(chunk));
+      if (saved) {
+        saved.catch((error) => {
+          child.kill();
+          reject(error);
+        });
+      } else {
+        child.stdout.on('data', (chunk: Buffer) => out.push(chunk));
+      }
       child.stderr.on('data', (chunk: Buffer) => err.push(chunk));
       if (stdinFrom) fs.createReadStream(stdinFrom).pipe(child.stdin);
       else child.stdin.end();
       child.on('error', reject);
-      child.on('close', (code) => {
+      child.on('close', async (code) => {
+        // The program can end before its file is written; the run ends only after both.
+        await Promise.allSettled([saved]);
         const said = Buffer.concat(err).toString('utf8').trim();
-        const finish = () =>
-          code === 0
-            ? resolve(Buffer.concat(out).toString('utf8'))
-            : reject(new Error(`${tool} ${args.join(' ')} failed: ${said || `exit ${code}`}`));
-        if (file) file.end(finish);
-        else finish();
+        if (code === 0) resolve(Buffer.concat(out).toString('utf8'));
+        else reject(new Error(`${tool} ${args.join(' ')} failed: ${said || `exit ${code}`}`));
       });
     }),
 
