@@ -419,8 +419,9 @@ function createLetterbox(appHoldMs, hasStorybook) {
     var showing = atTheStoryBrowser && typeof said.showing === 'string' ? said.showing : null;
 
     appLastSaid = {
-      // Null stays null: an app that cannot list its stories is not an app with none.
-      stories: Array.isArray(said.stories) ? said.stories : null,
+      // Null: the app cannot list its stories here, which is not the same as having none. An app with
+      // no Storybook has none, and no browser to go to.
+      stories: Array.isArray(said.stories) ? said.stories : hasStorybook ? null : [],
       atTheStoryBrowser: atTheStoryBrowser,
       // An app showing itself has no story on screen, whatever it last drew.
       showing: showing,
@@ -585,12 +586,9 @@ function createLetterbox(appHoldMs, hasStorybook) {
     return stopWaiting;
   }
 
-  /**
-   * At its story browser an app has said all it knows: one that lists no stories there has none. An
-   * app with no Storybook has no browser to go to, so it has none wherever it is.
-   */
+  /** At its story browser an app has said all it knows: one that lists no stories there has none. */
   function knowsItsStories(said) {
-    return !hasStorybook || said.stories !== null || said.atTheStoryBrowser;
+    return said.stories !== null || said.atTheStoryBrowser;
   }
 
   /**

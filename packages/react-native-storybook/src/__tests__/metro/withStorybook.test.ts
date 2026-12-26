@@ -501,15 +501,19 @@ async function startTheBundler(config: any) {
   };
 }
 
-it('a project with no Storybook lists no stories at once, and its app is not restarted', async () => {
+it('a project with no Storybook says at once that it has no story, and its app is not restarted', async () => {
   const ws = require('ws');
   const bundler = await startTheBundler(wrap(createProjectWithMetro()));
   try {
     await fetch(`http://${bundler.origin}${BUNDLER_LINE_PATH}`);
     const socket = new ws(`ws://${bundler.origin}${BUNDLER_LINE_PATH}`);
     await new Promise((done) => socket.once('open', done));
-    const firstMessage = new Promise((done) =>
-      socket.once('message', (data: unknown) => done(JSON.parse(String(data))))
+    const heard: unknown[] = [];
+    const bothAnswers = new Promise<void>((done) =>
+      socket.on('message', (data: unknown) => {
+        heard.push(JSON.parse(String(data)));
+        if (heard.length === 2) done();
+      })
     );
     const versions = { protocolVersion: 1, nativeVersion: '3.0.0', jsVersion: null };
     // The app and the one who asks share the socket, so the line hears them in this order.
@@ -517,14 +521,15 @@ it('a project with no Storybook lists no stories at once, and its app is not res
       { action: 'hello', ...versions },
       { action: 'waitForStory', stories: null, atTheStoryBrowser: false },
       { action: 'listStories', askId: '1' },
+      { action: 'openStory', askId: '2', storyId: 'chat--empty', wait: true },
     ]) {
       socket.send(JSON.stringify(message));
     }
-    expect(await firstMessage).toEqual({
-      action: 'reply',
-      askId: '1',
-      reply: { kind: 'listed', stories: [] },
-    });
+    await bothAnswers;
+    expect(heard).toEqual([
+      { action: 'reply', askId: '1', reply: { kind: 'listed', stories: [] } },
+      { action: 'reply', askId: '2', reply: { kind: 'no-such-story', known: [] } },
+    ]);
     socket.terminate();
   } finally {
     bundler.close();
@@ -924,9 +929,15 @@ it('with scenes off the scene slot is empty, and with no Storybook the bundle ta
   ];
   for (const [name, files] of scenesOnlyRoads) {
     const root = createProject(files);
-    const config = wrap(root);
+    // Storybook's switch means nothing here, so the scenes stay.
+    const config = wrap(root, { enabled: false });
 
     expect(typeof config.resolver.resolveRequest, name).toBe('function');
+    const polyfills: string[] = config.serializer.getPolyfills({});
+    expect(
+      polyfills.map((file) => path.basename(file)),
+      name
+    ).toContain('polyfill.js');
     // No Storybook setup file is written, and the launch entry has only the app's side.
     expect(fs.existsSync(path.join(root, '.rnstorybook')), name).toBe(false);
     const launchEntry = path.join(sherloCacheFolder(root), 'launch-entry.js');
