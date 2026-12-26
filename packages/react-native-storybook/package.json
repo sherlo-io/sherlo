@@ -131,12 +131,16 @@
   },
   "peerDependencies": {
     "@storybook/react-native": ">=8.0.0",
+    "@storybook/react-native-theming": ">=8.0.0",
     "react": "*",
     "react-native": ">=0.81.0",
     "react-native-safe-area-context": "*"
   },
   "peerDependenciesMeta": {
     "@storybook/react-native": {
+      "optional": true
+    },
+    "@storybook/react-native-theming": {
       "optional": true
     }
   },
