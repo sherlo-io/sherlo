@@ -3,6 +3,7 @@
  * written. The record says what was asked for and never carries a value from a request body.
  */
 import { __resetPhone, __setPhone } from '../../__tests__/__mocks__/react-native';
+import type { NetworkMockDeclaration } from '../../mocking';
 
 const BASE = 'https://mocking.sherlo.invalid';
 
@@ -42,8 +43,9 @@ async function appStarting(mode = 'testing') {
     /** What React Native's WebSocket does for a socket the screen opens. */
     openSocket: (url: string) => sockets.connect(url, null, {}, 1),
     /** The screen draws for the first time. */
-    firstRender: () => rememberAppMetadataCollector(() => undefined),
-    screen(...rules: Parameters<typeof app.networkMocksOf>[0]) {
+    firstRender: () =>
+      rememberAppMetadataCollector(() => ({ viewProps: {}, texts: [], generations: [] })),
+    screen(...rules: NetworkMockDeclaration[]) {
       app.activateNetworkMocks(app.networkMocksOf(rules), ({ message }) => refusals.push(message));
     },
   };

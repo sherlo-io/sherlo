@@ -101,7 +101,7 @@ var APP_ANSWER_MS = 10000;
  *
  * @param {object} httpServer Node's http.Server, already carrying its own upgrade listeners, if any.
  * @param {Function} WebSocketServer `ws`'s WebSocketServer class (ws 7 calls it `Server`).
- * @param {{ appHoldMs?: number, warn?: (message: string) => void, storyFileChangedSince?: (time: number) => boolean | string }} [settings]
+ * @param {{ appHoldMs?: number, hasStorybook?: boolean, warn?: (message: string) => void, storyFileChangedSince?: (time: number) => boolean | string }} [settings]
  */
 function attach(httpServer, WebSocketServer, settings) {
   var line = createLine(settings || {});
@@ -183,7 +183,7 @@ function createLine(settings) {
   };
 
   var logFeed = createLogFeed();
-  var letterbox = createLetterbox(appHoldMs);
+  var letterbox = createLetterbox(appHoldMs, settings.hasStorybook !== false);
   var captureRelay = createCaptureRelay(
     appHoldMs,
     settings.storyFileChangedSince || nothingChanged,
@@ -390,7 +390,7 @@ function appOnTheLine(webSocket, hello) {
 /* ========================================================================== */
 
 /** The letterbox: the rules `sherlo open` meets. */
-function createLetterbox(appHoldMs) {
+function createLetterbox(appHoldMs, hasStorybook) {
   /**
    * What an app last said about itself: the stories it has, whether it is at the story browser,
    * and the story it drew. Null until an app has waited even once, which is how a driver tells "no
@@ -585,9 +585,12 @@ function createLetterbox(appHoldMs) {
     return stopWaiting;
   }
 
-  /** At its story browser an app has said all it knows: one that lists no stories there has none. */
+  /**
+   * At its story browser an app has said all it knows: one that lists no stories there has none. An
+   * app with no Storybook has no browser to go to, so it has none wherever it is.
+   */
   function knowsItsStories(said) {
-    return said.stories !== null || said.atTheStoryBrowser;
+    return !hasStorybook || said.stories !== null || said.atTheStoryBrowser;
   }
 
   /**
@@ -1252,7 +1255,7 @@ function parseMessage(data) {
     return message && typeof message === 'object' && typeof message.action === 'string'
       ? message
       : null;
-  } catch (_) {
+  } catch {
     return null;
   }
 }

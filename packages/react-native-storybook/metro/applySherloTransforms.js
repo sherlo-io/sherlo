@@ -872,6 +872,7 @@ function mountTheLineOnTheBundler(projectRoot, opts) {
     }
 
     line = sherloLine.attach(httpServer, WebSocketServer, {
+      hasStorybook: !(opts && opts.hasStorybook === false),
       storyFileChangedSince: function (time) {
         return aStoryOrSceneFileChangedSince(projectRoot, opts, time);
       },
@@ -1350,4 +1351,3 @@ module.exports.aStoryOrSceneFileChangedSince = aStoryOrSceneFileChangedSince;
 module.exports.resolveThroughConfig = resolveThroughConfig;
 module.exports.withStandInForSdk = withStandInForSdk;
 module.exports.isInsideFolder = mockShims.isInsideFolder;
-module.exports.hashModuleOutput = hashModuleOutput;

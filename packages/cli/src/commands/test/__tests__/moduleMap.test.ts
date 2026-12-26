@@ -154,19 +154,6 @@ it('a story file with no title or count gets its path and one', async () => {
   expect(capture.storiesInBundle).toBe(3);
 });
 
-it('a stale map is removed before bundling', async () => {
-  world.programs.on('npx', { writes: [{ afterFlag: '--bundle-output', content: 'the app' }] });
-
-  const left = await bundle(world.project({ [MAP_PATH]: EMPTY_MAP }));
-
-  expect(left.value!.results.ios!.moduleManifest).toBeUndefined();
-
-  const none = await bundle(world.project({}));
-
-  expect(none.exitCode).toBe(0);
-  expect(none.value!.results.ios!.moduleManifest).toBeUndefined();
-});
-
 /** Bundles a project for iOS with a bundler that writes this module map, or none. */
 async function bundleWithMap(map: string | null) {
   world.programs.on('npx', {

@@ -106,15 +106,6 @@ function runBuild(options: { platform?: string } = {}) {
 }
 
 describe('sherlo build', () => {
-  it('sherlo build needs no token and calls no server', async () => {
-    const { builder } = installFakeMachine();
-
-    await runBuild();
-
-    expect(builder.compile).toHaveBeenCalled();
-    expect(serverCallsMade).toEqual([]);
-  });
-
   it('sherlo build builds every platform the config tests into the local build cache and pushes nothing', async () => {
     const { builder } = installFakeMachine();
 

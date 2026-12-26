@@ -458,19 +458,24 @@ it("the app's own bundler settings survive, as object, function or promise, in e
   }
 });
 
-it("Sherlo's middleware takes only its address and upgrade and passes everything else on", async () => {
-  const ws = require('ws');
-  // Inside this package, so the line finds Metro and its `ws` from the project's own folder, as it
-  // does in a project. A checkout whose install nests nothing in the package lacks this folder.
+/**
+ * A project inside this package, so the line finds Metro and its `ws` from the project's own folder,
+ * as it does in a project. A checkout whose install nests nothing in the package lacks the folder
+ * it stands in.
+ */
+function createProjectWithMetro(): string {
   const lineFolders = path.join(PACKAGE_ROOT, 'node_modules');
   fs.mkdirSync(lineFolders, { recursive: true });
   const projectRoot = fs.mkdtempSync(path.join(lineFolders, '.sherlo-line-'));
   projectRoots.push(projectRoot);
-  const config = applySherloTransforms({ projectRoot, resolver: {} }, { enabled: true });
+  fixtureFileWriter(projectRoot)('index.js', 'module.exports = 1;\n');
+  return projectRoot;
+}
 
+/** The bundler of `config`: its own upgrade listener stands before any request, as Metro's does. */
+async function startTheBundler(config: any) {
   const askedTheBundler: string[] = [];
   const upgradesTheBundlerTook: string[] = [];
-  // The bundler: its own upgrade listener is in place before any request, as Metro's is.
   const bundlerServer = http.createServer(
     config.server.enhanceMiddleware((request: any, response: any) => {
       askedTheBundler.push(request.url);
@@ -482,7 +487,56 @@ it("Sherlo's middleware takes only its address and upgrade and passes everything
     socket.destroy();
   });
   await new Promise<void>((done) => bundlerServer.listen(0, '127.0.0.1', done));
-  const origin = `127.0.0.1:${(bundlerServer.address() as any).port}`;
+  return {
+    askedTheBundler,
+    upgradesTheBundlerTook,
+    origin: `127.0.0.1:${(bundlerServer.address() as any).port}`,
+    close() {
+      // Node's server has closeAllConnections; the Node types this package sees do not list it.
+      (
+        bundlerServer as typeof bundlerServer & { closeAllConnections(): void }
+      ).closeAllConnections();
+      bundlerServer.close();
+    },
+  };
+}
+
+it('a project with no Storybook lists no stories at once, and its app is not restarted', async () => {
+  const ws = require('ws');
+  const bundler = await startTheBundler(wrap(createProjectWithMetro()));
+  try {
+    await fetch(`http://${bundler.origin}${BUNDLER_LINE_PATH}`);
+    const socket = new ws(`ws://${bundler.origin}${BUNDLER_LINE_PATH}`);
+    await new Promise((done) => socket.once('open', done));
+    const firstMessage = new Promise((done) =>
+      socket.once('message', (data: unknown) => done(JSON.parse(String(data))))
+    );
+    const versions = { protocolVersion: 1, nativeVersion: '3.0.0', jsVersion: null };
+    // The app and the one who asks share the socket, so the line hears them in this order.
+    for (const message of [
+      { action: 'hello', ...versions },
+      { action: 'waitForStory', stories: null, atTheStoryBrowser: false },
+      { action: 'listStories', askId: '1' },
+    ]) {
+      socket.send(JSON.stringify(message));
+    }
+    expect(await firstMessage).toEqual({
+      action: 'reply',
+      askId: '1',
+      reply: { kind: 'listed', stories: [] },
+    });
+    socket.terminate();
+  } finally {
+    bundler.close();
+  }
+});
+
+it("Sherlo's middleware takes only its address and upgrade and passes everything else on", async () => {
+  const ws = require('ws');
+  const projectRoot = createProjectWithMetro();
+  const config = applySherloTransforms({ projectRoot, resolver: {} }, { enabled: true });
+  const bundler = await startTheBundler(config);
+  const { askedTheBundler, origin, upgradesTheBundlerTook } = bundler;
 
   try {
     const plainAnswer = await fetch(`http://${origin}${BUNDLER_LINE_PATH}`);
@@ -509,8 +563,7 @@ it("Sherlo's middleware takes only its address and upgrade and passes everything
     }
     expect(askedTheBundler).toEqual(others);
   } finally {
-    bundlerServer.closeAllConnections();
-    bundlerServer.close();
+    bundler.close();
   }
 });
 

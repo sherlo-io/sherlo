@@ -12,7 +12,7 @@
 import { blankSecrets } from './blankSecrets';
 import labelled from './labelled';
 
-export const ACCOUNT_DISABLED_ERROR_TYPE = 'AccountDisabled';
+const ACCOUNT_DISABLED_ERROR_TYPE = 'AccountDisabled';
 
 /** The words for a disabled account, shared by the error, the top-level catch and the `--wait` loop. */
 export const ACCOUNT_DISABLED_MESSAGE =
@@ -36,7 +36,7 @@ function signedLine(): string {
   return blankSecrets(labelled('ERROR', ACCOUNT_DISABLED_MESSAGE)) + '\n';
 }
 
-export function isAccountDisabled(errorTypes: Array<string | undefined>): boolean {
+function isAccountDisabled(errorTypes: Array<string | undefined>): boolean {
   return errorTypes.includes(ACCOUNT_DISABLED_ERROR_TYPE);
 }
 

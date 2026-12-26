@@ -331,6 +331,8 @@ export declare function attach(
   settings?: {
     /** How long an app's wait is held before it is answered with nothing; 20 seconds. */
     appHoldMs?: number;
+    /** False for a project with no Storybook, whose app has no story browser to list stories in. */
+    hasStorybook?: boolean;
     /** Told why each refused hello was refused. */
     warn?: (message: string) => void;
     /**

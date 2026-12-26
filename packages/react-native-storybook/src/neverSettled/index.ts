@@ -62,7 +62,7 @@ export async function keepNeverSettled(sceneId: string, unfocused: string[]): Pr
  * The scene's settle ran out of time: its route is kept with only the video views on screen named,
  * read from the app's tree alone, as the looks that ask the native side were not taken.
  */
-export function keepNeverSettledUnlooked(sceneId: string): void {
+function keepNeverSettledUnlooked(sceneId: string): void {
   neverSettledByScene.set(sceneId, {
     route: reachedRoute(),
     changing: videoViewsOnScreen(),

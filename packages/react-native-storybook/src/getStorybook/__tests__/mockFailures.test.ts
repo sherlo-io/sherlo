@@ -541,8 +541,8 @@ describe("in Metro's module runtime", () => {
     metro.__d(
       (_global: unknown, require: (id: number) => Record<string, unknown>) => {
         try {
-          require(SHIM_ID).registerPush;
-        } catch (_) {
+          Reflect.get(require(SHIM_ID), 'registerPush');
+        } catch {
           // This module does without push.
         }
         throw new Error('outer is broken');
@@ -558,7 +558,7 @@ describe("in Metro's module runtime", () => {
     const APP_ID = 2;
     metro.__d(
       (_global: unknown, require: (id: number) => Record<string, unknown>) => {
-        require(SHIM_ID).registerPush;
+        Reflect.get(require(SHIM_ID), 'registerPush');
       },
       APP_ID,
       []

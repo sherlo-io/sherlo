@@ -243,12 +243,6 @@ function isKeyShimmed(key: string): boolean {
   return shimmedKeys.has(key);
 }
 
-/** Test-only: reset shimmedKeys between unit tests so shim registration doesn't leak. */
-function __resetShimmedKeysForTests(): void {
-  shimmedKeys.clear();
-  builtBeforeMock.clear();
-}
-
 /**
  * The paths of the modules the current story ran as real code, from the project root with no
  * leading './' - and never a module the story mocks.
@@ -294,5 +288,4 @@ export {
   recordRealRead,
   wasBuiltBeforeMock,
   isMockingModeActive,
-  __resetShimmedKeysForTests,
 };

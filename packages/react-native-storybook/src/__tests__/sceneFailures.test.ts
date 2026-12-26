@@ -397,13 +397,18 @@ it('a lazily mocked module first imported by a step does not draw the app’s ro
       resolve();
     };
   });
-  setTimeout(land, BUNDLE_LANDS_AFTER_MS);
   (await import('./__mocks__/react-native')).__setOpenURL(async (url: string) => {
     events.push(`opened ${url}`);
     route = 'chat';
     land();
   });
-  const storeMock = mock(
+  // The bundler's transform of a story file adds the specifier as written, a third argument.
+  const mockAsBundled: (
+    importModule: () => Promise<Record<string, unknown>>,
+    definition: Record<string, unknown>,
+    specifierAsWritten: string
+  ) => ReturnType<typeof mock> = mock;
+  const storeMock = mockAsBundled(
     () => landed.then(() => globals.__r.importAll(SHIM_ID)),
     { loadThread: () => ['the mocked thread'] },
     './store/chat.datasource'
@@ -411,7 +416,10 @@ it('a lazily mocked module first imported by a step does not draw the app’s ro
   const { activateSceneMocks } = await import('../storyMocks');
   activateSceneMocks(SCENE_ID, [{ mocks: [storeMock] }], SCENE_FILE);
 
-  expect(await answered(host.playSteps(SCENE_ID))).toEqual({ played: [{ open: 'myapp://chat' }] });
+  const playing = host.playSteps(SCENE_ID);
+  await vi.advanceTimersByTimeAsync(BUNDLE_LANDS_AFTER_MS);
+  land();
+  expect(await answered(playing)).toEqual({ played: [{ open: 'myapp://chat' }] });
   expect(rootRenders).toBe(1);
   expect(events).toEqual(['mock bundle landed', 'opened myapp://chat']);
 });

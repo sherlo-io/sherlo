@@ -230,8 +230,13 @@ describe('what a capture records', () => {
     vi.resetModules();
     const metadata = await import('../appMetadata');
     const { codeStampOfThisApp, collectAppMetadata, providerFirstRenderedAt } = metadata;
-    const views = { viewProps: { 5: { className: 'RCTText' } }, texts: ['Primary'] };
-    const laterViews = { viewProps: { 7: { className: 'RCTView' } }, texts: [] };
+    const viewsWith = (tag: number, className: string, texts: string[]) => ({
+      viewProps: { [tag]: { className } },
+      texts,
+      generations: [],
+    });
+    const views = viewsWith(5, 'RCTText', ['Primary']);
+    const laterViews = viewsWith(7, 'RCTView', []);
 
     // Code built into the app carries no stamp; the bundler's launch entry sets one.
     expect(codeStampOfThisApp()).toBeUndefined();
@@ -269,7 +274,7 @@ describe('what a capture records', () => {
       },
     });
     const { startCaptureTransport, stopCaptureTransport } = await import('../captureTransport');
-    const ask = async (message: object) => {
+    const ask = async (message: Record<string, unknown>) => {
       __emitMessageFromTheConnection(message);
       await new Promise((resolve) => queueMicrotask(() => resolve(undefined)));
       await Promise.resolve();

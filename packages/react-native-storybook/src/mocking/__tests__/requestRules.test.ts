@@ -3,7 +3,7 @@
  * the app's own fetch and XMLHttpRequest are left alone.
  */
 import { __resetPhone, __setPhone } from '../../__tests__/__mocks__/react-native';
-import type { StoryMocks } from '..';
+import type { HttpMethod, StoryMocks } from '..';
 
 const BASE = 'https://mocking.sherlo.invalid';
 const STORY_ID = 'mocking-network--default';
@@ -133,7 +133,8 @@ it('which fake answers a request', async () => {
         { url: `${BASE}/orders` },
         { status: 201, headers: { 'x-sherlo': 'from the fake' }, body: 'one order', delayMs: 50 }
       ),
-      fake({ method: 'post', url: `${BASE}/cart` }, { body: 'placed' }),
+      // In small letters, as a story written in JavaScript may have it.
+      fake({ method: 'post' as string as HttpMethod, url: `${BASE}/cart` }, { body: 'placed' }),
       fake({ method: 'GET', url: `${BASE}/items/*` }, { body: 'one item' }),
       fake({ url: /\/search\?q=/ }, { body: 'found' }),
       fake({ operationName: 'Orders' }, { body: { data: { orders: [] } } }),
@@ -179,7 +180,10 @@ it('which fake answers a request', async () => {
     'scene',
     [
       { mocks: [fake({ url: `${BASE}/orders` }, { body: 'the shared orders' })], origin: 'shared' },
-      { mocks: [fake({ url: `${BASE}/orders` }, { body: 'the scene orders' })], origin: 'own' },
+      {
+        mocks: [fake({ url: `${BASE}/orders` }, { body: 'the scene orders' })],
+        origin: 'scene file',
+      },
     ],
     __filename
   );

@@ -25,7 +25,7 @@ export const SHARD_COUNT = 32;
 export const MOST_POSES_A_SHARD = 16;
 
 /** The title every shard's committed-bytes case begins with: the one the book pages cite. */
-export const COMMITTED_BYTES_TITLE =
+const COMMITTED_BYTES_TITLE =
   'every catalog pose renders and its rendered bytes are committed beside it';
 
 /** The poses shard `shard` (1 to SHARD_COUNT) checks: every SHARD_COUNT-th pose of the catalogue. */

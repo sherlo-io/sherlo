@@ -30,7 +30,7 @@ function applyClock(mocks: MockSet): MockSet {
 // Installs `mocks` as the active set for one story, replacing whatever was active before.
 // `lookups` is the story's record of what its reads met (see MockLookups in ./registry): a mock
 // that did not take effect is known only once the story has rendered, so nothing is said here.
-export function activateStoryMocks(mocks: MockSet, lookups?: MockLookups): void {
+function activateStoryMocks(mocks: MockSet, lookups?: MockLookups): void {
   activateMocks(applyClock(mocks), lookups);
 }
 
@@ -100,7 +100,7 @@ export function mockFailureOf(storyId: string): StoryError | undefined {
  * declared it - so a run names the shared setup or the scene that left it unused. Empty before the
  * judgment, and for a module the bundler never saw (mockFailureOf says that one).
  */
-export function unreachedMocksOf(storyId: string): { module: string; layer: MockLayer }[] {
+function unreachedMocksOf(storyId: string): { module: string; layer: MockLayer }[] {
   const active = activeMockLookups();
   if (!active || active.lookups.storyId !== storyId) return [];
 

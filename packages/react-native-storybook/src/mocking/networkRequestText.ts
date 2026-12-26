@@ -14,7 +14,7 @@ const MASKED = '<text>';
 const KEPT_KEYS = ['operationName', 'query'];
 
 /** The key and value pairs of a query string or a form-encoded body; an address may carry a "?" first. */
-export function queryParamsOf(text: string): Record<string, string> {
+function queryParamsOf(text: string): Record<string, string> {
   const afterQuestionMark = text.includes('?') ? text.slice(text.indexOf('?') + 1) : text;
   const withoutFragment = afterQuestionMark.split('#')[0];
   const params: Record<string, string> = {};

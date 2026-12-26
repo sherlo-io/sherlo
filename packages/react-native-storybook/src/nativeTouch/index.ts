@@ -92,7 +92,7 @@ export function unreachedReason(
  * view in the topmost of `windows` (topmost first) that shows one, so a pop-up's button is touched
  * in the pop-up's window and never in the app's window under it. Undefined when no window shows it.
  */
-export function windowToTouch(
+function windowToTouch(
   windows: WindowViews[],
   label: string
 ): { window: string; windowIndex: number; x: number; y: number } | undefined {
@@ -115,7 +115,7 @@ export function windowToTouch(
  * Where a swipe of the view at `frame` starts and ends, in points: the view's middle, and most of
  * the way from there to its edge in `direction`, so the finger stays on the view it drags.
  */
-export function swipeLine(
+function swipeLine(
   frame: Frame,
   direction: SwipeStep['swipe']['direction']
 ): { fromX: number; fromY: number; toX: number; toY: number } {

@@ -4,7 +4,6 @@
  */
 import chalk from 'chalk';
 import { beforeAll, expect, it } from 'vitest';
-import { nothingToCaptureWords } from '../../commands/test';
 import {
   bundleBuildFailureLines,
   renderDiffScopeLines,
@@ -168,7 +167,9 @@ it('story rows carry their marks', () => {
     '+ Shop/Cart (2 stories)',
     'Sanity/Hello (1 story)',
   ]);
+});
 
+it("the started report holds each platform's diff-scope lines", () => {
   for (const capture of [NARROWED, FULL]) {
     expect(startedTest([capture]).map((line) => line.trim())).toEqual(
       expect.arrayContaining(renderDiffScopeLines([capture]))
@@ -183,37 +184,6 @@ it('story rows carry their marks', () => {
     ...narrowedLines,
     '🍎 iOS',
     ...fullLines,
-  ]);
-
-  const reason = nothingToCaptureWords({
-    runStatus: 'finished',
-    platforms: {
-      android: {
-        arrived: true,
-        capture: {
-          full: false,
-          reason: 'src/utils/analytics.ts changed',
-          storyFiles: [],
-          storiesChecked: 384,
-          storiesLookDifferent: 0,
-          storiesCouldNotBeChecked: 0,
-          storiesCaptured: 0,
-          storiesReused: 384,
-        },
-      },
-    },
-  });
-  const { prints } = renderSegment({
-    kind: 'verdict-server-bypassed',
-    reason: reason!,
-    testIndex: 15,
-    rowsAbove: { rows: [], printedAsTheyHappened: false },
-  });
-  expect(prints.map(([line]) => String(line).trim())).toEqual([
-    'Test 15     ✔ Finished: nothing to capture',
-    '384 checked, after src/utils/analytics.ts changed',
-    '0 captured: 0 look different, 0 could not be checked',
-    '384 reuse their last picture, no devices started',
   ]);
 });
 

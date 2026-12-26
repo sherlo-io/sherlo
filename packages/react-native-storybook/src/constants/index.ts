@@ -1,5 +1,4 @@
 export const VERIFICATION_TEST_ID = 'sherlo-getStorybook-verification';
-export const DUMMY_STORY_ID = 'SherloInitialTestingDummyStory--SherloDummyStory';
 
 // What is on screen in place of a story that failed to render, read off the screen rather than out of
 // the story error registry (../storyErrors). A broken story is known by either of

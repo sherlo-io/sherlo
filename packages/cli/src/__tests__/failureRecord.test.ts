@@ -2,10 +2,13 @@
  * WHAT IS LEFT BEHIND WHEN SOMETHING FAILS: the record of the last command, the error report, the
  * error a command throws and what a child program printed. None of them may carry a secret.
  */
+import { build } from 'esbuild';
 import fs from 'fs';
+import { createRequire } from 'module';
 import os from 'os';
 import path from 'path';
 import { stripVTControlCharacters } from 'util';
+import { compileFunction } from 'vm';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { version } from '../../package.json';
 import { readLastCommand } from '../commands/shared';
@@ -43,8 +46,6 @@ let world: OutsideWorld | undefined;
 afterEach(async () => {
   await world?.close();
   world = undefined;
-  vi.doUnmock('@sentry/node');
-  vi.doUnmock('@sherlo/sdk-client');
 });
 
 describe('what is left behind when something fails', () => {
@@ -130,15 +131,42 @@ describe('what is left behind when something fails', () => {
       flush: vi.fn(),
     };
 
-    /** The error reporter as built for one stack, talking to a stand-in for the Sentry library. */
+    /**
+     * The error reporter as built for one stack: the real reporter and the real API client, bundled
+     * as a release bundles them, with the client's stage file saying `stack` and a stand-in for the
+     * Sentry library.
+     */
     async function builtForStack(stack: string) {
-      vi.resetModules();
-      vi.doMock('@sentry/node', () => sentry);
-      vi.doMock('@sherlo/sdk-client', async (importOriginal) => ({
-        ...(await importOriginal<object>()),
-        ENV: stack,
-      }));
-      const built = (await import('../helpers')).reporting;
+      const bundle = await build({
+        entryPoints: [path.join(__dirname, '../helpers/reporting.ts')],
+        bundle: true,
+        write: false,
+        logLevel: 'error',
+        platform: 'node',
+        format: 'cjs',
+        external: ['@sentry/node'],
+        plugins: [
+          {
+            name: 'stage-file',
+            setup: (bundling) =>
+              bundling.onLoad({ filter: /sdk-client[\\/]dist[\\/]env\.json$/ }, (file) => ({
+                contents: JSON.stringify({
+                  ...JSON.parse(fs.readFileSync(file.path, 'utf8')),
+                  stage: stack,
+                }),
+                loader: 'json',
+              })),
+          },
+        ],
+      });
+      const loaded = { exports: {} as { default: typeof reporting } };
+      const load = createRequire(__filename);
+      compileFunction(bundle.outputFiles[0].text, ['require', 'module', 'exports'])(
+        (name: string) => (name === '@sentry/node' ? sentry : load(name)),
+        loaded,
+        loaded.exports
+      );
+      const built = loaded.exports.default;
       sentry.init.mockClear();
       built.init();
       return { built, options: sentry.init.mock.calls[0][0] };

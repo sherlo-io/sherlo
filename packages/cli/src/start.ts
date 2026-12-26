@@ -353,7 +353,7 @@ const OPTION_DEFINITION: Record<string, [string, string]> = {
     `--${WAIT_OPTION}`,
     'Wait for the run to finish rather than returning as soon as it has started.\n' +
       '  On `test` and `view` the exit code then encodes the outcome:\n' +
-      '  0 = all stories passed, 1 = stories need review,\n' +
+      '  0 = all stories passed, 1 = a change was reported, 4 = stories need review,\n' +
       '  2 = the app build or the test failed, 3 = stopped waiting, 130 = interrupted',
   ],
   [WAIT_TIMEOUT_OPTION]: [

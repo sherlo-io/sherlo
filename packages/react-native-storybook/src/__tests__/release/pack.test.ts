@@ -299,6 +299,9 @@ it("a pack lays the pinned core's files and publishes them with no readable core
   for (const file of shipped) {
     fs.copyFileSync(path.join(SDK_ROOT, file), path.join(sdkRoot, file));
   }
+  // The core's source, checked out into the package as a build of the core leaves it.
+  fs.mkdirSync(path.join(sdkRoot, 'sherlo-core'));
+  fs.writeFileSync(path.join(sdkRoot, 'sherlo-core/core.c'), 'the source of the core');
   const [packReport] = JSON.parse(
     execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], {
       cwd: sdkRoot,
@@ -310,7 +313,7 @@ it("a pack lays the pinned core's files and publishes them with no readable core
   expect(published).toEqual(
     expect.arrayContaining([...laid.map(([file]) => file), 'android/consumer-rules.pro'])
   );
-  expect(published.filter((file) => file.includes('sherlo-core/') || /\.c$/.test(file))).toEqual(
+  expect(published.filter((file) => file.includes('sherlo-core/') || file.endsWith('.c'))).toEqual(
     []
   );
 

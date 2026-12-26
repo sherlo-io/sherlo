@@ -1,8 +1,6 @@
 import React, { ReactElement, useEffect, useRef } from 'react';
 import SherloModule from '../SherloModule';
-import checkSdkCompatibility, {
-  __resetCacheForTests as checkSdkCompatibilityReset,
-} from '../checkSdkCompatibility';
+import checkSdkCompatibility from '../checkSdkCompatibility';
 import type { InitialSelection } from '@storybook/react-native';
 import { StorybookParams, StorybookView } from '../types';
 import { TestingMode } from './components';
@@ -218,9 +216,4 @@ async function drawTheStoryAgain(
     whenStorybookShowsAStory({ view, channel, timeoutMs: FRESH_START_TIMEOUT_MS }, resolve);
     channel.emit('forceRemount', { storyId });
   });
-}
-
-export function __resetForTests(): void {
-  isSdkCompatible = true;
-  checkSdkCompatibilityReset();
 }

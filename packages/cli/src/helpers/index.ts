@@ -106,7 +106,6 @@ export * from './readMergeHistory';
 export * from './readPort';
 export { default as reporting } from './reporting';
 export { default as runExpoConfig } from './runExpoConfig';
-export type { ExecuteCommand } from './runShellCommand/executeCommand';
 export { default as runShellCommand } from './runShellCommand';
 export * from './sdkPackage';
 export * from './sha256OfBuffer';

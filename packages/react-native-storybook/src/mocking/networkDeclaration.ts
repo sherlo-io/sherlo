@@ -16,7 +16,6 @@ export type {
   RequestAnswer,
   RequestMatcher,
   SocketAnswer,
-  SocketMatcher,
   SocketRule,
 } from '../interface';
 

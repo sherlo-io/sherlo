@@ -421,7 +421,8 @@ describe('what the app records for each story', () => {
     native.watch((event: string) => heard.push(event));
     deliver('focus');
     expect(new native.Recorder(3).start()).toBe('recording at 3');
-    class LongRecorder extends native.Recorder {}
+    const NativeRecorder: typeof Recorder = native.Recorder;
+    class LongRecorder extends NativeRecorder {}
     expect(new LongRecorder(5).start()).toBe('recording at 5');
     native.mode = 'night';
     native.install();
@@ -522,7 +523,8 @@ describe('what the app records for each story', () => {
     startStoryRecording('parts--plain');
     // The bundle extends the class it reads from the global as it loads.
     const native = app.fakeGlobal.nativeParts;
-    class StoryEmitter extends native.Emitter {}
+    const NativeEmitter: typeof Emitter = native.Emitter;
+    class StoryEmitter extends NativeEmitter {}
     expect(new StoryEmitter('taps').describe()).toBe('emits taps');
     expect(native.version).toBe('3');
     expect(native.ping()).toBe('pong');
@@ -588,7 +590,8 @@ describe('what the app records for each story', () => {
     runFile(app, FABRIC_RENDERER, rendererSource);
 
     startStoryRecording('cart--full');
-    class CartEmitter extends app.fakeGlobal.appCore.Emitter {}
+    const NativeEmitter: typeof Emitter = app.fakeGlobal.appCore.Emitter;
+    class CartEmitter extends NativeEmitter {}
     expect(new CartEmitter('cart').describe()).toBe('emits cart');
     expect(app.fakeGlobal.moduleBridge.readBlocking('cart')).toBe('held cart');
     expect(refused).toEqual([]);

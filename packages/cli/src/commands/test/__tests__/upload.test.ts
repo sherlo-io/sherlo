@@ -193,7 +193,7 @@ it('the upload link is never printed', async () => {
 });
 
 it('the phone side goes only where there is a slot', async () => {
-  const { phoneSide, ...withoutPhoneSide } = slots('android');
+  const { phoneSide: _leftOut, ...withoutPhoneSide } = slots('android');
   offerSlots({ ios: slots('ios'), android: withoutPhoneSide });
 
   const run = await world.run(() =>

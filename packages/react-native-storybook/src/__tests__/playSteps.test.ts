@@ -144,7 +144,8 @@ function appRoot(screen: Screen): any {
 async function theApp(
   scene: { play?: unknown[]; ready?: unknown },
   screen: Partial<Screen> = {},
-  methods: Record<string, (...args: any[]) => unknown> = {},
+  // The native methods this phone answers; a test may keep its own record beside them.
+  methods: object = {},
   platform = 'ios'
 ) {
   vi.useFakeTimers();
@@ -251,20 +252,19 @@ function touching(answer: () => unknown = () => hit(12)) {
 
 /** What Pressability does with a responder's grant and release: `onPress` after a grant. */
 function pressable(onPress: (inTime: boolean) => void, delayPressInMs = 0): Record<string, any> {
-  let granted = false;
-  let pressedIn = false;
+  let grantedAt: number | undefined;
   return {
     onStartShouldSetResponder: () => true,
     onResponderGrant: (event: any) => {
       event.persist();
       if (event.currentTarget == null) throw new Error('no currentTarget to measure');
-      granted = true;
-      setTimeout(() => (pressedIn = true), delayPressInMs);
+      grantedAt = Date.now();
     },
     onResponderRelease: () => {
-      if (!granted) throw new Error('Pressability: release without a grant');
-      granted = false;
-      onPress(pressedIn);
+      if (grantedAt === undefined) throw new Error('Pressability: release without a grant');
+      const heldMs = Date.now() - grantedAt;
+      grantedAt = undefined;
+      onPress(heldMs >= delayPressInMs);
     },
   };
 }
@@ -549,7 +549,7 @@ it('a tap on an alert or pop-up button reaches the window that holds it', async 
       {},
       {
         getWindowViews: async () => JSON.stringify(windows),
-        tapInWindow: async (x, y, _holdMs, windowIndex) => {
+        tapInWindow: async (x: number, y: number, _holdMs: number, windowIndex: number) => {
           touches.push([x, y, windowIndex]);
           return hit(-1, { reachedReact: false, hitClass: 'UIAlertActionView' });
         },

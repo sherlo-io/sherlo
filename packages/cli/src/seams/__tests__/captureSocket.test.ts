@@ -75,15 +75,15 @@ function serveHttp(mappedFrames?: object[]) {
 /** A bundler with the SDK's line on it. */
 async function startBundler(mappedFrames?: object[]) {
   const server = http.createServer(serveHttp(mappedFrames));
-  let line: WebSocketServer;
+  const lines: WebSocketServer[] = [];
   class RememberedLine extends WebSocketServer {
     constructor(...args: ConstructorParameters<typeof WebSocketServer>) {
       super(...args);
-      line = this;
+      lines.push(this);
     }
   }
   attach(server, RememberedLine as unknown as WebSocketServerClass, { appHoldMs: 200 });
-  return listen(server, () => line);
+  return listen(server, () => lines[0]);
 }
 
 /** An app on the line: it says hello, then waits for captures and logs. */

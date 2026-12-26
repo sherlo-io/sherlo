@@ -51,14 +51,13 @@ function mkProject(files = {}) {
   return root;
 }
 
-function installPackage(
-  folder,
-  name,
-  packageJson = {},
-  files = { 'index.js': 'exports.id = 1;' }
-) {
+function installPackage(folder, name, packageJson = {}, files = { 'index.js': 'exports.id = 1;' }) {
   const packageFolder = path.join(folder, 'node_modules', name);
-  writeFile(packageFolder, 'package.json', JSON.stringify({ name, main: 'index.js', ...packageJson }));
+  writeFile(
+    packageFolder,
+    'package.json',
+    JSON.stringify({ name, main: 'index.js', ...packageJson })
+  );
   Object.keys(files).forEach((file) => writeFile(packageFolder, file, files[file]));
 }
 
@@ -269,7 +268,11 @@ describe('mocks at bundle time', () => {
         : context.resolveRequest(context, moduleName, platform);
     const { resolveFrom } = bundle(root, { resolver: { resolveRequest: projectResolveRequest } });
 
-    const importers = ['src/App.js', 'node_modules/some-lib/index.js', 'packages/feature/src/Screen.js'];
+    const importers = [
+      'src/App.js',
+      'node_modules/some-lib/index.js',
+      'packages/feature/src/Screen.js',
+    ];
     const standIns = importers.map((importer) =>
       resolveFrom('storage-lib', path.join(root, importer))
     );
@@ -284,8 +287,7 @@ describe('mocks at bundle time', () => {
     // Each real module imports something that imports it back, the second one through a barrel.
     const root = mkProject({
       'src/App.stories.tsx': storyMocking('components/Chat', 'components/provider'),
-      'src/components/Chat.js':
-        "require('components/Helper');\nexports.Chat = function () {};\n",
+      'src/components/Chat.js': "require('components/Helper');\nexports.Chat = function () {};\n",
       'src/components/Helper.js':
         "var chat = require('components/Chat');\n" +
         "exports.use = function () { return chat.Chat ? 'ok' : 'stranded'; };\n",
@@ -369,7 +371,9 @@ describe('mocks at bundle time', () => {
 
     expect(serialize()).toBe('the bundle');
     expect(serialize()).toBe('the bundle');
-    expect(warned).toEqual(['[Sherlo] mock of unreached-lib was declared but no import reached it']);
+    expect(warned).toEqual([
+      '[Sherlo] mock of unreached-lib was declared but no import reached it',
+    ]);
   });
 
   it('a mocked subpath that lands outside its package is reported once and left real', () => {

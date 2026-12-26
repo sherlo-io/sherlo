@@ -23,7 +23,7 @@ type StoryContext = { id: string };
  * Install the story's mocks, then, in testing mode, wait out the run's initialStoryRenderDelayMs
  * when it sets one. An install that throws is logged and does not hold the story any longer.
  */
-export async function prepareStoryForRender(storyId: string): Promise<void> {
+async function prepareStoryForRender(storyId: string): Promise<void> {
   try {
     await activateMocksForStory(storyId);
   } catch (error) {

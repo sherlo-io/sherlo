@@ -239,7 +239,9 @@ it('project mocks are on at the first pass, and story mocks win over them', asyn
   started.recordWhatStartWasHanded(
     {
       storyEntries: [
-        storyFolder('./src', { './Config.stories.tsx': { default: {}, Default: {} } }),
+        storyFolder('./src', {
+          './Config.stories.tsx': { default: {}, Default: {} },
+        }) as Parameters<typeof started.recordWhatStartWasHanded>[0]['storyEntries'][number],
       ],
       annotations: [
         { default: { parameters: { sherlo: { mocks: { 'pkg/config': { flag: 'preview' } } } } } },
@@ -317,9 +319,11 @@ it('a story installed twice with lazy bundles has its mock on at the first call'
 it('an import that hands the module back as its default export is mocked all the same', async () => {
   const app = await appStarting('testing');
   const shim = app.createMockable('pkg/interop', { whoAmI: () => 'real' });
+  // What `import()` of a CommonJS module yields under Babel: a namespace keeping it as `default`.
+  // Its type also names the module's own export, which a story's fake is written against.
+  const namespace: { default: typeof shim; whoAmI?: () => string } = { default: shim };
   const { file, idOf } = storyFile('Mocking/Interop', {
-    // What `import()` of a CommonJS module yields under Babel: a namespace keeping it as `default`.
-    Default: [app.mock(() => Promise.resolve({ default: shim }), { whoAmI: () => 'mocked' })],
+    Default: [app.mock(() => Promise.resolve(namespace), { whoAmI: () => 'mocked' })],
   });
   app.startStorybookHolding([file]);
 

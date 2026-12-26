@@ -640,7 +640,7 @@ it('story collecting starts when Storybook shows or misses the story, after 10 s
   /** A new Storybook, and the app asking to collect on it. */
   function collect(
     atTheStoryBrowser = true,
-    prepare = (_: ReturnType<typeof makeStorybook>) => {}
+    prepare: (storybook: ReturnType<typeof makeStorybook>) => void = () => {}
   ) {
     stopOpenStoryChannel();
     fakeCore()?.calls.splice(0);

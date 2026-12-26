@@ -163,11 +163,14 @@ it("with the setting on every configuration is linked and React Native's C++ lin
   }
 });
 
-it('the Android build type alone chooses the generated glue or the stand-in', (context) => {
-  // Autolinking reads cmakeListsPath from the package's android folder. It names a folder the
-  // package ships, never the build folder the codegen writes, which a release build lacks.
-  const { android } = loadPlatformsWith(undefined);
-  const cmakeListsFile = path.join(ANDROID_DIR, android.cmakeListsPath!);
+/** The CMakeLists.txt Autolinking reads, from the package's android folder. */
+const cmakeListsOfThePackage = () =>
+  path.join(ANDROID_DIR, loadPlatformsWith(undefined).android.cmakeListsPath!);
+
+it('Autolinking is given a CMake folder the package ships, with a stand-in library', () => {
+  // It names a folder the package ships, never the build folder the codegen writes, which a
+  // release build lacks.
+  const cmakeListsFile = cmakeListsOfThePackage();
   const sharedFolder = path.dirname(cmakeListsFile);
   expect(path.relative(ANDROID_DIR, cmakeListsFile).startsWith('build')).toBe(false);
   expect(sdkPackage.files).toContain(path.relative(SDK_ROOT, sharedFolder) + '/**/*');
@@ -186,13 +189,14 @@ it('the Android build type alone chooses the generated glue or the stand-in', (c
       '_ModuleProvider(const std::string &moduleName, const JavaTurboModule::InitParams &params);'
   );
   expect(standIn('.cpp')).toContain('return nullptr;');
+});
 
-  if (spawnSync('cmake', ['--version']).status !== 0) {
-    // GitHub's runners carry cmake, so the pull request check always runs this.
-    if (process.env.CI === 'true') throw new Error('cmake is not installed on this runner');
-    console.warn('cmake is not installed, so the choice of C++ glue is not run');
-    context.skip();
-  }
+// A machine without cmake cannot run the choice. GitHub's runners carry it, so the pull request
+// check always runs this, and fails on a runner that lacks it.
+const noCmake = process.env.CI !== 'true' && spawnSync('cmake', ['--version']).status !== 0;
+
+it.skipIf(noCmake)('the build type alone chooses the generated glue or the stand-in', () => {
+  const sharedFolder = path.dirname(cmakeListsOfThePackage());
 
   /** Runs chooseGlue.cmake alone, as a build of `buildType` would, and answers what it chose. */
   const chooseGlue = (buildType: string, glueFolder: string) => {

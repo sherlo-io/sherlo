@@ -68,8 +68,3 @@ export function codeStampOfThisApp(): string | undefined {
   const stamp = (globalThis as { __SHERLO_CODE_STAMP__?: unknown }).__SHERLO_CODE_STAMP__;
   return typeof stamp === 'string' ? stamp : undefined;
 }
-
-/** Test-only: forget the first-render timestamp, the way a fresh boot's module would never have set it. */
-export function __resetProviderFirstRenderedAtForTests(): void {
-  firstRenderedAt = undefined;
-}

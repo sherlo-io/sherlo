@@ -50,7 +50,7 @@ export function mergeStoryMocks(
 
 /* ========================================================================== */
 
-// The fields a partial fake was read for and lacks, in the order they were first read.
+// The fields a partial fake was read for and lacks, each logged once.
 const lackedFields = new Set<string>();
 
 // One partial per fake, so a part read twice is the same object.
@@ -83,11 +83,6 @@ export function partialFake<T extends object>(fake: T): T {
   });
   partials.set(fake, partial);
   return partial;
-}
-
-/** The fields a partial fake was read for and lacks since the last activation, first read first. */
-export function lackedFieldsRead(): string[] {
-  return Array.from(lackedFields);
 }
 
 /** Forgets the lacked fields: a new activation starts with none read. */

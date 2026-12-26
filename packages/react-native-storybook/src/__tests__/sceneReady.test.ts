@@ -321,7 +321,8 @@ it('a ready view on another route is not reached', async () => {
       { name: 'Chat', key: 'Chat-2' },
     ],
   };
-  const stayedOn = async () => (await answered(app.host.awaitReady(SCENE_ID))).stayedOn;
+  const stayedOn = async () =>
+    (await answered<{ stayedOn?: string[] }>(app.host.awaitReady(SCENE_ID))).stayedOn;
 
   app.show(container(tabs, screen('List-1', textView('Hello')), screen('Chat-2')));
   expect(await answered(app.host.awaitReady(SCENE_ID))).toMatchObject({
@@ -376,7 +377,8 @@ it('a ready view on another route is not reached', async () => {
         )
       )
     );
-    expect((await answered(app.host.awaitReady(SCENE_ID))).outcome, drawnOn).toBe(outcome);
+    const answer = await answered<{ outcome: string }>(app.host.awaitReady(SCENE_ID));
+    expect(answer.outcome, drawnOn).toBe(outcome);
   }
   // The inner container is on the view's own screen, but the outer screen around it was left.
   app.show(
@@ -490,8 +492,10 @@ it('an auto-focused field is waited for, and one that cannot take focus is not',
   const focusable = { constants: { fieldsTakeFocus: true } };
   const late = await theApp({}, focusable);
   late.show(field());
-  setTimeout(() => (keyboard.focused = publicInstance), 350);
-  expect(await answered(settle(late))).toBe(true);
+  const settling = settle(late);
+  await vi.advanceTimersByTimeAsync(350);
+  keyboard.focused = publicInstance;
+  expect(await answered(settling)).toBe(true);
   // The field took focus on the poll at 400 ms: the settle has 5000 - 400 ms left.
   expect(late.stabilized.mock.calls[0][3]).toBe(4_600);
 

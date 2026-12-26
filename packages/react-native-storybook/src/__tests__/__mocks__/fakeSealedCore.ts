@@ -9,7 +9,7 @@
  * way an app does the shipped core, and each fresh import of the SDK gets a core of its own.
  */
 import * as path from 'node:path';
-import type { Metadata, SealedCore, SealedCoreHost } from '../../sealedCore/seam';
+import type { Metadata, SealedCore, SealedCoreHost } from '../../sealedCore';
 
 const { seamTheSdkSpeaksIn } = require('../../../scripts/sdkSeam.js') as {
   seamTheSdkSpeaksIn: (sdkRoot: string) => number;

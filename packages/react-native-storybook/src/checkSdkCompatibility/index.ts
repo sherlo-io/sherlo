@@ -62,10 +62,6 @@ function checkSdkCompatibility(): boolean {
 
 export default checkSdkCompatibility;
 
-export function __resetCacheForTests(): void {
-  _cachedResult = null;
-}
-
 /* ========================================================================== */
 
 function isVersionCompatible(version: string, minVersion: string): boolean {
@@ -74,7 +70,7 @@ function isVersionCompatible(version: string, minVersion: string): boolean {
   return compareCoreVersions(version, minVersion) >= 0;
 }
 
-export function compareCoreVersions(version: string, minVersion: string): number {
+function compareCoreVersions(version: string, minVersion: string): number {
   const parse = (v: string) => v.split(/[-+]/)[0].split('.').map(Number);
 
   const vParts = parse(version);

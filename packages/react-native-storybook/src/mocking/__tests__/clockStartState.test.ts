@@ -17,7 +17,11 @@ async function appStarting(mode: 'testing' | 'default') {
 it('a fixed clock answers now, leaves a given date alone and is restored', async () => {
   const app = await appStarting('testing');
 
-  app.activateSceneMocks('scene', [{ mocks: [app.mockClock(MOMENT)], origin: 'own' }], __filename);
+  app.activateSceneMocks(
+    'scene',
+    [{ mocks: [app.mockClock(MOMENT)], origin: 'scene file' }],
+    __filename
+  );
 
   expect(new Date().toISOString()).toBe(MOMENT);
   expect(Date.now()).toBe(Date.parse(MOMENT));
@@ -34,7 +38,11 @@ it('an ordinary app keeps the real clock', async () => {
   const app = await appStarting('default');
   const realDate = Date;
 
-  app.activateSceneMocks('scene', [{ mocks: [app.mockClock(MOMENT)], origin: 'own' }], __filename);
+  app.activateSceneMocks(
+    'scene',
+    [{ mocks: [app.mockClock(MOMENT)], origin: 'scene file' }],
+    __filename
+  );
 
   expect(Date).toBe(realDate);
   expect(Date.now()).toBeGreaterThan(Date.parse(MOMENT));
@@ -50,7 +58,7 @@ it('a start state writes its fields, keeps the other nested ones and is undone a
     [
       {
         startStates: [app.startState(client, { token: 'abc', user: { id: 'ada' } })],
-        origin: 'own',
+        origin: 'scene file',
       },
     ],
     __filename

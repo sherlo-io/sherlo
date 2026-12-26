@@ -11,7 +11,10 @@ import {
   __resetPhone,
   __setPhone,
 } from '../../__tests__/__mocks__/react-native';
-import { SOCKET_REFUSED_CODE } from '../networkSocket';
+import type { NetworkMockDeclaration } from '..';
+
+/** The close code a refused socket's screen is told: the WebSocket "policy violation" code. */
+const SOCKET_REFUSED_CODE = 1008;
 
 const realFetch = globalThis.fetch;
 
@@ -116,7 +119,7 @@ async function phoneStarting({ mode = 'testing', older, capture, bundle }: Phone
     Socket,
     AppSocket,
     socketModuleUntouched: () => socketModule.connect === connect && socketModule.close === close,
-    activate(...rules: Parameters<typeof app.networkMocksOf>[0]) {
+    activate(...rules: NetworkMockDeclaration[]) {
       app.activateNetworkMocks(app.networkMocksOf(rules), (refusal) => refusals.push(refusal));
     },
     /** A socket, and every event it fires: `open`, `close:<code>` and so on. */
@@ -389,7 +392,7 @@ it('an unmocked socket is refused or waits, and the bundler’s own are left alo
       },
       {
         mocks: [scene.app.mockRequest.socket({ url: SUBSCRIPTIONS }, 'pending')],
-        origin: 'own',
+        origin: 'scene file',
       },
     ],
     './src/Scene.stories.tsx'

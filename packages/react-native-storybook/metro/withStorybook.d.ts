@@ -1,7 +1,8 @@
 export interface WithStorybookOptions {
   /**
    * Whether Storybook is enabled for this build. When `false`, Sherlo installs the
-   * storybook-disabled polyfill instead of the full one. Unrelated to mocking.
+   * storybook-disabled polyfill instead of the full one. It counts only on the older Storybook
+   * setup; the default setup ignores it. Unrelated to mocking.
    */
   enabled?: boolean;
 
@@ -31,7 +32,7 @@ export interface WithStorybookOptions {
  *
  * | Option | Default | What it is |
  * | --- | --- | --- |
- * | `enabled` | not set | Storybook's own switch. It counts only in a debug build with no `SHERLO_BUILD` |
+ * | `enabled` | not set | Storybook's own switch. It counts only on the older Storybook setup, in a debug build with no `SHERLO_BUILD` |
  * | `configPath` | `.rnstorybook`, else `.storybook` | The folder with the Storybook config. The first of the two that exists |
  * | `mockModules` | none | Extra modules to make mockable that the story scan cannot see |
  *

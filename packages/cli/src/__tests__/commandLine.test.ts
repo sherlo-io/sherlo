@@ -5,7 +5,7 @@
  */
 import fs from 'fs';
 import path from 'path';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { addDevtoolsCommands } from '../devtoolsCommands';
 import { forgetScenesFlag } from '../seams';
 import start from '../start';
@@ -246,7 +246,9 @@ describe('the command line', () => {
     expect(await recordedAfter('feedback', '--dry-run')).toBeUndefined();
     expect(await recordedAfter('pose', 'missing.pose.json')).toBeUndefined();
     expect(await recordedAfter('mask')).toBeUndefined();
+  });
 
+  it('only `test` has no time limit', async () => {
     // `test` waits for a run as long as it takes; the other commands give up after 30 minutes.
     const timers = vi.spyOn(globalThis, 'setTimeout');
     const commandTimeouts = () => timers.mock.calls.filter(([, ms]) => ms === 30 * 60 * 1000);
@@ -266,6 +268,12 @@ describe('the command line', () => {
       { gradlew: true }
     );
     process.env.SHERLO_TOKEN = '';
+    // Only a Mac builds an iOS app, and this test runs on Linux too.
+    const platform = Object.getOwnPropertyDescriptor(process, 'platform')!;
+    Object.defineProperty(process, 'platform', { ...platform, value: 'darwin' });
+    onTestFinished(() => {
+      Object.defineProperty(process, 'platform', platform);
+    });
     const apkFolder = 'app/build/outputs/apk/release';
     const javaHome = path.join(world.root, 'jdk');
     process.env.JAVA_HOME = javaHome;

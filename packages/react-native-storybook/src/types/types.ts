@@ -1,30 +1,9 @@
 import type { View } from '@storybook/react-native';
-import type { SherloParameters } from '../interface';
 
-import type { Snapshot as SnapshotTheCoreWrites } from '../sealedCore';
+export type { StorybookViewMode } from '../interface';
 
-export type { SherloParameters, StorybookViewMode } from '../interface';
-
-// The runner's story entries, the inspector's reading and the story's recording cross the seam, so
-// they are declared there.
-export type {
-  InspectorData,
-  InspectorDataNode,
-  RecordedBlindRoad,
-  RecordedNativeCall,
-  RecordedViewEvent,
-  SnapshotMode,
-  StoryId,
-  StoryRecording,
-} from '../sealedCore';
-
-/**
- * One story entry of a run, as the core writes it, with its `sherloParameters` typed as the story
- * declares them. The seam keeps that one field loose, because it names no type of the SDK's.
- */
-export type Snapshot = Omit<SnapshotTheCoreWrites, 'sherloParameters'> & {
-  sherloParameters?: SherloParameters;
-};
+// The inspector's reading crosses the seam, so it is declared there.
+export type { InspectorData } from '../sealedCore';
 
 /**
  * What a scene waits for before it is photographed: the `ready` of a scene (src/scenes).

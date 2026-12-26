@@ -77,8 +77,8 @@ export interface SocketMatcher {
  *
  * - `'pending'`: the socket stays CONNECTING for good and fires nothing - a server that never
  *   answers. A client waiting to connect simply waits; nothing retries.
- * - `'refuse'`: the socket never opens. On the next tick it fires a `close` with code 1008
- *   (SOCKET_REFUSED_CODE), the same on every boot.
+ * - `'refuse'`: the socket never opens. On the next tick it fires a `close` with code 1008, the
+ *   same on every boot.
  */
 export type SocketAnswer = 'pending' | 'refuse';
 

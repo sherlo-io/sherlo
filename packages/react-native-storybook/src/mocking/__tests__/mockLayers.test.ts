@@ -184,8 +184,8 @@ it('a partial fake with nothing real beneath names every missing field', async (
   expect(logged.mock.calls).toEqual([[line('isAnonymous')]]);
 });
 
-it('a factory that throws passes its error on, and a broken real import names the module', async () => {
-  const { createMockable, createLazyMockable, activateMocks } = await mockingApp();
+it('a factory that throws passes its error on, and one that answers no object changes nothing', async () => {
+  const { createMockable, activateMocks } = await mockingApp();
   const shim = createMockable<Exports>('app/query', { value: 'real' });
 
   // What the factory throws reaches the read as it was thrown: it is never swapped for the real
@@ -204,8 +204,10 @@ it('a factory that throws passes its error on, and a broken real import names th
   activateMocks({ 'app/query': (() => 'not an object') as any });
   expect(shim.value).toBe('real');
   expect(() => Object.keys(shim)).toThrow(TypeError);
+});
 
-  // A factory over a module whose real import throws is where the module is named.
+it('a factory over a module whose real import throws names the module', async () => {
+  const { createLazyMockable, activateMocks } = await mockingApp();
   const broken = createLazyMockable<Exports>('app/native', () => {
     throw new Error('native module is missing');
   });

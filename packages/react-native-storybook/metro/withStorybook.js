@@ -182,10 +182,8 @@ function hasNoStorybook(projectRoot, opts) {
  */
 function withScenesOnly(config, opts, sherloBuild) {
   if (sherloBuild === 'off') return config;
-  return withSceneBoot(
-    applyLaunchTimeEntry(applySherloTransforms(config, opts), null, sherloBuild),
-    true
-  );
+  var transformed = applySherloTransforms(config, Object.assign({}, opts, { hasStorybook: false }));
+  return withSceneBoot(applyLaunchTimeEntry(transformed, null, sherloBuild), true);
 }
 
 /**
@@ -337,4 +335,3 @@ function isPromise(value) {
 module.exports = withStorybook;
 module.exports.default = withStorybook;
 module.exports.withStorybook = withStorybook;
-module.exports.loadNewerStorybookWrapper = loadNewerStorybookWrapper;

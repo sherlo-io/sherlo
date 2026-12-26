@@ -119,15 +119,15 @@ async function pretendBundler(say: (question: Question) => unknown, closeWith?: 
 /** A bundler with the SDK's own line on it. */
 async function realBundler() {
   const server = answersTheLine();
-  let line: WebSocketServer;
+  const lines: WebSocketServer[] = [];
   class RememberedLine extends WebSocketServer {
     constructor(...args: ConstructorParameters<typeof WebSocketServer>) {
       super(...args);
-      line = this;
+      lines.push(this);
     }
   }
   attach(server, RememberedLine as unknown as WebSocketServerClass);
-  return listen(server, () => line);
+  return listen(server, () => lines[0]);
 }
 
 type Instruction = Record<string, unknown>;
