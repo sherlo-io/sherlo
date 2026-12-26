@@ -175,6 +175,8 @@ describe('what a push says about its repository', () => {
     const unreachable = oneCommit.shallowClone(1, 'main');
     removals.push(() => unreachable.cleanup());
     unreachable.git(['remote', 'set-url', 'origin', '/no-such-git-host']);
+    // Some versions of git record it in such a clone and some do not.
+    unreachable.git(['update-ref', '--no-deref', '-d', 'refs/remotes/origin/HEAD']);
 
     // No event: the clone's own record, else what the host answers, else nothing.
     expect(

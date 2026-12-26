@@ -191,9 +191,10 @@ it('Autolinking is given a CMake folder the package ships, with a stand-in libra
   expect(standIn('.cpp')).toContain('return nullptr;');
 });
 
-// A machine without cmake cannot run the choice. GitHub's runners carry it, so the pull request
-// check always runs this, and fails on a runner that lacks it.
-const noCmake = process.env.CI !== 'true' && spawnSync('cmake', ['--version']).status !== 0;
+// A machine without cmake cannot run the choice. GitHub's own machines carry it, so the pull
+// request check always runs this, and fails on one that lacks it.
+const onGitHubsMachine = process.env.RUNNER_ENVIRONMENT === 'github-hosted';
+const noCmake = !onGitHubsMachine && spawnSync('cmake', ['--version']).status !== 0;
 
 it.skipIf(noCmake)('the build type alone chooses the generated glue or the stand-in', () => {
   const sharedFolder = path.dirname(cmakeListsOfThePackage());
