@@ -366,6 +366,19 @@ describe('listing the stories of the app', () => {
       stories: [STORY, OTHER_STORY],
     });
   });
+
+  it('an app that shows itself is sent to its story browser, and lists its stories there', async () => {
+    const running = await startALine();
+    const app = await connectAnApp(running);
+    const driver = await connectADriver(running);
+    await app.waitsForAStory(appSays(null, false));
+
+    const reply = driver.ask({ action: 'listStories' });
+    await expect(app.nextLetterboxAnswer()).resolves.toEqual({ goToTheStoryBrowser: true });
+
+    await app.waitsForAStory(appSays([STORY, OTHER_STORY], true));
+    await expect(reply).resolves.toEqual({ kind: 'listed', stories: [STORY, OTHER_STORY] });
+  });
 });
 
 describe('opening a story on an app that cannot list its stories', () => {

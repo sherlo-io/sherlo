@@ -144,7 +144,10 @@ export type WhatIsOnScreenReply =
   | { kind: 'not-at-story-browser' }
   | { kind: 'showing'; storyId: string };
 
-/** Which story ids the app has (`sherlo capture --list`). */
+/**
+ * Which story ids the app has (`sherlo capture --list`). An app that shows itself is sent to its
+ * story browser first; `no-app` also when it did not get there in time.
+ */
 export type ListStoriesQuestion = { action: 'listStories' };
 
 export type ListStoriesReply = { kind: 'no-app' } | { kind: 'listed'; stories: string[] };

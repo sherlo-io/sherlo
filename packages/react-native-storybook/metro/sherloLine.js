@@ -73,6 +73,9 @@ var MOST_CHANGED_FILES_NAMED = 5;
 /** How long `--wait` waits for the app to draw the story, when the driver does not say. */
 var DEFAULT_PAINT_WAIT_SECONDS = 30;
 
+/** How long an app that shows itself has to reach its story browser and list its stories. */
+var STORY_LIST_WAIT_MS = 60000;
+
 /** The close code of a refused hello: 4000 to 4999 are an application's own (RFC 6455, 7.4.2). */
 var REFUSED_HELLO_CLOSE_CODE = 4001;
 
@@ -271,10 +274,10 @@ function createLine(settings) {
     if (question.action === 'openStory') return letterbox.openStory(question, reply);
     if (question.action === 'captureStory') return captureRelay.captureStory(question, reply);
     if (question.action === 'askTheApp') return askTheNewestApp(question, reply);
+    if (question.action === 'listStories') return letterbox.listStories(reply);
 
     // The other two are answered at once, and leave nothing waiting.
     if (question.action === 'whatIsOnScreen') reply(letterbox.whatIsOnScreen());
-    if (question.action === 'listStories') reply(letterbox.listStories());
     if (question.action === 'readLogLines') {
       var restarts = captureRelay.restartsOfTheLatestCapture();
       reply(
@@ -404,6 +407,9 @@ function createLetterbox(appHoldMs) {
   /** Every `--wait` driver waiting right now, each for its own story to be drawn. */
   var waitingForPaint = [];
 
+  /** Every driver waiting right now for an app to reach its story browser and list its stories. */
+  var waitingForTheList = [];
+
   /** The app: this is what I have and where I am; answer me when there is a story. */
   function appWaitsForAStory(app, said) {
     // The JavaScript running now is the one that listens: an app's earlier wait is dropped.
@@ -428,6 +434,13 @@ function createLetterbox(appHoldMs) {
 
     // An app that lists its stories settles a story that was handed over unchecked.
     if (appLastSaid.stories !== null) refuseTheStoryIfUnknown(appLastSaid.stories);
+
+    if (waitingForTheList.length > 0) {
+      if (!knowsItsStories(appLastSaid)) return answerApp(app, { goToTheStoryBrowser: true });
+      waitingForTheList.forEach(function (tellTheDriver) {
+        tellTheDriver();
+      });
+    }
 
     if (storyToHandOver !== null) {
       if (!atTheStoryBrowser) return answerApp(app, { goToTheStoryBrowser: true });
@@ -534,10 +547,47 @@ function createLetterbox(appHoldMs) {
     return { kind: 'showing', storyId: appLastSaid.showing };
   }
 
-  /** A driver: which story ids the app has. An app that cannot list its stories lists none. */
-  function listStories() {
-    if (!appLastSaid) return { kind: 'no-app' };
-    return { kind: 'listed', stories: appLastSaid.stories || [] };
+  /**
+   * A driver: which story ids the app has. An app that shows itself has no stories loaded, so it is
+   * sent to its story browser, where it lists them.
+   */
+  function listStories(reply) {
+    if (!appLastSaid) {
+      reply({ kind: 'no-app' });
+      return function () {};
+    }
+    if (knowsItsStories(appLastSaid)) {
+      reply({ kind: 'listed', stories: appLastSaid.stories || [] });
+      return function () {};
+    }
+
+    var timer = setTimeout(function () {
+      stopWaiting();
+      reply({ kind: 'no-app' });
+    }, STORY_LIST_WAIT_MS);
+
+    function stopWaiting() {
+      clearTimeout(timer);
+      waitingForTheList = waitingForTheList.filter(function (other) {
+        return other !== tellTheDriver;
+      });
+    }
+
+    function tellTheDriver() {
+      stopWaiting();
+      reply({ kind: 'listed', stories: appLastSaid.stories || [] });
+    }
+
+    waitingForTheList.push(tellTheDriver);
+    appsWaiting.slice().forEach(function (held) {
+      held.answer({ goToTheStoryBrowser: true });
+    });
+    return stopWaiting;
+  }
+
+  /** At its story browser an app has said all it knows: one that lists no stories there has none. */
+  function knowsItsStories(said) {
+    return said.stories !== null || said.atTheStoryBrowser;
   }
 
   /**
