@@ -1,8 +1,9 @@
 /**
  * A scene run: the app is started fresh on one scene, and the tool says what came of it. The
- * bundler is a real server on a free port, the app is a pretend one, and the phone tools are fake
- * programs that record what they were told.
+ * bundler is a real server on a free port, the app is a pretend one, and the phone tools are
+ * answered in the test's own process, which records what they were told.
  */
+import fs from 'fs';
 import * as http from 'http';
 import type { AddressInfo } from 'net';
 import { PNG } from 'pngjs';
@@ -16,6 +17,7 @@ import {
 } from '../../../../react-native-storybook/metro/sherloLine';
 import type { WebSocketServerClass } from '../../../../react-native-storybook/metro/sherloLine';
 import { openOutsideWorld } from '../../__tests__/outsideWorld';
+import { fakePhoneTools, type ToolCall, type ToolSays } from '../../__tests__/phoneTools';
 import {
   captureLiveScene,
   launchFresh,
@@ -56,9 +58,12 @@ beforeEach(async () => {
   world = await openOutsideWorld();
   platform = Object.getOwnPropertyDescriptor(process, 'platform')!;
   Object.defineProperty(process, 'platform', { value: 'darwin' });
-  world.programs.on('adb', { stdout: '' });
-  world.programs.on('adb', { argsInclude: ['resolve-activity'], stdout: LAUNCHER });
-  world.programs.on('xcrun', { stdout: '' });
+  phoneCalls.length = 0;
+  rules.length = 0;
+  fakePhoneTools(phoneCalls, answer);
+  onPhone('adb', { stdout: '' });
+  onPhone('adb', { argsInclude: ['resolve-activity'], stdout: LAUNCHER });
+  onPhone('xcrun', { stdout: '' });
 });
 
 afterEach(async () => {
@@ -156,7 +161,25 @@ async function connectApp(port: number, told: (instruction: Instruction) => void
   };
 }
 
-const ran = () => world.programs.calls().map(({ program, args }) => `${program} ${args.join(' ')}`);
+/** Every phone tool call so far, in order. */
+const phoneCalls: string[] = [];
+const ran = () => phoneCalls;
+
+/** What a phone tool says, and the picture it saves at the path after `screenshot`. */
+type Rule = { argsInclude?: string[]; stdout?: string; picture?: Buffer };
+const rules: (Rule & { tool: string })[] = [];
+/** The latest rule that fits a call answers it. */
+const onPhone = (tool: 'adb' | 'xcrun', rule: Rule) => rules.unshift({ tool, ...rule });
+
+function answer({ line, args }: ToolCall): ToolSays {
+  const rule = rules.find(
+    ({ tool, argsInclude = [] }) =>
+      line.startsWith(`${tool} `) && argsInclude.every((part) => args.join(' ').includes(part))
+  );
+  if (!rule) return { stderr: `no answer for ${line}`, code: 127 };
+  if (rule.picture) fs.writeFileSync(args[args.indexOf('screenshot') + 1], rule.picture);
+  return rule.stdout ?? '';
+}
 
 /** Resolves once a phone tool was told something holding `words`. */
 async function untilTold(words: string) {
@@ -183,6 +206,8 @@ const run = (port: number, target: Parameters<typeof captureLiveScene>[0]['targe
 
 describe('a scene run', () => {
   it('an app that cannot take a scene is reloaded into testing', async () => {
+    // Stopped before any app says hello: a hello is told from the launch after it by its time.
+    world.clock.freeze('2026-11-01T09:00:00.000Z');
     const port = await realBundler();
     // The app an earlier capture started: stopped, with its socket not closed yet.
     const leftover = await connectApp(port, (instruction) => {
@@ -192,6 +217,7 @@ describe('a scene run', () => {
     await pause(30);
 
     const told: Instruction[] = [];
+    await world.clock.advance(1000);
     const running = run(port);
     await untilTold('am start');
     const app = await connectApp(port, (instruction) => {
@@ -205,7 +231,11 @@ describe('a scene run', () => {
     await pause(40);
     leftover.wait();
 
-    expect(await running).toMatchObject({ kind: 'scene', sceneId: SCENE, bootMs: RECORD.bootMs });
+    expect(await drive(running, 1000)).toMatchObject({
+      kind: 'scene',
+      sceneId: SCENE,
+      bootMs: RECORD.bootMs,
+    });
     expect(told.slice(0, 2)).toEqual([
       { restartIntoTesting: true, storyId: SCENE },
       { sceneId: SCENE, settings: STABILIZATION_SETTINGS },
@@ -213,6 +243,7 @@ describe('a scene run', () => {
   });
 
   it('an app running old code or without launch code is told how to fix it', async () => {
+    world.clock.freeze('2026-11-01T09:00:00.000Z');
     for (const [codeStamp, why, advice] of [
       ['an-earlier-bundler', 'old-code', 'shake the phone and choose Reload'],
       [null, 'no-launch-code', 'withStorybook'],
@@ -227,7 +258,7 @@ describe('a scene run', () => {
       const app = await connectApp(port, (instruction) => told.push(instruction));
       app.wait(null, { codeStamp: codeStamp ?? undefined });
 
-      const ending = await running;
+      const ending = await drive(running, 1000);
       expect(ending).toMatchObject({ kind: 'no-app', why });
       expect((ending as { detail?: string }).detail).toContain(advice);
       // The app is let go with an empty instruction, never handed the scene.
@@ -303,7 +334,7 @@ describe('a scene run', () => {
 
     world.clock.freeze('2026-11-01T09:00:00.000Z');
     for (const [nodes, stop, waitMs] of screens) {
-      world.programs.on('adb', {
+      onPhone('adb', {
         argsInclude: ['uiautomator'],
         stdout: `<hierarchy rotation="0">${nodes.join('')}</hierarchy>`,
       });
@@ -334,16 +365,7 @@ describe('a scene run', () => {
       for (let y = 0; y < 100; y++) {
         for (let x = 0; x < 2; x++) png.data.set([top + y, 0, 0, 255], (y * 2 + x) * 4);
       }
-      world.programs.on('xcrun', {
-        argsInclude: ['screenshot'],
-        writes: [
-          {
-            afterFlag: 'screenshot',
-            content: PNG.sync.write(png).toString('base64'),
-            base64: true,
-          },
-        ],
-      });
+      onPhone('xcrun', { argsInclude: ['screenshot'], picture: PNG.sync.write(png) });
     };
     show(0);
     const bundler = await pretendBundler((question) => {
@@ -357,13 +379,16 @@ describe('a scene run', () => {
       return { kind: 'answered', answer: { reachedBottom: top === 50, appliedOffsetPx: top } };
     });
 
-    const ending = await captureLiveScene({
+    // The waits for the page to settle pass on the stopped clock.
+    world.clock.freeze('2026-11-01T09:00:00.000Z');
+    const running = captureLiveScene({
       sceneId: SCENE,
       port: bundler.port,
       settings: STABILIZATION_SETTINGS,
       target: IPHONE,
       wholeScroll: true,
     });
+    const ending = await drive(running, 500);
 
     const joined = PNG.sync.read((ending as { scroll: { picture: Buffer } }).scroll.picture);
     expect(joined.height).toBe(150);
@@ -405,7 +430,7 @@ describe('starting the app on a scene', () => {
       ])
     );
 
-    world.programs.on('adb', { argsInclude: ['resolve-activity'], stdout: 'No activity found' });
+    onPhone('adb', { argsInclude: ['resolve-activity'], stdout: 'No activity found' });
     await expect(launchFresh(ANDROID, SCENE, port)).rejects.toThrow('No activity found');
     const { output } = await world.run(() => relaunchWithNoScene(ANDROID, port));
     expect(output).toContain(
@@ -414,7 +439,7 @@ describe('starting the app on a scene', () => {
   });
 
   it('a refused Android launch is reported', async () => {
-    world.programs.on('adb', {
+    onPhone('adb', {
       argsInclude: ['start'],
       stdout: 'Error: Activity class does not exist.\n',
     });
@@ -435,7 +460,7 @@ describe('starting the app on a scene', () => {
       await launchFresh(ANDROID, SCENE, port);
       return ran().slice(before).join('\n');
     };
-    world.programs.on('xcrun', { argsInclude: ['get_app_container'], stdout: '/apps/Chat.app\n' });
+    onPhone('xcrun', { argsInclude: ['get_app_container'], stdout: '/apps/Chat.app\n' });
 
     // No scheme registered: a plain start, told where the bundler is.
     const plain = await launches();
@@ -443,13 +468,13 @@ describe('starting the app on a scene', () => {
     expect(plain).toContain(`defaults write ${APP} RCT_jsLocation localhost:${port}`);
     expect(plain).toContain(`${APP}_preferences.xml`);
 
-    world.programs.on('xcrun', { argsInclude: ['plutil'], stdout: '"exp+chat"\n' });
-    world.programs.on('adb', { argsInclude: ['dumpsys'], stdout: 'Scheme: "exp+chat"\n' });
+    onPhone('xcrun', { argsInclude: ['plutil'], stdout: '"exp+chat"\n' });
+    onPhone('adb', { argsInclude: ['dumpsys'], stdout: 'Scheme: "exp+chat"\n' });
     const noLauncherOnAndroid = await launches();
     expect(noLauncherOnAndroid).toContain(`--initialUrl ${link}`);
     expect(noLauncherOnAndroid).not.toContain('android.intent.action.VIEW');
 
-    world.programs.on('adb', {
+    onPhone('adb', {
       argsInclude: ['dumpsys'],
       stdout: 'expo.modules.devlauncher Scheme: "exp+chat"\n',
     });
@@ -466,9 +491,9 @@ describe('starting the app on a scene', () => {
 
   it('a clean start switches the dev menu button off', async () => {
     const port = await freePort();
-    world.programs.on('xcrun', { argsInclude: ['get_app_container'], stdout: '/apps/Chat.app\n' });
-    world.programs.on('xcrun', { argsInclude: ['plutil'], stdout: '"exp+chat"\n' });
-    world.programs.on('adb', {
+    onPhone('xcrun', { argsInclude: ['get_app_container'], stdout: '/apps/Chat.app\n' });
+    onPhone('xcrun', { argsInclude: ['plutil'], stdout: '"exp+chat"\n' });
+    onPhone('adb', {
       argsInclude: ['dumpsys'],
       stdout: 'expo.modules.devlauncher Scheme: "exp+chat"\n',
     });

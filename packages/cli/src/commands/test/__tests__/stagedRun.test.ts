@@ -5,12 +5,17 @@
 import path from 'path';
 import type { Platform } from '@sherlo/api-types';
 import { PROJECT_API_TOKEN_LENGTH } from '@sherlo/shared';
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { openOutsideWorld, type OutsideWorld } from '../../../__tests__/outsideWorld';
 import type { ProjectFiles } from '../../../__tests__/outsideWorld/project';
 import { buildSettingsDigest } from '../../../helpers/buildSettings';
 import { parseStagedGateRefusal, stagedRun } from '..';
 import { keysTheApiRejects } from './openBuildPlatformConfigKeys';
+
+// Only the cases that read git facts make a repository; elsewhere git is not started to say none.
+vi.mock('../../../helpers/runShellCommand/executeCommand', async (load) =>
+  (await import('../../../__tests__/outsideWorld/gitOutsideRepository')).withoutGitStarts(load)
+);
 
 const TOKEN = `${'s'.repeat(PROJECT_API_TOKEN_LENGTH)}tm0000017`;
 const IPHONE = { id: 'iphone.15', osVersion: '17' };
@@ -93,7 +98,7 @@ function bundlerMakes(platform: Platform) {
   });
 }
 
-function app(config: object = {}, { git = true, files = {} as ProjectFiles } = {}) {
+function app(config: object = {}, { git = false, files = {} as ProjectFiles } = {}) {
   return world.project(
     { ...APP_FILES, 'sherlo.config.json': { devices: [IPHONE, PIXEL], ...config }, ...files },
     { git, gradlew: true }
@@ -119,7 +124,7 @@ const bundleQuestions = () => variablesOf('checkStagedGate').filter(({ bundleHas
 
 it('the request holds only what the API takes', async () => {
   offerSlots({ ios: slots('ios'), android: { jsBundle: slot('android/bundle') } });
-  app();
+  app({}, { git: true });
 
   const run = await push({ gitBranch: 'release', message: 'a message' });
 
@@ -186,7 +191,7 @@ it('the same code is not tested twice', async () => {
 it('the same-code question carries the test scope', async () => {
   const buildSettings = { env: { API_URL: 'https://staging.example.com' } };
   const scope = { include: ['Button'], exclude: ['Card'] };
-  app({ devices: [IPHONE], ...scope, build: buildSettings });
+  app({ devices: [IPHONE], ...scope, build: buildSettings }, { git: true });
 
   await push();
 

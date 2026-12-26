@@ -86,6 +86,23 @@ function answeringGit(answer: (command: string) => string): void {
   }) as unknown as typeof exec);
 }
 
+/**
+ * Git answers for real the commands holding `part`, which are what the case reads, and at once
+ * with nothing every other one.
+ */
+async function realGitOnlyFor(part: string): Promise<void> {
+  const { exec: realExec } = await vi.importActual<typeof import('child_process')>('child_process');
+  vi.mocked(exec).mockImplementation(((
+    command: string,
+    options: object,
+    done: Parameters<typeof realExec>[2]
+  ) => {
+    if (command.includes(part)) return realExec(command, options, done);
+    done!(null, '', '');
+    return {};
+  }) as unknown as typeof exec);
+}
+
 function folderWithoutGit(): string {
   const folder = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'sherlo-no-git-')));
   removals.push(() => fs.rmSync(folder, { recursive: true, force: true }));
@@ -121,7 +138,7 @@ describe('what a push says about its repository', () => {
     process.env.SHERLO_BRANCH = 'merge';
     process.env.BUILD_SOURCEBRANCH = 'refs/heads/merge';
     process.env.GITHUB_REF_NAME = '42/merge';
-    vi.mocked(exec).mockReset();
+    await realGitOnlyFor('--abbrev-ref');
     expect(await branch()).toBe('main');
 
     const detached = ownRepository();
@@ -146,23 +163,23 @@ describe('what a push says about its repository', () => {
     expect(await slugOf('/local/path')).toBeUndefined();
 
     // A repository with no origin, read for real.
-    vi.mocked(exec).mockReset();
+    await realGitOnlyFor('remote get-url');
     expect((await getGitInfo(oneCommit.dir)).repoSlug).toBeUndefined();
   });
 
   it('the default branch comes from the event, then the clone, then the host', async () => {
-    const defaultBranch = async (repository: GitFixture) =>
-      (await getGitInfo(repository.dir)).defaultBranch;
-
-    // No event: the clone's own record, else what the host answers, else nothing.
-    expect(await defaultBranch(withOrigin)).toBe('develop');
-    expect(await defaultBranch(shallow)).toBe('main');
-    expect(await defaultBranch(oneCommit)).toBeUndefined();
+    // The step of the push's read that names it, without the rest of the read.
+    const defaultBranch = (repository: GitFixture) =>
+      getDefaultBranch(runShellCommand, repository.dir);
 
     const unreachable = oneCommit.shallowClone(1, 'main');
     removals.push(() => unreachable.cleanup());
     unreachable.git(['remote', 'set-url', 'origin', '/no-such-git-host']);
-    expect(await defaultBranch(unreachable)).toBeUndefined();
+
+    // No event: the clone's own record, else what the host answers, else nothing.
+    expect(
+      await Promise.all([withOrigin, shallow, oneCommit, unreachable].map(defaultBranch))
+    ).toEqual(['develop', 'main', undefined, undefined]);
 
     process.env.GITHUB_EVENT_PATH = writeGitHubEvent({ pull_request: { head: { sha: 'abc' } } });
     expect(await defaultBranch(oneCommit)).toBeUndefined();
@@ -238,7 +255,9 @@ describe('what a push says about its repository', () => {
     }
 
     repository.makeDirty();
+    await realGitOnlyFor('git status');
     expect((await getGitInfo(repository.dir)).isDirty).toBe(true);
+    vi.mocked(exec).mockReset();
 
     // A scheduled or manual run is no merge either; on a tag it sends the tag as the branch.
     process.env.GITHUB_HEAD_REF = '';

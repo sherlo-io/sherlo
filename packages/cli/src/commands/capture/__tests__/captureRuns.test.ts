@@ -1,7 +1,7 @@
 /**
  * What `sherlo capture` leaves in the project's `.sherlo/captures`, how one run is set against the
  * last, and the runs over more than one scene. The bundler is a real server on a free port, and the
- * phone tools are one small fake program.
+ * phone tools are answered in this process.
  */
 import * as fs from 'fs';
 import * as http from 'http';
@@ -11,6 +11,7 @@ import { afterEach, beforeEach, expect, it } from 'vitest';
 import { WebSocketServer } from 'ws';
 import { LINE_PATH } from '../../../../../react-native-storybook/metro/sherloLine';
 import { openOutsideWorld, type OutsideWorld } from '../../../__tests__/outsideWorld';
+import { fakePhoneTools } from '../../../__tests__/phoneTools';
 import { EXIT_BLOCK } from '../../../helpers/exitCodes';
 import capture from '..';
 
@@ -97,31 +98,21 @@ afterEach(async () => {
 
 const at = (file: string) => path.join(process.cwd(), file);
 
-/**
- * One Android emulator, as a shell script that starts far faster than the shared fake's programs: a
- * clean device takes a few dozen calls. `installed: false` is a phone without the app.
- */
+/** One Android emulator. `installed: false` is a phone without the app. */
 function phone({ installed = true }: { installed?: boolean } = {}) {
-  const tools = at('phone-tools');
-  fs.mkdirSync(tools, { recursive: true });
-  const script = [
-    '#!/bin/sh',
-    'case "${0##*/} $*" in',
-    `  'adb devices') printf 'List of devices attached\\nemulator-5554\\tdevice\\n' ;;`,
-    `  *'pm path'*) ${installed ? 'echo package:/data/app/base.apk' : 'exit 1'} ;;`,
-    `  *resolve-activity*) printf 'priority=0 match=0x108000\\n${APP}/.ChatActivity\\n' ;;`,
-    `  *screencap*) printf picture ;;`,
-    `  *'emu avd name'*) printf 'Pixel_XL_API_31\\nOK\\n' ;;`,
-    `  *'list devices booted'*) echo '{"devices":{}}' ;;`,
-    'esac',
-    '',
-  ].join('\n');
-  for (const name of ['adb', 'xcrun']) {
-    fs.writeFileSync(path.join(tools, name), script, { mode: 0o755 });
-  }
-  if (!process.env.PATH!.startsWith(tools)) {
-    process.env.PATH = `${tools}${path.delimiter}${process.env.PATH}`;
-  }
+  fakePhoneTools([], ({ line }) => {
+    if (line === 'adb devices') return 'List of devices attached\nemulator-5554\tdevice\n';
+    if (line.includes('pm path')) {
+      return installed ? 'package:/data/app/base.apk\n' : { code: 1 };
+    }
+    if (line.includes('resolve-activity')) {
+      return `priority=0 match=0x108000\n${APP}/.ChatActivity\n`;
+    }
+    if (line.includes('screencap')) return 'picture';
+    if (line.includes('emu avd name')) return 'Pixel_XL_API_31\nOK\n';
+    if (line.includes('list devices booted')) return '{"devices":{}}\n';
+    return '';
+  });
 }
 
 const run = (options: Options) => world.run(() => capture({ port, ...options }));

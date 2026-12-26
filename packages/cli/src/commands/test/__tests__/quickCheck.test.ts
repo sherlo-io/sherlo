@@ -7,7 +7,7 @@
  */
 import { SIM_WORLD_VERSION } from '@sherlo/api-types';
 import { setTimeout as realPause } from 'node:timers/promises';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openOutsideWorld, type OutsideWorld } from '../../../__tests__/outsideWorld';
 import {
   SIM_MODULE_FILE_SUFFIX,
@@ -16,6 +16,11 @@ import {
   formatSimWorldConfig,
   test as sherloTest,
 } from '..';
+
+// No project here is a git repository, so git is not started to say so.
+vi.mock('../../../helpers/runShellCommand/executeCommand', async (load) =>
+  (await import('../../../__tests__/outsideWorld/gitOutsideRepository')).withoutGitStarts(load)
+);
 
 const PROJECT_TOKEN = 'posetokenposetokenposetokenpose1tm0000017';
 const ANDROID = { id: 'pixel.7', osVersion: '14' };
@@ -380,6 +385,7 @@ async function passWaits<Value>(waiting: Promise<Value>): Promise<Value> {
   const markEnded = () => (ended = true);
   waiting.then(markEnded, markEnded);
   while (!ended) {
+    // A request's own limit is ten of these steps.
     await realPause(10);
     await world.clock.advance(1000);
   }

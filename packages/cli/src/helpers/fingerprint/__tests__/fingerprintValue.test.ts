@@ -85,18 +85,21 @@ function write(projectRoot: string, files: ProjectFiles): void {
 }
 
 async function hashes(projectRoot: string) {
-  const { android, ios } = await computeBaseFingerprint(projectRoot);
+  return hashesOf(await computeBaseFingerprint(projectRoot));
+}
+
+function hashesOf({ android, ios }: Awaited<ReturnType<typeof computeBaseFingerprint>>) {
   expect(android.hash, android.debugMessage).toMatch(HASH);
   expect(ios.hash, ios.debugMessage).toMatch(HASH);
   return { android: android.hash, ios: ios.hash };
 }
 
 /**
- * Takes the project's fingerprint now, and after each edit says which platforms' fingerprints the
- * edit moved.
+ * Takes the project's fingerprint now, unless the caller already has it, and after each edit says
+ * which platforms' fingerprints the edit moved.
  */
-async function watching(projectRoot: string) {
-  let before = await hashes(projectRoot);
+async function watching(projectRoot: string, taken?: Awaited<ReturnType<typeof hashes>>) {
+  let before = taken ?? (await hashes(projectRoot));
   return async (edit: ProjectFiles): Promise<string[]> => {
     write(projectRoot, edit);
     const after = await hashes(projectRoot);
@@ -149,9 +152,10 @@ describe('the fingerprint of an app', () => {
   it('the same project gives the same fingerprint wherever it is run', async () => {
     const files = { ...EXPO, 'app.json': appJson() };
     const project = world.project(files);
-    const first = await hashes(project);
+    // Two names of one folder in one environment, so both at once.
+    const [first, dotted] = await Promise.all([hashes(project), hashes('.')]);
 
-    expect(await hashes('.'), 'the root written as "."').toEqual(first);
+    expect(dotted, 'the root written as "."').toEqual(first);
     expect(await hashes(world.project(files)), 'a clean reinstall').toEqual(first);
 
     Object.assign(process.env, {
@@ -272,7 +276,7 @@ describe('the fingerprint of an app', () => {
     ]);
     expect(linked.android.preimage?.autolinkedModules).toContain('camera-android-only@0.4.0');
 
-    const movedInLinked = await watching(bare);
+    const movedInLinked = await watching(bare, hashesOf(linked));
     const sherloVersion = { [`node_modules/${SHERLO}/package.json`]: { version: '1.1.0' } };
     expect(await movedInLinked(sherloVersion), 'a Sherlo release with no native change').toEqual(
       []

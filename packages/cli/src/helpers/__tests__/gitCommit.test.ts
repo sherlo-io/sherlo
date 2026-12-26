@@ -138,14 +138,18 @@ describe('the commit a push names and its history', () => {
     const { repository, shallow, forkPoint, prHead } = merged;
     process.env.GITHUB_REF_NAME = 'gh-readonly-queue/main/pr-7-abc123';
 
-    expect(await getGitInfo(repository.dir)).toMatchObject({
+    // Two repositories read in one environment, so both at once.
+    const [whole, truncated] = await Promise.all([
+      getGitInfo(repository.dir),
+      getGitInfo(shallow.dir),
+    ]);
+
+    expect(whole).toMatchObject({
       commitHash: prHead,
       prHeadCommitHash: prHead,
       branchName: 'main',
       parentCommitHashes: [forkPoint],
     });
-
-    const truncated = await getGitInfo(shallow.dir);
     expect(truncated).toMatchObject({ branchName: 'main', isShallow: true });
     expect(truncated).not.toHaveProperty('ancestorCommitHashes');
   });
@@ -155,16 +159,16 @@ describe('the commit a push names and its history', () => {
     // This git host hands history out.
     process.env.GIT_CONFIG_GLOBAL = '/dev/null';
 
-    const info = await getGitInfo(checkout.dir);
+    const [info, fullCheckout] = await Promise.all([
+      getGitInfo(checkout.dir),
+      // A full checkout is left as it is.
+      deepenShallowClone(runShellCommand, long.repository.dir, SENT_COMMITS),
+    ]);
 
     expect(info.ancestorCommitHashes).toHaveLength(SENT_COMMITS);
     expect(checkout.git(['rev-list', '--count', 'HEAD'])).toBe(String(SENT_COMMITS + 1));
     expect(warned).not.toHaveBeenCalled();
-
-    // A full checkout is left as it is.
-    expect(await deepenShallowClone(runShellCommand, long.repository.dir, SENT_COMMITS)).toEqual({
-      kind: 'untouched',
-    });
+    expect(fullCheckout).toEqual({ kind: 'untouched' });
   });
 
   it('fetches with terminal prompts off', async () => {
@@ -191,11 +195,6 @@ describe('the commit a push names and its history', () => {
   });
 
   it('ancestors are capped and merge parents are named', async () => {
-    const full = await getGitInfo(long.repository.dir);
-    expect(full.ancestorCommitHashes).toHaveLength(SENT_COMMITS);
-    expect(full).not.toHaveProperty('perParentAncestorCommitHashes');
-    expect(full).not.toHaveProperty('mergedParentCommitHashes');
-
     const repository = ownRepository();
     const { c1, f1, f2, merge1, g1, merge2 } = repository.buildHistory([
       { mark: 'c1', branch: 'main', message: 'c1', parents: [] },
@@ -206,8 +205,14 @@ describe('the commit a push names and its history', () => {
       mergeStep('merge2', ['merge1', 'g1']),
     ]);
 
-    const info = await getGitInfo(repository.dir);
+    const [full, info] = await Promise.all([
+      getGitInfo(long.repository.dir),
+      getGitInfo(repository.dir),
+    ]);
 
+    expect(full.ancestorCommitHashes).toHaveLength(SENT_COMMITS);
+    expect(full).not.toHaveProperty('perParentAncestorCommitHashes');
+    expect(full).not.toHaveProperty('mergedParentCommitHashes');
     expect(info.parentCommitHashes).toEqual([merge1, g1]);
     // The window behind each parent after the first.
     expect(info.perParentAncestorCommitHashes).toEqual([[c1]]);

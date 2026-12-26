@@ -77,8 +77,10 @@ describe('the facts read from a built app', () => {
       ['no such app', path.join(world.root, 'gone.apk'), 'plain-js', false],
     ];
 
-    for (const [name, app, bundleFormat, hasEmbeddedBundle] of apps) {
-      expect(await facts(app), name).toMatchObject({
+    // Each app is read on its own, so all at once; here and below.
+    const read = await Promise.all(apps.map(([, app]) => facts(app)));
+    for (const [index, [name, , bundleFormat, hasEmbeddedBundle]] of apps.entries()) {
+      expect(read[index], name).toMatchObject({
         derivedFrom: 'binary',
         bundleFormat,
         hasEmbeddedBundle,
@@ -146,8 +148,9 @@ describe('the facts read from a built app', () => {
       ['plist at the top of the app', iosApp({ 'Expo.plist': plist('<true/>') }), true],
       ['no plist', iosApp({ 'main.jsbundle': PLAIN }), false],
     ];
-    for (const [name, app, enabled] of iosApps) {
-      expect((await facts(app)).expoUpdatesEnabled, name).toBe(enabled);
+    const readFromPlists = await Promise.all(iosApps.map(([, app]) => facts(app)));
+    for (const [index, [name, , enabled]] of iosApps.entries()) {
+      expect(readFromPlists[index].expoUpdatesEnabled, name).toBe(enabled);
     }
 
     const enabled = 'expo.modules.updates.ENABLED';
@@ -166,10 +169,13 @@ describe('the facts read from a built app', () => {
       ['only other entries', other, false],
       ['no entries', [], false],
     ];
-    for (const [name, metaData, expected] of manifests) {
-      const apk = androidApk({ 'AndroidManifest.xml': buildAxmlWithMetaData(metaData) });
-
-      expect((await facts(apk)).expoUpdatesEnabled, name).toBe(expected);
+    const readFromManifests = await Promise.all(
+      manifests.map(([, metaData]) =>
+        facts(androidApk({ 'AndroidManifest.xml': buildAxmlWithMetaData(metaData) }))
+      )
+    );
+    for (const [index, [name, , expected]] of manifests.entries()) {
+      expect(readFromManifests[index].expoUpdatesEnabled, name).toBe(expected);
     }
     const unreadable = androidApk({ 'AndroidManifest.xml': Buffer.alloc(4) });
     expect((await facts(unreadable)).expoUpdatesEnabled, 'unreadable manifest').toBe(false);

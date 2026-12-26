@@ -1,16 +1,16 @@
 /**
  * A LOCAL SCENE RUNS ON A CLEAN PHONE, AND THE DEVELOPER'S OWN PHONE COMES BACK.
  *
- * `adb`, `xcrun`, `applesimutils` and `sqlite3` are one shell script here: it notes every call and
- * answers as the test says. The app's container, the simulator's folder and the save folder are
- * real folders, so the copies the save and the restore make are real copies.
+ * `adb`, `xcrun`, `applesimutils` and `sqlite3` are answered in the test's own process: every call is
+ * noted and answered as the test says. The app's container, the simulator's folder and the save
+ * folder are real folders, so the copies the save and the restore make are real copies.
  */
 import fs from 'fs';
 import net from 'net';
-import os from 'os';
 import path from 'path';
-import { afterAll, afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { openOutsideWorld, type OutsideWorld } from '../../__tests__/outsideWorld';
+import { fakePhoneTools, type ToolCall, type ToolSays } from '../../__tests__/phoneTools';
 import capture from '../../commands/capture/capture';
 import open from '../../commands/open/open';
 import { SCENE_OPTION } from '../../constants';
@@ -21,6 +21,7 @@ import {
   captureTranscript,
   installCaptureSocket,
   installLetterbox,
+  liveDeviceState,
   prepareCleanDevice,
   restoreDeviceState,
   saveDeviceState,
@@ -29,6 +30,7 @@ import {
   type PhoneToSet,
   type SceneTarget,
 } from '..';
+import type { DeviceTool } from '../deviceStateTypes';
 
 const APP = 'com.example.app';
 const IOS: SceneTarget = { device: { platform: 'ios', udid: 'SIM-1' }, app: { id: APP } };
@@ -45,27 +47,10 @@ const THE_DEVELOPERS_DATA = {
 };
 const KEYCHAIN = 'Library/Keychains/keychain-2.db';
 
-// One script file for the whole test file: macOS checks every new program file the first time it
-// starts, which takes longer than the start itself.
-const scriptFolder = fs.mkdtempSync(path.join(os.tmpdir(), 'phone-tools-'));
-const scriptFile = path.join(scriptFolder, 'tool.sh');
-fs.writeFileSync(
-  scriptFile,
-  [
-    '#!/bin/sh',
-    'dir=${0%/*}',
-    'line="${0##*/} $*"',
-    'printf \'%s\\036\' "$line" >> "$dir/log"',
-    '. "$dir/answers.sh"',
-    '',
-  ].join('\n'),
-  { mode: 0o755 }
-);
-afterAll(() => fs.rmSync(scriptFolder, { recursive: true, force: true }));
+/** What the tool says to a call whose line holds `part`. */
+type Answer = [part: string, says: ToolSays | ((call: ToolCall) => ToolSays)];
 
-/** A shell pattern that matches a call holding `part`, and what the tool then does. */
-type Answer = [part: string, shell: string];
-
+const told: string[] = [];
 let world: OutsideWorld;
 let tools: string;
 let container: string;
@@ -85,10 +70,7 @@ beforeEach(async () => {
   process.env.TMPDIR = temporary;
   tools = path.join(world.root, 'phone-tools');
   fs.mkdirSync(tools);
-  for (const tool of ['adb', 'xcrun', 'applesimutils', 'sqlite3']) {
-    fs.symlinkSync(scriptFile, path.join(tools, tool));
-  }
-  process.env.PATH = `${tools}${path.delimiter}${process.env.PATH}`;
+  forgetCommands();
 
   container = path.join(world.root, 'container');
   simulator = path.join(world.home, 'Library/Developer/CoreSimulator/Devices/SIM-1/data');
@@ -108,46 +90,56 @@ afterEach(async () => {
 /** Plugs in one phone of this platform; `first` answers win over the usual ones. */
 function phone(plugged: 'ios' | 'android', first: Answer[] = [], earlierProxy = 'null'): void {
   const simulators = plugged === 'ios' ? '[{"udid":"SIM-1","state":"Booted"}]' : '[]';
-  const androids = plugged === 'android' ? 'emulator-5554\\tdevice\\n' : '';
+  const androids = plugged === 'android' ? 'emulator-5554\tdevice\n' : '';
   const usual: Answer[] = [
-    ['simctl list devices booted', `echo '{"devices":{"runtime":${simulators}}}'`],
-    ['adb devices', `printf 'List of devices attached\\n${androids}'`],
-    ['get_app_container', `echo '${container}'`],
-    ['pm path', `echo 'package:/data/app/example/base.apk'`],
-    ['ReduceMotionEnabled', 'echo 0'],
-    [`read ${APP} RCT_jsLocation`, 'exit 1'],
+    ['simctl list devices booted', `{"devices":{"runtime":${simulators}}}\n`],
+    ['adb devices', `List of devices attached\n${androids}`],
+    ['get_app_container', `${container}\n`],
+    ['pm path', 'package:/data/app/example/base.apk\n'],
+    ['ReduceMotionEnabled', '0\n'],
+    [`read ${APP} RCT_jsLocation`, { code: 1 }],
     [
       'applesimutils',
-      `printf 'granted by the scene' > '${simulator}/Library/BulletinBoard/VersionedSectionInfo.plist'`,
+      () => {
+        writeFiles(simulator, {
+          'Library/BulletinBoard/VersionedSectionInfo.plist': 'granted by the scene',
+        });
+        return '';
+      },
     ],
-    ['tar -cf -', `printf 'the app data as I left it'`],
-    ['tar -xf -', 'cat > "$dir/received"'],
-    ['get global http_proxy', `echo '${earlierProxy}'`],
-    ['get global window_animation_scale', 'echo 1.0'],
-    ['get global transition_animation_scale', 'echo 0.5'],
-    ['get global animator_duration_scale', 'echo null'],
-    ['dumpsys location', `echo 'last location=Location[gps 40.5,-70.25 hAcc=5]'`],
+    ['tar -cf -', 'the app data as I left it'],
+    [
+      'tar -xf -',
+      ({ stdinFrom }) => {
+        fs.copyFileSync(stdinFrom!, path.join(tools, 'received'));
+        return '';
+      },
+    ],
+    ['get global http_proxy', `${earlierProxy}\n`],
+    ['get global window_animation_scale', '1.0\n'],
+    ['get global transition_animation_scale', '0.5\n'],
+    ['get global animator_duration_scale', 'null\n'],
+    ['dumpsys location', 'last location=Location[gps 40.5,-70.25 hAcc=5]\n'],
     [
       'dumpsys package',
-      `printf 'android.permission.POST_NOTIFICATIONS: granted=false\\nandroid.permission.CAMERA: granted=true\\n'`,
+      'android.permission.POST_NOTIFICATIONS: granted=false\nandroid.permission.CAMERA: granted=true\n',
     ],
-    ['resolve-activity', `echo '${APP}/.MainActivity'`],
+    ['resolve-activity', `${APP}/.MainActivity\n`],
   ];
-  const branches = [...first, ...usual].map(([part, shell]) => `  *'${part}'*) ${shell} ;;`);
-  fs.writeFileSync(
-    path.join(tools, 'answers.sh'),
-    ['case "$line" in', ...branches, 'esac', ''].join('\n')
-  );
+  const answers = [...first, ...usual];
+  fakePhoneTools(told, (call) => {
+    const says = answers.find(([part]) => call.line.includes(part))?.[1] ?? '';
+    return typeof says === 'function' ? says(call) : says;
+  });
 }
 
 /** Every tool call so far, in order. */
 function commands(): string[] {
-  const log = path.join(tools, 'log');
-  return fs.existsSync(log) ? fs.readFileSync(log, 'utf8').split('\x1e').slice(0, -1) : [];
+  return told;
 }
 
 function forgetCommands(): void {
-  fs.rmSync(path.join(tools, 'log'), { force: true });
+  told.length = 0;
 }
 
 const saveFolders = () =>
@@ -225,7 +217,7 @@ it('app data and settings come back after a capture that fails', async () => {
   expect(saveFolders()).toEqual([]);
 
   // A phone that refuses one of the cleaning steps, before any scene is captured.
-  phone('android', [['window_animation_scale 0', 'exit 1']]);
+  phone('android', [['window_animation_scale 0', { code: 1 }]]);
   forgetCommands();
   await expect(prepareCleanDevice(ANDROID.device, ANDROID.app)).rejects.toThrow();
   expect(commands()).toContain(`${ADB} shell settings put global window_animation_scale 1.0`);
@@ -291,7 +283,7 @@ it('permissions and location are set and restored', async () => {
   expect(commands()).toContain(`${ADB} emu geo fix -70.25 40.5`);
 
   // A location that cannot be read first could not be put back, so the phone is not moved.
-  phone('android', [['dumpsys location', `echo 'no location providers'`]]);
+  phone('android', [['dumpsys location', 'no location providers\n']]);
   forgetCommands();
   expect(await applySceneDevice(ANDROID, { location: field.location })).toEqual([
     { setting: 'location', wanted: '52.5,13.4', why: 'phone-refused' },
@@ -400,11 +392,11 @@ it('the bundler port is told to the app and put back', async () => {
   expect(Math.max(preferences, reverse)).toBeLessThan(start);
 
   // Afterwards: the mapping the run added goes, the one it lost comes back.
-  const list = `(reverse) tcp:9 tcp:9\\n(reverse) tcp:7 tcp:7\\n`;
-  phone('android', [['reverse --list', `printf '${list}'`]]);
+  const list = '(reverse) tcp:9 tcp:9\n(reverse) tcp:7 tcp:7\n';
+  phone('android', [['reverse --list', list]]);
   const saved = await saveDeviceState(ANDROID.device, ANDROID.app, temporary);
   phone('android', [
-    ['reverse --list', `printf '(reverse) tcp:${PORT} tcp:${PORT}\\n(reverse) tcp:9 tcp:9\\n'`],
+    ['reverse --list', `(reverse) tcp:${PORT} tcp:${PORT}\n(reverse) tcp:9 tcp:9\n`],
   ]);
   forgetCommands();
   await restoreDeviceState(ANDROID.device, ANDROID.app, saved);
@@ -414,18 +406,19 @@ it('the bundler port is told to the app and put back', async () => {
   ]);
 
   // A phone that would not list its mappings at the save has none removed or added.
-  phone('android', [['reverse --list', 'exit 1']]);
+  phone('android', [['reverse --list', { code: 1 }]]);
   const unlisted = await saveDeviceState(ANDROID.device, ANDROID.app, temporary);
-  phone('android', [['reverse --list', `printf '${list}'`]]);
+  phone('android', [['reverse --list', list]]);
   forgetCommands();
   await restoreDeviceState(ANDROID.device, ANDROID.app, unlisted);
   expect(commands().filter((line) => / reverse (?!--list)/.test(line))).toEqual([]);
 
   // On iOS the address is deleted, or written back as it was.
-  for (const [had, restored] of [
-    ['exit 1', `delete ${APP} RCT_jsLocation`],
-    ['echo localhost:9000', `write ${APP} RCT_jsLocation localhost:9000`],
-  ]) {
+  const readAddress: [had: ToolSays, restored: string][] = [
+    [{ code: 1 }, `delete ${APP} RCT_jsLocation`],
+    ['localhost:9000\n', `write ${APP} RCT_jsLocation localhost:9000`],
+  ];
+  for (const [had, restored] of readAddress) {
     phone('ios', [[`read ${APP} RCT_jsLocation`, had]]);
     const before = await saveDeviceState(IOS.device, IOS.app, temporary);
     forgetCommands();
@@ -435,7 +428,7 @@ it('the bundler port is told to the app and put back', async () => {
 });
 
 it('an app that is not installed touches nothing', async () => {
-  phone('ios', [['get_app_container', 'exit 2']]);
+  phone('ios', [['get_app_container', { code: 2 }]]);
   let reachedTheApp = false;
   const uninstall = appThat(async () => {
     reachedTheApp = true;
@@ -454,7 +447,7 @@ it('an app that is not installed touches nothing', async () => {
 });
 
 it('a build that is not debuggable says what to install', async () => {
-  const refusal = (said: string): Answer => ['run-as', `echo '${said}' >&2; exit 1`];
+  const refusal = (said: string): Answer => ['run-as', { stderr: `${said}\n`, code: 1 }];
   const advice =
     'This build is not a debug build, so Sherlo cannot read its data on the device. ' +
     'Install a debug build of your app (the debug variant, not release) and run the command again.';
@@ -517,8 +510,14 @@ it('a failed picture save keeps the old picture', async () => {
   const file = path.join(folder, 'screen.png');
   // Both tools leave half a picture behind: adb on its output, simctl in the file it is given.
   phone('android', [
-    ['screencap', 'printf half; exit 1'],
-    ['screenshot', 'printf half > "${line##* }"; exit 1'],
+    ['screencap', { stdout: 'half', code: 1 }],
+    [
+      'screenshot',
+      ({ args }) => {
+        fs.writeFileSync(args[args.length - 1], 'half');
+        return { code: 1 };
+      },
+    ],
   ]);
 
   for (const { device } of [IOS, ANDROID]) {
@@ -532,10 +531,29 @@ it('a failed picture save keeps the old picture', async () => {
     fs.rmSync(file);
   }
 
-  // A missing folder fails the run; it does not crash the process.
-  phone('android', [['screencap', 'printf picture']]);
+  // A missing folder fails the save.
+  phone('android', [['screencap', 'picture']]);
   await expect(
     saveScreenPicture(ANDROID.device, path.join(folder, 'no-such-folder', 'screen.png'))
+  ).rejects.toThrow('ENOENT');
+});
+
+// The other tests answer the tools in their own process; this one starts real programs.
+it('a tool is fed from a file, saves to a file, and fails with what it said', async () => {
+  const fed = path.join(world.root, 'fed');
+  const saved = path.join(world.root, 'saved');
+  fs.writeFileSync(fed, 'the app data');
+  // Programs every computer has stand in for the phone tools.
+  const cat = '/bin/cat' as DeviceTool;
+
+  await liveDeviceState.run(cat, [], { stdinFrom: fed, stdoutTo: saved });
+  expect(fs.readFileSync(saved, 'utf8')).toBe('the app data');
+  await expect(
+    liveDeviceState.run('/bin/sh' as DeviceTool, ['-c', 'echo package not debuggable >&2; exit 1'])
+  ).rejects.toThrow('package not debuggable');
+  // A missing folder fails the run; it does not crash the process.
+  await expect(
+    liveDeviceState.run(cat, [fed], { stdoutTo: path.join(world.root, 'none', 'saved') })
   ).rejects.toThrow('ENOENT');
 });
 
@@ -604,8 +622,8 @@ it('a scene sets up the phone and lists what it could not set', async () => {
 
   // What the phone refuses, or cannot be read, comes back listed with why.
   phone('ios', [
-    ['grant photos', 'exit 1'],
-    ['sqlite3', 'exit 1'],
+    ['grant photos', { code: 1 }],
+    ['sqlite3', { code: 1 }],
   ]);
   const refused = await setPhone(IOS, {
     member: 'signed-out',

@@ -7,10 +7,15 @@ import path from 'path';
 import zlib from 'zlib';
 import type { Platform } from '@sherlo/api-types';
 import { PROJECT_API_TOKEN_LENGTH } from '@sherlo/shared';
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { openOutsideWorld, type OutsideWorld } from '../../../__tests__/outsideWorld';
 import type { ProjectFiles } from '../../../__tests__/outsideWorld/project';
 import { stagedRun } from '..';
+
+// The app here is no git repository, so git is not started to say so.
+vi.mock('../../../helpers/runShellCommand/executeCommand', async (load) =>
+  (await import('../../../__tests__/outsideWorld/gitOutsideRepository')).withoutGitStarts(load)
+);
 
 const TOKEN = `${'s'.repeat(PROJECT_API_TOKEN_LENGTH)}tm0000017`;
 const IPHONE = { id: 'iphone.15', osVersion: '17' };

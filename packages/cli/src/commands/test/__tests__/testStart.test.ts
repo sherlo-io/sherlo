@@ -7,7 +7,7 @@
  */
 import { SIM_WORLD_VERSION } from '@sherlo/api-types';
 import { setTimeout as realPause } from 'node:timers/promises';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openOutsideWorld, type OutsideWorld } from '../../../__tests__/outsideWorld';
 import type { ProjectFiles } from '../../../__tests__/outsideWorld/project';
 import start from '../../../start';
@@ -18,6 +18,11 @@ import {
   formatSimWorldConfig,
   test as sherloTest,
 } from '..';
+
+// Most projects here are no git repository, so git is not started to say so.
+vi.mock('../../../helpers/runShellCommand/executeCommand', async (load) =>
+  (await import('../../../__tests__/outsideWorld/gitOutsideRepository')).withoutGitStarts(load)
+);
 
 const PROJECT_TOKEN = 'posetokenposetokenposetokenpose1tm0000017';
 const ANDROID = { id: 'pixel.7', osVersion: '14' };

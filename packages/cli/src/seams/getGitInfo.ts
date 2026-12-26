@@ -311,50 +311,53 @@ async function getAdditionalGitInfo(
     if (merges.length > 0) additional.mergedParentCommitHashes = merges;
   });
 
-  // mergeBaseSha: true fork-point between PR branch and base branch.
-  // `git merge-base HEAD^1 HEAD^2` finds the common ancestor at the time the
-  // PR was created, which differs from HEAD^1 (base-branch tip) whenever the
-  // base has advanced since the PR forked.
-  await safe(async () => {
-    if (onMergeRef) {
-      additional.mergeBaseSha = await runShellCommand({
-        command: 'git merge-base HEAD^1 HEAD^2',
+  // The rest need nothing from each other, so git is asked for them at once.
+  await Promise.all([
+    // mergeBaseSha: true fork-point between PR branch and base branch.
+    // `git merge-base HEAD^1 HEAD^2` finds the common ancestor at the time the
+    // PR was created, which differs from HEAD^1 (base-branch tip) whenever the
+    // base has advanced since the PR forked.
+    safe(async () => {
+      if (onMergeRef) {
+        additional.mergeBaseSha = await runShellCommand({
+          command: 'git merge-base HEAD^1 HEAD^2',
+          projectRoot,
+        });
+      }
+    }),
+
+    // repoSlug: normalised "owner/repo" from the origin remote URL.
+    safe(async () => {
+      const remoteUrl = await runShellCommand({
+        command: 'git remote get-url origin',
         projectRoot,
       });
-    }
-  });
+      const slug = parseRepoSlug(remoteUrl);
+      if (slug) additional.repoSlug = slug;
+    }),
 
-  // repoSlug: normalised "owner/repo" from the origin remote URL.
-  await safe(async () => {
-    const remoteUrl = await runShellCommand({
-      command: 'git remote get-url origin',
-      projectRoot,
-    });
-    const slug = parseRepoSlug(remoteUrl);
-    if (slug) additional.repoSlug = slug;
-  });
+    safe(async () => {
+      const isShallow = await runShellCommand({
+        command: 'git rev-parse --is-shallow-repository',
+        projectRoot,
+      });
+      additional.isShallow = isShallow.trim() === 'true';
+    }),
 
-  await safe(async () => {
-    const isShallow = await runShellCommand({
-      command: 'git rev-parse --is-shallow-repository',
-      projectRoot,
-    });
-    additional.isShallow = isShallow.trim() === 'true';
-  });
+    // defaultBranch: the repository's main line (NOT the branch being built).
+    safe(async () => {
+      const defaultBranch = await getDefaultBranch(runShellCommand, projectRoot);
+      if (defaultBranch) additional.defaultBranch = defaultBranch;
+    }),
 
-  // defaultBranch: the repository's main line (NOT the branch being built).
-  await safe(async () => {
-    const defaultBranch = await getDefaultBranch(runShellCommand, projectRoot);
-    if (defaultBranch) additional.defaultBranch = defaultBranch;
-  });
-
-  await safe(async () => {
-    const status = await runShellCommand({
-      command: 'git status --porcelain',
-      projectRoot,
-    });
-    additional.isDirty = status.trim().length > 0;
-  });
+    safe(async () => {
+      const status = await runShellCommand({
+        command: 'git status --porcelain',
+        projectRoot,
+      });
+      additional.isDirty = status.trim().length > 0;
+    }),
+  ]);
 
   return { additional, canonicalSha };
 }

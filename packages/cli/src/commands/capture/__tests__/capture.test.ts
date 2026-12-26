@@ -1,7 +1,7 @@
 /**
  * `sherlo capture`: what it prints, keeps and exits with for one story or one scene. The bundler is
- * a real server on a free port, and the phone tools are one small fake program that records what it
- * was told.
+ * a real server on a free port, and the phone tools are answered in this process, which records what
+ * they were told.
  */
 import * as fs from 'fs';
 import * as http from 'http';
@@ -11,6 +11,7 @@ import { afterEach, beforeEach, expect, it } from 'vitest';
 import { WebSocketServer } from 'ws';
 import { LINE_PATH } from '../../../../../react-native-storybook/metro/sherloLine';
 import { openOutsideWorld, type OutsideWorld } from '../../../__tests__/outsideWorld';
+import { fakePhoneTools, type ToolSays } from '../../../__tests__/phoneTools';
 import { EXIT_BLOCK } from '../../../helpers/exitCodes';
 import capture from '..';
 
@@ -55,6 +56,7 @@ beforeEach(async () => {
   platform = Object.getOwnPropertyDescriptor(process, 'platform')!;
   Object.defineProperty(process, 'platform', { value: 'darwin' });
   asked = [];
+  told.length = 0;
   answers = () => CAPTURED;
   logLines = [];
   world.project({
@@ -100,47 +102,46 @@ afterEach(async () => {
 });
 
 const at = (file: string) => path.join(process.cwd(), file);
-const phoneLog = () => at('phone.log');
-const told = (): string[] =>
-  fs.existsSync(phoneLog()) ? fs.readFileSync(phoneLog(), 'utf8').split('\n').filter(Boolean) : [];
+const told: string[] = [];
 
 /**
- * The phone tools as one shell script, which starts far faster than the shared fake's programs: a
- * clean device takes a few dozen calls. `serial` is the one Android phone running, `simulator`
- * boots SIM-1 instead, and with neither there is no phone at all.
+ * The phone tools. `serial` is the one Android phone running, `simulator` boots SIM-1 instead, and
+ * with neither there is no phone at all. `first` answers a call ahead of these.
  */
 function phone({
   serial = '',
   simulator = false,
   brokenScreenshot = false,
-}: { serial?: string; simulator?: boolean; brokenScreenshot?: boolean } = {}) {
-  const tools = at('phone-tools');
-  fs.mkdirSync(tools, { recursive: true });
+  first = () => undefined,
+}: {
+  serial?: string;
+  simulator?: boolean;
+  brokenScreenshot?: boolean;
+  first?: (line: string) => ToolSays | undefined;
+} = {}) {
   fs.mkdirSync(at('app-data'), { recursive: true });
   const devices = simulator ? '{"ios":[{"udid":"SIM-1","state":"Booted"}]}' : '{}';
-  const shoot = (save: string) =>
-    brokenScreenshot ? "echo 'screenshot failed' >&2; exit 1" : save;
-  const script = [
-    '#!/bin/sh',
-    `echo "\${0##*/} $*" >> '${phoneLog()}'`,
-    'case "${0##*/} $*" in',
-    `  'adb devices') printf 'List of devices attached\\n${serial ? `${serial}\\tdevice\\n` : ''}' ;;`,
-    `  *'pm path'*) echo package:/data/app/base.apk ;;`,
-    `  *resolve-activity*) printf 'priority=0 match=0x108000\\n${APP}/.ChatActivity\\n' ;;`,
-    `  *screencap*) ${shoot('printf bytes')} ;;`,
-    `  *'io SIM-1 screenshot'*) ${shoot('for last; do :; done; printf bytes > "$last"')} ;;`,
-    `  *'list devices booted'*) echo '{"devices":${devices}}' ;;`,
-    `  *get_app_container*) echo '${at('app-data')}' ;;`,
-    `  plutil*) echo '{}' ;;`,
-    'esac',
-    '',
-  ].join('\n');
-  for (const name of ['adb', 'xcrun', 'plutil', 'applesimutils']) {
-    fs.writeFileSync(path.join(tools, name), script, { mode: 0o755 });
-  }
-  if (!process.env.PATH!.startsWith(tools)) {
-    process.env.PATH = `${tools}${path.delimiter}${process.env.PATH}`;
-  }
+  const broken = { code: 1, stderr: 'screenshot failed' };
+  fakePhoneTools(told, ({ line, args }) => {
+    const said = first(line);
+    if (said !== undefined) return said;
+    if (line === 'adb devices') {
+      return `List of devices attached\n${serial ? `${serial}\tdevice\n` : ''}`;
+    }
+    if (line.includes('pm path')) return 'package:/data/app/base.apk\n';
+    if (line.includes('resolve-activity')) {
+      return `priority=0 match=0x108000\n${APP}/.ChatActivity\n`;
+    }
+    if (line.includes('screencap')) return brokenScreenshot ? broken : 'bytes';
+    if (line.includes('io SIM-1 screenshot')) {
+      if (brokenScreenshot) return broken;
+      fs.writeFileSync(args[args.length - 1], 'bytes');
+    }
+    if (line.includes('list devices booted')) return `{"devices":${devices}}\n`;
+    if (line.includes('get_app_container')) return `${at('app-data')}\n`;
+    if (line.startsWith('plutil')) return '{}\n';
+    return '';
+  });
 }
 
 /** Run the command in the project; `json` is what it wrote when asked for `--json`. */
@@ -159,9 +160,9 @@ const kept = (id: string, file: string) => {
   return path.join(captures, folders.filter((name) => name.endsWith(`_${id}`)).pop() ?? id, file);
 };
 const record = (id: string) => JSON.parse(fs.readFileSync(kept(id, 'record.json'), 'utf8'));
-const where = (words: string) => told().findIndex((line) => line.includes(words));
+const where = (words: string) => told.findIndex((line) => line.includes(words));
 const lastWhere = (words: string) =>
-  told().reduce((last, line, index) => (line.includes(words) ? index : last), -1);
+  told.reduce((last, line, index) => (line.includes(words) ? index : last), -1);
 
 it('a story is captured with the same stabilization values a test run uses', async () => {
   const shown = await run({ story: STORY });
@@ -291,11 +292,10 @@ it('with no bundler on the port the capture says to start the app', async () => 
 });
 
 it('an app that asks for its bundler on another port is told how to point it at this one', async () => {
-  phone({ simulator: true });
-  fs.appendFileSync(
-    at('phone-tools/xcrun'),
-    'case "$*" in *RCT_jsLocation) echo localhost:8089 ;; esac\n'
-  );
+  phone({
+    simulator: true,
+    first: (line) => (line.endsWith('RCT_jsLocation') ? 'localhost:8089\n' : undefined),
+  });
   answers = () => ({ kind: 'no-app' });
 
   const shown = await run({ story: STORY });
@@ -329,7 +329,7 @@ it('options that do not go together are refused before the app or a phone is ask
     expect(refused.exitCode).toBe(1);
   }
   expect(asked).toEqual([]);
-  expect(told()).toEqual([]);
+  expect(told).toEqual([]);
 });
 
 it('a story capture looks at the phone and never wipes, restores or restarts anything on it', async () => {
@@ -339,7 +339,7 @@ it('a story capture looks at the phone and never wipes, restores or restarts any
 
   expect(shown.exitCode).toBe(0);
   expect(fs.readFileSync(kept(STORY, 'screen.png'), 'utf8')).toBe('bytes');
-  expect(told().join('\n')).not.toMatch(/run-as|force-stop|settings put|am start|pm clear/);
+  expect(told.join('\n')).not.toMatch(/run-as|force-stop|settings put|am start|pm clear/);
 });
 
 it('--logs prints what the app logged, and nothing prints it unasked', async () => {
@@ -542,7 +542,7 @@ it('the phone settings a scene asks for are set before it starts and put back af
   );
   let toldBeforeTheAnswer = 0;
   answers = () => {
-    toldBeforeTheAnswer = told().length;
+    toldBeforeTheAnswer = told.length;
     return A_SCENE;
   };
 
@@ -555,7 +555,7 @@ it('the phone settings a scene asks for are set before it starts and put back af
   expect(lastWhere('location SIM-1 clear')).toBeGreaterThanOrEqual(toldBeforeTheAnswer);
   // Once all is put back, the app is started again with no scene.
   expect(lastWhere('simctl launch')).toBeGreaterThan(lastWhere('location SIM-1 clear'));
-  expect(told()[lastWhere('simctl launch')]).not.toContain('sherloCapture');
+  expect(told[lastWhere('simctl launch')]).not.toContain('sherloCapture');
 });
 
 it('a setting a real phone cannot take is listed, even when the scene then crashed', async () => {
@@ -573,9 +573,7 @@ it('a setting a real phone cannot take is listed, even when the scene then crash
 
 /** Send one request head to the proxy the emulator was pointed at. */
 async function throughTheProxy(head: string) {
-  const proxy = told()
-    .join('\n')
-    .match(/http_proxy 10\.0\.2\.2:(\d+)/)![1];
+  const proxy = told.join('\n').match(/http_proxy 10\.0\.2\.2:(\d+)/)![1];
   await new Promise<void>((done) => {
     const socket = net.connect(Number(proxy), '127.0.0.1', () =>
       socket.write(`${head} HTTP/1.1\r\nHost: api.example.test\r\n\r\n`)
@@ -618,7 +616,7 @@ it('after a scene that failed the app is started again with no scene', async () 
   phone({ serial: 'emulator-5554' });
   let toldBeforeTheAnswer = 0;
   answers = () => {
-    toldBeforeTheAnswer = told().length;
+    toldBeforeTheAnswer = told.length;
     return NEVER_READY;
   };
 
@@ -628,11 +626,13 @@ it('after a scene that failed the app is started again with no scene', async () 
 });
 
 it('an app that is not installed is neither cleaned nor started', async () => {
-  phone({ serial: 'emulator-5554' });
-  fs.appendFileSync(at('phone-tools/adb'), 'case "$*" in *"pm path"*) exit 1 ;; esac\n');
+  phone({
+    serial: 'emulator-5554',
+    first: (line) => (line.includes('pm path') ? { code: 1 } : undefined),
+  });
 
   const shown = await run({ scene: SCENE });
 
   expect(shown.exitCode).toBe(EXIT_BLOCK);
-  expect(told().join('\n')).not.toMatch(/run-as|force-stop|settings put|am start/);
+  expect(told.join('\n')).not.toMatch(/run-as|force-stop|settings put|am start/);
 });
