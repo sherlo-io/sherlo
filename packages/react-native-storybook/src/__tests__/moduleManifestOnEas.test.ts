@@ -13,9 +13,10 @@ const applySherloTransforms = require('../../metro/applySherloTransforms');
 
 const MODULE_MAP_PATH = ['node_modules', '.cache', 'sherlo', 'module-manifest.json'];
 
-function moduleMapIsWrittenFor(projectRoot: string): boolean {
+function moduleMapIsWrittenFor(projectRoot: string, platform = 'android'): boolean {
   const storyPath = path.join(projectRoot, 'src', 'Button.stories.tsx');
   const graph = {
+    transformOptions: { platform },
     dependencies: new Map([
       [storyPath, { output: [{ data: { code: 'STORY_CODE' } }], dependencies: new Map() }],
     ]),
@@ -36,6 +37,7 @@ describe('the module map on Expo cloud builds', () => {
     projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sherlo-manifest-eas-'));
   });
   afterEach(() => {
+    delete process.env.SHERLO_MODULE_MANIFEST;
     fs.rmSync(projectRoot, { recursive: true, force: true });
   });
 
@@ -44,6 +46,13 @@ describe('the module map on Expo cloud builds', () => {
     fs.writeFileSync(path.join(projectRoot, '.sherlo', 'data.json'), '{}');
 
     expect(moduleMapIsWrittenFor(projectRoot)).toBe(true);
+  });
+
+  it("writes no module map for the web bundle Expo makes beside the phone's", () => {
+    process.env.SHERLO_MODULE_MANIFEST = '1';
+
+    expect(moduleMapIsWrittenFor(projectRoot, 'web')).toBe(false);
+    expect(moduleMapIsWrittenFor(projectRoot, 'android')).toBe(true);
   });
 
   it('writes no module map in a build with neither the hand-over file nor SHERLO_MODULE_MANIFEST', () => {

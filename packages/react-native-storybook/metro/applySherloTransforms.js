@@ -1072,6 +1072,11 @@ function applySherloTransforms(result, opts, incoming) {
 
     if (delegateSerializer) {
       sherloCustomSerializer = function sherloSerializer(entryPoint, preModules, graph, options) {
+        // Expo makes a web bundle beside the phone's when the app renders its pages on a server.
+        // That one holds no Sherlo: its module map would replace the phone's, and list no story.
+        if (graph && graph.transformOptions && graph.transformOptions.platform === 'web') {
+          return delegateSerializer(entryPoint, preModules, graph, options);
+        }
         // Emit the manifest as a pure side-effect; never affects bundle output.
         if (moduleManifestEnabled) {
           var serializerProjectRoot = (options && options.projectRoot) || projectRoot;
