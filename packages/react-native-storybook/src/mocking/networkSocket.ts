@@ -13,9 +13,10 @@ import { socketVerdictFor } from './networkRules';
  * the global class instead misses exactly those.
  *
  * The module object is one shared JavaScript object in both architectures: the legacy bridge's
- * NativeModules entry, or a TurboModule's cached JS representation (a plain object whose prototype
- * is the host object). `Object.defineProperty` gives it an own `connect` and `close`; with no
- * story's mocks in effect they call the real ones, so the socket is exactly the app's own.
+ * NativeModules entry, or a TurboModule's JS representation (a plain object whose prototype is the
+ * host object), which React Native shares only while somebody keeps it: ./network does.
+ * `Object.defineProperty` gives it an own `connect` and `close`; with no story's mocks in effect
+ * they call the real ones, so the socket is exactly the app's own.
  *
  * A held socket stays in the app's own class, CONNECTING; it never reaches the network.
  */

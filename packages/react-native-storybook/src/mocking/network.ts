@@ -69,8 +69,14 @@ export function activateNetworkMocks(mocks: NetworkMocks, recordRefusal: RecordR
   else restore();
 }
 
-/** Whether React Native's own socket calls are held. The hold stays in. */
-let socketsAreHeld = false;
+/**
+ * React Native's WebSocketModule, once its calls are held. The hold stays in.
+ *
+ * Kept here because React Native keeps a native module's JavaScript object only weakly: with nobody
+ * else keeping it, the held object is collected and the app is handed a fresh one that opens real
+ * sockets.
+ */
+let heldSockets: NativeSocketModule | null = null;
 
 /**
  * Hold React Native's WebSocketModule, so every socket opened asks the rules in effect
@@ -83,7 +89,7 @@ let socketsAreHeld = false;
 function holdWebSockets(): void {
   const mode = SherloModule.getMode();
   if (mode !== 'testing' && mode !== 'storybook') return;
-  if (socketsAreHeld) return;
+  if (heldSockets) return;
 
   const nativeSockets = TurboModuleRegistry.get<NativeSocketModule & TurboModule>(
     'WebSocketModule'
@@ -91,7 +97,7 @@ function holdWebSockets(): void {
   if (!nativeSockets || typeof nativeSockets.connect !== 'function') return;
 
   holdNativeSockets(nativeSockets, isBundlerSocketUrl);
-  socketsAreHeld = true;
+  heldSockets = nativeSockets;
 }
 
 /**

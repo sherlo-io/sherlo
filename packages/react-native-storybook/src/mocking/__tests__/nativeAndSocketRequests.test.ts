@@ -5,6 +5,8 @@
  * The phone is a fake: its Sherlo native module, React Native's WebSocketModule, and a WebSocket
  * class cut to what a client touches, which connects through that module as React Native's does.
  */
+import { setFlagsFromString } from 'node:v8';
+import { runInNewContext } from 'node:vm';
 import {
   __emitMessageFromTheConnection,
   __resetConnection,
@@ -401,6 +403,32 @@ it('an unmocked socket is refused or waits, and the bundler’s own are left alo
   await tick();
   expect(own.events).toEqual([]);
   expect(own.socket.readyState).toBe(scene.Socket.CONNECTING);
+});
+
+it('sockets stay held when React Native alone keeps its socket module, weakly', async () => {
+  setFlagsFromString('--expose_gc');
+  const collectGarbage: () => void = runInNewContext('gc');
+  const phone = await phoneStarting();
+  const rn: any = await import('react-native');
+  const connected: string[] = [];
+  let kept: WeakRef<object> | null = null;
+  // As TurboModuleBinding does: the same object while it lives, a fresh one afterwards. No spy: a
+  // spy remembers what it returned, which would keep the object alive.
+  rn.TurboModuleRegistry.get = () => {
+    const living = kept?.deref();
+    if (living) return living;
+    const fresh = { connect: (url: string) => connected.push(url), close: () => {} };
+    kept = new WeakRef(fresh);
+    return fresh;
+  };
+
+  phone.activate(phone.app.mockRequest.socket({ url: SUBSCRIPTIONS }, 'pending'));
+  // A WeakRef keeps its object until the running job ends.
+  await new Promise(setImmediate);
+  collectGarbage();
+  rn.TurboModuleRegistry.get('WebSocketModule').connect(SUBSCRIPTIONS, null, {}, 1);
+
+  expect(connected).toEqual([]);
 });
 
 it('classes deriving WebSocket still work, and an ordinary app’s sockets are untouched', async () => {
