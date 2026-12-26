@@ -1,6 +1,6 @@
 /**
  * THE SEAM WITH THE EXECUTOR: fold a declared world TREE into the single JSON
- * document the API's sim executor reads (sim-mode design section 2).
+ * document the API's sim executor reads.
  *
  * The tree is the CLI's format - it exists so a developer can edit one module
  * without touching another, and so git can merge two such edits. The executor

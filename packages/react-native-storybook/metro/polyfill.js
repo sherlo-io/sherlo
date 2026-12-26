@@ -491,7 +491,7 @@
   // 1. ErrorUtils deferred handler - catches async/event errors and entry-level throws.
   //    We DEFER installing until after ExceptionsManager has run, because
   //    ExceptionsManager unconditionally calls setGlobalHandler() during module
-  //    evaluation and would OVERWRITE an early-installed handler (spike finding #2).
+  //    evaluation and would OVERWRITE an early-installed handler.
   //    We late-install by wrapping whatever handler ExceptionsManager set, chaining to it.
   //    Scheduled via Promise.resolve().then() at the bottom of the IIFE so it runs
   //    after all synchronous module evaluation completes.
@@ -598,7 +598,7 @@
         }
         // Prong 1 - patch global.RN$AppRegistry directly (new arch).
         // The setter trap on exportsObj.AppRegistry gets overwritten by RN's own
-        // getter-only Object.defineProperty redefinition (spike finding #1), so we
+        // getter-only Object.defineProperty redefinition, so we
         // can't rely on it. New arch publishes AppRegistry as global.RN$AppRegistry
         // - patch that reference directly after each module factory runs.
         try {

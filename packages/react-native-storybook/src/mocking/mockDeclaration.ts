@@ -158,7 +158,7 @@ export function declarationsOf(mocks: StoryMocks): MockDeclaration[] {
 
 /**
  * The module name an imported module answers with, or undefined when it answers none - which
- * is what an import the build never redirected to a shim looks like (FG-03).
+ * is what an import the build never redirected to a shim looks like.
  *
  * Babel's interop copies a CommonJS module's own keys into a fresh namespace object and keeps
  * the module itself under `default`, so the shim can be either the imported value or its

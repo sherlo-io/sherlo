@@ -257,7 +257,7 @@ export function renderSegment(segment: TranscriptSegment): RenderedSegment {
         prints: renderBranchingOff(segment.project).map((line) => [line]),
       };
 
-    /* ---------------------- the push spine (F1) ---------------------- */
+    /* ---------------------- the push spine --------------------------- */
 
     case 'binary-upload-retry':
       return {
@@ -337,7 +337,7 @@ export function renderSegment(segment: TranscriptSegment): RenderedSegment {
         prints: renderOutputKeys(segment.entries).map((line) => [line]),
       };
 
-    /* -------------------- the verdict family (F4) -------------------- */
+    /* -------------------- the verdict family ------------------------- */
 
     case 'blank-line':
       // One ARGUMENT-LESS console.log(). `console.log('')` is a different call
@@ -430,7 +430,7 @@ export function renderSegment(segment: TranscriptSegment): RenderedSegment {
         prints: renderVerdictNothingRecorded(segment.testIndex).map((line) => [line]),
       };
 
-    /* ---------------------- the build view (F5) ---------------------- */
+    /* ---------------------- the build view --------------------------- */
 
     case 'build-view-header':
       return {

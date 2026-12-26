@@ -38,13 +38,13 @@
  * the CLI's, and one message needs a fact the status cannot carry.
  * `status: 'unreviewed'` is the answer for BOTH "two stories are waiting for a
  * human" and "this build recorded nothing at all, so we do not know why" - the
- * SHERLO-2013 fallthrough. Those are the same verdict and very different
+ * server calls a build with nothing to compare unreviewed. Those are the same verdict and very different
  * sentences, and only the capture accounting separates them. So the recorded
  * count chooses the COPY on a non-green build and never the exit code: the
  * safety net is narrowed to the case it was built for, and is not weakened by an
  * inch, because either way the build does not go green.
  *
- * THE OPERATOR'S RULINGS, and where each one actually lives now:
+ * WHAT EACH KIND OF BUILD GETS, and where each rule lives:
  *   - the build RECORDED entries and none differed -> `noChanges`, green,
  *     reusing the EXISTING state's EXISTING copy. Enforced SERVER-SIDE, over the
  *     recorded entries themselves; read here off `status`.

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * THE PACKED CLI COMPUTES A BASE FINGERPRINT (SHERLO-1742).
+ * THE PACKED CLI COMPUTES A BASE FINGERPRINT.
  *
  *     yarn build && node scripts/check-packed-fingerprint.js     from packages/cli
  *
@@ -19,9 +19,9 @@
  *   3. Run the base-fingerprint path FROM THE INSTALLED node_modules/sherlo in each.
  *
  * and holds the two things the shipped artifact must guarantee:
- *   - AC1: on a staged-capable (managed Expo) fixture the fingerprint computes a non-null hash
+ *   - on a staged-capable (managed Expo) fixture the fingerprint computes a non-null hash
  *     with NO ExpoConfigLoader spawn failure.
- *   - AC3: when @expo/fingerprint is unavailable, the CLI still LOADS and the base-fingerprint
+ *   - when @expo/fingerprint is unavailable, the CLI still LOADS and the base-fingerprint
  *     path degrades to hash:null - it never crashes a push.
  *
  * It was a unit test once; the pack and the two installs took most of a minute of the CLI suite,
@@ -77,8 +77,8 @@ function main() {
     if (failures.length > 0) fail(failures.join('\n'));
 
     console.log(
-      'the packed CLI computes a non-null hash with no ExpoConfigLoader spawn failure (AC1), ' +
-        'and degrades to hash:null when @expo/fingerprint is unavailable (AC3)'
+      'the packed CLI computes a non-null hash with no ExpoConfigLoader spawn failure, ' +
+        'and degrades to hash:null when @expo/fingerprint is unavailable'
     );
   } finally {
     fs.rmSync(scratchRoot, { recursive: true, force: true });
@@ -88,10 +88,10 @@ function main() {
 /** The platforms `computeBaseFingerprint` answers a base fingerprint for, one each. */
 const PLATFORMS = ['android', 'ios'];
 
-/** AC1: the installed CLI computes a non-null hash with no ExpoConfigLoader spawn failure. */
+/** The installed CLI computes a non-null hash with no ExpoConfigLoader spawn failure. */
 function checkComputesAHash({ output, result }) {
   const failures = [];
-  const says = (problem) => failures.push(`AC1 (computes a non-null hash): ${problem}`);
+  const says = (problem) => failures.push(`computes a non-null hash: ${problem}`);
 
   // The CLI loaded and the fingerprint path ran to completion.
   if (!output.includes('SHERLO_FINGERPRINT_RESULT')) says('the fingerprint path never returned');
@@ -117,10 +117,10 @@ function checkComputesAHash({ output, result }) {
   return failures.map((failure) => `${failure}\n--- what the probe printed ---\n${output}`);
 }
 
-/** AC3: without @expo/fingerprint the installed CLI still loads and the hash degrades to null. */
+/** Without @expo/fingerprint the installed CLI still loads and the hash degrades to null. */
 function checkDegradesToNull({ output, result }) {
   const failures = [];
-  const says = (problem) => failures.push(`AC3 (degrades to hash:null): ${problem}`);
+  const says = (problem) => failures.push(`degrades to hash:null: ${problem}`);
 
   // The CLI still loads (fingerprint is loaded lazily, not at startup) and the base-fingerprint
   // path returns rather than throwing.

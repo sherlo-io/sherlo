@@ -122,7 +122,7 @@ export type TranscriptSegment =
    */
   | { kind: 'branching-off'; project: SherloProject }
   /* ---------------------------------------------------------------------- *
-   * THE PUSH SPINE (F1). The order below is the order a push prints them.   *
+   * THE PUSH SPINE. The order below is the order a push prints them.        *
    * ---------------------------------------------------------------------- */
   /**
    * `Uploading the 🤖 Android app build (61.4 MB)...` - a step in progress (./stepInProgress),
@@ -256,7 +256,7 @@ export type TranscriptSegment =
       rowsAbove: RowsAbove;
     }
   /* ---------------------------------------------------------------------- *
-   * THE VERDICT FAMILY (F4) - what `--wait` prints while it polls, and what  *
+   * THE VERDICT FAMILY - what `--wait` prints while it polls, and what       *
    * it prints when the build reaches a terminal state.                      *
    * ---------------------------------------------------------------------- */
   /**
@@ -347,7 +347,7 @@ export type TranscriptSegment =
   /** The build recorded nothing at all, so it is evidence of nothing. Not green. */
   | { kind: 'verdict-nothing-recorded'; testIndex?: number }
   /* ---------------------------------------------------------------------- *
-   * THE BUILD VIEW (F5) - what `sherlo view` prints about one build, and   *
+   * THE BUILD VIEW - what `sherlo view` prints about one build, and        *
    * its `--json` record. See ./buildView.                                  *
    * ---------------------------------------------------------------------- */
   /** `Test 7 · finished` - the line `sherlo view` opens with. */

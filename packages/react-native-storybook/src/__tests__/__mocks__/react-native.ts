@@ -3,10 +3,6 @@
  * react-native/index.js uses Flow syntax (`import typeof`) that Vite/Rollup
  * cannot parse. This stub provides the subset of RN APIs used by SDK source files.
  *
- * __setNativeMode() / __resetNativeMode() allow tests to control the mode returned
- * by SherloModule.getMode() when the real SherloModule is loaded via require()
- * (not a vi.mock override).
- *
  * The app's connection is native code's: sendMessage keeps every message the JavaScript sends, and
  * dialBundler every address it asks native code to dial, on globalThis so they persist across
  * module resets (__getSentMessages, __getDialedAddresses). __emitMessageFromTheConnection plays a
@@ -21,10 +17,6 @@ export function View(props: { children?: ReactNode } & Record<string, unknown>) 
 }
 
 export { fakeSealedCoreSource };
-
-function getMode(): string {
-  return (globalThis as any).__sherloTestNativeMode || 'default';
-}
 
 /** Every message the JavaScript sent over the connection, as sent (parsed from its JSON). */
 export function __getSentMessages(): Array<Record<string, any>> {
@@ -82,22 +74,6 @@ export const LogBox = {
   },
 };
 
-export function __setNativeMode(mode: string): void {
-  (globalThis as any).__sherloTestNativeMode = mode;
-}
-
-export function __resetNativeMode(): void {
-  (globalThis as any).__sherloTestNativeMode = 'default';
-}
-
-export function __getAppendFileCalls(): Array<[string, string]> {
-  return (globalThis as any).__sherloTestAppendFileCalls;
-}
-
-export function __resetAppendFileCalls(): void {
-  (globalThis as any).__sherloTestAppendFileCalls = [];
-}
-
 const _config = JSON.stringify({
   stabilization: {
     requiredMatches: 3,
@@ -131,21 +107,11 @@ export function nativePickOf(
 
 /**
  * The native side's loadCore for the next import: a function to answer with, or null for a
- * native build that has no loader at all. Kept on globalThis, like the mode, so it survives
+ * native build that has no loader at all. Kept on globalThis, so it survives
  * vi.resetModules(). Unset, every suite runs against the fake core (./fakeSealedCore), shipped.
  */
 export function __setNativeLoadCore(loadCore: (() => string) | null): void {
   (globalThis as any).__sherloTestNativeLoadCore = loadCore;
-}
-
-/** The native version the next import reports (unset: 2.0.0). */
-export function __setNativeVersion(version: string): void {
-  (globalThis as any).__sherloTestNativeVersion = version;
-}
-
-/** The C core's version native code reports (unset: none, as outside testing mode). */
-export function __setNativeCompiledCoreVersion(version: string): void {
-  (globalThis as any).__sherloTestNativeCompiledCoreVersion = version;
 }
 
 /** Every sendNativeError call, as [errorCode, message]. */
@@ -155,8 +121,6 @@ export function __getNativeErrors(): Array<[string, string]> {
 
 export function __resetSealedCoreNative(): void {
   delete (globalThis as any).__sherloTestNativeLoadCore;
-  delete (globalThis as any).__sherloTestNativeVersion;
-  delete (globalThis as any).__sherloTestNativeCompiledCoreVersion;
   (globalThis as any).__sherloTestNativeErrors = [];
 }
 
@@ -171,11 +135,11 @@ const standardSherloModule = {
     return chosen ?? defaultLoadCore;
   },
   getConstants: () => ({
-    mode: getMode(),
+    mode: 'default',
     config: _config,
     lastState: '',
-    nativeVersion: (globalThis as any).__sherloTestNativeVersion ?? '2.0.0',
-    compiledCoreVersion: (globalThis as any).__sherloTestNativeCompiledCoreVersion ?? null,
+    nativeVersion: '2.0.0',
+    compiledCoreVersion: null,
   }),
   sendMessage: (messageJson: string) => {
     const sent: string[] = ((globalThis as any).__sherloTestSentMessages ??= []);
@@ -285,9 +249,6 @@ export const AppRegistry = {
 };
 export function __getWrapperComponentProvider(): (() => unknown) | undefined {
   return wrapperComponentProvider;
-}
-export function __resetWrapperComponentProvider(): void {
-  wrapperComponentProvider = undefined;
 }
 
 /** The phone: iOS, at the version its `Version` names, as React Native reads it from UIDevice. */

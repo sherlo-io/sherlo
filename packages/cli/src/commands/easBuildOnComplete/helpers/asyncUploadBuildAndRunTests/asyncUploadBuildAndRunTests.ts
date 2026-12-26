@@ -85,7 +85,7 @@ async function asyncUploadBuildAndRunTests({
   // the push took before anything was built: here prebuild and the build have written into the
   // project, so one taken here is not the one the next push computes on a clean tree.
   // Only a hand-over file from an older CLI carries none; then the fingerprint is taken here,
-  // FIRST, before anything could load the Expo app config (SHERLO-1756).
+  // FIRST, before anything could load the Expo app config, which changes what is hashed.
   const fingerprint =
     fingerprints?.[platform] ??
     (await machine.computeFingerprint(projectRoot, THIS_COMMAND))[platform];

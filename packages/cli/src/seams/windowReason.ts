@@ -7,7 +7,7 @@ import { keepStrings } from './appLog';
 
 /**
  * WHY the app's answer is rooted at the window rather than the story, as it reports it - see the
- * SDK's own WindowReason (packages/react-native-storybook/src/captureTransport.ts).
+ * SDK's own WindowReason (packages/react-native-storybook/src/sealedCore/seam.ts).
  */
 export type WindowReason =
   /** The app never published any reading of its views, of any story, at any point the poll ran. */

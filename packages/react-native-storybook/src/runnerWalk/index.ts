@@ -43,7 +43,8 @@ export function isDrivenByRunner(): boolean {
 /**
  * The launch's story goes to the sealed core, which waits until it is ready and reports it to the
  * runner. However the walk ended, every mocked module passes through to its real implementation
- * again (IS-07). While it walks, each route change is kept (routeChangesSoFar).
+ * again, so that no story's mock outlives the walk. While it walks, each route change is kept
+ * (routeChangesSoFar).
  */
 export async function walkTheStoryForTheRunner(story: {
   insets: SafeAreaInsets;

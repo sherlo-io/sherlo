@@ -1,7 +1,7 @@
 /**
  * Uploads the staged JS bundle (and, when present, the assets archive) to the
  * presigned S3 URLs returned by getStagedUploadUrls, and returns the S3 keys
- * to mirror into the openBuild buildRunConfig (SHERLO-1707).
+ * to mirror into the openBuild buildRunConfig.
  *
  * - jsBundle: the single plain-JS bundle file is PUT verbatim.
  * - assets:   the Metro --assets-dest output directory is packed into a single
@@ -26,8 +26,8 @@ import type { PhoneSide } from './phoneSide';
 import type { BundleResult } from './buildBundle';
 
 /**
- * getStagedUploadUrls with the SHERLO-1894 `manifest` slot the api department is
- * adding in parallel. The slot is OPTIONAL here on purpose: the published
+ * getStagedUploadUrls with the `manifest` slot a newer server offers.
+ * The slot is OPTIONAL here on purpose: the published
  * @sherlo/api-types this repo typechecks against does not carry it yet, and the
  * published sdk-client's GraphQL query does not select it, so at runtime it is
  * simply absent until both republish. A missing slot is a bail-open case, never an
@@ -91,7 +91,7 @@ async function uploadStagedArtifacts({
   }
 
   // 3. Upload the gzipped module manifest - only when the build produced one AND the
-  //    server offered a `manifest` slot (SHERLO-1894). BAIL-OPEN throughout: a
+  //    server offered a `manifest` slot. BAIL-OPEN throughout: a
   //    missing slot (old API / published sdk-client that doesn't select it) is
   //    skipped silently, and any error gzipping or uploading is caught, warned, and
   //    swallowed. A manifest problem can NEVER fail or block the build.
@@ -149,7 +149,7 @@ export default uploadStagedArtifacts;
 /**
  * PUTs a buffer to a presigned S3 URL through the native-build seam's `putBinary`
  * (./nativeBuild), retrying on failure. Exported so other staged-upload producers (e.g.
- * the standard road's module-manifest pass, SHERLO-1943, and the sim road's world + manifest
+ * the standard road's module-manifest pass, and the sim road's world + manifest
  * pass, ../commands/test/simRun) reuse the exact same upload mechanics instead of re-implementing the retry loop.
  */
 export async function putBuffer({

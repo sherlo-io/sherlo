@@ -1,7 +1,7 @@
 /**
- * Fixture projects for the launch-time entry's tests (launchTimeEntry.test.ts,
- * launchTimeEntryAlias.test.ts): projects laid out on disk, Sherlo's withStorybook on their config,
- * and a stand-in for Metro's own resolver to ask the wrapped resolveRequest through.
+ * Fixture projects for the launch-time entry's tests (metro/appEntry.test.ts): projects laid out on
+ * disk, Sherlo's withStorybook on their config, and a stand-in for Metro's own resolver to ask the
+ * wrapped resolveRequest through.
  */
 import * as fs from 'fs';
 import * as path from 'path';
@@ -9,7 +9,7 @@ import * as path from 'path';
 import { createFixtureRoot, fixtureFileWriter } from './bundle/fixtureMetroConfig';
 import { enterBundlingProcess } from './bundlingProcess';
 
-export type Resolution = { type: string; filePath?: string };
+type Resolution = { type: string; filePath?: string };
 export type ResolveRequest = (
   context: { originModulePath: string; resolveRequest: unknown },
   moduleName: string,

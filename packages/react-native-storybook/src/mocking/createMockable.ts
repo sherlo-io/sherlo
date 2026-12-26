@@ -210,7 +210,7 @@ function buildMockable<T extends ModuleExports>(
     resolveMockExports(key, eagerReal, eagerReal ? undefined : real);
 
   // Runs once, when the shim module is first evaluated - proof that `key` is really
-  // mockable at runtime. Read by the FG-03 declared-but-unshimmed tripwire.
+  // mockable at runtime. A story that declares a mock with no such proof fails.
   registerShimmedKey(key);
 
   // A BOUND function, deliberately. It is callable AND constructable (so the apply/construct

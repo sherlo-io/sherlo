@@ -370,7 +370,7 @@ export function renderVerdictCaptureAccounting(captured: number, inherited: numb
  *
  * The build recorded NOTHING - it captured nothing and inherited nothing - so
  * there is no evidence either way. The SERVER already calls such a build
- * `unreviewed` rather than green (the SHERLO-2013 fallthrough); the capture
+ * `unreviewed` rather than green, because nothing was compared; the capture
  * count decides only that it gets THESE words instead of a literal "0
  * story/stories unreviewed", which would be accurate and tell the reader
  * nothing. The verdict is not green either way.

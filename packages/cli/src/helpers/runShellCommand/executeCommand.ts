@@ -23,7 +23,7 @@ function executeCommand({
    *   - 'replace': `{ ...env }` ONLY - the child gets exactly what is passed and
    *     does NOT inherit the ambient env. Used where subprocess output must be
    *     deterministic across commands regardless of the env the CLI was launched
-   *     with (SHERLO-1744 - the autolinking resolve subprocess).
+   *     with (the autolinking resolve subprocess).
    */
   envMode?: 'merge' | 'replace';
   /** Kill the command and reject when it runs longer than this many milliseconds. */

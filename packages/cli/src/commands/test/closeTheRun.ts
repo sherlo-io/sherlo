@@ -12,7 +12,7 @@
  *     for its verdict, because an agent cannot click the link - and, on a person's terminal while
  *     the project has no CI token, a second step: run Sherlo on every pull request;
  *   - a test the server closed without a device run ends on its one finished step, with no link -
- *     there is nothing to review (SHERLO-1952) - unless a story still waits, and then on the link.
+ *     there is nothing to review - unless a story still waits, and then on the link.
  *
  * Every road passes the `openBuild` answer's `hasCiToken`, so a project's very first test - which
  * builds the app - suggests pull request tests too.
@@ -148,11 +148,11 @@ export function endAfterTheWait({
 }
 
 /**
- * Non-wait closer for a server-bypassed build (SHERLO-1952). Sources the server's
+ * Non-wait closer for a server-bypassed build. Sources the server's
  * verbatim reason with a single getBuildStatus read (the build is already closed,
  * so it returns immediately - a read, not a wait) and prints the finished step.
  *
- * Best-effort by ruling: if the reason cannot be fetched (network, auth, timeout,
+ * Best-effort, so that a cosmetic read never fails a finished run: if the reason cannot be fetched (network, auth, timeout,
  * older API with no per-platform prose), fall back to the review link rather than
  * a step with nothing after the colon. A working link beats silence, and a build
  * that succeeded is never reported failed over this cosmetic query

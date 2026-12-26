@@ -11,7 +11,7 @@ import type { PhoneSide } from './phoneSide';
 export type StagedUploadKeys = {
   jsBundleS3Key: string;
   assetsS3Key?: string;
-  /** S3 key of the uploaded module manifest (SHERLO-1894). Absent unless a manifest was uploaded. */
+  /** S3 key of the uploaded module manifest. Absent unless a manifest was uploaded. */
   manifestS3Key?: string;
   /** S3 key of the uploaded phone side. Absent unless the file was uploaded. */
   phoneSideS3Key?: string;

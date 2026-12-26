@@ -23,12 +23,3 @@ export function namedStepsOf(workflowFile: string): Array<{ name: string; body: 
       return { name, body: rest.join('\n') };
     });
 }
-
-/** The YAML lines of a workflow that are not comments. */
-export function workflowWithoutComments(workflowFile: string): string {
-  return fs
-    .readFileSync(path.join(WORKFLOWS_DIR, workflowFile), 'utf8')
-    .split('\n')
-    .filter((line) => !/^\s*#/.test(line))
-    .join('\n');
-}

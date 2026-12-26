@@ -1,5 +1,5 @@
 /**
- * The SIM ROAD of `sherlo test` (sim-mode design section 2) - taken when a sim
+ * The SIM ROAD of `sherlo test` - taken when a sim
  * world tree is in play, which is exactly when `sherlo.config.json` carries a
  * `simulation` path naming that tree's directory (see ./test.ts for the routing
  * and the refusals).
@@ -62,11 +62,11 @@ import { readSimWorld } from './simWorld';
 import { openAndEndTheTest } from './startTheTest';
 
 /**
- * The per-platform sim fields of the openBuild config (sim-mode design section
- * 2). A local extension, the same pattern as PlatformConfigWithManifest in
+ * The per-platform sim fields of the openBuild config.
+ * A local extension, the same pattern as PlatformConfigWithManifest in
  * ./uploadBundles: the published @sherlo/api-types this repo typechecks against
  * does not carry the `sim` input fields until the api republishes with them.
- * The api department adds exactly these names to the openBuild input; the
+ * The API adds exactly these names to the openBuild input; the
  * server reads them off the platform config.
  */
 type SimPlatformConfig = {

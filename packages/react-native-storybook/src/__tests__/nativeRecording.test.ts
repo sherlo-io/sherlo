@@ -17,8 +17,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 
 import { rememberStoryOfTheApp } from '../componentNames';
-import { MESSAGE_EVENT } from '../connection/appLine';
-import { UNANSWERED_EVENT } from '../mocking/networkNative';
+import { MESSAGE_EVENT } from '../connection';
 import { startStoryRecording, storyRecordingOf } from '../nativeRecording';
 
 import {
@@ -197,8 +196,16 @@ afterEach(() => {
   rememberStoryOfTheApp(undefined);
 });
 
+// Several apps in one case, each starting with no story of the app remembered.
+async function inTurn(apps: Array<() => void | Promise<void>>) {
+  for (const app of apps) {
+    rememberStoryOfTheApp(undefined);
+    await app();
+  }
+}
+
 describe('what the app records for each story', () => {
-  it('a test run records every native module call with its answer for each story and device setup', async () => {
+  it('a test run records every native module call with its answer, per story and device setup', async () => {
     const app = startAppIn('testing', 'new');
     let answerTheCallback: (value: string) => void = () => undefined;
     app.fakeGlobal.nativeModulesOfTheTest = {
@@ -313,7 +320,7 @@ describe('what the app records for each story', () => {
     ]);
   });
 
-  it("a test run records every event a native view sent, each view's place, the commit points and the picture moment", () => {
+  it('it records view events, view places, commit points and the picture moment', () => {
     const app = startAppIn('testing', 'new');
     const markedRenderer = markNativeRoads(FABRIC_RENDERER, rendererSource);
     expect(markedRenderer.split('\n')).toHaveLength(rendererSource.split('\n').length);
@@ -379,7 +386,7 @@ describe('what the app records for each story', () => {
     ]);
   });
 
-  it('every read of a global installed natively is recorded with its answer', async () => {
+  async function everyReadOfANativeGlobal() {
     let deliver: (event: string) => void = () => undefined;
     class Recorder {
       constructor(readonly quality: number) {}
@@ -478,9 +485,10 @@ describe('what the app records for each story', () => {
       ['cameraFrames', 'get', ['count'], 'sync', 2],
     ]);
     expect(heard).toEqual(['focus']);
-  });
+  }
 
-  it('a native global whose members native holds fixed is recorded with what the bundle reads from it, and native still gets back its own value', () => {
+  // Its members are held fixed by native, which still gets back its own value.
+  function aGlobalWithFixedMembers() {
     class Emitter {
       constructor(readonly name: string) {}
       describe() {
@@ -552,9 +560,9 @@ describe('what the app records for each story', () => {
         { $: 'undefined' },
       ],
     ]);
-  });
+  }
 
-  it('a global the phone installed without enumerating it is recorded with what the bundle reads and calls on it', () => {
+  function aHiddenGlobal() {
     class Emitter {
       constructor(readonly name: string) {}
       describe() {
@@ -618,9 +626,10 @@ describe('what the app records for each story', () => {
       ['moduleBridge', 'get', ['readBlocking'], ref('#4')],
       ['#4', 'apply', [ref('moduleBridge', 'object'), ['cart']], 'held cart'],
     ]);
-  });
+  }
 
-  it('a global a recorded native call lays that is neither native nor data is named as unseen, never skipped', () => {
+  // Neither native nor data: named as unseen.
+  function aGlobalANativeCallLays() {
     const app = startAppIn('testing', 'new');
     app.fakeGlobal.nativeModulesOfTheTest = {
       Loader: {
@@ -649,9 +658,10 @@ describe('what the app records for each story', () => {
           module === 'global' && method === 'installed' && args[0] === 'loadedCount'
       )
     ).toEqual([expect.objectContaining({ answer: 3 })]);
-  });
+  }
 
-  it('a global that cannot be replaced has the shape of its own members recorded by reading alone', () => {
+  // Its shape is recorded by reading alone.
+  function anIrreplaceableGlobal() {
     class Emitter {}
     const touched: string[] = [];
     const members: Record<string, unknown> = {
@@ -727,7 +737,7 @@ describe('what the app records for each story', () => {
     members.version = '5';
     expect(roadsOf('core--restored')).toContain('atStart:appCore');
     expect(touched).toEqual([]);
-  });
+  }
 
   it('a module lookup is recorded present or absent whichever way it is asked', () => {
     // A library's module table, as native code installs it on a global of its own.
@@ -782,7 +792,7 @@ describe('what the app records for each story', () => {
     ]);
   });
 
-  it('a function nested in an argument to native is recorded as a callback, and native calling it is recorded', () => {
+  function aCallbackNestedInAnArgument() {
     let options: any;
     const uploader = Object.create(null);
     uploader.start = nativeFunction((given: unknown) => {
@@ -845,9 +855,9 @@ describe('what the app records for each story', () => {
       ['#2', 'apply', [{ $: 'undefined' }, [50]], 'async'],
       ['#3', 'apply', [{ $: 'undefined' }, []], 'async'],
     ]);
-  });
+  }
 
-  it('a story that reaches native through a road the recorder cannot see is marked as blind', () => {
+  function aRoadTheRecorderCannotSee() {
     const worklets = Object.create(null);
     worklets.runOnUI = nativeFunction((work: () => void) => work);
     worklets.share = nativeFunction((value: unknown) => value);
@@ -924,9 +934,9 @@ describe('what the app records for each story', () => {
     expect(storyRecordingOf('map--still')?.blindRoads).toEqual(
       globalsAtStart(GLOBALS_OF_A_NEW_APP)
     );
-  });
+  }
 
-  it('a value native handed out reaches native again as itself, at any depth and in any container', () => {
+  function aValueInAnyContainer() {
     // A library's native half: it hands out objects of its own and, as a host function does,
     // refuses anything but the very object it made where it expects one back.
     const made = Object.create(null);
@@ -1057,9 +1067,9 @@ describe('what the app records for each story', () => {
         expect.objectContaining({ kind: 'jsiGlobal', name: 'unrecordable:#9.apply' }),
       ])
     );
-  });
+  }
 
-  it('a value native hands the bundle by any road reaches native again as itself', async () => {
+  async function aValueByAnyRoad() {
     // What native makes, fresh for each road: an object native code holds a method of, and one
     // whose native method could be swapped.
     const madeFor = (road: string): object[] => {
@@ -1202,9 +1212,9 @@ describe('what the app records for each story', () => {
       }
     }
     expect(refused).toEqual([]);
-  });
+  }
 
-  it('an app that freezes a native value it was handed goes on as it would unrecorded', () => {
+  it('an app that freezes a native value behaves as unrecorded', () => {
     // A native value with a member native holds fixed, and a plain one.
     const makers: Record<string, () => any> = {
       fixed: () => {
@@ -1254,7 +1264,7 @@ describe('what the app records for each story', () => {
     );
   });
 
-  it('an app whose recorder throws still starts, and its stories are recorded as blind', () => {
+  function aRecorderThatThrows() {
     // A library's native half that refuses a look at what it is made from, as a host object may:
     // the recorder's own look at it throws.
     const read = nativeFunction(() => 21);
@@ -1296,9 +1306,9 @@ describe('what the app records for each story', () => {
     expect(storyRecordingOf('sensor--second')?.blindRoads).toEqual(
       expect.arrayContaining([stopped])
     );
-  });
+  }
 
-  it('a device event delivered as a story runs is recorded in order with its payload', () => {
+  function aDeviceEventAsAStoryRuns() {
     const app = startAppIn('testing', 'new');
     runFile(app, FABRIC_RENDERER, rendererSource);
     const deviceEvents = runFile(app, DEVICE_EVENT_EMITTER, deviceEventEmitterSource).default;
@@ -1331,9 +1341,9 @@ describe('what the app records for each story', () => {
     });
     // Every listener heard every event, as without the recorder.
     expect(heard).toEqual(['active', 'background']);
-  });
+  }
 
-  it('a device event the app got before the first story is recorded with every story', () => {
+  function aDeviceEventBeforeTheFirstStory() {
     const app = startAppIn('testing', 'new');
     runFile(app, FABRIC_RENDERER, rendererSource);
     const deviceEvents = runFile(app, DEVICE_EVENT_EMITTER, deviceEventEmitterSource).default;
@@ -1343,7 +1353,8 @@ describe('what the app records for each story', () => {
     // Sherlo's own messages, by the names the SDK listens on, are the SDK talking: they are not
     // recorded. Any other name is the app's, however it starts.
     native.emit(MESSAGE_EVENT, '{"action":"START"}');
-    native.emit(UNANSWERED_EVENT, '{}');
+    // The name native code raises for a request nothing answered.
+    native.emit('SherloUnansweredRequest', '{}');
     native.emit('SherloOther', {});
 
     const events = [
@@ -1357,9 +1368,9 @@ describe('what the app records for each story', () => {
     expect(first?.nativeCalls.map(({ args }) => args)).toEqual(events);
     startStoryRecording('cards--later');
     expect(storyRecordingOf('cards--later')?.nativeCalls.map(({ args }) => args)).toEqual(events);
-  });
+  }
 
-  it("a device event after a story's picture marks every later story and not the pictured one", () => {
+  function aDeviceEventAfterThePicture() {
     const app = startAppIn('testing', 'new');
     runFile(app, FABRIC_RENDERER, rendererSource);
     const deviceEvents = runFile(app, DEVICE_EVENT_EMITTER, deviceEventEmitterSource).default;
@@ -1382,9 +1393,9 @@ describe('what the app records for each story', () => {
       ...globalsAtStart(GLOBALS_OF_A_NEW_APP),
       { kind: 'expoNativeEvent', name: 'callable:RCTDeviceEventEmitter.emit', order: 9 },
     ]);
-  });
+  }
 
-  it('a story that listens for a device event that never comes is not blind', () => {
+  function aDeviceEventThatNeverComes() {
     const app = startAppIn('testing', 'new');
     runFile(app, FABRIC_RENDERER, rendererSource);
     const deviceEvents = runFile(app, DEVICE_EVENT_EMITTER, deviceEventEmitterSource).default;
@@ -1396,9 +1407,9 @@ describe('what the app records for each story', () => {
     expect(storyRecordingOf('settings--light')?.blindRoads).toEqual(
       globalsAtStart(GLOBALS_OF_A_NEW_APP)
     );
-  });
+  }
 
-  it('every global the app had as its JavaScript began is handed over by name with each story', () => {
+  function theGlobalsAsTheBundleBegan() {
     const app = startAppIn('testing', 'new', { nativeLogger: Math.max });
     runFile(app, FABRIC_RENDERER, rendererSource);
     // Sherlo's own globals are the SDK's, not the app's.
@@ -1431,9 +1442,9 @@ describe('what the app records for each story', () => {
     ]);
     startStoryRecording('logs--long');
     expect(storyRecordingOf('logs--long')?.blindRoads).toEqual(atStart);
-  });
+  }
 
-  it('a start global holding plain data is recorded as its value, never only named', () => {
+  function aGlobalHoldingPlainData() {
     const settings = { theme: 'dark', sizes: [1, 2.5], shown: true, note: null };
     const app = startAppIn('testing', 'new', {
       buildFlavour: 'night',
@@ -1463,9 +1474,10 @@ describe('what the app records for each story', () => {
     // The bundle is handed the very values it had: recording them changes nothing.
     expect(app.fakeGlobal.settings).toBe(settings);
     expect(app.fakeGlobal.buildFlavour).toBe('night');
-  });
+  }
 
-  it("the start globals the bundle or the engine made are listed once for the quick check to find, never as the phone's", () => {
+  // Listed once for the quick check to find, never as the phone's.
+  function theGlobalsTheBundleOrEngineMade() {
     const moduleTable = { 0: { factory: () => undefined, isInitialized: false } };
     const defineModule = () => undefined;
     const app = startAppIn(
@@ -1505,9 +1517,9 @@ describe('what the app records for each story', () => {
         ({ method }) => method === 'notFromThePhone'
       )
     ).toEqual(listed);
-  });
+  }
 
-  it("a phone global taken for the engine's is listed with what it is, for the quick check to tell it from its own", () => {
+  function aPhoneGlobalTakenForTheEngines() {
     // Native values laid where the engine lays its own, among them one in place of an engine
     // global: the recorder takes them for the engine's.
     const phoneTable = Object.create(null);
@@ -1536,9 +1548,9 @@ describe('what the app records for each story', () => {
     });
     // The bundle is still handed what native laid.
     expect(app.fakeGlobal.Math).toBe(phoneTable);
-  });
+  }
 
-  it("an engine global laid after the phone's first enumerable one is recorded, never dropped", () => {
+  function anEngineGlobalThatAppearsLate() {
     const app = startAppIn(
       'testing',
       'new',
@@ -1560,9 +1572,9 @@ describe('what the app records for each story', () => {
         expect.objectContaining({ module: 'max', method: 'apply', answer: 5 }),
       ])
     );
-  });
+  }
 
-  it('an app on the old architecture sends no recording', () => {
+  function theOldArchitecture() {
     const app = startAppIn('testing', 'old');
     expect(app.fakeGlobal.__sherloNativeRecorder).toBeUndefined();
     expect(app.fakeGlobal.__sherloNativeRoad).toBeUndefined();
@@ -1577,11 +1589,9 @@ describe('what the app records for each story', () => {
     const browsing = startAppIn('storybook', 'new');
     expect(browsing.fakeGlobal.__sherloNativeRecorder).toBeUndefined();
     expect(storyRecordingOf('buttons--primary')).toBeUndefined();
-  });
-});
+  }
 
-describe('when the recorder starts', () => {
-  it('the recorder starts only when the launch setting is present', () => {
+  function aLaunchThatAsks() {
     const asked = startAppIn('testing', 'new', {}, { recorder: true });
     expect(asked.fakeGlobal.__sherloNativeRecorder).toBeDefined();
 
@@ -1592,22 +1602,59 @@ describe('when the recorder starts', () => {
       { constants: { mode: 'testing', recorder: 'yes' } }
     );
     expect(notTrue.fakeGlobal.__sherloNativeRecorder).toBeUndefined();
-  });
+  }
 
-  it('an app under test with no launch setting installs no recorder', () => {
+  function aLaunchWithoutTheSetting() {
     const noSetting = startAppIn('testing', 'new', {}, { constants: { mode: 'testing' } });
     expect(noSetting.fakeGlobal.__sherloNativeRecorder).toBeUndefined();
     expect(noSetting.fakeGlobal.__sherloNativeRoad).toBeUndefined();
 
     const refused = startAppIn('testing', 'new', {}, { recorder: false });
     expect(refused.fakeGlobal.__sherloNativeRecorder).toBeUndefined();
-  });
+  }
 
-  it('the recorder setting read at start survives a code reload', () => {
+  function aCodeReload() {
     const constants = { mode: 'testing', recorder: true };
     const first = startAppIn('testing', 'new', {}, { constants });
     const reloaded = startAppIn('testing', 'new', {}, { constants });
     expect(first.fakeGlobal.__sherloNativeRecorder).toBeDefined();
     expect(reloaded.fakeGlobal.__sherloNativeRecorder).toBeDefined();
+  }
+
+  it('every global native installed is recorded or named as unseen, never skipped', async () => {
+    await inTurn([
+      everyReadOfANativeGlobal,
+      aGlobalWithFixedMembers,
+      aHiddenGlobal,
+      aGlobalANativeCallLays,
+      anIrreplaceableGlobal,
+      theGlobalsAsTheBundleBegan,
+      aGlobalHoldingPlainData,
+      theGlobalsTheBundleOrEngineMade,
+      aPhoneGlobalTakenForTheEngines,
+      anEngineGlobalThatAppearsLate,
+    ]);
+  });
+
+  it('callbacks, promises and device events are recorded in order, and a late event marks later stories only', async () => {
+    await inTurn([
+      aCallbackNestedInAnArgument,
+      aDeviceEventAsAStoryRuns,
+      aDeviceEventBeforeTheFirstStory,
+      aDeviceEventAfterThePicture,
+      aDeviceEventThatNeverComes,
+    ]);
+  });
+
+  it('a value native handed out reaches native again as itself, at any depth and by any road', async () => {
+    await inTurn([aValueInAnyContainer, aValueByAnyRoad]);
+  });
+
+  it('a recorder that throws never stops the app, and unseen stories and roads are marked blind', async () => {
+    await inTurn([aRecorderThatThrows, aRoadTheRecorderCannotSee]);
+  });
+
+  it('there is no recorder on the old architecture or without the launch setting, and the setting survives a reload', async () => {
+    await inTurn([theOldArchitecture, aLaunchThatAsks, aLaunchWithoutTheSetting, aCodeReload]);
   });
 });

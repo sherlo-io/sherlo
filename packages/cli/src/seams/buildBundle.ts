@@ -58,7 +58,7 @@ export type BundleResult = {
   bundler: 'expo' | 'rn';
   /**
    * The validated module-manifest sidecar the serializer emitted for THIS build
-   * (SHERLO-1894 Phase B), or undefined when none was produced / it was invalid.
+   * (it feeds Diff Scope), or undefined when none was produced / it was invalid.
    * Bail-open: a missing or bad manifest is never an error - the build ships
    * without it. Uploaded (gzipped) to the staged `manifest` slot when present.
    */
@@ -153,7 +153,7 @@ export async function buildBundleForPlatform({
   }
 
   // Delete any module-manifest sidecar left by a PREVIOUS platform's build before
-  // we spawn this platform's bundler (SHERLO-1894 §2). The sidecar lives at ONE
+  // we spawn this platform's bundler. The sidecar lives at ONE
   // fixed path with no platform recorded, and the loop reuses this projectRoot for
   // every platform, so a leftover would be read and uploaded as THIS platform's
   // manifest if this platform's serializer bails open and emits nothing. Deleting
@@ -218,7 +218,7 @@ export function inspectBundleArtifacts({
     throw new Error(`Bundle file is empty: ${bundlePath}`);
   }
 
-  // 4. Sniff the bundle header for HBC magic (12-byte sniff, design §4).
+  // 4. Sniff the bundle header for HBC magic (12-byte sniff).
   //    Hermes bytecode CANNOT be staged - the runner needs plain JS.
   const sniffBytes = bundleBuffer.subarray(0, Math.min(BUNDLE_SNIFF_BYTES, bundleBuffer.length));
 
@@ -275,7 +275,7 @@ export function inspectBundleArtifacts({
   }
 
   // 8. The module-manifest sidecar the serializer emitted for this build
-  //    (SHERLO-1894 Phase B). Bail-open on the BUILT road: a missing /
+  //    (it feeds Diff Scope). Bail-open on the BUILT road: a missing /
   //    unreadable / shape-invalid sidecar yields undefined (the reader warns,
   //    never throws), so a manifest problem can never block a build.
   //
@@ -382,7 +382,7 @@ async function execBundler(
   // shell, the eas.json profile's env, `build.env`, then SHERLO_BUILD set to storybook - a push
   // always bundles Storybook alone.
   //
-  // The module manifest is turned ON for this bundler process only (SHERLO-1894 Phase B): the
+  // The module manifest is turned ON for this bundler process only: the
   // Sherlo Metro serializer reads SHERLO_MODULE_MANIFEST, so every other build (local dev,
   // non-Sherlo CI) is unaffected, and the bundle's bytes are the same with it or without it.
   const bundlerEnv: NodeJS.ProcessEnv = {
@@ -455,7 +455,7 @@ function setupErrorLineFor(bundlerOutput: string): string {
 /**
  * Walk the Metro --assets-dest output directory and return a sorted list of
  * relative asset paths.  The API compares this against the base's recorded
- * inventory for Android containment (design §6.5).
+ * inventory for Android containment.
  */
 function collectAssetInventory(assetsDest: string): string[] {
   const results: string[] = [];

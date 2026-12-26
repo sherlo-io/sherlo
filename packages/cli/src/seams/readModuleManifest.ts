@@ -1,12 +1,12 @@
 /**
  * Fail-soft reader for the module-manifest sidecar the Sherlo Metro serializer
- * emits during a staged bundler run (SHERLO-1894 Diff Scope Phase B).
+ * emits during a staged bundler run, so that Diff Scope can tell which stories a change reaches.
  *
  * The serializer writes node_modules/.cache/sherlo/module-manifest.json ONLY when
  * the manifest is enabled - which the staged road does by setting
  * SHERLO_MODULE_MANIFEST=1 in the bundler subprocess env.
  *
- * BAIL-OPEN IS THE HEADLINE CONTRACT (SHERLO-1894 §2): a missing, unreadable, or
+ * BAIL-OPEN IS THE HEADLINE CONTRACT: a missing, unreadable, or
  * shape-invalid sidecar must NEVER fail or block a build. Every failure mode here
  * logs a WARNING and returns null; the caller proceeds to upload WITHOUT the
  * manifest. This reader never throws.
@@ -20,7 +20,7 @@ import path from 'path';
 import type { Platform } from '@sherlo/api-types';
 import logWarning from './logWarning';
 
-/** Validated shape of the manifest sidecar (SHERLO-1894 §1). */
+/** Validated shape of the manifest sidecar. */
 type ModuleManifest = {
   version: number;
   header: Record<string, unknown>;
@@ -59,7 +59,7 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
  * open internally (unrecognised graph shape, write error) and emit nothing at all.
  * Without this, {@link readValidatedModuleManifest} would pick up the LEFTOVER file
  * from an earlier platform and upload it under the current platform's manifest key -
- * silently attributing one platform's ancestor data to another (SHERLO-1894 §2).
+ * silently attributing one platform's ancestor data to another.
  *
  * The CLI calls this immediately before spawning each platform's bundler, so a
  * sidecar found afterward NECESSARILY came from that run. Absence then genuinely
@@ -187,7 +187,7 @@ function withBareKeys<T>(byStoryFile: Record<string, T>): Record<string, T> {
  * The number of stories THIS build's manifest carries - the "M" in every capture
  * plan "N of M stories" fraction. It is the count of story closures the
  * serializer recorded, keyed by story SOURCE FILE. This is the ONE definition of
- * M; both the live and dry-run capture plans (SHERLO-1919) count it through here
+ * M; both the live and dry-run capture plans count it through here
  * so the two modes can never disagree on the denominator.
  *
  * Note this counts the WHOLE bundle's story set, NOT the `--include` / `--exclude`

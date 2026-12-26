@@ -22,7 +22,7 @@ export type StillLimit = {
   lookEveryMs: number;
 };
 
-/** The numbers the spike on stopping early set: 10 seconds, 20 with something loading. */
+/** When a still screen ends the wait early: 10 seconds, 20 with something loading, which takes longer. */
 export const STILL_LIMIT: StillLimit = { stillMs: 10_000, loadingMs: 20_000, lookEveryMs: 1000 };
 
 /** A screen that sat still: how long into the wait it was found so, and what it showed. */

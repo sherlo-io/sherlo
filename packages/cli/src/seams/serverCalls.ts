@@ -514,7 +514,7 @@ export type NativeFolderFile = { path: string; hash: string };
 
 /**
  * The server's capture decision at `openBuild`, per platform - what the "📸 Capture plan"
- * block and the one-line "Diff Scope:" summary print (SHERLO-1919). THE ONE OPTIONAL FIELD ON
+ * block and the one-line "Diff Scope:" summary print. THE ONE OPTIONAL FIELD ON
  * `openBuild`'s answer: absent means the server made no decision (an older API, or Diff Scope
  * off) - the tool prints no plan block and closes straight to the Review link, exactly as it does
  * today. A platform absent from `platforms` gets the same silent treatment, one platform at a time.
@@ -756,9 +756,9 @@ export type ScriptedCall =
 
 /**
  * A call the pose could not answer, and the reason. Recorded rather than only thrown, because
- * two of the tool's own reads swallow every error they get (the bypass closer is best-effort by
- * ruling) - and a posed run that quietly carried on past a call it could not answer would print
- * a screen nobody could trust.
+ * two of the tool's own reads swallow every error they get (the bypass closer is best-effort, so
+ * that a failed read never fails a finished run) - and a posed run that quietly carried on past a
+ * call it could not answer would print a screen nobody could trust.
  */
 type UnscriptedCall = { call: string; problem: string };
 

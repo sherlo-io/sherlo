@@ -1,7 +1,6 @@
 /**
  * The fields the api accepts on a platform's build config at openBuild - the
- * input object type `BuildRunConfigPlatformInput` in sherlo-api
- * (`packages/api/src/graphql/schema/model/buildRun.graphql`). Hardcoded on
+ * input object type `BuildRunConfigPlatformInput` in the server's schema. Hardcoded on
  * purpose: a field the CLI invents that is not in this set fails openBuild in
  * production with "The variables input contains a field that is not defined for
  * input object type 'BuildRunConfigPlatformInput'", so both roads pin the keys

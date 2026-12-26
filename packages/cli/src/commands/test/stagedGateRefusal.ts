@@ -1,5 +1,5 @@
 /**
- * Staged gate-refusal parsing for the staged road of `sherlo test` (SHERLO-1707).
+ * Staged gate-refusal parsing for the staged road of `sherlo test`.
  *
  * When a staged openBuild's server-side gate resolves to anything other than
  * "fast" it throws a graphQL error whose MESSAGE carries a machine-parseable

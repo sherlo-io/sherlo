@@ -167,6 +167,7 @@ it('the same code is not tested twice', async () => {
   expect(same.output).toContain(same.value!.url);
   expect(world.service.uploads).toEqual([]);
   expect(variablesOf('openBuild')).toEqual([]);
+  expect(bundleQuestions()[0]).toMatchObject({ include: [], exclude: [] });
 
   // Platforms that name different tests, or one that names none, are tested as usual.
   answerSameCode({ ios: 5, android: 6 });
@@ -208,11 +209,6 @@ it('the same-code question carries the test scope', async () => {
   });
   expect(ios.buildSettingsDigest).not.toBe(buildSettingsDigest({}, 'ios'));
   expect(openedTest().buildSettingsDigests.ios).toBe(ios.buildSettingsDigest);
-
-  app({ devices: [IPHONE] });
-  await push();
-
-  expect(bundleQuestions().at(-1)).toMatchObject({ include: [], exclude: [] });
 });
 
 it("the server's refusal is read as sent", () => {

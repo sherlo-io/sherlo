@@ -199,7 +199,7 @@ async function uploadOrReuseBuildsAndRunTests({
 
   // ------------------------------------------------------------------
   // The base fingerprint is the caller's, taken once before anything was built
-  // or could load the Expo app config (SHERLO-1756; ./stagedRun).
+  // or could load the Expo app config, which changes what is hashed (./stagedRun).
   // Each platform's base fingerprint AND the `nativeFingerprint` wire value are
   // sourced from that single result. `nativeFingerprint` covers both platforms,
   // so every platform's result carries the same one, or undefined when the

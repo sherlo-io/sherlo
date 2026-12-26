@@ -73,7 +73,8 @@ const REGISTRY_LOADED_FLAG = '__sherloMockRegistryLoaded';
 }
 
 // Keys that a generated shim has actually registered via createMockable, i.e. modules
-// that are really mockable at runtime. Populated as shim modules are evaluated (FG-03).
+// that are really mockable at runtime. Populated as shim modules are evaluated, so a key the build
+// redirected nothing to is never in it.
 const shimmedKeys = new Set<string>();
 
 // Keys whose module was read while no mock of them was on. What the app built from such a read - an

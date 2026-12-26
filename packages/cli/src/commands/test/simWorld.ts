@@ -1,6 +1,5 @@
 /**
- * THE SIM WORLD - the declared app a sim-mode run tests instead of a real one
- * (sim-mode design section 1).
+ * THE SIM WORLD - the declared app a sim-mode run tests instead of a real one.
  *
  * The world is a SOURCE TREE, not a file. `sim-world/` holds one JSON file per
  * "source file" of the pretend app, at the path that module occupies:

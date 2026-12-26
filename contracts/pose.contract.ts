@@ -15,7 +15,7 @@
  * ------------------------------------------------------------------------
  * WHY THIS FILE HAS NO IMPORTS, AND MAY NEVER GROW ONE.
  *
- * A consumer copies this file - sherlo-tester today, sherlo-api's admin tool next - verbatim, into
+ * A consumer copies this file verbatim, into
  * a repository with no access to this one's internals. An import would make the copy unresolvable
  * the moment it landed, so every type is written out to primitives and string literals, and a
  * consumer's sync refuses a copy that contains an import at all.
@@ -1166,17 +1166,17 @@ export type BuildStatusAnswer = {
   /**
    * Build-wide Diff Scope capture accounting, mirrored off Build.diffScopeInfo (same shape already
    * used by BuildFragment/CloseBuildFragment elsewhere in the API). Absent on older API responses
-   * -> the closing message degrades to the generic "All stories passed" line (SHERLO-1962). A
-   * server-bypassed build (SHERLO-1959: the runner never ran because the server already knew every
-   * story's screenshot could be inherited) reports capturedSnapshotCount 0, inheritedSnapshotCount
-   * equal to the whole suite, and a per-platform `platforms.<platform>.reason` carrying the
-   * server's plain-prose explanation.
+   * -> the closing message degrades to the generic "All stories passed" line. A server-bypassed
+   * build (the runner never ran because the server already knew every story's screenshot could be
+   * inherited) reports capturedSnapshotCount 0, inheritedSnapshotCount equal to the whole suite,
+   * and a per-platform `platforms.<platform>.reason` carrying the server's plain-prose
+   * explanation.
    *
    * We read `platforms.<platform>.reason`, NOT `fullCaptureTriggerReason`. Per the API schema
    * (build.graphql) `reason` is the reviewed prose the CLI prints verbatim, while
    * `fullCaptureTriggerReason` is a machine enum code that (a) is only set for FULL captures and
    * so is always absent on a bypassed build - which is a partial capture by definition - and (b)
-   * would print a raw machine code if it ever were surfaced (SHERLO-1919/1963).
+   * would print a raw machine code if it ever were surfaced.
    */
   diffScopeInfo?: {
     capturedSnapshotCount?: number;
@@ -1296,11 +1296,10 @@ export type PushFacts = {
 
 /**
  * The server's capture decision at `openBuild`, per platform - what the "📸 Capture plan" block
- * and the one-line "Diff Scope:" summary print (SHERLO-1919). THE ONE OPTIONAL FIELD ON
- * `openBuild`'s answer: absent means the server made no decision (an older API, or Diff Scope off)
- * - the tool prints no plan block and closes straight to the Review link, exactly as it does
- * today. A platform absent from `platforms` gets the same silent treatment, one platform at a
- * time.
+ * and the one-line "Diff Scope:" summary print. THE ONE OPTIONAL FIELD ON `openBuild`'s answer:
+ * absent means the server made no decision (an older API, or Diff Scope off) - the tool prints no
+ * plan block and closes straight to the Review link, exactly as it does today. A platform absent
+ * from `platforms` gets the same silent treatment, one platform at a time.
  */
 export type PosedCaptureDecision = {
   /**

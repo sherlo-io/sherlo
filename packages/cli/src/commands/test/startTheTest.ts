@@ -110,13 +110,13 @@ export async function openAndEndTheTest({
 
   const url = getAppBuildUrl({ buildIndex, projectIndex, teamId });
 
-  // The API may close the build itself, without ever running it on a device
-  // (SHERLO-1959), when every story's screenshot can be inherited from the
-  // previous build. Detected off the openBuild COUNTS (the per-platform prose
-  // reason is not selected by BuildFragment, so it is unavailable here). Such a
-  // build has nothing to review and the review page cannot render its shape yet
-  // (SHERLO-1974), so - in BOTH modes - we withhold the review/build URL and
-  // print the compact bypassed closer instead (SHERLO-1952).
+  // The API may close the build itself, without ever running it on a device,
+  // when every story's screenshot can be inherited from the previous build.
+  // Detected off the openBuild COUNTS (the per-platform prose reason is not
+  // selected by BuildFragment, so it is unavailable here). Such a build has
+  // nothing to review and the review page cannot render its shape yet, so - in
+  // BOTH modes - we withhold the review/build URL and print the compact bypassed
+  // closer instead.
   // The row waits for the quick check, so its lines are the finished answer's. A joined run's row
   // was printed by joinTheRun, and it has no quick check to wait for.
   const quickCheckAnswer = joinKey
@@ -124,7 +124,7 @@ export async function openAndEndTheTest({
     : await waitForQuickCheck({ openBuildReturn, token, projectIndex, teamId });
   const serverBypassed = serverClosedTheTest(openBuildReturn, quickCheckAnswer);
 
-  // The test's row, with what it captures (SHERLO-1919) - read straight off the openBuild response,
+  // The test's row, with what it captures - read straight off the openBuild response,
   // no extra API call - then its ending (./closeTheRun).
   // How many pictures the plan takes sizes the default wait; a joined run's plan is unknown here.
   let picturesPlanned: number | undefined;
@@ -188,7 +188,7 @@ function countInBundleOf(
 
 /**
  * The test's row under the platforms' rows, saying what it captures - per platform, straight off
- * the openBuild response (SHERLO-1919): `Test 14     ✔ Started: 3 of 24 stories on 1 device
+ * the openBuild response: `Test 14     ✔ Started: 3 of 24 stories on 1 device
  * (Pixel 7)`, with the story files it captures under it, new and changed marked (../../render/runRows).
  * No extra API call: `captureScope` carries the captured set and `diffScopeInfo` the reason. Why a
  * partial capture took what it took is `npx sherlo view <n> --json`'s. The review link is the

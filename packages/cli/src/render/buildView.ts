@@ -1,5 +1,5 @@
 /**
- * THE BUILD-VIEW LINES (F5) - what `sherlo view` prints about one build, and its
+ * THE BUILD-VIEW LINES - what `sherlo view` prints about one build, and its
  * `--json` record, the one read-back of everything about a test.
  *
  * Pure, like the rest of `src/render/`: state in, bytes out. The command decides

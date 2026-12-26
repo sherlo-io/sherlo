@@ -94,8 +94,8 @@ export type BuildStatusResponse = {
      * Build-wide Diff Scope capture accounting, mirrored off Build.diffScopeInfo
      * (same shape already used by BuildFragment/CloseBuildFragment elsewhere in
      * the API). Absent on older API responses -> the closing message degrades to
-     * the generic "All stories passed" line (SHERLO-1962). A server-bypassed
-     * build (SHERLO-1959: the runner never ran because the server already knew
+     * the generic "All stories passed" line. A server-bypassed
+     * build (the runner never ran because the server already knew
      * every story's screenshot could be inherited) reports capturedSnapshotCount
      * 0, inheritedSnapshotCount equal to the whole suite, and a per-platform
      * `platforms.<platform>.reason` carrying the server's plain-prose explanation.
@@ -105,7 +105,7 @@ export type BuildStatusResponse = {
      * the CLI prints verbatim, while `fullCaptureTriggerReason` is a machine enum
      * code that (a) is only set for FULL captures and so is always absent on a
      * bypassed build - which is a partial capture by definition - and (b) would
-     * print a raw machine code if it ever were surfaced (SHERLO-1919/1963).
+     * print a raw machine code if it ever were surfaced.
      */
     diffScopeInfo?: {
       capturedSnapshotCount?: number;

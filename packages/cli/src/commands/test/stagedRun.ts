@@ -69,7 +69,7 @@ import { openAndEndTheTest } from './startTheTest';
  * The ONLY gate metadata the pre-bundle probe may send: the `none` derivation
  * marker, and nothing else. Nothing has been built at that point, so the probe
  * must not fabricate a single binary-identity dimension it cannot know without
- * opening an APK. SHERLO-1761 excludes none-marked dimensions from the identity
+ * opening an APK. The gate excludes none-marked dimensions from the identity
  * diff, so the gate rests this decision on the fingerprint match alone.
  */
 const PROBE_GATE_METADATA: GateMetadataInput = { derivedFrom: 'none' };
@@ -189,7 +189,7 @@ async function stagedRun(passedOptions: Options<THIS_COMMAND>): Promise<{ url: s
     );
   }
 
-  // 6. THE ROUTING GATE, before anything is built (SHERLO-1692). The fingerprint
+  // 6. THE ROUTING GATE, before anything is built. The fingerprint
   //    alone answers "can this commit reuse the registered base?", so a commit
   //    that needs a native build costs a single API call and no bundler run.
   const probeAnswers = await checkGate({

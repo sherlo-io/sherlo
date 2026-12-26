@@ -1,7 +1,7 @@
 /**
  * THE ONE ALGORITHM: derive the real-format module manifest from a sim world,
- * exactly as Metro's serializer derives one from source (sim-mode design
- * section 1). The server never learns a second manifest format -
+ * exactly as Metro's serializer derives one from source.
+ * The server never learns a second manifest format -
  * readModuleManifest / computeDiffScopeDecision run unchanged on what this
  * produces.
  *

@@ -8,7 +8,7 @@ export type EngineClass = 'hermes' | 'jsc';
 export type BundleFormat = 'hbc' | 'plain-js' | 'ram';
 
 /**
- * How a probe's gate metadata was derived (SHERLO-1761). Re-exported from the
+ * How a probe's gate metadata was derived. Re-exported from the
  * wire contract so the CLI and the gate name the derivations identically:
  *   - 'binary' - read out of a compiled APK/IPA (`sherlo test --android/--ios` registration).
  *   - 'source' - estimated from the source tree + JS bundle (the staged road).
@@ -37,7 +37,7 @@ export type GateMetadataInput = {
   /** Sherlo SDK protocol version BAKED into the binary - a binary-identity dimension. */
   sdkProtocolVersion?: string;
   /**
-   * SDK protocol version the JS bundle REQUIRES (SHERLO-1761 compat input, NOT
+   * SDK protocol version the JS bundle REQUIRES (a compatibility input, NOT
    * an identity dimension). Source-derivable, checked by the gate's compat rule
    * against the base APK's baked `sdkProtocolVersion`; never folded into the
    * identity diff. Absent -> the compat rule does not apply.

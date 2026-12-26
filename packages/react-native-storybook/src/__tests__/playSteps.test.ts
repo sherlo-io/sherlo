@@ -1,93 +1,37 @@
 // A scene reaches a screen with no address the way a member does: its steps tap a tab, then a row,
-// or open the app's own link, each once its target is on screen and drawn. A step that cannot be
-// played throws, naming the step. The app here is small: Discover with a tab bar, a chat list, a chat.
-
-// The type step lives in typeInto.ts; its tests are here, with the rest of the steps.
-
-const { views, scene, nativeTree, nativeTouch, textCommands } = vi.hoisted(() => ({
-  /** The text input's own commands, as the new architecture has them: every call is kept. */
-  textCommands: { calls: [] as unknown[][], available: true },
-  views: { now: undefined as unknown as () => any },
-  scene: { play: [] as unknown[], ready: undefined as unknown },
-  nativeTree: { readable: true },
-  /** The native module's touch: none (a native build without it) unless a test lays one. */
-  nativeTouch: {
-    tap: undefined as undefined | ((x: number, y: number, holdMs: number) => any),
-    /** The labeled views of every window, topmost first: what an alert's buttons are read from. */
-    windows: [] as { name: string; views: { label: string; frame: object }[] }[],
-  },
-}));
-/** The native module's swipe: none (a native build from before it) unless a test lays one. */
-const nativeSwipe = vi.hoisted(() => ({
-  swipe: undefined as undefined | ((...line: number[]) => any),
-}));
-
-vi.mock('../SherloModule', () => ({
-  default: {
-    holdAnimationsStill: async () => false,
-    tap: async (x: number, y: number, holdMs: number) =>
-      nativeTouch.tap ? nativeTouch.tap(x, y, holdMs) : null,
-    tapInWindow: async (x: number, y: number, holdMs: number) =>
-      nativeTouch.tap ? nativeTouch.tap(x, y, holdMs) : null,
-    swipe: async (...line: number[]) => (nativeSwipe.swipe ? nativeSwipe.swipe(...line) : null),
-    getWindowViews: async () => nativeTouch.windows,
-    getMode: () => 'testing',
-    getConfigOrDefault: () => ({}),
-    getInspectorData: async () => {
-      if (!nativeTree.readable) throw new Error('no view tree');
-      return { viewHierarchy: nativeNodeOf(views.now()), density: 1, fontScale: 1 };
-    },
-    getViewVisibility: async (testIDs: string[]) => {
-      const drawn = new Set<string>();
-      const collect = (view: View) => {
-        if (view.visible === false) return;
-        if (view.props?.testID) drawn.add(view.props.testID);
-        view.children?.forEach(collect);
-      };
-      collect(views.now());
-      return Object.fromEntries(testIDs.map((id) => [id, drawn.has(id) ? 'visible' : 'absent']));
-    },
-  },
-}));
-
-vi.mock('../textInputCommands', () => ({
-  textInputCommandsFor: () =>
-    textCommands.available
-      ? { setTextAndSelection: (...call: unknown[]) => textCommands.calls.push(call) }
-      : undefined,
-}));
-
-vi.mock('../helpers/RunnerBridge', () => ({ default: { log: vi.fn(), send: vi.fn() } }));
-
-vi.mock('../bundledScenes', () => ({
-  default: {
-    'chat--conversation': {
-      filePath: './src/chat.scenes.tsx',
-      sceneName: 'Conversation',
-      loadFile: () => ({
-        default: { scenes: { Conversation: { play: scene.play, ready: scene.ready } } },
-      }),
-    },
-  },
-}));
-
-import SherloModule from '../SherloModule';
-import { rememberStoryOfTheApp } from '../componentNames';
-import { activateMocksForStory } from '../storyMocks';
-import { __resetStorybookFactsForTests } from '../storybook/storybookFacts';
-import createMockable from '../mocking/createMockable';
-import { mock } from '../mocking/mockDeclaration';
-import { startStorybookHolding } from './mocking/storybookHolding';
-import { __resetRequestsInFlightForTests } from '../mocking/requestsInFlight';
-import { clearMocks } from '../mocking/registry';
-import { playSteps, SherloStepError, TAP_LOOKS_FOR_MS, testIDsOnScreen } from '../playSteps';
-import { reachedRoute } from '../reachedScreen';
-import type { InspectorDataNode, WalkedFiber } from '../sealedCore/seam';
-import { stabilizeOnceReady, storyAboutToRender } from '../storyReady';
-import { __setOpenURL, Platform } from './__mocks__/react-native';
-import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
+// type, swipe, or open the app's own link. The steps are played as the sealed core asks for them:
+// the host's `playSteps`, and `stabilize` in a test run. The phone is the React Native fake, the
+// app on screen is the fibers React would hold, and the scene is written into the generated list.
+import { afterEach, expect, it, vi } from 'vitest';
+import { version } from '../../package.json';
+import { __resetConnection, __resetPhone, __setPhone } from './__mocks__/react-native';
+import { writeSceneIntoBundle } from './writeSceneIntoBundle';
 
 const SCENE_ID = 'chat--conversation';
+const SCENE_FILE = './src/chat.scenes.tsx';
+const WINDOW = { x: 0, y: 0, width: 390, height: 844 };
+const SETTINGS = [3, 6, 500, 20_000, false, 0.02, true] as const;
+const INSETS = { top: 47, right: 0, bottom: 84, left: 0 };
+/** React Native's own new-architecture input component, whose commands set a field's text. */
+const INPUT_COMPONENT =
+  'react-native/Libraries/Components/TextInput/RCTSingelineTextInputNativeComponent';
+
+const globals = globalThis as Record<string, any>;
+
+afterEach(() => {
+  __resetPhone();
+  __resetConnection();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  for (const name of [
+    '__sherloDeclaredImports',
+    '__SHERLO_CORE__',
+    '__DEV__',
+    'nativeFabricUIManager',
+  ]) {
+    delete globals[name];
+  }
+});
 
 /** One view of the app: what React holds (props) and what native code draws (frame, visible). */
 type View = {
@@ -104,86 +48,16 @@ type View = {
   instance?: Record<string, any>;
 };
 
-let screen: 'discover' | 'chatList' | 'chat' = 'discover';
-const pressed: string[] = [];
-const WINDOW = { x: 0, y: 0, width: 390, height: 844 };
-/** The context providers wrapping the fake app's views, outermost first; none by default. */
-const safeArea: { providers: { context: unknown; value: object }[] } = { providers: [] };
-const INSETS = { top: 47, right: 0, bottom: 84, left: 0 };
-/** A spacing context of the same shape as the insets, which is not the safe area. */
-const SPACING_CONTEXT = { Provider: {}, displayName: 'SpacingContext' };
-
-/** What Pressability does with a responder's grant and release: `onPress` after a grant. */
-function pressable(name: string, onPress: () => void, delayPressInMs = 0): Record<string, any> {
-  let granted = false;
-  let pressedIn = false;
-  return {
-    onStartShouldSetResponder: () => true,
-    onResponderGrant: (event: any) => {
-      event.persist();
-      if (event.currentTarget == null) throw new Error('no currentTarget to measure');
-      granted = true;
-      setTimeout(() => (pressedIn = true), delayPressInMs);
-    },
-    onResponderRelease: () => {
-      if (!granted) throw new Error('Pressability: release without a grant');
-      pressed.push(`${name}${pressedIn ? '' : ' (released before press-in)'}`);
-      granted = false;
-      onPress();
-    },
-  };
-}
-
-let rowsOnScreen: { name: string; y: number; visible?: boolean }[] = [];
-
-function appViews(): View {
-  const tabBar: View = {
-    tag: 10,
-    frame: { x: 0, y: 760, width: 390, height: 84 },
-    children: [
-      { tag: 11, props: { testID: 'Discover' }, frame: { x: 0, y: 760, width: 97, height: 84 } },
-      {
-        tag: 12,
-        props: {
-          testID: 'Connections',
-          accessibilityLabel: 'Connections tab',
-          ...pressable('Connections', () => (screen = 'chatList')),
-        },
-        frame: { x: 195, y: 760, width: 97, height: 84 },
-      },
-    ],
-  };
-  const rows: View[] = rowsOnScreen.map((row, index) => ({
-    tag: 100 + index,
-    props: {
-      testID: 'connectionListItem',
-      ...pressable(`row ${row.name}`, () => (screen = 'chat'), 80),
-    },
-    frame: { x: 0, y: row.y, width: 390, height: 96 },
-    visible: row.visible,
-    children: [
-      {
-        tag: 200 + index,
-        type: 'RCTText',
-        text: row.name,
-        frame: { x: 80, y: row.y + 16, width: 200, height: 20 },
-      },
-    ],
-  }));
-  const body: Record<typeof screen, View[]> = {
-    discover: [{ tag: 2, props: { testID: 'discover.card' } }, tabBar],
-    chatList: [{ tag: 3, props: { testID: 'chatlist' }, children: rows }, tabBar],
-    chat: [{ tag: 4, props: { testID: 'chat.input.message' } }],
-  };
-  return { tag: 1, frame: WINDOW, children: body[screen] };
-}
+type Frame = NonNullable<View['frame']>;
+const frameAt = (y: number, height = 60, x = 195, width = 97): Frame => ({ x, y, width, height });
 
 /** The fibers React would hold for `view`: host fibers, with a composite where the view has one. */
-function fiberOf(view: View, parent: WalkedFiber | null): WalkedFiber {
-  const host: WalkedFiber = {
+function fiberOf(view: View, parent: any): any {
+  const props = view.props ?? {};
+  const host: any = {
     type: view.type ?? 'RCTView',
-    pendingProps: view.props ?? {},
-    memoizedProps: view.props ?? {},
+    pendingProps: props,
+    memoizedProps: props,
     stateNode: {
       canonical: { nativeTag: view.tag, publicInstance: { tag: view.tag, ...view.instance } },
     },
@@ -196,7 +70,7 @@ function fiberOf(view: View, parent: WalkedFiber | null): WalkedFiber {
     top.child = host;
     host.return = top;
   }
-  let previous: WalkedFiber | undefined;
+  let previous: any;
   for (const child of view.children ?? []) {
     const fiber = fiberOf(child, host);
     if (previous) previous.sibling = fiber;
@@ -209,7 +83,7 @@ function fiberOf(view: View, parent: WalkedFiber | null): WalkedFiber {
   return top;
 }
 
-function nativeNodeOf(view: View, parentFrame = WINDOW): InspectorDataNode {
+function nativeNodeOf(view: View, parentFrame: Frame = WINDOW): object {
   const frame = view.frame ?? parentFrame;
   return {
     id: view.tag,
@@ -220,41 +94,41 @@ function nativeNodeOf(view: View, parentFrame = WINDOW): InspectorDataNode {
   };
 }
 
+/** What the app shows now, on which route, under which context providers (outermost first). */
+type Screen = {
+  route: string[];
+  views: View[];
+  providers?: { context: unknown; value: object }[];
+  /** A fiber tree of its own in place of the one built from `views`. */
+  fibers?: (views: (parent: any) => any) => any;
+};
+
 /** The app: a navigation container's provider over the views of the screen now on. */
-function appRoot(): WalkedFiber {
-  const stateOf = {
-    discover: { index: 0, routes: [{ name: 'Discover' }] },
-    chatList: {
-      index: 0,
-      routes: [{ name: 'Chats', state: { index: 0, routes: [{ name: 'List' }] } }],
-    },
-    chat: {
-      index: 0,
-      routes: [
-        { name: 'Chats', state: { index: 1, routes: [{ name: 'List' }, { name: 'Chat' }] } },
-      ],
-    },
-  };
-  const props = { value: { getRootState: () => stateOf[screen] } };
-  const root: WalkedFiber = { type: () => null, pendingProps: props, memoizedProps: props };
+function appRoot(screen: Screen): any {
+  const stateOf = (route: string[]): any => ({
+    index: 0,
+    routes: [{ name: route[0], state: route.length > 1 ? stateOf(route.slice(1)) : undefined }],
+  });
+  const value = { getRootState: () => stateOf(screen.route) };
+  const root: any = { type: () => null, pendingProps: { value }, memoizedProps: { value } };
   // The views are built when asked, so they are always those of the screen now on.
+  const viewsUnder = (parent: any) => fiberOf({ tag: 1, children: screen.views }, parent);
   Object.defineProperty(root, 'child', {
     get: () => {
-      // The providers wrap the views, the first outermost: a context fiber, as React 19 renders it.
       let parent = root;
-      let top: WalkedFiber | undefined;
-      for (const { context, value } of safeArea.providers) {
-        const provider: WalkedFiber = {
+      let top: any;
+      for (const { context, value: given } of screen.providers ?? []) {
+        const provider: any = {
           type: context,
-          pendingProps: { value },
-          memoizedProps: { value },
+          pendingProps: { value: given },
+          memoizedProps: { value: given },
           return: parent,
         };
         if (parent === root) top = provider;
         else parent.child = provider;
         parent = provider;
       }
-      const built = fiberOf(views.now(), parent);
+      const built = screen.fibers?.(viewsUnder) ?? viewsUnder(parent);
       if (!top) return built;
       parent.child = built;
       return top;
@@ -263,886 +137,828 @@ function appRoot(): WalkedFiber {
   return root;
 }
 
-const nativeStabilize = vi.fn(async () => true);
-const native = { stabilize: nativeStabilize, getViewVisibility: SherloModule.getViewVisibility };
-
-function stabilize(): Promise<boolean> {
-  return stabilizeOnceReady(native, playSteps).stabilize(3, 6, 500, 20_000, false, 0.02, true);
-}
-
-beforeEach(() => {
+/**
+ * A freshly started app in testing mode with one scene about to be photographed, showing `screen`,
+ * whose fields the test changes as the app would.
+ */
+async function theApp(
+  scene: { play?: unknown[]; ready?: unknown },
+  screen: Partial<Screen> = {},
+  methods: Record<string, (...args: any[]) => unknown> = {},
+  platform = 'ios'
+) {
   vi.useFakeTimers();
-  screen = 'discover';
-  pressed.length = 0;
-  rowsOnScreen = [];
-  views.now = appViews;
-  nativeTree.readable = true;
-  nativeTouch.tap = undefined;
-  nativeTouch.windows = [];
-  nativeSwipe.swipe = undefined;
-  safeArea.providers = [];
-  scene.play = [];
-  scene.ready = undefined;
-  rememberStoryOfTheApp(appRoot());
-  __setOpenURL(async () => {});
-  nativeStabilize.mockClear();
-  __resetRequestsInFlightForTests();
-  storyAboutToRender(SCENE_ID);
-});
-
-afterEach(() => {
-  clearMocks();
-  __resetStorybookFactsForTests();
-  rememberStoryOfTheApp(undefined);
-  vi.useRealTimers();
-});
-
-/** Run `playSteps` to its end, letting the fake clock run. */
-async function played(): Promise<string[]> {
-  const result = playSteps(SCENE_ID);
-  const settled = result.then(
-    (steps) => steps,
-    (error) => error
-  );
-  await vi.advanceTimersByTimeAsync(15_000);
-  const outcome = await settled;
-  if (outcome instanceof Error) throw outcome;
-  return outcome;
+  globals.__DEV__ = true;
+  const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+  log.mockClear();
+  const shown: Screen = { route: ['Home'], views: [], ...screen };
+  const stabilized = vi.fn(async (..._settings: unknown[]) => true);
+  const tree = () => ({ tag: 1, frame: WINDOW, children: shown.views });
+  __resetPhone();
+  __setPhone({
+    constants: { mode: 'testing', nativeVersion: version },
+    methods: {
+      getInspectorData: async () =>
+        JSON.stringify({ viewHierarchy: nativeNodeOf(tree()), density: 1, fontScale: 1 }),
+      getViewVisibility: async (ids: string) => {
+        const drawn = new Set<string>();
+        const collect = (view: View) => {
+          if (view.visible === false) return;
+          if (view.props?.testID) drawn.add(view.props.testID);
+          view.children?.forEach(collect);
+        };
+        collect(tree());
+        return JSON.stringify(
+          Object.fromEntries(
+            (JSON.parse(ids) as string[]).map((id) => [id, drawn.has(id) ? 'visible' : 'absent'])
+          )
+        );
+      },
+      stabilize: stabilized,
+      ...methods,
+    },
+  });
+  vi.resetModules();
+  const phone = await import('./__mocks__/react-native');
+  phone.Platform.OS = platform;
+  // The same copy of the safe-area package the SDK now reads.
+  const { SafeAreaInsetsContext } = await import('react-native-safe-area-context');
+  await writeSceneIntoBundle(SCENE_ID, {
+    filePath: SCENE_FILE,
+    sceneName: 'Conversation',
+    title: 'Chat',
+    name: 'Conversation',
+    loadFile: () => ({ default: { scenes: { Conversation: scene } } }),
+  });
+  await import('../index');
+  (await import('../storyReady')).storyAboutToRender(SCENE_ID);
+  (await import('../componentNames')).rememberStoryOfTheApp(appRoot(shown));
+  const host = globals.__SHERLO_CORE__.installedWith;
+  return {
+    host,
+    safeArea: SafeAreaInsetsContext as any,
+    screen: shown,
+    stabilized,
+    openLinks: phone.__setOpenURL,
+    stabilize: (): Promise<boolean> => host.native.stabilize(...SETTINGS),
+    /** The lines Sherlo logged that hold `words`, without the package's prefix. */
+    lines: (words: string): string[] =>
+      log.mock.calls
+        .map(([line]) => String(line))
+        .filter((line) => line.includes(words))
+        .map((line) => line.slice(line.indexOf('scene '))),
+    logged: () => log.mock.calls.flat().join('\n'),
+    /** Play the steps to their end, the stopped clock moved past every limit of the scene. */
+    play: () => answered(host.playSteps(SCENE_ID) as Promise<any>),
+    /** What the scene's record says it threw. */
+    error: (): string | undefined => host.threwOf(SCENE_ID)?.message,
+  };
 }
 
-describe('a scene plays its steps', () => {
-  it('presses the tab, waits for the rows, presses the first, and is photographed on the chat', async () => {
-    scene.play = [{ tap: 'Connections' }, { tap: 'connectionListItem' }];
-    scene.ready = { testID: 'chat.input.message', requestsIdle: false };
+async function answered<T>(call: Promise<T>, ms = 15_000): Promise<T> {
+  await vi.advanceTimersByTimeAsync(ms);
+  return call;
+}
 
-    const steps = playSteps(SCENE_ID);
-    await vi.advanceTimersByTimeAsync(1_000);
-    // On the chat list, still loading: the row tap waits for a row.
-    expect(screen).toBe('chatList');
-    rowsOnScreen = [
-      { name: 'Ada', y: 100 },
-      { name: 'Bo', y: 196 },
-    ];
-    await vi.advanceTimersByTimeAsync(1_000);
+/** The line of the one step of a scene that could not be played. */
+const couldNot = (step: string, reason: string) =>
+  `Scene ${SCENE_ID} could not play step 1 of 1 (${step}): ${reason}`;
 
-    expect(await steps).toEqual(['tap testID "Connections"', 'tap testID "connectionListItem"']);
-    // Each tap held past the row's 80 ms press-in delay, as a finger's tap does.
-    expect(pressed).toEqual(['Connections', 'row Ada']);
-    expect(screen).toBe('chat');
-    expect(reachedRoute()).toEqual(['Chats', 'Chat']);
+const coveredBy = (by: string, touch = 'tap') =>
+  `the target is covered by ${by}, so the ${touch} never reached it. ` +
+  'Wait for the cover to close, or close it with a tap step before this one';
 
-    const settled = stabilize();
-    await vi.advanceTimersByTimeAsync(1_000);
-    expect(await settled).toBe(true);
-    expect(nativeStabilize).toHaveBeenCalledTimes(1);
-  });
+/** What the native touch answers: React saw it on the view tagged `hitTag`. */
+const hit = (hitTag: number, more: Record<string, unknown> = {}) => ({
+  reachedReact: true,
+  hitTag,
+  hitClass: 'RCTView',
+  missing: [] as string[],
+  ...more,
+});
 
-  it('taps the topmost visible match, the index-th one, a text and an accessibility label', async () => {
-    rowsOnScreen = [
-      { name: 'Hidden', y: 100, visible: false },
-      { name: 'Below', y: 900 },
-      { name: 'Cy', y: 300 },
-      { name: 'Bo', y: 196 },
-    ];
-    scene.play = [{ tap: { label: 'Connections tab' } }, { tap: 'connectionListItem' }];
-    await played();
-    expect(pressed).toEqual(['Connections', 'row Bo']);
-
-    screen = 'chatList';
-    scene.play = [{ tap: { testID: 'connectionListItem', index: 1 } }];
-    await played();
-    expect(pressed.at(-1)).toBe('row Cy');
-
-    screen = 'chatList';
-    scene.play = [{ tap: { text: 'Bo' } }];
-    await played();
-    expect(pressed.at(-1)).toBe('row Bo');
-  });
-
-  it("a tap that names an alert button's label is sent to the alert's window", async () => {
-    const touches: number[][] = [];
-    nativeTouch.tap = (x, y, holdMs) => {
+/** A phone whose touch is recorded and answers as `answer` does. */
+function touching(answer: () => unknown = () => hit(12)) {
+  const touches: number[][] = [];
+  return {
+    touches,
+    tap: async (x: number, y: number, holdMs: number) => {
       touches.push([x, y, holdMs]);
-      return { reachedReact: false, hitTag: -1, hitClass: 'UIAlertActionView', missing: [] };
-    };
-    nativeTouch.windows = [
-      {
-        name: '_UIAlertControllerShimPresenterWindow',
-        views: [{ label: 'Allow', frame: { x: 100, y: 400, width: 190, height: 44 } }],
+      return answer();
+    },
+  };
+}
+
+/** What Pressability does with a responder's grant and release: `onPress` after a grant. */
+function pressable(onPress: (inTime: boolean) => void, delayPressInMs = 0): Record<string, any> {
+  let granted = false;
+  let pressedIn = false;
+  return {
+    onStartShouldSetResponder: () => true,
+    onResponderGrant: (event: any) => {
+      event.persist();
+      if (event.currentTarget == null) throw new Error('no currentTarget to measure');
+      granted = true;
+      setTimeout(() => (pressedIn = true), delayPressInMs);
+    },
+    onResponderRelease: () => {
+      if (!granted) throw new Error('Pressability: release without a grant');
+      granted = false;
+      onPress(pressedIn);
+    },
+  };
+}
+
+/** The one view `Connections`, 60 points high at `y`, counting its presses in `pressed`. */
+const tab = (y: number, pressed: string[] = [], props: object = {}): View => ({
+  tag: 12,
+  props: { testID: 'Connections', ...pressable(() => pressed.push('Connections')), ...props },
+  frame: frameAt(y),
+});
+
+it('a tap presses the target it names', async () => {
+  const label = (tag: number, text: string, y: number): View => ({
+    tag,
+    type: 'RCTText',
+    text,
+    frame: { x: 80, y: y + 16, width: 200, height: 20 },
+  });
+  const row = (tag: number, name: string, y: number, visible?: boolean): View => ({
+    tag,
+    props: { testID: 'row' },
+    frame: { x: 0, y, width: 390, height: 96 },
+    visible,
+    children: [label(tag + 100, name, y)],
+  });
+  const views: View[] = [
+    row(20, 'Hidden', 100, false),
+    row(21, 'Below the fold', 900),
+    row(22, 'Cy', 300),
+    row(23, 'Bo', 196),
+    { tag: 24, props: { testID: 'tab', accessibilityLabel: 'Connections tab' } },
+  ];
+  // [the step's target, the point the touch lands on]
+  const rows: [unknown, number[]][] = [
+    ['row', [195, 244]],
+    [{ testID: 'row', index: 1 }, [195, 348]],
+    [{ text: 'Cy' }, [180, 326]],
+    [{ label: 'Connections tab' }, [195, 422]],
+  ];
+  for (const platform of ['ios', 'android']) {
+    for (const [target, point] of rows) {
+      let hitTag = 0;
+      const phone = touching(() => hit(hitTag));
+      const app = await theApp({ play: [{ tap: target }] }, { views }, phone, platform);
+      const byPoint: Record<string, number> = { '244': 23, '348': 22, '326': 122, '422': 24 };
+      hitTag = byPoint[String(point[1])];
+      expect((await app.play()).played, `${platform} ${JSON.stringify(target)}`).toHaveLength(1);
+      expect(app.error()).toBeUndefined();
+      // Held as a finger holds.
+      expect(phone.touches, `${platform} ${JSON.stringify(target)}`).toEqual([[...point, 150]]);
+    }
+  }
+
+  // With no native touch, the handlers a finger reaches: held past the row's press-in delay. A
+  // step waits for its view, so a list still loading is tapped once its rows are there.
+  const pressed: string[] = [];
+  const app = await theApp(
+    { play: [{ tap: 'Connections' }, { tap: 'connectionListItem' }] },
+    { route: ['Discover'] }
+  );
+  app.screen.views = [
+    {
+      tag: 12,
+      props: {
+        testID: 'Connections',
+        ...pressable(() => {
+          pressed.push('Connections');
+          app.screen.views = [];
+        }),
       },
-      { name: 'UIWindow', views: [] },
-    ];
-    scene.play = [{ tap: { label: 'Allow' } }];
-    await played();
-    expect(touches).toEqual([[195, 422, expect.any(Number)]]);
-
-    scene.play = [{ tap: { label: 'Delete' } }];
-    await expect(played()).rejects.toThrow(
-      'no view labeled "Delete" is on screen. Windows looked in, topmost first: _UIAlertControllerShimPresenterWindow, UIWindow'
-    );
-    expect(touches).toHaveLength(1);
-
-    // A testID or an index names a React view, never a pop-up's: no fallback to the first label.
-    scene.play = [{ tap: { label: 'Allow', index: 1 } }];
-    await expect(played()).rejects.toThrow('no visible view');
-    scene.play = [{ tap: { testID: 'allow', label: 'Allow' } }];
-    await expect(played()).rejects.toThrow('no visible view');
-    expect(touches).toHaveLength(1);
+      frame: frameAt(600),
+    },
+  ];
+  const played = app.host.playSteps(SCENE_ID);
+  await vi.advanceTimersByTimeAsync(1_000);
+  expect(pressed).toEqual(['Connections']);
+  app.screen.views = [
+    {
+      tag: 100,
+      props: {
+        testID: 'connectionListItem',
+        ...pressable((inTime) => pressed.push(`row ${inTime ? 'held' : 'released early'}`), 80),
+      },
+      frame: frameAt(100),
+    },
+  ];
+  expect(await answered(played)).toEqual({
+    played: [{ tap: 'Connections' }, { tap: 'connectionListItem' }],
   });
+  expect(pressed).toEqual(['Connections', 'row held']);
 
-  it('taps a view no responder answers for through the onPress above it', async () => {
-    const onPress = vi.fn();
-    views.now = () => ({
-      tag: 1,
-      frame: WINDOW,
-      children: [
-        {
-          tag: 5,
-          props: { testID: 'gh.button' },
-          frame: { x: 0, y: 0, width: 100, height: 40 },
-          composite: { onPress },
-        },
+  // A view no responder answers for (a gesture-handler button): the onPress above it.
+  const onPress = vi.fn();
+  const gesture = await theApp(
+    { play: [{ tap: 'gh.button' }] },
+    {
+      views: [
+        { tag: 5, props: { testID: 'gh.button' }, frame: frameAt(300), composite: { onPress } },
       ],
-    });
-    scene.play = [{ tap: 'gh.button' }];
-    await played();
-    expect(onPress).toHaveBeenCalledTimes(1);
-  });
+    }
+  );
+  await gesture.play();
+  expect(onPress).toHaveBeenCalledTimes(1);
+  const nothing = await theApp(
+    { play: [{ tap: 'card' }] },
+    { views: [{ tag: 2, props: { testID: 'card' } }] }
+  );
+  await nothing.play();
+  expect(nothing.error()).toBe(
+    couldNot(
+      'tap testID "card"',
+      'nothing at the view answers a tap (no responder and no onPress above it)'
+    )
+  );
 
-  it("a tap presses through the native touch at the target's centre, and a covered target or a phone that lacks the touch ends the step with its line", async () => {
-    const touches: number[][] = [];
-    let answer = {
-      reachedReact: true,
-      hitTag: 13,
-      hitClass: 'RCTParagraphComponentView',
-      missing: [] as string[],
+  // A screen with a navigation container of its own: the same button on the tab behind is not it.
+  const phone = touching(() => hit(31));
+  const nested = await theApp({ play: [{ tap: 'send' }] }, {}, phone);
+  const provider = (value: object, ...children: any[]) => {
+    const fiber: any = {
+      type: () => null,
+      pendingProps: { value },
+      memoizedProps: { value },
+      child: children[0],
     };
-    nativeTouch.tap = async (x, y, holdMs) => {
-      touches.push([x, y, holdMs]);
-      return answer;
-    };
-    views.now = () => ({
-      tag: 1,
-      frame: WINDOW,
-      children: [
-        {
-          tag: 12,
-          props: { testID: 'Connections', ...pressable('Connections', () => {}) },
-          frame: { x: 195, y: 600, width: 97, height: 60 },
-          children: [
-            {
-              tag: 13,
-              type: 'RCTText',
-              text: 'Connections',
-              frame: { x: 205, y: 620, width: 77, height: 20 },
-            },
-          ],
-        },
-        {
-          tag: 99,
-          props: { testID: 'modal.backdrop' },
-          frame: { x: 0, y: 0, width: 390, height: 300 },
-        },
-      ],
+    children.forEach((child, index) => {
+      child.return = fiber;
+      child.sibling = children[index + 1];
     });
-    scene.play = [{ tap: 'Connections' }];
-
-    // The touch lands on the label inside the target, held as a finger holds: the step is done,
-    // and no synthetic press is made beside it.
-    expect(await played()).toEqual(['tap testID "Connections"']);
-    expect(touches).toEqual([[243.5, 630, 150]]);
-    expect(pressed).toEqual([]);
-
-    const failed = async () => (await played().catch((thrown) => thrown)).message;
-    const frame = `Scene ${SCENE_ID} could not play step 1 of 1 (tap testID "Connections"): `;
-    const covered = (by: string) =>
-      `the target is covered by ${by}, so the tap never reached it. ` +
-      'Wait for the cover to close, or close it with a tap step before this one';
-    answer = { ...answer, hitTag: 99, hitClass: 'RCTViewComponentView' };
-    expect(await failed()).toBe(frame + covered('testID "modal.backdrop"'));
-    // A native view over the app (no React view, no React recognizer) is named by its class.
-    answer = { reachedReact: false, hitTag: -1, hitClass: 'UITransitionView', missing: [] };
-    expect(await failed()).toBe(frame + covered('UITransitionView'));
-    answer = { reachedReact: false, hitTag: -1, hitClass: '', missing: ['UIEvent._setHIDEvent:'] };
-    expect(await failed()).toBe(
-      frame +
-        'Sherlo cannot tap on iOS 26.2 yet. Update Sherlo, or report it to Sherlo if the newest Sherlo still says this'
+    return fiber;
+  };
+  const send = (tag: number, y: number) =>
+    fiberOf({ tag, props: { testID: 'send' }, frame: frameAt(y) }, null);
+  const screenOf = (name: string, key: string, ...children: any[]) =>
+    provider({ name, key }, ...children);
+  const containerOf = (state: object, ...children: any[]) =>
+    provider({ getRootState: () => state }, ...children);
+  nested.screen.views = [
+    { tag: 30, frame: frameAt(100) },
+    { tag: 31, frame: frameAt(500) },
+  ];
+  nested.screen.fibers = () =>
+    containerOf(
+      { index: 0, routes: [{ name: 'index', key: 'index-1' }] },
+      screenOf(
+        'index',
+        'index-1',
+        containerOf(
+          {
+            type: 'tab',
+            index: 1,
+            routes: [
+              { name: 'Home', key: 'Home-2' },
+              { name: 'Chat', key: 'Chat-3' },
+            ],
+          },
+          screenOf('Home', 'Home-2', send(30, 100)),
+          screenOf('Chat', 'Chat-3', send(31, 500))
+        )
+      )
     );
-    expect(pressed).toEqual([]);
-  });
+  await nested.play();
+  expect(nested.error()).toBeUndefined();
+  expect(phone.touches).toEqual([[243.5, 530, 150]]);
+});
 
-  it('a touch inside the target that no React recognizer took is no cover: the synthetic press stands in', async () => {
-    tabAt(600);
-    nativeTouch.tap = async () => ({
-      reachedReact: false,
-      hitTag: 12,
-      hitClass: 'RCTViewComponentView',
-      missing: [],
-    });
-    scene.play = [{ tap: 'Connections' }];
-    expect(await played()).toEqual(['tap testID "Connections"']);
-    expect(pressed).toEqual(['Connections']);
-  });
+it('a covered or unlocatable target ends the step naming what was hit', async () => {
+  const pressed: string[] = [];
+  const views: View[] = [
+    {
+      ...tab(600, pressed),
+      children: [{ tag: 13, type: 'RCTText', text: 'Connections', frame: frameAt(620, 20) }],
+    },
+    { tag: 99, props: { testID: 'modal.backdrop' }, frame: frameAt(0, 300, 0, 390) },
+    { tag: 98, frame: frameAt(0, 10) },
+  ];
+  const iosCannot =
+    'Sherlo cannot tap on iOS 26.2 yet. Update Sherlo, or report it to Sherlo if the newest Sherlo still says this';
+  // [the platform, what the touch answered, the step's reason]
+  const rows: [string, object, string][] = [
+    ['ios', hit(99), coveredBy('testID "modal.backdrop"')],
+    ['ios', hit(98), coveredBy('RCTView')],
+    [
+      'ios',
+      hit(-1, { reachedReact: false, hitClass: 'UITransitionView' }),
+      coveredBy('UITransitionView'),
+    ],
+    [
+      'ios',
+      hit(-1, { reachedReact: false, hitClass: '', missing: ['UIEvent._setHIDEvent:'] }),
+      iosCannot,
+    ],
+    ['android', hit(99), coveredBy('testID "modal.backdrop"')],
+    [
+      'android',
+      hit(-1, { reachedReact: false, hitClass: 'android.widget.PopupWindow$PopupDecorView' }),
+      coveredBy('android.widget.PopupWindow$PopupDecorView'),
+    ],
+  ];
+  for (const [platform, answer, reason] of rows) {
+    const app = await theApp(
+      { play: [{ tap: 'Connections' }] },
+      { views },
+      touching(() => answer),
+      platform
+    );
+    expect(await app.play()).toEqual({ played: [] });
+    expect(app.error(), reason).toBe(couldNot('tap testID "Connections"', reason));
+  }
+  expect(pressed).toEqual([]);
 
-  it("a long-press holds the native touch on the target's centre for its hold time", async () => {
-    tabAt(600);
-    const touches: number[][] = [];
-    nativeTouch.tap = async (x, y, holdMs) => {
-      touches.push([x, y, holdMs]);
-      return { reachedReact: true, hitTag: 12, hitClass: 'RCTViewComponentView', missing: [] };
+  // A touch on a view inside the target is a tap of the target, and the line says what it hit.
+  const inside = await theApp(
+    { play: [{ tap: 'Connections' }] },
+    { views },
+    touching(() => hit(13))
+  );
+  await inside.play();
+  expect(inside.error()).toBeUndefined();
+  expect(pressed).toEqual([]);
+  expect(inside.lines(' tap by ')).toEqual([
+    `scene ${SCENE_ID} step 1 of 1 tap by native touch at 243.5,630 target 12 hitClass RCTView hitTag 13 reachedReact true`,
+  ]);
+
+  // A touch no React recognizer took, inside the target, is no cover: the press handler is called.
+  const untaken = await theApp(
+    { play: [{ tap: 'Connections' }] },
+    { views: [tab(600, pressed)] },
+    touching(() => hit(12, { reachedReact: false }))
+  );
+  await untaken.play();
+  expect(untaken.error()).toBeUndefined();
+  expect(pressed).toEqual(['Connections']);
+  expect(untaken.lines(' tap by ')).toEqual([
+    `scene ${SCENE_ID} step 1 of 1 tap by synthetic press at 243.5,630 target 12 hitClass RCTView hitTag 12 reachedReact false`,
+  ]);
+
+  // A swipe is stopped the same way, and needs a place on screen it can read.
+  const swipe = { swipe: { testID: 'Connections', direction: 'left' } };
+  const covered = await theApp({ play: [swipe] }, { views }, { swipe: async () => hit(99) });
+  await covered.play();
+  expect(covered.error()).toBe(
+    couldNot('swipe left testID "Connections"', coveredBy('testID "modal.backdrop"', 'swipe'))
+  );
+  const unreadable = await theApp(
+    { play: [swipe] },
+    { views },
+    {
+      swipe: async () => hit(12),
+      getInspectorData: async () => {
+        throw new Error('no view tree');
+      },
+    }
+  );
+  await unreadable.play();
+  expect(unreadable.error()).toBe(
+    couldNot(
+      'swipe left testID "Connections"',
+      'the view has no readable position on screen, so it could not be swiped. Point the step at a view that is on screen.'
+    )
+  );
+});
+
+it('a tap on an alert or pop-up button reaches the window that holds it', async () => {
+  const allow = { label: 'Allow', frame: { x: 100, y: 400, width: 190, height: 44 } };
+  const alert = { name: '_UIAlertControllerShimPresenterWindow', views: [allow] };
+  const app = {
+    name: 'UIWindow',
+    views: [{ label: 'Allow', frame: { x: 100, y: 100, width: 190, height: 44 } }],
+  };
+  // [the windows, topmost first; the place of the one touched]
+  const rows: [object[], number][] = [
+    // The app has an "Allow" of its own under the alert, which covers it.
+    [[alert, app], 0],
+    // A higher window of the alert's own class covers its point: the touch names its place.
+    [[{ name: alert.name, views: [] }, alert, app], 1],
+  ];
+  for (const [windows, place] of rows) {
+    const touches: unknown[][] = [];
+    const popup = await theApp(
+      { play: [{ tap: { label: 'Allow' } }] },
+      {},
+      {
+        getWindowViews: async () => JSON.stringify(windows),
+        tapInWindow: async (x, y, _holdMs, windowIndex) => {
+          touches.push([x, y, windowIndex]);
+          return hit(-1, { reachedReact: false, hitClass: 'UIAlertActionView' });
+        },
+      }
+    );
+    expect(await popup.play()).toEqual({ played: [{ tap: 'Allow' }] });
+    expect(touches).toEqual([[195, 422, place]]);
+  }
+
+  const windows = {
+    getWindowViews: async () => JSON.stringify([alert, { name: 'UIWindow', views: [] }]),
+  };
+  const absent = await theApp({ play: [{ tap: { label: 'Delete' } }] }, {}, windows);
+  const failure = absent.stabilize().then(
+    () => undefined,
+    (error: Error) => error.message
+  );
+  expect(await answered(failure)).toBe(
+    couldNot(
+      'tap label "Delete"',
+      'no visible view with label "Delete" after 5 s. no view labeled "Delete" is on screen. ' +
+        'Windows looked in, topmost first: _UIAlertControllerShimPresenterWindow, UIWindow'
+    )
+  );
+  // A testID or an index names a view of the app, never a pop-up's button.
+  for (const target of [
+    { label: 'Allow', index: 1 },
+    { testID: 'allow', label: 'Allow' },
+  ]) {
+    const named = await theApp({ play: [{ tap: target }] }, {}, windows);
+    expect(await named.play()).toMatchObject({ played: [], limitMs: 5_000 });
+  }
+});
+
+it("a target under the phone's bars or off screen fails with that reason", async () => {
+  const reason = couldNot(
+    'tap testID "Connections"',
+    "the view is there but under the phone's bars or off screen, so a tap cannot reach it; keep it inside the safe area"
+  );
+  /** Stands for the context of the safe-area package, the copy the SDK reads. */
+  const SAFE_AREA = 'the safe area';
+  /** Stands for its `Provider`, which React 18 renders. */
+  const SAFE_AREA_PROVIDER = 'the safe area provider';
+  const real = { context: SAFE_AREA, value: INSETS };
+  const none = { top: 0, right: 0, bottom: 0, left: 0 };
+  // [what is there, the view's top, the providers above it, whether the tap reaches it]
+  const rows: [string, number, { context: unknown; value: object }[], boolean][] = [
+    ['under the status bar', -10, [real], false],
+    ['under the home indicator', 780, [real], false],
+    ['off screen', 900, [], false],
+    ['inside the safe area', 676, [real], true],
+    ['with no provider', 780, [], true],
+    ['under a React 18 provider', 780, [{ context: SAFE_AREA_PROVIDER, value: INSETS }], false],
+    [
+      'under a second copy of the package',
+      780,
+      [{ context: { Provider: {}, displayName: 'SafeAreaInsetsContext' }, value: INSETS }],
+      false,
+    ],
+    [
+      'under a context of the same shape that is not the safe area',
+      780,
+      [{ context: { Provider: {}, displayName: 'SpacingContext' }, value: INSETS }],
+      true,
+    ],
+    [
+      'under a nearer provider with no bars',
+      780,
+      [real, { context: SAFE_AREA, value: none }],
+      true,
+    ],
+  ];
+  for (const [there, y, providers, reached] of rows) {
+    const pressed: string[] = [];
+    const app = await theApp({ play: [{ tap: 'Connections' }] }, { views: [tab(y, pressed)] });
+    const stand: Record<string, unknown> = {
+      [SAFE_AREA]: app.safeArea,
+      [SAFE_AREA_PROVIDER]: app.safeArea.Provider,
     };
-    scene.play = [{ longPress: 'Connections' }];
+    app.screen.providers = providers.map(({ context, value }) => ({
+      context: stand[context as string] ?? context,
+      value,
+    }));
+    await app.play();
+    expect(app.error(), there).toBe(reached ? undefined : reason);
+    expect(pressed, there).toEqual(reached ? ['Connections'] : []);
+  }
 
-    expect(await played()).toEqual(['long-press testID "Connections"']);
-    expect(touches).toHaveLength(1);
-    expect(touches[0][2]).toBe(800);
-    expect(pressed).toEqual([]);
-  });
+  // The view may still move into reach: it is given the whole 5 seconds.
+  const late = await theApp({ play: [{ tap: 'Connections' }] }, { views: [tab(900)] });
+  const played = late.host.playSteps(SCENE_ID);
+  await vi.advanceTimersByTimeAsync(4_800);
+  expect(late.error()).toBeUndefined();
+  await answered(played, 400);
+  expect(late.error()).toBe(reason);
+});
 
-  it('a long-press with no native touch calls the nearest onLongPress, held 800 ms', async () => {
-    const longPressed: string[] = [];
-    views.now = () => ({
-      tag: 1,
-      frame: WINDOW,
-      children: [
+it('a long press holds the touch, or calls the nearest long-press handler', async () => {
+  const phone = touching();
+  const pressed: string[] = [];
+  const touched = await theApp(
+    { play: [{ longPress: 'Connections' }] },
+    { views: [tab(600, pressed)] },
+    phone
+  );
+  expect(await touched.play()).toEqual({ played: [{ longPress: 'Connections' }] });
+  expect(phone.touches).toEqual([[243.5, 630, 800]]);
+  expect(pressed).toEqual([]);
+
+  const longPressed: string[] = [];
+  const handled = await theApp(
+    { play: [{ longPress: 'Row' }] },
+    {
+      views: [
         {
           tag: 12,
           props: { testID: 'Row', onLongPress: () => longPressed.push('Row') },
-          frame: { x: 195, y: 600, width: 97, height: 60 },
+          frame: frameAt(600),
         },
       ],
-    });
-    scene.play = [{ longPress: 'Row' }];
-
-    expect(await played()).toEqual(['long-press testID "Row"']);
-    expect(longPressed).toEqual(['Row']);
-  });
-
-  it("typed text reaches the field's change handler and shows in the field", async () => {
-    const changed: string[] = [];
-    const shown: Record<string, unknown>[] = [];
-    views.now = () => ({
-      tag: 1,
-      frame: WINDOW,
-      children: [
-        {
-          tag: 30,
-          type: 'RCTSinglelineTextInputView',
-          props: {
-            testID: 'chat.input.message',
-            mostRecentEventCount: 4,
-            onChange: (event: any) => changed.push(event.nativeEvent.text),
-          },
-          instance: { setNativeProps: (props: Record<string, unknown>) => shown.push(props) },
-          frame: { x: 0, y: 700, width: 390, height: 44 },
-        },
-      ],
-    });
-    scene.play = [{ type: { testID: 'chat.input.message', text: 'On my way' } }];
-
-    expect(await played()).toEqual(['type testID "chat.input.message"']);
-    expect(changed).toEqual(['On my way']);
-    expect(shown).toEqual([{ text: 'On my way' }]);
-  });
-
-  describe('on the new architecture', () => {
-    const fabric = globalThis as { nativeFabricUIManager?: unknown };
-    const field = (instance: Record<string, any>, changed: string[]) => {
-      views.now = () => ({
-        tag: 1,
-        frame: WINDOW,
-        children: [
-          {
-            tag: 30,
-            type: 'RCTSinglelineTextInputView',
-            props: {
-              testID: 'chat.input.message',
-              mostRecentEventCount: 4,
-              onChange: (event: any) => changed.push(event.nativeEvent.text),
-            },
-            instance,
-            frame: { x: 0, y: 700, width: 390, height: 44 },
-          },
-        ],
-      });
-      scene.play = [{ type: { testID: 'chat.input.message', text: 'On my way' } }];
-    };
-
-    beforeEach(() => {
-      fabric.nativeFabricUIManager = {};
-      textCommands.calls = [];
-      textCommands.available = true;
-    });
-    afterEach(() => {
-      delete fabric.nativeFabricUIManager;
-    });
-
-    it("a type step on the new architecture sets the field's text through the text input's own command", async () => {
-      const changed: string[] = [];
-      const shown: unknown[] = [];
-      field({ setNativeProps: (props: unknown) => shown.push(props) }, changed);
-
-      expect(await played()).toEqual(['type testID "chat.input.message"']);
-      expect(textCommands.calls).toHaveLength(1);
-      expect(textCommands.calls[0].slice(1)).toEqual([4, 'On my way', -1, -1]);
-      expect(shown).toEqual([]);
-      expect(changed).toEqual(['On my way']);
-    });
-
-    it('a type step with no command and no setNativeProps ends with its line, never the typed text', async () => {
-      textCommands.available = false;
-      field({}, []);
-      const error = await played().catch((thrown) => thrown);
-      expect(error.message).toBe(
-        `Scene ${SCENE_ID} could not play step 1 of 1 (type testID "chat.input.message"): ` +
-          'this text field takes no native text, so nothing could be typed. Update React Native or point the step at another field.'
-      );
-      expect(error.message).not.toContain('On my way');
-    });
-  });
-
-  it('a type step aimed at a view that is no text field ends with its line', async () => {
-    tabAt(600);
-    scene.play = [{ type: { testID: 'Connections', text: 'secret words' } }];
-    const error = await played().catch((thrown) => thrown);
-    expect(error.message).toBe(
-      `Scene ${SCENE_ID} could not play step 1 of 1 (type testID "Connections"): ` +
-        "not a text field, so nothing could be typed. Point the step at the text field's testID."
-    );
-    expect(error.message).not.toContain('secret words');
-  });
-
-  it("an Android tap presses through the native touch at the target's centre, and a covered target ends the step with its line", async () => {
-    const touches: number[][] = [];
-    let answer = {
-      reachedReact: true,
-      hitTag: 12,
-      hitClass: 'com.facebook.react.views.view.ReactViewGroup',
-      missing: [] as string[],
-    };
-    nativeTouch.tap = async (x, y, holdMs) => {
-      touches.push([x, y, holdMs]);
-      return answer;
-    };
-    views.now = () => ({
-      tag: 1,
-      frame: WINDOW,
-      children: [
-        {
-          tag: 12,
-          props: { testID: 'Connections', ...pressable('Connections', () => {}) },
-          frame: { x: 195, y: 600, width: 97, height: 60 },
-        },
-        {
-          tag: 99,
-          props: { testID: 'modal.backdrop' },
-          frame: { x: 0, y: 0, width: 390, height: 300 },
-        },
-      ],
-    });
-    scene.play = [{ tap: 'Connections' }];
-    Platform.OS = 'android';
-    try {
-      // The touch lands on the target and is held as a finger holds: no synthetic press beside it.
-      expect(await played()).toEqual(['tap testID "Connections"']);
-      expect(touches).toEqual([[243.5, 630, 150]]);
-      expect(pressed).toEqual([]);
-
-      const failed = async () => (await played().catch((thrown) => thrown)).message;
-      const frame = `Scene ${SCENE_ID} could not play step 1 of 1 (tap testID "Connections"): `;
-      const covered = (by: string) =>
-        `the target is covered by ${by}, so the tap never reached it. ` +
-        'Wait for the cover to close, or close it with a tap step before this one';
-      answer = { ...answer, hitTag: 99 };
-      expect(await failed()).toBe(frame + covered('testID "modal.backdrop"'));
-      answer = {
-        reachedReact: false,
-        hitTag: -1,
-        hitClass: 'android.widget.PopupWindow$PopupDecorView',
-        missing: [],
-      };
-      expect(await failed()).toBe(frame + covered('android.widget.PopupWindow$PopupDecorView'));
-      expect(pressed).toEqual([]);
-    } finally {
-      Platform.OS = 'ios';
     }
-  });
-
-  it('a tap step logs one line with how it pressed, the point and what the touch hit', async () => {
-    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
-    const tapLines = () =>
-      log.mock.calls.map(([line]) => String(line)).filter((line) => line.includes(' tap by '));
-    scene.play = [{ tap: 'Connections' }];
-
-    // The native touch reached React: one line with the point, the target and the answer.
-    tabAt(600);
-    nativeTouch.tap = async () => ({
-      reachedReact: true,
-      hitTag: 12,
-      hitClass: 'RCTViewComponentView',
-      missing: [],
-    });
-    await played();
-    expect(tapLines()).toEqual([
-      '@sherlo/react-native-storybook: the bundler line scene chat--conversation step 1 of 1 tap by native touch at 243.5,630 target 12 hitClass RCTViewComponentView hitTag 12 reachedReact true',
-    ]);
-
-    // The touch answered null: the synthetic press.
-    log.mockClear();
-    nativeTouch.tap = async () => null;
-    await played();
-    expect(tapLines()).toEqual([
-      '@sherlo/react-native-storybook: the bundler line scene chat--conversation step 1 of 1 tap by synthetic press at 243.5,630 target 12',
-    ]);
-
-    // The touch landed inside the target and no recognizer took it, and no responder is on the
-    // way up: the nearest onPress answers.
-    log.mockClear();
-    const onPress = vi.fn();
-    views.now = () => ({
-      tag: 1,
-      frame: WINDOW,
-      children: [
-        {
-          tag: 12,
-          props: { testID: 'Connections', onPress },
-          frame: { x: 195, y: 600, width: 97, height: 60 },
-        },
-      ],
-    });
-    nativeTouch.tap = async () => ({
-      reachedReact: false,
-      hitTag: 12,
-      hitClass: 'RCTViewComponentView',
-      missing: [],
-    });
-    await played();
-    expect(onPress).toHaveBeenCalledTimes(1);
-    expect(tapLines()).toEqual([
-      '@sherlo/react-native-storybook: the bundler line scene chat--conversation step 1 of 1 tap by the nearest onPress at 243.5,630 target 12 hitClass RCTViewComponentView hitTag 12 reachedReact false',
-    ]);
-    log.mockRestore();
-  });
-
-  it('a swipe drags the native touch across the target in its direction', async () => {
-    swipeRows();
-    const swipes: number[][] = [];
-    nativeSwipe.swipe = async (...line: number[]) => {
-      swipes.push(line);
-      return {
-        reachedReact: true,
-        hitTag: line[1] < 300 ? 50 : 51,
-        hitClass: 'RCTView',
-        missing: [],
-      };
-    };
-    scene.play = [
-      { swipe: { testID: 'row', direction: 'left' } },
-      { swipe: { testID: 'row', direction: 'right', index: 1 } },
-      { swipe: { testID: 'row', direction: 'up' } },
-      { swipe: { testID: 'row', direction: 'down', index: 1 } },
-    ];
-
-    expect(await played()).toEqual([
-      'swipe left testID "row"',
-      'swipe right testID "row" #1',
-      'swipe up testID "row"',
-      'swipe down testID "row" #1',
-    ]);
-    // From the row's middle most of the way to its edge, at a finger's pace.
-    expect(swipes).toEqual([
-      [195, 250, 19.5, 250, 300],
-      [195, 350, 370.5, 350, 300],
-      [195, 250, 195, 205, 300],
-      [195, 350, 195, 395, 300],
-    ]);
-    expect(pressed).toEqual([]);
-  });
-
-  it('a swipe on a phone whose Sherlo has no swipe ends with its line', async () => {
-    swipeRows();
-    scene.play = [{ swipe: { testID: 'row', direction: 'left' } }];
-    const failed = async () => (await played().catch((thrown) => thrown)).message;
-    const frame = `Scene ${SCENE_ID} could not play step 1 of 1 (swipe left testID "row"): `;
-
-    expect(await failed()).toBe(
-      frame + 'this app was built before swipes existed. Rebuild it with the newest Sherlo.'
-    );
-    // An iOS that lacks the touch's private calls ends the step as a tap does.
-    nativeSwipe.swipe = async () => ({
-      reachedReact: false,
-      hitTag: -1,
-      hitClass: '',
-      missing: ['UITouch.setPhase:'],
-    });
-    expect(await failed()).toBe(
-      frame +
-        'Sherlo cannot swipe on iOS 26.2 yet. Update Sherlo, or report it to Sherlo if the newest Sherlo still says this'
-    );
-  });
-
-  it('a swipe whose target is covered, or whose place on screen cannot be read, ends with its line', async () => {
-    swipeRows();
-    scene.play = [{ swipe: { testID: 'row', direction: 'left' } }];
-    nativeSwipe.swipe = async () => ({
-      reachedReact: true,
-      hitTag: 99,
-      hitClass: 'RCTView',
-      missing: [],
-    });
-    const failed = async () => (await played().catch((thrown) => thrown)).message;
-    const frame = `Scene ${SCENE_ID} could not play step 1 of 1 (swipe left testID "row"): `;
-
-    expect(await failed()).toBe(
-      frame +
-        'the target is covered by testID "toast", so the swipe never reached it. ' +
-        'Wait for the cover to close, or close it with a tap step before this one'
-    );
-    nativeTree.readable = false;
-    expect(await failed()).toBe(
-      frame +
-        'the view has no readable position on screen, so it could not be swiped. Point the step at a view that is on screen.'
-    );
-  });
+  );
+  expect(await handled.play()).toEqual({ played: [{ longPress: 'Row' }] });
+  expect(longPressed).toEqual(['Row']);
 });
 
-/** The app is two rows `row`, 100 points high, at y 200 and 300, and a toast at the top. */
-function swipeRows(): void {
-  const row = (tag: number, y: number): View => ({
-    tag,
-    props: { testID: 'row' },
-    frame: { x: 0, y, width: 390, height: 100 },
-  });
-  views.now = () => ({
-    tag: 1,
-    frame: WINDOW,
-    children: [
-      row(50, 200),
-      row(51, 300),
-      { tag: 99, props: { testID: 'toast' }, frame: { x: 0, y: 100, width: 390, height: 60 } },
-    ],
-  });
-}
-
-/** The app is the one tab `Connections`, its top at `y`, 60 points high. */
-function tabAt(y: number): void {
-  views.now = () => ({
-    tag: 1,
-    frame: WINDOW,
-    children: [
-      {
-        tag: 12,
-        props: { testID: 'Connections', ...pressable('Connections', () => {}) },
-        frame: { x: 195, y, width: 97, height: 60 },
+it('a swipe drags from the middle toward the edge in its direction', async () => {
+  const row = (tag: number, frame: Frame): View => ({ tag, props: { testID: 'row' }, frame });
+  const views = [
+    row(50, { x: 0, y: 200, width: 390, height: 100 }),
+    row(51, { x: 100, y: 400, width: 200, height: 40 }),
+  ];
+  const swipes: number[][] = [];
+  const app = await theApp(
+    {
+      play: ['left', 'right', 'up', 'down'].flatMap((direction) => [
+        { swipe: { testID: 'row', direction } },
+        { swipe: { testID: 'row', direction, index: 1 } },
+      ]),
+    },
+    { views },
+    {
+      swipe: async (...line: number[]) => {
+        swipes.push(line);
+        return hit(line[1] < 350 ? 50 : 51);
       },
-    ],
-  });
-}
+    }
+  );
+  await app.play();
+  expect(app.error()).toBeUndefined();
+  // Nine tenths of the way to the view's own edge, never past it, at a finger's pace.
+  expect(swipes).toEqual([
+    [195, 250, 19.5, 250, 300],
+    [200, 420, 110, 420, 300],
+    [195, 250, 370.5, 250, 300],
+    [200, 420, 290, 420, 300],
+    [195, 250, 195, 205, 300],
+    [200, 420, 200, 402, 300],
+    [195, 250, 195, 295, 300],
+    [200, 420, 200, 438, 300],
+  ]);
 
-describe('the test ids on screen', () => {
-  it('lists each id once in screen order, drops off-screen views, caps the list and counts the rest', async () => {
-    const row = (tag: number, id: string, y = 100): View => ({
-      tag,
-      props: { testID: id },
-      frame: { x: 0, y, width: 390, height: 20 },
-    });
-    const ids = Array.from({ length: 52 }, (_, index) => 'row-' + index);
-    views.now = () => ({
-      tag: 1,
-      frame: WINDOW,
-      children: [
+  const play = [{ swipe: { testID: 'row', direction: 'left' } }];
+  // [the phone, the step's reason]
+  const rows: [Record<string, () => unknown>, string][] = [
+    [{}, 'this app was built before swipes existed. Rebuild it with the newest Sherlo.'],
+    [
+      {
+        swipe: async () => hit(-1, { reachedReact: false, missing: ['UITouch.setPhase:'] }),
+      },
+      'Sherlo cannot swipe on iOS 26.2 yet. Update Sherlo, or report it to Sherlo if the newest Sherlo still says this',
+    ],
+  ];
+  for (const [methods, reason] of rows) {
+    const without = await theApp({ play }, { views }, methods);
+    await without.play();
+    expect(without.error()).toBe(couldNot('swipe left testID "row"', reason));
+  }
+});
+
+it('typed text reaches the field, and a failure never prints it', async () => {
+  const changed: unknown[] = [];
+  const set: unknown[] = [];
+  const commands: unknown[][] = [];
+  const field = (instance: Record<string, any>): View => ({
+    tag: 30,
+    type: 'RCTSinglelineTextInputView',
+    props: {
+      testID: 'chat.input',
+      mostRecentEventCount: 4,
+      onChange: (event: any) => changed.push(event.nativeEvent),
+    },
+    instance,
+    frame: { x: 0, y: 700, width: 390, height: 44 },
+  });
+  const takesProps = { setNativeProps: (props: unknown) => set.push(props) };
+  const play = [{ type: { testID: 'chat.input', text: 'secret words' } }];
+  const typed = { text: 'secret words', eventCount: 4, target: 30 };
+
+  const old = await theApp({ play }, { views: [field(takesProps)] });
+  expect(await old.play()).toEqual({ played: [{ type: 'chat.input' }] });
+  expect(set).toEqual([{ text: 'secret words' }]);
+  expect(changed).toEqual([typed]);
+  expect(old.logged()).not.toContain('secret words');
+
+  // A new-architecture app whose React Native ships no such command: the field takes the props.
+  globals.nativeFabricUIManager = {};
+  set.length = 0;
+  const bare = await theApp({ play }, { views: [field(takesProps)] });
+  await bare.play();
+  expect(bare.error()).toBeUndefined();
+  expect(set).toEqual([{ text: 'secret words' }]);
+
+  // The new architecture: the text input's own command, read with Node's require.
+  const path = require.resolve(INPUT_COMPONENT);
+  require.cache[path] = {
+    id: path,
+    filename: path,
+    loaded: true,
+    exports: {
+      Commands: { setTextAndSelection: (...call: unknown[]) => commands.push(call) },
+    },
+  } as unknown as NodeJS.Module;
+  try {
+    globals.nativeFabricUIManager = {};
+    set.length = 0;
+    changed.length = 0;
+    const fabric = await theApp({ play }, { views: [field(takesProps)] });
+    await fabric.play();
+    expect(commands.map((call) => call.slice(1))).toEqual([[4, 'secret words', -1, -1]]);
+    expect(commands[0][0]).toMatchObject({ tag: 30 });
+    expect(set).toEqual([]);
+    expect(changed).toEqual([typed]);
+  } finally {
+    delete require.cache[path];
+  }
+
+  // [what the step is aimed at, the step's reason]
+  const rows: [View, string][] = [
+    [
+      field({}),
+      'this text field takes no native text, so nothing could be typed. Update React Native or point the step at another field.',
+    ],
+    [
+      { tag: 31, props: { testID: 'chat.input' }, frame: frameAt(600) },
+      "not a text field, so nothing could be typed. Point the step at the text field's testID.",
+    ],
+  ];
+  for (const [view, reason] of rows) {
+    const failed = await theApp({ play }, { views: [view] });
+    await failed.play();
+    expect(failed.error()).toBe(couldNot('type testID "chat.input"', reason));
+    expect(failed.logged()).not.toContain('secret words');
+  }
+});
+
+it('a missing target fails after 5 seconds with the step, the route and the ids on screen', async () => {
+  const pressed: string[] = [];
+  const app = await theApp(
+    { play: [{ tap: 'Connections' }, { tap: 'connectionListItem' }] },
+    { route: ['Chats', 'List'], views: [tab(600, pressed)] }
+  );
+  let outcome: unknown;
+  void app.host.playSteps(SCENE_ID).then((answer: unknown) => (outcome = answer));
+  // The first tap ends within a second; the second one looks for 5 seconds.
+  await vi.advanceTimersByTimeAsync(4_900);
+  expect(pressed).toEqual(['Connections']);
+  expect(outcome).toBeUndefined();
+  await vi.advanceTimersByTimeAsync(1_000);
+  expect(outcome).toEqual({
+    played: [{ tap: 'Connections' }],
+    missing: { tap: 'connectionListItem' },
+    limitMs: 5_000,
+  });
+  expect(app.lines('found no view')).toEqual([
+    `scene ${SCENE_ID} step 2 of 2 (tap testID "connectionListItem") found no view, on Chats > List`,
+  ]);
+
+  // The other steps that name a view, each as the record names it.
+  for (const [step, missing] of [
+    [{ tap: { text: 'Row' } }, { tap: 'text "Row"' }],
+    [{ longPress: 'gone' }, { longPress: 'gone' }],
+    [{ type: { testID: 'gone', text: 'hi' } }, { type: 'gone' }],
+    [{ swipe: { testID: 'gone', direction: 'up' } }, { swipe: 'gone', direction: 'up' }],
+  ]) {
+    const other = await theApp({ play: [step] });
+    expect(await other.play()).toEqual({ played: [], missing, limitMs: 5_000 });
+  }
+
+  // A first step that finds nothing, and a ready view that never shows either: the app never got
+  // there, and the record lists what was on screen instead, each id once, the first 50.
+  const row = (tag: number, id: string, y = 100): View => ({
+    tag,
+    props: { testID: id },
+    frame: { x: 0, y, width: 390, height: 20 },
+  });
+  const ids = Array.from({ length: 52 }, (_, index) => `row-${index}`);
+  const never = await theApp(
+    { play: [{ tap: 'Connections' }], ready: { testID: 'chat.input', timeoutMs: 1_000 } },
+    {
+      route: ['SignIn'],
+      views: [
         ...ids.slice(0, 10).map((id, index) => row(10 + index, id)),
         row(80, 'row-0'),
         row(81, 'below-the-fold', 900),
         ...ids.slice(10).map((id, index) => row(100 + index, id)),
       ],
-    });
-
-    const seen = await testIDsOnScreen(50);
-
-    expect(seen.testIDs).toEqual(ids.slice(0, 50));
-    expect(seen.more).toBe(2);
-  });
-
-  it('answers every id and nothing more when the list is under the cap', async () => {
-    views.now = () => ({
-      tag: 1,
-      frame: WINDOW,
-      children: [
-        { tag: 2, props: { testID: 'a' } },
-        { tag: 3, props: { testID: 'b' } },
-      ],
-    });
-
-    await expect(testIDsOnScreen(50)).resolves.toEqual({ testIDs: ['a', 'b'], more: 0 });
+    }
+  );
+  expect(await never.play()).toEqual({ played: [] });
+  expect(await answered(never.host.awaitReady(SCENE_ID))).toEqual({
+    outcome: 'timed-out',
+    ready: 'chat.input',
+    stayedOn: ['SignIn'],
+    seen: { testIDs: ids.slice(0, 50), more: 2 },
   });
 });
 
-describe('a step that cannot be played', () => {
-  it('a step whose target never shows throws, naming the step', async () => {
-    scene.play = [{ tap: 'Connections' }, { tap: 'connectionListItem' }];
-
-    const error = await played().catch((thrown) => thrown);
-
-    expect(error).toBeInstanceOf(SherloStepError);
-    expect(error.name).toBe('SherloStepError');
-    expect(error.message).toBe(
-      `Scene ${SCENE_ID} could not play step 2 of 2 (tap testID "connectionListItem"): ` +
-        'no visible view with testID "connectionListItem" after 5 s'
-    );
-    // The steps that did play are carried, so the record says how far the scene got.
-    expect(error.played).toEqual(['tap testID "Connections"']);
-    expect(pressed).toEqual(['Connections']);
-  });
-
-  it('a step whose target is missing ends the scene naming the step and the route it was on', async () => {
-    scene.play = [{ tap: 'Connections' }, { tap: 'connectionListItem' }];
-
-    const error = await played().catch((thrown) => thrown);
-
-    expect(error.step).toBe('step 2 of 2 (tap testID "connectionListItem")');
-    expect(error.route).toEqual(reachedRoute());
-    expect(error.route.length).toBeGreaterThan(0);
-  });
-
-  it('a tap whose test id is on no view gives up after 5 seconds and reports the limit it waited', async () => {
-    scene.play = [{ tap: 'inbox-menu-button' }];
-    let outcome: unknown;
-    playSteps(SCENE_ID).then(
-      () => (outcome = 'played'),
-      (error) => (outcome = error)
-    );
-
-    await vi.advanceTimersByTimeAsync(4_800);
-    expect(outcome).toBeUndefined();
-    await vi.advanceTimersByTimeAsync(400);
-
-    expect((outcome as Error).message).toContain('after 5 s');
-    expect(TAP_LOOKS_FOR_MS).toBe(5_000);
-  });
-
-  it("a tap whose view lies under the phone's navigation bar fails the step and says the view is under the phone's bars", async () => {
-    safeArea.providers = [{ context: SafeAreaInsetsContext, value: INSETS }];
-    scene.play = [{ tap: 'Connections' }];
-
-    const error = await played().catch((thrown) => thrown);
-
-    expect(error).toBeInstanceOf(SherloStepError);
-    expect(error.message).toBe(
-      `Scene ${SCENE_ID} could not play step 1 of 1 (tap testID "Connections"): ` +
-        "the view is there but under the phone's bars or off screen, so a tap cannot reach it; keep it inside the safe area"
-    );
-    expect(pressed).toEqual([]);
-  });
-
-  it('a tap whose view lies inside the safe area still taps', async () => {
-    safeArea.providers = [{ context: SafeAreaInsetsContext, value: INSETS }];
-    tabAt(676);
-    scene.play = [{ tap: 'Connections' }];
-
-    await played();
-
-    expect(pressed).toEqual(['Connections']);
-  });
-
-  it('a context of the same shape as the insets does not put a view under the bars', async () => {
-    safeArea.providers = [{ context: SPACING_CONTEXT, value: INSETS }];
-    tabAt(780);
-    scene.play = [{ tap: 'Connections' }];
-
-    await played();
-
-    expect(pressed).toEqual(['Connections']);
-  });
-
-  it('the nearest safe-area provider above the view gives the insets, not an outer one', async () => {
-    safeArea.providers = [
-      { context: SafeAreaInsetsContext, value: INSETS },
-      { context: SafeAreaInsetsContext, value: { top: 0, right: 0, bottom: 0, left: 0 } },
-    ];
-    tabAt(780);
-    scene.play = [{ tap: 'Connections' }];
-
-    await played();
-
-    expect(pressed).toEqual(['Connections']);
-  });
-
-  it('a tap whose view lies off screen waits 5 seconds, then says the view is out of reach', async () => {
-    tabAt(900);
-    scene.play = [{ tap: 'Connections' }];
-    let outcome: unknown;
-    playSteps(SCENE_ID).then(
-      () => (outcome = 'played'),
-      (error) => (outcome = error)
-    );
-
-    await vi.advanceTimersByTimeAsync(4_800);
-    expect(outcome).toBeUndefined();
-    await vi.advanceTimersByTimeAsync(400);
-
-    expect((outcome as Error).message).toContain('a tap cannot reach it');
-    expect((outcome as Error).message).not.toContain('no visible view');
-    expect(pressed).toEqual([]);
-  });
-
-  it('throws for a view nothing answers a tap for, naming the step', async () => {
-    scene.play = [{ tap: 'Discover' }];
-    const error = await played().catch((thrown) => thrown);
-    expect(error.message).toBe(
-      `Scene ${SCENE_ID} could not play step 1 of 1 (tap testID "Discover"): ` +
-        'nothing at the view answers a tap (no responder and no onPress above it)'
-    );
-  });
-
-  it('throws for a ready step that times out, with the line that says what was missing', async () => {
-    scene.play = [{ ready: { testID: 'chatlist.header', timeoutMs: 2_000, requestsIdle: false } }];
-    const error = await played().catch((thrown) => thrown);
-    expect(error.message).toBe(
-      `Scene ${SCENE_ID} could not play step 1 of 1 (ready): Story ${SCENE_ID} was not ready ` +
-        'after 2 s: no view on screen has testID "chatlist.header".'
-    );
-  });
-});
-
-describe('a scene that opens one of the app links', () => {
-  /** The app's linking: myapp://chat opens the chat, as its navigation's url listener would. */
-  function appHandlesLinks(): string[] {
-    const opened: string[] = [];
-    __setOpenURL(async (url) => {
+it('an open step needs a ready after it, and a refused or dead link fails', async () => {
+  const opened: string[] = [];
+  const open = async (play: unknown[], ready?: unknown) => {
+    const app = await theApp({ play, ready });
+    app.openLinks(async (url) => {
       opened.push(url);
-      if (!url.startsWith('myapp://')) throw new Error('Unable to open URL: ' + url);
-      if (url === 'myapp://chat') screen = 'chat';
+      if (url === 'slow://chat') return new Promise(() => {});
+      if (!url.startsWith('myapp://')) throw new Error(`Unable to open URL: ${url}`);
+      // The app's navigation routes one of its links, and nothing else.
+      if (url === 'myapp://chat') {
+        app.screen.views = [{ tag: 4, props: { testID: 'chat.input' } }];
+      }
     });
-    return opened;
+    return app;
+  };
+  const ready = { testID: 'chat.input', requestsIdle: false, timeoutMs: 1_000 };
+
+  const unguarded = await open([{ open: 'myapp://chat' }]);
+  await unguarded.play();
+  expect(unguarded.error()).toBe(
+    couldNot('open myapp://chat', "needs a ready after it (a ready step, or the scene's ready)")
+  );
+  expect(opened).toEqual([]);
+
+  // [the link, the step's reason]
+  const rows = [
+    ['nobody://chat', 'no app takes nobody://chat: Unable to open URL: nobody://chat'],
+    ['chat', '"chat" is not a link (expected scheme://path)'],
+    ['slow://chat', 'no app takes slow://chat: the system did not take the link after 10 s'],
+  ];
+  for (const [link, reason] of rows) {
+    const refused = await open([{ open: link }], ready);
+    await refused.play();
+    expect(refused.error()).toBe(couldNot(`open ${link}`, reason));
   }
 
-  it('an open step needs a ready after it, and a link the app does not take throws', async () => {
-    const opened = appHandlesLinks();
+  // A link the app takes and routes nowhere: only the ready view after it can tell.
+  const dead = await open([{ open: 'myapp://no-such-screen' }, { ready }]);
+  await dead.play();
+  expect(dead.error()).toBe(
+    `Scene ${SCENE_ID} could not play step 2 of 2 (ready): Story ${SCENE_ID} was not ready ` +
+      'after 1 s: no view on screen has testID "chat.input".'
+  );
 
-    scene.play = [{ open: 'myapp://chat' }];
-    const unguarded = await played().catch((thrown) => thrown);
-    expect(unguarded.message).toBe(
-      `Scene ${SCENE_ID} could not play step 1 of 1 (open myapp://chat): ` +
-        "needs a ready after it (a ready step, or the scene's ready)"
-    );
-    expect(opened).toEqual([]);
-
-    scene.ready = { testID: 'chat.input.message', requestsIdle: false };
-    scene.play = [{ open: 'nobody://chat' }];
-    const foreign = await played().catch((thrown) => thrown);
-    expect(foreign.message).toBe(
-      `Scene ${SCENE_ID} could not play step 1 of 1 (open nobody://chat): ` +
-        'no app takes nobody://chat: Unable to open URL: nobody://chat'
-    );
-
-    scene.play = [{ open: 'chat' }];
-    expect((await played().catch((thrown) => thrown)).message).toContain('"chat" is not a link');
-
-    scene.play = [{ open: 'myapp://chat' }];
-    expect(await played()).toEqual(['open myapp://chat']);
-    expect(screen).toBe('chat');
-  });
-
-  it('throws when the app takes the link but its navigation routes nowhere', async () => {
-    appHandlesLinks();
-    scene.play = [
-      { open: 'myapp://no-such-screen' },
-      { ready: { testID: 'chat.input.message', requestsIdle: false, timeoutMs: 1_000 } },
-    ];
-    const error = await played().catch((thrown) => thrown);
-    expect(error.message).toContain('could not play step 2 of 2 (ready)');
-    expect(screen).toBe('discover');
-  });
+  const taken = await open([{ open: 'myapp://chat' }], ready);
+  expect(await taken.play()).toEqual({ played: [{ open: 'myapp://chat' }] });
+  expect(taken.error()).toBeUndefined();
 });
 
-describe('the mocks of a scene are installing', () => {
-  it('steps are never skipped while the mocks are still installing', async () => {
-    // A mock declared by an import that resolves only later: the install is outstanding until then.
-    const mockable = createMockable('pkg/late-install', { label: 'real' });
-    let finishImport: (module: unknown) => void = () => {};
-    const lateImport = new Promise((resolve) => (finishImport = resolve));
-    startStorybookHolding([
-      {
-        importPath: './src/Chat.stories.tsx',
-        fileExports: {
-          default: { title: 'chat' },
-          Conversation: {
-            parameters: {
-              sherlo: { mocks: [mock(() => lateImport as never, { label: 'm' } as never)] },
-            },
-          },
-        },
-        stories: [{ id: SCENE_ID, name: 'Conversation' }],
-      },
-    ]);
-    // The path the core takes: activating the scene hands steps and stillness check the install.
-    expect(activateMocksForStory(SCENE_ID)).toBeInstanceOf(Promise);
-    scene.play = [{ tap: 'Connections' }];
+it('steps play once per capture, after the mocks, and a failed step beats the ready timeout', async () => {
+  const pressed: string[] = [];
+  const views = [tab(600, pressed)];
+  const play = [{ tap: 'Connections' }];
 
-    const steps = playSteps(SCENE_ID);
-    const settled = stabilize();
-    await vi.advanceTimersByTimeAsync(5_000);
-    // Nothing tapped and nothing photographed while the install is outstanding.
-    expect(pressed).toEqual([]);
-    expect(nativeStabilize).not.toHaveBeenCalled();
+  // A mock declared by an import that resolves only later: nothing is tapped or photographed yet.
+  const installing = await theApp({ play }, { views });
+  const { createMockable, mock } = await import('../mocking');
+  const late = createMockable('pkg/late-install', { label: 'real' });
+  let finishImport: (module: unknown) => void = () => {};
+  const lateImport = new Promise((resolve) => (finishImport = resolve));
+  const declare = mock as (...args: unknown[]) => ReturnType<typeof mock>;
+  (await import('../storyMocks')).activateSceneMocks(
+    SCENE_ID,
+    [{ mocks: [declare(() => lateImport, { label: 'fake' }, 'pkg/late-install')] }],
+    SCENE_FILE
+  );
+  const steps = installing.host.playSteps(SCENE_ID);
+  const settled = installing.stabilize();
+  await vi.advanceTimersByTimeAsync(5_000);
+  expect(pressed).toEqual([]);
+  expect(installing.stabilized).not.toHaveBeenCalled();
+  finishImport(late);
+  // The capture's core played the steps: the stillness check does not play them again.
+  expect(await answered(steps)).toEqual({ played: [{ tap: 'Connections' }] });
+  expect(await settled).toBe(true);
+  expect(pressed).toEqual(['Connections']);
 
-    finishImport(mockable);
-    await vi.advanceTimersByTimeAsync(1_000);
-    expect(await steps).toEqual(['tap testID "Connections"']);
-    expect(pressed).toEqual(['Connections']);
-    expect(await settled).toBe(true);
-  });
-});
+  // A test run's core only asks for stillness: the steps are played first, and only once.
+  pressed.length = 0;
+  const run = await theApp({ play }, { views });
+  expect(await answered(run.stabilize())).toBe(true);
+  expect(await answered(run.stabilize())).toBe(true);
+  expect(pressed).toEqual(['Connections']);
 
-describe('a scene in a test run', () => {
-  it('a scene in a test run plays its steps once before its ready wait', async () => {
-    scene.play = [{ tap: 'Connections' }, { tap: 'connectionListItem' }];
-    scene.ready = { testID: 'chat.input.message', requestsIdle: false };
-    rowsOnScreen = [{ name: 'Ada', y: 100 }];
-
-    // The run's core never plays steps: only the stillness check is asked.
-    const first = stabilize();
-    await vi.advanceTimersByTimeAsync(2_000);
-    expect(await first).toBe(true);
-    expect(pressed).toEqual(['Connections', 'row Ada']);
-    expect(screen).toBe('chat');
-
-    const second = stabilize();
-    await vi.advanceTimersByTimeAsync(1_000);
-    expect(await second).toBe(true);
-    expect(pressed).toEqual(['Connections', 'row Ada']);
-  });
-
-  it("a scene whose step misses in a test run fails with the step's line, not the ready timeout", async () => {
-    scene.play = [{ tap: 'connectionListItem' }];
-    scene.ready = { testID: 'chat.input.message', requestsIdle: false };
-
-    const settled = stabilize().then(
-      () => undefined,
-      (error) => error
-    );
-    await vi.advanceTimersByTimeAsync(40_000);
-    const error = await settled;
-
-    expect(error).toBeInstanceOf(SherloStepError);
-    expect(error.message).toBe(
-      `Scene ${SCENE_ID} could not play step 1 of 1 (tap testID "connectionListItem"): ` +
-        'no visible view with testID "connectionListItem" after 5 s'
-    );
-    expect(nativeStabilize).not.toHaveBeenCalled();
-  });
-
-  it("a capture plays a scene's steps once, not again at the stillness check", async () => {
-    scene.play = [{ tap: 'Connections' }];
-
-    const steps = playSteps(SCENE_ID);
-    await vi.advanceTimersByTimeAsync(1_000);
-    await steps;
-    const settled = stabilize();
-    await vi.advanceTimersByTimeAsync(1_000);
-
-    expect(await settled).toBe(true);
-    expect(pressed).toEqual(['Connections']);
-  });
+  const missed = await theApp({ play, ready: { testID: 'chat.input' } });
+  const failure = missed.stabilize().then(
+    () => undefined,
+    (error: Error) => error.message
+  );
+  expect(await answered(failure, 40_000)).toBe(
+    couldNot('tap testID "Connections"', 'no visible view with testID "Connections" after 5 s')
+  );
+  expect(missed.stabilized).not.toHaveBeenCalled();
 });

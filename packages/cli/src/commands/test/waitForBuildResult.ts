@@ -52,7 +52,7 @@ const DEFAULT_WAIT_TIMEOUT_MINUTES = 45;
 const WAIT_SECONDS_PER_PICTURE = 10;
 const POLL_INTERVAL_MS = 15_000; // fixed interval, no API hammering
 /**
- * THE STORIES MUST HAVE STOPPED MOVING BEFORE A VERDICT IS PRINTED (2026-09-09).
+ * THE STORIES MUST HAVE STOPPED MOVING BEFORE A VERDICT IS PRINTED.
  *
  * `runStatus: finished` says the runner is done; it does not say the comparison
  * is. The per-story rows behind `stories[]` (names, statuses, the baseline each
@@ -136,7 +136,7 @@ export async function waitForTest({
   now?: () => number;
   /**
    * The build was already closed server-side without ever running on a device
-   * (SHERLO-1959/1952), detected off the openBuild counts by the caller. When
+   * (server-bypassed), detected off the openBuild counts by the caller. When
    * set we keep the poll and the exit-code contract EXACTLY as they are - the
    * build is already terminal, so the first poll returns immediately - but we
    * suppress the output that implies device work happened: the "waiting" line
@@ -424,7 +424,7 @@ async function pollUntilTheWaitEnds({
       );
 
       // Print progress when status changes. Suppressed for a server-bypassed build
-      // (SHERLO-1952): its only progress line would be "🟢 Finished", which implies
+      // because its only progress line would be "🟢 Finished", which implies
       // a device run that never happened.
       // Deduped on the wire's `runStatus` rather than on the rendered line. The
       // two are equivalent - each status renders to its own distinct label - and
@@ -616,8 +616,8 @@ function printTerminalCloser(
   const serverBypassReason =
     unreviewed === 0 && reported === 0 ? getServerBypassReason(diffScopeInfo) : undefined;
   if (serverBypassReason) {
-    // Server-bypassed build (SHERLO-1952): there is nothing to review (zero new screenshots) and
-    // the review page cannot render this build shape yet (SHERLO-1974), so the run ends on its one
+    // Server-bypassed build: there is nothing to review (zero new screenshots) and
+    // the review page cannot render this build shape yet, so the run ends on its one
     // finished step and points at no URL.
     printServerBypassCloser(serverBypassReason, testIndex, rowsNotYetShown, build);
     return;
@@ -727,14 +727,14 @@ function namingTheTest(
 const PLATFORM_REASON_ORDER = ['android', 'ios'] as const;
 
 /**
- * The counts-only signature of a server-bypassed build (SHERLO-1959): zero
+ * The counts-only signature of a server-bypassed build: zero
  * captures with at least one inherited snapshot. This is the SINGLE detection of
  * the bypass shape - it needs only the two counts, which are present both on the
  * poll response here AND on the openBuild response (BuildFragment selects
  * `capturedSnapshotCount`/`inheritedSnapshotCount` but NOT the per-platform
  * `reason`). testBundled calls this at openBuild time to decide whether to
  * withhold the review URL (both modes) and suppress the "waiting"/"finished"
- * lines (--wait only) for a build that never ran on a device (SHERLO-1952). The
+ * lines (--wait only) for a build that never ran on a device. The
  * prose reason is not needed for that decision and is not available at openBuild
  * anyway; it is read from a getBuildStatus response - the --wait poll's, or the
  * single non-wait call in {@link fetchServerBypassReason} - by
@@ -752,7 +752,7 @@ export function isServerBypassed(
 }
 
 /**
- * When the API server-bypassed the build (SHERLO-1959) - it already knew every story's screenshot
+ * When the API server-bypassed the build - it already knew every story's screenshot
  * could be inherited from the previous build, so it closed the build without ever handing it to
  * the runner - return the plain-prose reason line to print in the closing message; otherwise
  * return undefined so the caller falls back to the generic "All stories passed" line.
@@ -761,7 +761,7 @@ export function isServerBypassed(
  * closeAsZeroCaptureNoOp.unit.test.ts): the {@link isServerBypassed} counts plus a per-platform
  * prose `reason`, taken from `platforms.<platform>.reason` - the reviewed prose the CLI prints
  * verbatim - never from `fullCaptureTriggerReason`, a machine enum code that is always absent on
- * a bypassed (partial-capture) build anyway (SHERLO-1963). An older API response with no
+ * a bypassed (partial-capture) build anyway. An older API response with no
  * `diffScopeInfo` (or no `platforms.<platform>.reason`) yields undefined and degrades gracefully.
  */
 function getServerBypassReason(
@@ -782,10 +782,10 @@ function getServerBypassReason(
 }
 
 /**
- * The compact closer for a server-bypassed build (SHERLO-1952): the test's row, finished, with the
+ * The compact closer for a server-bypassed build: the test's row, finished, with the
  * three lines from the answer's numbers (`build`) or, when it has none, the server's verbatim
  * reason, under the platforms' rows no test row has shown yet. No URL - the build has nothing to
- * review (SHERLO-1974). Used by BOTH the --wait path here and the non-wait closer (closeTheRun).
+ * review. Used by BOTH the --wait path here and the non-wait closer (closeTheRun).
  */
 export function printServerBypassCloser(
   reason: string,
@@ -837,7 +837,7 @@ export async function readBuildStatus({
  * the already-closed build - the non-wait counterpart to the --wait poll, using the SAME
  * query/wire shape (`fetchBuildStatus`). The build is already terminal, so this is a read, not a wait.
  *
- * Best-effort by contract (SHERLO-1952 guard rail): any failure - network, auth,
+ * Best-effort by contract, so that this read never fails a finished run: any failure - network, auth,
  * timeout, malformed response, or no per-platform reason - degrades to no `reason`
  * and no waiting story (the caller falls back to today's review URL); nothing here
  * may throw. The same read says whether a story waits, which earns the review link.

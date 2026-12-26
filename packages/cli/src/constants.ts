@@ -92,7 +92,7 @@ export const MIN_STORYBOOK_REACT_NATIVE_VERSION = '9.0.0';
 /* COMMANDS */
 
 /*
- * HOW A SHERLO COMMAND IS NAMED, decided 2026-09-06 and applied from
+ * HOW A SHERLO COMMAND IS NAMED, applied from
  * `project create` onwards. Read this before adding the next one, because
  * otherwise the next one is named by whoever types first.
  *
@@ -221,7 +221,7 @@ export const TEAM_OPTION = 'team';
 export const PROJECT_OPTION = 'project';
 /**
  * `sherlo project create`: the name of the thing being created. A NAMED FLAG RATHER THAN A
- * POSITIONAL, so a name is never whatever happened to follow the verb (decided 2026-09-07):
+ * POSITIONAL, so a name is never whatever happened to follow the verb:
  * `sherlo project create --name "Design System"`, and the same flag on every create that follows.
  */
 export const NAME_OPTION = 'name';

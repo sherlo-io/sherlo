@@ -364,8 +364,8 @@ var EXPO_PROJECT_ROOT_ENV_VAR = 'EXPO_PUBLIC_PROJECT_ROOT';
 /**
  * The env vars whose values can inline into a bundle, so a change to any of them
  * is a legitimate reason for otherwise-unchanged source to produce a different
- * bundle. Populated from Phase A spike question 4 (measured empirically, not read
- * from docs): NODE_ENV / BABEL_ENV drive dead-code branches (`__DEV__`,
+ * bundle. The list was measured on built bundles, not read from docs:
+ * NODE_ENV / BABEL_ENV drive dead-code branches (`__DEV__`,
  * `process.env.NODE_ENV === 'production'`); EXPO_PUBLIC_* are string-inlined by
  * babel-preset-expo. The header records BOTH the digest and the sorted key list,
  * so the manifest is self-describing about which vars were considered.
@@ -999,7 +999,7 @@ function applySherloTransforms(result, opts, incoming) {
 
     // Delegate-first mock redirect: once the real request has resolved, redirect
     // to the shim when the resolved absolute path belongs to a mocked module and
-    // the importer is not itself a shim (MK-01..04, MK-08).
+    // the importer is not itself a shim, which must reach the real module it wraps.
     if (
       mockedPathToShim.size > 0 &&
       resolution &&

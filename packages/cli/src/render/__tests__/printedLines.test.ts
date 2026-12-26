@@ -902,7 +902,7 @@ const PINS: Pin[] = [
     prints: [['native-needed=true'], ['reason=a b']],
   },
 
-  /* -------------------- the verdict family (F4) -------------------- */
+  /* -------------------- the verdict family ------------------------- */
 
   {
     kind: 'blank-line',
@@ -1294,7 +1294,7 @@ const PINS: Pin[] = [
     ],
   },
 
-  /* -------------------- the build view (F5) -------------------- */
+  /* -------------------- the build view ------------------------- */
 
   {
     kind: 'build-view-header',

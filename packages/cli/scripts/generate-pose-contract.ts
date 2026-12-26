@@ -473,7 +473,7 @@ function writePoseContract(published: NamedShape[]): string {
  * ------------------------------------------------------------------------
  * WHY THIS FILE HAS NO IMPORTS, AND MAY NEVER GROW ONE.
  *
- * A consumer copies this file - sherlo-tester today, sherlo-api's admin tool next - verbatim, into
+ * A consumer copies this file verbatim, into
  * a repository with no access to this one's internals. An import would make the copy unresolvable
  * the moment it landed, so every type is written out to primitives and string literals, and a
  * consumer's sync refuses a copy that contains an import at all.

@@ -4,7 +4,7 @@
  */
 const CONFIG_PATH = '../../react-native.config.js';
 
-export type PlatformConfig = {
+type PlatformConfig = {
   configurations?: string[];
   buildTypes?: string[];
   packageInstance?: string;

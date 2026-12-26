@@ -1,5 +1,5 @@
 /**
- * PACK THE SDK AS A PUBLISH PACKS IT, once, for the SDK suite's packaging rules to read.
+ * PACK THE SDK AS A PUBLISH PACKS IT, once, for the pull request check to read.
  *
  *     node scripts/packAsPublished.js <folder>      from packages/react-native-storybook
  *
@@ -10,9 +10,9 @@
  * - yarn.tgz: the same package packed by the repository's own yarn, whose file list npm's does
  *   not decide.
  *
- * The pull request check runs this as a step before the SDK suite and hands the suite the folder
- * in SHERLO_SDK_PACKS (src/__tests__/sealedCorePackaging.test.ts reads it). Packing fetches a core
- * and builds the bundler plugin - seconds a unit suite is not for - so it is done once, here.
+ * The pull request check runs this as a step of its own (.github/workflows/pr_checks.yml) and
+ * checks what the two tarballs carry. Packing fetches a core and builds the bundler plugin -
+ * seconds a unit suite is not for.
  *
  * It leaves the SDK as it found it: the laid core is removed again on the way out.
  */

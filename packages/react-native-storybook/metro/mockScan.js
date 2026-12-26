@@ -17,7 +17,7 @@
 //        - and under any `sherlo: { mocks: ... }`, the older object's STRING-LITERAL keys.
 //
 // Deliberately narrow: it extracts module KEYS only. It never reads, evaluates,
-// or otherwise touches the mock VALUES - those live entirely in the Phase 1
+// or otherwise touches the mock VALUES - those live entirely in the app's
 // runtime. Tolerant of TypeScript `as`/`satisfies` annotations wrapped around
 // the parameters object (or any node on the way down).
 
@@ -327,8 +327,8 @@ function collectMockEntriesFromSource(source) {
 }
 
 // Scan every story/preview file under projectRoot and return one entry per mock declared:
-// its key, the file that declared it (used for the FG-01 warning, and to find a relative key's
-// module beside that file), and which form named it.
+// its key, the file that declared it (named in the warning about a skipped key, and used to find
+// a relative key's module beside that file), and which form named it.
 function scanProjectForMocks(projectRoot) {
   var declaredMocks = [];
   var files = findScanFiles(projectRoot);

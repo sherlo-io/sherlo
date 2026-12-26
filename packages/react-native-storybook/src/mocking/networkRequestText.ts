@@ -4,7 +4,9 @@
  * A request body holds passwords, tokens and personal data, and the record of unanswered requests
  * is printed. So the excerpt keeps the SHAPE of a JSON or form body (its keys, and the values of
  * "operationName" and "query"), turns every other string into "<text>" and lets numbers and
- * booleans stay. A plain text body is cut to its first characters; any other body has no excerpt.
+ * booleans stay. A plain text body that holds a JSON object or list is masked the same way, as
+ * `fetch` sends a string with no Content-Type as plain text; other plain text is cut to its first
+ * characters. Any other body has no excerpt.
  */
 
 const EXCERPT_LENGTH = 120;
@@ -40,7 +42,7 @@ export function bodyExcerptOf(
 
   if (type.includes('json')) return cut(maskedJson(body));
   if (type.includes('application/x-www-form-urlencoded')) return cut(maskedForm(body));
-  if (type.includes('text/plain')) return cut(body);
+  if (type.includes('text/plain')) return cut(maskedJson(body) ?? body);
   return undefined;
 }
 

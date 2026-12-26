@@ -1,6 +1,6 @@
 /**
  * A fake stored core and the package storage holding it, for the tests of the pin and of the pack
- * (sealedCorePin.test.ts, sealedCorePackaging.test.ts): none needs a token or the network.
+ * (release/pack.test.ts): none needs a token or the network.
  */
 import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
@@ -36,7 +36,7 @@ export function sha256(bytes: Buffer | string): string {
 }
 
 /** The JS core of a fake core: the header line a real one starts with, naming `seam`. */
-export function fakeCoreSource(seam: number): string {
+function fakeCoreSource(seam: number): string {
   return `// sherlo-core {"version":"2.0.9","seam":${seam}}\nfake core code`;
 }
 
@@ -63,7 +63,7 @@ export function fakeCoreFiles(seam = seamThisSdkSpeaks()): Map<string, Buffer> {
   );
 }
 
-/** The manifest sherlo-runner would store beside the files. */
+/** The manifest stored beside the files. */
 export function manifestOf(
   files: Map<string, Buffer>,
   seamHash = sha256(fs.readFileSync(SEAM_FILE))

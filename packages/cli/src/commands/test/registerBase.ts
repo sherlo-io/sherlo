@@ -153,7 +153,7 @@ export async function registerBase(
 
   if (!stageableCheck.stageable) {
     // Loud, but still fail-soft: registration is refused as INELIGIBLE, so make
-    // it visible in CLI output instead of a silent no-op (SHERLO-1744). The test
+    // it visible in CLI output instead of a silent no-op. The test
     // run itself proceeds unchanged.
     logWarning({
       message: `Staged uploads unavailable - ${

@@ -128,7 +128,7 @@ export async function extractGateMetadata({
   return {
     // Read out of a compiled APK/IPA - the genuine binary identity the stored
     // base is compared against. Behavior-preserving vs. the legacy unmarked CLI:
-    // SHERLO-1761 diffs binary-marked and absent-marker metadata identically.
+    // The gate diffs binary-marked and absent-marker metadata identically.
     derivedFrom: 'binary',
     engineClass,
     bundleFormat,
@@ -750,7 +750,7 @@ function parseAxmlStringPool(
  * build, so they are ignored:
  *   - The ENABLED key's value, wherever it sits: AXML key order is
  *     build-tool-determined, so the WHOLE manifest is walked before deciding
- *     (SHERLO-1744). An unreadable ENABLED value is treated as enabled=true.
+ *     the answer. An unreadable ENABLED value is treated as enabled=true.
  *   - No ENABLED key → false.
  *
  * Returns:

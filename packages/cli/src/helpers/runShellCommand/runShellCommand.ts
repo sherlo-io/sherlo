@@ -9,7 +9,7 @@ interface Options {
   /**
    * 'merge' (default) inherits the CLI's ambient env; 'replace' runs the child
    * with ONLY the passed `env` for deterministic, command-independent output.
-   * See executeCommand for details (SHERLO-1744).
+   * See executeCommand for details.
    */
   envMode?: 'merge' | 'replace';
   /** Kill the command and reject when it runs longer than this many milliseconds. */
