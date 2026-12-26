@@ -82,13 +82,19 @@ function bundleWithAThrowingPushModule(): { reportedAsUncaught: unknown[] } {
   return { reportedAsUncaught };
 }
 
+type ImportPush = () => Promise<Record<string, unknown>>;
+const importThatRejects: ImportPush = () =>
+  Promise.resolve().then(() => metro.__r.importAll(SHIM_ID));
+// What Expo's release build makes of import(): the module is read at the call, outside any promise.
+const importThatThrows: ImportPush = () => Promise.resolve(metro.__r.importAll(SHIM_ID));
+
 // The fixture story: a factory mock over the push module, imported the way Metro bundles import().
-function storyMockingPush(): string {
+function storyMockingPush(importPush = importThatRejects): string {
   metro.__sherloDeclaredImports = { storyFiles: { [STORY_FILE]: [] }, mockedModules: [PUSH] };
-  const pushMock = mock(
-    () => Promise.resolve().then(() => metro.__r.importAll(SHIM_ID)),
-    (real: Record<string, unknown>) => ({ ...real, registerPush: () => 'mocked push' })
-  );
+  const pushMock = mock(importPush, (real: Record<string, unknown>) => ({
+    ...real,
+    registerPush: () => 'mocked push',
+  }));
   startStorybookHolding([
     {
       importPath: STORY_FILE,
@@ -128,23 +134,29 @@ afterEach(() => {
 });
 
 describe("a mocked module whose real import throws, in Metro's runtime", () => {
-  it('a factory mock whose real import throws fails with a MockedModuleError naming the module and the real error', async () => {
-    bundleWithAThrowingPushModule();
-    const storyId = storyMockingPush();
-    const expectedMessage = `${PUSH} could not be mocked: its real import threw "push native module is not linked"`;
+  it.each([
+    ['rejects', importThatRejects],
+    ['throws at the call', importThatThrows],
+  ])(
+    'a factory mock whose import %s fails with a MockedModuleError naming the module and the real error',
+    async (_how, importPush) => {
+      bundleWithAThrowingPushModule();
+      const storyId = storyMockingPush(importPush);
+      const expectedMessage = `${PUSH} could not be mocked: its real import threw "push native module is not linked"`;
 
-    await activateMocksForStory(storyId);
-    const thrown = renderReadsPush();
+      await activateMocksForStory(storyId);
+      const thrown = renderReadsPush();
 
-    expect(thrown).toMatchObject({ name: 'MockedModuleError', message: expectedMessage });
-    expect((thrown as { cause?: unknown }).cause).toMatchObject({
-      message: 'push native module is not linked',
-    });
-    expect(readStoryError(storyId)).toMatchObject({
-      name: 'MockedModuleError',
-      message: expectedMessage,
-    });
-  });
+      expect(thrown).toMatchObject({ name: 'MockedModuleError', message: expectedMessage });
+      expect((thrown as { cause?: unknown }).cause).toMatchObject({
+        message: 'push native module is not linked',
+      });
+      expect(readStoryError(storyId)).toMatchObject({
+        name: 'MockedModuleError',
+        message: expectedMessage,
+      });
+    }
+  );
 
   it("the real module's error does not escape uncaught", async () => {
     const { reportedAsUncaught } = bundleWithAThrowingPushModule();

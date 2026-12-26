@@ -79,7 +79,13 @@ export function mock<M>(
 ): ModuleMockDeclaration {
   return {
     kind: 'module',
-    moduleKey: () => importModule().then(readModuleKey, readKeyOfFailedImport),
+    // A release build's import() throws at the call itself, where the standard one rejects; the
+    // promise's executor turns a throw into a rejection, so both name the module the same way.
+    moduleKey: () =>
+      new Promise<M>((resolve) => resolve(importModule())).then(
+        readModuleKey,
+        readKeyOfFailedImport
+      ),
     definition: definition as MockDefinition,
     ...(typeof specifierAsWritten === 'string' ? { specifierAsWritten } : {}),
   };
