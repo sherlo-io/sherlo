@@ -10,7 +10,7 @@
 import { postGraphql } from './graphqlRequest';
 
 /** One check of a story's record: `name` is wholeTest, changedFiles or quickCheck. */
-export type StoryDiffScopeCheck = {
+type StoryDiffScopeCheck = {
   answer: string;
   name: string;
   tone: string;
@@ -19,7 +19,7 @@ export type StoryDiffScopeCheck = {
 };
 
 /** Why a story was captured or reused, with everything the web app shows for it. */
-export type StoryDiffScopeRecord = {
+type StoryDiffScopeRecord = {
   checks: StoryDiffScopeCheck[];
   reason: string;
   test: number;

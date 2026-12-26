@@ -12,19 +12,16 @@
 import { parse } from '@babel/parser';
 import type * as babel from '@babel/types';
 import path from 'path';
-import parseBabelProgram from '../helpers/parseBabelProgram';
-import walkNodes from '../helpers/walkNodes';
-import type { CoverageFindings, CoverageGap } from '../render/coverage';
+import { parseBabelProgram, walkNodes } from '../helpers';
+import type { CoverageFindings, CoverageGap } from '../render';
 import type { SourceFile } from './sourceFile';
 import { isExcludedStory, isStoryFile } from './storyPropValues';
 
-export type { SourceFile };
-
-export const EXTENSIONS = ['.ts', '.tsx', '.js', '.jsx'];
+const EXTENSIONS = ['.ts', '.tsx', '.js', '.jsx'];
 export const NOT_APP_CODE = /\.(test|spec)\.[jt]sx?$|\.d\.ts$/;
 
 /** Where one exported name lives: the file that declares it and the name it has there. */
-export type Export = { file: string; name: string };
+type Export = { file: string; name: string };
 
 /** What a file exports: whether it is a component, and the name the list shows for it. */
 type OwnExport = { isComponent: boolean; label: string };

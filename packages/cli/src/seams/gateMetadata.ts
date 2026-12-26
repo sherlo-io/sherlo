@@ -10,22 +10,22 @@
 import fs from 'fs';
 import path from 'path';
 import { Platform } from '@sherlo/api-types';
-import accessFileInArchive, {
+import {
+  accessFileInArchive,
   detectTarVersion,
-} from '../helpers/getValidatedBinariesInfoAndNextBuildIndex/getBinariesInfoAndNextBuildIndex/getLocalBinariesInfo/accessFileInArchive';
-import accessFileInDirectory from '../helpers/getValidatedBinariesInfoAndNextBuildIndex/getBinariesInfoAndNextBuildIndex/getLocalBinariesInfo/accessFileInDirectory';
-import type {
-  BuildMetadata,
-  BundleFormat,
-  EngineClass,
-  GateMetadataInput,
-} from '../helpers/fingerprint/gateMetadataTypes';
-import readAppConfig from '../helpers/readAppConfig';
-import readBuiltAppSherloJson, { IOS_TAR_BUNDLE_PREFIX } from '../helpers/readBuiltAppSherloJson';
-import runExpoConfig from '../helpers/runExpoConfig';
-import runShellCommand from '../helpers/runShellCommand';
+  accessFileInDirectory,
+  type BuildMetadata,
+  type BundleFormat,
+  type EngineClass,
+  type GateMetadataInput,
+  readAppConfig,
+  readBuiltAppSherloJson,
+  IOS_TAR_BUNDLE_PREFIX,
+  runExpoConfig,
+  runShellCommand,
+  toBaseSemver,
+} from '../helpers';
 import getPackageVersion from './getPackageVersion';
-import { toBaseSemver } from '../helpers/sdkPackage';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -324,7 +324,7 @@ async function sniffBundleFormat({
  *
  * Exported so both extractGateMetadata and checkStageable can use it.
  */
-export async function checkRamBundle({
+async function checkRamBundle({
   binaryPath,
   bundlePath,
   fileName,
@@ -406,7 +406,7 @@ export async function checkRamBundle({
  *
  * Exported so both extractGateMetadata and checkStageable can use it.
  */
-export async function checkHasEmbeddedBundle({
+async function checkHasEmbeddedBundle({
   binaryPath,
   bundlePath,
   fileName,
@@ -760,7 +760,7 @@ function parseAxmlStringPool(
  *
  * Exported for unit testing the value-parsing logic.
  */
-export function parseAxmlExpoUpdatesEnabled(buffer: Buffer): boolean | null {
+function parseAxmlExpoUpdatesEnabled(buffer: Buffer): boolean | null {
   try {
     // Accumulated across the ENTIRE manifest - do NOT decide until the walk ends.
     let sawEnabledKey = false;
@@ -955,7 +955,7 @@ async function detectExpoUpdatesAndroid({
 // Build metadata + SDK protocol version
 // ---------------------------------------------------------------------------
 
-export async function getBuildMetadata({
+async function getBuildMetadata({
   binaryPath,
   fileName,
   platform,

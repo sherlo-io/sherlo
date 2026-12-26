@@ -7,13 +7,17 @@ import * as fs from 'fs';
 import * as http from 'http';
 import * as net from 'net';
 import path from 'path';
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { WebSocketServer } from 'ws';
 import { LINE_PATH } from '../../../../../react-native-storybook/metro/sherloLine';
 import { openOutsideWorld, type OutsideWorld } from '../../../__tests__/outsideWorld';
 import { fakePhoneTools, type ToolSays } from '../../../__tests__/phoneTools';
-import { EXIT_BLOCK } from '../../../helpers/exitCodes';
+import { EXIT_BLOCK } from '../../../helpers';
 import capture from '..';
+
+vi.mock('child_process', async (load) =>
+  (await import('../../../__tests__/phoneTools')).withPhoneTools(load)
+);
 
 const STORY = 'components-button--primary';
 const SCENE = 'chat--open';

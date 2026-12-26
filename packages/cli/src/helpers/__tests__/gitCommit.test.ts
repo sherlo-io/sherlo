@@ -16,7 +16,7 @@ import {
   vi,
 } from 'vitest';
 import { deepenShallowClone } from '..';
-import { getGitInfo } from '../../seams/surroundings';
+import { getGitInfo } from '../../seams';
 import runShellCommand from '../runShellCommand';
 import fakeGit from './support/fakeGit';
 import GitFixture, { mergeStep } from './support/gitFixture';

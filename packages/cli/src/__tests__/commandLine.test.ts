@@ -7,7 +7,7 @@ import fs from 'fs';
 import path from 'path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { addDevtoolsCommands } from '../devtoolsCommands';
-import { forgetScenesFlag } from '../seams/scenesFlag';
+import { forgetScenesFlag } from '../seams';
 import start from '../start';
 import { openOutsideWorld, type OutsideWorld } from './outsideWorld';
 

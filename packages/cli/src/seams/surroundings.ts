@@ -17,11 +17,11 @@
  * complete to be worth anything: one missed read and a posed run inherits the machine it ran on.
  * Swapping the environment itself is complete by construction, which is the property that matters.
  */
-import { quotedShellWord } from '../helpers/typedInitCommand';
+import { quotedShellWord } from '../helpers';
 import type { GitInfo } from './getGitInfo';
 import { degradeGitInfo, readGitInfoFromDisk } from './getGitInfo';
-import { LIVE_WEB_APP } from '../helpers/getAppDomain';
-import type { FolderHistory } from '../render/initStorybookRefusals';
+import { LIVE_WEB_APP } from '../constants';
+import type { FolderHistory } from '../render';
 import { emit } from './transcriptSink';
 import { installedSurroundings, type Surroundings } from './surroundingsInstalled';
 import { workstation } from './workstation';
@@ -30,8 +30,6 @@ import { workstation } from './workstation';
 function readGit(params: { command: string; projectRoot: string }): Promise<string> {
   return workstation().readGit(params);
 }
-
-export { installSurroundings, type Surroundings } from './surroundingsInstalled';
 
 /**
  * More sleeps than any pose scripts polls for: one sleep follows each poll, and a pose scripts its

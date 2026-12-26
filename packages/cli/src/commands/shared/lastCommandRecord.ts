@@ -8,11 +8,10 @@
 import fs from 'fs';
 import path from 'path';
 import { SHERLO_TEMP_DIRECTORY } from '../../constants';
-import { INTRO_HEADER, INTRO_TAGLINE } from '../../render/renderSegment';
-import { projectFiles } from '../../seams/projectFiles';
+import { INTRO_HEADER, INTRO_TAGLINE } from '../../render';
+import { projectFiles } from '../../seams';
 import type { FeedbackContext } from '../../types';
-import { blankSecrets } from '../../helpers/blankSecrets';
-import stripAnsi from '../../helpers/stripAnsi';
+import { blankSecrets, stripAnsi } from '../../helpers';
 
 const RECORD_FILENAME = 'last-command.json';
 const HIDDEN = '[hidden]';

@@ -2,7 +2,7 @@ import { Platform } from '@sherlo/api-types';
 import fg from 'fast-glob';
 import fs from 'fs';
 import { join } from 'path';
-import getCwd from '../../../../seams/getCwd';
+import { getCwd } from '../../../../seams';
 import { getErrorWithCustomMessage, throwError } from '../../../../helpers';
 
 /**

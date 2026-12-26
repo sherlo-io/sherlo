@@ -41,7 +41,6 @@ import type { Workstation } from './workstationType';
 
 export { liveWorkstation };
 export { posedWorkstation, type PosedWorkstation } from './posedWorkstation';
-export type { StorybookLoader, Workstation } from './workstationType';
 
 let installed: Workstation = liveWorkstation;
 

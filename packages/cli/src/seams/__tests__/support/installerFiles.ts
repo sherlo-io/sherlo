@@ -18,7 +18,7 @@ const StorybookUIRoot = view.getStorybookUI({
 });
 `;
 
-export const INSTALLER_MAIN = `module.exports = {
+const INSTALLER_MAIN = `module.exports = {
   stories: ['./stories/**/*.stories.?(ts|tsx|js|jsx)'],
   addons: [
     '@storybook/addon-ondevice-controls',

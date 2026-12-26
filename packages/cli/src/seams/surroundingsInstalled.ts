@@ -4,7 +4,7 @@
  * reached from, can ask the clock in force too.
  */
 import type { GitInfo } from './getGitInfo';
-import type { FolderHistory } from '../render/initStorybookRefusals';
+import type { FolderHistory } from '../render';
 
 /** What a command reads from outside its project folder. */
 export type Surroundings = {

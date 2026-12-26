@@ -15,7 +15,7 @@
 import { spawn } from 'child_process';
 
 /** The one act `sherlo login` performs on the browser. */
-export type Browser = {
+type Browser = {
   /** Open the browser on `url`. Answers whether a browser came up. */
   open(url: string): Promise<boolean>;
 };
@@ -95,11 +95,6 @@ export function openerCommand(url: string, platform: NodeJS.Platform): string[] 
   return ['xdg-open', url];
 }
 
-/** Whether `url` is an absolute `http:` or `https:` link - the only kind the opener is handed. */
-export function isWebLink(url: string): boolean {
-  return parseWebLink(url) !== undefined;
-}
-
 /** The parsed link when `url` is an absolute `http:` or `https:` link, else nothing. */
 function parseWebLink(url: string): URL | undefined {
   try {
@@ -141,7 +136,7 @@ export type PosedBrowser = {
 };
 
 /** An act the pose could not answer, and the reason - recorded the way an unscripted call is. */
-export type UnansweredBrowser = { call: string; problem: string };
+type UnansweredBrowser = { call: string; problem: string };
 
 /**
  * The browser a pose declares. Nothing opens. A login that reaches the browser with no `browser`

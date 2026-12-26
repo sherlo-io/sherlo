@@ -13,8 +13,7 @@
 import fg from 'fast-glob';
 import fs from 'fs';
 import path from 'path';
-import type { UnansweredRequest } from '../render/capturedScene';
-import { hostOf, isRequestPlumbing, senderOf } from '../render/requestSender';
+import { type UnansweredRequest, hostOf, isRequestPlumbing, senderOf } from '../render';
 
 const SOURCE_FILES = '**/*.{kt,java,swift,m,mm,h,cpp,js,jsx,ts,tsx}';
 const SKIPPED_FOLDERS = [

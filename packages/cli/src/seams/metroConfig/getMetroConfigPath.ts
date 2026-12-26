@@ -7,10 +7,8 @@
  * since only folders above the home folder (where no project lives) tell the two apart.
  */
 import path from 'path';
-import foldersUpToRoot from '../../helpers/foldersUpToRoot';
+import { foldersUpToRoot, isFile, readProjectJson } from '../../helpers';
 import getCwd from '../getCwd';
-import isFile from '../../helpers/isFile';
-import { readProjectJson } from '../../helpers/projectJson';
 
 const EXTENSIONS = ['.js', '.cjs', '.mjs', '.json', '.ts', '.cts', '.mts'];
 const SEARCH_PLACES = ['metro.config', path.join('.config', 'metro')].flatMap((prefix) =>

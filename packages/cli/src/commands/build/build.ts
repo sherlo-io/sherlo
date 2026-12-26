@@ -11,15 +11,18 @@
  * another, a team that warms the cache on a schedule, and the tester's own prestage, which builds
  * every fixture app once before its storylines push them.
  */
-import { emit } from '../../seams/transcriptSink';
+import { emit, nativeBuild } from '../../seams';
 import getNormalizedConfig from '../shared/getValidatedCommandParams/getNormalizedConfig';
 import getNormalizedOptions from '../shared/getValidatedCommandParams/getNormalizedOptions';
 import getOptionsWithDefaults from '../shared/getValidatedCommandParams/getOptionsWithDefaults';
-import getPlatformsToTest from '../../helpers/getPlatformsToTest';
-import { nativeBuild } from '../../seams/nativeBuild';
+import {
+  getPlatformsToTest,
+  BUILD_COMMAND,
+  type BuildFlags,
+  type BuildSettings,
+} from '../../helpers';
 import type { Config } from '../../types';
 import { buildApps } from '../test/appBuild/buildApps';
-import { BUILD_COMMAND, type BuildFlags, type BuildSettings } from '../../helpers/buildSettings';
 
 type BuildOptions = BuildFlags & { config?: string; projectRoot?: string };
 

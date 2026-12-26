@@ -7,10 +7,9 @@ import * as fs from 'fs';
 import * as path from 'path';
 import chalk from 'chalk';
 import { beforeAll, describe, expect, it } from 'vitest';
-import stripAnsi from '../../helpers/stripAnsi';
-import type { CapturedTranscript } from '../../seams/transcriptSink';
-import type { RenderedSegment } from '../renderSegment';
-import type { TranscriptSegment } from '../segments';
+import { stripAnsi } from '../../helpers';
+import type { CapturedTranscript } from '../../seams';
+import type { RenderedSegment, TranscriptSegment } from '..';
 
 /**
  * The layer bakes chalk into module-level constants at IMPORT time, so colour must be
@@ -19,14 +18,14 @@ import type { TranscriptSegment } from '../segments';
 let renderSegment: (segment: TranscriptSegment) => RenderedSegment;
 let emit: (segment: TranscriptSegment) => void;
 let captureTranscript: (body: () => Promise<void>) => Promise<CapturedTranscript>;
-let renderProjectCreated: typeof import('../projectCreated').renderProjectCreated;
-let renderStepInProgress: typeof import('../stepInProgress').renderStepInProgress;
+let renderProjectCreated: typeof import('..').renderProjectCreated;
+let renderStepInProgress: typeof import('..').renderStepInProgress;
 beforeAll(async () => {
   chalk.level = 1;
-  ({ renderSegment } = await import('../renderSegment'));
-  ({ emit, captureTranscript } = await import('../../seams/transcriptSink'));
-  ({ renderProjectCreated } = await import('../projectCreated'));
-  ({ renderStepInProgress } = await import('../stepInProgress'));
+  ({ renderSegment } = await import('..'));
+  ({ emit, captureTranscript } = await import('../../seams'));
+  ({ renderProjectCreated } = await import('..'));
+  ({ renderStepInProgress } = await import('..'));
 });
 
 describe('the closing line of a run', () => {

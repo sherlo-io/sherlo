@@ -12,8 +12,8 @@
  * `listTeams` (./listTeamsRequest).
  */
 import fetch from 'node-fetch';
-import { postSetupGraphql } from '../helpers/graphqlRequest';
-import type { TeamCreated } from '../render/teamCreated';
+import { postSetupGraphql } from '../helpers';
+import type { TeamCreated } from '../render';
 
 /**
  * `mutation createTeam`.
@@ -42,12 +42,12 @@ export class CreateTeamAuthError extends Error {
  * The effects this request is made of, injected so a contract test can assert
  * the exact payload without a network. The default is the real thing.
  */
-export type CreateTeamEffects = {
+type CreateTeamEffects = {
   fetch: typeof fetch;
   endpointUrl: () => string;
 };
 
-export const REAL_CREATE_TEAM_EFFECTS: CreateTeamEffects = {
+const REAL_CREATE_TEAM_EFFECTS: CreateTeamEffects = {
   fetch,
   endpointUrl: () => {
     const sdkEnv = require('@sherlo/sdk-client/dist/env.json');

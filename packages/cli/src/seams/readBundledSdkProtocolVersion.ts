@@ -16,7 +16,7 @@
  * never throws.
  */
 import { readFileSync } from 'fs';
-import { findSdkPackageJsonPath, toBaseSemver } from '../helpers/sdkPackage';
+import { findSdkPackageJsonPath, toBaseSemver } from '../helpers';
 
 export function readBundledSdkProtocolVersion(projectRoot: string): string | undefined {
   const packageJsonPath = findSdkPackageJsonPath(projectRoot);

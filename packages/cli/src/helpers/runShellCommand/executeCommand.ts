@@ -99,4 +99,6 @@ function executeCommand({
   });
 }
 
+export type ExecuteCommand = typeof executeCommand;
+
 export default executeCommand;

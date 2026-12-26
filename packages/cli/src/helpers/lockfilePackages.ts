@@ -35,7 +35,7 @@ export type PackageVersions = {
   versions: string[];
 };
 
-export type LockfileName = 'yarn.lock' | 'package-lock.json' | 'pnpm-lock.yaml';
+type LockfileName = 'yarn.lock' | 'package-lock.json' | 'pnpm-lock.yaml';
 
 /**
  * The lockfiles a project can carry, in the order they are looked for. A project

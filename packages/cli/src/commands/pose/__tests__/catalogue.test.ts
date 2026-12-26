@@ -12,9 +12,8 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { describe, expect, it } from 'vitest';
-import stripAnsi from '../../../helpers/stripAnsi';
-import { catalogue, POSES_ROOT, renderPose } from '../catalogue';
-import { readPoseDocument } from '../readPose';
+import { stripAnsi } from '../../../helpers';
+import { catalogue, POSES_ROOT, renderPose, readPoseDocument } from '..';
 import {
   DIVERGED_MESSAGE,
   MOST_POSES_A_SHARD,

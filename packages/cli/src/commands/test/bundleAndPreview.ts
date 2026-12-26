@@ -7,14 +7,19 @@
  * reached through the segment sink.
  */
 import { Platform } from '@sherlo/api-types';
-import { emit } from '../../seams/transcriptSink';
-import { reporting } from '../../helpers';
-import exitAfterOutput from '../../helpers/exitAfterOutput';
-import type { GateMetadataInput } from '../../helpers/fingerprint';
-import type { BundleResult } from '../../seams/buildBundle';
-import type { BuildSettings } from '../../helpers/buildSettings';
-import { bundler, liveBundler, type Bundler } from '../../seams/bundler';
-import { whileShowing } from '../../seams/terminal';
+import { emit, type BundleResult, bundler, type Bundler, whileShowing } from '../../seams';
+import {
+  reporting,
+  exitAfterOutput,
+  type GateMetadataInput,
+  type BuildSettings,
+} from '../../helpers';
+
+/**
+ * The two awaits the bundling loop wraps its transcript around. Declared by the seam that owns
+ * them (../../seams/bundler) and named here for every existing caller.
+ */
+export type BundlingEffects = Bundler;
 
 /**
  * Build the production bundle + assets for every platform and, alongside each,
@@ -32,14 +37,6 @@ import { whileShowing } from '../../seams/terminal';
  * real bundler returns - and `gateMetadataFor` returns nothing a transcript can
  * see. Nothing else here is substitutable, and nothing else needs to be.
  */
-export const REAL_BUNDLING_EFFECTS: BundlingEffects = liveBundler;
-
-/**
- * The two awaits the bundling loop wraps its transcript around. Declared by the seam that owns
- * them (../../seams/bundler) and named here for every existing caller.
- */
-export type BundlingEffects = Bundler;
-
 export async function buildBundles({
   projectRoot,
   platformsToTest,

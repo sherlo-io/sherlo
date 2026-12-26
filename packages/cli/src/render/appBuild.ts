@@ -26,7 +26,7 @@ import {
 } from './testSteps';
 
 /** Why a platform needs a new app build, as the staged gate decided it. */
-export type AppBuildReason = 'nothing-stored' | 'native-changed';
+type AppBuildReason = 'nothing-stored' | 'native-changed';
 
 /** Which command built the app: a test goes on to upload it, `sherlo build` only keeps it. */
 export type AppBuildCommand = 'test' | 'build';
@@ -61,7 +61,7 @@ export type WhyANewAppBuild = {
 };
 
 /** At most this many changes are listed; the rest are counted in one "and N more" line. */
-export const NATIVE_CHANGES_LISTED = 8;
+const NATIVE_CHANGES_LISTED = 8;
 
 /** Coloured when printed, not when loaded: a run decides whether colour is on after the import. */
 function changeMark(change: NativeChange['change']): string {

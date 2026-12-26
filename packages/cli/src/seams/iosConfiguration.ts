@@ -15,7 +15,7 @@ import {
   readXcodeProjects,
   type NativeTarget,
 } from '../../../react-native-storybook/metro/xcodeProject';
-import type { IosConfigurationSource } from '../render/appBuild';
+import type { IosConfigurationSource } from '../render';
 
 /** The iOS application target as the workspace states it. */
 export type IosAppTarget = {

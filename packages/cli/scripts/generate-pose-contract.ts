@@ -30,6 +30,7 @@ import path from 'path';
 import {
   SyntaxKind,
   isPropertySignatureDeclaration,
+  isTypeAliasDeclaration,
   type LiteralTypeNode,
   type Node,
   type NumericLiteral,
@@ -174,7 +175,7 @@ function readOrEmpty(file: string): string {
 /**
  * Every posed type the contract publishes, root first, then each type the root leads to.
  *
- * A type alias EXPORTED BY A SEAM keeps its name, as do {@link TYPES_BELOW_THE_SEAMS}; anything
+ * A type alias DECLARED BY A SEAM keeps its name, as do {@link TYPES_BELOW_THE_SEAMS}; anything
  * else a posed type reaches - the wire's own `BuildStatus`, say - is written out where it is used,
  * because a consumer copying the contract has no import to resolve it with.
  */
@@ -218,6 +219,14 @@ function publishedTypes(program: Program, checker: Checker): NamedShape[] {
 
     const moduleSymbol = checker.getSymbolAtLocation(source);
     if (moduleSymbol) checker.getExportsOfModule(moduleSymbol).forEach(keepName);
+
+    // A type only its own file uses is declared without `export`, and keeps its name too: a type
+    // that points at itself has no other way to be written than by name.
+    for (const statement of source.statements) {
+      if (!isTypeAliasDeclaration(statement)) continue;
+      const declared = checker.getSymbolAtLocation(statement.name);
+      if (declared) keepName(declared);
+    }
   }
 
   for (const [file, names] of Object.entries(TYPES_BELOW_THE_SEAMS)) {

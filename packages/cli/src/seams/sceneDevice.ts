@@ -28,7 +28,7 @@ import type {
   ScenePermission,
   ScenePhone as SceneDeviceField,
 } from '../../../react-native-storybook/metro/sceneFiles';
-import type { SceneLeft } from '../render/capturedScene';
+import type { SceneLeft } from '../render';
 import { PLATFORM_NAMES } from './declaredPermissions';
 import type { DeclaredPermissions } from './declaredPermissions';
 import { deviceState } from './deviceRunner';
@@ -97,7 +97,7 @@ export function deviceOfScene(root: string, sceneId: string): SceneDeviceField |
 }
 
 /** Each permission the phone will set for the scene, and how: the scene's own, else granted or reset. */
-export function permissionsToSet(phone: PhoneToSet): Array<[ScenePermission, Answer]> {
+function permissionsToSet(phone: PhoneToSet): Array<[ScenePermission, Answer]> {
   const named = phone.permissions ?? {};
   const unnamed: Answer = phone.member === 'fresh-install' ? 'reset' : 'granted';
   const names = new Set([...(phone.declared?.permissions ?? []), ...Object.keys(named)]);

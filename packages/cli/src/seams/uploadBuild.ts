@@ -5,10 +5,7 @@ import fetch from 'node-fetch';
 import { whileShowing } from './terminal';
 import { PLATFORM_LABEL } from '../constants';
 import { emit } from './transcriptSink';
-import reporting from '../helpers/reporting';
-import throwError from '../helpers/throwError';
-import getBuildData from '../helpers/uploadOrPrintBinaryReuse/uploadBuild/getBuildData';
-import getSizeInMB from '../helpers/uploadOrPrintBinaryReuse/uploadBuild/getSizeInMB';
+import { reporting, throwError, getBuildData, getSizeInMB } from '../helpers';
 
 const MAX_RETRIES = 3;
 /** The wait before the next try, longer each time: after the first failure, then after the second. */

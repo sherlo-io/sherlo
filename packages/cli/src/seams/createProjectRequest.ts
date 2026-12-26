@@ -21,8 +21,8 @@
  * the process at all.
  */
 import fetch from 'node-fetch';
-import { postSetupGraphql, ServiceAnswerError } from '../helpers/graphqlRequest';
-import type { ProjectCreated } from '../render/projectCreated';
+import { postSetupGraphql, ServiceAnswerError } from '../helpers';
+import type { ProjectCreated } from '../render';
 
 /**
  * `mutation createProject`.
@@ -79,12 +79,12 @@ function isNameTooLongCode(message: string | undefined): boolean {
  * The effects this request is made of, injected so a contract test can assert
  * the exact payload without a network. The default is the real thing.
  */
-export type CreateProjectEffects = {
+type CreateProjectEffects = {
   fetch: typeof fetch;
   endpointUrl: () => string;
 };
 
-export const REAL_CREATE_PROJECT_EFFECTS: CreateProjectEffects = {
+const REAL_CREATE_PROJECT_EFFECTS: CreateProjectEffects = {
   fetch,
   endpointUrl: () => {
     const sdkEnv = require('@sherlo/sdk-client/dist/env.json');

@@ -30,7 +30,7 @@ const EXPO_DEV_CLIENT_ANDROID_MANIFEST_ACTIVITY =
   'expo.modules.devlauncher.launcher.DevLauncherActivity';
 
 export type LocalBinariesInfo = { android?: LocalBinaryInfo; ios?: LocalBinaryInfo };
-export type LocalBinaryInfo = Pick<
+type LocalBinaryInfo = Pick<
   BinaryInfo,
   | 'hash'
   | 'buildType'

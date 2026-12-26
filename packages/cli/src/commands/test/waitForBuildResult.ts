@@ -1,33 +1,39 @@
 import { REJECTED_LOGIN_MESSAGE } from '../shared/refuseRejectedLogin';
-import { printsToATerminal, whileShowing, type SayMore } from '../../seams/terminal';
-import { runStatusWord } from '../../render/buildView';
-import { formatBuildDuration } from '../../render/appBuild';
-import { renderSegment } from '../../render/renderSegment';
-import { rowsAbove } from './platformRows';
-import type { PlatformRow } from '../../render/runRows';
-import type { TranscriptSegment } from '../../render/segments';
-import { screenKindOf, type ScreenKind } from '../../render/testSteps';
-import { ACCOUNT_DISABLED_MESSAGE, AccountDisabledError } from '../../helpers/accountDisabled';
 import {
+  printsToATerminal,
+  whileShowing,
+  type SayMore,
+  serverCalls,
+  surroundings,
+  emit,
+} from '../../seams';
+import {
+  runStatusWord,
+  formatBuildDuration,
+  renderSegment,
+  type PlatformRow,
+  type TranscriptSegment,
+  screenKindOf,
+  type ScreenKind,
+} from '../../render';
+import { rowsAbove } from './platformRows';
+import {
+  ACCOUNT_DISABLED_MESSAGE,
+  AccountDisabledError,
   AuthError,
   type BuildStatus,
   type BuildStatusResponse,
-} from '../../helpers/buildStatusRequest';
-import { serverCalls } from '../../seams/serverCalls';
-import { surroundings } from '../../seams/surroundings';
-import { nothingToCaptureWords } from './waitForQuickCheck';
-import getAppBuildUrl from '../../helpers/getAppBuildUrl';
-import getTokenParts from '../../helpers/getTokenParts';
-import hasNoTokenParts from '../../helpers/hasNoTokenParts';
-import { createSigintSignal } from '../../helpers/sigintSignal';
-import { emit } from '../../seams/transcriptSink';
-import {
+  getAppBuildUrl,
+  getTokenParts,
+  hasNoTokenParts,
+  createSigintSignal,
   EXIT_ERROR,
   EXIT_GREEN,
   EXIT_SIGINT,
   EXIT_TIMEOUT,
   exitCodeForUnfinishedReview,
-} from '../../helpers/exitCodes';
+} from '../../helpers';
+import { nothingToCaptureWords } from './waitForQuickCheck';
 import {
   countNoPicture,
   decideSparseBuildVerdict,
@@ -71,7 +77,7 @@ const RUN_STATUSES_THAT_END_A_TEST = new Set(['finished', 'error', 'canceled']);
  * that lets a pose answer these reads has to import them without importing this loop. Re-exported
  * here because everything that types against a poll answer imports it from this module.
  */
-export type { BuildStatus, BuildStatusResponse } from '../../helpers/buildStatusRequest';
+export type { BuildStatus } from '../../helpers';
 
 /**
  * Wait for a test to end and say how it went; resolves to the exit code. The wait every command
@@ -84,7 +90,7 @@ async function waitForBuildResult(waitArguments: WaitArguments): Promise<number>
 type WaitArguments = Parameters<typeof waitForTest>[0];
 
 /** How a wait ended: the exit code, and the last read of the test (`null` if it never appeared). */
-export type WaitResult = { exitCode: number; lastRead: BuildStatus | null };
+type WaitResult = { exitCode: number; lastRead: BuildStatus | null };
 
 /**
  * The wait itself. It returns its last read of the test with the exit code, so a command that

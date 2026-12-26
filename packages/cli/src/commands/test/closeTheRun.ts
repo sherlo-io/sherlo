@@ -17,25 +17,24 @@
  * Every road passes the `openBuild` answer's `hasCiToken`, so a project's very first test - which
  * builds the app - suggests pull request tests too.
  */
-import { reporting } from '../../helpers';
-import waitForBuildResult, {
-  fetchServerBypassReason,
-  printServerBypassCloser,
-} from './waitForBuildResult';
 import {
+  reporting,
   EXIT_BLOCK,
   EXIT_ERROR,
   EXIT_REVIEW,
   EXIT_SIGINT,
   EXIT_TIMEOUT,
-} from '../../helpers/exitCodes';
-import exitAfterOutput from '../../helpers/exitAfterOutput';
-import isSavedLoginCredential from '../../helpers/isSavedLoginCredential';
+  exitAfterOutput,
+  isSavedLoginCredential,
+} from '../../helpers';
+import waitForBuildResult, {
+  fetchServerBypassReason,
+  printServerBypassCloser,
+} from './waitForBuildResult';
 import parseWaitTimeout from '../shared/parseWaitTimeout';
-import { emit } from '../../seams/transcriptSink';
-import type { PlatformRow } from '../../render/runRows';
+import { emit, printsToATerminal } from '../../seams';
+import type { PlatformRow } from '../../render';
 import type { CommandParams } from '../../types';
-import { printsToATerminal } from '../../seams/terminal';
 import type { THIS_COMMAND } from './constants';
 
 export async function closeTheRun({

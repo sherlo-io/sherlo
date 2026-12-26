@@ -12,8 +12,7 @@
  * asks; a capture is a conversation - settings one way, a whole view tree the other - and the two
  * roads fail differently.
  */
-import type { BundleBuildFailure } from '../render/bundleBuildFailure';
-import type { CapturedView } from '../render/capturedStory';
+import type { BundleBuildFailure, CapturedView, UnansweredRequest } from '../render';
 import { readAppError } from './appError';
 import { withPortTheAppAsks } from './appBundlerPort';
 import { drainAppLog, keepStrings } from './appLog';
@@ -27,15 +26,14 @@ import {
 } from './liveScene';
 import { newsOf, stopNewsOf, type PosedSceneNews, type PosedStopNews } from './posedSceneNews';
 import { readStrings, readUnanswered } from './readAppAnswer';
-import type { UnansweredRequest } from '../render/capturedScene';
 import { readParts, readRoot, readSettled, readWaited } from './captureAnswerReaders';
 import type { BrokenStoryFile, CaptureResult } from './captureOutcome';
 import { listLiveStories, type StoryListResult } from './storyList';
 
-export type { BrokenStoryFile, CaptureResult, WaitOutcome } from './captureOutcome';
+export type { CaptureResult } from './captureOutcome';
 
 /** Everything the tool asks of a running app down this road, and nothing else. */
-export type CaptureSocket = {
+type CaptureSocket = {
   captureStory(params: {
     storyId: string;
     port: number;
@@ -332,7 +330,7 @@ export type PosedCapture =
  * A refused request as a pose states it. `times` says it was made that many times, as an SDK
  * retrying its own host does; absent is once. The record lists each, so the pose need not.
  */
-export type PosedRefused = {
+type PosedRefused = {
   method: string;
   url: string;
   library?: string;
@@ -344,7 +342,7 @@ export type PosedRefused = {
  * One scene's run inside a run of every scene. Only the ending is required; a scene that came up
  * states how long it took, and the views it left still changing when it never settled.
  */
-export type PosedSceneRun = {
+type PosedSceneRun = {
   sceneId: string;
   ending: 'captured' | 'never-settled' | 'never-reached' | 'crashed-at-boot';
   /** How long the fresh boot took, for a scene that came up. */
@@ -365,7 +363,7 @@ export type PosedSceneRun = {
  * One step of a scene's `play`: a tap, a long-press, a typing (its name only) or a swipe on a view,
  * or one of the app's own links.
  */
-export type PosedPlayStep =
+type PosedPlayStep =
   | { tap: string }
   | { longPress: string }
   | { type: string }
@@ -376,7 +374,7 @@ export type PosedPlayStep =
  * One view in a posed tree. Only what the view has is stated: `components` are the app's own
  * components that render it, outermost first; `text` is what a text view says.
  */
-export type PosedView = {
+type PosedView = {
   primitive: string;
   components?: string[];
   text?: string;

@@ -1,12 +1,12 @@
 /**
  * What is read out of a built app: the facts that decide later whether a push can reuse it. Every
- * app here is a real one on disk, an iOS `.app` folder or an Android APK packed with `zip`.
+ * app here is a real one on disk, an iOS `.app` folder or an Android APK packed as a zip.
  */
-import { execFileSync } from 'child_process';
 import path from 'path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openOutsideWorld, type OutsideWorld } from '../../../__tests__/outsideWorld';
 import { writeFiles, type ProjectFiles } from '../../../__tests__/outsideWorld/project';
+import { zipFolder } from '../../../__tests__/zipFolder';
 import { liveNativeBuild } from '../../../seams';
 import {
   buildAxmlWithMetaData,
@@ -43,7 +43,8 @@ function androidApk(files: Files): string {
   const folder = path.join(world.root, `${++built}`);
   writeFiles(folder, files as ProjectFiles);
   const apk = `${folder}.apk`;
-  execFileSync('zip', ['-q', '-r', apk, '.'], { cwd: folder });
+  // A RAM bundle shows as a folder entry beside the bundle.
+  zipFolder(apk, folder, { folderEntries: true });
   return apk;
 }
 

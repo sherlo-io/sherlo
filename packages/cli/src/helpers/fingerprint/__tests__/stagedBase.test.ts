@@ -3,11 +3,11 @@
  * kept about it. Each app is a real one on disk and is read for real; only the programs the
  * fingerprint starts are faked.
  */
-import { execFileSync } from 'child_process';
 import path from 'path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openOutsideWorld, type OutsideWorld } from '../../../__tests__/outsideWorld';
 import { writeFiles, type ProjectFiles } from '../../../__tests__/outsideWorld/project';
+import { zipFolder } from '../../../__tests__/zipFolder';
 import { defaultEmbeddedBundlePath, registerBase } from '../../../commands/test';
 import { buildAxmlWithMetaData } from '../../../seams/__tests__/support/axmlManifest';
 
@@ -58,7 +58,7 @@ function app(
   if (platform === 'ios') return folder;
 
   const apk = `${folder}.apk`;
-  execFileSync('zip', ['-q', '-r', apk, '.'], { cwd: folder });
+  zipFolder(apk, folder);
   return apk;
 }
 

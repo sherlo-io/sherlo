@@ -17,7 +17,7 @@ import {
   UNIT_TEST_PRODUCT_TYPE,
 } from '../../../../react-native-storybook/src/__tests__/xcodeProjectFixture';
 import { openOutsideWorld, type OutsideWorld } from '../../__tests__/outsideWorld';
-import { buildApps } from '../../commands/test/appBuild/buildApps';
+import { buildApps } from '../../commands/test/appBuild';
 import {
   buildEnvironment,
   easBuildIdIn,

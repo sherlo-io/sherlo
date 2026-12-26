@@ -157,7 +157,7 @@ export type BaseFingerprintResult = {
 /** One base fingerprint per platform: each platform's app build is reused or rebuilt on its own. */
 export type BaseFingerprints = Record<Platform, BaseFingerprintResult>;
 
-export type ComputeBaseFingerprintOptions = {
+type ComputeBaseFingerprintOptions = {
   /**
    * The CLI command that triggered this computation (e.g. 'test'). Recorded on the reporting breadcrumb so a reported failure names
    * its caller. Has no effect on the computed hash.
@@ -692,7 +692,7 @@ function createVersionStrippingTransform(): FileHookTransformFunction {
  *
  * Exported for direct unit testing of AC2 version-suppression behaviour.
  */
-export function stripVersionLines(filePath: string, content: string): string {
+function stripVersionLines(filePath: string, content: string): string {
   if (/\.plist$/i.test(filePath)) {
     const result: string[] = [];
     let skipNext = false;

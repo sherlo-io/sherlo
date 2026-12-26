@@ -31,7 +31,7 @@ export type BuildFlags = {
 };
 
 /** One platform's part of the `build` block. */
-export type PlatformBuildSettings = {
+type PlatformBuildSettings = {
   task?: string;
   scheme?: string;
   configuration?: string;

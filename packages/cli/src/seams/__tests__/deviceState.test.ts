@@ -11,8 +11,7 @@ import path from 'path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { openOutsideWorld, type OutsideWorld } from '../../__tests__/outsideWorld';
 import { fakePhoneTools, type ToolCall, type ToolSays } from '../../__tests__/phoneTools';
-import capture from '../../commands/capture/capture';
-import open from '../../commands/open/open';
+import { capture, open } from '../../commands';
 import { SCENE_OPTION } from '../../constants';
 import {
   appIdOf,
@@ -29,8 +28,12 @@ import {
   STABILIZATION_SETTINGS,
   type PhoneToSet,
   type SceneTarget,
+  type DeviceTool,
 } from '..';
-import type { DeviceTool } from '../deviceStateTypes';
+
+vi.mock('child_process', async (load) =>
+  (await import('../../__tests__/phoneTools')).withPhoneTools(load)
+);
 
 const APP = 'com.example.app';
 const IOS: SceneTarget = { device: { platform: 'ios', udid: 'SIM-1' }, app: { id: APP } };

@@ -5,11 +5,11 @@
  * reads, the conditions that change what it draws and the test ids it sets.
  */
 import path from 'path';
-import toPosixPath from '../../helpers/toPosixPath';
-import type { SourceFile } from '../../seams/componentGaps';
+import { toPosixPath } from '../../helpers';
+import type { SourceFile } from '../../seams';
 import { routeNameOf, screenGraph } from './suggestItems';
 
-export type ScreenFacts = {
+type ScreenFacts = {
   name: string;
   file: string;
   /** The thin route file in front of `file`, when the file asked about is not the real screen. */

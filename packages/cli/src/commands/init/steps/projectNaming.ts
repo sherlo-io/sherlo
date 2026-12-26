@@ -3,10 +3,8 @@
  * project after the app.
  */
 import path from 'path';
-import getCwd from '../../../seams/getCwd';
-import { workstation } from '../../../seams/workstation';
-import readAppConfig from '../../../helpers/readAppConfig';
-import { readProjectJson } from '../../../helpers/projectJson';
+import { getCwd, workstation } from '../../../seams';
+import { readAppConfig, readProjectJson } from '../../../helpers';
 
 /**
  * The team's name, from the person's: their first name and "'s team". The name is one string as

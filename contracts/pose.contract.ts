@@ -987,11 +987,7 @@ export type PosedCapture =
         appExpects: string;
       };
       /** How the last run of the same scene ended, to say what changed. */
-      lastRun?: {
-        ending: 'captured' | 'never-reached' | 'never-settled';
-        route: string[];
-        refused: number;
-      };
+      lastRun?: LastRun;
       /** The words on the app's screen when the capture stopped, and how many views it drew. */
       screen?: {
         words: string[];
@@ -1743,6 +1739,12 @@ export type PhoneNotApplied = {
   setting: string;
   wanted: string;
   why: 'app-not-installed' | 'phone-refused';
+};
+
+export type LastRun = {
+  ending: 'captured' | 'never-reached' | 'never-settled';
+  route: string[];
+  refused: number;
 };
 
 /**

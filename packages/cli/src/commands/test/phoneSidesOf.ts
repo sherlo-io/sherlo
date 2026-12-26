@@ -9,10 +9,8 @@
 import fs from 'fs';
 import path from 'path';
 import type { Platform } from '@sherlo/api-types';
-import { findSdkPackageJsonPath } from '../../helpers/sdkPackage';
-import { appIdOf } from '../../seams/deviceStateAppId';
-import { buildPhoneSide, type PhoneSide } from '../../seams/phoneSide';
-import type { BaseFingerprints } from '../../helpers/fingerprint';
+import { findSdkPackageJsonPath, type BaseFingerprints } from '../../helpers';
+import { appIdOf, buildPhoneSide, type PhoneSide } from '../../seams';
 
 /** Where the installed SDK package lays sherlo-core.js, per platform (scripts/packSealedCore.js). */
 const CORE_PATH_IN_SDK: Record<Platform, string> = {

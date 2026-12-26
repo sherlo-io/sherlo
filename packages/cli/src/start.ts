@@ -19,8 +19,30 @@ import {
   suggest,
   test,
   view,
+  LOGOUT_COMMAND,
+  FEEDBACK_COMMAND,
+  hideTokens,
+  recordLastCommand,
+  captureCommandOptions,
+  decideScenesBeforeCommands,
+  openSceneOptions,
+  SCENE_OPTION_DEFINITION,
+  refuseBinaryPathFlags,
+  refuseTokenFlag,
+  refuseUnknownPlatformFlag,
+  type FeedbackOptions,
 } from './commands';
-import { BUILD_CACHE_OPTION, BUILD_COMMAND, RUN_ID_OPTION } from './helpers/buildSettings';
+import {
+  BUILD_CACHE_OPTION,
+  BUILD_COMMAND,
+  RUN_ID_OPTION,
+  reporting,
+  withCommandTimeout,
+  exitAfterOutput,
+  LOCAL_COMMAND_OPTION_DEFINITION,
+  SUGGEST_DESCRIPTION,
+  getEndpointUrl,
+} from './helpers';
 import {
   PLATFORM_OPTION,
   CONTACT_EMAIL,
@@ -76,32 +98,8 @@ import {
   WRITE_OPTION,
   LOGIN_COMMAND,
 } from './constants';
-import { CACHE_DIR_ENV_VAR } from './seams/cacheFolder';
-import { printTheLogoInATerminal } from './seams/terminal';
-import { LOGOUT_COMMAND } from './commands/logout/constants';
-import { FEEDBACK_COMMAND } from './commands/feedback/constants';
-import { reporting, withCommandTimeout } from './helpers';
-import exitAfterOutput from './helpers/exitAfterOutput';
-import { LOCAL_COMMAND_OPTION_DEFINITION, SUGGEST_DESCRIPTION } from './helpers/localCommandHelp';
-import { hideTokens, recordLastCommand } from './commands/shared/lastCommandRecord';
-import { captureCommandOptions } from './commands/capture';
-import {
-  decideScenesBeforeCommands,
-  openSceneOptions,
-  SCENE_OPTION_DEFINITION,
-} from './commands/shared/sceneOptions';
-import {
-  refuseBinaryPathFlags,
-  refuseTokenFlag,
-  refuseUnknownPlatformFlag,
-} from './commands/shared/refusedFlags';
-import { emit } from './seams/transcriptSink';
-import { renderStuckBlock } from './render/initFeedback';
-import type { FeedbackOptions } from './commands/feedback/feedback';
-import { renderFeedbackFormat } from './render/feedback';
-import { renderHelpBlock } from './render/testSteps';
-import { getEndpointUrl } from './helpers/buildStatusRequest';
-import { savedLogins } from './seams/savedLogins';
+import { CACHE_DIR_ENV_VAR, printTheLogoInATerminal, emit, savedLogins } from './seams';
+import { renderStuckBlock, renderFeedbackFormat, renderHelpBlock } from './render';
 
 // Disable all Node.js warnings
 process.removeAllListeners('warning');

@@ -10,8 +10,7 @@
  * real one does. What a pose replaces is the two answers, and nothing about the loop.
  */
 import { Platform } from '@sherlo/api-types';
-import type { GateMetadataInput } from '../helpers/fingerprint';
-import type { BuildSettings } from '../helpers/buildSettings';
+import type { GateMetadataInput, BuildSettings } from '../helpers';
 import { buildBundleForPlatform, buildGateMetadata, type BundleResult } from './buildBundle';
 
 /** The two awaits the bundling loop wraps its transcript around. */

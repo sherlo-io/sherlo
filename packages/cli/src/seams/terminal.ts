@@ -12,9 +12,9 @@
  * guesses the CLI made (`stdout.isTTY`, `stderr.isTTY`, and ora's own); `sherlo login` and
  * setup's login step ask it, and the rest of `sherlo init` does not yet.
  */
-import { renderStepInProgress, type StepInProgress } from '../render/stepInProgress';
+import { renderStepInProgress, type StepInProgress } from '../render';
 import printSherloIntro from './printSherloIntro';
-import spinner from '../helpers/spinner';
+import { spinner } from '../helpers';
 import { emit } from './transcriptSink';
 
 /**

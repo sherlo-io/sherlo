@@ -8,16 +8,15 @@
  * login alone. How the login waits, and what it says while it waits, is `sherlo login`'s.
  */
 import ansiEscapes from 'ansi-escapes';
-import { renderLoginLink } from '../../../render/login';
-import { getEndpointUrl } from '../../../helpers/buildStatusRequest';
 import {
+  renderLoginLink,
   type FailedInitStep,
   renderInitStepLine,
   renderSavedLoginRejected,
-} from '../../../render/initSteps';
-import { savedLogins, type SavedLogin } from '../../../seams/savedLogins';
+} from '../../../render';
+import { getEndpointUrl } from '../../../helpers';
+import { savedLogins, type SavedLogin, printsToATerminal } from '../../../seams';
 import { logInThroughTheBrowser } from '../../login/login';
-import { printsToATerminal } from '../../../seams/terminal';
 import { printLines } from '../helpers';
 import refuseFailedServiceCall, { whyRefused } from '../project/refuseFailedServiceCall';
 

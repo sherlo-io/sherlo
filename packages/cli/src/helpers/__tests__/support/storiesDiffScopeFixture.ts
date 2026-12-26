@@ -1,5 +1,4 @@
-import type { BuildStatus } from '../../buildStatusRequest';
-import type { StoriesDiffScopePage, StoryOfDiffScope } from '../../storiesDiffScopeRequest';
+import type { StoryOfDiffScope } from '../../storiesDiffScopeRequest';
 
 /** A story that was captured: a changed file reaches it through a chain of files. */
 export const CAPTURED_STORY: StoryOfDiffScope = {
@@ -44,19 +43,3 @@ export const REUSED_STORY: StoryOfDiffScope = {
     ],
   },
 };
-
-/** The page of the service that holds both stories and is not cut. */
-export const WHOLE_PAGE: StoriesDiffScopePage = {
-  isCut: false,
-  quickCheck: 'FINISHED',
-  stories: [CAPTURED_STORY, REUSED_STORY],
-};
-
-/** A finished test that ran on one platform. */
-export const FINISHED_TEST_ON_IOS: BuildStatus = {
-  runStatus: 'finished',
-  platforms: { ios: { arrived: true } },
-};
-
-/** What the CLI is asked to read. */
-export const TEST_UNDER_READ = { token: 't', buildIndex: 7, projectIndex: 1, teamId: 'tm000001' };

@@ -10,5 +10,4 @@ export * from './poseProblems';
 export * from './readPose.generated';
 export * from './readPose';
 
-export { default as mask } from './maskScreen';
-export { default as pose } from './pose';
+export { pose, runPose } from './poseOfTheCli';

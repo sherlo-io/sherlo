@@ -34,13 +34,13 @@ export class CodedRequestError extends Error {
 }
 
 /** One error of a GraphQL answer, as far as the CLI reads it. */
-export type ServiceGraphqlError = { errorType?: string; message?: string };
+type ServiceGraphqlError = { errorType?: string; message?: string };
 
 /** How `postGraphql` begins the message of a failed GraphQL answer, before the errors as JSON. */
-export const GRAPHQL_ERRORS_PREFIX = 'GraphQL errors: ';
+const GRAPHQL_ERRORS_PREFIX = 'GraphQL errors: ';
 
 /** The service's own messages of a failed GraphQL answer, as one line for the screen. */
-export function joinGraphqlErrorMessages(errors: { message?: string }[]): string {
+function joinGraphqlErrorMessages(errors: { message?: string }[]): string {
   return errors.map((error) => error.message ?? 'unknown error').join('; ');
 }
 

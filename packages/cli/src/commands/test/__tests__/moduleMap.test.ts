@@ -5,7 +5,7 @@
 import { stripVTControlCharacters } from 'util';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { openOutsideWorld, type OutsideWorld } from '../../../__tests__/outsideWorld';
-import { renderTestStarted } from '../../../render/runRows';
+import { renderTestStarted } from '../../../render';
 import { buildBundles, capturePerPlatform } from '..';
 
 const MAP_PATH = 'node_modules/.cache/sherlo/module-manifest.json';

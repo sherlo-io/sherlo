@@ -4,12 +4,8 @@
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openOutsideWorld } from '../../__tests__/outsideWorld';
-import type { UnansweredRequest } from '../../render/capturedScene';
-import { explainRefusals } from '../../render/refusalExplanation';
-import { senderOf, senderWords } from '../../render/requestSender';
-import { readCaptureAnswer } from '../captureSocket';
-import { nameSendersByCode } from '../senderByCode';
-import { symbolicateStacks } from '../symbolicateStack';
+import { type UnansweredRequest, explainRefusals, senderOf, senderWords } from '../../render';
+import { readCaptureAnswer, nameSendersByCode, symbolicateStacks } from '..';
 
 let world: Awaited<ReturnType<typeof openOutsideWorld>>;
 

@@ -13,11 +13,9 @@
  * `storybook` package and a main config.
  */
 import path from 'path';
-import getCwd from '../../../seams/getCwd';
-import toPosixPath from '../../../helpers/toPosixPath';
-import { workstation } from '../../../seams/workstation';
-import type { StoryListUnreadable } from '../../../render/initNextSteps';
-import { importPath } from '../../../render/initLines';
+import { getCwd, workstation } from '../../../seams';
+import { toPosixPath } from '../../../helpers';
+import { type StoryListUnreadable, importPath } from '../../../render';
 import { CODE_FILE_EXTENSION } from '../constants';
 import someAppFile from './someAppFile';
 
@@ -39,7 +37,7 @@ export function firstStoryFile(): string | null {
  * `leftOut` is the first story file of the app the list leaves out (from the app's folder,
  * `src/Button.stories.tsx`), so the next step names it and the line that loads it.
  */
-export type OwnStories =
+type OwnStories =
   | { found: true }
   | { found: false; leftOut: string | null }
   | { unreadable: StoryListUnreadable; leftOut: string | null };

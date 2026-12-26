@@ -9,7 +9,7 @@
  * deliberately absent - the server stamps it from the top-level
  * `baseFingerprint`. Update this set only together with the schema.
  */
-export const BUILD_RUN_CONFIG_PLATFORM_INPUT_KEYS = new Set([
+const BUILD_RUN_CONFIG_PLATFORM_INPUT_KEYS = new Set([
   'devices',
   's3Key',
   'easUpdateUrl',

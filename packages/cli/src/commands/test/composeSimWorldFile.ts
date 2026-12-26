@@ -35,7 +35,7 @@
  * Serialization is the CLI's stableStringify, so equal worlds upload
  * BYTE-IDENTICAL bytes however the tree was walked.
  */
-import stableStringify from '../../helpers/stableStringify';
+import { stableStringify } from '../../helpers';
 import type { SimWorld } from './simWorld';
 
 /**

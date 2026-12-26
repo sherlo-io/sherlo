@@ -13,17 +13,22 @@
  */
 import fs from 'fs';
 import path from 'path';
-import printSherloIntro from '../../seams/printSherloIntro';
-import { throwError } from '../../helpers';
-import { AccountDisabledError } from '../../helpers/accountDisabled';
-import { blankReportAndErrorLines } from '../../helpers/blankSecrets';
-import { getEndpointUrl } from '../../helpers/buildStatusRequest';
-import { emit } from '../../seams/transcriptSink';
-import { FEEDBACK_HELP_LINE, FEEDBACK_KINDS, renderFeedbackFormat } from '../../render/feedback';
-import { projectFiles } from '../../seams/projectFiles';
-import { savedLogins } from '../../seams/savedLogins';
-import { serviceRefusedTheDayLimit } from '../../seams/dayLimitRefusal';
-import { serverCalls, ServiceRefusedTokenError } from '../../seams/serverCalls';
+import {
+  printSherloIntro,
+  emit,
+  projectFiles,
+  savedLogins,
+  serviceRefusedTheDayLimit,
+  serverCalls,
+  ServiceRefusedTokenError,
+} from '../../seams';
+import {
+  throwError,
+  AccountDisabledError,
+  blankReportAndErrorLines,
+  getEndpointUrl,
+} from '../../helpers';
+import { FEEDBACK_HELP_LINE, FEEDBACK_KINDS, renderFeedbackFormat } from '../../render';
 import { collectContext } from './collectContext';
 
 export type FeedbackOptions = { kind?: string; file?: string; dryRun?: boolean };

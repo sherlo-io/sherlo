@@ -12,7 +12,7 @@ import { parse } from '@babel/parser';
 import { traverseFast } from '@babel/types';
 import type * as babel from '@babel/types';
 import { describe, expect, it } from 'vitest';
-import toPosixPath from '../helpers/toPosixPath';
+import { toPosixPath } from '../helpers';
 
 const SOURCE_ROOT = path.resolve(__dirname, '..');
 

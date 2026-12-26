@@ -1,7 +1,5 @@
 /** What a capture down the socket (./captureSocket) can answer, and the parts of that answer. */
-import type { UnansweredRequest } from '../render/capturedScene';
-import type { CapturedView } from '../render/capturedStory';
-import type { PortTheAppAsks } from '../render/noAppLines';
+import type { UnansweredRequest, CapturedView, PortTheAppAsks } from '../render';
 import type { AppError } from './appError';
 import type { WindowReason } from './windowReason';
 

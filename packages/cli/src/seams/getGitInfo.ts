@@ -1,11 +1,14 @@
 import fs from 'fs';
 import { Build } from '@sherlo/api-types';
-import deepenShallowClone from '../helpers/deepenShallowClone';
-import getDefaultBranch from '../helpers/getDefaultBranch';
-import gitFailureReason from '../helpers/gitFailureReason';
-import parseRepoSlug from '../helpers/parseRepoSlug';
-import { readMergedParents, readParentWindows } from '../helpers/readMergeHistory';
-import runShellCommand from '../helpers/runShellCommand';
+import {
+  deepenShallowClone,
+  getDefaultBranch,
+  gitFailureReason,
+  parseRepoSlug,
+  readMergedParents,
+  readParentWindows,
+  runShellCommand,
+} from '../helpers';
 import { emit } from './transcriptSink';
 
 /**
@@ -75,7 +78,7 @@ export type GitInfo = Build['gitInfo'] & {
 };
 
 /** Maximum number of ancestor SHAs captured per ancestry window. */
-export const ANCESTOR_LIMIT = 200;
+const ANCESTOR_LIMIT = 200;
 
 // ---------------------------------------------------------------------------
 // Internal helpers
@@ -434,21 +437,6 @@ export function degradeGitInfo(error: unknown): GitInfo {
     commitHash: GIT_INFO_UNKNOWN,
     branchName: GIT_INFO_UNKNOWN,
   };
-}
-
-/**
- * True when `gitInfo` is the sentinel {@link degradeGitInfo} returns - the git
- * read itself failed, NOT that this project genuinely has no git history. A
- * caller that would otherwise ask a question keyed on commit/branch identity
- * (e.g. the `--dry-run` capture decision) must tell the two apart: asking with
- * this sentinel gets an answer about "unknown", never about this project.
- */
-export function isGitInfoUnavailable(gitInfo: GitInfo): boolean {
-  return (
-    gitInfo.commitName === GIT_INFO_UNKNOWN &&
-    gitInfo.commitHash === GIT_INFO_UNKNOWN &&
-    gitInfo.branchName === GIT_INFO_UNKNOWN
-  );
 }
 
 /*

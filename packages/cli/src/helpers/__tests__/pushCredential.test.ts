@@ -4,9 +4,7 @@ import { openOutsideWorld } from '../../__tests__/outsideWorld';
 import { resolvePushCredential } from '../../commands/shared';
 import { TEST_COMMAND, TEST_EAS_CLOUD_BUILD_COMMAND, VIEW_COMMAND } from '../../constants';
 import { InvalidatedConfig } from '../../types';
-import authTokenFor from '../authTokenFor';
-import getTokenParts from '../getTokenParts';
-import isSavedLoginCredential from '../isSavedLoginCredential';
+import { authTokenFor, getTokenParts, isSavedLoginCredential } from '..';
 
 const TEAM_ID = 'k3j9x2ab';
 const PROJECT_INDEX = 4;

@@ -34,20 +34,25 @@
  * borrowing a write path to find it. When a read that names a project's latest
  * build exists, the default is a few lines here and no change anywhere else.
  */
-import { getAppBuildUrl, reporting, throwError } from '../../helpers';
+import {
+  getAppBuildUrl,
+  reporting,
+  throwError,
+  AuthError,
+  type BuildStatusAnswer,
+  isSavedLoginCredential,
+  EXIT_ERROR,
+  EXIT_GREEN,
+  exitAfterOutput,
+} from '../../helpers';
 import getValidatedCommandParams from '../shared/getValidatedCommandParams';
 import waitForBuildResult, { readBuildStatus, waitForTest } from '../test/waitForBuildResult';
 import { JSON_OPTION } from '../../constants';
-import { AuthError, type BuildStatusAnswer } from '../../helpers/buildStatusRequest';
-import isSavedLoginCredential from '../../helpers/isSavedLoginCredential';
 import parseWaitTimeout from '../shared/parseWaitTimeout';
-import { EXIT_ERROR, EXIT_GREEN } from '../../helpers/exitCodes';
-import exitAfterOutput from '../../helpers/exitAfterOutput';
 import { isAnyListIncomplete, readStoriesDiffScope } from './readStoriesDiffScope';
-import { emit } from '../../seams/transcriptSink';
+import { emit, printTheLogoInATerminal } from '../../seams';
 import { Options } from '../../types';
 import { refuseRejectedLogin } from '../shared';
-import { printTheLogoInATerminal } from '../../seams/terminal';
 import { endAfterTheWait } from '../test/closeTheRun';
 import { THIS_COMMAND } from './constants';
 import { printBuildView, refuseBuildNotFound } from './printBuildView';

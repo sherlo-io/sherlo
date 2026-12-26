@@ -9,7 +9,7 @@ import {
   type CheckStagedGateAnswer,
   type StagedGateAnswer,
   type StoredAppBuildFacts,
-} from '../../../seams/serverCalls';
+} from '../../../seams';
 import { validPose } from './support/validPose';
 
 /** The problems a document is refused with, or a failure saying it was accepted. */

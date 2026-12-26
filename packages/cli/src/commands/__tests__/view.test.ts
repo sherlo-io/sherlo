@@ -151,8 +151,13 @@ it('--json --wait prints one whole record', async () => {
   let endedWhileQueued: boolean | undefined;
 
   const run = await world.run(async () => {
+    let queuedOne = () => {};
+    const waiting = new Promise<void>((resolve) => (queuedOne = resolve));
     const slowPipe = (_chunk: unknown, callback?: () => void) => {
-      if (callback) queued.push(callback);
+      if (callback) {
+        queued.push(callback);
+        queuedOne();
+      }
       return true;
     };
     vi.mocked(process.stdout.write).mockImplementation(slowPipe as never);
@@ -160,17 +165,9 @@ it('--json --wait prints one whole record', async () => {
 
     const ending = view('7', { wait: true, json: true } as never);
     // Until the command waits for the pipe, or has ended without waiting.
-    const exit = vi.mocked(process.exit);
-    const waitingOrEnded = new Promise<void>((resolve) => {
-      const look = () => {
-        if (queued.length + exit.mock.calls.length > 0) resolve();
-        else setTimeout(look, 100);
-      };
-      look();
-    });
-    await world.clock.passUntil(waitingOrEnded);
+    await world.clock.passUntil(Promise.race([waiting, ending.catch(() => {})]));
     // Time enough for the command to end, if it did not wait for the pipe.
-    await world.clock.passUntil(new Promise((resolve) => setTimeout(resolve, 1000)));
+    await world.clock.advance(1000);
     endedWhileQueued = vi.mocked(process.exit).mock.calls.length > 0;
     queued.forEach((release) => release());
     await ending;

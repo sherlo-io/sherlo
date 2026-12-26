@@ -12,23 +12,19 @@
 import path from 'path';
 import { JSON_OPTION } from '../../constants';
 import { throwError } from '../../helpers';
-import getCwd from '../../seams/getCwd';
 import {
-  renderPreview,
-  renderReportBrowserNotOpened,
-  renderReportPageMissing,
-} from '../../render/capturedReport';
-import { browser } from '../../seams/browser';
-import {
+  getCwd,
+  browser,
   CAPTURES_FOLDER,
   readCapturingIds,
   readKeptCaptures,
   samePicture,
-} from '../../seams/localCaptures';
-import { localServer } from '../../seams/localServer';
+  localServer,
+} from '../../seams';
+import { renderPreview, renderReportBrowserNotOpened, renderReportPageMissing } from '../../render';
 import { buildReport } from './buildReport';
 
-export type PreviewOptions = {
+type PreviewOptions = {
   [JSON_OPTION]?: boolean;
 };
 

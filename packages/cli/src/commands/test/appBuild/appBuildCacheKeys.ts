@@ -4,12 +4,10 @@
  * file the fingerprint reads. Tested in ./__tests__/buildApps.
  */
 import type { Platform } from '@sherlo/api-types';
-import { reporting } from '../../../helpers';
-import type { AppBuildCommand } from '../../../render/appBuild';
+import { reporting, type BuildSettings, buildSettingsDigest } from '../../../helpers';
+import type { AppBuildCommand } from '../../../render';
 import { ANDROID_REQUIRED_ABIS } from '../../../constants';
-import { appBuilder } from '../../../seams/appBuilder';
-import { nativeBuild } from '../../../seams/nativeBuild';
-import { type BuildSettings, buildSettingsDigest } from '../../../helpers/buildSettings';
+import { appBuilder, nativeBuild } from '../../../seams';
 
 /** How many hex characters of the build settings digest a cache key carries. */
 const SETTINGS_DIGEST_IN_KEY = 12;

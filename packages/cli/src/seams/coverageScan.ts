@@ -26,12 +26,12 @@ import { pathToFileURL } from 'url';
 import { componentGaps, rankGaps } from './componentGaps';
 import { componentTypesFrom, isStoryFile, literalValue, storyPropValues } from './storyPropValues';
 import type { ComponentTypes, TypeNodeShape, TypeReader } from './storyPropValues';
-import throwError from '../helpers/throwError';
-import type { CoverageFindings } from '../render/coverage';
+import { throwError } from '../helpers';
+import type { CoverageFindings } from '../render';
 import { projectFiles } from './projectFiles';
 
 /** Everything the tool asks of the app's files down this road, and nothing else. */
-export type CoverageScan = {
+type CoverageScan = {
   scan(params: { withProps: boolean }): Promise<CoverageFindings>;
 };
 
@@ -54,7 +54,7 @@ export async function readAppFiles(root: string) {
 }
 
 /** The shipped answer: read the app's source files from the project folder and list the gaps. */
-export const liveCoverageScan: CoverageScan = {
+const liveCoverageScan: CoverageScan = {
   scan: async ({ withProps }) => {
     const root = projectFiles().root();
     const { files, tsconfig } = await readAppFiles(root);
@@ -92,7 +92,7 @@ export function installCoverageScan(next: CoverageScan): () => void {
 /* ========================================================================== */
 
 /** The app's types, read from its own TypeScript program, open until `close`. */
-export type OpenComponentTypes = ComponentTypes & { close(): void };
+type OpenComponentTypes = ComponentTypes & { close(): void };
 
 /** The app's own `typescript`, resolved from the project folder, opened on its tsconfig.json. */
 export async function openAppTypes(root: string): Promise<OpenComponentTypes> {
@@ -119,7 +119,7 @@ export async function openAppTypes(root: string): Promise<OpenComponentTypes> {
 }
 
 /** The app's types through TypeScript 7's API; `fs` hands it an app held in memory instead of disk. */
-export function nativeComponentTypes(
+function nativeComponentTypes(
   typescript: typeof NativeTypeScript,
   params: { root: string; fs?: FileSystem }
 ): OpenComponentTypes {
@@ -238,7 +238,7 @@ type ClassicTypeScript = {
 };
 
 /** The app's types through the classic compiler API of a TypeScript older than 7. */
-export function classicComponentTypes(
+function classicComponentTypes(
   typescript: ClassicTypeScript,
   params: { root: string }
 ): OpenComponentTypes {

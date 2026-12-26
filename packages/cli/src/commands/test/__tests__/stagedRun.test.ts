@@ -8,12 +8,12 @@ import { PROJECT_API_TOKEN_LENGTH } from '@sherlo/shared';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { openOutsideWorld, type OutsideWorld } from '../../../__tests__/outsideWorld';
 import type { ProjectFiles } from '../../../__tests__/outsideWorld/project';
-import { buildSettingsDigest } from '../../../helpers/buildSettings';
+import { buildSettingsDigest } from '../../../helpers';
 import { parseStagedGateRefusal, stagedRun } from '..';
 import { keysTheApiRejects } from './openBuildPlatformConfigKeys';
 
 // Only the cases that read git facts make a repository; elsewhere git is not started to say none.
-vi.mock('../../../helpers/runShellCommand/executeCommand', async (load) =>
+vi.mock('child_process', async (load) =>
   (await import('../../../__tests__/outsideWorld/gitOutsideRepository')).withoutGitStarts(load)
 );
 

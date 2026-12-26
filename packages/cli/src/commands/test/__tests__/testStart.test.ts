@@ -6,7 +6,6 @@
  * (`src/__tests__/outsideWorld`): the bundler and the service are what a case answers for.
  */
 import { SIM_WORLD_VERSION } from '@sherlo/api-types';
-import { setTimeout as realPause } from 'node:timers/promises';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openOutsideWorld, type OutsideWorld } from '../../../__tests__/outsideWorld';
 import type { ProjectFiles } from '../../../__tests__/outsideWorld/project';
@@ -20,7 +19,7 @@ import {
 } from '..';
 
 // Most projects here are no git repository, so git is not started to say so.
-vi.mock('../../../helpers/runShellCommand/executeCommand', async (load) =>
+vi.mock('child_process', async (load) =>
   (await import('../../../__tests__/outsideWorld/gitOutsideRepository')).withoutGitStarts(load)
 );
 
@@ -133,7 +132,7 @@ describe('the run reads Finished or Started as the server leaves it', () => {
     }));
     world.clock.freeze('2026-03-01T12:00:00Z');
 
-    const run = await passWaits(runTest({ projectRoot: simWorldWith([ANDROID, IOS]) }));
+    const run = await world.clock.passWaits(runTest({ projectRoot: simWorldWith([ANDROID, IOS]) }));
 
     expect(run.error).toBeUndefined();
     expect(run.output).toContain(`Test 7      ✔ ${verdict}`);
@@ -291,21 +290,6 @@ const uploadSlots = (platform: string) =>
       { s3Key: `${platform}/${slot}`, url: world.service.uploadUrl(`${platform}/${slot}`) },
     ])
   );
-
-/**
- * Moves the frozen clock through the run's waits, pausing for real between steps: a request on its
- * way to the service gets the time to arrive before its own time limit passes.
- */
-async function passWaits<Value>(running: Promise<Value>): Promise<Value> {
-  let ended = false;
-  const markEnded = () => (ended = true);
-  running.then(markEnded, markEnded);
-  while (!ended) {
-    await realPause(10);
-    await world.clock.advance(1000);
-  }
-  return running;
-}
 
 /** A project whose config declares a simulated world holding one file of three stories. */
 function simProject(devices: object[]): ProjectFiles {

@@ -7,8 +7,7 @@ import path from 'path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openOutsideWorld, type OutsideWorld } from '../../../__tests__/outsideWorld';
 import { type ProjectFiles } from '../../../__tests__/outsideWorld/project';
-import { installBrowser } from '../../../seams/browser';
-import { installLocalServer, liveLocalServer } from '../../../seams/localServer';
+import { installBrowser, installLocalServer, liveLocalServer } from '../../../seams';
 import preview from '..';
 
 let world: OutsideWorld;

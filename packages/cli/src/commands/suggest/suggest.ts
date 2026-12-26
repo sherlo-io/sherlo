@@ -9,15 +9,13 @@
 import path from 'path';
 import { ALL_OPTION, FACTS_OPTION, JSON_OPTION } from '../../constants';
 import { throwError } from '../../helpers';
-import getCwd from '../../seams/getCwd';
-import { openAppTypes, readAppFiles } from '../../seams/coverageScan';
-import { storyPropValues } from '../../seams/storyPropValues';
+import { getCwd, openAppTypes, readAppFiles, storyPropValues } from '../../seams';
 import { gitHistory } from './gitHistory';
 import { factsFileOf, factsLines, screenFacts } from './screenFacts';
 import { scenesOn } from '../shared/sceneOptions';
 import { suggestItems, topOfEachKind, type SuggestItem } from './suggestItems';
 
-export type SuggestOptions = {
+type SuggestOptions = {
   [ALL_OPTION]?: boolean;
   [FACTS_OPTION]?: string;
   [JSON_OPTION]?: boolean;

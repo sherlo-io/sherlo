@@ -5,16 +5,16 @@
 import fs from 'fs';
 import { createRequire } from 'module';
 import path from 'path';
-import { packageNameOfSpecifier, versionOfSpecifier } from '../helpers/lockfilePackages';
+import { packageNameOfSpecifier, versionOfSpecifier } from '../helpers';
 import { version as cliVersion } from '../../package.json';
 import { flagWord, readTeamFlags } from './scenesFlag';
-import type { TeamFeatureFlags } from '../render/teamList';
+import type { TeamFeatureFlags } from '../render';
 import { type PosedFiles, writePosedFile } from './projectFiles';
 import type { Workstation } from './workstationType';
 import { installFailure, storybookInstallFailure } from './installFailures';
 
 /** An act the pose could not answer, and the reason - recorded the way an unscripted call is. */
-export type UnansweredAct = { call: string; problem: string };
+type UnansweredAct = { call: string; problem: string };
 
 /** The acts `sherlo init` performs on the machine, as a pose states them. */
 export type PosedWorkstation = {

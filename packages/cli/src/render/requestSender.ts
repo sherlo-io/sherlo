@@ -10,7 +10,7 @@
  */
 
 /** What kind of address a known host is. */
-export type HostKind = 'online-check' | 'vendor-sdk' | 'utility';
+type HostKind = 'online-check' | 'vendor-sdk' | 'utility';
 
 type KnownHost = {
   /** The host, or the end of one: `adapty.io` is every `*.adapty.io`. */

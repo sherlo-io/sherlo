@@ -3,8 +3,8 @@ import path from 'path';
 import { stripVTControlCharacters } from 'util';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openOutsideWorld } from '../../../../__tests__/outsideWorld';
-import getAppDomain from '../../../../helpers/getAppDomain';
-import { renderLoginLink } from '../../../../render/login';
+import { getAppDomain } from '../../../../helpers';
+import { renderLoginLink } from '../../../../render';
 import { checkProject, logIn, teamAndProject } from '..';
 
 const SAVED = { email: 'anna@example.com', token: 'sht_savedlogintoken0000000000000000' };

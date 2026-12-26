@@ -7,11 +7,11 @@
  * the checks ends with that refusal and nothing is bundled.
  */
 import type { Platform } from '@sherlo/api-types';
-import { execFileSync } from 'child_process';
 import path from 'path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openOutsideWorld, type OutsideWorld } from '../../../__tests__/outsideWorld';
 import { writeFiles, type ProjectFiles } from '../../../__tests__/outsideWorld/project';
+import { zipFolder } from '../../../__tests__/zipFolder';
 import { uploadOrReuseBuildsAndRunTests } from '../../../commands/test';
 
 type Params = Parameters<typeof uploadOrReuseBuildsAndRunTests>[0];
@@ -252,9 +252,7 @@ function apk({
     ...Object.fromEntries(abis.map((abi) => [`lib/${abi}/libapp.so`, 'native code'])),
   });
   const file = path.join(world.root, 'app.apk');
-  execFileSync('zip', ['--quiet', '--no-dir-entries', '--recurse-paths', file, '.'], {
-    cwd: folder,
-  });
+  zipFolder(file, folder);
   return file;
 }
 

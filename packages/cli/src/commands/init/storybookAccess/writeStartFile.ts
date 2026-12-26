@@ -14,10 +14,8 @@
  */
 import fs from 'fs';
 import path from 'path';
-import toPosixPath from '../../../helpers/toPosixPath';
-import { importPath } from '../../../render/initLines';
-import { detectEntryFile } from '../../../helpers/detectBundler';
-import { modeImportLine, startFileBranch } from '../../../render/startFileBranch';
+import { toPosixPath, detectEntryFile } from '../../../helpers';
+import { importPath, modeImportLine, startFileBranch } from '../../../render';
 
 // What detectEntryFile answers when package.json names no main.
 const DEFAULT_MAIN = 'index.js';
@@ -40,7 +38,7 @@ type StorybookSetupReader = {
  *     not-one-registration  - the file registers a root more than once, or inside other code
  *     no-app-entry          - package.json's "main" names no file and the app has no index file
  */
-export type StartFileOutcome =
+type StartFileOutcome =
   | { written: string }
   | { already: string }
   | { unregistered: string; appRequest: string }

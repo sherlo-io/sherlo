@@ -259,8 +259,6 @@ export function getEndpointUrl(): string {
   return process.env.SHERLO_API_URL ?? sdkEnv.endpoints.url;
 }
 
-export { AuthError } from './graphqlRequest';
-
 /**
  * How long a SINGLE-SHOT read of a build's status may take before it is abandoned. Generous
  * enough for a healthy API, short enough that a wedged endpoint cannot stall a run. The wait's poll

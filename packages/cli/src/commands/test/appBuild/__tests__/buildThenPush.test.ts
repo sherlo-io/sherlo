@@ -5,13 +5,13 @@
  * The command runs for real over a project folder, against the faked outside world
  * (`src/__tests__/outsideWorld`): Gradle, Java, the bundler and the service answer.
  */
-import { execFileSync } from 'child_process';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { openOutsideWorld, type OutsideWorld } from '../../../../__tests__/outsideWorld';
 import { writeFiles, type ProjectFiles } from '../../../../__tests__/outsideWorld/project';
+import { zipFolder } from '../../../../__tests__/zipFolder';
 import { test as sherloTest } from '../..';
 
 const PROJECT_TOKEN = 'posetokenposetokenposetokenpose1tm0000017';
@@ -39,11 +39,7 @@ beforeAll(() => {
     'lib/arm64-v8a/libapp.so': 'code',
   });
   // x86_64 goes in first, so the order the app lists its processor types is not the sorted one.
-  for (const entries of ['lib/x86_64', '.']) {
-    execFileSync('zip', ['--quiet', '--no-dir-entries', '--recurse-paths', '../app.apk', entries], {
-      cwd: path.join(apkFolder, 'app'),
-    });
-  }
+  zipFolder(path.join(apkFolder, 'app.apk'), path.join(apkFolder, 'app'), { first: 'lib/x86_64' });
   apk = fs.readFileSync(path.join(apkFolder, 'app.apk')).toString('base64');
 });
 afterAll(() => fs.rmSync(apkFolder, { recursive: true, force: true }));

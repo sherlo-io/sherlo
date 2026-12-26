@@ -11,9 +11,8 @@
  * each row prints the moment it is known, and the test's row only owes the blank line under them
  * (../../seams/terminal decides which).
  */
-import { emit } from '../../seams/transcriptSink';
-import type { PlatformRow, RowsAbove } from '../../render/runRows';
-import { printsToATerminal } from '../../seams/terminal';
+import { emit, printsToATerminal } from '../../seams';
+import type { PlatformRow, RowsAbove } from '../../render';
 
 /**
  * Print one platform's row now when the output is a log - a terminal prints nothing yet - and hand

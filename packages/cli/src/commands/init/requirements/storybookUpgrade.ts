@@ -20,10 +20,9 @@
  */
 import { dirname, relative } from 'path';
 import { STORYBOOK_REACT_NATIVE_PACKAGE_NAME } from '../../../constants';
-import getCwd from '../../../seams/getCwd';
-import { compareCoreVersions, coreVersionParts } from '../../../helpers/isPackageVersionCompatible';
-import type { StorybookUpgrade } from '../../../render/initStorybookRefusals';
-import { workstation } from '../../../seams/workstation';
+import { getCwd, workstation } from '../../../seams';
+import { compareCoreVersions, coreVersionParts } from '../../../helpers';
+import type { StorybookUpgrade } from '../../../render';
 import { managerCommand } from '../dependencies/installCommands';
 import detectPackageManager from '../helpers/detectPackageManager';
 import findPackageJsonPaths from './findPackageJsonPaths';
@@ -110,7 +109,7 @@ async function storybookUpgrade(): Promise<StorybookUpgrade> {
 }
 
 /** Null (pnpm's version unread) adds no flag: an unknown flag fails the whole add. */
-export function pnpmTakesAllowBuild(pnpmVersion: string | null): boolean {
+function pnpmTakesAllowBuild(pnpmVersion: string | null): boolean {
   if (pnpmVersion === null) return false;
   // Only the numbers before the first that is no number are read (`11.x` is 11).
   const parts = coreVersionParts(pnpmVersion);

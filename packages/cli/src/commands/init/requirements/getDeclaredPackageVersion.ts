@@ -1,4 +1,4 @@
-import getPackageVersion from '../../../seams/getPackageVersion';
+import { getPackageVersion } from '../../../seams';
 import { isDeclared } from './hasDependency';
 
 /**

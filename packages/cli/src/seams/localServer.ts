@@ -51,7 +51,7 @@ export type RunningServer = {
 /** How long `opened` waits for a page that never opens, so a run that waits on it still ends. */
 const OPENED_LIMIT_MS = 60_000;
 
-export type LocalServer = {
+type LocalServer = {
   /** The folder the review page is shipped in, or nothing when this CLI was built without it. */
   pageFolder(): string | undefined;
   /** Whether a person watches the run in a terminal, who can press Ctrl+C to stop the server. */
@@ -233,7 +233,7 @@ export type PosedLocalServer = {
 };
 
 /** An act the pose could not answer, and the reason - recorded the way an unscripted call is. */
-export type UnansweredLocalServer = { call: string; problem: string };
+type UnansweredLocalServer = { call: string; problem: string };
 
 /**
  * The server a pose declares. Nothing listens; it answers at once and its `stopped` and `opened`

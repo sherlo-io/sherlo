@@ -14,15 +14,20 @@ import path from 'path';
 import { exec } from 'child_process';
 import { Platform } from '@sherlo/api-types';
 import { HBC_MAGIC, deriveEngineClass, parseExpoUpdatesEnabledFromPlist } from './gateMetadata';
-import type { GateMetadataInput, BundleFormat } from '../helpers/fingerprint/gateMetadataTypes';
-import detectBundler, { detectEntryFile } from '../helpers/detectBundler';
+import {
+  type GateMetadataInput,
+  type BundleFormat,
+  detectBundler,
+  detectEntryFile,
+  dependsOnExpo,
+  readProjectJson,
+  getSizeInMB,
+  type BuildSettings,
+} from '../helpers';
 import getPackageVersion from './getPackageVersion';
-import { dependsOnExpo, readProjectJson } from '../helpers/projectJson';
-import getSizeInMB from '../helpers/uploadOrPrintBinaryReuse/uploadBuild/getSizeInMB';
 import { buildEnvironment } from './appBuilder';
 import { readBundledSdkProtocolVersion } from './readBundledSdkProtocolVersion';
 import { makeProjectSherloFolder } from './projectSherloFolder';
-import type { BuildSettings } from '../helpers/buildSettings';
 import { BUNDLER_SETUP_ERROR_LINE, BUNDLER_SETUP_ERROR_MARKERS } from '../constants';
 import {
   deleteModuleManifestSidecar,
@@ -347,8 +352,6 @@ export async function buildGateMetadata({
     },
   };
 }
-
-export default buildBundleForPlatform;
 
 // ---------------------------------------------------------------------------
 // Bundler execution

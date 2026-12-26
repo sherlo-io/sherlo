@@ -5,9 +5,8 @@
  * its own files and example stories. Stops at the first match.
  */
 import path from 'path';
-import getCwd from '../../../seams/getCwd';
-import findInFiles from '../../../helpers/findInFiles';
-import storybookFolder from '../../../seams/storybookFolder';
+import { getCwd, storybookFolder } from '../../../seams';
+import { findInFiles } from '../../../helpers';
 
 const SKIPPED_FOLDERS = new Set(['node_modules', '.git', 'ios', 'android']);
 

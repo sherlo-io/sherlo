@@ -1,6 +1,5 @@
-import { blankSecrets } from '../../../helpers/blankSecrets';
-import { getTokenParts, reporting, stripAnsi } from '../../../helpers';
-import { serverCalls } from '../../../seams/serverCalls';
+import { blankSecrets, getTokenParts, reporting, stripAnsi } from '../../../helpers';
+import { serverCalls } from '../../../seams';
 
 async function trackProgress({
   event,

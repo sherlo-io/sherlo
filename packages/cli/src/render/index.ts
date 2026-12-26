@@ -1,75 +1,118 @@
-/** The one way in for the tests. */
-export * from './answerFindingLines';
-export * from './appBuild';
-export * from './blankScreenLines';
-export * from './buildView';
+/** The door of this folder: what code outside it takes from it, and no more. */
+export {
+  type AppBuildCommand,
+  type ChangesSinceStoredBuild,
+  describeChange,
+  formatBuildDuration,
+  type IosConfigurationSource,
+  type NativeChange,
+  renderAndroidFlavorsNeedATask,
+  renderBinaryPathFlagGone,
+  renderBundleHoldsNoStories,
+  renderPlatformUnknown,
+  renderRunOnCi,
+  renderUnknownIosConfiguration,
+  type WhyANewAppBuild,
+} from './appBuild';
+export { runStatusWord, type ViewJson } from './buildView';
 export * from './bundleBuildFailure';
-export * from './capturedAllScenes';
-export * from './capturedLog';
-export * from './capturedReport';
-export * from './capturedScene';
-export * from './capturedStory';
-export * from './closestIds';
-export * from './coverage';
+export { renderAllScenesSummary } from './capturedAllScenes';
+export {
+  renderPreview,
+  renderReportBrowserNotOpened,
+  renderReportPageMissing,
+} from './capturedReport';
+export { pngPictureWritten, renderCapturedScene } from './capturedScene';
+export { type CapturedStory, type CapturedView, renderCapturedStory } from './capturedStory';
+export {
+  type ComponentProps,
+  type CoverageFindings,
+  type CoverageGap,
+  type CoverageProps,
+  MAX_NAMED_VALUES,
+  type PropFinding,
+} from './coverage';
 export * from './diffScopeLines';
-export * from './endedEarlyLines';
-export * from './explainsTheStop';
-export * from './feedback';
-export * from './findingLine';
+export { FEEDBACK_HELP_LINE, FEEDBACK_KINDS, renderFeedbackFormat } from './feedback';
+export * as initAccountRefusals from './initAccountRefusals';
 export * from './initAccountRefusals';
+export * as initAppRefusals from './initAppRefusals';
 export * from './initAppRefusals';
 export * from './initFeedback';
-export * from './initInstallRefusals';
-export * from './initLines';
+export * as initInstallRefusals from './initInstallRefusals';
+export {
+  renderInstallFailed,
+  renderSherloHeldBackByYarn,
+  renderSherloNotPublished,
+  renderStorybookDownloadFailed,
+  renderStorybookInstallerFailed,
+} from './initInstallRefusals';
+export { importPath } from './initLines';
 export * from './initNextSteps';
 export * from './initOpenStorybookSteps';
-export * from './initRefusal';
-export * from './initSteps';
-export * from './initStorybookRefusals';
+export type { InitRefusal } from './initRefusal';
+export {
+  type FailedInitStep,
+  renderAgentSkillLine,
+  renderConfigLine,
+  renderFailedInitStepLine,
+  renderInitStepLine,
+  renderNoGithubWorkflowLine,
+  renderPnpmSettingsLine,
+  renderRunningInstallStep,
+  renderSavedLoginRejected,
+  renderScenesCantStartLine,
+  renderSetupIntro,
+  renderWorkflowTestsAnotherAppLine,
+} from './initSteps';
+export * as initStorybookRefusals from './initStorybookRefusals';
+export {
+  type FolderHistory,
+  renderMetroConfigUnreadable,
+  renderStorybookConfigPathUnread,
+  renderStorybookFolderMissing,
+  renderStorybookPinsExactVersions,
+  renderStorybookTooOld,
+  type StorybookUpgrade,
+  type WithStorybookCall,
+} from './initStorybookRefusals';
 export * from './initWorkflow';
-export * from './inspectorStyle';
 export * from './installOutput';
-export * from './keptCapture';
-export * from './letThroughLines';
 export * from './lineAfterScene';
-export * from './loggedErrorLines';
-export * from './login';
-export * from './mockNotAppliedLines';
-export * from './mockRuleLine';
-export * from './moreLines';
-export * from './noAppLines';
-export * from './openedScene';
-export * from './openedStory';
-export * from './partialFieldLines';
-export * from './partialRead';
-export * from './phoneNotAppliedLines';
-export * from './platformCapture';
-export * from './projectCreated';
-export * from './projectList';
-export * from './pushCredential';
-export * from './pushSpine';
-export * from './quotedText';
-export * from './refusalExplanation';
-export * from './refusalLines';
+export { renderLoginLink, renderLoginWaitingSpinner } from './login';
+export type { NoAppEnding, PortTheAppAsks } from './noAppLines';
+export type { OpenedScene } from './openedScene';
+export type { OpenedStory } from './openedStory';
+export { type ProjectCreated, renderProjectCreated } from './projectCreated';
+export type { ProjectList } from './projectList';
+export {
+  renderNoGitHubIdToken,
+  renderRepositoryNotConnected,
+  renderTokenGone,
+} from './pushCredential';
+export { explainRefusals } from './refusalExplanation';
 export * from './renderSegment';
-export * from './requestSender';
-export * from './runRows';
-export * from './sceneCause';
-export * from './sceneDiagnosis';
-export * from './sceneLeftLines';
+export { hostOf, isRequestPlumbing, senderOf, senderWords } from './requestSender';
+export { type PlatformRow, renderTestStarted, type RowsAbove } from './runRows';
+export { type CauseStreak, sceneCauseOf } from './sceneCause';
 export * from './sceneOutcome';
-export * from './sceneRunLine';
+export { renderSceneRunLine } from './sceneRunLine';
 export * from './sceneStop';
 export * from './sceneTypes';
-export * from './screenLines';
-export * from './segments';
-export * from './sinceLastRunLines';
-export * from './startFileBranch';
+export type { TranscriptSegment, TranscriptSink } from './segments';
+export { ENDING_WORDS } from './sinceLastRunLines';
+export { modeImportLine, startFileBranch } from './startFileBranch';
 export * from './stepInProgress';
-export * from './teamCreated';
-export * from './teamList';
-export * from './testSteps';
-export * from './threwLines';
+export type { TeamCreated } from './teamCreated';
+export type { TeamFeatureFlags, TeamList } from './teamList';
+export {
+  type PlatformCapture,
+  projectPageUrl,
+  renderHelpBlock,
+  type ScreenKind,
+  screenKindOf,
+  type SherloProject,
+} from './testSteps';
 export * from './unansweredRequest';
-export * from './verdictCloser';
-export * from './waitDetail';
+export { renderVerdictReviewRequired } from './verdictCloser';
+export { renderRunFailure, type RunFailure } from './waitDetail';

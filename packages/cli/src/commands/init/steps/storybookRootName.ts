@@ -31,14 +31,9 @@
  */
 import fs from 'fs';
 import path from 'path';
-import getCwd from '../../../seams/getCwd';
-import { readTextIfThere } from '../../../helpers/installedPods';
-import {
-  namedRegistrationCall,
-  type RootRegistration,
-} from '../../../render/initOpenStorybookSteps';
-import rootRegistration from '../../../seams/rootRegistration';
-import storybookFolder, { storybookFile } from '../../../seams/storybookFolder';
+import { getCwd, rootRegistration, storybookFolder, storybookFile } from '../../../seams';
+import { readTextIfThere } from '../../../helpers';
+import { namedRegistrationCall, type RootRegistration } from '../../../render';
 
 /** The Expo index's import of `registerRootComponent`, a line of its own. */
 const EXPO_IMPORT = /^import\s*\{\s*registerRootComponent\s*\}\s*from\s*['"]expo['"];?[ \t]*$/m;
@@ -55,7 +50,7 @@ const APP_JSON_NAME_REGISTRATION =
  * The index registering Storybook's root under the name the native code opens, or the index as it
  * is when it needs no change.
  */
-export function registeredUnderAppName(index: string, registration: RootRegistration): string {
+function registeredUnderAppName(index: string, registration: RootRegistration): string {
   if (registration.registers === 'main') return index;
 
   const namedRegistration = namedRegistrationCall(registration.name, 'StorybookUIRoot');

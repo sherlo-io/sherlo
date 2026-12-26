@@ -12,9 +12,9 @@ import fs from 'fs';
 import path from 'path';
 
 /** How long every wait takes, in virtual milliseconds. */
-export const PLAY_WAIT_MS = 2000;
+const PLAY_WAIT_MS = 2000;
 
-export type PlayClock = {
+type PlayClock = {
   /** Virtual milliseconds since the run began. */
   now(): number;
   /** Let one wait pass: time moves on {@link PLAY_WAIT_MS} and every live timer ticks once. */
@@ -25,7 +25,7 @@ export type PlayClock = {
   clearInterval(timer: unknown): void;
 };
 
-export function createPlayClock(
+function createPlayClock(
   realClearInterval: (timer: never) => void,
   realSetInterval: (callback: () => void, delay: number) => { unref(): unknown }
 ): PlayClock {
@@ -65,7 +65,7 @@ export type PlayChunk = { atMs: number; data: string };
  * then one `[seconds, "o", data]` line per write.
  * Writes as given: the caller masks them first (see {@link cutAtTerminators}).
  */
-export function buildPlayCast(params: {
+function buildPlayCast(params: {
   chunks: PlayChunk[];
   command: string;
   width: number;
@@ -108,7 +108,7 @@ export function castText(cast: string): string {
  * No secret spans a terminator, so masking the pieces is masking the whole text. A piece is stamped
  * with the time of the write its first byte came in, so a spinner's frame keeps its own tick.
  */
-export function cutAtTerminators(chunks: readonly PlayChunk[]): PlayChunk[] {
+function cutAtTerminators(chunks: readonly PlayChunk[]): PlayChunk[] {
   const text = chunks.map(({ data }) => data).join('');
   const startOfWrite: Array<{ offset: number; atMs: number }> = [];
   let offset = 0;

@@ -8,8 +8,7 @@
  * A pose states the screen and why the capture gave up as flat fields; the record carries them as
  * one stop (../render/sceneStop), so this module is where the two meet.
  */
-import type { SceneLeft } from '../render/capturedScene';
-import type { SceneEndedEarly, SceneScreen, SceneStop } from '../render/sceneStop';
+import type { SceneLeft, SceneEndedEarly, SceneScreen, SceneStop } from '../render';
 
 /** What the app found beyond the ending of a scene that stopped or was captured. */
 export type PosedSceneNews = Pick<

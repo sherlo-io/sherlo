@@ -15,6 +15,7 @@ import {
 } from '../../../../react-native-storybook/metro/sherloLine';
 import type { WebSocketServerClass } from '../../../../react-native-storybook/metro/sherloLine';
 import { askTheBundlerLine, readBundleFailure, startRefusingProxy } from '..';
+import heardByTheServer from './support/heardByTheServer';
 
 /** What each test left open, closed in reverse order. */
 const opened: Array<() => unknown> = [];
@@ -39,8 +40,10 @@ it('the line works after an idle connection was reset', async () => {
   // A bundler whose HTTP server has closed a kept-open connection by the time a second question
   // comes down it: the question crosses the close on the wire and meets a reset.
   const answered = new WeakSet<object>();
+  let resets = 0;
   const bundler = http.createServer((request, response) => {
     if (answered.has(request.socket)) {
+      resets += 1;
       // Node 18.3+ has resetAndDestroy; the installed typings do not know it yet.
       (request.socket as unknown as { resetAndDestroy: () => void }).resetAndDestroy();
       return;
@@ -61,11 +64,11 @@ it('the line works after an idle connection was reset', async () => {
   const question = { action: 'whatIsOnScreen' } as const;
 
   const first = await askTheBundlerLine({ port, question, patienceMs: 3000 });
-  await new Promise((resolve) => setTimeout(resolve, 100));
   const second = await askTheBundlerLine({ port, question, patienceMs: 3000 });
 
   expect(first).toEqual({ kind: 'said', reply: { kind: 'no-app' } });
   expect(second).toEqual({ kind: 'said', reply: { kind: 'no-app' } });
+  expect(resets, 'the second question came down the connection the first one left').toBe(0);
 });
 
 it('an app with an old stamp is running old code', async () => {
@@ -94,7 +97,7 @@ it('an app with an old stamp is running old code', async () => {
       codeStamp: 'an-earlier-bundler',
     })
   );
-  await new Promise((landed) => setTimeout(landed, 50));
+  await heardByTheServer(app);
   const answer = await askTheBundlerLine({
     port,
     question: { action: 'captureStory', sceneId: 'chat--conversation' },

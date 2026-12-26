@@ -13,9 +13,8 @@ import {
 import { APPLICATION_PRODUCT_TYPE } from '../../../../../../react-native-storybook/metro/xcodeProject';
 import { openOutsideWorld, type OutsideWorld } from '../../../../__tests__/outsideWorld';
 import { writeFiles, type ProjectFiles } from '../../../../__tests__/outsideWorld/project';
-import type { BuildSettings } from '../../../../helpers/buildSettings';
-import type { BaseFingerprints } from '../../../../helpers/fingerprint';
-import { installedVersionOf } from '../../../../helpers/fingerprint/installedVersion';
+import type { BuildSettings } from '../../../../helpers';
+import { type BaseFingerprints, installedVersionOf } from '../../../../helpers/fingerprint';
 import { schemeXmlWith } from '../../../../seams/__tests__/xcodeSchemeFixture';
 import { buildApps, changesSinceStoredBuild, type PlatformToBuild } from '..';
 

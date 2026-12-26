@@ -30,37 +30,38 @@ import {
   getPlatformsToTest,
   reporting,
   throwError,
-} from '../../helpers';
-import { getGitInfo } from '../../seams/surroundings';
-import getValidatedCommandParams from '../shared/getValidatedCommandParams';
-import { computeBaseFingerprint, type GateMetadataInput } from '../../helpers/fingerprint';
-import { baseFingerprintsOf } from '../../helpers/fingerprint/baseFingerprintsOf';
-import type { GitInfo } from '../../seams/getGitInfo';
-import { readHoldingSegments } from '../../seams/transcriptSink';
-import { phoneSidesOf } from './phoneSidesOf';
-import exitAfterOutput from '../../helpers/exitAfterOutput';
-import { THIS_COMMAND } from './constants';
-import type { BundleResult } from '../../seams/buildBundle';
-import { checkGate, type GateAnswers } from './askTheStagedGate';
-import { parseStagedGateRefusal } from './stagedGateRefusal';
-import { buildThenPush, splitRunKeyOf } from './appBuild/buildThenPush';
-import {
+  computeBaseFingerprint,
+  type GateMetadataInput,
+  baseFingerprintsOf,
+  exitAfterOutput,
   type BuildFlags,
   buildSettingsDigestsOf,
   readBuildSettings,
-} from '../../helpers/buildSettings';
+} from '../../helpers';
+import {
+  getGitInfo,
+  type GitInfo,
+  readHoldingSegments,
+  type BundleResult,
+  type StagedUploadKeys,
+  collectModuleManifests,
+} from '../../seams';
+import getValidatedCommandParams from '../shared/getValidatedCommandParams';
+import { phoneSidesOf } from './phoneSidesOf';
+import { THIS_COMMAND } from './constants';
+import { checkGate, type GateAnswers } from './askTheStagedGate';
+import { parseStagedGateRefusal } from './stagedGateRefusal';
+import { buildThenPush, splitRunKeyOf } from './appBuild/buildThenPush';
 import {
   applyBundleToPlatformConfig,
   realBundleUploadEffects,
   StagedSlotMissingError,
   uploadBundles,
 } from './uploadBundles';
-import type { StagedUploadKeys } from '../../seams/uploadStagedArtifacts';
 import { buildBundles } from './bundleAndPreview';
 import { emitBundleDir } from './emitBundleDir';
 import { resolveBaseFingerprintForSuppliedBundle } from './recordedBaseFingerprint';
 import { resolveSuppliedBundles } from './suppliedBundle';
-import { collectModuleManifests } from '../../seams/readModuleManifest';
 import { printPlatformRowInALog } from './platformRows';
 import { openAndEndTheTest } from './startTheTest';
 

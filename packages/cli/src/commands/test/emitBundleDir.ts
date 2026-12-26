@@ -20,13 +20,14 @@
 import fs from 'fs';
 import path from 'path';
 import { Platform } from '@sherlo/api-types';
-import { emit } from '../../seams/transcriptSink';
-import { detectEntryFile } from '../../helpers/detectBundler';
-import type { BaseFingerprints, GateMetadataInput } from '../../helpers/fingerprint';
-import { bundler, type Bundler } from '../../seams/bundler';
-import type { BuildSettings } from '../../helpers/buildSettings';
-import { whileShowing } from '../../seams/terminal';
-import type { BundleResult } from '../../seams/buildBundle';
+import { emit, bundler, type Bundler, whileShowing, type BundleResult } from '../../seams';
+import {
+  detectEntryFile,
+  type BaseFingerprints,
+  type GateMetadataInput,
+  type BuildSettings,
+  sha256OfBuffer,
+} from '../../helpers';
 import {
   SIDECAR_VERSION,
   assetsDirName,
@@ -39,7 +40,6 @@ import {
   sidecarFileName,
   type BundleSidecar,
 } from './bundleSidecar';
-import { sha256OfBuffer } from '../../helpers/sha256OfBuffer';
 import { recordBaseFingerprint } from './recordedBaseFingerprint';
 
 /**

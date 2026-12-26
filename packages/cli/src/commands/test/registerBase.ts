@@ -11,22 +11,21 @@
  * by the existing flow; only metadata is attached.
  */
 import type { BaseSource, BaseSourceList, Platform } from '@sherlo/api-types';
-import autolinkedAsPackages from '../../helpers/autolinkedAsPackages';
 import {
+  autolinkedAsPackages,
   computeBaseFingerprint,
   type BaseFingerprintPreimage,
   type BaseFingerprintResult,
-} from '../../helpers/fingerprint/baseFingerprint';
-import { extractGateMetadata } from '../../seams/gateMetadata';
-import type { GateMetadataInput } from '../../helpers/fingerprint/gateMetadataTypes';
-import { checkStageable } from '../../helpers/fingerprint/notStageable';
-import logWarning from '../../seams/logWarning';
+  type GateMetadataInput,
+  checkStageable,
+} from '../../helpers';
+import { extractGateMetadata, logWarning } from '../../seams';
 
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
 
-export type RegisterBaseParams = {
+type RegisterBaseParams = {
   /** Absolute path to the binary file (.apk, .app, .tar, .tar.gz). */
   binaryPath: string;
   /** Platform of this binary. */
@@ -69,7 +68,7 @@ export type BaseRegistrationEffects = {
   }) => Promise<GateMetadataInput>;
 };
 
-export type RegisterBaseResult = {
+type RegisterBaseResult = {
   /** The computed base fingerprint hash, if stageable. */
   baseFingerprint?: string;
   /**
@@ -96,7 +95,7 @@ export type RegisterBaseResult = {
  *
  * Fail-soft: NEVER throws.  Errors are printed and the caller proceeds.
  */
-export const REAL_BASE_REGISTRATION_EFFECTS: BaseRegistrationEffects = {
+const REAL_BASE_REGISTRATION_EFFECTS: BaseRegistrationEffects = {
   extractGateMetadataFor: (params) => extractGateMetadata(params),
 };
 
@@ -204,7 +203,7 @@ export function defaultEmbeddedBundlePath(platform: Platform): string {
  * native changes can name the file that changed; those hashes never entered the
  * fingerprint. Paths, hashes and versions only, never a file's contents.
  */
-export function sourceListOf(preimage: BaseFingerprintPreimage): BaseSourceList {
+function sourceListOf(preimage: BaseFingerprintPreimage): BaseSourceList {
   const filesInside = (folder: string) =>
     preimage.nativeFolderFiles.filter((file) => file.path.startsWith(`${folder}/`));
 

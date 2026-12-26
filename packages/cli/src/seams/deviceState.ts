@@ -25,7 +25,7 @@
  */
 import fs from 'fs';
 import path from 'path';
-import throwError from '../helpers/throwError';
+import { throwError } from '../helpers';
 import { cleanTheDevice, saveDeviceState } from './deviceStateSave';
 import { restoreDeviceState } from './deviceStateRestore';
 import { deviceState } from './deviceRunner';
@@ -36,15 +36,7 @@ import { isEmulator, restoreSceneDevice, saveSceneDevice } from './sceneDevice';
 import type { PhoneToSet, SavedSceneDevice } from './sceneDevice';
 
 export { appIsInstalled, deviceState, installDeviceState, liveDeviceState } from './deviceRunner';
-export type {
-  DeviceState,
-  DeviceTool,
-  NoTarget,
-  PhoneFound,
-  SceneApp,
-  SceneDevice,
-  SceneTarget,
-} from './deviceStateTypes';
+export type { NoTarget, PhoneFound, SceneDevice, SceneTarget } from './deviceStateTypes';
 
 /** Whether the lookup found the phone to run on. */
 export function isTarget(answer: SceneTarget | NoTarget): answer is SceneTarget {
@@ -52,7 +44,7 @@ export function isTarget(answer: SceneTarget | NoTarget): answer is SceneTarget 
 }
 
 /** An Android build that `run-as` will not open: it is not a debug build. */
-export class NotDebuggableBuild extends Error {
+class NotDebuggableBuild extends Error {
   constructor() {
     super(
       'This build is not a debug build, so Sherlo cannot read its data on the device. ' +

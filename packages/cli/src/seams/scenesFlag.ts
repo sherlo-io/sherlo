@@ -9,11 +9,10 @@
  * The answer is kept for the run and handed out through `workstation().scenesFlag()`, so a posed
  * run and a live one are asked the same way.
  */
-import type { TeamFeatureFlags } from '../render/teamList';
+import type { TeamFeatureFlags } from '../render';
 import { savedLogins } from './savedLogins';
 import { serverCalls } from './serverCalls';
-import { getEndpointUrl } from '../helpers/buildStatusRequest';
-import parseConfigProject from '../helpers/parseConfigProject';
+import { getEndpointUrl, parseConfigProject } from '../helpers';
 
 /** What the service answered for this run, once something has asked. */
 let answered: boolean | undefined;

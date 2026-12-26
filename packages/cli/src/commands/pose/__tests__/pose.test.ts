@@ -10,11 +10,8 @@ import os from 'os';
 import path from 'path';
 import { buildSync } from 'esbuild';
 import { describe, expect, it } from 'vitest';
-import { applyMasks, resolvedConfigPath } from '../pose';
-import type { CommandPose } from '../../../seams/commandPose';
-import { readPoseDocument } from '../readPose';
-import { installProjectFiles, posedProjectFiles } from '../../../seams/projectFiles';
-import { POSES_ROOT } from '../catalogue';
+import { applyMasks, resolvedConfigPath, readPoseDocument, POSES_ROOT } from '..';
+import { type CommandPose, installProjectFiles, posedProjectFiles } from '../../../seams';
 
 /** The one scenario the pty ratchet drives - a refusal that reaches no seam but the project folder. */
 const PTY_SCENARIO = path.join(POSES_ROOT, 'test', 'refusal-token-malformed.pose.json');

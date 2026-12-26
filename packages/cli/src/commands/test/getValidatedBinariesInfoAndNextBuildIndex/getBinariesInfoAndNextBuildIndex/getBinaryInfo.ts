@@ -1,8 +1,7 @@
 import { GetNextBuildInfoReturn, Platform } from '@sherlo/api-types';
 import { PLATFORM_LABEL } from '../../../../constants';
 import { BinaryInfo, BuildType } from '../../../../types';
-import throwError from '../../../../helpers/throwError';
-import type getLocalBinariesInfo from '../../../../helpers/getValidatedBinariesInfoAndNextBuildIndex/getBinariesInfoAndNextBuildIndex/getLocalBinariesInfo';
+import { throwError, type getLocalBinariesInfo } from '../../../../helpers';
 
 function getBinaryInfo({
   localBinariesInfo,

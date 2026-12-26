@@ -36,7 +36,7 @@ import type { GateMetadataInput } from './gateMetadataTypes';
 // Public API
 // ---------------------------------------------------------------------------
 
-export type StageableCheck = {
+type StageableCheck = {
   /** `true` when the artifact CAN be registered as a base. */
   stageable: boolean;
   /** When not stageable, a precise reason to print; undefined otherwise. */

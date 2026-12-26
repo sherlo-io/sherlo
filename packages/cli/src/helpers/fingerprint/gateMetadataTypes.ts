@@ -14,7 +14,6 @@ export type BundleFormat = 'hbc' | 'plain-js' | 'ram';
  *   - 'source' - estimated from the source tree + JS bundle (the staged road).
  *   - 'none'   - a no-build probe carrying no identity metadata (the staged road's pre-bundle probe).
  */
-export type { GateDerivation };
 
 export type GateMetadataInput = {
   /**

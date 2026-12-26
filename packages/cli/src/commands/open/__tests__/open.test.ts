@@ -9,7 +9,7 @@ import { WebSocketServer } from 'ws';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { LINE_PATH } from '../../../../../react-native-storybook/metro/sherloLine';
 import { openOutsideWorld, type OutsideWorld } from '../../../__tests__/outsideWorld';
-import { EXIT_BLOCK } from '../../../helpers/exitCodes';
+import { EXIT_BLOCK } from '../../../helpers';
 import open, { type OpenOptions } from '..';
 
 const STORY = 'components-button--primary';
@@ -17,9 +17,8 @@ const APP = 'com.example.chat';
 /** A question the bundler hears and never answers. */
 const SILENCE = Symbol('silence');
 
-/** The clock's real wait, taken before any test stops the clock. */
-const realWait = setTimeout;
-const pause = (ms: number) => new Promise((done) => realWait(done, ms));
+/** How long a signal is waited for: a test's own time limit. */
+const PATIENCE = { interval: 10, timeout: 5000 };
 
 let world: OutsideWorld;
 const closers: (() => unknown)[] = [];
@@ -61,7 +60,16 @@ async function bundler(reply: unknown) {
       server.close(() => closed());
     });
   closers.push(() => server.listening && close());
-  return { port, asked, close };
+  /** Whether the asker is still on the line: it answers a ping, and one that gave up hangs up. */
+  const stillOnTheLine = () =>
+    new Promise<boolean>((answered) => {
+      const [asker] = sockets.clients;
+      if (!asker) return answered(false);
+      asker.once('pong', () => answered(true));
+      asker.once('close', () => answered(false));
+      asker.ping();
+    });
+  return { port, asked, close, stillOnTheLine };
 }
 
 /** A port some other server holds: nothing of Sherlo's is on it. */
@@ -149,16 +157,16 @@ it('no bundler, no app and a story that never drew each say their own thing', as
 });
 
 it('a silent bundler is waited for as many seconds as asked, and a little more', async () => {
-  const { port, asked } = await bundler(SILENCE);
+  const { port, asked, stillOnTheLine } = await bundler(SILENCE);
   await world.clock.freeze('2026-01-01T00:00:00Z');
 
   let ended = false;
   const running = openWith({ story: STORY, wait: true, timeout: '10', port });
   running.then(() => (ended = true));
-  while (asked.length < 3) await pause(10);
+  await expect.poll(() => asked.length, PATIENCE).toBe(3);
 
   await world.clock.advance(11_000);
-  await pause(30);
+  expect(await stillOnTheLine()).toBe(true);
   expect(ended).toBe(false);
 
   await world.clock.advance(1_000);
@@ -211,13 +219,14 @@ it('a scene opens on a clean device and stays there until the command is stopped
   const running = world.run(async () => {
     // Stopping the command ends the process; here it is only noted, so the run can be read after.
     vi.spyOn(process, 'exit').mockImplementation(((code: number) => exits.push(code)) as never);
+    const printed = () => vi.mocked(console.log).mock.calls.join('\n');
     const opened = open({ scene: 'chat--open', port }).then(() => (stopped = true));
-    while (!process.listeners('SIGINT').some((listener) => !listening.includes(listener))) {
-      await pause(10);
-    }
-    while (!ran().some((command) => command.includes('am start'))) await pause(10);
-    // The scene's answer comes at once: the command has said so and is holding the device.
-    await pause(400);
+    const holding = () =>
+      process.listeners('SIGINT').some((listener) => !listening.includes(listener));
+    await expect.poll(holding, PATIENCE).toBe(true);
+    // The scene's answer comes at once: the command says so and is holding the device.
+    await expect.poll(printed, PATIENCE).toContain('is on screen');
+    expect(ran().join('\n')).toContain('am start');
     expect(stopped).toBe(false);
     const toldWhileOpen = ran().length;
 

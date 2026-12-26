@@ -13,9 +13,8 @@
  */
 import fs from 'fs';
 import path from 'path';
-import { EXIT_SIGINT, EXIT_SIGTERM } from '../helpers/exitCodes';
-import type { SceneLeft } from '../render/capturedScene';
-import { ENDING_WORDS } from '../render/sinceLastRunLines';
+import { EXIT_SIGINT, EXIT_SIGTERM } from '../helpers';
+import { type SceneLeft, ENDING_WORDS } from '../render';
 import type { LocalDevice } from './localDevice';
 
 export const CAPTURES_FOLDER = path.join('.sherlo', 'captures');
@@ -231,7 +230,7 @@ export function sceneCameUp<Answer extends { kind?: string }>(
 }
 
 /** How an ending stands with the picture: captured, ended on the red error screen, or not captured at all. */
-export type PictureEnding = 'captured' | 'threw' | 'not-captured';
+type PictureEnding = 'captured' | 'threw' | 'not-captured';
 
 /**
  * Whether a capture's frame is saved as the scene's picture, and what stands in its place when it

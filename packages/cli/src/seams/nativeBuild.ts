@@ -23,16 +23,11 @@
  * would render different bytes tomorrow.
  */
 import { Platform } from '@sherlo/api-types';
-import { computeBaseFingerprint } from '../helpers/fingerprint';
+import { computeBaseFingerprint, getLocalBinariesInfo, type LocalBinariesInfo } from '../helpers';
 import { extractGateMetadata } from './gateMetadata';
-import getLocalBinariesInfo, {
-  type LocalBinariesInfo,
-} from '../helpers/getValidatedBinariesInfoAndNextBuildIndex/getBinariesInfoAndNextBuildIndex/getLocalBinariesInfo';
 import { REAL_BINARY_UPLOAD_EFFECTS } from './uploadBuild';
 import uploadStagedArtifacts from './uploadStagedArtifacts';
 import { installedNativeBuild, type NativeBuild } from './nativeBuildInstalled';
-
-export { installNativeBuild, type NativeBuild } from './nativeBuildInstalled';
 
 /** The shipped answers: the machine, read for real. */
 export const liveNativeBuild: NativeBuild = {
@@ -91,9 +86,9 @@ export type PosedBinary = {
 };
 
 /** A read the pose could not answer, and the reason - recorded the way an unscripted call is. */
-export type UnposedRead = { call: string; problem: string };
+type UnposedRead = { call: string; problem: string };
 
-export type PosedNativeBuild = NativeBuild & {
+type PosedNativeBuild = NativeBuild & {
   /** Every read the pose could not answer, in the order they were made. */
   refusals(): UnposedRead[];
 };

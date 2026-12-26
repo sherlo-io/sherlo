@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ciRunKey } from '../ciRun';
+import { ciRunKey } from '..';
 
 describe('the jobs of one CI run find the same join key', () => {
   it('reads the join key of each CI service from the run id all its jobs share', () => {

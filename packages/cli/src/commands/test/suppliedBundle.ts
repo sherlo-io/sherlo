@@ -33,11 +33,14 @@
 import fs from 'fs';
 import path from 'path';
 import { Platform } from '@sherlo/api-types';
-import { emit } from '../../seams/transcriptSink';
-import type { GateMetadataInput } from '../../helpers/fingerprint';
+import {
+  emit,
+  inspectBundleArtifacts,
+  type BundleResult,
+  validateModuleManifestBuffer,
+} from '../../seams';
+import { type GateMetadataInput, sha256OfBuffer } from '../../helpers';
 import { diffFiles, diffPackages, type DeltaEntry } from '../fingerprint/diffFingerprintDocuments';
-import { inspectBundleArtifacts, type BundleResult } from '../../seams/buildBundle';
-import { validateModuleManifestBuffer } from '../../seams/readModuleManifest';
 import {
   assetsDirName,
   bundleFileName,
@@ -50,7 +53,6 @@ import {
   type AppSourceClosure,
   type SidecarProjectIdentity,
 } from './bundleSidecar';
-import { sha256OfBuffer } from '../../helpers/sha256OfBuffer';
 
 /** How many moved packages or files a refusal names before summarizing the rest. */
 const MAX_NAMED_ENTRIES = 20;
@@ -66,7 +68,7 @@ const MAX_NAMED_ENTRIES = 20;
  *
  * Throws user-facing messages.
  */
-export async function resolveSuppliedBundle({
+async function resolveSuppliedBundle({
   bundleDir,
   projectRoot,
   platform,
@@ -318,7 +320,7 @@ export async function resolveSuppliedBundles({
  * lack Expo genuinely agree about Expo, and reporting that as a difference would
  * bury the real mismatches under noise.
  */
-export function compareProjectIdentity({
+function compareProjectIdentity({
   recorded,
   current,
 }: {
@@ -386,7 +388,7 @@ export function compareProjectIdentity({
  * per-file pre-image on both sides names the edited, added and removed files; a
  * generated file appears as its INPUTS, since those are what was compared.
  */
-export function compareAppSource({
+function compareAppSource({
   recorded,
   current,
 }: {
@@ -466,5 +468,3 @@ function collectAssetInventory(assetsDest: string): string[] {
   walk(assetsDest, '');
   return results.sort();
 }
-
-export { collectAssetInventory };

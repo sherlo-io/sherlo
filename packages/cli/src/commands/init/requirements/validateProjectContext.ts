@@ -7,15 +7,14 @@ import { readFile } from 'fs/promises';
 import { load } from 'js-yaml';
 import { dirname, join, relative } from 'path';
 import { REACT_NATIVE_PACKAGE_NAME } from '../../../constants';
-import getCwd from '../../../seams/getCwd';
-import throwError from '../../../helpers/throwError';
-import { declaredDependencies, readProjectJson } from '../../../helpers/projectJson';
+import { getCwd } from '../../../seams';
+import { throwError, declaredDependencies, readProjectJson } from '../../../helpers';
 import {
   renderFileAccessFailed,
   renderMonorepoRoot,
   renderNotInAnApp,
   renderWorkspacesWrongShape,
-} from '../../../render/initAppRefusals';
+} from '../../../render';
 import { packageManagerCommand } from '../helpers';
 import refuseFileAccess from '../helpers/refuseFileAccess';
 import findPackageJsonPaths, { pnpmWorkspaceFile } from './findPackageJsonPaths';

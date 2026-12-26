@@ -1,14 +1,15 @@
 import { PLATFORMS } from '../../constants';
-import { serverCalls } from '../../seams/serverCalls';
-import { AuthError, type BuildStatus } from '../../helpers/buildStatusRequest';
-import { CodedRequestError } from '../../helpers/graphqlRequest';
-import type {
-  StoriesOfDiffScopeOfPlatform,
-  StoryOfDiffScope,
-} from '../../helpers/storiesDiffScopeRequest';
+import { serverCalls } from '../../seams';
+import {
+  AuthError,
+  type BuildStatus,
+  CodedRequestError,
+  type StoriesOfDiffScopeOfPlatform,
+  type StoryOfDiffScope,
+} from '../../helpers';
 
 /** The code of {@link StoriesOfDiffScopeOfPlatform}'s `diffScopeStoriesNotAvailable`. */
-export const STORIES_NOT_AVAILABLE_CODE = 'noDiffScopeViewer';
+const STORIES_NOT_AVAILABLE_CODE = 'noDiffScopeViewer';
 
 /** The code of a list the service cut without saying where it goes on. */
 const NO_NEXT_PAGE_CODE = 'noNextPage';

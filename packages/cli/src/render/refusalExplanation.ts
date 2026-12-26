@@ -46,7 +46,7 @@ export type AddressCount = {
   sender?: Sender;
 };
 
-export type RefusalCause = {
+type RefusalCause = {
   id: 'thinks-offline' | 'own-api-refused' | 'vendor-sdks-starting';
   /** The cause in a few words, for a line that only names it. */
   short: string;
@@ -59,7 +59,7 @@ export type RefusalCause = {
   rules: string[];
 };
 
-export type RefusalExplanation = {
+type RefusalExplanation = {
   total: number;
   addresses: AddressCount[];
   causes: RefusalCause[];

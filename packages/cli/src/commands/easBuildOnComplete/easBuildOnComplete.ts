@@ -6,11 +6,8 @@ import {
   TEST_COMMAND,
 } from '../../constants';
 import handleClientError from '../shared/handleClientError';
-import logInfo from '../../seams/logInfo';
+import { logInfo, emit, printTheLogoInATerminal, serverCalls } from '../../seams';
 import { throwError } from '../../helpers';
-import { emit } from '../../seams/transcriptSink';
-import { printTheLogoInATerminal } from '../../seams/terminal';
-import { serverCalls } from '../../seams/serverCalls';
 import { Options } from '../../types';
 import { THIS_COMMAND } from './constants';
 import { asyncUploadBuildAndRunTests, getSherloTempData } from './helpers';

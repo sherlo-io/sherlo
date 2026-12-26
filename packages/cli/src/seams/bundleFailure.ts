@@ -10,7 +10,7 @@
  */
 import fs from 'fs';
 import path from 'path';
-import type { BundleBuildFailure } from '../render/bundleBuildFailure';
+import type { BundleBuildFailure } from '../render';
 import { projectFiles } from './projectFiles';
 
 const SOURCE_ENDINGS = [
@@ -54,7 +54,7 @@ export function readBundleFailure(said: unknown): BundleBuildFailure | undefined
  * How the project's tsconfig.json reaches `importPath` - `baseUrl "src"` or `paths "@app/*"` - when
  * it does and the file is there; undefined for a relative path, a package, or no tsconfig.
  */
-export function whatTheTypeCheckResolves(importPath: string): string | undefined {
+function whatTheTypeCheckResolves(importPath: string): string | undefined {
   if (importPath.startsWith('.') || path.isAbsolute(importPath)) return undefined;
 
   const root = projectFiles().root();

@@ -15,8 +15,6 @@ import { SHERLO_TEMP_DIRECTORY } from '../constants';
 import { appBuilder } from './appBuilder';
 import { projectFiles } from './projectFiles';
 
-export { makeProjectSherloFolder } from './projectSherloFolder';
-
 /** The setting that names Sherlo's cache folder in place of the computer's. */
 export const CACHE_DIR_ENV_VAR = 'SHERLO_CACHE_DIR';
 
@@ -27,7 +25,7 @@ const LOCAL_BUILD_CACHE = 'build-cache';
  * Sherlo's cache folder on this machine. A relative `SHERLO_CACHE_DIR` is read from the folder the
  * command runs in, as every relative path the tool is given is.
  */
-export function sherloCacheFolder(): string {
+function sherloCacheFolder(): string {
   const named = process.env[CACHE_DIR_ENV_VAR];
   if (named) return path.resolve(projectFiles().root(), named);
 

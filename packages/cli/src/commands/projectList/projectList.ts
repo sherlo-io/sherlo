@@ -5,15 +5,12 @@
  * ../projectCreate/projectCreate for why `--team` is shaped the way it is.
  */
 import { TEAM_OPTION } from '../../constants';
-import printSherloIntro from '../../seams/printSherloIntro';
+import { printSherloIntro, emit, ListProjectsAuthError, serverCalls } from '../../seams';
 import { reporting, throwError } from '../../helpers';
-import { emit } from '../../seams/transcriptSink';
 import { refuseRejectedLogin, resolveLogin, resolveTeamId } from '../shared';
-import { ListProjectsAuthError } from '../../seams/listProjectsRequest';
-import { serverCalls } from '../../seams/serverCalls';
 import { THIS_COMMAND } from './constants';
 
-export type ProjectListOptions = {
+type ProjectListOptions = {
   [TEAM_OPTION]?: string;
 };
 

@@ -11,7 +11,7 @@ import path from 'path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { findGitRoot, getDefaultBranch } from '..';
 import runShellCommand from '../runShellCommand';
-import { getGitInfo } from '../../seams/surroundings';
+import { getGitInfo } from '../../seams';
 import fakeGit from './support/fakeGit';
 import type GitFixture from './support/gitFixture';
 import {

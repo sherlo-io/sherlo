@@ -4,13 +4,16 @@
  */
 import chalk from 'chalk';
 import { beforeAll, expect, it } from 'vitest';
-import { nothingToCaptureWords } from '../../commands/test/waitForQuickCheck';
-import { bundleBuildFailureLines } from '../bundleBuildFailure';
-import { renderDiffScopeLines } from '../diffScopeLines';
-import { renderSegment } from '../renderSegment';
-import type { PlatformCapture } from '../testSteps';
-import { renderVerdictReviewRequired } from '../verdictCloser';
-import { renderRunFailure, type RunFailure } from '../waitDetail';
+import { nothingToCaptureWords } from '../../commands/test';
+import {
+  bundleBuildFailureLines,
+  renderDiffScopeLines,
+  renderSegment,
+  type PlatformCapture,
+  renderVerdictReviewRequired,
+  renderRunFailure,
+  type RunFailure,
+} from '..';
 
 beforeAll(() => {
   (chalk as unknown as { level: number }).level = 0;

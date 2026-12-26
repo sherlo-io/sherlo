@@ -15,18 +15,18 @@ import {
 import http from 'http';
 import type { AddressInfo, Socket } from 'net';
 
-export type ServiceRequest = {
+type ServiceRequest = {
   operation: string;
   variables: Record<string, any>;
   headers: http.IncomingHttpHeaders;
 };
 
-export type Upload = { name: string; body: Buffer };
+type Upload = { name: string; body: Buffer };
 
 type AnswerFunction = (variables: Record<string, any>) => unknown;
 
 /** What a route is handed, and what it answers: a body that is an object is sent as JSON. */
-export type RouteHandler = (request: {
+type RouteHandler = (request: {
   url: URL;
   headers: http.IncomingHttpHeaders;
   body: Buffer;

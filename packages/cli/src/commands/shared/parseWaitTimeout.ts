@@ -1,4 +1,4 @@
-import logWarning from '../../seams/logWarning';
+import { logWarning } from '../../seams';
 
 /**
  * `--wait-timeout <minutes>`, as the wait loop wants it.

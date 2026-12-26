@@ -8,10 +8,9 @@
  * "(already done)".
  */
 import path from 'path';
-import getCwd from '../../../seams/getCwd';
-import { readTextIfThere } from '../../../helpers/installedPods';
-import { renderAgentSkillLine } from '../../../render/initSteps';
-import { workstation } from '../../../seams/workstation';
+import { getCwd, workstation } from '../../../seams';
+import { readTextIfThere } from '../../../helpers';
+import { renderAgentSkillLine } from '../../../render';
 import { printLines } from '../helpers';
 import skill, { POINTER_FILES, SECTION_START, SKILL_FOLDERS } from '../skill/skill';
 

@@ -25,19 +25,15 @@ import {
   SINGLE_READ_TIMEOUT_MS,
   type BuildStatus,
   type BuildStatusAnswer,
-} from '../helpers/buildStatusRequest';
-import {
   fetchStoriesDiffScopePage,
   type StoriesDiffScopePage,
   type StoriesDiffScopeVariables,
-} from '../helpers/storiesDiffScopeRequest';
-import authTokenFor from '../helpers/authTokenFor';
-import {
+  authTokenFor,
   errorOfScriptedType,
   errorTypesOfClientError,
   throwIfAccountDisabled,
-} from '../helpers/accountDisabled';
-import { ServiceRefusedTokenError, throwTokenRefusal } from './serviceRefusedToken';
+} from '../helpers';
+import { throwTokenRefusal } from './serviceRefusedToken';
 import firstMismatch from './firstMismatch';
 import liveGitHubTrade from './liveGitHubTrade';
 import createProjectRequest, {
@@ -51,11 +47,13 @@ import listProjectsRequest, {
 } from './listProjectsRequest';
 import whoAmIRequest from './whoAmIRequest';
 import listTeamsRequest, { ListTeamsAuthError } from './listTeamsRequest';
-import type { ProjectCreated } from '../render/projectCreated';
-import type { ProjectList } from '../render/projectList';
-import type { TeamCreated } from '../render/teamCreated';
-import type { TeamList } from '../render/teamList';
-import type { PlatformCapture } from '../render/platformCapture';
+import type {
+  ProjectCreated,
+  ProjectList,
+  TeamCreated,
+  TeamList,
+  PlatformCapture,
+} from '../render';
 import type { GitHubIdTokenTrade } from './gitHubIdTokenTrade';
 import type { PersonOfToken } from './personOfToken';
 import type {
@@ -179,7 +177,7 @@ export type ServerCalls = {
 
   /**
    * `sherlo logout`: end exactly the login whose token this is, on the service. A service that
-   * answers but refuses the token throws {@link ServiceRefusedTokenError}; any other error is a
+   * answers but refuses the token throws `ServiceRefusedTokenError`; any other error is a
    * service the tool could not reach.
    */
   logOutCli(request: { personalToken: string }): Promise<void>;
@@ -203,7 +201,7 @@ export type ServerCalls = {
   tradeGitHubIdToken(request: { repository: string; teamId: string }): Promise<GitHubIdTokenTrade>;
 };
 
-export type { GitHubIdTokenTrade, PersonOfToken };
+export type { PersonOfToken };
 
 /** A login the service started for this run: what to open, and what only this run may ask with. */
 export type PendingCliLogin = {
@@ -238,7 +236,7 @@ type JoinBuildAnswer = Awaited<ReturnType<SdkClient['joinBuild']>>;
  * each EAS build staged with its delivery. A field the service has no value for arrives as null,
  * as GraphQL answers it.
  */
-export type StartedRun = { devices: Config['devices']; capture: PlatformCapture[] };
+type StartedRun = { devices: Config['devices']; capture: PlatformCapture[] };
 
 /** What an EAS build's delivery and a run's closing are sent and answer - the sdk client's own shapes. */
 type AsyncUploadRequest = Parameters<SdkClient['asyncUpload']>[0];
@@ -368,8 +366,6 @@ export const liveServerCalls: ServerCalls = {
   tradeGitHubIdToken: (request) => liveGitHubTrade(clientWithNoCredential(), request),
 };
 
-export { ServiceRefusedTokenError };
-
 // Never empty: AppSync refuses an empty Authorization before the service's request gate sees it.
 const NO_CREDENTIAL_PLACEHOLDER = 'no-credential';
 
@@ -408,7 +404,7 @@ const NAMED_SERVER_ERRORS = new Map<string, new (message: string) => Error>([
 ]);
 
 /** The error the server sends, as the tool's client surfaces it. */
-export type ApiError = {
+type ApiError = {
   error: string;
   /**
    * The client's own error kind, where a command answers it apart: a team the person is not in, or
@@ -498,7 +494,7 @@ export type StoredBaseSources = {
 };
 
 /** One source of a stored app build's list. */
-export type StoredBaseSource = {
+type StoredBaseSource = {
   path: string;
   hash: string | null;
   /** `file`, `dir`, or `contents` for a resolved setting - a plain string, as the service stores it. */
@@ -523,7 +519,7 @@ export type NativeFolderFile = { path: string; hash: string };
  * off) - the tool prints no plan block and closes straight to the Review link, exactly as it does
  * today. A platform absent from `platforms` gets the same silent treatment, one platform at a time.
  */
-export type PosedCaptureDecision = {
+type PosedCaptureDecision = {
   /** Per platform (`android`, `ios`): whether every story was captured, and which weren't, when not. */
   platforms: Record<string, PosedPlatformCaptureDecision>;
   /**
@@ -553,7 +549,7 @@ type OpenBuildCaptureScope = NonNullable<
  * One platform's capture decision, as a pose states it, its new and changed story files in the
  * service's own shape. A partial capture's own list is what a change reaches.
  */
-export type PosedPlatformCaptureDecision = Pick<
+type PosedPlatformCaptureDecision = Pick<
   OpenBuildCaptureScope,
   'newStoryFilePaths' | 'changedStoryFilePaths'
 > & {
@@ -766,7 +762,7 @@ export type ScriptedCall =
  */
 type UnscriptedCall = { call: string; problem: string };
 
-export type PosedServerCalls = ServerCalls & {
+type PosedServerCalls = ServerCalls & {
   /** Every call the pose could not answer, in the order they were made. */
   refusals(): UnscriptedCall[];
   /** Scripted answers the command never asked for - a pose describing a road it did not take. */

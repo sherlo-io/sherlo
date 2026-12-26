@@ -1,7 +1,7 @@
 import { Platform } from '@sherlo/api-types';
 import { EAS_BUILD_ON_COMPLETE_COMMAND } from '../../../constants';
 import { Command, CommandParams, ValidatedBinariesInfo } from '../../../types';
-import throwError from '../../../helpers/throwError';
+import { throwError } from '../../../helpers';
 import getBinariesInfoAndNextBuildIndex from './getBinariesInfoAndNextBuildIndex';
 
 type Params = EasBuildOnCompleteCommandParams | OtherCommandParams;

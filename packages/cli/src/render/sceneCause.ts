@@ -10,7 +10,7 @@ import type { PlayMissing } from './sceneTypes';
 import type { SceneStop } from './sceneStop';
 
 /** The fields of a scene's record the key reads, whichever ending the record is. */
-export type CauseSource = {
+type CauseSource = {
   kind: string;
   stop?: SceneStop;
   /** The permission whose system dialog covered the app, when one did. */
@@ -57,7 +57,7 @@ function stepName(step: PlayMissing): string {
 }
 
 /** How many scenes in a row ending with one cause make a run warn. */
-export const REPEAT_LIMIT = 2;
+const REPEAT_LIMIT = 2;
 
 /** What a run of every scene remembers of the causes so far: the last one, how long it has run, whether it warned. */
 export type CauseStreak = { cause?: string; count: number; warned: boolean };

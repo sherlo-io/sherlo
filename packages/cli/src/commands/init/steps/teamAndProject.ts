@@ -10,30 +10,30 @@
  *     one command.
  *   - The project is made in that team, named after the app.
  */
-import { throwError } from '../../../helpers';
-import parseConfigProject from '../../../helpers/parseConfigProject';
+import { throwError, parseConfigProject } from '../../../helpers';
 import {
   renderNoAccessToCreateProject,
   renderNoAccessToProject,
   renderNotInAnyTeam,
   renderTeamNotChosen,
-} from '../../../render/initAccountRefusals';
-import {
   renderFailedInitStepLine,
   renderInitStepLine,
   type FailedInitStep,
-} from '../../../render/initSteps';
-import { projectPageUrl } from '../../../render/testSteps';
-import type { TeamFeatureFlags } from '../../../render/teamList';
-import { serverCalls, type PersonOfToken } from '../../../seams/serverCalls';
-import type { SavedLogin } from '../../../seams/savedLogins';
+  projectPageUrl,
+  type TeamFeatureFlags,
+} from '../../../render';
+import {
+  serverCalls,
+  type PersonOfToken,
+  type SavedLogin,
+  TeamNotFoundError,
+  ListTeamsAuthError,
+} from '../../../seams';
 import hasConfigFile from '../config/hasConfigFile';
 import readConfig from '../config/readConfig';
 import { printLines } from '../helpers';
 import { asConfigProject, type ProjectAddress } from '../project/projectAddress';
 import refuseFailedServiceCall, { whyRefused } from '../project/refuseFailedServiceCall';
-import { TeamNotFoundError } from '../../../seams/listProjectsRequest';
-import { ListTeamsAuthError } from '../../../seams/listTeamsRequest';
 import { spendTheLogin, type Person } from './logIn';
 import { appName, teamNameFor } from './projectNaming';
 
@@ -42,7 +42,7 @@ import { appName, teamNameFor } from './projectNaming';
  * are its team's flags when setup listed the teams (a team it made has none on); undefined when
  * the project was looked up by name, which lists no team.
  */
-export type SettledProject = {
+type SettledProject = {
   projectId: string;
   projectPageUrl: string;
   listedFlags?: TeamFeatureFlags;

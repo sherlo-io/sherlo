@@ -10,7 +10,7 @@
 import fs from 'fs';
 import type { CataloguedPose, PoseReader } from '../../catalogue';
 import { renderPose } from '../../catalogue';
-import { runPose } from '../../pose';
+import { runPose } from '../../poseOfTheCli';
 import { readPoseDocument } from '../../readPose';
 
 export const SHARD_COUNT = 32;

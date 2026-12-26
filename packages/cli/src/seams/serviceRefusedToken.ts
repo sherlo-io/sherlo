@@ -1,5 +1,4 @@
-import { errorTypesOfClientError } from '../helpers/accountDisabled';
-import isRefusalErrorType from '../helpers/isRefusalErrorType';
+import { errorTypesOfClientError, isRefusalErrorType } from '../helpers';
 
 /**
  * Rethrow a service's refusal of the token as {@link ServiceRefusedTokenError}, any other error as

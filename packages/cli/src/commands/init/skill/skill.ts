@@ -1,9 +1,7 @@
 import fs from 'fs';
 import path from 'path';
-import getCwd from '../../../seams/getCwd';
-import { readTextIfThere } from '../../../helpers/installedPods';
-import { pointerFor, shippedSkillText } from '../../../seams/shippedSkill';
-import { workstation } from '../../../seams/workstation';
+import { getCwd, pointerFor, shippedSkillText, workstation } from '../../../seams';
+import { readTextIfThere } from '../../../helpers';
 
 /** Where the guide is written: `.agents/skills` reaches most coding agents, `.claude/skills` Claude Code. */
 export const SKILL_FOLDERS = ['.agents/skills/sherlo-tests', '.claude/skills/sherlo-tests'];

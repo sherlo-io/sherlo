@@ -41,17 +41,18 @@
  * starting over) has no screen to show, so it is left out; the previous capture of that screen
  * stays the latest.
  */
-import type { PlayStep } from '../../render/capturedScene';
-import type { SceneEnding } from '../../render/capturedScene';
-import type { CaptureResult } from '../../seams/captureSocket';
-import type { IncompleteScene } from '../../seams/liveScene';
-import { sceneCameUp } from '../../seams/localCaptures';
-import type { KeptCapture } from '../../seams/localCaptures';
-import type { LocalDevice } from '../../seams/localDevice';
+import type { PlayStep, SceneEnding } from '../../render';
+import {
+  type CaptureResult,
+  type IncompleteScene,
+  sceneCameUp,
+  type KeptCapture,
+  type LocalDevice,
+} from '../../seams';
 
-export type Report = { captures: Capture[]; summary: ReportSummary };
+type Report = { captures: Capture[]; summary: ReportSummary };
 
-export type ReportSummary = {
+type ReportSummary = {
   capturedCount: number;
   changedCount: number;
   isLive: boolean;
@@ -59,7 +60,7 @@ export type ReportSummary = {
   lastCaptureAt?: string;
 };
 
-export type Capture = {
+type Capture = {
   capturing: boolean;
   changed: boolean;
   device: CaptureDevice;
@@ -71,9 +72,9 @@ export type Capture = {
   previousPicture?: string;
 };
 
-export type CaptureDevice = { sherloDeviceId: string } | LocalSimulator;
+type CaptureDevice = { sherloDeviceId: string } | LocalSimulator;
 
-export type LocalSimulator = {
+type LocalSimulator = {
   model: string;
   osVersion: string;
   /** Left out when the device could not be read: no system is claimed for a phone nobody read. */
@@ -84,7 +85,7 @@ export type LocalSimulator = {
 };
 
 /** The scene details panel's record, the part of it the review page reads. */
-export type SceneDetailsRecord = {
+type SceneDetailsRecord = {
   ending: Ending;
   fakes: { answered: string[]; background: string[]; name: string; refused: string[] }[];
   play: { ok: boolean; step: string; note?: string }[];
@@ -108,7 +109,7 @@ type Ending =
   | { kind: 'play-target-missing'; step: string };
 
 /** What building the report needs from the outside: the clock-free facts, and how to tell two pictures apart. */
-export type ReportInput = {
+type ReportInput = {
   captures: KeptCapture[];
   /** The ids of the screens being captured now. */
   capturingIds: string[];

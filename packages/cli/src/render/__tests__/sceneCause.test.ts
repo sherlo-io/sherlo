@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sceneCauseOf } from '../sceneCause';
+import { sceneCauseOf } from '..';
 
 describe('a failed scene is keyed by its cause', () => {
   it('the cause key is the cover, else the first error line, else the failed step, else the route never reached', () => {

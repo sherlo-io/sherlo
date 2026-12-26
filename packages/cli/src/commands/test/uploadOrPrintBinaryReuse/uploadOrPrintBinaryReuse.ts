@@ -1,8 +1,7 @@
 import { PLATFORM_LABEL, PLATFORMS } from '../../../constants';
 import { BinariesInfo } from '../../../types';
-import { nativeBuild } from '../../../seams/nativeBuild';
-import throwError from '../../../helpers/throwError';
-import uploadBuild, { type BinaryUploadEffects } from '../../../seams/uploadBuild';
+import { nativeBuild, uploadBuild, type BinaryUploadEffects } from '../../../seams';
+import { throwError } from '../../../helpers';
 
 /**
  * The per-platform binary block of a push: a fresh upload for each app build the backend has not

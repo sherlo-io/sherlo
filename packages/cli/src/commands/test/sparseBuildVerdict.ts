@@ -54,12 +54,16 @@
  *     green today and stays green: it records a full set of `noChanges` entries,
  *     so the server's status is `noChanges` and no new arm is involved.
  */
-import type { BuildStatus } from '../../helpers/buildStatusRequest';
-import type { TranscriptSegment } from '../../render/segments';
-import { EXIT_BLOCK, EXIT_GREEN, exitCodeForUnfinishedReview } from '../../helpers/exitCodes';
+import {
+  type BuildStatus,
+  EXIT_BLOCK,
+  EXIT_GREEN,
+  exitCodeForUnfinishedReview,
+} from '../../helpers';
+import type { TranscriptSegment } from '../../render';
 
 /** What the sparse verdict decided, and the bytes it prints to say so. */
-export type SparseBuildVerdict = {
+type SparseBuildVerdict = {
   /**
    * The build's review status, as the SERVER computed it and the GitHub check
    * reads it. Carried through rather than re-labelled so that a reader of this

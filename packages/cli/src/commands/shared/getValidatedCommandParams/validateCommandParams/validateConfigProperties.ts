@@ -1,8 +1,8 @@
 import { DOCS_LINK } from '../../../../constants';
-import { renderBinaryPathFlagGone } from '../../../../render/appBuild';
+import { renderBinaryPathFlagGone } from '../../../../render';
 import { InvalidatedConfig } from '../../../../types';
-import logWarning from '../../../../seams/logWarning';
-import throwError from '../../../../helpers/throwError';
+import { logWarning } from '../../../../seams';
+import { throwError } from '../../../../helpers';
 
 // `token` is not here: a config that still holds one is refused before this runs
 // (resolvePushCredential), so it is never merely warned about. `android` and `ios` are not here

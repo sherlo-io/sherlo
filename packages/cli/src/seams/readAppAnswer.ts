@@ -4,12 +4,7 @@
  * wire. They live apart so the two roads can share them without importing each other.
  */
 import { UNUSED_FAKE_LINE } from '../../../react-native-storybook/src/mocking/unusedFakeLine';
-import type {
-  AnswerFinding,
-  LikelyCause,
-  SceneLeft,
-  UnansweredRequest,
-} from '../render/capturedScene';
+import type { AnswerFinding, LikelyCause, SceneLeft, UnansweredRequest } from '../render';
 import { readAppError } from './appError';
 import { keepStrings } from './appLog';
 
@@ -26,7 +21,7 @@ const FINDING_KINDS: AnswerFinding['kind'][] = [
 type ErrorsTheAppLogged = { messages: { message: string; times: number }[]; moreLeftOut: number };
 
 /** The logged errors off the wire; a malformed message is dropped, and nothing when none is left. */
-export function readLoggedErrors(value: unknown): ErrorsTheAppLogged | undefined {
+function readLoggedErrors(value: unknown): ErrorsTheAppLogged | undefined {
   const { messages, moreLeftOut } = (value ?? {}) as { messages?: unknown; moreLeftOut?: unknown };
   if (!Array.isArray(messages)) return undefined;
   const read: ErrorsTheAppLogged['messages'] = [];
@@ -82,7 +77,7 @@ function keepStringFields(from: Record<string, unknown>, names: string[]): Recor
 }
 
 /** The findings about the faked GraphQL answers; a malformed entry is dropped, and nothing when none is left. */
-export function readAnswerFindings(value: unknown): AnswerFinding[] | undefined {
+function readAnswerFindings(value: unknown): AnswerFinding[] | undefined {
   if (!Array.isArray(value)) return undefined;
   const read: AnswerFinding[] = [];
   for (const entry of value) {
@@ -95,7 +90,7 @@ export function readAnswerFindings(value: unknown): AnswerFinding[] | undefined 
 }
 
 /** The step the ready view showed at, of the steps the play has; nothing when the app said none. */
-export function readReadyTooEarly(value: unknown): { atStep: number; of: number } | undefined {
+function readReadyTooEarly(value: unknown): { atStep: number; of: number } | undefined {
   const { atStep, of } = (value ?? {}) as { atStep?: unknown; of?: unknown };
   return typeof atStep === 'number' && typeof of === 'number' ? { atStep, of } : undefined;
 }
@@ -104,7 +99,7 @@ export function readReadyTooEarly(value: unknown): { atStep: number; of: number 
  * The declared module fakes the app never used, as the record names them; a malformed entry is
  * dropped, and nothing when none is left.
  */
-export function readMockNotApplied(value: unknown): SceneLeft['mockNotApplied'] {
+function readMockNotApplied(value: unknown): SceneLeft['mockNotApplied'] {
   if (!Array.isArray(value)) return undefined;
   const read: NonNullable<SceneLeft['mockNotApplied']> = [];
   for (const entry of value) {

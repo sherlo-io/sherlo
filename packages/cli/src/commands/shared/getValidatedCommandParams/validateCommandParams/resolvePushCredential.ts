@@ -27,18 +27,18 @@ import {
   renderNoGitHubIdToken,
   renderRepositoryNotConnected,
   renderTokenGone,
-} from '../../../../render/pushCredential';
-import { emit } from '../../../../seams/transcriptSink';
-import { serverCalls } from '../../../../seams/serverCalls';
-import { savedLogins } from '../../../../seams/savedLogins';
+} from '../../../../render';
+import { emit, serverCalls, savedLogins } from '../../../../seams';
 import { InvalidatedConfig, PushCredential } from '../../../../types';
-import { getEndpointUrl } from '../../../../helpers/buildStatusRequest';
-import exitAfterOutput from '../../../../helpers/exitAfterOutput';
-import getTokenParts from '../../../../helpers/getTokenParts';
-import isPersonalToken from '../../../../helpers/isPersonalToken';
-import isValidToken from '../../../../helpers/isValidToken';
-import parseConfigProject from '../../../../helpers/parseConfigProject';
-import throwError from '../../../../helpers/throwError';
+import {
+  getEndpointUrl,
+  exitAfterOutput,
+  getTokenParts,
+  isPersonalToken,
+  isValidToken,
+  parseConfigProject,
+  throwError,
+} from '../../../../helpers';
 
 /** The variable CI keeps the project token in. */
 const PROJECT_TOKEN_ENV_VAR = 'SHERLO_TOKEN';

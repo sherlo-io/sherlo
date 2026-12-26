@@ -20,7 +20,7 @@ import {
   savedLoginFilePath,
   savedLoginsKeptIn,
   type SecurityResult,
-} from '../savedLogins';
+} from '..';
 
 const PROD = 'https://api.sherlo.io/graphql';
 const STAGING = 'https://api.test.sherlo.io/graphql';

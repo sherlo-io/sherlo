@@ -12,7 +12,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { vi } from 'vitest';
+import { expect, vi } from 'vitest';
 import { fakePrograms } from './programs';
 import { createProject, type ProjectFiles } from './project';
 import { startService } from './service';
@@ -86,6 +86,21 @@ export async function openOutsideWorld() {
       const markEnded = () => (ended = true);
       running.then(markEnded, markEnded);
       while (!ended) await vi.advanceTimersByTimeAsync(CLOCK_STEP_MS);
+      return running;
+    },
+    /**
+     * Like `passUntil`, for a run that asks the service between its waits: real time passes between
+     * the steps, so a request on its way arrives before its own time limit does, which is ten steps.
+     */
+    async passWaits<Value>(running: Promise<Value>): Promise<Value> {
+      let ended = false;
+      const markEnded = () => (ended = true);
+      running.then(markEnded, markEnded);
+      const step = async () => {
+        await vi.advanceTimersByTimeAsync(1000);
+        return ended;
+      };
+      await expect.poll(step, { interval: 10, timeout: 30_000 }).toBe(true);
       return running;
     },
   };

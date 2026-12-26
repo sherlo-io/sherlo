@@ -14,7 +14,7 @@ import { deviceState, isTarget } from './deviceState';
 import type { NoTarget, SceneTarget } from './deviceState';
 import { reverseMappings, readJsLocation } from './deviceStateSave';
 import { androidDevelopmentLauncherLink, iosDevelopmentLauncherLink } from './developmentLauncher';
-import type { PortTheAppAsks } from '../render/noAppLines';
+import type { PortTheAppAsks } from '../render';
 
 /** The port the app on `target` asks for its bundler, or nothing when the device cannot say for certain. */
 export async function appBundlerPort(target: SceneTarget): Promise<PortTheAppAsks | undefined> {

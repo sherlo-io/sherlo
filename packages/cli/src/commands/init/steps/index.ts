@@ -18,16 +18,13 @@ export * from './storybookSetup';
 export * from './teamAndProject';
 export * from './workflowNode';
 
-export { default as agentSkill } from './agentSkill';
 export { default as checkProject } from './checkProject';
 export { default as folderForStories } from './folderForStories';
 export { default as githubWorkflow } from './githubWorkflow';
-export { default as hasStoriesOfItsOwn } from './hasStoriesOfItsOwn';
 export { default as logIn } from './logIn';
 export { default as rootComponentFile } from './rootComponentFile';
 export { default as sherloSdk } from './sherloSdk';
 export { default as someAppFile } from './someAppFile';
-export { default as startFileForScenes } from './startFileForScenes';
 export { default as storybook } from './storybook';
 export { default as storybookRootName } from './storybookRootName';
 export { default as storybookSetup } from './storybookSetup';

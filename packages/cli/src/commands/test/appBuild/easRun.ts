@@ -29,25 +29,29 @@ import {
   EAS_BUILD_ON_COMPLETE_COMMAND,
   SHERLO_BUILD_FOR_PUSH,
 } from '../../../constants';
-import { getAppBuildUrl, getBuildRunConfig, throwError } from '../../../helpers';
-import { getGitInfo } from '../../../seams/surroundings';
-import handleClientError from '../../shared/handleClientError';
-import type { BaseFingerprints } from '../../../helpers/fingerprint';
-import type { GitInfo } from '../../../seams/getGitInfo';
-import { readProjectJson } from '../../../helpers/projectJson';
-import { emit } from '../../../seams/transcriptSink';
-import { serverCalls } from '../../../seams/serverCalls';
-import { appBuilder } from '../../../seams/appBuilder';
-import type { CommandParams } from '../../../types';
-import { whileShowing } from '../../../seams/terminal';
-import { closeTheRun } from '../closeTheRun';
-import type { THIS_COMMAND } from '../constants';
-import { rowsAbove, printPlatformRowInALog } from '../platformRows';
 import {
+  getAppBuildUrl,
+  getBuildRunConfig,
+  throwError,
+  type BaseFingerprints,
+  readProjectJson,
   type BuildSettings,
   buildSettingsDigestsOf,
   DEFAULT_EAS_PROFILE,
-} from '../../../helpers/buildSettings';
+} from '../../../helpers';
+import {
+  getGitInfo,
+  type GitInfo,
+  emit,
+  serverCalls,
+  appBuilder,
+  whileShowing,
+} from '../../../seams';
+import handleClientError from '../../shared/handleClientError';
+import type { CommandParams } from '../../../types';
+import { closeTheRun } from '../closeTheRun';
+import type { THIS_COMMAND } from '../constants';
+import { rowsAbove, printPlatformRowInALog } from '../platformRows';
 import createSherloTempDirectory from './createSherloTempDirectory';
 import { refuseWhenEasLeavesTheHandOverOut } from './easHandOver';
 import { pushFactsOf } from './pushFacts';

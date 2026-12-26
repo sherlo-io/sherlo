@@ -4,7 +4,7 @@
  */
 import fs from 'fs';
 import path from 'path';
-import { readProjectJson } from '../helpers/projectJson';
+import { readProjectJson } from '../helpers';
 import type { SceneDevice } from './deviceStateTypes';
 import { readIfThere } from './iosConfiguration';
 

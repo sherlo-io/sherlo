@@ -10,7 +10,7 @@
 import chalk from 'chalk';
 
 /** One project as the list shows it. */
-export type ProjectListed = {
+type ProjectListed = {
   /** The project's index within its team - what `--project` and `sherlo view` take. */
   index: number;
   name: string;

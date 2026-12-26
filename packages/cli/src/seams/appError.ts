@@ -57,7 +57,7 @@ export function readAppError(said: unknown): AppError | undefined {
 }
 
 /** The data a crash message says the app was reading when it hit undefined; nothing when it names none. */
-export function dataPathOf(message: string): string | undefined {
+function dataPathOf(message: string): string | undefined {
   // JavaScriptCore: "undefined is not an object (evaluating 'user.profile.name')".
   const evaluating = /\(evaluating '([^']+)'\)/.exec(message);
   if (evaluating) return evaluating[1].replace(/^_?this\./, '');

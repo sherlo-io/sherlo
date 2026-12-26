@@ -1,10 +1,13 @@
 import zlib from 'zlib';
 import type { Platform } from '@sherlo/api-types';
 import { PLATFORM_LABEL } from '../../constants';
-import logWarning from '../../seams/logWarning';
-import { serverCalls } from '../../seams/serverCalls';
-import type { ValidatedModuleManifest } from '../../seams/readModuleManifest';
-import { putBuffer, type StagedUploadUrlsWithManifest } from '../../seams/uploadStagedArtifacts';
+import {
+  logWarning,
+  serverCalls,
+  type ValidatedModuleManifest,
+  putBuffer,
+  type StagedUploadUrlsWithManifest,
+} from '../../seams';
 
 /**
  * A MODULE MAP STAGED WHERE THE SERVICE OFFERS IT, so the run captures only what changed and the

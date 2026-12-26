@@ -8,11 +8,8 @@ import os from 'os';
 import path from 'path';
 import type { Command } from 'commander';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
-import stripAnsi from '../../../helpers/stripAnsi';
-import { EXIT_TIMEOUT } from '../../../helpers/exitCodes';
-import type { CommandPose } from '../../../seams/commandPose';
-import { liveSavedLogins } from '../../../seams/savedLogins';
-import { liveWorkstation } from '../../../seams/workstation';
+import { stripAnsi, EXIT_TIMEOUT } from '../../../helpers';
+import { type CommandPose, liveSavedLogins, liveWorkstation } from '../../../seams';
 import { POSES_ROOT, castText, catalogue, pose, readPoseDocument, runPose } from '..';
 import { poseNamed as initPoseNamed } from './support/initPoses';
 
@@ -350,18 +347,19 @@ describe('what a posed run shows', () => {
     const frames = played.chunks.filter(({ data }) => data.includes(spinnerLine));
     expect(frames.map(({ atMs }) => atMs)).toEqual([2000, 4000, 6000, 8000]);
 
-    // A wait for a browser, a file or the bundler takes the time it really takes.
-    let waitedMs = 0;
+    // A wait for a browser, a file or the bundler takes the time it really takes: the timer and
+    // the clock it is measured by stay the real ones.
+    const timeOfTheRun = () => ({ timer: globalThis.setTimeout, now: Date.now, Date });
+    const real = timeOfTheRun();
+    let insideTheRun: typeof real | undefined;
     await runPose(barePose(['probe']), {
       terminal: true,
       play: 'unused.cast',
-      addMoreCommands: probe(async () => {
-        const startedAt = Date.now();
-        await new Promise((resolve) => setTimeout(resolve, 40));
-        waitedMs = Date.now() - startedAt;
+      addMoreCommands: probe(() => {
+        insideTheRun = timeOfTheRun();
       }),
     });
-    expect(waitedMs).toBeGreaterThanOrEqual(35);
+    expect(insideTheRun).toEqual(real);
 
     // A run that fails still writes its recording, into a folder it makes.
     const folder = freshFolder();

@@ -9,7 +9,7 @@ import {
   SHERLO_BUILD_FOR_PUSH,
 } from '../../../constants';
 import { BinariesInfo, Command } from '../../../types';
-import throwError from '../../../helpers/throwError';
+import { throwError } from '../../../helpers';
 
 function validateBinariesInfo({
   binariesInfo,

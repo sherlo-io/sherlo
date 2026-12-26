@@ -8,15 +8,20 @@ import path from 'path';
 import { stripVTControlCharacters } from 'util';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { version } from '../../package.json';
-import { readLastCommand, recordLastCommand } from '../commands/shared/lastCommandRecord';
+import { readLastCommand } from '../commands/shared';
+import { recordLastCommand } from '../commands';
 import { GITHUB_SESSION_PREFIX } from '../constants';
-import { AccountDisabledError } from '../helpers/accountDisabled';
-import { blankReportAndErrorLines, blankSecrets, BLANKED } from '../helpers/blankSecrets';
-import reporting from '../helpers/reporting';
+import {
+  AccountDisabledError,
+  blankReportAndErrorLines,
+  blankSecrets,
+  BLANKED,
+  reporting,
+  spinner,
+  throwError,
+} from '../helpers';
 import runShellCommand from '../helpers/runShellCommand';
-import spinner from '../helpers/spinner';
-import throwError from '../helpers/throwError';
-import { INTRO_HEADER, INTRO_TAGLINE } from '../render/renderSegment';
+import { INTRO_HEADER, INTRO_TAGLINE } from '../render';
 import { openOutsideWorld, type OutsideWorld } from './outsideWorld';
 
 const PROJECT_KEY = `${'a'.repeat(32)}k3j9x2ab4`;
@@ -129,8 +134,11 @@ describe('what is left behind when something fails', () => {
     async function builtForStack(stack: string) {
       vi.resetModules();
       vi.doMock('@sentry/node', () => sentry);
-      vi.doMock('@sherlo/sdk-client', () => ({ ENV: stack }));
-      const built = (await import('../helpers/reporting')).default;
+      vi.doMock('@sherlo/sdk-client', async (importOriginal) => ({
+        ...(await importOriginal<object>()),
+        ENV: stack,
+      }));
+      const built = (await import('../helpers')).reporting;
       sentry.init.mockClear();
       built.init();
       return { built, options: sentry.init.mock.calls[0][0] };

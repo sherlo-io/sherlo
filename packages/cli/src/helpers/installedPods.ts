@@ -59,7 +59,7 @@ function linkerFlagsOf(xcconfig: string): string {
 }
 
 /** CocoaPods' own "in sync" test: the installed pods' manifest equals the lockfile, byte for byte. */
-export function podsAreCurrent(iosFolder: string): boolean {
+function podsAreCurrent(iosFolder: string): boolean {
   const lockfile = path.join(iosFolder, 'Podfile.lock');
   const manifest = path.join(iosFolder, 'Pods/Manifest.lock');
   return (

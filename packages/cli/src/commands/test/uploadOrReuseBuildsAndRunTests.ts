@@ -14,34 +14,36 @@ import {
   countBundleScenes,
   countBundleStories,
   countInBundles,
-} from '../../seams/readModuleManifest';
-import { type AppBuildAccount, pushFactsOf } from './appBuild/pushFacts';
-import { printTestStarted, serverClosedTheTest } from './startTheTest';
-import { waitForQuickCheck } from './waitForQuickCheck';
-import { buildSettingsDigestsOf, readBuildSettings } from '../../helpers/buildSettings';
-import { joinTheRun } from './appBuild/joinTheRun';
-import type { PlatformRow } from '../../render/runRows';
-import { applyBundleToPlatformConfig } from './uploadBundles';
-import type { BinaryUploadEffects } from '../../seams/uploadBuild';
-import type { BaseRegistrationEffects } from './registerBase';
-import type { BaseFingerprints, GateMetadataInput } from '../../helpers/fingerprint';
-import { baseFingerprintsOf } from '../../helpers/fingerprint/baseFingerprintsOf';
-import type { GitInfo } from '../../seams/getGitInfo';
-import type { ValidatedBinariesInfo } from '../../types';
-import getAppBuildUrl from '../../helpers/getAppBuildUrl';
-import getBuildRunConfig from '../../helpers/getBuildRunConfig';
-import { getGitInfo } from '../../seams/surroundings';
-import { nativeBuild } from '../../seams/nativeBuild';
-import {
+  type BinaryUploadEffects,
+  type GitInfo,
+  getGitInfo,
+  nativeBuild,
   serverCalls,
   type OpenBuildAnswer,
   type OpenBuildRequest,
   type PushFacts,
-} from '../../seams/serverCalls';
+} from '../../seams';
+import { type AppBuildAccount, pushFactsOf } from './appBuild/pushFacts';
+import { printTestStarted, serverClosedTheTest } from './startTheTest';
+import { waitForQuickCheck } from './waitForQuickCheck';
+import {
+  buildSettingsDigestsOf,
+  readBuildSettings,
+  type BaseFingerprints,
+  type GateMetadataInput,
+  baseFingerprintsOf,
+  getAppBuildUrl,
+  getBuildRunConfig,
+  reporting,
+  throwError,
+} from '../../helpers';
+import { joinTheRun } from './appBuild/joinTheRun';
+import type { PlatformRow } from '../../render';
+import { applyBundleToPlatformConfig } from './uploadBundles';
+import type { BaseRegistrationEffects } from './registerBase';
+import type { ValidatedBinariesInfo } from '../../types';
 import getValidatedBinariesInfoAndNextBuildIndex from './getValidatedBinariesInfoAndNextBuildIndex';
 import handleClientError from '../shared/handleClientError';
-import reporting from '../../helpers/reporting';
-import throwError from '../../helpers/throwError';
 import { defaultEmbeddedBundlePath, registerBase } from './registerBase';
 import uploadOrPrintBinaryReuse from './uploadOrPrintBinaryReuse';
 
@@ -59,7 +61,7 @@ import uploadOrPrintBinaryReuse from './uploadOrPrintBinaryReuse';
  * WHAT IS *NOT* HERE IS THE POINT. There is no substitute for a formatter, a print site, a segment
  * or a branch - only for the things that touch the network, the filesystem and the clock.
  */
-export type PushEffects = {
+type PushEffects = {
   /** `ValidatedBinariesInfo`, not `BinariesInfo`: `openBuild` reads `binariesInfo.sdkVersion`, which only it carries. */
   resolveBinaries: () => Promise<{
     binariesInfo: ValidatedBinariesInfo;

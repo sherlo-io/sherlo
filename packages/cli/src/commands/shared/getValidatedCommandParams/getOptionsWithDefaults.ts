@@ -1,6 +1,6 @@
 import path from 'path';
 import { DEFAULT_CONFIG_FILENAME, DEFAULT_PROJECT_ROOT } from '../../../constants';
-import { projectFiles } from '../../../seams/projectFiles';
+import { projectFiles } from '../../../seams';
 import { Options, Command } from '../../../types';
 
 /**

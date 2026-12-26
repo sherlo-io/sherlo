@@ -11,8 +11,7 @@ import path from 'path';
 import { stripVTControlCharacters } from 'util';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openOutsideWorld, type OutsideWorld } from '../../../../__tests__/outsideWorld';
-import { renderNextSteps } from '../../../../render/initNextSteps';
-import { renderOpenStorybookSteps } from '../../../../render/initOpenStorybookSteps';
+import { renderNextSteps, renderOpenStorybookSteps } from '../../../../render';
 import {
   checkProject,
   folderForStories,

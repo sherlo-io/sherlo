@@ -29,7 +29,7 @@
  * name rather than ignored, and the refusal lists everything it found - both halves append to one
  * list of problems, and the refusal is raised once at the end.
  */
-import type { CommandPose } from '../../seams/commandPose';
+import type { CommandPose } from '../../seams';
 import { readPoseShape } from './readPose.generated';
 import {
   PoseRefusal,

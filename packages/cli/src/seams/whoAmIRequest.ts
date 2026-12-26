@@ -10,7 +10,7 @@
  * LOAD-BEARING: the lambda authorizer reads the operation name off the FIRST field of the
  * whitespace-stripped query document, so `whoAmI` is a ROUTING KEY, not a label.
  */
-import { postSetupGraphql } from '../helpers/graphqlRequest';
+import { postSetupGraphql } from '../helpers';
 import type { PersonOfToken } from './personOfToken';
 import {
   ListTeamsAuthError,

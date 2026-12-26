@@ -17,8 +17,8 @@
  * routes the request to deny-by-default.
  */
 import fetch from 'node-fetch';
-import { postSetupGraphql } from '../helpers/graphqlRequest';
-import type { TeamList } from '../render/teamList';
+import { postSetupGraphql } from '../helpers';
+import type { TeamList } from '../render';
 
 /** `query listTeams`. Has to stay the first (and only) selection - see the header above. */
 const LIST_TEAMS_QUERY = `

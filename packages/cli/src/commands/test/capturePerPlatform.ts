@@ -4,10 +4,8 @@
  */
 import type { Platform } from '@sherlo/api-types';
 import { DEVICES } from '@sherlo/shared';
-import type { OpenBuildAnswer } from '../../seams/serverCalls';
-import type { PlatformCapture } from '../../render/testSteps';
-import type { Config } from '../../types';
 import {
+  type OpenBuildAnswer,
   bundleStoryFiles,
   countBundleScenes,
   countBundleStories,
@@ -15,7 +13,9 @@ import {
   countStoriesIn,
   titledStoryFilesIn,
   type ValidatedModuleManifest,
-} from '../../seams/readModuleManifest';
+} from '../../seams';
+import type { PlatformCapture } from '../../render';
+import type { Config } from '../../types';
 
 /** A platform the server made no decision for (no `captureScope`) is left out, never invented. */
 export function capturePerPlatform({

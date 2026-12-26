@@ -5,16 +5,13 @@
  */
 import os from 'os';
 import { detect } from 'package-manager-detector';
-import getCwd from '../../seams/getCwd';
-import getTokenParts from '../../helpers/getTokenParts';
+import { getCwd, getPackageVersion, runningAgent } from '../../seams';
+import { getTokenParts, isPersonalToken } from '../../helpers';
 import { readLastCommand } from '../shared/lastCommandRecord';
-import isPersonalToken from '../../helpers/isPersonalToken';
 import type { FeedbackContext, InvalidatedConfig } from '../../types';
 import { readCliVersion } from '../test/bundleSidecar';
 import hasConfigFile from '../init/config/hasConfigFile';
 import readConfig from '../init/config/readConfig';
-import getPackageVersion from '../../seams/getPackageVersion';
-import { runningAgent } from '../../seams/runningAgent';
 
 export async function collectContext(): Promise<FeedbackContext> {
   const config = await readConfigIfThereIsOne();

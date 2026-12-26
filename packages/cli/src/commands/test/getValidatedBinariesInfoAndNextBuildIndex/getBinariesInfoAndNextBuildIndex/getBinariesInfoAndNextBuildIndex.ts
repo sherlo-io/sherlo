@@ -2,9 +2,8 @@ import { Platform } from '@sherlo/api-types';
 import { DEFAULT_PROJECT_ROOT, EAS_BUILD_ON_COMPLETE_COMMAND } from '../../../../constants';
 import { BinariesInfo, Command, CommandParams } from '../../../../types';
 import handleClientError from '../../../shared/handleClientError';
-import reporting from '../../../../helpers/reporting';
-import { nativeBuild } from '../../../../seams/nativeBuild';
-import { serverCalls } from '../../../../seams/serverCalls';
+import { reporting } from '../../../../helpers';
+import { nativeBuild, serverCalls } from '../../../../seams';
 import validateBinariesInfo from '../validateBinariesInfo';
 import getBinaryInfo from './getBinaryInfo';
 

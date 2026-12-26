@@ -4,8 +4,7 @@
  * which the live half is made of, can send through the machine in force too.
  */
 import { Platform, StagedPlatformUploadUrls } from '@sherlo/api-types';
-import type { BaseFingerprints, GateMetadataInput } from '../helpers/fingerprint';
-import type { LocalBinariesInfo } from '../helpers/getValidatedBinariesInfoAndNextBuildIndex/getBinariesInfoAndNextBuildIndex/getLocalBinariesInfo';
+import type { BaseFingerprints, GateMetadataInput, LocalBinariesInfo } from '../helpers';
 import type { BundleResult } from './buildBundle';
 import type { PhoneSide } from './phoneSide';
 

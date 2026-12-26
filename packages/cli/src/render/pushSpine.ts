@@ -19,13 +19,11 @@
  *   - TWO SPACES AFTER AN ICON align the text with the section titles above it.
  */
 import chalk from 'chalk';
-import printLink from '../helpers/printLink';
 import { projectPageUrl, type SherloProject } from './testSteps';
 
 /**
  * A warning or a note on a test's road, in init's marks: `! <warning>` in yellow, a note as it
- * is, and the link under either. `renderNotice` below keeps its `WARNING:` / `INFO:` look for the
- * init sections that call it.
+ * is, and the link under either.
  */
 export function renderTestNotice({
   level,
@@ -40,28 +38,6 @@ export function renderTestNotice({
     level === 'warning' ? chalk.yellow(`! ${message}`) : message,
     ...(learnMoreLink ? [chalk.dim(`  Learn more: ${chalk.cyan(learnMoreLink)}`)] : []),
   ];
-}
-
-/** `WARNING: ...` / `INFO: ...`, with an optional `↳ Learn more:` line under it. */
-export function renderNotice({
-  level,
-  message,
-  learnMoreLink,
-}: {
-  level: 'warning' | 'info';
-  message: string;
-  learnMoreLink?: string;
-}): string {
-  const head =
-    level === 'warning' ? chalk.yellow(`WARNING: ${message}`) : chalk.blue(`INFO: ${message}`);
-
-  const lines = [head];
-
-  if (learnMoreLink) {
-    lines.push(chalk.dim(`↳ Learn more: ${printLink(learnMoreLink)}`));
-  }
-
-  return lines.join('\n');
 }
 
 /**

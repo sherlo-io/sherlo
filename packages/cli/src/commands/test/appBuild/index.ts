@@ -10,5 +10,3 @@ export * from './iosBuildPick';
 export * from './joinTheRun';
 export * from './nativeChanges';
 export * from './pushFacts';
-
-export { default as createSherloTempDirectory } from './createSherloTempDirectory';

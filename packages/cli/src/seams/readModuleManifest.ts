@@ -21,7 +21,7 @@ import type { Platform } from '@sherlo/api-types';
 import logWarning from './logWarning';
 
 /** Validated shape of the manifest sidecar (SHERLO-1894 §1). */
-export type ModuleManifest = {
+type ModuleManifest = {
   version: number;
   header: Record<string, unknown>;
   moduleHashes: Record<string, unknown>;
@@ -292,5 +292,3 @@ export function titledStoryFilesIn(
 export function bundleStoryFiles(manifest: ValidatedModuleManifest): string[] {
   return Object.keys(manifest.parsed.storyClosures).filter(isStoryFile).map(bareStoryPath);
 }
-
-export default readValidatedModuleManifest;

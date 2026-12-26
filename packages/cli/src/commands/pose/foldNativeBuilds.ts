@@ -12,7 +12,7 @@ export function foldAndroidBuild(screen: string): string {
 }
 
 /**
- * The iOS build a push was handed, the same way (../../constants, `IOS_FILE_TYPES`).
+ * The iOS build a push was handed, the same way.
  *
  * XCODE IS LEFT AS IT IS: `/Applications/Xcode.app` ends in `.app` too, but it is the machine's
  * build tool, named in the words that say how to install it, never a build a push was handed.

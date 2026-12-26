@@ -40,23 +40,38 @@ import { Console } from 'console';
 import { Writable } from 'stream';
 import chalk from 'chalk';
 import type { Command } from 'commander';
-import start from '../../start';
-import { installProjectFiles, posedProjectFiles } from '../../seams/projectFiles';
-import { installSurroundings, posedSurroundings } from '../../seams/surroundings';
-import { installBundler, posedBundler } from '../../seams/bundler';
-import { installServerCalls, posedServerCalls } from '../../seams/serverCalls';
-import { installNativeBuild, posedNativeBuild } from '../../seams/nativeBuild';
-import { installAppBuilder, posedAppBuilder } from '../../seams/appBuilder';
-import { installWorkstation, posedWorkstation } from '../../seams/workstation';
-import { installLetterbox, posedLetterbox } from '../../seams/letterbox';
-import { installCaptureSocket, posedCaptureSocket } from '../../seams/captureSocket';
-import { installDeviceState, posedDeviceState } from '../../seams/deviceState';
+import {
+  installProjectFiles,
+  posedProjectFiles,
+  installSurroundings,
+  posedSurroundings,
+  installBundler,
+  posedBundler,
+  installServerCalls,
+  posedServerCalls,
+  installNativeBuild,
+  posedNativeBuild,
+  installAppBuilder,
+  posedAppBuilder,
+  installWorkstation,
+  posedWorkstation,
+  installLetterbox,
+  posedLetterbox,
+  installCaptureSocket,
+  posedCaptureSocket,
+  installDeviceState,
+  posedDeviceState,
+  installCoverageScan,
+  posedCoverageScan,
+  installBrowser,
+  posedBrowser,
+  installLocalServer,
+  posedLocalServer,
+  installSavedLogins,
+  posedSavedLogins,
+  type CommandPose,
+} from '../../seams';
 import { formatRefusals } from './poseProblems';
-import { installCoverageScan, posedCoverageScan } from '../../seams/coverageScan';
-import { installBrowser, posedBrowser } from '../../seams/browser';
-import { installLocalServer, posedLocalServer } from '../../seams/localServer';
-import { installSavedLogins, posedSavedLogins } from '../../seams/savedLogins';
-import type { CommandPose } from '../../seams/commandPose';
 import { readPoseDocument } from './readPose';
 import {
   answeringAfterTheWait,
@@ -67,8 +82,7 @@ import {
   type PlayChunk,
 } from './playClock';
 import { maskScreen } from './maskScreen';
-import flagValue from '../../helpers/flagValue';
-import exitAfterOutput from '../../helpers/exitAfterOutput';
+import { flagValue, exitAfterOutput } from '../../helpers';
 import resolveConfigPath from '../shared/getValidatedCommandParams/getNormalizedConfig/resolveConfigPath';
 
 /**
@@ -81,7 +95,7 @@ import resolveConfigPath from '../shared/getValidatedCommandParams/getNormalized
 const POSED_TERMINAL_WIDTH = 80;
 
 /** What one posed run printed, and how it ended. */
-export type PosedScreen = {
+type PosedScreen = {
   /** Both streams, in the order they were written, with the masks applied. */
   screen: string;
   /**
@@ -102,6 +116,9 @@ export type PosedScreen = {
   /** A played run's writes, cut at line ends and masked like the screen, each with its virtual time; empty on a still run. */
   chunks: PlayChunk[];
 };
+
+/** The command line of the tool (../../start), taking what it adds beside its own commands. */
+type CommandLine = (addMoreCommands?: (program: Command) => void) => Promise<unknown>;
 
 /**
  * Where the posed run's output goes.
@@ -133,7 +150,8 @@ export type PoseOptions = {
  * it. The command line is the pose's; this process's own arguments are not visible to the
  * command at all.
  */
-export async function runPose(
+export async function runPoseWith(
+  start: CommandLine,
   commandPose: CommandPose,
   { terminal, play, addMoreCommands }: PoseOptions = { terminal: true }
 ): Promise<PosedScreen> {
@@ -259,10 +277,15 @@ export async function runPose(
  * printed, then the refusal under it, and the exit code is 1. A screen that stopped because the
  * world could not answer is still worth reading - it is the evidence that says which call to add.
  */
-export async function pose(documentPath: string, options: PoseOptions): Promise<void> {
+export async function poseWith(
+  start: CommandLine,
+  documentPath: string,
+  options: PoseOptions
+): Promise<void> {
   const document = documentPath === '-' ? readStdin() : fs.readFileSync(documentPath, 'utf8');
 
-  const { screen, exitCode, refusals, chunks } = await runPose(readPoseDocument(document), options);
+  const posed = readPoseDocument(document);
+  const { screen, exitCode, refusals, chunks } = await runPoseWith(start, posed, options);
 
   // The cast is the evidence: written whatever the exit code, before anything ends the run.
   if (options.play !== undefined) writePlayCast(options.play, chunks, POSED_TERMINAL_WIDTH);
@@ -278,8 +301,6 @@ export async function pose(documentPath: string, options: PoseOptions): Promise<
   // A screen taken while the command still waits ends the pose itself with 0: it was printed whole.
   await exitAfterOutput(exitCode ?? 0);
 }
-
-export default pose;
 
 /* ========================================================================== */
 

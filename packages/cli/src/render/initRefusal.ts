@@ -15,7 +15,7 @@
  * command line (../helpers/typedInitCommand), so a rerun asks for what this run asked for.
  */
 import chalk from 'chalk';
-import typedInitCommand from '../helpers/typedInitCommand';
+import { typedInitCommand } from '../helpers';
 
 export type InitRefusal = { message: string; below: string };
 

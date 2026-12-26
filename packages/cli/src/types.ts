@@ -13,7 +13,6 @@ import {
   GIT_BRANCH_OPTION,
   INCLUDE_OPTION,
   INIT_COMMAND,
-  IOS_FILE_TYPES,
   IOS_OPTION,
   JSON_OPTION,
   MESSAGE_OPTION,
@@ -37,8 +36,6 @@ export type Command =
   | typeof TEST_COMMAND
   | typeof VIEW_COMMAND
   | typeof INIT_COMMAND;
-
-export type IOSFileType = (typeof IOS_FILE_TYPES)[number];
 
 /* === CONFIG === */
 
@@ -176,7 +173,7 @@ export type CommandParams<C extends Command | 'any' = 'any'> = Config &
 export type PushCredential = ProjectTokenCredential | PersonCredential | GitHubSessionCredential;
 
 /** A project token: the token whole, and the three parts `getTokenParts` slices from it. */
-export type ProjectTokenCredential = {
+type ProjectTokenCredential = {
   kind: 'projectToken';
   token: string;
   apiToken: string;
@@ -185,7 +182,7 @@ export type ProjectTokenCredential = {
 };
 
 /** The saved login, and the team and project the config's `projectId` names. */
-export type PersonCredential = {
+type PersonCredential = {
   kind: 'person';
   token: string;
   teamId: string;
@@ -193,7 +190,7 @@ export type PersonCredential = {
 };
 
 /** A GitHub Actions job's session, traded for its ID token: good for one repository and team. */
-export type GitHubSessionCredential = {
+type GitHubSessionCredential = {
   kind: 'github-session';
   token: string;
   teamId: string;
@@ -205,8 +202,6 @@ export type InvalidatedCommandParams<C extends Command | 'any' = 'any'> = Invali
   Options<C, 'withDefaults', 'normalized'>;
 
 /* === OTHERS === */
-
-export type DiagnosticType = 'androidWindowDump' | 'stabilizationFrames';
 
 export type BuildType = 'preview' | 'development';
 

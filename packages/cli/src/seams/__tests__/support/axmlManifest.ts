@@ -6,9 +6,9 @@
  */
 
 // AXML constants (mirror gateMetadata for tests)
-export const AXML_TYPE_STRING = 3;
-export const AXML_TYPE_INT_BOOLEAN = 18;
-export const AXML_NO_INDEX = 0xffffffff;
+const AXML_TYPE_STRING = 3;
+const AXML_TYPE_INT_BOOLEAN = 18;
+const AXML_NO_INDEX = 0xffffffff;
 
 export type MetaData = { name: string; valueBoolean?: boolean; valueString?: string };
 

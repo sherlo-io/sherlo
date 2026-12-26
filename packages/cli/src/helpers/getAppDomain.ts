@@ -1,4 +1,5 @@
-export const LIVE_WEB_APP = 'https://app.sherlo.io';
+import { LIVE_WEB_APP } from '../constants';
+
 const DEV_WEB_APP = 'https://dev.app.sherlo.io';
 const DEV_API_HOST = 'dev-api.sherlo.io';
 

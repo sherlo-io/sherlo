@@ -7,20 +7,28 @@
  */
 import fs from 'fs';
 import path from 'path';
-import getCwd from '../../seams/getCwd';
-import printSherloIntro from '../../seams/printSherloIntro';
-import { throwError } from '../../helpers';
-import findGitRoot from '../../helpers/findGitRoot';
-import { renderInstalledPackageUnreadable } from '../../render/initAppRefusals';
-import { renderFeedbackLine } from '../../render/initFeedback';
-import { renderNextSteps } from '../../render/initNextSteps';
-import { renderSetupIntro } from '../../render/initSteps';
+import {
+  getCwd,
+  printSherloIntro,
+  workstation,
+  rootRegistration,
+  storybookFolder,
+  storybookFile,
+  InstalledPackageUnreadableError,
+  setupReader,
+} from '../../seams';
+import { throwError, findGitRoot } from '../../helpers';
+import {
+  renderInstalledPackageUnreadable,
+  renderFeedbackLine,
+  renderNextSteps,
+  renderSetupIntro,
+} from '../../render';
 import { Options } from '../../types';
 import config from './config';
 import { THIS_COMMAND } from './constants';
 import { packageManagerCommand, printLines, trackProgress } from './helpers';
 import metroConfig from './metroConfig';
-import { workstation } from '../../seams/workstation';
 import agentSkill from './steps/agentSkill';
 import checkProject from './steps/checkProject';
 import folderForStories from './steps/folderForStories';
@@ -28,19 +36,15 @@ import refuseFailedServiceCall from './project/refuseFailedServiceCall';
 import githubWorkflow from './steps/githubWorkflow';
 import logIn from './steps/logIn';
 import rootComponentFile from './steps/rootComponentFile';
-import rootRegistration from '../../seams/rootRegistration';
 import sherloSdk from './steps/sherloSdk';
 import startFileForScenes from './steps/startFileForScenes';
 import storybook from './steps/storybook';
 import hasStoriesOfItsOwn from './steps/hasStoriesOfItsOwn';
-import storybookFolder, { storybookFile } from '../../seams/storybookFolder';
 import { readStorybookRootName } from './steps/storybookRootName';
 import storybookSetup from './steps/storybookSetup';
 import teamAndProject from './steps/teamAndProject';
 import { EXPO_ROUTER_PACKAGE_NAME, PROJECT_OPTION, TEAM_OPTION } from '../../constants';
 import getDeclaredPackageVersion from './requirements/getDeclaredPackageVersion';
-import { InstalledPackageUnreadableError } from '../../seams/getPackageVersion';
-import { setupReader } from '../../seams/runningAgent';
 
 async function init(options: Options<THIS_COMMAND>) {
   const { sessionId } = await trackProgress({ event: '0_init', sessionId: null, hasStarted: true });

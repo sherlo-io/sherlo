@@ -24,7 +24,7 @@
  */
 import { Platform } from '@sherlo/api-types';
 import type { IosConfigurationSource } from './appBuild';
-import type { BundleFormat } from '../helpers/fingerprint/gateMetadataTypes';
+import type { BundleFormat } from '../helpers';
 import type { Config, FeedbackContext } from '../types';
 import type { ViewJson, ViewStory } from './buildView';
 import type { ProjectCreatedLines } from './projectCreated';

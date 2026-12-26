@@ -25,29 +25,32 @@
 import path from 'path';
 import fs from 'fs';
 import type { Platform } from '@sherlo/api-types';
-import { reporting } from '../../../helpers';
-import exitAfterOutput from '../../../helpers/exitAfterOutput';
-import type { BaseFingerprints } from '../../../helpers/fingerprint';
-import { podsLinkSherloInto } from '../../../helpers/installedPods';
-import { dependsOnExpo } from '../../../helpers/projectJson';
-import { emit } from '../../../seams/transcriptSink';
+import {
+  reporting,
+  exitAfterOutput,
+  type BaseFingerprints,
+  podsLinkSherloInto,
+  dependsOnExpo,
+  type BuildSettings,
+  DEFAULT_ANDROID_TASK,
+  buildLogPath,
+} from '../../../helpers';
+import {
+  emit,
+  whileShowing,
+  appBuilder,
+  localBuildCacheFolder,
+  makeProjectSherloFolder,
+} from '../../../seams';
 import {
   type AppBuildCommand,
   renderAndroidFlavorsNeedATask,
   type WhyANewAppBuild,
-} from '../../../render/appBuild';
-import type { PlatformRow } from '../../../render/runRows';
-import type { SherloProject } from '../../../render/testSteps';
-import { whileShowing } from '../../../seams/terminal';
+  type PlatformRow,
+  type SherloProject,
+} from '../../../render';
 import { rowsAbove, printPlatformRowInALog } from '../platformRows';
-import { appBuilder } from '../../../seams/appBuilder';
 import { cacheKeyOf, keepUnderInstalledTreeKey } from './appBuildCacheKeys';
-import {
-  type BuildSettings,
-  DEFAULT_ANDROID_TASK,
-  buildLogPath,
-} from '../../../helpers/buildSettings';
-import { localBuildCacheFolder, makeProjectSherloFolder } from '../../../seams/cacheFolder';
 import { pickIosBuild, refuseToBuildHere } from './iosBuildPick';
 
 /** The Java a React Native Gradle build needs at the least. */

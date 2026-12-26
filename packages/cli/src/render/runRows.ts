@@ -91,7 +91,7 @@ const LABEL_WIDTH = 12;
 const WORDS_START = LABEL_WIDTH + 2;
 
 /** At most this many story files are listed under the test's row; the rest are counted. */
-export const STORY_FILES_LISTED = 10;
+const STORY_FILES_LISTED = 10;
 
 /** `🤖 Android  ` - a platform's label, padded so whatever follows starts in the rows' column. */
 export function platformLabelColumn(platform: Platform): string {

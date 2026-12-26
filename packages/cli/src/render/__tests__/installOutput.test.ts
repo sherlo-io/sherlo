@@ -9,7 +9,7 @@
  */
 import { expect, it } from 'vitest';
 import type { Agent } from 'package-manager-detector';
-import { pickInstallOutput, saysVersionNotPublished } from '../installOutput';
+import { pickInstallOutput, saysVersionNotPublished } from '..';
 import measured from './installOutput.measured.json';
 
 const SHERLO = '@sherlo/react-native-storybook';

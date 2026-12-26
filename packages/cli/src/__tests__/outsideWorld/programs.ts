@@ -28,7 +28,7 @@ const ON_PATH = [
   'browser',
 ];
 
-export type ProgramAnswer = {
+type ProgramAnswer = {
   /** The rule answers only a call whose arguments, joined by spaces, hold each of these. */
   argsInclude?: string | string[];
   stdout?: string;
@@ -56,7 +56,7 @@ type WrittenFile = {
     }
 );
 
-export type ProgramCall = {
+type ProgramCall = {
   program: string;
   args: string[];
   cwd: string;

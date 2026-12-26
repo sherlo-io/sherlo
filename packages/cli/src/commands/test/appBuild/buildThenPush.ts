@@ -23,27 +23,23 @@ import type { Platform } from '@sherlo/api-types';
 import getValidatedCommandParams from '../../shared/getValidatedCommandParams';
 import handleClientError from '../../shared/handleClientError';
 import uploadOrReuseBuildsAndRunTests from '../uploadOrReuseBuildsAndRunTests';
-import { serverCalls } from '../../../seams/serverCalls';
-import { emit } from '../../../seams/transcriptSink';
-import { readProjectJson } from '../../../helpers/projectJson';
-import type {
-  BaseFingerprintPreimage,
-  BaseFingerprints,
-} from '../../../helpers/fingerprint/baseFingerprint';
-import type { GitInfo } from '../../../seams/getGitInfo';
+import { serverCalls, emit, type GitInfo } from '../../../seams';
+import {
+  readProjectJson,
+  type BaseFingerprintPreimage,
+  type BaseFingerprints,
+  type BuildFlags,
+  type BuildSettings,
+  DEFAULT_EAS_PROFILE,
+  readBuildSettings,
+} from '../../../helpers';
 import type { SplitJob } from '../uploadOrReuseBuildsAndRunTests';
-import type { WhyANewAppBuild } from '../../../render/appBuild';
+import type { WhyANewAppBuild } from '../../../render';
 import type { Options, PushCredential } from '../../../types';
 import { THIS_COMMAND } from '../constants';
 import type { StagedGateRefusal } from '../stagedGateRefusal';
 import { printPlatformRowInALog } from '../platformRows';
 import { buildApps } from './buildApps';
-import {
-  type BuildFlags,
-  type BuildSettings,
-  DEFAULT_EAS_PROFILE,
-  readBuildSettings,
-} from '../../../helpers/buildSettings';
 import { ciRunKey } from './ciRun';
 import { easRun } from './easRun';
 import type { AppBuildAccount } from './pushFacts';

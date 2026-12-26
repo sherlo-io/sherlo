@@ -14,7 +14,7 @@
 import chalk from 'chalk';
 import { DEVICES } from '@sherlo/shared';
 import { CONTACT_EMAIL, DISCORD_URL } from '../constants';
-import getAppDomain from '../helpers/getAppDomain';
+import { getAppDomain } from '../helpers';
 import type { Config } from '../types';
 import { hasDiffScopeNumbers } from './diffScopeLines';
 import { renderSectionTitle } from './initLines';
@@ -64,7 +64,7 @@ export function renderFailedTestStep(doing: string): string[] {
  * `on 2 devices (Pixel 7, iPhone 15)` - the devices a test runs on, by the names the web app
  * shows. A device this CLI does not know is left out of the names, never the count.
  */
-export function describeDevices(devices: Config['devices']): string {
+function describeDevices(devices: Config['devices']): string {
   const count = devices.length === 1 ? '1 device' : `${devices.length} devices`;
   const names = devices
     .map(({ id }) => DEVICES[id as keyof typeof DEVICES]?.displayName)
@@ -267,7 +267,7 @@ export function renderHelpBlock(): string[] {
 }
 
 /** `1 scene`, `5 scenes` - every count of scenes a test prints. */
-export function countScenes(count: number): string {
+function countScenes(count: number): string {
   return count === 1 ? '1 scene' : `${count} scenes`;
 }
 

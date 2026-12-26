@@ -7,16 +7,20 @@
  * own.
  */
 import type { Platform } from '@sherlo/api-types';
-import { getAppBuildUrl, reporting } from '../../helpers';
+import { getAppBuildUrl, reporting, type BuildStatus, type BuildFlags } from '../../helpers';
 import handleClientError from '../shared/handleClientError';
-import type { BuildStatus } from '../../helpers/buildStatusRequest';
-import { emit } from '../../seams/transcriptSink';
+import {
+  emit,
+  serverCalls,
+  type OpenBuildAnswer,
+  type OpenBuildRequest,
+  countBundleScenes,
+  countBundleStories,
+  type ValidatedModuleManifest,
+} from '../../seams';
 import { isServerBypassed } from './waitForBuildResult';
-import type { PlatformRow } from '../../render/runRows';
-import type { PlatformCapture, SherloProject } from '../../render/testSteps';
-import { serverCalls, type OpenBuildAnswer, type OpenBuildRequest } from '../../seams/serverCalls';
+import type { PlatformRow, PlatformCapture, SherloProject } from '../../render';
 import type { CommandParams, Config, Options } from '../../types';
-import type { BuildFlags } from '../../helpers/buildSettings';
 import { joinTheRun } from './appBuild/joinTheRun';
 import { pushFactsOf } from './appBuild/pushFacts';
 import { capturePerPlatform, picturesInPlan } from './capturePerPlatform';
@@ -28,11 +32,6 @@ import {
   quickCheckClearedEveryStory,
   waitForQuickCheck,
 } from './waitForQuickCheck';
-import {
-  countBundleScenes,
-  countBundleStories,
-  type ValidatedModuleManifest,
-} from '../../seams/readModuleManifest';
 
 /**
  * Open the test (or, for one job of a split CI run, join the run its CI run shares), print its

@@ -11,8 +11,8 @@ import fs from 'fs';
 import path from 'path';
 import type { Platform } from '@sherlo/api-types';
 import { SHERLO_TEMP_DATA_FILENAME } from '../../../constants';
-import type { BaseFingerprints } from '../../../helpers/fingerprint';
-import { makeProjectSherloFolder } from '../../../seams/cacheFolder';
+import type { BaseFingerprints } from '../../../helpers';
+import { makeProjectSherloFolder } from '../../../seams';
 
 /** What the hand-over file holds. */
 export type HandOverFile = {

@@ -1,6 +1,6 @@
 import { GITHUB_ID_TOKEN_AUDIENCE } from '../constants';
-import { renderNoGitHubIdToken } from '../render/pushCredential';
-import throwError from '../helpers/throwError';
+import { renderNoGitHubIdToken } from '../render';
+import { throwError } from '../helpers';
 
 /** The one kind of GET this makes, the way `fetch` answers it. */
 type FetchUrl = (

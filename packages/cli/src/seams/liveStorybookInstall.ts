@@ -19,8 +19,13 @@ import type { AsyncStorageRelease } from './asyncStorageRelease';
 import getPackageVersion, { findInstalledPackageJsonPath } from './getPackageVersion';
 import rootRegistration from './rootRegistration';
 import { firstExistingFile, NEWEST_STORYBOOK_FOLDER } from './storybookFolder';
-import isPackageVersionCompatible, { hasCoreVersion } from '../helpers/isPackageVersionCompatible';
-import { declaredDependencies, dependsOnExpo, readProjectJson } from '../helpers/projectJson';
+import {
+  isPackageVersionCompatible,
+  hasCoreVersion,
+  declaredDependencies,
+  dependsOnExpo,
+  readProjectJson,
+} from '../helpers';
 import { runInstall } from './liveInstall';
 import {
   ASYNC_STORAGE_PACKAGE,

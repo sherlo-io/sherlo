@@ -1,4 +1,4 @@
-import type { TeamFeatureFlags } from '../render/teamList';
+import type { TeamFeatureFlags } from '../render';
 import type { AsyncStorageRelease } from './asyncStorageRelease';
 
 /** Every act `sherlo init` performs on the machine it runs on, and nothing else (./workstation). */
@@ -108,7 +108,7 @@ export type Workstation = {
  * Storybook loads it, and its `stories` turned into the matchers Storybook tests a file against
  * (a file's path from the app folder, written `./src/Button.stories.tsx`).
  */
-export type StorybookLoader = {
+type StorybookLoader = {
   loadMainConfig(options: { configDir: string; cwd: string }): Promise<{ stories?: unknown }>;
   normalizeStories(
     stories: unknown,

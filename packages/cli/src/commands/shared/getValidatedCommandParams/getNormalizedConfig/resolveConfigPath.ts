@@ -1,6 +1,6 @@
 import path from 'path';
 import { DEFAULT_CONFIG_FILENAME, DEFAULT_PROJECT_ROOT } from '../../../../constants';
-import { projectFiles } from '../../../../seams/projectFiles';
+import { projectFiles } from '../../../../seams';
 
 /**
  * WHERE THE CONFIG FILE IS, for a command line - the one answer, for every road that asks.
@@ -15,7 +15,7 @@ import { projectFiles } from '../../../../seams/projectFiles';
  * run that is the folder the user is standing in, so this is precisely what `path.resolve('.',
  * ...)` always did.
  */
-export function resolveConfigPath(options: { config?: string; projectRoot?: string }): string {
+function resolveConfigPath(options: { config?: string; projectRoot?: string }): string {
   const projectRoot = path.resolve(
     projectFiles().root(),
     options.projectRoot || DEFAULT_PROJECT_ROOT

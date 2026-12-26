@@ -9,8 +9,8 @@
  * road (./buildThenPush), the staged road, a split CI job (./joinTheRun) and the EAS hook.
  */
 import type { Platform } from '@sherlo/api-types';
-import { describeChange, type WhyANewAppBuild } from '../../../render/appBuild';
-import type { PushFacts } from '../../../seams/serverCalls';
+import { describeChange, type WhyANewAppBuild } from '../../../render';
+import type { PushFacts } from '../../../seams';
 import type { PushFactsPlatform } from '../../../types';
 import { ciRunKey } from './ciRun';
 

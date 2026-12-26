@@ -5,7 +5,7 @@ import {
   WAIT_FOR_EAS_BUILD_OPTION,
 } from '../../../constants';
 import { Command, Options } from '../../../types';
-import throwError from '../../../helpers/throwError';
+import { throwError } from '../../../helpers';
 
 function validateRequiredOptions({
   command,

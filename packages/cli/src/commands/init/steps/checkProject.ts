@@ -13,33 +13,42 @@ import {
   REACT_NATIVE_PACKAGE_NAME,
   STORYBOOK_REACT_NATIVE_PACKAGE_NAME,
 } from '../../../constants';
-import { setupReader } from '../../../seams/runningAgent';
-import getCwd from '../../../seams/getCwd';
-import { isPackageVersionCompatible, throwError } from '../../../helpers';
-import { hasCoreVersion, parseCoreVersion } from '../../../helpers/isPackageVersionCompatible';
+import {
+  setupReader,
+  getCwd,
+  surroundings,
+  getMetroConfigPath,
+  readMetroConfigState,
+  getPackageVersion,
+  storybookFolder,
+  DEFAULT_STORYBOOK_FOLDERS,
+} from '../../../seams';
+import {
+  isPackageVersionCompatible,
+  throwError,
+  hasCoreVersion,
+  parseCoreVersion,
+  parseConfigProject,
+} from '../../../helpers';
 import fs from 'fs';
 import path from 'path';
-import parseConfigProject from '../../../helpers/parseConfigProject';
-import { renderReactNativeTooOld } from '../../../render/initAppRefusals';
 import {
+  renderReactNativeTooOld,
   renderStorybookConfigPathUnread,
   renderStorybookFolderMissing,
   renderStorybookTooOld,
-} from '../../../render/initStorybookRefusals';
-import { renderFailedInitStepLine, renderInitStepLine } from '../../../render/initSteps';
-import type { FolderHistory } from '../../../render/initStorybookRefusals';
-import { surroundings } from '../../../seams/surroundings';
+  renderFailedInitStepLine,
+  renderInitStepLine,
+  type FolderHistory,
+} from '../../../render';
 import hasConfigFile from '../config/hasConfigFile';
 import readConfig from '../config/readConfig';
-import getMetroConfigPath from '../../../seams/metroConfig/getMetroConfigPath';
-import readMetroConfigState from '../../../seams/metroConfig/readMetroConfigState';
 import { packageManagerCommand, printLines } from '../helpers';
 import { refuseBlockedPath } from '../helpers/refuseFileAccess';
 import folderForStories from './folderForStories';
 import { findGithubWorkflowPlace, type GithubWorkflowPlace } from './githubWorkflow';
 import detectPackageManager from '../helpers/detectPackageManager';
 import getDeclaredPackageVersion from '../requirements/getDeclaredPackageVersion';
-import getPackageVersion from '../../../seams/getPackageVersion';
 import { isDeclared } from '../requirements/hasDependency';
 import storybookUpgrade from '../requirements/storybookUpgrade';
 import validateHasReactNative from '../requirements/validateHasReactNative';
@@ -47,9 +56,8 @@ import refuseUnreadableMetroConfig from '../requirements/refuseUnreadableMetroCo
 import validateProjectContext from '../requirements/validateProjectContext';
 import { installedVersionOrRefuse } from './installedVersionOrRefuse';
 import { refusePlugNPlay } from './refusePlugNPlay';
-import storybookFolder, { DEFAULT_STORYBOOK_FOLDERS } from '../../../seams/storybookFolder';
 
-export type CheckedProject = {
+type CheckedProject = {
   /** Whether the project already has Storybook for React Native among its dependencies. */
   hasStorybook: boolean;
   /** Where the GitHub workflow step writes Sherlo's workflow, decided and checked here. */

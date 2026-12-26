@@ -13,14 +13,13 @@
  */
 import fs from 'fs';
 import path from 'path';
-import getCwd from '../../../seams/getCwd';
-import { readTextIfThere } from '../../../helpers/installedPods';
+import { getCwd, storybookFolder, storybookFile } from '../../../seams';
+import { readTextIfThere } from '../../../helpers';
 import { CODE_FILE_EXTENSION } from '../constants';
 import someAppFile from './someAppFile';
 import { storybookSetupReader } from '../storybookAccess/writeStartFile';
-import storybookFolder, { storybookFile } from '../../../seams/storybookFolder';
 
-export type StorybookSetup = 'registers-root' | 'sherlo-in-app' | 'renders-in-app' | 'not-started';
+type StorybookSetup = 'registers-root' | 'sherlo-in-app' | 'renders-in-app' | 'not-started';
 
 const CODE_FILE = new RegExp(`\\.${CODE_FILE_EXTENSION}$`);
 /** Way b)'s import, in any quotes and with any other names beside it. */

@@ -13,11 +13,11 @@
  */
 import type { Platform } from '@sherlo/api-types';
 import { DEVICES_OPTION } from '../../constants';
-import getPlatformsToTest from '../../helpers/getPlatformsToTest';
+import { getPlatformsToTest } from '../../helpers';
 import getNormalizedConfig from '../shared/getValidatedCommandParams/getNormalizedConfig';
 import getNormalizedOptions from '../shared/getValidatedCommandParams/getNormalizedOptions';
 import getOptionsWithDefaults from '../shared/getValidatedCommandParams/getOptionsWithDefaults';
-import { emit } from '../../seams/transcriptSink';
+import { emit } from '../../seams';
 import type { Config, Options } from '../../types';
 import { THIS_COMMAND } from './constants';
 

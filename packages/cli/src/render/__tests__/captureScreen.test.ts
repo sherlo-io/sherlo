@@ -4,12 +4,14 @@
  */
 import chalk from 'chalk';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { renderAllScenesSummary } from '../capturedAllScenes';
-import { renderCapturedScene } from '../capturedScene';
-import type { CapturedScene } from '../capturedScene';
-import { renderCapturedStory } from '../capturedStory';
-import { outcomeOf } from '../sceneOutcome';
-import { renderSceneRunLine } from '../sceneRunLine';
+import {
+  renderAllScenesSummary,
+  renderCapturedScene,
+  type CapturedScene,
+  renderCapturedStory,
+  outcomeOf,
+  renderSceneRunLine,
+} from '..';
 
 beforeAll(() => {
   (chalk as unknown as { level: number }).level = 0;

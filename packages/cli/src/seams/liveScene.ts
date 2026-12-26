@@ -8,9 +8,8 @@
  * does either. The record comes back down the same line a story's does, and Sherlo's own log
  * lines from the app are drained from the line's feed after it.
  */
-import type { SceneEnding, PlayStep, PlayMissing } from '../render/capturedScene';
+import type { SceneEnding, PlayStep, PlayMissing, PortTheAppAsks } from '../render';
 import { withPortTheAppAsks } from './appBundlerPort';
-import type { PortTheAppAsks } from '../render/noAppLines';
 import { drainAppLog, keepStrings, readAppLog } from './appLog';
 import { readAppError } from './appError';
 import { readBundleFailure } from './bundleFailure';
@@ -37,7 +36,7 @@ const HELLO_RETRY_MS = 1000;
  * bundler serves now (the app is launched fresh on iOS and Android alike, so it is the bundler it
  * needs to be pointed at).
  */
-export const OLD_CODE_DETAIL =
+const OLD_CODE_DETAIL =
   'The app runs the code built into it, not the code your bundler serves now, so a picture of it ' +
   'would show old screens. Load the current code: open the app from the bundler (press r in the ' +
   "bundler's terminal, or shake the phone and choose Reload), then capture again.";
@@ -46,7 +45,7 @@ export const OLD_CODE_DETAIL =
  * What a capture is told when the app's code carries no stamp at all: the bundler never put Sherlo's
  * launch code in, which no reload mends.
  */
-export const NO_LAUNCH_CODE_DETAIL =
+const NO_LAUNCH_CODE_DETAIL =
   "The app's code has no Sherlo launch code: check that your Metro config is wrapped with " +
   'withStorybook from @sherlo/react-native-storybook/metro, then restart the bundler and capture ' +
   'again.';
@@ -70,7 +69,7 @@ export function noAppForItsCode(appStamp: string | null): {
  * broke (`detail` is the line's own account), nothing answered in time, or the launched app never
  * said hello. `appAsks` is the port the app asks for its bundler, when it is not the capture's.
  */
-export type NoApp = {
+type NoApp = {
   appAsks?: PortTheAppAsks;
   kind: 'no-app';
   why:
@@ -250,7 +249,7 @@ function keptSeen(said: unknown): { seen?: { testIDs: string[]; more: number } }
 }
 
 /** What the line said about the scene it was asked for, as one named ending. */
-export function readSceneAnswer(said: unknown, sceneId: string): SceneEnding | { kind: 'no-app' } {
+function readSceneAnswer(said: unknown, sceneId: string): SceneEnding | { kind: 'no-app' } {
   const answer = said as Record<string, unknown> | null | undefined;
 
   if (answer?.kind === 'no-such-story') {

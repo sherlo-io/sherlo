@@ -13,13 +13,14 @@
  *
  * Only the login of the service address in use is touched.
  */
-import printSherloIntro from '../../seams/printSherloIntro';
-import { throwError } from '../../helpers';
-import { AccountDisabledError } from '../../helpers/accountDisabled';
-import { getEndpointUrl } from '../../helpers/buildStatusRequest';
-import { emit } from '../../seams/transcriptSink';
-import { savedLogins } from '../../seams/savedLogins';
-import { serverCalls, ServiceRefusedTokenError } from '../../seams/serverCalls';
+import {
+  printSherloIntro,
+  emit,
+  savedLogins,
+  serverCalls,
+  ServiceRefusedTokenError,
+} from '../../seams';
+import { throwError, AccountDisabledError, getEndpointUrl } from '../../helpers';
 
 async function logout(): Promise<void> {
   printSherloIntro();

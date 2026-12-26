@@ -3,12 +3,14 @@
  * reader copies it rather than guessing it.
  */
 import { expect, it } from 'vitest';
-import stripAnsi from '../../helpers/stripAnsi';
-import * as account from '../initAccountRefusals';
-import * as app from '../initAppRefusals';
-import * as install from '../initInstallRefusals';
-import type { InitRefusal } from '../initRefusal';
-import * as storybook from '../initStorybookRefusals';
+import { stripAnsi } from '../../helpers';
+import {
+  initAccountRefusals as account,
+  initAppRefusals as app,
+  initInstallRefusals as install,
+  type InitRefusal,
+  initStorybookRefusals as storybook,
+} from '..';
 
 const failed = {
   command: 'npm install',

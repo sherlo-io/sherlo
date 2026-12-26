@@ -30,8 +30,8 @@ import {
   hasJsx,
   type ParsedFile,
   type SourceFile,
-} from '../../seams/componentGaps';
-import { isStoryFile } from '../../seams/storyPropValues';
+  isStoryFile,
+} from '../../seams';
 
 /** What git says about one file over the window. */
 export type FileHistory = {
@@ -59,7 +59,7 @@ export type SuggestItem = {
   score: number;
 };
 
-export type Suggestion = {
+type Suggestion = {
   items: SuggestItem[];
   wrappers: number;
   tested: number;

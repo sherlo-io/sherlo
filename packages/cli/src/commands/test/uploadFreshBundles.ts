@@ -22,23 +22,24 @@
  */
 import { Platform } from '@sherlo/api-types';
 import { buildBundles, type BundlingEffects } from './bundleAndPreview';
-import { bundler } from '../../seams/bundler';
-import type { PhoneSide } from '../../seams/phoneSide';
-import type { BundleResult } from '../../seams/buildBundle';
+import {
+  bundler,
+  type PhoneSide,
+  type BundleResult,
+  type StagedUploadKeys,
+  countBundleScenes,
+  countBundleStories,
+} from '../../seams';
 import { resolveSuppliedBundles } from './suppliedBundle';
 import { realBundleUploadEffects, uploadBundles, type BundleUploadEffects } from './uploadBundles';
-import type { StagedUploadKeys } from '../../seams/uploadStagedArtifacts';
-import type { BuildSettings } from '../../helpers/buildSettings';
-import { countBundleScenes, countBundleStories } from '../../seams/readModuleManifest';
-import { renderBundleHoldsNoStories } from '../../render/appBuild';
-import throwError from '../../helpers/throwError';
-import type { GateMetadataInput } from '../../helpers/fingerprint';
+import { type BuildSettings, throwError, type GateMetadataInput } from '../../helpers';
+import { renderBundleHoldsNoStories } from '../../render';
 
 /**
  * One platform's uploaded bundle: where it landed, how big it is, and its module map - which the
  * started test's line counts the bundle's stories from.
  */
-export type UploadedFreshBundle = {
+type UploadedFreshBundle = {
   keys: StagedUploadKeys;
   bundleSizeMb: number;
   bundleHash: string;
@@ -179,8 +180,6 @@ export async function uploadFreshBundles({
 
   return uploaded;
 }
-
-export default uploadFreshBundles;
 
 /**
  * A bundle whose module map counts no stories is refused before anything is uploaded: Storybook

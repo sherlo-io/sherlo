@@ -15,17 +15,20 @@
  */
 import type * as babel from '@babel/types';
 import path from 'path';
-import parseBabelProgram from '../helpers/parseBabelProgram';
-import toPosixPath from '../helpers/toPosixPath';
-import type { ComponentProps, CoverageProps, PropFinding } from '../render/coverage';
-import { MAX_NAMED_VALUES } from '../render/coverage';
+import { parseBabelProgram, toPosixPath } from '../helpers';
+import {
+  type ComponentProps,
+  type CoverageProps,
+  type PropFinding,
+  MAX_NAMED_VALUES,
+} from '../render';
 import type { SourceFile } from './sourceFile';
 
 /** One finite prop of a component: every value its type allows, each named as `literalName` names it. */
-export type FiniteProp = { prop: string; values: string[] };
+type FiniteProp = { prop: string; values: string[] };
 
 /** The component a story file's meta names, as the app's types describe it. */
-export type StoryComponent = {
+type StoryComponent = {
   /** The name it is declared under; `default` for a default export, which takes the story's name. */
   name: string;
   /** Where it is declared, relative to the project folder. */
@@ -48,7 +51,7 @@ export function isStoryFile(file: string): boolean {
 }
 
 /** How a literal value is named on both sides: `"xs"`, `2`, `true`. */
-export function literalName(value: string | number | boolean): string {
+function literalName(value: string | number | boolean): string {
   return typeof value === 'string' ? JSON.stringify(value) : String(value);
 }
 

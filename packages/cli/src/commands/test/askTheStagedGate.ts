@@ -4,10 +4,13 @@
  */
 import type { Device, GateMetadata, Platform } from '@sherlo/api-types';
 import handleClientError from '../shared/handleClientError';
-import { reporting } from '../../helpers';
-import type { GateMetadataInput } from '../../helpers/fingerprint';
-import { serverCalls } from '../../seams/serverCalls';
-import { type BuildSettings, buildSettingsDigest } from '../../helpers/buildSettings';
+import {
+  reporting,
+  type GateMetadataInput,
+  type BuildSettings,
+  buildSettingsDigest,
+} from '../../helpers';
+import { serverCalls } from '../../seams';
 import type { StagedGateRefusal } from './stagedGateRefusal';
 
 /** What the gate answered for every platform: the ones it refused, and the test each stored app build came from. */

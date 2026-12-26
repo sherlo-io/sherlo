@@ -16,7 +16,7 @@
  */
 
 /** One style key and its value, in the order the inspector prints them. */
-export type StyleEntry = [key: string, value: unknown];
+type StyleEntry = [key: string, value: unknown];
 
 /** The inspector's order, from layout to box model to typography to visual to effects. */
 const INSPECTOR_PROPERTY_ORDER: string[] = [

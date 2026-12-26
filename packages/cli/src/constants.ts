@@ -2,6 +2,9 @@ import { Platform } from '@sherlo/api-types';
 
 const DOCS_BASE_URL = 'https://sherlo.io/docs';
 
+/** The web app of the live service. */
+export const LIVE_WEB_APP = 'https://app.sherlo.io';
+
 export const CONTACT_EMAIL = 'contact@sherlo.io';
 export const DISCORD_URL = 'https://discord.gg/G7eqTBkWZt';
 
@@ -32,10 +35,8 @@ export const PLATFORM_LABEL: { [platform in Platform]: string } = {
   ios: 'iOS',
 };
 
-export const IOS_FILE_TYPES = ['.app', '.tar.gz', '.tar'] as const;
-
 // Mirrors the Android constants of the machine that runs the tests
-export const ANDROID_ARM64_ABI = 'arm64-v8a';
+const ANDROID_ARM64_ABI = 'arm64-v8a';
 
 /** The processor kinds every Android app must hold native code for. */
 export const ANDROID_REQUIRED_ABIS = [ANDROID_ARM64_ABI, 'x86_64'];

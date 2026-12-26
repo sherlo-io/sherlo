@@ -18,11 +18,11 @@
  *     its value is never retained anywhere.
  */
 import { PLATFORMS } from '../../constants';
-import autolinkedAsPackages from '../../helpers/autolinkedAsPackages';
-import type {
-  FingerprintSourceDigest,
-  LockfileDigest,
-} from '../../helpers/fingerprint/baseFingerprint';
+import {
+  autolinkedAsPackages,
+  type FingerprintSourceDigest,
+  type LockfileDigest,
+} from '../../helpers';
 import type { AppSourceFileDigest, PackageVersions } from '../test/bundleSidecar';
 import type { FingerprintDocument } from './fingerprintDocument';
 
@@ -36,7 +36,7 @@ export type DeltaEntry = {
   after?: string;
 };
 
-export type LayerDelta = {
+type LayerDelta = {
   /** `native`, `dependencies`, `js <platform>` or `base <platform>`. */
   layer: string;
   before: string | null;
@@ -162,7 +162,7 @@ export function diffFiles(
  * `contents` sources, which are only ever named - their value is never kept, so
  * there is nothing finer than "this one changed" to say.
  */
-export function diffNativeSources(
+function diffNativeSources(
   before: FingerprintSourceDigest[],
   after: FingerprintSourceDigest[]
 ): DeltaEntry[] {

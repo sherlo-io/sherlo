@@ -1,8 +1,8 @@
 import path from 'path';
 import { DEVICES } from '@sherlo/shared';
-import { renderPlatformUnknown } from '../../../render/appBuild';
+import { renderPlatformUnknown } from '../../../render';
 import { InvalidatedConfig, Options } from '../../../types';
-import throwError from '../../../helpers/throwError';
+import { throwError } from '../../../helpers';
 
 /**
  * 1. The config's `android` and `ios` are never read: a Sherlo 2 binary path in the config is

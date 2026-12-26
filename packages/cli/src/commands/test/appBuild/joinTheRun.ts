@@ -13,14 +13,13 @@
 import type { Platform } from '@sherlo/api-types';
 import { getPlatformsToTest, throwError } from '../../../helpers';
 import handleClientError from '../../shared/handleClientError';
-import { emit } from '../../../seams/transcriptSink';
-import type { PlatformRow } from '../../../render/runRows';
+import { emit, type OpenBuildRequest, serverCalls } from '../../../seams';
+import type { PlatformRow } from '../../../render';
 import type { Config, PushFactsPlatform } from '../../../types';
-import { type OpenBuildRequest, serverCalls } from '../../../seams/serverCalls';
 import { rowsAbove, printPlatformRowInALog } from '../platformRows';
 
 /** The service's refusal when this job built another commit than the run it joins. */
-export const JOIN_MISMATCH_ERROR = 'resolvers:mutations:joinBuild:joinMismatch';
+const JOIN_MISMATCH_ERROR = 'resolvers:mutations:joinBuild:joinMismatch';
 
 /** Join the run this job's CI run shares, and say what the run is waiting for. */
 export async function joinTheRun({

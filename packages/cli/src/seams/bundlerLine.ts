@@ -48,7 +48,7 @@ export const STABILIZATION_SETTINGS = {
 } as const;
 
 /** What came back from asking the line one question. */
-export type BundlerLineAnswer<AskedQuestion extends Question> =
+type BundlerLineAnswer<AskedQuestion extends Question> =
   /** Nothing accepted a connection. */
   | { kind: 'nothing-on-the-port' }
   /** Something answered, and not in words this tool can read: a bundler nobody routed through

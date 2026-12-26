@@ -18,6 +18,7 @@ import {
 import type { WebSocketServerClass } from '../../../../react-native-storybook/metro/sherloLine';
 import { openOutsideWorld } from '../../__tests__/outsideWorld';
 import { fakePhoneTools, type ToolCall, type ToolSays } from '../../__tests__/phoneTools';
+import heardByTheServer from './support/heardByTheServer';
 import {
   captureLiveScene,
   launchFresh,
@@ -26,6 +27,10 @@ import {
   relaunchWithNoScene,
   STABILIZATION_SETTINGS,
 } from '..';
+
+vi.mock('child_process', async (load) =>
+  (await import('../../__tests__/phoneTools')).withPhoneTools(load)
+);
 
 const SCENE = 'chat--conversation';
 const APP = 'com.example.chat';
@@ -46,9 +51,8 @@ const RECORD = {
 /** A question the pretend bundler hears and never answers. */
 const SILENCE = Symbol('silence');
 
-/** The clock's real wait, taken before any test stops the clock. */
-const realWait = setTimeout;
-const pause = (ms: number) => new Promise((done) => realWait(done, ms));
+/** How long a signal is waited for: a test's own time limit. */
+const PATIENCE = { interval: 10, timeout: 5000 };
 
 let world: Awaited<ReturnType<typeof openOutsideWorld>>;
 let platform: PropertyDescriptor;
@@ -146,6 +150,8 @@ async function connectApp(port: number, told: (instruction: Instruction) => void
   });
   return {
     say,
+    /** Resolves once the server has heard everything this app said. */
+    heard: () => heardByTheServer(socket),
     wait(answer: unknown = null, { mode = 'testing', ...stamp }: Instruction = {}) {
       // An app that carries no stamp says none.
       const codeStamp = 'codeStamp' in stamp ? stamp.codeStamp : BUNDLER_STAMP;
@@ -183,7 +189,7 @@ function answer({ line, args }: ToolCall): ToolSays {
 
 /** Resolves once a phone tool was told something holding `words`. */
 async function untilTold(words: string) {
-  while (!ran().some((command) => command.includes(words))) await pause(10);
+  await expect.poll(() => ran().some((command) => command.includes(words)), PATIENCE).toBe(true);
 }
 
 /**
@@ -194,10 +200,11 @@ async function drive<Value>(running: Promise<Value>, stepMs: number): Promise<Va
   let ended = false;
   const markEnded = () => (ended = true);
   running.then(markEnded, markEnded);
-  while (!ended) {
-    await pause(15);
+  const step = async () => {
     if (vi.getTimerCount() > 0) await world.clock.advance(stepMs);
-  }
+    return ended;
+  };
+  await expect.poll(step, { interval: 15, timeout: PATIENCE.timeout }).toBe(true);
   return running;
 }
 
@@ -214,7 +221,7 @@ describe('a scene run', () => {
       if (instruction.sceneId) leftover.wait({ ...RECORD, bootMs: 99999 });
     });
     leftover.wait();
-    await pause(30);
+    await leftover.heard();
 
     const told: Instruction[] = [];
     await world.clock.advance(1000);
@@ -228,8 +235,9 @@ describe('a scene run', () => {
       } else if (instruction.sceneId) app.wait(RECORD);
     });
     app.wait(null, { mode: 'default' });
-    await pause(40);
+    await app.heard();
     leftover.wait();
+    await leftover.heard();
 
     expect(await drive(running, 1000)).toMatchObject({
       kind: 'scene',
@@ -250,11 +258,10 @@ describe('a scene run', () => {
     ] as const) {
       const port = await realBundler();
       const told: Instruction[] = [];
-      const before = ran().filter((command) => command.includes('am start')).length;
+      const starts = () => ran().filter((command) => command.includes('am start')).length;
+      const before = starts();
       const running = run(port);
-      while (ran().filter((command) => command.includes('am start')).length === before) {
-        await pause(10);
-      }
+      await expect.poll(starts, PATIENCE).toBeGreaterThan(before);
       const app = await connectApp(port, (instruction) => told.push(instruction));
       app.wait(null, { codeStamp: codeStamp ?? undefined });
 
@@ -300,7 +307,8 @@ describe('a scene run', () => {
         question.action === 'readLogLines' ? { lines: [], restarts } : SILENCE
       );
       const running = run(silent.port, IPHONE);
-      while (!silent.heard.some(({ action }) => action === 'captureStory')) await pause(10);
+      const asked = () => silent.heard.some(({ action }) => action === 'captureStory');
+      await expect.poll(asked, PATIENCE).toBe(true);
       await world.clock.advance(130_000);
 
       expect(await running).toEqual(ending);

@@ -1,6 +1,6 @@
 /** Shard 17 of the pose catalogue (see ./catalogue.test.ts). It stands aside while minting. */
 import { describe, expect, it } from 'vitest';
-import { catalogue } from '../catalogue';
+import { catalogue } from '..';
 import * as shards from './support/catalogueShards';
 
 const SHARD = 17;

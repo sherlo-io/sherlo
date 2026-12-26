@@ -1,26 +1,27 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { someAppFile } from '..';
 
-const projectRoot = vi.hoisted(() => ({ path: '' }));
-vi.mock('../../../../seams/getCwd', () => ({ default: () => projectRoot.path }));
-vi.mock('../../../../seams/storybookFolder', () => ({ default: () => '.rnstorybook' }));
+const startedIn = process.cwd();
+let projectRoot = '';
 
-import someAppFile from '../someAppFile';
-
+/** A new app holding these files, which the search then runs in. */
 function appWith(files: string[]): void {
-  projectRoot.path = fs.mkdtempSync(path.join(os.tmpdir(), 'some-app-file-'));
+  projectRoot = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'some-app-file-')));
   for (const name of files) {
-    fs.mkdirSync(path.dirname(path.join(projectRoot.path, name)), { recursive: true });
-    fs.writeFileSync(path.join(projectRoot.path, name), '');
+    fs.mkdirSync(path.dirname(path.join(projectRoot, name)), { recursive: true });
+    fs.writeFileSync(path.join(projectRoot, name), '');
   }
+  process.chdir(projectRoot);
 }
 
 const isStory = (filePath: string): boolean => filePath.endsWith('.stories.tsx');
 
 afterEach(() => {
-  fs.rmSync(projectRoot.path, { recursive: true, force: true });
+  process.chdir(startedIn);
+  fs.rmSync(projectRoot, { recursive: true, force: true });
 });
 
 describe('the search for a file of the app', () => {
@@ -29,7 +30,7 @@ describe('the search for a file of the app', () => {
     const seen: string[] = [];
     expect(
       someAppFile((filePath) => {
-        seen.push(path.relative(projectRoot.path, filePath));
+        seen.push(path.relative(projectRoot, filePath));
         return isStory(filePath);
       })
     ).toBe(true);

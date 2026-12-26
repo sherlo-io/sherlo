@@ -1,22 +1,27 @@
 import path from 'path';
 import { Platform } from '@sherlo/api-types';
-import { getAppBuildUrl, getPlatformsToTest, reporting } from '../../../../helpers';
-import getCwd from '../../../../seams/getCwd';
-import getValidatedBinariesInfoAndNextBuildIndex from '../../../test/getValidatedBinariesInfoAndNextBuildIndex';
-import handleClientError from '../../../shared/handleClientError';
-import logWarning from '../../../../seams/logWarning';
-import uploadOrPrintBinaryReuse from '../../../test/uploadOrPrintBinaryReuse';
-import { registerBase } from '../../../test/registerBase';
-import type { BaseFingerprints, GateMetadataInput } from '../../../../helpers/fingerprint';
-import { emit } from '../../../../seams/transcriptSink';
-import { nativeBuild } from '../../../../seams/nativeBuild';
-import { serverCalls } from '../../../../seams/serverCalls';
-import { rowsAbove, printPlatformRowInALog } from '../../../test/platformRows';
-import { pushFactsPlatformOf } from '../../../test/appBuild/pushFacts';
 import {
+  getAppBuildUrl,
+  getPlatformsToTest,
+  reporting,
+  type BaseFingerprints,
+  type GateMetadataInput,
+} from '../../../../helpers';
+import {
+  getCwd,
+  logWarning,
+  emit,
+  nativeBuild,
+  serverCalls,
   countBundleStories,
   readValidatedModuleManifest,
-} from '../../../../seams/readModuleManifest';
+} from '../../../../seams';
+import getValidatedBinariesInfoAndNextBuildIndex from '../../../test/getValidatedBinariesInfoAndNextBuildIndex';
+import handleClientError from '../../../shared/handleClientError';
+import uploadOrPrintBinaryReuse from '../../../test/uploadOrPrintBinaryReuse';
+import { registerBase } from '../../../test/registerBase';
+import { rowsAbove, printPlatformRowInALog } from '../../../test/platformRows';
+import { pushFactsPlatformOf } from '../../../test/appBuild/pushFacts';
 import { stageTheModuleMap } from '../../../test/stageTheModuleMap';
 import { THIS_COMMAND } from '../../constants';
 import getBuildPath from './getBuildPath';

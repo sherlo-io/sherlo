@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import typedInitCommand from '../typedInitCommand';
+import { typedInitCommand } from '..';
 
 const typed = (...words: string[]) => typedInitCommand(['node', 'sherlo', 'init', ...words]);
 

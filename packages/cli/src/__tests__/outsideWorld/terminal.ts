@@ -3,7 +3,7 @@ import { PassThrough } from 'stream';
 import { format, stripVTControlCharacters } from 'util';
 import { vi } from 'vitest';
 
-export type Run<Value> = {
+type Run<Value> = {
   /** The code the program ends with. */
   exitCode: number;
   /** Everything it printed, in order, without colours. */

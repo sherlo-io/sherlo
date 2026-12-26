@@ -27,35 +27,36 @@ import {
   pngWithoutSceneRefusal,
   sceneWithStoryRefusal,
 } from '../../constants';
-import { throwError } from '../../helpers';
-import getCwd from '../../seams/getCwd';
-import { sceneIdsOfApp } from '../../seams/sceneDevice';
-import { emit } from '../../seams/transcriptSink';
-import { EXIT_BLOCK } from '../../helpers/exitCodes';
-import exitAfterOutput from '../../helpers/exitAfterOutput';
-import { STABILIZATION_SETTINGS } from '../../seams/bundlerLine';
-import { captureSocket } from '../../seams/captureSocket';
-import { deviceState, isTarget } from '../../seams/deviceState';
+import { throwError, EXIT_BLOCK, exitAfterOutput, readPort } from '../../helpers';
 import {
+  getCwd,
+  sceneIdsOfApp,
+  emit,
+  STABILIZATION_SETTINGS,
+  captureSocket,
+  deviceState,
+  isTarget,
   CAPTURES_FOLDER,
   guardCapture,
   pictureKeptFor,
   sceneCameUp,
-} from '../../seams/localCaptures';
-import { readPort } from '../../helpers/readPort';
+  type CaptureResult,
+  type SceneCaptureResult,
+} from '../../seams';
 import { keepTheCapture, openCapture, runScene, savePicture } from './runScene';
-import type { CaptureResult } from '../../seams/captureSocket';
-import type { PortTheAppAsks, NoAppEnding } from '../../render/noAppLines';
+import {
+  type PortTheAppAsks,
+  type NoAppEnding,
+  type CapturedStory,
+  pngPictureWritten,
+  type CapturedScene,
+  lineAfterScene,
+  sceneCauseOf,
+  type CauseStreak,
+  outcomeOf,
+  type SceneOutcome,
+} from '../../render';
 import type { CaptureOptions } from './captureOptions';
-import type { SceneCaptureResult } from '../../seams/liveScene';
-import type { CapturedStory } from '../../render/capturedStory';
-import { pngPictureWritten } from '../../render/capturedScene';
-import type { CapturedScene } from '../../render/capturedScene';
-import { lineAfterScene } from '../../render/lineAfterScene';
-import { sceneCauseOf } from '../../render/sceneCause';
-import type { CauseStreak } from '../../render/sceneCause';
-import { outcomeOf } from '../../render/sceneOutcome';
-import type { SceneOutcome } from '../../render/sceneOutcome';
 
 async function capture(passedOptions: CaptureOptions): Promise<void> {
   const storyId = passedOptions[STORY_OPTION];
@@ -280,7 +281,7 @@ function noAppEnding(
 }
 
 /** What the screen shows for what the app answered about a scene: the bundler's refusals carry the port. */
-export function capturedSceneEnding(
+function capturedSceneEnding(
   answer: SceneCaptureResult,
   port: number,
   discover = false
@@ -294,10 +295,7 @@ export function capturedSceneEnding(
 }
 
 /** What the screen shows for what the app answered. */
-export function endingFor(
-  answer: CaptureResult,
-  run: { storyId: string; port: number }
-): CapturedStory {
+function endingFor(answer: CaptureResult, run: { storyId: string; port: number }): CapturedStory {
   switch (answer.kind) {
     case 'no-bundler':
       return { kind: 'no-bundler', port: run.port };

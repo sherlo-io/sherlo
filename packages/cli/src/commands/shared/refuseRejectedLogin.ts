@@ -10,11 +10,11 @@
  * The words are exported on their own for the one place that cannot throw them: the `--wait` loop
  * (../test/waitForBuildResult), which ends a refused credential with its own exit code.
  */
-import throwError from '../../helpers/throwError';
+import { throwError } from '../../helpers';
 import { LOGIN_COMMAND } from '../../constants';
 
-export const REJECTED_LOGIN_SENTENCE = 'Sherlo no longer accepts the login saved on this computer.';
-export const REJECTED_LOGIN_REASONS =
+const REJECTED_LOGIN_SENTENCE = 'Sherlo no longer accepts the login saved on this computer.';
+const REJECTED_LOGIN_REASONS =
   'It expired after 90 days unused, was revoked, or its owner left the team.';
 
 export const REJECTED_LOGIN_MESSAGE =

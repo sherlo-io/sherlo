@@ -7,8 +7,7 @@
  * ready screen is not excluded by name: a ready screen is answered within the stabilization, long
  * before the limit, so a screen still for the limit is not one.
  */
-import type { SceneEnding } from '../render/capturedScene';
-import type { SceneStop } from '../render/sceneStop';
+import type { SceneEnding, SceneStop } from '../render';
 import type { SceneDevice } from './deviceState';
 import { lookAtScreen } from './screenLook';
 import type { ScreenLook } from './screenLook';
@@ -27,7 +26,7 @@ export type StillLimit = {
 export const STILL_LIMIT: StillLimit = { stillMs: 10_000, loadingMs: 20_000, lookEveryMs: 1000 };
 
 /** A screen that sat still: how long into the wait it was found so, and what it showed. */
-export type StillScreen = { afterMs: number; look: ScreenLook };
+type StillScreen = { afterMs: number; look: ScreenLook };
 
 /**
  * Look at the screen until it has not changed for the limit, and answer what it showed. The wait

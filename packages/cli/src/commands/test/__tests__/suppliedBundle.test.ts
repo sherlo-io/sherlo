@@ -13,7 +13,7 @@ import type { ProjectFiles } from '../../../__tests__/outsideWorld/project';
 import { stagedRun } from '..';
 
 // The app here is no git repository, so git is not started to say so.
-vi.mock('../../../helpers/runShellCommand/executeCommand', async (load) =>
+vi.mock('child_process', async (load) =>
   (await import('../../../__tests__/outsideWorld/gitOutsideRepository')).withoutGitStarts(load)
 );
 

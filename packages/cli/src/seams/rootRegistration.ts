@@ -15,10 +15,9 @@
  */
 import fs from 'fs';
 import path from 'path';
-import findInFiles from '../helpers/findInFiles';
+import { findInFiles, readProjectJson } from '../helpers';
 import getCwd from './getCwd';
-import { readProjectJson } from '../helpers/projectJson';
-import type { RootRegistration } from '../render/initOpenStorybookSteps';
+import type { RootRegistration } from '../render';
 
 /** The name Expo's `registerRootComponent` registers and Expo's native projects open. */
 const EXPO_MAIN_COMPONENT = 'main';

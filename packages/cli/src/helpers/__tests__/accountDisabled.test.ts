@@ -9,20 +9,22 @@ import chalk from 'chalk';
 import fs from 'fs';
 import path from 'path';
 import { describe, expect, it, vi } from 'vitest';
-import createProjectRequest from '../../seams/createProjectRequest';
-import listProjectsRequest from '../../seams/listProjectsRequest';
-import createTeamRequest from '../../seams/createTeamRequest';
-import listTeamsRequest from '../../seams/listTeamsRequest';
-import refuseFailedServiceCall from '../../commands/init/project/refuseFailedServiceCall';
-import { AccountDisabledError } from '../accountDisabled';
-import handleClientError from '../../commands/shared/handleClientError';
+import {
+  createProjectRequest,
+  listProjectsRequest,
+  createTeamRequest,
+  listTeamsRequest,
+} from '../../seams';
+import { refuseFailedServiceCall } from '../../commands/init/project';
+import { AccountDisabledError } from '..';
+import { handleClientError } from '../../commands/shared';
 
 chalk.level = 0;
 
 const fetchMock = vi.hoisted(() => vi.fn());
 vi.mock('node-fetch', () => ({ default: fetchMock }));
 
-const { postGraphql } = await import('../graphqlRequest');
+const { postGraphql } = await import('..');
 
 const SIGNED_LINE = 'ERROR: Your Sherlo account is disabled. Contact us at contact@sherlo.io.';
 const DISABLED_ANSWER = { errors: [{ errorType: 'AccountDisabled', message: 'disabled' }] };

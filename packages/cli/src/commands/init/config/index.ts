@@ -9,7 +9,3 @@ export * from './readConfig';
 export * from './writeConfig';
 
 export { default as config } from './config';
-export { default as getConfigPath } from './getConfigPath';
-export { default as hasConfigFile } from './hasConfigFile';
-export { default as readConfig } from './readConfig';
-export { default as writeConfig } from './writeConfig';

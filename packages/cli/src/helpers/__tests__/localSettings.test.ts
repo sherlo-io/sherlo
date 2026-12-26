@@ -6,8 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openOutsideWorld, type OutsideWorld } from '../../__tests__/outsideWorld';
 import { type ProjectFiles } from '../../__tests__/outsideWorld/project';
 import start from '../../start';
-import { getAppDomain, readAppConfig, readPort } from '..';
-import runExpoConfig from '../runExpoConfig';
+import { getAppDomain, readAppConfig, readPort, runExpoConfig } from '..';
 
 let world: OutsideWorld;
 let argv: string[];

@@ -7,8 +7,7 @@
  * like.
  */
 import chalk from 'chalk';
-import type { BuildStatus } from '../helpers/buildStatusRequest';
-import type { StoriesOfDiffScopeOfPlatform } from '../helpers/storiesDiffScopeRequest';
+import type { BuildStatus, StoriesOfDiffScopeOfPlatform } from '../helpers';
 import {
   storyStatusWord,
   renderVerdictNoChanges,

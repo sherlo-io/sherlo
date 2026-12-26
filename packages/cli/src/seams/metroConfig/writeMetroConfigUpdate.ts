@@ -1,6 +1,6 @@
 import fs from 'fs';
 import { generateCode, parseModule } from 'magicast';
-import parseBabelProgram from '../../helpers/parseBabelProgram';
+import { parseBabelProgram } from '../../helpers';
 import { WITH_STORYBOOK_IMPORT_RE } from './constants';
 import { repointStorybookRequire, wrapExportedConfig } from './metroConfigAst';
 import readMetroConfigCode from './readMetroConfigCode';

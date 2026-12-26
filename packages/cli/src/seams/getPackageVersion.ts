@@ -1,7 +1,6 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import nearestFolderHolding from '../helpers/nearestFolderHolding';
-import throwError from '../helpers/throwError';
+import { nearestFolderHolding, throwError } from '../helpers';
 import getCwd from './getCwd';
 
 /**

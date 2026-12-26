@@ -1,7 +1,6 @@
 import { PLATFORM_OPTION, ANDROID_OPTION, IOS_OPTION, TOKEN_OPTION } from '../../constants';
-import { renderBinaryPathFlagGone, renderPlatformUnknown } from '../../render/appBuild';
-import { renderTokenGone } from '../../render/pushCredential';
-import throwError from '../../helpers/throwError';
+import { renderBinaryPathFlagGone, renderPlatformUnknown, renderTokenGone } from '../../render';
+import { throwError } from '../../helpers';
 
 /**
  * Sherlo 3 takes a push's credential from SHERLO_TOKEN or the saved login only, so a token on the command line is refused before anything runs - exit 1, naming the

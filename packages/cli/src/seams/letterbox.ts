@@ -12,7 +12,7 @@
  * folded into an existing seam: `serverCalls` is Sherlo's backend, and `workstation` is what the
  * tool does to the machine it runs on.
  */
-import type { SceneEnding } from '../render/capturedScene';
+import type { SceneEnding } from '../render';
 import { askTheBundlerLine, STABILIZATION_SETTINGS } from './bundlerLine';
 import type { NoTarget, SceneTarget } from './deviceState';
 import { captureLiveScene } from './liveScene';
@@ -23,7 +23,7 @@ import { sceneCameUp } from './localCaptures';
  * same two fields the SDK's own `StoryThrew` sends, under the same name, because they are the same
  * fact crossing a wire.
  */
-export type StoryThrew = { name: string; message: string };
+type StoryThrew = { name: string; message: string };
 
 /** What the letterbox answered about a story the command asked it to show. */
 export type OpenStoryResult =
@@ -56,7 +56,7 @@ export type OpenSceneResult =
   | Exclude<SceneEnding, { kind: 'no-such-scene' | 'scene' }>;
 
 /** Everything the tool asks of a running app, and nothing else. */
-export type Letterbox = {
+type Letterbox = {
   /** Boot the app fresh on one scene and leave it there. */
   openScene(params: {
     sceneId: string;
@@ -86,7 +86,7 @@ const REPLY_PATIENCE_MS = 5000;
 const PATIENCE_BEYOND_THE_WAIT_MS = 2000;
 
 /** The shipped answers: a real bundler, with a real app attached to it. */
-export const liveLetterbox: Letterbox = {
+const liveLetterbox: Letterbox = {
   openStory: async ({ storyId, wait, port, timeoutSeconds }) => {
     const answer = await askTheBundlerLine({
       port,
@@ -189,7 +189,7 @@ export function installLetterbox(next: Letterbox): () => void {
 /* ========================================================================== */
 
 /** A question the pose could not answer, and the reason - recorded the way an unscripted call is. */
-export type UnansweredAsk = { call: string; problem: string };
+type UnansweredAsk = { call: string; problem: string };
 
 /**
  * The letterbox a pose declares.

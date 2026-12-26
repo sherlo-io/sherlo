@@ -66,7 +66,7 @@ export async function prepareIosDevMenuForCapture(
 }
 
 /** The link that opens the bundler in Expo's development launcher, from the `exp+<scheme>` in `listing`. */
-export function developmentLauncherLink(listing: string, port: number): string | undefined {
+function developmentLauncherLink(listing: string, port: number): string | undefined {
   const scheme = listing.match(/exp\+[A-Za-z0-9._-]+/)?.[0];
   if (!scheme) return undefined;
   const bundlerUrl = encodeURIComponent(`http://localhost:${port}`);

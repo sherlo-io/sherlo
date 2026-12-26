@@ -7,7 +7,7 @@ import {
   INCLUDE_OPTION,
 } from '../../../constants';
 import { Command, InvalidatedConfig, Options } from '../../../types';
-import throwError from '../../../helpers/throwError';
+import { throwError } from '../../../helpers';
 
 function getNormalizedOptions<C extends Command>(
   options: Options<C, 'withDefaults'>
@@ -39,7 +39,7 @@ export default getNormalizedOptions;
 
 /* ========================================================================== */
 
-export function parseCommaSeparatedStringToArray(value: string): string[] {
+function parseCommaSeparatedStringToArray(value: string): string[] {
   return value.split(',').map((item) => item.trim());
 }
 

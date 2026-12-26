@@ -9,7 +9,7 @@ import os from 'os';
 import path from 'path';
 import { afterAll, afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { openOutsideWorld, type OutsideWorld } from '../../__tests__/outsideWorld';
-import storybook from '../../commands/init/steps/storybook';
+import { storybook } from '../../commands/init/steps';
 import { STORYBOOK_VERSIONS } from '../../constants';
 import {
   installStorybookOnDisk,

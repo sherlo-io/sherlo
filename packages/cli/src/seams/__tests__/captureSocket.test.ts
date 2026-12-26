@@ -16,6 +16,7 @@ import {
 import type { WebSocketServerClass } from '../../../../react-native-storybook/metro/sherloLine';
 import { openOutsideWorld } from '../../__tests__/outsideWorld';
 import { keptLeft, liveCaptureSocket, nameWhereItCrashed, STABILIZATION_SETTINGS } from '..';
+import heardByTheServer from './support/heardByTheServer';
 
 const STORY = 'components-button--primary';
 const OTHER_STORY = 'components-avatar--basic';
@@ -42,9 +43,6 @@ afterEach(async () => {
   Object.defineProperty(process, 'platform', platform);
   await world.close();
 });
-
-/** Long enough for a message just sent to have reached the server on the other side. */
-const arrives = () => new Promise((landed) => setTimeout(landed, 40));
 
 /** A bundler's server, closed with every connection when the test ends. */
 async function listen(server: http.Server, sockets: () => WebSocketServer): Promise<number> {
@@ -98,6 +96,7 @@ async function connectApp(port: number) {
   });
   await new Promise((opened) => socket.once('open', opened));
   const send = (message: object) => socket.send(JSON.stringify(message));
+  const heard = () => heardByTheServer(socket);
   send({
     action: 'hello',
     protocolVersion: PROTOCOL_VERSION,
@@ -106,6 +105,7 @@ async function connectApp(port: number) {
   });
 
   return {
+    heard,
     /** Says what the app recorded last and waits for the next instruction. */
     wait(answer: unknown = null, { stories = [STORY], codeStamp = BUNDLER_STAMP } = {}) {
       const instruction = new Promise((resolve) => waiting.push(resolve));
@@ -114,7 +114,7 @@ async function connectApp(port: number) {
     },
     async log(text: string) {
       send({ action: 'log', line: text });
-      await arrives();
+      await heard();
     },
   };
 }
@@ -134,7 +134,7 @@ async function capture(
   storyId = STORY
 ) {
   const handed = app.wait(null, { stories: [storyId] });
-  await arrives();
+  await app.heard();
   const asked = ask(port, storyId);
   await handed;
   void app.wait(recorded, { stories: [storyId] });
@@ -150,7 +150,7 @@ describe('the answer of a running app', () => {
       [OTHER_STORY, 'RCTTextView', 340],
     ] as const) {
       const handed = running.app.wait(null, { stories: [storyId] });
-      await arrives();
+      await running.app.heard();
       const asked = ask(running.port, storyId);
       expect(await handed).toEqual({ storyId, settings: STABILIZATION_SETTINGS });
       const tree = { ...TREE, primitive };
@@ -178,7 +178,7 @@ describe('the answer of a running app', () => {
     it('an app running code an earlier bundler served', async () => {
       const { port, app } = await startApp();
       void app.wait(null, { codeStamp: 'an-earlier-bundler' });
-      await arrives();
+      await app.heard();
 
       expect(await ask(port)).toMatchObject({ kind: 'no-app', why: 'old-code' });
     });
@@ -200,7 +200,7 @@ describe('the answer of a running app', () => {
       world.programs.on('adb', { argsInclude: 'devices', stdout: 'List of devices attached\n' });
       const { port, app } = await startApp();
       void app.wait(null, { codeStamp: 'the-code-built-into-the-app' });
-      await arrives();
+      await app.heard();
 
       expect(await ask(port)).toMatchObject({
         kind: 'no-app',

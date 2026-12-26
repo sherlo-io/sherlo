@@ -2,8 +2,8 @@ import { DeviceTheme, Platform } from '@sherlo/api-types';
 import { DEVICE_OS_FONT_SCALE, DEVICES, getPlatformFromDeviceId } from '@sherlo/shared';
 import { DEVICES_OPTION_LABEL, DOCS_LINK, PLATFORM_LABEL } from '../../../../constants';
 import { InvalidatedConfig } from '../../../../types';
-import logWarning from '../../../../seams/logWarning';
-import throwError from '../../../../helpers/throwError';
+import { logWarning } from '../../../../seams';
+import { throwError } from '../../../../helpers';
 
 /**
  * Where the devices came from, as a refusal names it: the config file, or `--devices`, which stands

@@ -4,7 +4,7 @@ import {
   DEFAULT_DEVICE_OS_THEME,
 } from '@sherlo/shared';
 import { Config, InvalidatedConfig } from '../../../../types';
-import logWarning from '../../../../seams/logWarning';
+import { logWarning } from '../../../../seams';
 
 function getConfigWithNormalizedDevices(config: InvalidatedConfig): InvalidatedConfig {
   let devices = removeDuplicatedDevices(config.devices);

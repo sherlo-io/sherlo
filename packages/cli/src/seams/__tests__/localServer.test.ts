@@ -7,9 +7,14 @@ import net from 'net';
 import os from 'os';
 import path from 'path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { liveBrowser, openerCommand } from '../browser';
-import { liveLocalServer, posedLocalServer } from '../localServer';
-import type { RunningServer, Site } from '../localServer';
+import {
+  liveBrowser,
+  openerCommand,
+  liveLocalServer,
+  posedLocalServer,
+  type RunningServer,
+  type Site,
+} from '..';
 
 let folder: string;
 let running: RunningServer | undefined;

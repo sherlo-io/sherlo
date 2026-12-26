@@ -29,8 +29,8 @@
  * another field before it, silently routes the request to deny-by-default.
  */
 import fetch from 'node-fetch';
-import { postSetupGraphql } from '../helpers/graphqlRequest';
-import type { ProjectList } from '../render/projectList';
+import { postSetupGraphql } from '../helpers';
+import type { ProjectList } from '../render';
 import listTeamsRequest, { ListTeamsAuthError } from './listTeamsRequest';
 
 /** `query listProjects`. Has to stay the first selection - see the header above. */
@@ -66,12 +66,12 @@ export class TeamNotFoundError extends Error {
  * what gets handed to `listTeamsRequest` for the lookup above - one fetch
  * client for both calls, real or faked.
  */
-export type ListProjectsEffects = {
+type ListProjectsEffects = {
   fetch: typeof fetch;
   endpointUrl: () => string;
 };
 
-export const REAL_LIST_PROJECTS_EFFECTS: ListProjectsEffects = {
+const REAL_LIST_PROJECTS_EFFECTS: ListProjectsEffects = {
   fetch,
   endpointUrl: () => {
     const sdkEnv = require('@sherlo/sdk-client/dist/env.json');

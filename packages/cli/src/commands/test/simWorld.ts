@@ -57,7 +57,7 @@ import path from 'path';
 import { SIM_WORLD_VERSION, type SimRunOutcome } from '@sherlo/api-types';
 import parseConfigFile from '../shared/getValidatedCommandParams/getNormalizedConfig/parseConfigFile';
 import resolveConfigPath from '../shared/getValidatedCommandParams/getNormalizedConfig/resolveConfigPath';
-import throwError from '../../helpers/throwError';
+import { throwError } from '../../helpers';
 
 /** The config field that declares a run's sim world - its presence IS sim mode. */
 export const SIMULATION_CONFIG_FIELD = 'simulation';
@@ -112,7 +112,7 @@ export type SimWorld = {
   run: { outcome: SimRunOutcome };
 };
 
-export type ValidatedSimWorld = {
+type ValidatedSimWorld = {
   /** The world as the tree declares it, every path normalized (`./`-free posix). */
   parsed: SimWorld;
   /** Absolute path of the tree - for error messages and logs. */
@@ -197,7 +197,7 @@ export function readSimWorld(dirPath: string): ValidatedSimWorld {
 /* ========================================================================== */
 
 /** One file of a world tree, as it sits on disk. */
-export type SimWorldFile = {
+type SimWorldFile = {
   /** Posix path relative to the tree root, e.g. `src/components/Hello.tsx.json`. */
   relativePath: string;
   /** The file's bytes, decoded as UTF-8. */
@@ -208,7 +208,7 @@ export type SimWorldFile = {
  * Validate an already-read tree. Exposed for tests; collects every problem
  * instead of stopping at the first.
  */
-export function validateSimWorldTree(
+function validateSimWorldTree(
   files: SimWorldFile[]
 ): { world: SimWorld; problems: [] } | { world: null; problems: string[] } {
   const problems: string[] = [];
@@ -248,7 +248,7 @@ export function validateSimWorldTree(
  * would only invite a mismatch). Returns null with a reason when the path can
  * never be a valid manifest key.
  */
-export function normalizeSimPath(declaredPath: string): string | { invalid: string } {
+function normalizeSimPath(declaredPath: string): string | { invalid: string } {
   if (declaredPath.includes('\\')) {
     return { invalid: 'contains a backslash - paths must be posix (`/`-separated)' };
   }
@@ -281,7 +281,7 @@ export function normalizeSimPath(declaredPath: string): string | { invalid: stri
  * the caller's insertion order, which is what makes it a chosen order rather
  * than an alphabetical accident.
  */
-export function formatCanonicalJson(value: unknown): string {
+function formatCanonicalJson(value: unknown): string {
   const lines = JSON.stringify(value, null, 2).split('\n');
   const spaced: string[] = [];
 

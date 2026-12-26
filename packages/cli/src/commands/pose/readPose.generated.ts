@@ -2154,44 +2154,32 @@ function readPosedCapture(value: unknown, path: string, problems: string[]): voi
           }
         }
         if ('lastRun' in object72) {
-          const where107 = at(path, 'lastRun');
-          const object108 = asObject(object72.lastRun, where107, problems);
-          if (object108) {
-            expectOneOf(
-              object108.ending,
-              ['captured', 'never-reached', 'never-settled'],
-              at(where107, 'ending'),
-              problems
-            );
-            expectStringArray(object108.route, at(where107, 'route'), problems);
-            expectNumber(object108.refused, at(where107, 'refused'), problems);
-            reportUnknownFields(object108, ['ending', 'route', 'refused'], where107, problems);
-          }
+          readLastRun(object72.lastRun, at(path, 'lastRun'), problems);
         }
         if ('screen' in object72) {
-          const where109 = at(path, 'screen');
-          const object110 = asObject(object72.screen, where109, problems);
-          if (object110) {
-            expectStringArray(object110.words, at(where109, 'words'), problems);
-            expectNumber(object110.views, at(where109, 'views'), problems);
-            reportUnknownFields(object110, ['words', 'views'], where109, problems);
+          const where107 = at(path, 'screen');
+          const object108 = asObject(object72.screen, where107, problems);
+          if (object108) {
+            expectStringArray(object108.words, at(where107, 'words'), problems);
+            expectNumber(object108.views, at(where107, 'views'), problems);
+            reportUnknownFields(object108, ['words', 'views'], where107, problems);
           }
         }
         if ('endedEarly' in object72) {
-          const where111 = at(path, 'endedEarly');
-          const object112 = asObject(object72.endedEarly, where111, problems);
-          if (object112) {
-            expectNumber(object112.afterMs, at(where111, 'afterMs'), problems);
+          const where109 = at(path, 'endedEarly');
+          const object110 = asObject(object72.endedEarly, where109, problems);
+          if (object110) {
+            expectNumber(object110.afterMs, at(where109, 'afterMs'), problems);
             expectOneOf(
-              object112.stuckOn,
+              object110.stuckOn,
               ['consent', 'sign-in'],
-              at(where111, 'stuckOn'),
+              at(where109, 'stuckOn'),
               problems
             );
-            if ('button' in object112) {
-              expectString(object112.button, at(where111, 'button'), problems);
+            if ('button' in object110) {
+              expectString(object110.button, at(where109, 'button'), problems);
             }
-            reportUnknownFields(object112, ['afterMs', 'stuckOn', 'button'], where111, problems);
+            reportUnknownFields(object110, ['afterMs', 'stuckOn', 'button'], where109, problems);
           }
         }
         reportUnknownFields(
@@ -2218,61 +2206,61 @@ function readPosedCapture(value: unknown, path: string, problems: string[]): voi
         );
       }
     } else {
-      const object113 = asObject(oneOf1, path, problems);
-      if (object113) {
-        expectStringArray(object113.stories, at(path, 'stories'), problems);
-        const oneOf114 = object113.settled;
-        const where115 = at(path, 'settled');
-        if (oneOf114 === 'timed-out') {
+      const object111 = asObject(oneOf1, path, problems);
+      if (object111) {
+        expectStringArray(object111.stories, at(path, 'stories'), problems);
+        const oneOf112 = object111.settled;
+        const where113 = at(path, 'settled');
+        if (oneOf112 === 'timed-out') {
           // the value is one of these
-        } else if (isPlainObject(oneOf114)) {
-          const object116 = asObject(oneOf114, where115, problems);
-          if (object116) {
-            expectNumber(object116.ms, at(where115, 'ms'), problems);
-            expectNumber(object116.frames, at(where115, 'frames'), problems);
-            reportUnknownFields(object116, ['ms', 'frames'], where115, problems);
+        } else if (isPlainObject(oneOf112)) {
+          const object114 = asObject(oneOf112, where113, problems);
+          if (object114) {
+            expectNumber(object114.ms, at(where113, 'ms'), problems);
+            expectNumber(object114.frames, at(where113, 'frames'), problems);
+            reportUnknownFields(object114, ['ms', 'frames'], where113, problems);
           }
         } else {
           reportWrongShape(
-            oneOf114,
+            oneOf112,
             '`"timed-out"` or `{ ms: number; frames: number }`',
-            where115,
+            where113,
             problems
           );
         }
-        if ('changing' in object113) {
-          expectStringArray(object113.changing, at(path, 'changing'), problems);
+        if ('changing' in object111) {
+          expectStringArray(object111.changing, at(path, 'changing'), problems);
         }
-        if ('stillReal' in object113) {
-          expectStringArray(object113.stillReal, at(path, 'stillReal'), problems);
+        if ('stillReal' in object111) {
+          expectStringArray(object111.stillReal, at(path, 'stillReal'), problems);
         }
-        if ('unanswered' in object113) {
-          const where117 = at(path, 'unanswered');
-          const list118 = asArray(object113.unanswered, where117, problems);
-          if (list118) {
-            list118.forEach((entry119, index120) => {
-              readUnansweredRequest(entry119, atIndex(where117, index120), problems);
+        if ('unanswered' in object111) {
+          const where115 = at(path, 'unanswered');
+          const list116 = asArray(object111.unanswered, where115, problems);
+          if (list116) {
+            list116.forEach((entry117, index118) => {
+              readUnansweredRequest(entry117, atIndex(where115, index118), problems);
             });
           }
         }
-        if ('threw' in object113) {
-          const where121 = at(path, 'threw');
-          const object122 = asObject(object113.threw, where121, problems);
-          if (object122) {
-            expectString(object122.name, at(where121, 'name'), problems);
-            expectString(object122.message, at(where121, 'message'), problems);
-            reportUnknownFields(object122, ['name', 'message'], where121, problems);
+        if ('threw' in object111) {
+          const where119 = at(path, 'threw');
+          const object120 = asObject(object111.threw, where119, problems);
+          if (object120) {
+            expectString(object120.name, at(where119, 'name'), problems);
+            expectString(object120.message, at(where119, 'message'), problems);
+            reportUnknownFields(object120, ['name', 'message'], where119, problems);
           }
         }
-        if ('parts' in object113) {
-          expectNumber(object113.parts, at(path, 'parts'), problems);
+        if ('parts' in object111) {
+          expectNumber(object111.parts, at(path, 'parts'), problems);
         }
-        if ('hasNetworkImage' in object113) {
-          expectBoolean(object113.hasNetworkImage, at(path, 'hasNetworkImage'), problems);
+        if ('hasNetworkImage' in object111) {
+          expectBoolean(object111.hasNetworkImage, at(path, 'hasNetworkImage'), problems);
         }
-        readPosedView(object113.tree, at(path, 'tree'), problems);
+        readPosedView(object111.tree, at(path, 'tree'), problems);
         reportUnknownFields(
-          object113,
+          object111,
           [
             'stories',
             'settled',
@@ -2292,7 +2280,7 @@ function readPosedCapture(value: unknown, path: string, problems: string[]): voi
   } else {
     reportWrongShape(
       oneOf1,
-      "`\"no-bundler\"`, `\"no-app\"`, `{ stories: string[]; crashed: { name?: string; message?: string } }`, `{ stories: string[]; brokenFiles: BrokenStoryFile[] }`, `{ stories: string[]; settled: 'timed-out' | { ms: number; frames: number }; changing?: string[]; stillReal?: string[]; unanswered?: UnansweredRequest[]; threw?: { name: string; message: string }; parts?: number; hasNetworkImage?: boolean; tree: PosedView }`, `{ scenes: string[]; threwAtBoot: { name: string; message: string; file: string; line: number } }`, `{ scenes: string[]; bundleFailure: { kind: 'other' | 'syntax' | 'unresolved-import'; message: string; file?: string; line?: number; column?: number; frame?: string[]; importPath?: string; knownToTheTypeCheck?: string } }`, `{ scenes: string[]; route: string[]; bootMs: number; reachedMs: number; playDone: PosedPlayStep[]; targetMissing: { tap: string; limitMs: number } | { longPress: string; limitMs: number } | { type: string; limitMs: number } | { swipe: string; direction: 'left' | 'right' | 'up' | 'down'; limitMs: number } }`, `{ scenes: string[]; everyScene: PosedSceneRun[] }`, `{ scenes: string[]; route: string[]; bootMs: number; reachedMs: number; play: PosedPlayStep[]; settled: 'timed-out' | { ms: number; frames: number }; changing?: string[]; unanswered?: PosedRefused[]; tree: PosedView; threw?: { name: string; message: string; file?: string; line?: number }; answerFindings?: AnswerFinding[]; loggedErrors?: { messages: Array<{ message: string; times: number }>; moreLeftOut: number }; mockNotApplied?: Array<{ module: string; why?: 'bundler-had-not-seen-it' }>; letThrough?: UnansweredRequest[]; phoneNotApplied?: PhoneNotApplied[] }` or `{ scenes: string[]; ready: string; stayedOn: string[]; stillReal?: string[]; unanswered?: PosedRefused[]; threw?: { name: string; message: string; file?: string; line?: number }; answerFindings?: AnswerFinding[]; loggedErrors?: { messages: Array<{ message: string; times: number }>; moreLeftOut: number }; mockNotApplied?: Array<{ module: string; why?: 'bundler-had-not-seen-it' }>; letThrough?: UnansweredRequest[]; phoneNotApplied?: PhoneNotApplied[]; crashCause?: { dataPath: string; gave: string; appExpects: string }; lastRun?: { ending: 'captured' | 'never-reached' | 'never-settled'; route: string[]; refused: number }; screen?: { words: string[]; views: number }; endedEarly?: { afterMs: number; stuckOn: 'consent' | 'sign-in'; button?: string } }`",
+      "`\"no-bundler\"`, `\"no-app\"`, `{ stories: string[]; crashed: { name?: string; message?: string } }`, `{ stories: string[]; brokenFiles: BrokenStoryFile[] }`, `{ stories: string[]; settled: 'timed-out' | { ms: number; frames: number }; changing?: string[]; stillReal?: string[]; unanswered?: UnansweredRequest[]; threw?: { name: string; message: string }; parts?: number; hasNetworkImage?: boolean; tree: PosedView }`, `{ scenes: string[]; threwAtBoot: { name: string; message: string; file: string; line: number } }`, `{ scenes: string[]; bundleFailure: { kind: 'other' | 'syntax' | 'unresolved-import'; message: string; file?: string; line?: number; column?: number; frame?: string[]; importPath?: string; knownToTheTypeCheck?: string } }`, `{ scenes: string[]; route: string[]; bootMs: number; reachedMs: number; playDone: PosedPlayStep[]; targetMissing: { tap: string; limitMs: number } | { longPress: string; limitMs: number } | { type: string; limitMs: number } | { swipe: string; direction: 'left' | 'right' | 'up' | 'down'; limitMs: number } }`, `{ scenes: string[]; everyScene: PosedSceneRun[] }`, `{ scenes: string[]; route: string[]; bootMs: number; reachedMs: number; play: PosedPlayStep[]; settled: 'timed-out' | { ms: number; frames: number }; changing?: string[]; unanswered?: PosedRefused[]; tree: PosedView; threw?: { name: string; message: string; file?: string; line?: number }; answerFindings?: AnswerFinding[]; loggedErrors?: { messages: Array<{ message: string; times: number }>; moreLeftOut: number }; mockNotApplied?: Array<{ module: string; why?: 'bundler-had-not-seen-it' }>; letThrough?: UnansweredRequest[]; phoneNotApplied?: PhoneNotApplied[] }` or `{ scenes: string[]; ready: string; stayedOn: string[]; stillReal?: string[]; unanswered?: PosedRefused[]; threw?: { name: string; message: string; file?: string; line?: number }; answerFindings?: AnswerFinding[]; loggedErrors?: { messages: Array<{ message: string; times: number }>; moreLeftOut: number }; mockNotApplied?: Array<{ module: string; why?: 'bundler-had-not-seen-it' }>; letThrough?: UnansweredRequest[]; phoneNotApplied?: PhoneNotApplied[]; crashCause?: { dataPath: string; gave: string; appExpects: string }; lastRun?: LastRun; screen?: { words: string[]; views: number }; endedEarly?: { afterMs: number; stuckOn: 'consent' | 'sign-in'; button?: string } }`",
       path,
       problems
     );
@@ -3713,6 +3701,22 @@ function readPhoneNotApplied(value: unknown, path: string, problems: string[]): 
     expectString(object1.wanted, at(path, 'wanted'), problems);
     expectOneOf(object1.why, ['app-not-installed', 'phone-refused'], at(path, 'why'), problems);
     reportUnknownFields(object1, ['setting', 'wanted', 'why'], path, problems);
+  }
+}
+
+/** The shape of a `LastRun`, as `contracts/pose.contract.ts` publishes it. */
+function readLastRun(value: unknown, path: string, problems: string[]): void {
+  const object1 = asObject(value, path, problems);
+  if (object1) {
+    expectOneOf(
+      object1.ending,
+      ['captured', 'never-reached', 'never-settled'],
+      at(path, 'ending'),
+      problems
+    );
+    expectStringArray(object1.route, at(path, 'route'), problems);
+    expectNumber(object1.refused, at(path, 'refused'), problems);
+    reportUnknownFields(object1, ['ending', 'route', 'refused'], path, problems);
   }
 }
 

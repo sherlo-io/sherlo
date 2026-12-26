@@ -16,7 +16,7 @@ import { parse } from '@babel/parser';
 import type * as babel from '@babel/types';
 import fg from 'fast-glob';
 import { describe, expect, it } from 'vitest';
-import toPosixPath from '../helpers/toPosixPath';
+import { toPosixPath } from '../helpers';
 
 const REPO_ROOT = path.resolve(__dirname, '../../../..');
 const CLI_SRC = path.join(REPO_ROOT, 'packages/cli/src');
@@ -191,9 +191,9 @@ const LIVE_HALF_SET: { file: string; seam: string }[] = [
 ];
 
 /**
- * Files that reach into a live half for another reason than being one, each safe by its own
- * construction, with that reason. Widening this list is as visible a decision as widening the
- * door exceptions.
+ * Files that reach into a live half for another reason than being one, with that reason: safe by
+ * its own construction, or not yet routed through its seam. Widening this list is as visible a
+ * decision as widening the door exceptions.
  */
 const ALLOWED_ADDITIONAL_IMPORTERS: { file: string; of: string; reason: string }[] = [
   {
@@ -268,12 +268,43 @@ const ALLOWED_ADDITIONAL_IMPORTERS: { file: string; of: string; reason: string }
     reason:
       'imports only stripCocoapodsLine, a pure text function that reads no machine, so that the install check and the fingerprint drop the same line',
   },
+  {
+    file: 'commands/fingerprint/fingerprint.ts',
+    of: 'helpers/fingerprint/baseFingerprint.ts',
+    reason:
+      'computes the fingerprint itself, not through nativeBuild(): a run posed down this road computes it for real',
+  },
+  {
+    file: 'commands/test/stagedRun.ts',
+    of: 'helpers/fingerprint/baseFingerprint.ts',
+    reason:
+      'computes the fingerprint itself, not through nativeBuild(): a run posed down this road computes it for real',
+  },
+  {
+    file: 'commands/test/recordedBaseFingerprint.ts',
+    of: 'helpers/fingerprint/baseFingerprint.ts',
+    reason:
+      'computes the fingerprint itself, not through nativeBuild(): a run posed down this road computes it for real',
+  },
 ];
+
+const parsedSources = new Map<string, babel.Statement[]>();
+
+/**
+ * The top-level statements of a TypeScript source, in written order. Each source is parsed once:
+ * following names through the re-exports asks for the same files again and again.
+ */
+function statementsOf(text: string): babel.Statement[] {
+  const statements =
+    parsedSources.get(text) ??
+    parse(text, { sourceType: 'module', plugins: ['typescript'] }).program.body;
+  parsedSources.set(text, statements);
+  return statements;
+}
 
 /** Every top-level `import ... from '...'` statement of a TypeScript source, in written order. */
 function importsIn(text: string): babel.ImportDeclaration[] {
-  const { program } = parse(text, { sourceType: 'module', plugins: ['typescript'] });
-  return program.body.filter(
+  return statementsOf(text).filter(
     (statement): statement is babel.ImportDeclaration => statement.type === 'ImportDeclaration'
   );
 }
@@ -290,9 +321,90 @@ function importTarget(fromFile: string, specifier: string): string | undefined {
   );
 }
 
+const isLiveHalf = (file: string) => LIVE_HALF_SET.some((entry) => entry.file === file);
+
+const nameOf = (node: babel.Identifier | babel.StringLiteral) =>
+  node.type === 'Identifier' ? node.name : node.value;
+
+const declaredNames = (declaration: babel.Declaration) =>
+  declaration.type === 'VariableDeclaration'
+    ? declaration.declarations.map((one) => (one.id as babel.Identifier).name)
+    : [(declaration as { id: babel.Identifier }).id.name];
+
+/** The statements of a file under `src`. */
+const statementsAt = (file: string) =>
+  statementsOf(fs.readFileSync(path.join(CLI_SRC, file), 'utf8'));
+
+/** The files a name passes on its way out of `file`: that one first, its declarer last. */
+function wayOfName(file: string, name: string): string[] | undefined {
+  for (const statement of statementsAt(file)) {
+    if (statement.type === 'ExportDefaultDeclaration' && name === 'default') return [file];
+    if (statement.type === 'ExportAllDeclaration' && name !== 'default') {
+      const target = importTarget(file, statement.source.value);
+      const rest = target && wayOfName(target, name);
+      if (rest) return [file, ...rest];
+    }
+    if (statement.type !== 'ExportNamedDeclaration') continue;
+    if (statement.declaration && declaredNames(statement.declaration).includes(name)) return [file];
+    const specifier = statement.specifiers.find((one) => nameOf(one.exported) === name);
+    if (!specifier) continue;
+    const local = specifier.type === 'ExportSpecifier' ? specifier.local.name : name;
+    const from = statement.source
+      ? { source: statement.source.value, name: local }
+      : importedAs(file, local);
+    const target = from && importTarget(file, from.source);
+    if (!target) return [file];
+    return [file, ...(wayOfName(target, from.name) ?? [target])];
+  }
+  return undefined;
+}
+
+/** Where `file` imports `local` from, and the name it has there. */
+function importedAs(file: string, local: string) {
+  for (const statement of statementsAt(file)) {
+    if (statement.type !== 'ImportDeclaration') continue;
+    const specifier = statement.specifiers.find((one) => one.local.name === local);
+    if (!specifier) continue;
+    const name = specifier.type === 'ImportSpecifier' ? nameOf(specifier.imported) : 'default';
+    return { source: statement.source.value, name };
+  }
+  return undefined;
+}
+
+/** The live halves a file taken whole reaches: itself, or those behind its re-exports. */
+function liveHalvesBehind(file: string): string[] {
+  if (isLiveHalf(file)) return [file];
+  return statementsAt(file).flatMap((statement) => {
+    const source =
+      statement.type === 'ExportAllDeclaration' || statement.type === 'ExportNamedDeclaration'
+        ? statement.source
+        : undefined;
+    const next = source && importTarget(file, source.value);
+    return next ? liveHalvesBehind(next) : [];
+  });
+}
+
+/**
+ * The live halves an import of `target` reaches. Each name is followed through the re-exports, so
+ * a folder's door in between hides nothing.
+ */
+function liveHalvesReached(
+  target: string,
+  specifiers: babel.ImportDeclaration['specifiers']
+): string[] {
+  if (specifiers.length === 0) return liveHalvesBehind(target);
+  return specifiers.flatMap((specifier) => {
+    if (specifier.type === 'ImportNamespaceSpecifier') return liveHalvesBehind(target);
+    const name =
+      specifier.type === 'ImportDefaultSpecifier' ? 'default' : nameOf(specifier.imported);
+    const first = (wayOfName(target, name) ?? [target]).find(isLiveHalf);
+    return first ? [first] : [];
+  });
+}
+
 /**
  * Every import of one init source that reaches the shell runner: one naming `runShellCommand`,
- * whatever module it names (a folder's index re-exports it), or one resolving to a live half.
+ * whatever module it names (a folder's index re-exports it), or one reaching a live half.
  */
 function shellRunnerImports(file: string, text: string): string[] {
   return importsIn(text)
@@ -304,27 +416,30 @@ function shellRunnerImports(file: string, text: string): string[] {
           specifier.imported.name === 'runShellCommand'
       );
       const target = importTarget(file, statement.source.value);
-      return namesTheRunner || LIVE_HALF_SET.some((entry) => entry.file === target);
+      const reaches = target && liveHalvesReached(target, statement.specifiers).length > 0;
+      return namesTheRunner || reaches;
     })
     .map((statement) => `${file}: ${text.slice(statement.start ?? 0, statement.end ?? 0)}`);
 }
 
 /**
- * Who imports whom, by value: `import type`, whole or per name, is erased before anything runs, so
- * it carries no command to a door.
+ * Which live halves each file imports, by value: `import type`, whole or per name, is erased before
+ * anything runs, so it carries no command to a door.
  */
 function valueImportEdges(): { from: string; to: string }[] {
   return shippedSourceFiles().flatMap((filePath) => {
     const from = toPosixPath(path.relative(CLI_SRC, filePath));
     return importsIn(fs.readFileSync(filePath, 'utf8')).flatMap((statement) => {
-      const to = importTarget(from, statement.source.value);
+      const target = importTarget(from, statement.source.value);
+      const values = statement.specifiers.filter(
+        (specifier) => specifier.type !== 'ImportSpecifier' || specifier.importKind !== 'type'
+      );
       const takesAValue =
-        statement.importKind !== 'type' &&
-        (statement.specifiers.length === 0 ||
-          statement.specifiers.some(
-            (specifier) => specifier.type !== 'ImportSpecifier' || specifier.importKind !== 'type'
-          ));
-      return to && to !== from && takesAValue ? [{ from, to }] : [];
+        statement.importKind !== 'type' && (statement.specifiers.length === 0 || values.length > 0);
+      if (!target || !takesAValue) return [];
+      return liveHalvesReached(target, values)
+        .filter((to) => to !== from)
+        .map((to) => ({ from, to }));
     });
   });
 }
@@ -360,11 +475,24 @@ describe('every door is a seam', () => {
         "import { getCwd, runShellCommand } from '../../../helpers';"
       )
     ).toHaveLength(1);
+    // CONTROL: a live half taken through a folder's door is seen under any name.
+    expect(
+      shellRunnerImports(
+        'commands/init/dependencies/installSherlo.ts',
+        "import { runExpoConfig as readConfig } from '../../../helpers';"
+      )
+    ).toHaveLength(1);
 
     expect(
       reaches,
       'add the act to src/seams/workstation.ts and call it through workstation()'
     ).toEqual([]);
+
+    // CONTROL: a name a file imports and then exports on its own line is followed to its declarer.
+    expect(wayOfName('seams/workstation.ts', 'liveWorkstation')).toEqual([
+      'seams/workstation.ts',
+      'seams/liveWorkstation.ts',
+    ]);
 
     // And the SDK install is the seam's act, by name.
     expect(initSource('commands/init/dependencies/installSherlo.ts')).toMatch(
@@ -374,7 +502,6 @@ describe('every door is a seam', () => {
 
   it('each live half is reached only from its seam or from another live half', () => {
     const edges = valueImportEdges();
-    const isLiveHalf = (file: string) => LIVE_HALF_SET.some((entry) => entry.file === file);
 
     const strays = LIVE_HALF_SET.flatMap(({ file, seam }) =>
       edges

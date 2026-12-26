@@ -17,9 +17,8 @@ import {
   SCENE_OPTION,
   SUGGEST_COMMAND,
 } from '../../constants';
-import { projectFiles } from '../../seams/projectFiles';
-import { workstation } from '../../seams/workstation';
-import { readProjectJson } from '../../helpers/projectJson';
+import { projectFiles, workstation } from '../../seams';
+import { readProjectJson } from '../../helpers';
 
 /** The scene options as `--help` words them; `start.ts` lists them only when scenes are on. */
 export const SCENE_OPTION_DEFINITION: Record<string, [string, string]> = {

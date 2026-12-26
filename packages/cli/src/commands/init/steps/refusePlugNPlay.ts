@@ -3,11 +3,9 @@
  */
 import fs from 'fs';
 import path from 'path';
-import getCwd from '../../../seams/getCwd';
-import { throwError } from '../../../helpers';
-import foldersUpToRoot from '../../../helpers/foldersUpToRoot';
-import { renderPlugNPlay } from '../../../render/initAppRefusals';
-import { readIfThere } from '../../../seams/iosConfiguration';
+import { getCwd, readIfThere } from '../../../seams';
+import { throwError, foldersUpToRoot } from '../../../helpers';
+import { renderPlugNPlay } from '../../../render';
 import { folderHoldingYarnLock } from '../helpers/detectPackageManager';
 
 /**

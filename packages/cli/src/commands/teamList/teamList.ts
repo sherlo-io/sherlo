@@ -3,12 +3,9 @@
  * credential (the saved login), no `--team` flag: it answers with every team
  * the logged-in person belongs to, not one named team.
  */
-import printSherloIntro from '../../seams/printSherloIntro';
+import { printSherloIntro, emit, ListTeamsAuthError, serverCalls } from '../../seams';
 import { throwError } from '../../helpers';
-import { emit } from '../../seams/transcriptSink';
 import { refuseRejectedLogin, resolveLogin } from '../shared';
-import { ListTeamsAuthError } from '../../seams/listTeamsRequest';
-import { serverCalls } from '../../seams/serverCalls';
 import { THIS_COMMAND } from './constants';
 
 async function teamList(): Promise<void> {

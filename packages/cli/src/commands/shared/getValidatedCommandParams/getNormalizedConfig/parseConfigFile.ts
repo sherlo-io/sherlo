@@ -1,8 +1,7 @@
 import fs from 'fs';
 import { DOCS_LINK, PROJECT_ROOT_OPTION } from '../../../../constants';
 import { InvalidatedConfig } from '../../../../types';
-import reporting from '../../../../helpers/reporting';
-import throwError from '../../../../helpers/throwError';
+import { reporting, throwError } from '../../../../helpers';
 
 function parseConfigFile(path: string): InvalidatedConfig {
   reporting.addBreadcrumb({

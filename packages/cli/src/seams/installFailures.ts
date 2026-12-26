@@ -31,7 +31,7 @@ function installLogFile(): string {
 }
 
 /** The streams a command printed that hold text, in the order given, each as it was printed. */
-export function streamsWithText(streams: unknown[]): string[] {
+function streamsWithText(streams: unknown[]): string[] {
   return streams.filter(
     (stream): stream is string => typeof stream === 'string' && stream.trim() !== ''
   );

@@ -29,7 +29,6 @@ import { threwLines } from './threwLines';
 import type { CapturedScene, PlayMissing, PlayStep, SceneLeft, ScenePicture } from './sceneTypes';
 
 export type * from './sceneTypes';
-export type { UnansweredRequest } from './unansweredRequest';
 
 /**
  * Every line `sherlo capture --scene` prints, in order, the view tree last and only with `--tree`.
@@ -213,7 +212,7 @@ function verbAndTarget(step: PlayMissing): [string, string] {
 }
 
 /** `tap chat-header-menu`, `long-press testID "row"` or `open myapp://chat-list` - one play step, named for the capture. */
-export function playStep(step: PlayStep): string {
+function playStep(step: PlayStep): string {
   if ('open' in step) return `open ${step.open}`;
   if ('tap' in step) return `tap ${step.tap}`;
   const [verb, target] = verbAndTarget(step);

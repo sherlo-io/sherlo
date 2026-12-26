@@ -20,8 +20,7 @@
  * around a synchronous-in-spirit render, and nothing else writes it.
  */
 import { format } from 'util';
-import { renderSegment } from '../render/renderSegment';
-import type { TranscriptSegment, TranscriptSink } from '../render/segments';
+import { renderSegment, type TranscriptSegment, type TranscriptSink } from '../render';
 
 /**
  * The shipped sink: one `console.log` / `console.warn` call per print entry,

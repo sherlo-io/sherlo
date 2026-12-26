@@ -6,5 +6,3 @@ export * from './metroConfigUnreadableRefusal';
 export * from './readMetroConfigModuleStyle';
 
 export { default as metroConfig } from './metroConfig';
-export { default as metroConfigUnreadableRefusal } from './metroConfigUnreadableRefusal';
-export { default as readMetroConfigModuleStyle } from './readMetroConfigModuleStyle';

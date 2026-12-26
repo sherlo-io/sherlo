@@ -4,7 +4,7 @@
  */
 import fs from 'fs';
 import path from 'path';
-import { stripCocoapodsLine } from '../helpers/fingerprint/baseFingerprint';
+import { stripCocoapodsLine } from '../helpers';
 
 /** The files `pod install` writes, by path from the project root, with the bytes each holds. */
 export function readPodTouchedFiles(projectRoot: string): Map<string, Buffer> {

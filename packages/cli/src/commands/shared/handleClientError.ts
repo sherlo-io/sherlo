@@ -1,10 +1,6 @@
 import refuseRejectedLogin, { refuseWrongProject } from './refuseRejectedLogin';
-import { printLink } from '../../helpers';
-import { savedLogins } from '../../seams/savedLogins';
-import { serverCalls } from '../../seams/serverCalls';
-import { getEndpointUrl } from '../../helpers/buildStatusRequest';
-import getAppDomain from '../../helpers/getAppDomain';
-import throwError from '../../helpers/throwError';
+import { printLink, getEndpointUrl, getAppDomain, throwError } from '../../helpers';
+import { savedLogins, serverCalls } from '../../seams';
 
 /**
  * `token` is the one the failed request was sent with. When it is the login saved on this

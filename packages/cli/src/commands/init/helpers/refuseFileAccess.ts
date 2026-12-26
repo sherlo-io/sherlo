@@ -1,10 +1,12 @@
 import fs from 'fs';
 import path from 'path';
-import getCwd from '../../../seams/getCwd';
-import { throwError } from '../../../helpers';
-import foldersUpToRoot from '../../../helpers/foldersUpToRoot';
-import { renderFileAccessFailed } from '../../../render/initAppRefusals';
-import { type FailedInitStep, renderFailedInitStepLine } from '../../../render/initSteps';
+import { getCwd } from '../../../seams';
+import { throwError, foldersUpToRoot } from '../../../helpers';
+import {
+  renderFileAccessFailed,
+  type FailedInitStep,
+  renderFailedInitStepLine,
+} from '../../../render';
 import printLines from './printLines';
 
 /**
@@ -61,7 +63,7 @@ export function refuseBlockedPath(file: string): void {
  * file (".github is a file, not a folder: rename or remove it"). Null when neither is so, for a
  * reason the path does not show (no permission, a full disk).
  */
-export function whatBlocks(file: string): string | null {
+function whatBlocks(file: string): string | null {
   const named = (target: string): string => path.relative(getCwd(), target);
 
   if (statOf(file)?.isDirectory()) {

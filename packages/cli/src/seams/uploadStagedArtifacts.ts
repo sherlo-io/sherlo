@@ -19,13 +19,11 @@ import zlib from 'zlib';
 import { Platform, StagedPlatformUploadUrls, StagedPresignedUploadUrl } from '@sherlo/api-types';
 import { PLATFORM_LABEL } from '../constants';
 import logWarning from './logWarning';
-import reporting from '../helpers/reporting';
+import { reporting } from '../helpers';
 import { putWithRetries, REAL_BINARY_UPLOAD_EFFECTS } from './uploadBuild';
 import { installedNativeBuild, type StagedUploadKeys } from './nativeBuildInstalled';
 import type { PhoneSide } from './phoneSide';
 import type { BundleResult } from './buildBundle';
-
-export type { StagedUploadKeys };
 
 /**
  * getStagedUploadUrls with the SHERLO-1894 `manifest` slot the api department is

@@ -6,7 +6,7 @@
 import fs from 'fs';
 import path from 'path';
 import { expect, it } from 'vitest';
-import { renderSherloWorkflow } from '../initWorkflow';
+import { renderSherloWorkflow } from '..';
 
 const ACTION_FILE = path.resolve(__dirname, '..', '..', '..', '..', '..', 'action.yml');
 

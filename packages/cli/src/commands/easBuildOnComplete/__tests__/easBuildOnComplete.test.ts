@@ -5,13 +5,13 @@
  * The command runs for real over real app files, against the faked outside world: EAS is its
  * environment variables, and the service is what a case answers for.
  */
-import { execFileSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
 import { gunzipSync } from 'zlib';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openOutsideWorld, type OutsideWorld } from '../../../__tests__/outsideWorld';
 import { writeFiles, type ProjectFiles } from '../../../__tests__/outsideWorld/project';
+import { zipFolder } from '../../../__tests__/zipFolder';
 import easBuildOnComplete from '..';
 
 /** The hand-over file `sherlo test` wrote: the test, its one-build ticket, its team and project. */
@@ -88,7 +88,7 @@ function writeApk(projectRoot: string, at: string = APK): void {
     'assets/sherlo.json': { version: '2.0.0' },
   });
   fs.mkdirSync(path.dirname(path.join(projectRoot, at)), { recursive: true });
-  execFileSync('zip', ['-q', '-r', path.join(projectRoot, at), '.'], { cwd: folder });
+  zipFolder(path.join(projectRoot, at), folder);
 }
 
 describe('sherlo eas-build-on-complete', () => {

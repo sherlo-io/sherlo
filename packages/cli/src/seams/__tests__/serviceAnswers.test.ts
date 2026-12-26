@@ -4,10 +4,8 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openOutsideWorld } from '../../__tests__/outsideWorld';
-import { AccountDisabledError } from '../../helpers/accountDisabled';
-import { serviceRefusedTheDayLimit } from '../dayLimitRefusal';
-import { liveServerCalls } from '../serverCalls';
-import { ServiceRefusedTokenError } from '../serviceRefusedToken';
+import { AccountDisabledError } from '../../helpers';
+import { serviceRefusedTheDayLimit, liveServerCalls, ServiceRefusedTokenError } from '..';
 
 let world: Awaited<ReturnType<typeof openOutsideWorld>>;
 

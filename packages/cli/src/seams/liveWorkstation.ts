@@ -7,9 +7,7 @@ import { createRequire } from 'module';
 import path from 'path';
 import { runningAgent } from './runningAgent';
 import { version as cliVersion } from '../../package.json';
-import { hasCoreVersion } from '../helpers/isPackageVersionCompatible';
-import runExpoConfig from '../helpers/runExpoConfig';
-import runShellCommand from '../helpers/runShellCommand';
+import { hasCoreVersion, runExpoConfig, runShellCommand } from '../helpers';
 import {
   decideScenesForProject,
   rememberedAgentSkillsFlag,

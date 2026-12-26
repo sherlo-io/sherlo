@@ -1,6 +1,6 @@
 import { join } from 'path';
 import { DEFAULT_CONFIG_FILENAME } from '../../../constants';
-import getCwd from '../../../seams/getCwd';
+import { getCwd } from '../../../seams';
 
 function getConfigPath(): string {
   const cwd = getCwd();

@@ -6,7 +6,6 @@
  * (`src/__tests__/outsideWorld`): the bundler and the service are what a case answers for.
  */
 import { SIM_WORLD_VERSION } from '@sherlo/api-types';
-import { setTimeout as realPause } from 'node:timers/promises';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openOutsideWorld, type OutsideWorld } from '../../../__tests__/outsideWorld';
 import {
@@ -18,7 +17,7 @@ import {
 } from '..';
 
 // No project here is a git repository, so git is not started to say so.
-vi.mock('../../../helpers/runShellCommand/executeCommand', async (load) =>
+vi.mock('child_process', async (load) =>
   (await import('../../../__tests__/outsideWorld/gitOutsideRepository')).withoutGitStarts(load)
 );
 
@@ -82,7 +81,7 @@ describe('the CLI waits for a quick check only as long as it should', () => {
     });
     world.clock.freeze('2026-03-01T12:00:00Z');
 
-    const run = await passWaits(runTest({ projectRoot: simWorld() }));
+    const run = await world.clock.passWaits(runTest({ projectRoot: simWorld() }));
 
     expect(run.error).toBeUndefined();
     expect(asked).toBe(asks);
@@ -164,7 +163,7 @@ describe('each platform row says what was started', () => {
     });
     world.clock.freeze('2026-03-01T12:00:00Z');
 
-    const run = await passWaits(push(stories));
+    const run = await world.clock.passWaits(push(stories));
 
     expect(run.error).toBeUndefined();
     expect(run.output).toContain(`${started}2 of 22 stories on 1 device`);
@@ -374,20 +373,4 @@ function push(
   });
 
   return runTest({ projectRoot, include, wait });
-}
-
-/**
- * Moves the frozen clock through the run's waits, pausing for real between steps: a request on its
- * way to the service gets the time to arrive before its own time limit passes.
- */
-async function passWaits<Value>(waiting: Promise<Value>): Promise<Value> {
-  let ended = false;
-  const markEnded = () => (ended = true);
-  waiting.then(markEnded, markEnded);
-  while (!ended) {
-    // A request's own limit is ten of these steps.
-    await realPause(10);
-    await world.clock.advance(1000);
-  }
-  return waiting;
 }

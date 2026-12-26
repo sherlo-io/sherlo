@@ -1,9 +1,6 @@
 import path from 'path';
-import getCwd from '../../../seams/getCwd';
-import { readProjectJson } from '../../../helpers/projectJson';
-import readAppConfig, { pluginOptions } from '../../../helpers/readAppConfig';
-import { readIfThere } from '../../../seams/iosConfiguration';
-import { workstation } from '../../../seams/workstation';
+import { getCwd, readIfThere, workstation } from '../../../seams';
+import { readProjectJson, readAppConfig, pluginOptions } from '../../../helpers';
 
 export const EVENT = '5_config';
 

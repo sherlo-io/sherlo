@@ -1,10 +1,9 @@
 import type { Platform } from '@sherlo/api-types';
-import { readBuildSettings } from '../../helpers/buildSettings';
+import { readBuildSettings } from '../../helpers';
 import { stageTheModuleMap } from './stageTheModuleMap';
 import { PLATFORM_LABEL } from '../../constants';
-import { bundler } from '../../seams/bundler';
+import { bundler, logWarning } from '../../seams';
 import type { CommandParams } from '../../types';
-import logWarning from '../../seams/logWarning';
 
 /**
  * THE MODULE MAP OF AN APP BUILT HERE WITH NO FINGERPRINT. Such an app is tested with the JS bundle

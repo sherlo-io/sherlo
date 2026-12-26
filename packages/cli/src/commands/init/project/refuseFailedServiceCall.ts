@@ -10,25 +10,25 @@
  * calls that name no team - the team list and a new team - are the login's; for the others the team
  * list tells them apart ({@link whyRefused}).
  */
-import { throwError } from '../../../helpers';
-import { getEndpointUrl } from '../../../helpers/buildStatusRequest';
-import { type InitRefusal } from '../../../render/initRefusal';
+import { throwError, getEndpointUrl } from '../../../helpers';
 import {
+  type InitRefusal,
   renderLoginRejected,
   renderProjectNameTooLong,
   renderServiceFailed,
   renderServiceUnreachable,
-} from '../../../render/initAccountRefusals';
-import { type FailedInitStep, renderFailedInitStepLine } from '../../../render/initSteps';
-import { serverCalls } from '../../../seams/serverCalls';
-import { printLines } from '../helpers';
+  type FailedInitStep,
+  renderFailedInitStepLine,
+} from '../../../render';
 import {
+  serverCalls,
   CreateProjectAuthError,
   CreateProjectNameTooLongError,
-} from '../../../seams/createProjectRequest';
-import { ListProjectsAuthError } from '../../../seams/listProjectsRequest';
-import { CreateTeamAuthError } from '../../../seams/createTeamRequest';
-import { ListTeamsAuthError } from '../../../seams/listTeamsRequest';
+  ListProjectsAuthError,
+  CreateTeamAuthError,
+  ListTeamsAuthError,
+} from '../../../seams';
+import { printLines } from '../helpers';
 
 /**
  * Whose refusal a failed call was: the login's (`dead-login`), or the team's or project's while the

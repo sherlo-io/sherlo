@@ -4,13 +4,12 @@
  * here - whether it is wired for Sherlo, whether it names withStorybook, where it puts Storybook's
  * folder - so no two of them can read the same file two ways.
  */
-import parseBabelProgram from '../../helpers/parseBabelProgram';
-import walkNodes from '../../helpers/walkNodes';
-import type { WithStorybookCall } from '../../render/initStorybookRefusals';
+import { parseBabelProgram, walkNodes } from '../../helpers';
+import type { WithStorybookCall } from '../../render';
 import { NEW_IMPORT_PACKAGE, OLD_IMPORT_PACKAGE } from './constants';
 
 /** A `configPath` given as a string: against the project root, or against the config's own folder. */
-export type MetroConfigPath =
+type MetroConfigPath =
   | { against: 'project-root'; path: string }
   | { against: 'config-folder'; path: string };
 

@@ -7,7 +7,7 @@ import path from 'path';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { openOutsideWorld, type OutsideWorld } from '../../../__tests__/outsideWorld';
 import { writeFiles } from '../../../__tests__/outsideWorld/project';
-import { validateModuleManifestBuffer } from '../../../seams/readModuleManifest';
+import { validateModuleManifestBuffer } from '../../../seams';
 import {
   composeSimWorldFile,
   deriveSimManifest,
