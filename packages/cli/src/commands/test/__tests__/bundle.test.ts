@@ -3,6 +3,7 @@
  * bundles are refused, and what a failure says.
  */
 import type { Platform } from '@sherlo/api-types';
+import fs from 'fs';
 import path from 'path';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { openOutsideWorld, type OutsideWorld } from '../../../__tests__/outsideWorld';
@@ -169,6 +170,35 @@ it('runs the bundler with the shell, then the eas.json profile env and build.env
 
   expect(run.exitCode).toBe(1);
   expect(world.programs.calls('npx').at(-1)!.args).toContain(path.join(projectRoot, 'index.js'));
+});
+
+it('the bundler gets the entry file as an absolute path, also one of a package', async () => {
+  const table: [string, ProjectFiles, string][] = [
+    [
+      "a package's file, as in a new Expo app",
+      {
+        'package.json': { name: 'my-app', main: 'expo-router/entry' },
+        'node_modules/expo-router/package.json': { name: 'expo-router', version: '58.0.0' },
+        'node_modules/expo-router/entry.js': '',
+      },
+      'node_modules/expo-router/entry.js',
+    ],
+    [
+      'a file of the project with no extension',
+      { 'package.json': { name: 'my-app', main: 'src/start' }, 'src/start.tsx': '' },
+      'src/start.tsx',
+    ],
+  ];
+  bundlerMakes(PLAIN_BUNDLE);
+
+  for (const [situation, files, entryFile] of table) {
+    const projectRoot = world.project(files);
+
+    await bundle(projectRoot);
+
+    const { args } = world.programs.calls('npx').at(-1)!;
+    expect(args, situation).toContain(path.join(fs.realpathSync(projectRoot), entryFile));
+  }
 });
 
 it("the other platform's module map is never read", async () => {
