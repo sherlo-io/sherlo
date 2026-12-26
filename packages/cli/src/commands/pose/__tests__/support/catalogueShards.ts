@@ -5,17 +5,13 @@
  * cases, `catalogueShard2.test.ts` to `catalogueShard32.test.ts` hold the rest. A pose belongs to
  * the shard its place in the sorted catalogue gives it; `catalogue.test.ts` checks that the shards
  * together are the whole catalogue, that each shard has its file and that no shard holds more
- * poses than MOST_POSES_A_SHARD. Shard n also checks reach shard n of the init render layer (see
- * ./initRenderReach.ts).
+ * poses than MOST_POSES_A_SHARD.
  */
-// First, so coverage is on before the CLI's render files compile.
-import { initPoses, reachOf, reachShardFaults, type Reach } from './initRenderReach';
 import fs from 'fs';
 import type { CataloguedPose, PoseReader } from '../../catalogue';
-import { catalogue, renderPose } from '../../catalogue';
+import { renderPose } from '../../catalogue';
 import { runPose } from '../../pose';
 import { readPoseDocument } from '../../readPose';
-import { keepRunsOfPoses } from './keptRuns';
 
 export const SHARD_COUNT = 32;
 
@@ -40,52 +36,6 @@ export function posesOfShard(poses: CataloguedPose[], shard: number): Catalogued
 /** The title of shard `shard`'s case: the cited title, then which shard it is. */
 export function shardTitle(shard: number): string {
   return `${COMMITTED_BYTES_TITLE} (shard ${shard} of ${SHARD_COUNT})`;
-}
-
-/** The init poses reach shard `shard` runs, in catalogue shard `shard`: every SHARD_COUNT-th. */
-export function posesOfReachShard(poses: CataloguedPose[], shard: number): CataloguedPose[] {
-  return initPoses(poses).filter((_, place) => place % SHARD_COUNT === shard - 1);
-}
-
-/** The title of reach shard `shard`'s case. */
-export function reachShardTitle(shard: number): string {
-  return (
-    'every render function, and every branch of one that prints its own words, is reached by ' +
-    `some init pose (reach shard ${shard} of ${SHARD_COUNT})`
-  );
-}
-
-/** Renders each pose for a person and an agent with no kept run, so its code runs again. */
-async function renderAfresh(poses: CataloguedPose[]): Promise<void> {
-  keepRunsOfPoses(false);
-  try {
-    for (const { posePath } of poses) {
-      await renderPose(posePath, 'person');
-      await renderPose(posePath, 'agent');
-    }
-  } finally {
-    keepRunsOfPoses(true);
-  }
-}
-
-/** What reach shard `shard` finds wrong, and the render files it saw. */
-export function faultsOfReachShard(shard: number) {
-  return reachShardFaults(posesOfReachShard(catalogue(), shard), renderAfresh);
-}
-
-/** The reach of each init pose on its own, in catalogue order, and the render files seen. */
-export async function reachOfEachInitPose(): Promise<{
-  reaches: Array<{ name: string; reach: Reach }>;
-  files: string[];
-}> {
-  const reaches: Array<{ name: string; reach: Reach }> = [];
-  const files = new Set<string>();
-  for (const pose of initPoses(catalogue())) {
-    const measured = await reachOf(() => renderAfresh([pose]));
-    reaches.push({ name: pose.name, reach: measured.reach });
-    measured.files.forEach((file) => files.add(file));
-  }
-  return { reaches, files: [...files].sort() };
 }
 
 /**

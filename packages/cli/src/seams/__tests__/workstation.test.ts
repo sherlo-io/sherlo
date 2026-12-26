@@ -1,232 +1,260 @@
 /**
- * The posed workstation's install lays the package into node_modules at the version the pose
- * answers, and refuses what it cannot answer. Also the scenes flag and the live keyboard.
+ * WHAT `sherlo init` DOES TO THIS MACHINE AND READS OFF IT: the person at the keyboard, the team's
+ * features, the package manager and the registry.
  */
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { gzipSync } from 'zlib';
 import { defaultAgents } from 'agent-cli-detector';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { version as cliVersion } from '../../../package.json';
-import { sherloSdkVersionRange } from '../../commands/init/dependencies/installCommands';
-import { forgetScenesFlag } from '../scenesFlag';
-import { installSavedLogins, liveSavedLogins } from '../savedLogins';
-import { installServerCalls, liveServerCalls } from '../serverCalls';
-import { liveWorkstation, posedWorkstation } from '../workstation';
+import { afterAll, afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { openOutsideWorld, type OutsideWorld } from '../../__tests__/outsideWorld';
+import { forgetScenesFlag, liveWorkstation, type InstallFailure } from '..';
+import { INSTALLER_INDEX } from './support/installerFiles';
+import { removeRunLogFolder } from './support/removeRunLogFolder';
 
-describe('the scenes flag at the workstation', () => {
-  it('the live workstation answers the scenes flag the CLI read for this run', async () => {
-    const restores = [
-      installServerCalls({
-        ...liveServerCalls,
-        listTeams: async () => ({
-          teams: [
-            {
-              id: 'k3j9x2ab',
-              name: 'T',
-              projectCount: 1,
-              role: null,
-              featureFlags: { scenes: true },
-            },
-          ],
-        }),
-      }),
-      installSavedLogins({ ...liveSavedLogins, read: () => ({ token: 't', email: 'a@b.c' }) }),
-    ];
-    forgetScenesFlag();
-    expect(liveWorkstation.scenesFlag()).toBeUndefined();
+vi.mock('node-fetch', async (importOriginal) =>
+  (await import('../../__tests__/outsideWorld/registry')).redirected(await importOriginal())
+);
 
-    await liveWorkstation.askScenesFlag('k3j9x2ab/1');
-    expect(liveWorkstation.scenesFlag()).toBe('on');
-
-    await liveWorkstation.askScenesFlag('zz9999zz/1');
-    expect(liveWorkstation.scenesFlag()).toBe('off');
-
-    // A posed open or capture asks nothing and answers what its pose states.
-    const posed = posedWorkstation({
-      install: { package: '@sherlo/react-native-storybook@2.0.2' },
-      enter: 'pressed',
-      scenes: 'on',
-    });
-    await posed.askScenesFlag('zz9999zz/1');
-    expect(posed.scenesFlag()).toBe('on');
-
-    restores.forEach((restore) => restore());
-    forgetScenesFlag();
-  });
-});
-
-describe("setup's team flags at a posed workstation", () => {
-  const install = { package: '@sherlo/react-native-storybook@2.0.2' };
-  let restores: (() => void)[] = [];
-
-  afterEach(() => {
-    restores.forEach((restore) => restore());
-    restores = [];
-  });
-
-  const serverListing = (featureFlags: { scenes?: boolean; agentSkills?: boolean }) => {
-    const listTeams = vi.fn(async () => ({
-      teams: [{ id: 'k3j9x2ab', name: 'T', projectCount: 1, role: null, featureFlags }],
-    }));
-    restores.push(installServerCalls({ ...liveServerCalls, listTeams }));
-    return listTeams;
+// The time limit a command is started with is Node's own timer, which the fake clock cannot move:
+// each limit is noted as asked for, and a command that hangs gets a short one in its place.
+const started = vi.hoisted(() => ({ limits: [] as number[], hangs: false }));
+vi.mock('child_process', async (importOriginal) => {
+  const real = await importOriginal<typeof import('child_process')>();
+  const exec = (command: string, options: { timeout?: number }, ended: () => void) => {
+    started.limits.push(options.timeout ?? 0);
+    const timeout = started.hangs ? 300 : options.timeout;
+    return real.exec(command, { ...options, timeout }, ended);
   };
-
-  it('keeps the flags setup listed, and asks nothing', async () => {
-    const listTeams = serverListing({});
-    const posed = posedWorkstation({ install });
-
-    await posed.settleTeamFlags('k3j9x2ab/1', { agentSkills: true }, 't');
-
-    expect(listTeams).not.toHaveBeenCalled();
-    expect(posed.scenesFlag()).toBe('off');
-    expect(posed.agentSkillsFlag()).toBe('on');
-  });
-
-  it("asks the team list for the config project's team with the login setup found it with", async () => {
-    const listTeams = serverListing({ scenes: true, agentSkills: true });
-    const posed = posedWorkstation({ install });
-
-    await posed.settleTeamFlags('k3j9x2ab/1', undefined, 'fresh');
-
-    expect(listTeams).toHaveBeenCalledWith({ personalToken: 'fresh' });
-    expect(posed.scenesFlag()).toBe('on');
-    expect(posed.agentSkillsFlag()).toBe('on');
-    expect(posed.refusals()).toEqual([]);
-  });
-
-  it('reads both flags off for a team the list does not hold', async () => {
-    serverListing({ scenes: true, agentSkills: true });
-    const posed = posedWorkstation({ install });
-
-    await posed.settleTeamFlags('zz9999zz/1', undefined, 't');
-
-    expect(posed.scenesFlag()).toBe('off');
-    expect(posed.agentSkillsFlag()).toBe('off');
-  });
-
-  it('a team list that fails is no answer: the read rejects rather than read the flags off', async () => {
-    const failure = new Error('request to https://api.sherlo.io failed');
-    restores.push(
-      installServerCalls({
-        ...liveServerCalls,
-        listTeams: async () => {
-          throw failure;
-        },
-      })
-    );
-    const posed = posedWorkstation({ install });
-
-    await expect(posed.settleTeamFlags('k3j9x2ab/1', undefined, 't')).rejects.toBe(failure);
-  });
-
-  it('refuses a pose that states scenes in its workstation', async () => {
-    serverListing({});
-    const posed = posedWorkstation({ install, scenes: 'on' });
-
-    await posed.settleTeamFlags('k3j9x2ab/1', {}, 't');
-
-    expect(posed.refusals()).toEqual([expect.objectContaining({ call: 'settleTeamFlags' })]);
-  });
+  return { ...real, exec, default: { ...real, exec } };
 });
 
-describe('the posed workstation', () => {
-  it.each([
-    ['the version the pose names', '3.0.1', '@sherlo/react-native-storybook@3.0.0', '3.0.0'],
-    [
-      "the CLI's own version for the bare name",
-      undefined,
-      '@sherlo/react-native-storybook',
-      cliVersion,
-    ],
-    [
-      "the pose's CLI version for the bare name",
-      '3.0.1',
-      '@sherlo/react-native-storybook',
-      '3.0.1',
-    ],
-  ])(
-    'a posed install lays the package into node_modules at %s',
-    async (_, cli, answer, version) => {
-      const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'posed-install-'));
-      const posed = posedWorkstation({ cli, install: { package: answer } });
-      const packageSpec = `@sherlo/react-native-storybook@${sherloSdkVersionRange(cli ?? cliVersion)}`;
+const PACKAGE = '/@react-native-async-storage%2Fasync-storage';
 
-      await posed.addPackage({ packageSpec, command: `yarn add ${packageSpec}`, projectRoot });
-      const installed = JSON.parse(
-        fs.readFileSync(
-          path.join(projectRoot, 'node_modules/@sherlo/react-native-storybook/package.json'),
-          'utf-8'
-        )
+// A package manager that never ends: one file for the whole test file, as macOS checks every new
+// program file the first time it starts.
+const hungFolder = fs.mkdtempSync(path.join(os.tmpdir(), 'hung-yarn-'));
+fs.writeFileSync(path.join(hungFolder, 'yarn'), '#!/bin/sh\nexec sleep 30\n', { mode: 0o755 });
+afterAll(() => fs.rmSync(hungFolder, { recursive: true, force: true }));
+
+let world: OutsideWorld;
+let logFile: string | undefined;
+
+beforeEach(async () => {
+  world = await openOutsideWorld();
+  forgetScenesFlag();
+  started.limits = [];
+  started.hangs = false;
+});
+
+afterEach(async () => {
+  forgetScenesFlag();
+  await world.close();
+});
+
+// The run's log folder is made once and kept for the whole run, so it goes after the last test.
+afterAll(() => removeRunLogFolder(logFile));
+
+const hangYarn = () => {
+  started.hangs = true;
+  process.env.PATH = `${hungFolder}${path.delimiter}${process.env.PATH}`;
+};
+
+it('a coding agent is nobody at the keyboard', () => {
+  // The machine running this test may itself be inside an agent, so it starts with no marker.
+  for (const agent of defaultAgents) {
+    for (const signal of agent.env ?? []) delete process.env[signal.name];
+    for (const sessionVariable of agent.sessionEnv ?? []) delete process.env[sessionVariable];
+  }
+
+  world.terminal({ isTTY: true });
+  expect(liveWorkstation.somebodyIsAtTheKeyboard()).toBe(true);
+
+  process.env.CLAUDECODE = '1';
+  expect(liveWorkstation.somebodyIsAtTheKeyboard()).toBe(false);
+
+  delete process.env.CLAUDECODE;
+  process.env.CI = 'true';
+  expect(liveWorkstation.somebodyIsAtTheKeyboard()).toBe(false);
+
+  delete process.env.CI;
+  world.terminal({ isTTY: false });
+  expect(liveWorkstation.somebodyIsAtTheKeyboard()).toBe(false);
+});
+
+it('a failed team list is not read as flags off', async () => {
+  world.service.answer('listTeams', [
+    { id: 'k3j9x2ab', name: 'Acme', featureFlags: { scenes: true, agentSkills: true } },
+  ]);
+  world.savedLogins({ [world.service.url]: { token: 't', email: 'a@b.c' } });
+  expect(liveWorkstation.scenesFlag()).toBeUndefined();
+
+  await liveWorkstation.askScenesFlag('k3j9x2ab/1');
+  expect(liveWorkstation.scenesFlag()).toBe('on');
+  await liveWorkstation.askScenesFlag('zz9999zz/1');
+  expect(liveWorkstation.scenesFlag()).toBe('off');
+
+  await liveWorkstation.settleTeamFlags('k3j9x2ab/1', undefined, 't');
+  expect(liveWorkstation.scenesFlag()).toBe('on');
+  expect(liveWorkstation.agentSkillsFlag()).toBe('on');
+
+  forgetScenesFlag();
+  world.service.refuse('listTeams', { errorType: 'InternalFailure', message: 'try later' });
+
+  await expect(liveWorkstation.settleTeamFlags('k3j9x2ab/1', undefined, 't')).rejects.toThrow();
+  expect(liveWorkstation.scenesFlag()).toBeUndefined();
+  expect(liveWorkstation.agentSkillsFlag()).toBeUndefined();
+});
+
+it('a failed install keeps its output and a hung one is stopped', async () => {
+  const projectRoot = world.project();
+  const add = () =>
+    liveWorkstation
+      .addPackage({
+        packageSpec: '@sherlo/react-native-storybook',
+        command: 'yarn add @sherlo/react-native-storybook',
+        projectRoot,
+      })
+      .then(
+        () => null,
+        (error: InstallFailure) => error
       );
-      fs.rmSync(projectRoot, { recursive: true, force: true });
+  world.programs.on('yarn', { stdout: 'Resolving packages\n', stderr: 'ERR 404\n', code: 1 });
 
-      expect(installed).toEqual({ name: '@sherlo/react-native-storybook', version });
-    }
+  const failure = (await add())!;
+  logFile = failure.logFile;
+
+  expect(failure.output).toContain('Resolving packages');
+  expect(failure.output).toContain('ERR 404');
+  expect(fs.readFileSync(failure.logFile, 'utf8')).toBe(
+    `$ yarn add @sherlo/react-native-storybook\n\n${failure.output}\n`
   );
 
-  it.each([
-    ['an older main version', '2.0.2'],
-    ['a prerelease of the same main version', '3.1.0-alpha.0'],
-  ])('a posed install is refused when it answers ^3 with %s', async (_, answeredVersion) => {
-    const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'posed-install-'));
-    const posed = posedWorkstation({
-      install: { package: `@sherlo/react-native-storybook@${answeredVersion}` },
-    });
+  // A hung install is stopped after twenty minutes.
+  hangYarn();
 
-    await posed.addPackage({
-      packageSpec: '@sherlo/react-native-storybook@^3',
-      command: 'yarn add @sherlo/react-native-storybook@^3',
-      projectRoot,
-    });
-    const installed = fs.existsSync(
-      path.join(projectRoot, 'node_modules/@sherlo/react-native-storybook/package.json')
-    );
-    fs.rmSync(projectRoot, { recursive: true, force: true });
-
-    expect(posed.refusals()).toEqual([expect.objectContaining({ call: 'addPackage' })]);
-    expect(installed).toBe(false);
-  });
-
-  it('a posed run is the CLI version its pose names, and this CLI when it names none', () => {
-    expect(posedWorkstation({ cli: '3.0.1', install: { package: 'x' } }).sherloVersion()).toBe(
-      '3.0.1'
-    );
-    expect(posedWorkstation({ install: { package: 'x' } }).sherloVersion()).toBe(cliVersion);
-  });
+  expect(await add()).not.toBeNull();
+  expect(started.limits.at(-1)).toBe(20 * 60_000);
 });
 
-describe('the live keyboard', () => {
-  // A terminal, with no CI set and no agent's marker: the machine running this test may itself be
-  // inside an agent or a CI job, so both start from a bare environment.
-  const inAPersonsTerminal = () => {
-    for (const agent of defaultAgents) {
-      for (const signal of agent.env ?? []) vi.stubEnv(signal.name, undefined);
-      for (const sessionVariable of agent.sessionEnv ?? []) vi.stubEnv(sessionVariable, undefined);
-    }
-    vi.stubEnv('CI', undefined);
-    Object.defineProperty(process.stdin, 'isTTY', { value: true, configurable: true });
+it('tool versions that cannot be read are null', async () => {
+  const projectRoot = world.project();
+  const rows: [
+    tool: 'yarn' | 'pnpm',
+    printed: string,
+    code: number,
+    read: string | number | null,
+  ][] = [
+    ['yarn', '1440\n', 0, 1440],
+    ['yarn', 'undefined\n', 0, null],
+    ['yarn', '1440\n', 1, null],
+    ['pnpm', '10.4.1\n', 0, '10.4.1'],
+    ['pnpm', 'not a version\n', 0, null],
+    ['pnpm', '10.4.1\n', 1, null],
+  ];
+  const read = (tool: 'yarn' | 'pnpm') =>
+    tool === 'yarn'
+      ? liveWorkstation.readYarnAgeGateMinutes(projectRoot)
+      : liveWorkstation.readPnpmVersion(projectRoot);
+
+  for (const [tool, stdout, code, expected] of rows) {
+    world.programs.on(tool, { stdout, code });
+
+    expect(await read(tool), `${tool} ${stdout} ${code}`).toBe(expected);
+  }
+  expect(world.programs.calls().map((call) => `${call.program} ${call.args.join(' ')}`)).toContain(
+    'yarn config get npmMinimalAgeGate'
+  );
+
+  // A package manager that does not answer counts as none after ten seconds.
+  hangYarn();
+
+  expect(await read('yarn')).toBeNull();
+  expect(started.limits.at(-1)).toBe(10_000);
+});
+
+/** A tar archive of one podspec, gzipped, as the registry serves a release. */
+function releaseArchive(podspec: string): Buffer {
+  const header = Buffer.alloc(512);
+  header.write('package/RNCAsyncStorage.podspec', 0, 'utf8');
+  header.write(`${podspec.length.toString(8).padStart(11, '0')}\0`, 124, 'utf8');
+  const content = Buffer.alloc(512);
+  content.write(podspec, 0, 'utf8');
+  return gzipSync(Buffer.concat([header, content, Buffer.alloc(1024)]));
+}
+
+it('the async storage release is read or null', async () => {
+  const release = { version: '2.2.0', dist: { tarball: 'https://registry.npmjs.org/release.tgz' } };
+  const serve = (answer: object, podspec: string) => {
+    world.service.route('GET', `${PACKAGE}/2.2.0`, () => ({ body: answer }));
+    world.service.route('GET', '/release.tgz', () => ({ body: releaseArchive(podspec) }));
   };
+  const rows: [what: string, answer: object, podspec: string, read: object | null][] = [
+    [
+      'a release',
+      release,
+      's.platforms = { :ios => "15.1", :osx => "11" }',
+      { version: '2.2.0', iosMinimum: '15.1' },
+    ],
+    ['an answer that is no release', { error: 'Not found' }, '', null],
+    ['a release with no archive', { version: '2.2.0', dist: {} }, '', null],
+    ['a podspec that names no iOS', release, 's.name = "x"', null],
+  ];
 
-  const ambientIsTTY = Object.getOwnPropertyDescriptor(process.stdin, 'isTTY');
+  // The registry is out of reach: nothing answers at this address yet.
+  expect(await liveWorkstation.readAsyncStorageRelease('2.2.0')).toBeNull();
+  for (const [what, answer, podspec, read] of rows) {
+    serve(answer, podspec);
 
-  afterEach(() => {
-    vi.unstubAllEnvs();
-    if (ambientIsTTY) Object.defineProperty(process.stdin, 'isTTY', ambientIsTTY);
-    else delete (process.stdin as { isTTY?: boolean }).isTTY;
+    expect(await liveWorkstation.readAsyncStorageRelease('2.2.0'), what).toEqual(read);
+  }
+
+  // Setup's install reads the release an Expo SDK picks from that registry.
+  const projectRoot = world.project();
+  const put = (file: string, content: string) => {
+    fs.mkdirSync(path.dirname(path.join(projectRoot, file)), { recursive: true });
+    fs.writeFileSync(path.join(projectRoot, file), content);
+  };
+  put('package.json', '{ "name": "app", "dependencies": { "expo": "~57.0.0" } }');
+  put('node_modules/expo/package.json', '{}');
+  put(
+    'node_modules/expo/bundledNativeModules.json',
+    '{ "@react-native-async-storage/async-storage": "2.2.0" }'
+  );
+  serve(release, 's.platforms = { :ios => "15.0" }');
+  world.programs.on('npx', {
+    writes: [{ path: '.rnstorybook/index.ts', content: INSTALLER_INDEX }],
+  });
+  world.programs.on('npm');
+
+  await liveWorkstation.installStorybook({
+    installerCommand: 'npx create-storybook@11.0.1',
+    command: 'npm i storybook@11.0.1',
+    projectRoot,
+    pnpmSettingsFile: path.join(projectRoot, 'pnpm-workspace.yaml'),
   });
 
-  it('a terminal driven by a coding agent counts as nobody at the keyboard', () => {
-    inAPersonsTerminal();
-    vi.stubEnv('CLAUDECODE', '1');
+  const { dependencies } = JSON.parse(
+    fs.readFileSync(path.join(projectRoot, 'package.json'), 'utf8')
+  );
+  expect(dependencies['@react-native-async-storage/async-storage']).toBe('2.2.0');
 
-    expect(liveWorkstation.somebodyIsAtTheKeyboard()).toBe(false);
+  // A registry that sends nothing for thirty seconds.
+  let asked = () => {};
+  const arrived = new Promise<void>((resolve) => (asked = resolve));
+  world.service.route('GET', `${PACKAGE}/2.2.0`, () => {
+    asked();
+    return new Promise<never>(() => {});
   });
+  world.clock.freeze('2026-01-01T00:00:00Z');
+  let ended = false;
+  const stalled = liveWorkstation.readAsyncStorageRelease('2.2.0').finally(() => (ended = true));
+  await arrived;
 
-  it("a person's terminal with no agent marker still counts as somebody at the keyboard", () => {
-    inAPersonsTerminal();
+  await world.clock.advance(29_000);
+  expect(ended).toBe(false);
+  await world.clock.advance(1_000);
 
-    expect(liveWorkstation.somebodyIsAtTheKeyboard()).toBe(true);
-  });
+  expect(await stalled).toBeNull();
 });

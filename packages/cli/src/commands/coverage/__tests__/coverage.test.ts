@@ -1,88 +1,89 @@
 /**
- * THE COVERAGE COMMAND - the component list is proven over a small shop app held in memory, and
- * `--props` over a small typed app held in memory, its types read by the repo's own TypeScript
- * through the seam's TypeScript 7 reader (one tsgo process for the whole file).
+ * `sherlo coverage`: the components no story file imports, and with `--props` the prop values no
+ * story file sets, read from the app's own source files and TypeScript.
  */
-import * as nativeTypeScript from 'typescript/unstable/sync';
-import { createVirtualFileSystem } from 'typescript/unstable/fs';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import stripAnsi from '../../../helpers/stripAnsi';
-import { renderCoverage } from '../../../render/coverage';
-import type { CoverageProps } from '../../../render/coverage';
-import { nativeComponentTypes } from '../../../seams/coverageScan';
-import type { OpenComponentTypes } from '../../../seams/coverageScan';
-import { componentGaps } from '../../../seams/componentGaps';
-import type { SourceFile } from '../../../seams/componentGaps';
-import { storyPropValues } from '../../../seams/storyPropValues';
+import fs from 'fs';
+import { createRequire } from 'module';
+import path from 'path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { openOutsideWorld, type OutsideWorld } from '../../../__tests__/outsideWorld';
+import { type ProjectFiles } from '../../../__tests__/outsideWorld/project';
+import start from '../../../start';
+
+let world: OutsideWorld;
+let argv: string[];
+
+beforeEach(async () => {
+  argv = process.argv;
+  world = await openOutsideWorld();
+});
+
+afterEach(async () => {
+  process.argv = argv;
+  await world.close();
+});
+
+function sherlo(...args: string[]) {
+  process.argv = ['node', 'sherlo', ...args];
+  return world.run(() => start());
+}
+
+/** What `--json` prints. */
+async function findings(...flags: string[]) {
+  const { exitCode, output } = await sherlo('coverage', '--json', ...flags);
+  expect(exitCode, output).toBe(0);
+  return JSON.parse(output.slice(output.indexOf('{')));
+}
 
 const component = (name: string) => `export function ${name}() {\n  return <View />;\n}\n`;
 
 /** A shop: a barrel, a wrapped component, a hook, an excluded story and screens with many imports. */
-const SHOP: SourceFile[] = [
-  { path: 'src/components/base/Button.tsx', text: component('Button') },
-  { path: 'src/components/base/Badge.tsx', text: component('Badge') },
-  {
-    path: 'src/components/base/Price.tsx',
-    text: "import { memo } from 'react';\nexport const Price = memo(() => <Text />);\n",
-  },
-  {
-    path: 'src/components/base/Search.tsx',
-    text: 'export default function Search() { return <View />; }',
-  },
-  { path: 'src/components/base/Cart.tsx', text: component('Cart') },
-  {
-    path: 'src/components/base/index.ts',
-    text: "export * from './Button';\nexport { default as Search } from './Search';\n",
-  },
-  { path: 'src/hooks/useCart.ts', text: 'export function useCart() { return 1; }' },
-  { path: 'src/utils/format.ts', text: 'export const format = () => <b />;' },
-  {
-    path: 'src/screens/Home.tsx',
-    text: [
-      "import { Button } from '@/components/base';",
-      "import { Badge } from '../components/base/Badge';",
-      "import { Price } from '../components/base/Price';",
-      "import { Search } from '../components/base';",
-      'export const Home = () => <View />;',
-    ].join('\n'),
-  },
-  {
-    path: 'src/screens/Details.tsx',
-    text: "import { Badge } from '../components/base/Badge';\nimport { Price } from '../components/base/Price';\nexport const Details = () => <View />;",
-  },
-  {
-    path: 'src/screens/Checkout.tsx',
-    text: "import { Price } from '../components/base/Price';\nexport const Checkout = () => <View />;",
-  },
-  {
-    path: 'src/components/base/Button.stories.tsx',
-    text: "import { Button } from './Button';\nexport default { component: Button };\nexport const Basic = {};",
-  },
-  {
-    path: 'src/components/base/Search.stories.tsx',
-    text: [
-      "import { Search } from './index';",
-      'const meta = { component: Search, parameters: { sherlo: { exclude: true } } };',
-      'export default meta;',
-      'export const Basic = {};',
-    ].join('\n'),
-  },
-  {
-    path: 'src/screens/Home.stories.tsx',
-    text: "import { Home } from './Home';\nexport default { component: Home };\nexport const Basic = {};",
-  },
-];
-
-const TSCONFIG = `{
+const SHOP: ProjectFiles = {
+  'tsconfig.json': `{
   // the shop's own tsconfig
   "compilerOptions": { "baseUrl": ".", "paths": { "@/*": ["src/*"], }, },
-}`;
+}`,
+  'src/components/base/Button.tsx': component('Button'),
+  'src/components/base/Badge.tsx': component('Badge'),
+  'src/components/base/Price.tsx':
+    "import { memo } from 'react';\nexport const Price = memo(() => <Text />);\n",
+  'src/components/base/Search.tsx': 'export default function Search() { return <View />; }',
+  'src/components/base/Cart.tsx': component('Cart'),
+  'src/components/base/index.ts':
+    "export * from './Button';\nexport { default as Search } from './Search';\n",
+  'src/hooks/useCart.ts': 'export function useCart() { return 1; }',
+  'src/utils/format.ts': 'export const format = () => <b />;',
+  'src/Broken.tsx': 'export const Broken = (( => <View />;',
+  'src/screens/Home.tsx': [
+    "import { Button } from '@/components/base';",
+    "import { Badge } from '../components/base/Badge';",
+    "import { Price } from '../components/base/Price';",
+    "import { Search } from '../components/base';",
+    'export const Home = () => <View />;',
+  ].join('\n'),
+  'src/screens/Details.tsx':
+    "import { Badge } from '../components/base/Badge';\nimport { Price } from '../components/base/Price';\nexport const Details = () => <View />;",
+  'src/screens/Checkout.tsx':
+    "import { Price } from '../components/base/Price';\nexport const Checkout = () => <View />;",
+  'src/components/base/Button.stories.tsx':
+    "import { Button } from './Button';\nexport default { component: Button };\nexport const Basic = {};",
+  'src/components/base/Search.stories.tsx': [
+    "import { Search } from './index';",
+    'const meta = { component: Search, parameters: { sherlo: { exclude: true } } };',
+    'export default meta;',
+    'export const Basic = {};',
+  ].join('\n'),
+  'src/screens/Home.stories.tsx':
+    "import { Home } from './Home';\nexport default { component: Home };\nexport const Basic = {};",
+};
 
-describe('sherlo coverage lists what no story covers', () => {
-  it('lists a component no story file imports, ranked by importing files', () => {
-    const { components, gaps } = componentGaps({ files: SHOP, tsconfig: TSCONFIG });
+describe('sherlo coverage', () => {
+  it('ranks the components no story imports by how many files import them', async () => {
+    world.project(SHOP);
 
-    // Hooks and utils are not components; a screen story's own imports are never followed.
+    const { components, gaps } = await findings();
+
+    // Hooks, utils and the file that does not parse are not components.
     expect(components).toBe(8);
     expect(gaps).toEqual([
       { name: 'Price', file: 'src/components/base/Price.tsx', importedBy: 3 },
@@ -94,249 +95,178 @@ describe('sherlo coverage lists what no story covers', () => {
     ]);
   });
 
-  it('carries on past a source file that does not parse', () => {
-    const broken = { path: 'src/Broken.tsx', text: 'export const Broken = (( => <View />;' };
+  it('counts a story that imports a component through a barrel', async () => {
+    world.project({
+      ...SHOP,
+      'src/components/base/Cart.stories.tsx':
+        "import { Cart } from '@/components/base/cart-barrel';\nexport default { component: Cart };\nexport const Basic = {};",
+      'src/components/base/cart-barrel/index.ts': "export { Cart } from '../Cart';",
+    });
 
-    expect(componentGaps({ files: [...SHOP, broken], tsconfig: TSCONFIG })).toEqual(
-      componentGaps({ files: SHOP, tsconfig: TSCONFIG })
-    );
+    const names = (await findings()).gaps.map((gap: { name: string }) => gap.name);
+
+    expect(names).not.toContain('Cart');
+    expect(names).toContain('Price');
   });
 
-  it('passes barrel re-exports when deciding a story imports a component', () => {
-    const { gaps } = componentGaps({ files: SHOP, tsconfig: TSCONFIG });
-    const names = gaps.map((gap) => gap.name);
+  it('marks a component as excluded when every story of its file is excluded', async () => {
+    world.project({
+      'Tag.tsx': component('Tag'),
+      'Tag.stories.tsx': [
+        "import { Tag } from './Tag';",
+        'export default { component: Tag };',
+        'export const A = { parameters: { sherlo: { exclude: true } } };',
+        'export const B = { parameters: { sherlo: { exclude: true } } };',
+      ].join('\n'),
+    });
 
-    // Button.stories imports Button directly and Home.stories imports Home; neither is a gap.
-    expect(names).not.toContain('Button');
-    expect(names).not.toContain('Home');
+    const { gaps } = await findings();
 
-    // A story that imports Cart through a barrel counts as importing Cart itself.
-    const throughBarrel = componentGaps({
-      files: [
-        ...SHOP,
-        {
-          path: 'src/components/base/Cart.stories.tsx',
-          text: "import { Cart } from '@/components/base/cart-barrel';\nexport default { component: Cart };\nexport const Basic = {};",
-        },
-        {
-          path: 'src/components/base/cart-barrel/index.ts',
-          text: "export { Cart } from '../Cart';",
-        },
-      ],
-      tsconfig: TSCONFIG,
-    }).gaps.map((gap) => gap.name);
-    expect(throughBarrel).not.toContain('Cart');
-    expect(throughBarrel).toContain('Price');
-  });
-
-  it('marks a gap only an excluded story imports', () => {
-    const { gaps } = componentGaps({ files: SHOP, tsconfig: TSCONFIG });
-
-    expect(gaps.filter((gap) => gap.excluded).map((gap) => gap.name)).toEqual(['Search']);
-
-    // Every story in a file carrying the flag excludes the file, with no flag on its meta.
-    const everyStory = componentGaps({
-      files: [
-        { path: 'Tag.tsx', text: component('Tag') },
-        {
-          path: 'Tag.stories.tsx',
-          text: [
-            "import { Tag } from './Tag';",
-            'export default { component: Tag };',
-            'export const A = { parameters: { sherlo: { exclude: true } } };',
-            'export const B = { parameters: { sherlo: { exclude: true } } };',
-          ].join('\n'),
-        },
-      ],
-    }).gaps;
-    expect(everyStory).toEqual([{ name: 'Tag', file: 'Tag.tsx', importedBy: 0, excluded: true }]);
+    expect(gaps).toEqual([{ name: 'Tag', file: 'Tag.tsx', importedBy: 0, excluded: true }]);
   });
 });
 
-/** A small app with typed props, read by the repo's own TypeScript standing in for the app's. */
-const ROOT = '/app';
 const COLORS = Array.from({ length: 12 }, (_, index) => `'c${index}'`).join(' | ');
-const TYPED_APP: SourceFile[] = [
+
+const COMPILER_OPTIONS =
+  '"compilerOptions": { "jsx": "preserve", "strict": true, "lib": ["es5"], "types": [] }';
+
+/** A small app with typed props. */
+const TYPED_APP: ProjectFiles = {
+  'tsconfig.json': `{ ${COMPILER_OPTIONS} }`,
+  'node_modules/react-native/index.d.ts':
+    'export type ViewProps = { testID?: string; accessible?: boolean };',
+  'src/Avatar.tsx': [
+    "import type { ViewProps } from 'react-native';",
+    "type Size = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'xxl';",
+    'export type AvatarProps = ViewProps & { size?: Size; isRound?: boolean; label: string };',
+    'export function Avatar(props: AvatarProps) { return null; }',
+  ].join('\n'),
+  'src/index.ts': "export * from './Avatar';",
+  'src/Badge.tsx':
+    "export const Badge = (props: { tone: 'info' | 'warn' | 'error'; isDot?: boolean }) => null;",
+  'src/helpers.tsx':
+    'import { Badge } from \'./Badge\';\nexport const WarnBadge = () => <Badge tone="warn" />;',
+  'src/Text.tsx': `export default function Text(props: { color?: ${COLORS}; weight?: 'light' | 'regular' | 'medium' | 'bold' }) { return null; }`,
+  'src/Tag.tsx': "export function Tag(props: { kind: 'a' | 'b' }) { return null; }",
+  'src/Avatar.stories.tsx': [
+    "import { Avatar } from './index';",
+    'const base = { size: "xl" };',
+    'const size = "xs";',
+    "const meta = { component: Avatar, args: { size: 'md' } } as const;",
+    'export default meta;',
+    "export const Large = { args: { size: 'lg', isRound: true, testID: 'avatar' } };",
+    'export const Spread = { args: { ...base, size } };',
+  ].join('\n'),
+  'src/Badge.stories.tsx': [
+    "import { Badge } from './Badge';",
+    "import { WarnBadge } from './helpers';",
+    'export default { component: Badge };',
+    'function Row() { return <Badge tone="info" isDot />; }',
+    "export const Basic = { render: () => <><Row /><Badge tone={'error'} /><WarnBadge /></> };",
+    'export const Hidden = {',
+    '  parameters: { sherlo: { exclude: true } },',
+    '  args: { isDot: false },',
+    '  render: () => <Badge tone="warn" />,',
+    '};',
+  ].join('\n'),
+  'src/TextHidden.stories.tsx': [
+    "import Text from './Text';",
+    "export default { component: Text, args: { weight: 'bold' }, parameters: { sherlo: { exclude: true } } };",
+    'export const Bold = {};',
+  ].join('\n'),
+  'src/Text.stories.tsx': [
+    '// Napisy - zażółć gęślą jaźń: text before the meta that is not ASCII.',
+    "import Text from './Text';",
+    "export default { component: Text, args: { weight: 'light', color: 'c0' } };",
+    "export const Regular = { args: { weight: 'regular' } };",
+    "export const Medium = { args: { weight: 'medium', color: 'c3' } };",
+  ].join('\n'),
+  'src/Tag.stories.tsx':
+    "import { Tag } from './Tag';\nexport default { component: Tag, args: { kind: 'a' } };\nexport const B = { args: { kind: 'b' } };",
+  'src/Made.stories.tsx':
+    "import { Tag } from './Tag';\nimport { makeMeta } from './meta';\nexport default makeMeta(Tag);",
+  'src/Broken.stories.tsx': 'export default { component: (( };',
+};
+
+/**
+ * The unset values: what `--props` finds in TYPED_APP. A spread, a variable, another file's helper
+ * and an excluded story set nothing; props from node_modules or of an open type are left out.
+ * Missing values keep the order the app's type declares them in.
+ */
+const UNSET = [
   {
-    path: 'node_modules/react-native/index.d.ts',
-    text: 'export type ViewProps = { testID?: string; accessible?: boolean };',
+    name: 'Avatar',
+    file: 'src/Avatar.tsx',
+    props: [
+      { prop: 'size', allowed: 6, set: 2, missing: ['"xs"', '"sm"', '"xl"', '"xxl"'] },
+      { prop: 'isRound', allowed: 2, set: 1, missing: ['false'] },
+    ],
   },
   {
-    path: 'src/Avatar.tsx',
-    text: [
-      "import type { ViewProps } from 'react-native';",
-      "type Size = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'xxl';",
-      'export type AvatarProps = ViewProps & { size?: Size; isRound?: boolean; label: string };',
-      'export function Avatar(props: AvatarProps) { return null; }',
-    ].join('\n'),
-  },
-  { path: 'src/index.ts', text: "export * from './Avatar';" },
-  {
-    path: 'src/Badge.tsx',
-    text: "export const Badge = (props: { tone: 'info' | 'warn' | 'error'; isDot?: boolean }) => null;",
+    name: 'Badge',
+    file: 'src/Badge.tsx',
+    props: [
+      { prop: 'tone', allowed: 3, set: 2, missing: ['"warn"'] },
+      { prop: 'isDot', allowed: 2, set: 1, missing: ['false'] },
+    ],
   },
   {
-    path: 'src/helpers.tsx',
-    text: 'import { Badge } from \'./Badge\';\nexport const WarnBadge = () => <Badge tone="warn" />;',
-  },
-  {
-    path: 'src/Text.tsx',
-    text: `export default function Text(props: { color?: ${COLORS}; weight?: 'light' | 'regular' | 'medium' | 'bold' }) { return null; }`,
-  },
-  { path: 'src/Tag.tsx', text: "export function Tag(props: { kind: 'a' | 'b' }) { return null; }" },
-  {
-    path: 'src/Avatar.stories.tsx',
-    text: [
-      "import { Avatar } from './index';",
-      'const base = { size: "xl" };',
-      'const size = "xs";',
-      "const meta = { component: Avatar, args: { size: 'md' } } as const;",
-      'export default meta;',
-      "export const Large = { args: { size: 'lg', isRound: true, testID: 'avatar' } };",
-      'export const Spread = { args: { ...base, size } };',
-    ].join('\n'),
-  },
-  {
-    path: 'src/Badge.stories.tsx',
-    text: [
-      "import { Badge } from './Badge';",
-      "import { WarnBadge } from './helpers';",
-      'export default { component: Badge };',
-      'function Row() { return <Badge tone="info" isDot />; }',
-      "export const Basic = { render: () => <><Row /><Badge tone={'error'} /><WarnBadge /></> };",
-      'export const Hidden = {',
-      '  parameters: { sherlo: { exclude: true } },',
-      '  args: { isDot: false },',
-      '  render: () => <Badge tone="warn" />,',
-      '};',
-    ].join('\n'),
-  },
-  {
-    path: 'src/TextHidden.stories.tsx',
-    text: [
-      "import Text from './Text';",
-      "export default { component: Text, args: { weight: 'bold' }, parameters: { sherlo: { exclude: true } } };",
-      'export const Bold = {};',
-    ].join('\n'),
-  },
-  {
-    path: 'src/Text.stories.tsx',
-    text: [
-      '// Napisy - zażółć gęślą jaźń: text before the meta that is not ASCII.',
-      "import Text from './Text';",
-      "export default { component: Text, args: { weight: 'light', color: 'c0' } };",
-      "export const Regular = { args: { weight: 'regular' } };",
-      "export const Medium = { args: { weight: 'medium', color: 'c3' } };",
-    ].join('\n'),
-  },
-  {
-    path: 'src/Tag.stories.tsx',
-    text: "import { Tag } from './Tag';\nexport default { component: Tag, args: { kind: 'a' } };\nexport const B = { args: { kind: 'b' } };",
-  },
-  {
-    path: 'src/Made.stories.tsx',
-    text: "import { Tag } from './Tag';\nimport { makeMeta } from './meta';\nexport default makeMeta(Tag);",
+    name: 'Text',
+    file: 'src/Text.tsx',
+    props: [
+      // More than 10 values are only counted.
+      { prop: 'color', allowed: 12, set: 2 },
+      { prop: 'weight', allowed: 4, set: 3, missing: ['"bold"'] },
+    ],
   },
 ];
 
-describe('sherlo coverage --props lists the prop values no story file sets', () => {
-  let types: OpenComponentTypes;
-  let found: CoverageProps;
-  const propsOf = (name: string) => found.components.find((entry) => entry.name === name)?.props;
+/** Stands the app in a project whose own `typescript` is this package of the repository. */
+function typedProject(typescript: 'typescript' | 'typescript-5', files = TYPED_APP): void {
+  const root = world.project(files);
+  const installed = createRequire(__filename).resolve(`${typescript}/package.json`);
+  fs.symlinkSync(path.dirname(installed), path.join(root, 'node_modules', 'typescript'), 'dir');
+}
 
-  beforeAll(() => {
-    const files = Object.fromEntries(
-      [
-        {
-          path: 'tsconfig.json',
-          text: '{ "compilerOptions": { "jsx": "preserve", "strict": true } }',
-        },
-        ...TYPED_APP,
-      ].map((file) => [`${ROOT}/${file.path}`, file.text])
-    );
-    types = nativeComponentTypes(nativeTypeScript, {
-      root: ROOT,
-      fs: createVirtualFileSystem(files),
-    });
-    found = storyPropValues({ files: TYPED_APP, types });
+describe('sherlo coverage --props', () => {
+  it.each([
+    { version: 'TypeScript 7', typescript: 'typescript' as const },
+    { version: 'a TypeScript older than 7', typescript: 'typescript-5' as const },
+  ])('lists the prop values no story file sets, read with $version', async ({ typescript }) => {
+    typedProject(typescript);
+
+    const { props } = await findings('--props');
+
+    expect(props.components).toEqual(UNSET);
   });
 
-  afterAll(() => types?.close());
-
-  it("counts a prop value a story's args set", () => {
-    // The meta's `md` and a story's `lg` and `true` count; a spread and a variable are not read,
-    // and props inherited from node_modules (`testID`) or of an open type (`label`) are left out.
-    // Missing values keep the order the `Size` alias declares them in, never the checker's.
-    expect(found.storyFiles).toBe(6);
-    expect(found.components.find((entry) => entry.name === 'Avatar')).toEqual({
-      name: 'Avatar',
-      file: 'src/Avatar.tsx',
-      props: [
-        { prop: 'size', allowed: 6, set: 2, missing: ['"xs"', '"sm"', '"xl"', '"xxl"'] },
-        { prop: 'isRound', allowed: 2, set: 1, missing: ['false'] },
-      ],
-    });
-  });
-
-  it('counts a prop value written on the component inside its story file', () => {
-    // `tone="info"` and `isDot` in a render function of the file, and `tone={'error'}` in a story.
-    expect(propsOf('Badge')).toEqual([
-      { prop: 'tone', allowed: 3, set: 2, missing: ['"warn"'] },
-      { prop: 'isDot', allowed: 2, set: 1, missing: ['false'] },
-    ]);
-  });
-
-  it('carries on past a story file that does not parse', () => {
-    const broken = { path: 'src/Broken.stories.tsx', text: 'export default { component: (( };' };
-
-    const withBroken = storyPropValues({ files: [...TYPED_APP, broken], types });
-
-    expect(withBroken.components).toEqual(found.components);
-  });
-
-  it('does not follow a helper defined in another file', () => {
-    // WarnBadge, from helpers.tsx, sets `tone="warn"`: the story file draws it, and it still counts
-    // as not set.
-    expect(propsOf('Badge')?.find((finding) => finding.prop === 'tone')?.missing).toEqual([
-      '"warn"',
-    ]);
-  });
-
-  it('does not count a value that only an excluded story sets', () => {
-    // Badge's excluded `Hidden` story sets `isDot: false` and draws `tone="warn"`, and the excluded
-    // TextHidden file sets `weight: 'bold'`: none of them counts as set.
-    expect(propsOf('Badge')).toEqual([
-      { prop: 'tone', allowed: 3, set: 2, missing: ['"warn"'] },
-      { prop: 'isDot', allowed: 2, set: 1, missing: ['false'] },
-    ]);
-    expect(propsOf('Text')?.find((finding) => finding.prop === 'weight')?.missing).toEqual([
-      '"bold"',
-    ]);
-  });
-
-  it('lists missing values of a prop with at most 10 values', () => {
-    expect(propsOf('Text')?.find((finding) => finding.prop === 'weight')).toEqual({
-      prop: 'weight',
-      allowed: 4,
-      set: 3,
-      missing: ['"bold"'],
-    });
-    // Every value of Tag's `kind` is set, so Tag is not listed; a file whose default export is
-    // not an object literal is read for nothing.
-    expect(found.components.map((entry) => entry.name)).toEqual(['Avatar', 'Badge', 'Text']);
-  });
-
-  it('shows a count line for a prop with more than 10 values', () => {
-    expect(propsOf('Text')?.find((finding) => finding.prop === 'color')).toEqual({
-      prop: 'color',
-      allowed: 12,
-      set: 2,
+  it('reads the story files an older TypeScript finds left out of tsconfig.json', async () => {
+    typedProject('typescript-5', {
+      ...TYPED_APP,
+      'tsconfig.json': `{ ${COMPILER_OPTIONS}, "exclude": ["**/*.stories.tsx"] }`,
     });
 
-    const lines = renderCoverage({ findings: { components: 0, gaps: [], props: found } }).map(
-      stripAnsi
-    );
-    expect(lines).toContain('    color   2 of 12 set');
-    expect(lines).toContain('    weight  3 of 4 set   missing "bold"');
+    const { props } = await findings('--props');
+
+    expect(props.components).toEqual(UNSET);
+  });
+
+  it('prints a count for a prop of many values and the missing ones for a short prop', async () => {
+    typedProject('typescript-5');
+
+    const { output } = await sherlo('coverage', '--props');
+
+    expect(output).toContain('    color   2 of 12 set\n');
+    expect(output).toContain('    weight  3 of 4 set   missing "bold"');
+  });
+
+  it('refuses in an app that has no TypeScript', async () => {
+    world.project(TYPED_APP);
+
+    const { exitCode, output } = await sherlo('coverage', '--props');
+
+    expect(exitCode).not.toBe(0);
+    expect(output).toContain("`--props` needs the app's TypeScript");
   });
 });

@@ -1,6 +1,6 @@
 /**
  * Files a native build writes inside the folders the base fingerprint hashes (./baseFingerprint
- * hands them to `@expo/fingerprint` as `ignorePaths`; tested in ./__tests__/baseFingerprint). A
+ * hands them to `@expo/fingerprint` as `ignorePaths`; tested in ./__tests__/fingerprintValue). A
  * clean checkout has none of them and a built tree has them, often with the machine's toolchain
  * inside - so without this, a fingerprint taken after a build, or on a machine that built before,
  * differs from one taken on a fresh install of the same tree, and an unchanged project keys the
@@ -35,6 +35,9 @@ export const WRITTEN_BY_A_BUILD = [
   // CocoaPods prepare commands that generate sources inside the package
   '**/node_modules/expo-sqlite/ios/sqlite3.[ch]',
   '**/node_modules/expo-updates/ios/EXUpdates/BSPatch/bspatch.c',
+  // masked-view's own build.gradle rewrites its manifest, with or without the `package` name,
+  // to what the project's Android Gradle plugin asks for
+  '**/node_modules/@react-native-masked-view/masked-view/android/src/main/AndroidManifest.xml',
   // Node addons are compiled for the installing machine
   '**/node_modules/**/*.node',
   // Xcode's per-user schemes and scheme list, written under the user's name on the machine that

@@ -14,12 +14,7 @@ import listProjectsRequest from '../../seams/listProjectsRequest';
 import createTeamRequest from '../../seams/createTeamRequest';
 import listTeamsRequest from '../../seams/listTeamsRequest';
 import refuseFailedServiceCall from '../../commands/init/project/refuseFailedServiceCall';
-import {
-  AccountDisabledError,
-  errorOfScriptedType,
-  errorTypesOfClientError,
-  isAccountDisabled,
-} from '../accountDisabled';
+import { AccountDisabledError } from '../accountDisabled';
 import handleClientError from '../../commands/shared/handleClientError';
 
 chalk.level = 0;
@@ -99,18 +94,6 @@ describe('a disabled account stops every command', () => {
     await expect(handleClientError(new AccountDisabledError())).rejects.toThrow(SIGNED_LINE);
   });
 
-  it('reads a refusal of a token as a refused token, not as a disabled account', async () => {
-    fetchMock.mockResolvedValue({
-      status: 200,
-      ok: true,
-      json: async () => ({ errors: [{ errorType: 'Unauthorized' }] }),
-    });
-
-    await expect(
-      postGraphql({ endpointUrl: 'x', apiToken: 't', query: 'query q { q }', variables: {} })
-    ).rejects.toThrow('Authentication failed');
-  });
-
   it('only the two doors to the server turn AccountDisabled into an error', () => {
     const allowedPlaces: Record<string, string> = {
       'helpers/accountDisabled.ts':
@@ -148,30 +131,5 @@ describe('a disabled account stops every command', () => {
         /AccountDisabledError|letAccountDisabledThrough|Your Sherlo account is disabled|ACCOUNT_DISABLED_MESSAGE/
       )
     ).toEqual(Object.keys(allowedPlaces).sort());
-  });
-
-  it('carries the one signed line, unreported, so the top-level catch prints it as it is', () => {
-    const error = new AccountDisabledError();
-
-    expect(error.message).toContain(SIGNED_LINE);
-    expect(error).toMatchObject({ skipReporting: true });
-  });
-
-  it('names the disabled-account error so a log tells it from a plain error', () => {
-    expect(new AccountDisabledError().name).toBe('AccountDisabledError');
-  });
-
-  it('names the error types of an sdk client error, bare or inside graphQLErrors', () => {
-    expect(
-      errorTypesOfClientError({ errorType: 'A', graphQLErrors: [{ errorType: 'B' }] })
-    ).toEqual(['A', 'B']);
-    expect(errorTypesOfClientError(undefined)).toEqual([undefined]);
-    expect(isAccountDisabled(['Other', 'AccountDisabled'])).toBe(true);
-    expect(isAccountDisabled([undefined, 'Other'])).toBe(false);
-  });
-
-  it('raises a scripted error type of a pose as the real requests do', () => {
-    expect(errorOfScriptedType('AccountDisabled')).toBeInstanceOf(AccountDisabledError);
-    expect(errorOfScriptedType('boom').message).toBe('boom');
   });
 });

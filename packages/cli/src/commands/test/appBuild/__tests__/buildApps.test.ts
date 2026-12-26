@@ -1,844 +1,549 @@
 /**
- * `sherlo test` and `sherlo build` build the app on this machine (../buildApps): the machine checks,
- * the local build cache, `expo prebuild`, the order of the builds and a failed one - over a fake
- * app builder seam, so nothing here compiles, and every answer the machine could give is the
- * test's own.
+ * `sherlo test` and `sherlo build` building the app on this machine: what is refused before any
+ * build, what the local build cache serves, and what a person reads when a build fails. Gradle,
+ * Xcode, CocoaPods, Java and Expo are faked programs; the builder that starts them is the real one.
  */
 import fs from 'fs';
-import os from 'os';
 import path from 'path';
-import type { Platform } from '@sherlo/api-types';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { captureTranscript } from '../../../../seams/transcriptSink';
-import { type AppBuilder, installAppBuilder } from '../../../../seams/appBuilder';
-import { installBundler, posedBundler, type PosedBundle } from '../../../../seams/bundler';
-import { installNativeBuild, type NativeBuild } from '../../../../seams/nativeBuild';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import {
+  APP_EXTENSION_PRODUCT_TYPE,
+  pbxprojWith,
+} from '../../../../../../react-native-storybook/src/__tests__/xcodeProjectFixture';
+import { APPLICATION_PRODUCT_TYPE } from '../../../../../../react-native-storybook/metro/xcodeProject';
+import { openOutsideWorld, type OutsideWorld } from '../../../../__tests__/outsideWorld';
+import { writeFiles, type ProjectFiles } from '../../../../__tests__/outsideWorld/project';
+import type { BuildSettings } from '../../../../helpers/buildSettings';
 import type { BaseFingerprints } from '../../../../helpers/fingerprint';
-import uploadOrReuseBuildsAndRunTests, {
-  type PushEffects,
-} from '../../uploadOrReuseBuildsAndRunTests';
-import { cacheKeyOf } from '../appBuildCacheKeys';
-import { buildApps, type PlatformToBuild } from '../buildApps';
-import { type BuildSettings, buildSettingsDigest } from '../../../../helpers/buildSettings';
-import { localBuildCacheFolder, makeProjectSherloFolder } from '../../../../seams/cacheFolder';
+import { installedVersionOf } from '../../../../helpers/fingerprint/installedVersion';
+import { schemeXmlWith } from '../../../../seams/__tests__/xcodeSchemeFixture';
+import { buildApps, changesSinceStoredBuild, type PlatformToBuild } from '..';
 
-const FINGERPRINT = 'a067c443815d678ab7dbd35a9e4e3b62ff6ec2b7eb803af2e09255c94198cc5d';
-
-/** A Mac with every tool, an iOS workspace with one scheme, and nothing in the cache. */
-function fakeBuilder(answers: Partial<AppBuilder> = {}) {
-  const builder = {
-    hostSystem: vi.fn(() => 'macos' as const),
-    hasTool: vi.fn(async () => true),
-    javaVersion: vi.fn(async () => 17),
-    listIosSchemes: vi.fn(async () => ['Storefront']),
-    readIosAppTarget: vi.fn(async () => null),
-    listAndroidFlavorTasks: vi.fn(async () => []),
-    findCachedBuild: vi.fn<AppBuilder['findCachedBuild']>(async () => null),
-    keepInCache: vi.fn(async () => undefined),
-    generateNativeFolder: vi.fn(async () => undefined),
-    compile: vi.fn(async ({ platform }: { platform: Platform }) => ({
-      ok: true as const,
-      path: `/built/${platform}`,
-      sizeMb: '53.90',
-      seconds: 88,
-      podFilesChanged: [],
-    })),
-    hasEasProgram: vi.fn(async () => true),
-    startEasBuild: vi.fn(async () => {
-      throw new Error('no EAS build here');
-    }),
-    easUploadRoot: vi.fn((projectRoot: string) => projectRoot),
-    readEasUploadFile: vi.fn(() => undefined),
-    hashNativeFolderFiles: vi.fn(async () => []),
-    // A test's own answers are spied on too, so it can ask what was called.
-    ...Object.fromEntries(Object.entries(answers).map(([name, answer]) => [name, vi.fn(answer)])),
-  };
-  uninstallBuilder = installAppBuilder(builder as AppBuilder);
-  return builder;
-}
-
-let uninstallBuilder: () => void = () => undefined;
-let uninstallNativeBuild: () => void = () => undefined;
-let uninstallBundler: () => void = () => undefined;
-let uninstallNoFingerprint: () => void = () => undefined;
+let world: OutsideWorld;
 let projectRoot: string;
+const realPlatform = Object.getOwnPropertyDescriptor(process, 'platform')!;
 
-beforeEach(() => {
-  projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sherlo-build-apps-'));
-  // A build can fingerprint the tree it left; unless a test answers that, it finds no fingerprint.
-  const computeFingerprint = async () => ({ android: { hash: null }, ios: { hash: null } });
-  uninstallNoFingerprint = installNativeBuild({ computeFingerprint } as unknown as NativeBuild);
-  vi.spyOn(process, 'exit').mockImplementation((code?: number | string | null) => {
-    throw new Error(`process.exit(${code})`);
+const setPlatform = (value: string) =>
+  Object.defineProperty(process, 'platform', { ...realPlatform, value });
+
+beforeEach(async () => {
+  world = await openOutsideWorld();
+  setPlatform('darwin');
+});
+
+afterEach(async () => {
+  Object.defineProperty(process, 'platform', realPlatform);
+  await world.close();
+});
+
+const APK_FOLDER = 'app/build/outputs/apk/release';
+
+/** A project with both native folders, on a Mac that has every tool. */
+function machine(files: ProjectFiles = {}, options: { git?: boolean } = {}) {
+  projectRoot = world.project(
+    { 'android/gradle.properties': '', 'ios/Podfile': '', ...files },
+    { gradlew: true, ...options }
+  );
+  const javaHome = path.join(world.root, 'jdk');
+  process.env.JAVA_HOME = javaHome;
+  world.programs.placeIn(path.join(javaHome, 'bin'), 'java');
+  world.programs.on('java', { stderr: 'openjdk version "17.0.1"' });
+  world.programs.on('gradlew', {
+    writes: [
+      {
+        path: `${APK_FOLDER}/output-metadata.json`,
+        content: JSON.stringify({ elements: [{ outputFile: 'app-release.apk' }] }),
+      },
+      { path: `${APK_FOLDER}/app-release.apk`, content: 'apk' },
+    ],
   });
-});
-
-afterEach(() => {
-  uninstallBuilder();
-  uninstallNativeBuild();
-  uninstallNativeBuild = () => undefined;
-  uninstallBundler();
-  uninstallBundler = () => undefined;
-  uninstallNoFingerprint();
-  vi.restoreAllMocks();
-  vi.unstubAllEnvs();
-  fs.rmSync(projectRoot, { recursive: true, force: true });
-});
-
-function build({
-  toBuild,
-  settings = {},
-  command = 'test',
-  cacheDirFlag,
-  fingerprints = { android: { hash: FINGERPRINT }, ios: { hash: FINGERPRINT } },
-}: {
-  toBuild: PlatformToBuild[];
-  settings?: BuildSettings;
-  command?: 'test' | 'build';
-  cacheDirFlag?: string;
-  fingerprints?: BaseFingerprints;
-}) {
-  return buildApps({
-    projectRoot,
-    toBuild,
-    settings,
-    fingerprints,
-    command,
-    storedPlatformRows: [],
-    ...(cacheDirFlag ? { cacheDirFlag } : {}),
+  world.programs.on('pod');
+  world.programs.on('xcodebuild');
+  answerSchemes(['MyApp']);
+  const products = path.join(world.root, 'products');
+  writeFiles(products, { 'MyApp.app/main.jsbundle': 'bundle' });
+  world.programs.on('xcodebuild', {
+    argsInclude: '-showBuildSettings',
+    stdout: JSON.stringify([
+      {
+        buildSettings: {
+          WRAPPER_NAME: 'MyApp.app',
+          TARGET_BUILD_DIR: products,
+          PLATFORM_NAME: 'iphonesimulator',
+        },
+      },
+    ]),
   });
 }
 
-const ANDROID: PlatformToBuild[] = [{ platform: 'android' }];
-const IOS: PlatformToBuild[] = [{ platform: 'ios' }];
-const BOTH: PlatformToBuild[] = [{ platform: 'android' }, { platform: 'ios' }];
+function answerSchemes(schemes: string[], argsInclude: string[] = []) {
+  world.programs.on('xcodebuild', {
+    argsInclude: ['-list', ...argsInclude],
+    stdout: JSON.stringify({ workspace: { schemes } }),
+  });
+}
 
-/** What the fingerprint answers when it cannot be computed on either platform. */
-const NO_FINGERPRINT: BaseFingerprints = {
-  android: { hash: null, debugMessage: '@expo/fingerprint returned an empty hash' },
-  ios: { hash: null, debugMessage: '@expo/fingerprint returned an empty hash' },
+/** The project files of an app target named MyApp, built by its own shared scheme. */
+function xcodeProject(configurations: string[], schemes = ['MyApp']): ProjectFiles {
+  return {
+    'ios/App.xcodeproj/project.pbxproj': pbxprojWith([
+      { name: 'MyApp', productType: APPLICATION_PRODUCT_TYPE, configurations },
+      { name: 'Widget', productType: APP_EXTENSION_PRODUCT_TYPE, configurations },
+    ]),
+    ...Object.fromEntries(
+      schemes.map((scheme) => [
+        `ios/App.xcodeproj/xcshareddata/xcschemes/${scheme}.xcscheme`,
+        schemeXmlWith([0], configurations[configurations.length - 1]),
+      ])
+    ),
+  };
+}
+
+const fingerprintsOf = (hash: string | null): BaseFingerprints => {
+  const one = hash ? { hash } : { hash: null, debugMessage: 'no fingerprint' };
+  return { android: one, ios: one };
 };
 
-describe('sherlo test builds the app on this machine', () => {
-  it('refuses iOS on a machine that is not a Mac, naming --platform android here and --platform ios on a Mac', async () => {
-    const builder = fakeBuilder({ hostSystem: () => 'linux' });
-
-    await expect(build({ toBuild: IOS })).rejects.toThrow(
-      /iOS builds need macOS[\s\S]*`npx sherlo test --platform android` here and `npx sherlo test --platform ios` on a Mac/
-    );
-    expect(builder.compile).not.toHaveBeenCalled();
-  });
-
-  it('refuses iOS when Xcode is not found, naming xcode-select', async () => {
-    const builder = fakeBuilder({ hasTool: async (tool) => tool !== 'xcode' });
-
-    await expect(build({ toBuild: IOS })).rejects.toThrow(
-      /Xcode was not found[\s\S]*sudo xcode-select -s \/Applications\/Xcode\.app/
-    );
-    expect(builder.compile).not.toHaveBeenCalled();
-  });
-
-  it('refuses a workspace with several iOS schemes and none named, listing them and the config line that names one', async () => {
-    fakeBuilder({ listIosSchemes: async () => ['Storefront', 'StorefrontStaging'] });
-
-    await expect(build({ toBuild: IOS })).rejects.toThrow(
-      /the workspace has Storefront and StorefrontStaging\.\nName one in sherlo\.config\.json: "build": \{ "ios": \{ "scheme": "Storefront" \} \}/
-    );
-  });
-
-  it("the app's own scheme is built, never a pod's", async () => {
-    const target = {
-      appSchemes: ['Storefront', 'StorefrontStaging'],
-      configurations: ['Debug', 'Release'],
-      archiveConfiguration: 'Release',
-    };
-    // A pod scheme that sorts first is no scheme the refusal offers as an example.
-    fakeBuilder({
-      listIosSchemes: async () => ['amplitude-plugin', 'Storefront', 'StorefrontStaging'],
-      readIosAppTarget: async () => target,
-    });
-    await expect(build({ toBuild: IOS })).rejects.toThrow(
-      /"build": \{ "ios": \{ "scheme": "Storefront" \} \}/
-    );
-
-    // With one app scheme among them, that one is built.
-    const builder = fakeBuilder({
-      listIosSchemes: async () => ['amplitude-plugin', 'Storefront'],
-      readIosAppTarget: async () => ({ ...target, appSchemes: ['Storefront'] }),
-    });
-    await build({ toBuild: IOS });
-    expect(builder.compile).toHaveBeenCalledWith(
-      expect.objectContaining({ ios: expect.objectContaining({ scheme: 'Storefront' }) })
-    );
-  });
-
-  it('refuses an Android app with product flavors and no build.android.task, listing the flavor tasks, before Gradle starts', async () => {
-    const tasks = [':app:assembleDevRelease', ':app:assembleProdRelease'];
-    const builder = fakeBuilder({ listAndroidFlavorTasks: vi.fn(async () => tasks) });
-
-    await expect(build({ toBuild: ANDROID })).rejects.toThrow(
-      /Set build\.android\.task[\s\S]*:app:assembleDevRelease\n\s*:app:assembleProdRelease/
-    );
-    expect(builder.compile).not.toHaveBeenCalled();
-    expect(builder.listAndroidFlavorTasks).toHaveBeenCalledTimes(1);
-
-    await expect(
-      build({ toBuild: ANDROID, settings: { android: { task: tasks[0] } } })
-    ).resolves.toBeDefined();
-    expect(builder.listAndroidFlavorTasks).toHaveBeenCalledTimes(1);
-  });
-
-  it('refuses a build.ios.configuration the app target lacks, listing the ones it has, before Xcode starts', async () => {
-    const appTarget = {
-      appSchemes: ['Storefront'],
-      configurations: ['DEV.DEBUG', 'DEV.RELEASE'],
-      archiveConfiguration: 'DEV.RELEASE',
-    };
-    const builder = fakeBuilder({ readIosAppTarget: async () => appTarget });
-
-    await expect(
-      build({ toBuild: IOS, settings: { ios: { configuration: 'Release' } } })
-    ).rejects.toThrow(
-      `Can't pick an iOS configuration: the app has no "Release". It has DEV.DEBUG, DEV.RELEASE.`
-    );
-    expect(builder.compile).not.toHaveBeenCalled();
-
-    // The name is matched without regard to case, and Xcode gets the app's own spelling.
-    await build({ toBuild: IOS, settings: { ios: { configuration: 'dev.release' } } });
-    expect(builder.compile).toHaveBeenCalledWith(
-      expect.objectContaining({ ios: { scheme: 'Storefront', configuration: 'DEV.RELEASE' } })
-    );
-  });
-
-  it('refuses Android when no Java is found, naming JDK 17 and JAVA_HOME', async () => {
-    fakeBuilder({ javaVersion: async () => null });
-
-    await expect(build({ toBuild: ANDROID })).rejects.toThrow(
-      /no Java was found\.\nInstall JDK 17 or newer, or point JAVA_HOME at one\./
-    );
-  });
-
-  it('refuses Android on a Java older than 17, naming the version it found', async () => {
-    fakeBuilder({ javaVersion: async () => 11 });
-
-    await expect(build({ toBuild: ANDROID })).rejects.toThrow(
-      /Java 11 was found, and the build needs 17 or newer/
-    );
-  });
-
-  it('refuses Android when no Android SDK is found, naming ANDROID_HOME and sdk.dir', async () => {
-    fakeBuilder({ hasTool: async (tool) => tool !== 'android-sdk' });
-
-    await expect(build({ toBuild: ANDROID })).rejects.toThrow(
-      /no Android SDK was found\.\nSet ANDROID_HOME, or add sdk\.dir to android\/local\.properties\./
-    );
-  });
-
-  it('checks the machine for every platform before the first build starts', async () => {
-    // Android could build; iOS cannot. Android, first in line, must not be compiled.
-    const builder = fakeBuilder({ hasTool: async (tool) => tool !== 'xcode' });
-
-    await expect(build({ toBuild: BOTH })).rejects.toThrow(/Xcode was not found/);
-    expect(builder.findCachedBuild).not.toHaveBeenCalled();
-    expect(builder.compile).not.toHaveBeenCalled();
-  });
-
-  it('keys the local build cache by the platform, the base fingerprint and the build settings', async () => {
-    const settings: BuildSettings = { env: { STORYBOOK: '1' } };
-    const builder = fakeBuilder();
-
-    await build({ toBuild: BOTH, settings });
-
-    const keys = builder.findCachedBuild.mock.calls.map(([{ cacheKey }]) => cacheKey);
-    expect(keys).toEqual([
-      `android-${FINGERPRINT}-${buildSettingsDigest(settings, 'android').slice(0, 12)}-arm64-v8a-x86_64`,
-      `ios-${FINGERPRINT}-${buildSettingsDigest(settings, 'ios').slice(0, 12)}`,
-    ]);
-    expect(keys[0]).toMatch(/^android-[0-9a-f]{64}-[0-9a-f]{12}-arm64-v8a-x86_64$/);
-    expect(builder.keepInCache).toHaveBeenCalledWith(
-      expect.objectContaining({ platform: 'android', cacheKey: keys[0], path: '/built/android' })
-    );
-  });
-
-  it('takes an app build from the local build cache and compiles nothing', async () => {
-    const builder = fakeBuilder({
-      findCachedBuild: async () => '/cache/build-cache/android-key/app-release.apk',
-    });
-
-    const { appBuildPaths } = await build({ toBuild: ANDROID, command: 'build' });
-
-    expect(appBuildPaths).toEqual({ android: '/cache/build-cache/android-key/app-release.apk' });
-    expect(builder.compile).not.toHaveBeenCalled();
-    expect(builder.generateNativeFolder).not.toHaveBeenCalled();
-    expect(builder.keepInCache).not.toHaveBeenCalled();
-  });
-
-  it('also keeps the app build under the fingerprint taken after pod install when the install changed files', async () => {
-    const afterInstall = 'b'.repeat(64);
-    const builder = fakeBuilder({
-      compile: async () => ({
-        ok: true as const,
-        path: '/built/ios',
-        sizeMb: '53.90',
-        seconds: 88,
-        podFilesChanged: [],
-        podInstallChangedFiles: true,
-      }),
-    });
-    const computeFingerprint = vi.fn(async () => ({
-      android: { hash: null },
-      ios: { hash: afterInstall },
-    }));
-    uninstallNativeBuild = installNativeBuild({ computeFingerprint } as unknown as NativeBuild);
-
-    await build({ toBuild: IOS });
-
-    const keyAfter = (baseFingerprint: string) =>
-      cacheKeyOf({ baseFingerprint, platform: 'ios', settings: {} });
-    expect(computeFingerprint).toHaveBeenCalledWith(projectRoot, 'test');
-    const kept = (
-      builder.keepInCache.mock.calls as unknown as [{ cacheKey: string; path: string }][]
-    ).map(([call]) => call);
-    expect(kept.map((call) => call.cacheKey)).toEqual([
-      keyAfter(FINGERPRINT),
-      keyAfter(afterInstall),
-    ]);
-    expect(kept.map((call) => call.path)).toEqual(['/built/ios', '/built/ios']);
-  });
-
-  it('computes no second fingerprint when pod install changed nothing', async () => {
-    const builder = fakeBuilder();
-    const computeFingerprint = vi.fn();
-    uninstallNativeBuild = installNativeBuild({ computeFingerprint } as unknown as NativeBuild);
-
-    await build({ toBuild: IOS });
-
-    expect(computeFingerprint).not.toHaveBeenCalled();
-    expect(builder.keepInCache).toHaveBeenCalledTimes(1);
-  });
-
-  // The first run's fingerprint was taken before its build; the retry's is taken over the tree the
-  // build left (a rewritten Podfile.lock), so the build must be kept under that one too. The
-  // project's own command says nothing of what it rewrote, so its tree is always asked again.
-  it('a push that failed after its build, run again on the unchanged tree, takes the app build from the cache', async () => {
-    const afterTheBuild = 'c'.repeat(64);
-    const roads: [string, BuildSettings, { podInstallChangedFiles?: true }][] = [
-      ["Sherlo's build, whose pod install changed files", {}, { podInstallChangedFiles: true }],
-      [
-        "the project's own command",
-        { ios: { command: 'fastlane sherlo', output: 'App.tar.gz' } },
-        {},
-      ],
-    ];
-    for (const [road, settings, install] of roads) {
-      const cache = new Map<string, string>();
-      const builder = fakeBuilder({
-        findCachedBuild: async ({ cacheKey }) => cache.get(cacheKey) ?? null,
-        keepInCache: async ({ cacheKey, path: appPath }) => void cache.set(cacheKey, appPath),
-        compile: async () => ({
-          ok: true as const,
-          path: '/built/ios',
-          sizeMb: '53.90',
-          seconds: 88,
-          podFilesChanged: [],
-          ...install,
-        }),
-      });
-      const computeFingerprint = vi.fn(async () => ({
-        android: { hash: null },
-        ios: { hash: afterTheBuild },
-      }));
-      uninstallNativeBuild = installNativeBuild({ computeFingerprint } as unknown as NativeBuild);
-
-      // The push fails after this, so nothing of it reaches Sherlo; the retry asks the cache again.
-      await build({ toBuild: IOS, settings });
-      const retry = await build({
-        toBuild: IOS,
-        settings,
-        fingerprints: { android: { hash: null }, ios: { hash: afterTheBuild } },
-      });
-
-      expect(retry.madeBy, road).toEqual({ ios: 'build-cache' });
-      expect(retry.appBuildPaths, road).toEqual({ ios: '/built/ios' });
-      expect(builder.compile, road).toHaveBeenCalledTimes(1);
-      uninstallBuilder();
-      uninstallNativeBuild();
-    }
-  });
-
-  // Two trees with no fingerprint would share one key, so the cache could serve the other's app.
-  it('with no fingerprint the app is built fresh, and the build cache is neither read nor kept', async () => {
-    const builder = fakeBuilder({
-      findCachedBuild: async () => '/cache/build-cache/another-tree/app-release.apk',
-      compile: async ({ platform }: { platform: Platform }) => ({
-        ok: true as const,
-        path: `/built/${platform}`,
-        sizeMb: '53.90',
-        seconds: 88,
-        podFilesChanged: [],
-        podInstallChangedFiles: true,
-      }),
-    });
-    const computeFingerprint = vi.fn();
-    uninstallNativeBuild = installNativeBuild({ computeFingerprint } as unknown as NativeBuild);
-
-    const { appBuildPaths, madeBy } = await build({ toBuild: BOTH, fingerprints: NO_FINGERPRINT });
-
-    expect(appBuildPaths).toEqual({ android: '/built/android', ios: '/built/ios' });
-    expect(madeBy).toEqual({ android: 'compiled', ios: 'compiled' });
-    expect(builder.findCachedBuild).not.toHaveBeenCalled();
-    expect(builder.keepInCache).not.toHaveBeenCalled();
-    expect(computeFingerprint).not.toHaveBeenCalled();
-  });
-
-  // No bundle can be spliced without a base to name, and the app was just built from this tree, so
-  // the JS bundle inside it is the project's own: the push goes on with it, saying why.
-  it("with no fingerprint the push runs on the app's embedded bundle and warns the fingerprint was skipped", async () => {
-    fakeBuilder();
-    // The extra pass that makes each app's module map, over a bundler that writes none.
-    const bundle = {
-      bundlePath: '/bundled/main.jsbundle',
-      bundleSizeMb: 1,
-      bundleFormat: 'plain-js',
-      bundler: 'metro',
-      assets: [],
-      storyClosureKeys: null,
-    } satisfies PosedBundle;
-    uninstallBundler = installBundler(posedBundler({ android: bundle, ios: bundle }));
-    const { appBuildPaths, platformRows, madeBy } = await build({
-      toBuild: BOTH,
-      fingerprints: NO_FINGERPRINT,
-    });
-    const binary = (platform: Platform) => ({
-      hash: `${platform}-hash`,
-      fileName: `${platform}-app`,
-      s3Key: `${platform}-s3-key`,
-      buildType: 'preview' as const,
-    });
-    const openBuild = vi.fn<
-      (request: Record<string, unknown>) => Promise<{ build: { index: number } }>
-    >(async () => ({ build: { index: 5 } }));
-    const extractGateMetadataFor = vi.fn();
-    const effects = {
-      resolveBinaries: async () => ({
-        binariesInfo: { android: binary('android'), ios: binary('ios'), sdkVersion: '2.0.0' },
-        nextBuildIndex: 5,
-      }),
-      resolveGitInfo: async () => ({ branchName: 'main', commitHash: 'abc', commitName: 'feat' }),
-      openBuild,
-      binaryUpload: { readBinary: vi.fn(), putBinary: vi.fn() },
-      baseRegistration: { extractGateMetadataFor },
-      // Never reached: a push with nothing to splice bundles nothing.
-      freshBundle: {},
-    } as unknown as PushEffects;
-    const credential = { kind: 'projectToken', token: 't', projectIndex: 7, teamId: 'team1234' };
-
-    const { stdout } = await captureTranscript(async () => {
-      await uploadOrReuseBuildsAndRunTests({
-        commandParams: {
-          projectRoot,
-          credential,
-          devices: [{ id: 'pixel.7' }, { id: 'iphone.15' }],
-        } as never,
-        appBuildPaths,
-        fingerprints: NO_FINGERPRINT,
-        platformRows,
-        appBuilds: {
-          android: { madeBy: madeBy.android!, why: { reason: 'nothing-stored' } },
-          ios: { madeBy: madeBy.ios!, why: { reason: 'nothing-stored' } },
-        },
-        effects,
-      });
-    });
-
-    const opened = openBuild.mock.calls[0][0] as Record<string, any>;
-    expect(opened.buildRunConfig.android).toEqual(
-      expect.objectContaining({ s3Key: 'android-s3-key' })
-    );
-    expect(opened.buildRunConfig.android).not.toHaveProperty('jsBundleS3Key');
-    expect(opened.buildRunConfig.ios).not.toHaveProperty('jsBundleS3Key');
-    expect(opened).not.toHaveProperty('baseFingerprints');
-    expect(extractGateMetadataFor).not.toHaveBeenCalled();
-    const warning = 'Fingerprint skipped - @expo/fingerprint returned an empty hash.';
-    expect(stdout.split(warning)).toHaveLength(2);
-    expect(stdout).toContain('The Android bundle holds no module manifest; continuing without it.');
-    expect(stdout).not.toContain('Staged uploads unavailable');
-  });
-
-  it('a changed build setting misses the local build cache', () => {
-    const keyOf = (settings: BuildSettings) =>
-      cacheKeyOf({ baseFingerprint: FINGERPRINT, platform: 'android', settings });
-
-    const base: BuildSettings = {
-      env: { STORYBOOK: '1' },
-      android: { task: ':app:assembleRelease' },
-    };
-    expect(keyOf(base)).not.toEqual(keyOf({ ...base, env: { STORYBOOK: '0' } }));
-    expect(keyOf(base)).not.toEqual(keyOf({ ...base, android: { task: ':app:assembleStaging' } }));
-    expect(keyOf(base)).not.toEqual(keyOf({ ...base, easProfile: 'preview' }));
-    // The same settings, written in another order, are the same build.
-    expect(keyOf({ env: { A: '1', B: '2' } })).toEqual(keyOf({ env: { B: '2', A: '1' } }));
-    // Neither `tool` nor `parallel` shapes the app build, and nor do the other platform's keys.
-    expect(keyOf(base)).toEqual(keyOf({ ...base, parallel: true, ios: { scheme: 'Other' } }));
-  });
-
-  it('an Android cache key carries the processor kinds and an iOS key does not', () => {
-    const android = cacheKeyOf({ baseFingerprint: FINGERPRINT, platform: 'android', settings: {} });
-    const ios = cacheKeyOf({ baseFingerprint: FINGERPRINT, platform: 'ios', settings: {} });
-    expect(android).toMatch(/^android-.+-[0-9a-f]{12}-arm64-v8a-x86_64$/);
-    expect(ios).toMatch(/^ios-.+-[0-9a-f]{12}$/);
-  });
-
-  it("keeps the local build cache in --build-cache, else build-cache in SHERLO_CACHE_DIR, else in the computer's cache folder", async () => {
-    vi.stubEnv('HOME', '/home/dev');
-    vi.stubEnv('XDG_CACHE_HOME', '/xdg');
-
-    fakeBuilder({ hostSystem: () => 'macos' });
-    vi.stubEnv('SHERLO_CACHE_DIR', '/ci/cache');
-    expect(localBuildCacheFolder('/flag/cache')).toBe('/flag/cache');
-    expect(localBuildCacheFolder(undefined)).toBe('/ci/cache/build-cache');
-
-    // A Mac keeps it in its own cache folder, whatever XDG_CACHE_HOME says.
-    vi.stubEnv('SHERLO_CACHE_DIR', '');
-    expect(localBuildCacheFolder(undefined)).toBe('/home/dev/Library/Caches/sherlo/build-cache');
-
-    uninstallBuilder();
-    fakeBuilder({ hostSystem: () => 'linux' });
-    expect(localBuildCacheFolder(undefined)).toBe('/xdg/sherlo/build-cache');
-    vi.stubEnv('XDG_CACHE_HOME', '');
-    expect(localBuildCacheFolder(undefined)).toBe('/home/dev/.cache/sherlo/build-cache');
-
-    // The build asks the cache in that folder, never in the project.
-    uninstallBuilder();
-    const builder = fakeBuilder();
-    vi.stubEnv('SHERLO_CACHE_DIR', '/ci/cache');
-    await build({ toBuild: ANDROID });
-    expect(builder.findCachedBuild).toHaveBeenCalledWith(
-      expect.objectContaining({ cacheDir: '/ci/cache/build-cache' })
-    );
-  });
-
-  it('writes .sherlo/.gitignore ignoring everything but data.json the first time it writes the folder', async () => {
-    fakeBuilder();
-    const gitignore = path.join(projectRoot, '.sherlo', '.gitignore');
-
-    await build({ toBuild: ANDROID });
-
-    expect(fs.readFileSync(gitignore, 'utf8')).toBe('*\n!.gitignore\n!data.json\n');
-
-    // A .gitignore that is there is the developer's: it is never written over.
-    fs.writeFileSync(gitignore, '*\n');
-    expect(makeProjectSherloFolder(projectRoot)).toBe(path.join(projectRoot, '.sherlo'));
-    expect(fs.readFileSync(gitignore, 'utf8')).toBe('*\n');
-  });
-
-  it('a cache hit in sherlo test compiles nothing and its row says it came from the local build cache', async () => {
-    const builder = fakeBuilder({ findCachedBuild: async () => '/cache/app-release.apk' });
-
-    let platformRows: unknown[] = [];
-    const { stdout } = await captureTranscript(async () => {
-      ({ platformRows } = await build({ toBuild: ANDROID, command: 'test' }));
-    });
-
-    expect(builder.compile).not.toHaveBeenCalled();
-    expect(platformRows).toEqual([
-      { platform: 'android', appBuild: 'reused-from-local-build-cache' },
-    ]);
-    expect(stdout).toContain('Reused from the local build cache');
-  });
-
-  describe('an iOS build and the native module', () => {
-    const appTarget = {
-      appSchemes: ['Storefront'],
-      configurations: ['Debug', 'Release'],
-      archiveConfiguration: 'Release',
-    };
-
-    function writePodsLinking(configuration: string, content: string) {
-      const folder = path.join(projectRoot, 'ios/Pods/Target Support Files/Pods-Storefront');
-      fs.mkdirSync(folder, { recursive: true });
-      fs.writeFileSync(path.join(folder, `Pods-Storefront.${configuration}.xcconfig`), content);
-    }
-
-    it('a cached build made without the native module is not reused', async () => {
-      const builder = fakeBuilder({
-        readIosAppTarget: async () => appTarget,
-        findCachedBuild: async () => '/cache/Storefront.app',
-      });
-      // Sherlo is linked into Debug only, so the Release build would lack it.
-      writePodsLinking('debug', 'OTHER_LDFLAGS = -l"sherlo-react-native-storybook"');
-      writePodsLinking('release', 'OTHER_LDFLAGS = -l"other"');
-
-      const { iosConfiguration } = await build({ toBuild: IOS });
-
-      expect(builder.findCachedBuild).not.toHaveBeenCalled();
-      expect(builder.compile).toHaveBeenCalledTimes(1);
-      expect(iosConfiguration).toBe('Release');
-    });
-
-    it('a cached build made with the native module is looked up under a key of its own and reused', async () => {
-      const builder = fakeBuilder({
-        readIosAppTarget: async () => appTarget,
-        findCachedBuild: async () => '/cache/Storefront.app',
-      });
-      writePodsLinking('release', 'OTHER_LDFLAGS = -l"sherlo-react-native-storybook"');
-
-      await build({ toBuild: IOS });
-
-      const [{ cacheKey }] = builder.findCachedBuild.mock.calls[0];
-      expect(cacheKey).toMatch(/-sherlo$/);
-      expect(builder.compile).not.toHaveBeenCalled();
-    });
-  });
-
-  it('generates the native folder with expo prebuild only when it is missing in an Expo app', async () => {
-    const builder = fakeBuilder();
-    fs.writeFileSync(
-      path.join(projectRoot, 'package.json'),
-      JSON.stringify({ dependencies: { expo: '54.0.0' } })
-    );
-
-    await build({ toBuild: ANDROID, settings: { env: { STORYBOOK: '1' } } });
-    expect(builder.generateNativeFolder).toHaveBeenCalledWith({
-      platform: 'android',
+function build(
+  platforms: (PlatformToBuild | 'android' | 'ios')[],
+  {
+    settings = {},
+    hash = 'a'.repeat(64),
+    cacheDirFlag,
+  }: { settings?: BuildSettings; hash?: string | null; cacheDirFlag?: string } = {}
+) {
+  return world.run(() =>
+    buildApps({
       projectRoot,
-      env: { STORYBOOK: '1' },
-    });
+      toBuild: platforms.map((each) => (typeof each === 'string' ? { platform: each } : each)),
+      settings,
+      fingerprints: fingerprintsOf(hash),
+      cacheDirFlag,
+      command: 'test',
+      storedPlatformRows: [],
+    })
+  );
+}
 
-    // A React Native app with no Expo has no prebuild to run.
-    builder.generateNativeFolder.mockClear();
-    fs.writeFileSync(path.join(projectRoot, 'package.json'), JSON.stringify({ dependencies: {} }));
-    await build({ toBuild: ANDROID });
-    expect(builder.generateNativeFolder).not.toHaveBeenCalled();
-  });
+const gradleBuilds = () =>
+  world.programs.calls('gradlew').filter(({ args }) => args.includes('-I'));
+const xcodeBuilds = () =>
+  world.programs.calls('xcodebuild').filter(({ args }) => args[args.length - 1] === 'build');
+const keptIn = (folder: string) => (fs.existsSync(folder) ? fs.readdirSync(folder).sort() : []);
+const computersCache = () => path.join(world.home, 'Library/Caches/sherlo/build-cache');
 
-  it("asks for an Expo app's iOS schemes only after expo prebuild made its ios folder", async () => {
-    const schemesListed: boolean[] = [];
-    const builder = fakeBuilder({
-      listIosSchemes: async () => {
-        schemesListed.push(fs.existsSync(path.join(projectRoot, 'ios')));
-        return ['Storefront'];
+describe('a machine that cannot build is refused before any build', () => {
+  const refusals: [string, () => BuildSettings | void, RegExp][] = [
+    [
+      'iOS on a machine that is not a Mac',
+      () => setPlatform('linux'),
+      /iOS builds need macOS[\s\S]*`npx sherlo test --platform android` here and `npx sherlo test --platform ios` on a Mac/,
+    ],
+    [
+      'no Xcode',
+      () => world.programs.on('xcodebuild', { argsInclude: '-version', code: 1 }),
+      /Xcode was not found[\s\S]*sudo xcode-select -s \/Applications\/Xcode\.app/,
+    ],
+    [
+      'several schemes, none of them a pod, and none named',
+      () => {
+        writeFiles(projectRoot, { 'ios/Pods/Pods.xcodeproj/project.pbxproj': '' });
+        answerSchemes(['amplitude-plugin', 'MyApp', 'MyAppStaging']);
+        answerSchemes(['amplitude-plugin'], ['Pods.xcodeproj']);
       },
-      generateNativeFolder: async () => {
-        fs.mkdirSync(path.join(projectRoot, 'ios'));
+      /the workspace has MyApp and MyAppStaging\.\nName one in sherlo\.config\.json: "build": \{ "ios": \{ "scheme": "MyApp" \} \}/,
+    ],
+    [
+      'an iOS configuration the app lacks',
+      () => {
+        writeFiles(projectRoot, xcodeProject(['DEV.DEBUG', 'DEV.RELEASE']));
+        return { ios: { configuration: 'Release' } };
       },
-    });
-    fs.writeFileSync(
-      path.join(projectRoot, 'package.json'),
-      JSON.stringify({ dependencies: { expo: '54.0.0' } })
-    );
-
-    await build({ toBuild: IOS });
-
-    expect(builder.compile).toHaveBeenCalledTimes(1);
-    expect(schemesListed).toEqual([true]);
-  });
-
-  it('never runs expo prebuild over a native folder that is there', async () => {
-    const builder = fakeBuilder();
-    fs.writeFileSync(
-      path.join(projectRoot, 'package.json'),
-      JSON.stringify({ dependencies: { expo: '54.0.0' } })
-    );
-    fs.mkdirSync(path.join(projectRoot, 'android'));
-
-    await build({ toBuild: ANDROID });
-
-    expect(builder.generateNativeFolder).not.toHaveBeenCalled();
-    expect(builder.compile).toHaveBeenCalledTimes(1);
-  });
-
-  it('builds the platforms one after the other unless parallel builds are asked for', async () => {
-    let compiling = 0;
-    let mostAtOnce = 0;
-    const builder = fakeBuilder({
-      compile: async ({ platform }) => {
-        compiling += 1;
-        mostAtOnce = Math.max(mostAtOnce, compiling);
-        await new Promise((resolve) => setImmediate(resolve));
-        compiling -= 1;
-        return {
-          ok: true,
-          path: `/built/${platform}`,
-          sizeMb: '1',
-          seconds: 1,
-          podFilesChanged: [],
-        };
+      /Can't pick an iOS configuration: the app has no "Release"\. It has DEV\.DEBUG, DEV\.RELEASE\./,
+    ],
+    [
+      'no Java',
+      () => world.programs.on('java', { code: 1 }),
+      /no Java was found\.\nInstall JDK 17 or newer, or point JAVA_HOME at one\./,
+    ],
+    [
+      'a Java older than 17',
+      () => world.programs.on('java', { stderr: 'openjdk version "11.0.2"' }),
+      /Java 11 was found, and the build needs 17 or newer/,
+    ],
+    [
+      'no Android SDK',
+      () => {
+        delete process.env.ANDROID_HOME;
       },
-    });
+      /no Android SDK was found\.\nSet ANDROID_HOME, or add sdk\.dir to android\/local\.properties\./,
+    ],
+    [
+      'product flavors and no build.android.task',
+      () => {
+        writeFiles(projectRoot, { 'android/app/build.gradle': 'android { productFlavors {} }' });
+        world.programs.on('gradlew', {
+          argsInclude: ':app:tasks',
+          stdout: 'assembleDevRelease - Dev\nassembleProdRelease - Prod\n',
+        });
+      },
+      /Set build\.android\.task[\s\S]*:app:assembleDevRelease\n\s*:app:assembleProdRelease/,
+    ],
+  ];
 
-    await build({ toBuild: BOTH });
-    expect(mostAtOnce).toBe(1);
+  it.each(refusals)('%s', async (_, spoil, refusal) => {
+    machine();
+    const settings = spoil() || {};
 
-    mostAtOnce = 0;
-    await build({ toBuild: BOTH, settings: { parallel: true } });
-    expect(mostAtOnce).toBe(2);
+    // Android comes first and could often build: nothing starts until both platforms can.
+    const { error } = await build(['android', 'ios'], { settings });
 
-    expect(builder.hostSystem).toHaveBeenCalled();
+    expect(error?.message).toMatch(refusal);
+    expect(gradleBuilds()).toHaveLength(0);
+    expect(xcodeBuilds()).toHaveLength(0);
   });
 
-  it("a failed build prints the log's last lines, uploads nothing and exits 2", async () => {
-    const builder = fakeBuilder({
-      compile: async () => ({
-        ok: false,
-        seconds: 72,
-        lastLines: ['FAILURE: Build failed with an exception.'],
-      }),
+  it('but not for a platform the project builds with its own command', async () => {
+    machine();
+    setPlatform('linux');
+    delete process.env.ANDROID_HOME;
+    delete process.env.JAVA_HOME;
+    world.programs.on('java', { code: 1 });
+    const own = (platform: string) => ({
+      command: `echo "$STORYBOOK $SHERLO_BUILD" > ${platform}.env`,
+      output: `${platform}.env`,
     });
 
-    const { stdout } = await captureTranscript(async () => {
-      await expect(build({ toBuild: BOTH })).rejects.toThrow('process.exit(2)');
+    const { error, value } = await build(['android', 'ios'], {
+      settings: { android: own('android'), ios: own('ios'), env: { STORYBOOK: 'on' } },
     });
 
-    expect(process.exit).toHaveBeenCalledWith(2);
-    expect(stdout).toContain('FAILURE: Build failed with an exception.');
-    expect(stdout).toContain('.sherlo/build-android.log');
-    // Nothing is kept, and the second platform is never built: the run ends on the first failure.
-    expect(builder.keepInCache).not.toHaveBeenCalled();
-    expect(builder.compile).toHaveBeenCalledTimes(1);
+    expect(error).toBeUndefined();
+    expect(value?.madeBy).toEqual({ android: 'command', ios: 'command' });
+    expect(fs.readFileSync(path.join(projectRoot, 'ios.env'), 'utf8')).toBe('on storybook\n');
+    expect(world.programs.calls('java')).toHaveLength(0);
+  });
+});
+
+describe('a native change makes a new build in the cache folder', () => {
+  const places: [string, () => { flag?: string; folder: string }][] = [
+    ["the computer's cache folder", () => ({ folder: computersCache() })],
+    [
+      'SHERLO_CACHE_DIR',
+      () => {
+        process.env.SHERLO_CACHE_DIR = path.join(world.root, 'ci-cache');
+        return { folder: path.join(world.root, 'ci-cache/build-cache') };
+      },
+    ],
+    [
+      '--build-cache, over SHERLO_CACHE_DIR',
+      () => {
+        process.env.SHERLO_CACHE_DIR = path.join(world.root, 'ci-cache');
+        const flag = path.join(world.root, 'flag-cache');
+        return { flag, folder: flag };
+      },
+    ],
+  ];
+
+  it.each(places)('%s', async (_, place) => {
+    machine();
+    const { flag: cacheDirFlag, folder } = place();
+
+    await build(['android'], { cacheDirFlag });
+    await build(['android'], { cacheDirFlag, hash: 'b'.repeat(64) });
+
+    expect(gradleBuilds()).toHaveLength(2);
+    const builds = keptIn(folder);
+    expect(builds).toHaveLength(2);
+    expect(builds[0]).toMatch(/^android-a{64}-[0-9a-f]{12}-arm64-v8a-x86_64$/);
+    expect(keptIn(path.join(folder, builds[0]))).toEqual(['app-release.apk']);
   });
 
-  it('prints the pod install warning once, under the iOS row, naming the files to commit', async () => {
-    fakeBuilder({
-      compile: async ({ platform }) => ({
-        ok: true,
-        path: `/built/${platform}`,
-        sizeMb: '1',
-        seconds: 1,
-        podFilesChanged:
-          platform === 'ios'
-            ? ['ios/Podfile.lock', 'ios/Storefront.xcodeproj/project.pbxproj']
-            : [],
-      }),
-    });
+  it('as does a changed build setting', async () => {
+    machine();
 
-    const { stdout } = await captureTranscript(async () => {
-      await build({ toBuild: BOTH });
-    });
+    await build(['android']);
+    await build(['android'], { settings: { env: { STORYBOOK: '1' } } });
+
+    expect(gradleBuilds()).toHaveLength(2);
+    expect(keptIn(computersCache())).toHaveLength(2);
+  });
+});
+
+describe('a finished build is reused only when it can be trusted', () => {
+  it('unchanged inputs reuse it, also on a rerun after a push that failed', async () => {
+    machine();
+
+    await build(['android', 'ios']);
+    const rerun = await build(['android', 'ios']);
+
+    expect(rerun.value?.madeBy).toEqual({ android: 'build-cache', ios: 'build-cache' });
+    expect(rerun.value?.appBuildPaths.android).toContain(computersCache());
+    expect(rerun.output).toContain('Reused from the local build cache');
+    expect(gradleBuilds()).toHaveLength(1);
+    expect(xcodeBuilds()).toHaveLength(1);
+  });
+
+  it('a pod install that rewrites a file keeps the build for the changed project too', async () => {
+    machine({ 'ios/Podfile.lock': 'PODS: before\n' }, { git: true });
+    world.programs.on('pod', { writes: [{ path: 'Podfile.lock', content: 'PODS: after\n' }] });
+
+    const { output } = await build(['ios']);
 
     const warning =
       'Pod install changed files that git does not track. Commit them so the next run can reuse the iOS app build:';
-    expect(stdout.split(warning)).toHaveLength(2);
-    const iosRowAt = stdout.indexOf('iOS');
-    expect(stdout.indexOf(warning)).toBeGreaterThan(iosRowAt);
-    expect(stdout.indexOf('ios/Podfile.lock')).toBeGreaterThan(stdout.indexOf(warning));
-    expect(stdout).toContain('ios/Storefront.xcodeproj/project.pbxproj');
+    expect(output.split(warning)).toHaveLength(2);
+    expect(output).toContain('ios/Podfile.lock');
+    const hashes = keptIn(computersCache()).map((key) => key.split('-')[1]);
+    expect(hashes).toHaveLength(2);
+
+    const rerun = await build(['ios'], { hash: hashes.find((hash) => hash !== 'a'.repeat(64))! });
+    expect(rerun.value?.madeBy).toEqual({ ios: 'build-cache' });
+    expect(xcodeBuilds()).toHaveLength(1);
   });
 
-  it('an iOS folder expo prebuild made gets no pod install warning', async () => {
-    fakeBuilder({
-      generateNativeFolder: async () => {
-        fs.mkdirSync(path.join(projectRoot, 'ios'));
+  it('with no fingerprint every run builds fresh and keeps nothing', async () => {
+    machine();
+
+    await build(['android'], { hash: null });
+    const rerun = await build(['android'], { hash: null });
+
+    expect(rerun.value?.madeBy).toEqual({ android: 'compiled' });
+    expect(gradleBuilds()).toHaveLength(2);
+    expect(keptIn(computersCache())).toEqual([]);
+  });
+
+  it('a build made without the native module is not reused', async () => {
+    const linking = (configuration: string, pod: string) => ({
+      [`ios/Pods/Target Support Files/Pods-MyApp/Pods-MyApp.${configuration}.xcconfig`]: `OTHER_LDFLAGS = -l"${pod}"\n`,
+    });
+    // Sherlo is linked into Debug only, so the Release build lacks it.
+    machine({
+      ...xcodeProject(['Debug', 'Release']),
+      ...linking('debug', 'sherlo-react-native-storybook'),
+      ...linking('release', 'other'),
+    });
+
+    const first = await build(['ios']);
+    await build(['ios']);
+    expect(first.value?.iosConfiguration).toBe('Release');
+    expect(xcodeBuilds()).toHaveLength(2);
+
+    writeFiles(projectRoot, linking('release', 'sherlo-react-native-storybook'));
+    await build(['ios']);
+    await build(['ios']);
+
+    expect(xcodeBuilds()).toHaveLength(3);
+    expect(keptIn(computersCache()).filter((key) => key.endsWith('-sherlo'))).toHaveLength(1);
+  });
+});
+
+describe('expo prebuild runs only when native folders are missing', () => {
+  it.each([
+    { folder: 'missing', prebuilds: 1 },
+    { folder: 'there', prebuilds: 0 },
+  ])('an Expo app with the ios folder $folder', async ({ folder, prebuilds }) => {
+    machine({ 'package.json': { dependencies: { expo: '54.0.0' } } });
+    const iosFolder = path.join(projectRoot, 'ios');
+    if (folder === 'missing') fs.rmSync(iosFolder, { recursive: true });
+    world.programs.on('npx', {
+      argsInclude: 'expo prebuild --platform ios --no-install',
+      writes: [{ path: 'ios/Podfile', content: '' }],
+    });
+
+    const { error, output } = await build(['ios']);
+
+    expect(error).toBeUndefined();
+    expect(world.programs.calls('npx')).toHaveLength(prebuilds);
+    expect(xcodeBuilds()).toHaveLength(1);
+    // A folder made for the build is taken away again; a folder that was there stays.
+    expect(fs.existsSync(iosFolder)).toBe(folder === 'there');
+    expect(output).not.toContain('Pod install changed files');
+  });
+});
+
+describe('build.parallel', () => {
+  it.each([
+    { parallel: false, iosStartsAfterAndroidEnds: true },
+    { parallel: true, iosStartsAfterAndroidEnds: false },
+  ])('$parallel builds in the expected order', async ({ parallel, iosStartsAfterAndroidEnds }) => {
+    machine();
+    const settings: BuildSettings = {
+      parallel,
+      android: {
+        command: 'echo android-start >> order; sleep 0.3; echo android-end >> order',
+        output: 'order',
       },
-      compile: async () => ({
-        ok: true,
-        path: '/built/ios',
-        sizeMb: '1',
-        seconds: 1,
-        podFilesChanged: ['ios/Podfile.lock'],
-      }),
-    });
-    fs.writeFileSync(
-      path.join(projectRoot, 'package.json'),
-      JSON.stringify({ dependencies: { expo: '54.0.0' } })
+      ios: { command: 'echo ios-start >> order', output: 'order' },
+    };
+
+    await build(['android', 'ios'], { settings });
+
+    const order = fs.readFileSync(path.join(projectRoot, 'order'), 'utf8').split('\n');
+    expect(order.indexOf('ios-start') > order.indexOf('android-end')).toBe(
+      iosStartsAfterAndroidEnds
     );
+  });
+});
 
-    const { stdout } = await captureTranscript(async () => {
-      await build({ toBuild: IOS });
-    });
+/** A build of the Android app, then the iOS one, that says what changed in Android. */
+function buildAfterChanges(
+  changesSince: Awaited<ReturnType<typeof changesSinceStoredBuild>>,
+  settings: BuildSettings = {}
+) {
+  const why = { reason: 'native-changed' as const, storedBuildIndex: 12, ...changesSince };
+  return build([{ platform: 'android', why }, 'ios'], { settings });
+}
 
-    expect(stdout).not.toContain('Pod install changed files');
-    expect(stdout).not.toContain('ios/Podfile.lock');
+it('a failed build shows the log tail, exits 2 and goes no further', async () => {
+  machine();
+  world.programs.on('gradlew', { code: 1, stdout: 'FAILURE: Build failed with an exception.\n' });
+
+  const { exitCode, output } = await buildAfterChanges({
+    changesSince: {
+      storedBuildIndex: 12,
+      changes: [{ change: 'changed', file: 'android/app/build.gradle' }],
+    },
   });
 
-  it("on a failed build, the list of native changes sits above the log's last lines", async () => {
-    fakeBuilder({
-      compile: async () => ({
-        ok: false,
-        seconds: 72,
-        lastLines: ['> Task :app:compileReleaseKotlin FAILED'],
-      }),
-    });
+  expect(exitCode).toBe(2);
+  expect(output).toContain('.sherlo/build-android.log');
+  const tailAt = output.indexOf('FAILURE: Build failed with an exception.');
+  expect(output.indexOf('android/app/build.gradle')).toBeGreaterThan(-1);
+  expect(tailAt).toBeGreaterThan(output.indexOf('android/app/build.gradle'));
+  expect(xcodeBuilds()).toHaveLength(0);
+  expect(keptIn(computersCache())).toEqual([]);
+});
 
-    const { stdout } = await captureTranscript(async () => {
-      await expect(
-        build({
-          toBuild: [
-            {
-              platform: 'android',
-              why: {
-                reason: 'native-changed',
-                storedBuildIndex: 12,
-                changesSince: {
-                  storedBuildIndex: 12,
-                  changes: [{ change: 'changed', file: 'android/app/build.gradle' }],
-                },
-              },
-            },
+describe('the native changes since the last build are named', () => {
+  type Compared = Parameters<typeof changesSinceStoredBuild>[0];
+  const run = (overrides: object) =>
+    ({
+      workflow: 'bare',
+      nativeSources: [],
+      lockfiles: [],
+      autolinkedModules: [],
+      ...overrides,
+    }) as unknown as Compared['fingerprintPreimage'];
+  const stored = (overrides: object = {}) =>
+    ({ buildIndex: 12, sources: [], modules: [], ...overrides }) as Compared['storedBase'];
+
+  const SHERLO = '@sherlo/react-native-storybook';
+  /** The version the fingerprint reads off an installed copy of the SDK. */
+  const installedSherlo = (folder: string, version: string) => {
+    const at = path.join(world.root, folder);
+    writeFiles(at, { 'ios/Sherlo.m': 'native code', 'package.json': { version } });
+    return installedVersionOf(SHERLO, at);
+  };
+
+  const lists: [string, () => Omit<Compared, 'projectRoot'>, string[]][] = [
+    [
+      'added, changed and removed',
+      () => ({
+        storedBase: stored({
+          sources: [{ path: 'app.json', hash: 'old', kind: 'file' }],
+          modules: [
+            { name: 'react-native-maps', version: '1.2.0' },
+            { name: 'react-native-svg', version: '15.0.0' },
           ],
-        })
-      ).rejects.toThrow('process.exit(2)');
-    });
-
-    const changeAt = stdout.indexOf('android/app/build.gradle');
-    const lastLineAt = stdout.indexOf('> Task :app:compileReleaseKotlin FAILED');
-    expect(changeAt).toBeGreaterThan(-1);
-    expect(lastLineAt).toBeGreaterThan(changeAt);
-  });
-
-  it("a project's own build command replaces Sherlo's and skips the machine checks", async () => {
-    // A Linux machine with no Java and no tools: Sherlo's own builds could not run here.
-    const builder = fakeBuilder({
-      hostSystem: () => 'linux',
-      hasTool: async () => false,
-      javaVersion: async () => null,
-    });
-
-    const { appBuildPaths } = await build({
-      toBuild: BOTH,
-      settings: {
-        android: { command: './scripts/build-android.sh', output: 'out/app.apk' },
-        ios: { command: 'fastlane sherlo', output: 'out/App.tar.gz' },
+        }),
+        fingerprintPreimage: run({
+          nativeSources: [{ type: 'file', id: 'app.json', hash: 'new' }],
+          lockfiles: [{ file: 'yarn.lock', digest: 'lock' }],
+          autolinkedModules: ['react-native-svg@15.1.0'],
+        }),
+      }),
+      [
+        '~ app.json',
+        '+ yarn.lock',
+        '- react-native-maps 1.2.0',
+        '~ react-native-svg 15.0.0 → 15.1.0',
+      ],
+    ],
+    [
+      'no JS-only Sherlo update',
+      () => ({
+        storedBase: stored({
+          modules: [{ name: SHERLO, version: installedSherlo('before', '1.0.0') }],
+        }),
+        fingerprintPreimage: run({
+          autolinkedModules: [`${SHERLO}@${installedSherlo('after', '1.1.0')}`],
+        }),
+      }),
+      [],
+    ],
+    [
+      'eight at most',
+      () => ({
+        storedBase: stored(),
+        fingerprintPreimage: run({
+          lockfiles: Array.from({ length: 11 }, (_, index) => ({
+            file: `lock-${String(index).padStart(2, '0')}`,
+            digest: 'new',
+          })),
+        }),
+      }),
+      [...Array.from({ length: 8 }, (_, index) => `+ lock-0${index}`), 'and 3 more'],
+    ],
+    [
+      'the file inside a native folder',
+      () => {
+        writeFiles(projectRoot, { 'android/app/build.gradle': 'changed' });
+        return {
+          storedBase: stored({
+            sources: [
+              {
+                path: 'android',
+                hash: 'old',
+                kind: 'dir',
+                files: [{ path: 'android/app/build.gradle', hash: 'old' }],
+              },
+            ],
+          }),
+          fingerprintPreimage: run({
+            nativeSources: [{ type: 'dir', id: 'android', hash: 'new' }],
+          }),
+        };
       },
+      ['+ android/gradle.properties', '~ android/app/build.gradle'],
+    ],
+    [
+      'a folder stored without its files',
+      () => ({
+        storedBase: stored({ sources: [{ path: 'ios', hash: 'old', kind: 'dir' }] }),
+        fingerprintPreimage: run({ nativeSources: [{ type: 'dir', id: 'ios', hash: 'new' }] }),
+      }),
+      ['~ ios'],
+    ],
+    ['nothing stored', () => ({ storedBase: undefined, fingerprintPreimage: run({}) }), []],
+  ];
+
+  it.each(lists)('%s', async (_, inputs, lines) => {
+    machine();
+
+    const changes = await changesSinceStoredBuild({ ...inputs(), projectRoot });
+    // The list prints for a failed build; the project's own command fails fastest.
+    const { output } = await buildAfterChanges(changes, {
+      android: { command: 'exit 1', output: 'none' },
+      ios: { command: 'exit 1', output: 'none' },
     });
 
-    expect(builder.hasTool).not.toHaveBeenCalled();
-    expect(builder.javaVersion).not.toHaveBeenCalled();
-    expect(builder.listIosSchemes).not.toHaveBeenCalled();
-    expect(builder.compile).toHaveBeenCalledWith(
-      expect.objectContaining({
-        platform: 'android',
-        custom: { command: './scripts/build-android.sh', output: 'out/app.apk' },
-      })
-    );
-    expect(builder.compile).toHaveBeenCalledWith(
-      expect.objectContaining({
-        platform: 'ios',
-        custom: { command: 'fastlane sherlo', output: 'out/App.tar.gz' },
-      })
-    );
-    expect(appBuildPaths).toEqual({ android: '/built/android', ios: '/built/ios' });
+    const listed = output
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((line) => /^([~+-] |and \d+ more)/.test(line));
+    expect(listed.sort()).toEqual([...lines].sort());
   });
+});
 
-  it("a project's own build command runs with the variables Sherlo's own build sets", async () => {
-    const builder = fakeBuilder();
-    const env = { STORYBOOK_ENABLED: 'true', NEW_ARCH_ENABLED: '1' };
+it('the CLI writes its ignore file once', async () => {
+  machine();
+  const gitignore = path.join(projectRoot, '.sherlo/.gitignore');
 
-    await build({
-      toBuild: BOTH,
-      settings: {
-        env,
-        easProfile: 'sherlo',
-        android: { command: './scripts/build-android.sh', output: 'out/app.apk' },
-      },
-    });
+  await build(['android']);
+  expect(fs.readFileSync(gitignore, 'utf8')).toBe('*\n!.gitignore\n!data.json\n');
 
-    // Android runs the project's own command, iOS Sherlo's: the seam is handed the same variables
-    // for both, and composes the build's environment from them the one way it always does.
-    const [ownCommand, sherlosOwn] = builder.compile.mock.calls.map(([params]) => params);
-    expect(ownCommand).toMatchObject({ platform: 'android', custom: expect.anything() });
-    expect(sherlosOwn).not.toHaveProperty('custom');
-    expect(ownCommand).toMatchObject({ env, easProfile: 'sherlo' });
-    expect(sherlosOwn).toMatchObject({ env, easProfile: 'sherlo' });
-  });
+  fs.writeFileSync(gitignore, '*\n');
+  await build(['android'], { hash: 'b'.repeat(64) });
+  expect(fs.readFileSync(gitignore, 'utf8')).toBe('*\n');
 });

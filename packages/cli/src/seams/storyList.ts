@@ -1,15 +1,18 @@
 /**
  * THE STORY LIST - the question `sherlo capture --list` puts to the bundler's line: which story
- * ids does the running app have? The line answers from what the app last said, so nothing is
- * restarted and no picture is taken.
+ * ids does the running app have? The line answers from what the app last said, and sends an app that
+ * shows itself to its Storybook first. No picture is taken.
  */
 import { withPortTheAppAsks } from './appBundlerPort';
 import { keepStrings } from './appLog';
 import { askTheBundlerLine } from './bundlerLine';
 import type { CaptureResult } from './captureOutcome';
 
-/** How long the tool waits: the line answers from memory, so any real delay is another server. */
-const LIST_PATIENCE_MS = 5000;
+/**
+ * How long the tool waits: a little longer than the minute the line gives an app that shows itself
+ * to open its Storybook.
+ */
+const LIST_PATIENCE_MS = 65_000;
 
 /** What the app answered about its story ids: the two endings a capture has, or the ids. */
 export type StoryListResult =

@@ -1,4 +1,4 @@
-/** The one way in for the tests. The live halves `doors-are-seams.test.ts` names are left out. */
+/** The one way in for the tests. The live halves `sourceGuards.test.ts` names are left out. */
 export * from './androidFlavors';
 export * from './appBuilder';
 export * from './appBundlerPort';

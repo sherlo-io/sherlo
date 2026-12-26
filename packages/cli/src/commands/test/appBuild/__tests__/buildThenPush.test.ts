@@ -1,443 +1,457 @@
 /**
- * `sherlo test` BUILDS WHAT THE STAGED GATE REFUSED, THEN PUSHES.
+ * `sherlo test` building what the service refused, then pushing: what is built, what one job of a
+ * split run does, and what the push reports about itself.
  *
- * Each case runs a catalogued build pose (`poses/test/build-*`), or one changed for the case, end to
- * end: the posed server, machine and app builder answer every call, and record what each was asked
- * - which is the question here, because a pose's `with` never states a whole request.
+ * The command runs for real over a project folder, against the faked outside world
+ * (`src/__tests__/outsideWorld`): Gradle, Java, the bundler and the service answer.
  */
+import { execFileSync } from 'child_process';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ASYNC_UPLOAD_S3_KEY_PLACEHOLDER } from '@sherlo/shared';
-import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ScriptedCall, ServerCalls } from '../../../../seams/serverCalls';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { openOutsideWorld, type OutsideWorld } from '../../../../__tests__/outsideWorld';
+import { writeFiles, type ProjectFiles } from '../../../../__tests__/outsideWorld/project';
+import { test as sherloTest } from '../..';
 
-/** What the posed seams were asked, in order. */
-const { sentRequests, builderCalls, binaryPuts, fingerprintsOnTheMachine, gitReads, refusing } =
-  vi.hoisted(() => ({
-    /** The one operation the posed server refuses with a 401, as the real authorizer does. */
-    refusing: { operation: null as string | null },
-    /** How many times the run read git. */
-    gitReads: { count: 0 },
-    sentRequests: [] as Array<{ operation: string; request: Record<string, any> }>,
-    builderCalls: [] as Array<{ call: string; platform: string }>,
-    binaryPuts: [] as string[],
-    /** Each fingerprint the posed machine computed: what a fingerprint taken after the build reads. */
-    fingerprintsOnTheMachine: [] as string[],
-  }));
+const PROJECT_TOKEN = 'posetokenposetokenposetokenpose1tm0000017';
+const ANDROID = { id: 'pixel.7', osVersion: '14' };
+const IOS = { id: 'iphone.15', osVersion: '17' };
+const APK_FOLDER = 'app/build/outputs/apk/release';
+const STORY_FILE = 'src/Button.stories.tsx';
+const SCENE_FILE = 'src/Home.scenes.tsx';
+/** What a platform that sends no app build names in its place. */
+const NO_APP_BUILD = 'WAITING_FOR_ASYNC_UPLOAD';
+type Platform = 'android' | 'ios';
 
-vi.mock('../../../../seams/serverCalls', async (importActual) => {
-  const actual = await importActual<typeof import('../../../../seams/serverCalls')>();
+let world: OutsideWorld;
+/** An Android app holding both processor types, as base64. */
+let apk: string;
+let apkFolder: string;
 
-  return {
-    ...actual,
-    // The pose's own server, unchanged, with every operation recording what it was sent first.
-    posedServerCalls: (script: ScriptedCall[]) => {
-      const posedServer = actual.posedServerCalls(script);
-      const recordingServer = { ...posedServer };
+beforeAll(() => {
+  apkFolder = fs.mkdtempSync(path.join(os.tmpdir(), 'sherlo-apk-'));
+  writeFiles(path.join(apkFolder, 'app'), {
+    'AndroidManifest.xml': 'the manifest',
+    'assets/index.android.bundle': 'the embedded bundle',
+    'assets/sherlo.json': { version: '2.0.0' },
+    'lib/x86_64/libapp.so': 'code',
+    'lib/arm64-v8a/libapp.so': 'code',
+  });
+  // x86_64 goes in first, so the order the app lists its processor types is not the sorted one.
+  for (const entries of ['lib/x86_64', '.']) {
+    execFileSync('zip', ['--quiet', '--no-dir-entries', '--recurse-paths', '../app.apk', entries], {
+      cwd: path.join(apkFolder, 'app'),
+    });
+  }
+  apk = fs.readFileSync(path.join(apkFolder, 'app.apk')).toString('base64');
+});
+afterAll(() => fs.rmSync(apkFolder, { recursive: true, force: true }));
 
-      for (const operation of Object.keys(actual.liveServerCalls) as Array<keyof ServerCalls>) {
-        const answer = posedServer[operation] as (request: Record<string, unknown>) => unknown;
-        (recordingServer as Record<string, unknown>)[operation] = (
-          request: Record<string, any>
-        ) => {
-          sentRequests.push({ operation, request });
-          if (operation === refusing.operation) {
-            return Promise.reject({ networkError: { statusCode: 401 } });
-          }
-          return answer(request);
-        };
-      }
+beforeEach(async () => {
+  world = await openOutsideWorld();
+  answerAsTheService();
+});
+afterEach(() => world.close());
 
-      return recordingServer;
-    },
-  };
+describe('the platform the server refuses is built, the other sends its JavaScript', () => {
+  it('builds only Android, in one test that reuses the stored iOS app build', async () => {
+    const projectRoot = appProject({
+      files: { 'eas.json': { build: { sherlo: { environment: 'preview' } } } },
+    });
+    machine();
+    gate({ refused: ['android'], storedBuildIndex: { android: 12, ios: 3 } });
+
+    const run = await runTest({ projectRoot });
+
+    expect(run.error).toBeUndefined();
+    expect(run.output).toMatch(/🤖 Android\s+✔ Built in [^\n]*, native code changed since Test 12/);
+    expect(run.output).toMatch(/🍎 iOS\s+✔ Reused from Test 3/);
+    const warning = `! eas.json profile "sherlo" uses variables stored on Expo's servers (environment: preview).`;
+    expect(run.output.split(warning)).toHaveLength(2);
+    expect(gradleBuilds()).toHaveLength(1);
+    expect(world.programs.calls('xcodebuild')).toEqual([]);
+    expect(world.service.requests('openBuild')).toHaveLength(1);
+    const { buildRunConfig } = sent('openBuild');
+    expect(buildRunConfig.android.s3Key).not.toBe(buildRunConfig.ios.s3Key);
+    expect(buildRunConfig.ios.s3Key).toBe(NO_APP_BUILD);
+    expect(uploadedNames()).toEqual(expect.arrayContaining(['android/app', 'ios/jsBundle']));
+    expect(uploadedNames()).not.toContain('ios/app');
+  });
+
+  it('sends the branch and the fingerprint read before the build changed the project', async () => {
+    const projectRoot = appProject({ config: { devices: [ANDROID] }, git: true });
+    machine({
+      alsoWrites: [
+        { path: 'added-by-the-build.txt', content: 'new native file' },
+        { path: '../.git/HEAD', content: 'ref: refs/heads/moved-by-the-build\n' },
+      ],
+    });
+    // The service needs the app build only once it has seen the bundle, so git is read by then.
+    gate({ refused: ['android'], onceTheBundleIsSeen: true });
+
+    const run = await runTest({ projectRoot });
+
+    expect(run.error).toBeUndefined();
+    expect(gradleBuilds()).toHaveLength(1);
+    const [{ variables: asked }] = world.service.requests('checkStagedGate');
+    expect(sent('openBuild').baseFingerprints).toEqual({ android: asked.baseFingerprint });
+    expect(sent('openBuild').gitInfo.branchName).toBe('main');
+    expect(sent('openBuild').pushFacts.platforms.android.why).toBe('nothing-stored');
+  });
+
+  it('a rejected login stops the run before any build starts', async () => {
+    const projectRoot = appProject();
+    machine();
+    world.service.route('POST', '/graphql', () => ({ status: 401, body: 'Unauthorized' }));
+
+    const run = await runTest({ projectRoot });
+
+    expect(run.exitCode).toBe(1);
+    expect(run.error!.message).toContain('Invalid token');
+    expect(gradleBuilds()).toEqual([]);
+    expect(world.service.uploads).toEqual([]);
+  });
+
+  it('hands --bundle-dir to the push that follows the build', async () => {
+    const projectRoot = appProject({ config: { devices: [ANDROID] } });
+    const bundleDir = path.join(world.root, 'bundles');
+    fs.mkdirSync(bundleDir);
+    machine();
+    gate({ refused: ['android'] });
+
+    const run = await runTest({ projectRoot, bundleDir });
+
+    expect(run.exitCode).toBe(1);
+    expect(run.output).toContain('🤖 Android  ✔ Built in');
+    expect(run.error!.message).toContain(
+      'The supplied bundle directory has no complete android bundle.'
+    );
+    const bundlerRuns = world.programs.calls('npx').filter(({ args }) => args.includes('bundle'));
+    expect(bundlerRuns).toEqual([]);
+  });
+
+  it('a bundle with no stories is refused before anything is uploaded, naming build.env', async () => {
+    const projectRoot = appProject({ config: { devices: [ANDROID] } });
+    machine({ moduleMap: moduleMapOf({}) });
+    gate({ refused: ['android'] });
+
+    const run = await runTest({ projectRoot });
+
+    expect(run.exitCode).toBe(1);
+    expect(run.error!.message).toContain(
+      "The app's bundle has no stories, so there's nothing to test"
+    );
+    expect(run.error!.message).toContain('"build": { "env"');
+    expect(world.service.uploads).toEqual([]);
+    expect(world.service.requests('openBuild')).toEqual([]);
+  });
 });
 
-vi.mock('../../../../seams/surroundings', async (importActual) => {
-  const actual = await importActual<typeof import('../../../../seams/surroundings')>();
+describe('the jobs of a split run', () => {
+  it('a job that is not the last says which platform the run waits for, and joins with both', async () => {
+    const projectRoot = appProject();
+    machine();
+    gate({ refused: [] });
+    world.service.answer('joinBuild', { build: { index: 7 }, waitingFor: ['ios'] });
+    // The attempt number is left out of the key: a job run again joins the run it belongs to.
+    Object.assign(process.env, { ...GITHUB_JOB, GITHUB_RUN_ATTEMPT: '2' });
 
-  return {
-    ...actual,
-    // The pose's own git read, counted: a run reads git once, whichever road it ends on.
-    getGitInfo: (...params: Parameters<typeof actual.getGitInfo>) => {
-      gitReads.count += 1;
-      return actual.getGitInfo(...params);
-    },
-  };
+    const run = await runTest({ projectRoot, platform: 'android' });
+
+    expect(run.error).toBeUndefined();
+    expect(run.output).toContain('Opened: starts when 🍎 iOS arrives from the other job');
+    expect(world.service.requests('openBuild')).toEqual([]);
+    const joined = sent('joinBuild');
+    expect(joined).toMatchObject({ joinKey: 'github:acme/app/123', platform: 'android' });
+    expect(joined.buildRunConfig.ios.devices).toHaveLength(1);
+    expect(joined.buildRunConfig.ios.s3Key).toBe(NO_APP_BUILD);
+  });
+
+  it('the last job prints the row of the whole test as the service started it', async () => {
+    const projectRoot = appProject();
+    machine();
+    gate({ refused: [] });
+    const whole = { full: true, capturedStories: 0, storiesInBundle: 5, storyFiles: [STORY_FILE] };
+    world.service.answer('joinBuild', {
+      build: { index: 7 },
+      waitingFor: [],
+      startedRun: {
+        devices: [ANDROID, IOS].map((device) => ({ ...device, theme: 'light' })),
+        capture: [
+          { platform: 'android', ...whole },
+          { platform: 'ios', ...whole },
+        ],
+      },
+    });
+
+    const run = await runTest({ projectRoot, platform: 'android', runId: '1' });
+
+    expect(run.output).toMatch(/🍎 iOS\s+✔ Arrived from the other job/);
+    expect(run.output).toContain('Started: all 5 stories on 2 devices (Pixel 7, iPhone 15)');
+    expect(sent('joinBuild').joinKey).toBe('run:1');
+  });
+
+  it('a job of another commit is refused', async () => {
+    const projectRoot = appProject();
+    machine();
+    gate({ refused: [] });
+    world.service.refuse('joinBuild', {
+      errorType: 'resolvers:mutations:joinBuild:joinMismatch',
+      message: 'resolvers:mutations:joinBuild:joinMismatch',
+    });
+
+    const run = await runTest({ projectRoot, platform: 'android', runId: '1' });
+
+    expect(run.exitCode).toBe(1);
+    expect(run.error!.message).toContain('Both jobs of one CI run must build the same commit');
+  });
+
+  it('a job with no CI run id warns and runs as a test of its own', async () => {
+    const projectRoot = appProject();
+    machine();
+    gate({ refused: [] });
+
+    const run = await runTest({ projectRoot, platform: 'android' });
+
+    expect(run.error).toBeUndefined();
+    expect(run.output).toContain('No CI run ID was found, so this job runs as a test of its own.');
+    expect(world.service.requests('joinBuild')).toEqual([]);
+    expect(world.service.requests('openBuild')).toHaveLength(1);
+  });
 });
 
-vi.mock('../../../../seams/appBuilder', async (importActual) => {
-  const actual = await importActual<typeof import('../../../../seams/appBuilder')>();
+describe('what a push reports about itself', () => {
+  it('how the app build was made, why, its processor types, the CI run and what changed', async () => {
+    const projectRoot = appProject({
+      config: { devices: [ANDROID] },
+    });
+    machine();
+    gate({
+      refused: ['android'],
+      storedBuildIndex: { android: 12 },
+      storedBase: {
+        buildIndex: 12,
+        sources: [],
+        modules: [{ name: 'react-native-svg', version: '14.0.0' }],
+      },
+    });
+    Object.assign(process.env, GITHUB_JOB);
 
-  return {
-    ...actual,
-    // The pose's own builder, recording which platform it compiled here or started on EAS.
-    posedAppBuilder: (posed: Parameters<typeof actual.posedAppBuilder>[0]) => {
-      const builder = actual.posedAppBuilder(posed);
-      return {
-        ...builder,
-        compile: (params: Parameters<typeof builder.compile>[0]) => {
-          builderCalls.push({ call: 'compile', platform: params.platform });
-          return builder.compile(params);
-        },
-        startEasBuild: (params: Parameters<typeof builder.startEasBuild>[0]) => {
-          builderCalls.push({ call: 'startEasBuild', platform: params.platform });
-          return builder.startEasBuild(params);
-        },
-      };
-    },
-  };
+    await runTest({ projectRoot });
+
+    const { pushFacts } = sent('openBuild');
+    expect(pushFacts.ciRun).toEqual({ provider: 'github', runId: 'acme/app/123' });
+    expect(pushFacts.platforms.android).toMatchObject({
+      madeBy: 'compiled',
+      why: 'native-changed',
+      storiesInBundle: 3,
+      abis: ['arm64-v8a', 'x86_64'],
+    });
+    expect(pushFacts.platforms.android.nativeChanges).toEqual(
+      expect.arrayContaining(['android', 'react-native-svg 14.0.0'])
+    );
+    expect(pushFacts.platforms.android).not.toHaveProperty('scenesInBundle');
+
+    // The same code pushed again, outside CI: nothing is compiled, and no CI run is named.
+    for (const name of Object.keys(GITHUB_JOB)) delete process.env[name];
+    await runTest({ projectRoot });
+
+    expect(gradleBuilds()).toHaveLength(1);
+    expect(sent('openBuild').pushFacts.platforms.android.madeBy).toBe('build-cache');
+    expect(sent('openBuild').pushFacts.ciRun).toBeUndefined();
+  });
+
+  it('counts a scene file apart from the story files when it alone changed', async () => {
+    const projectRoot = appProject({ config: { devices: [ANDROID] } });
+    machine({ moduleMap: moduleMapOf({ [STORY_FILE]: 2, [SCENE_FILE]: 3 }) });
+    gate({ refused: [] });
+    const captureScope = { full: false, storyFilePaths: [SCENE_FILE] };
+    world.service.answer('openBuild', {
+      build: { index: 7 },
+      buildRun: { config: { android: { captureScope } } },
+    });
+
+    const run = await runTest({ projectRoot });
+
+    expect(sent('openBuild').pushFacts.platforms.android).toMatchObject({
+      storiesInBundle: 2,
+      scenesInBundle: 3,
+    });
+    expect(run.output).toContain('0 of 2 stories and 3 of 3 scenes');
+    expect(run.output).not.toContain('Button');
+  });
 });
 
-vi.mock('../../../../seams/nativeBuild', async (importActual) => {
-  const actual = await importActual<typeof import('../../../../seams/nativeBuild')>();
+describe('an app of scenes alone', () => {
+  it('is pushed, and the result of a waiting run speaks of scenes, never of stories', async () => {
+    const projectRoot = appProject({ config: { devices: [ANDROID] } });
+    machine({ moduleMap: moduleMapOf({ [SCENE_FILE]: 2 }) });
+    gate({ refused: [] });
+    world.service.answer('getBuildStatus', {
+      runStatus: 'finished',
+      platforms: { android: { storiesInBundle: 0, scenesInBundle: 2 } },
+      viewStatusesCount: { approved: 0, noChanges: 2, reported: 0, unreviewed: 0 },
+    });
 
-  return {
-    ...actual,
-    // The pose's own machine, recording every app build it uploaded and every fingerprint it took.
-    posedNativeBuild: (push: Parameters<typeof actual.posedNativeBuild>[0]) => {
-      const machine = actual.posedNativeBuild(push);
-      return {
-        ...machine,
-        computeFingerprint: (projectRoot: string, command: string) => {
-          fingerprintsOnTheMachine.push(projectRoot);
-          return machine.computeFingerprint(projectRoot, command);
-        },
-        putBinary: (uploadUrl: string, data: Parameters<typeof machine.putBinary>[1]) => {
-          binaryPuts.push(uploadUrl);
-          return machine.putBinary(uploadUrl, data);
-        },
-      };
-    },
-  };
+    const run = await runTest({ projectRoot, wait: true });
+
+    expect(sent('openBuild').pushFacts.platforms.android).toMatchObject({
+      storiesInBundle: 0,
+      scenesInBundle: 2,
+    });
+    expect(run.output).toContain('All scenes passed');
+    expect(run.output).not.toContain('stories');
+  });
 });
 
-import stripAnsi from '../../../../helpers/stripAnsi';
-import { POSES_ROOT } from '../../../pose/catalogue';
-import { runPose } from '../../../pose/pose';
-import { readPoseDocument } from '../../../pose/readPose';
+/* ========================================================================== */
 
-/** A catalogued `sherlo test` pose, read fresh so a case may change it. */
-function testPose(name: string) {
-  return readPoseDocument(
-    fs.readFileSync(path.join(POSES_ROOT, 'test', `${name}.pose.json`), 'utf8')
+const GITHUB_JOB = {
+  GITHUB_ACTIONS: 'true',
+  GITHUB_REPOSITORY: 'acme/app',
+  GITHUB_RUN_ID: '123',
+};
+
+const PACKAGE_JSON = {
+  name: 'my-app',
+  main: 'index.js',
+  dependencies: { 'react-native': '0.76.0', '@sherlo/react-native-storybook': '2.0.0' },
+};
+
+/** A React Native project with both native folders and a config; with `git`, committed on `main`. */
+function appProject({
+  config = {},
+  files = {},
+  git = false,
+}: { config?: object; files?: ProjectFiles; git?: boolean } = {}) {
+  return world.project(
+    {
+      'package.json': PACKAGE_JSON,
+      'index.js': '',
+      'sherlo.config.json': { devices: [ANDROID, IOS], ...config },
+      '.gitignore': 'node_modules\n.sherlo\n',
+      [STORY_FILE]: 'export default { component: Button };\n',
+      'android/gradle.properties': 'hermesEnabled=true\n',
+      'ios/Podfile': 'use_react_native!(:hermes_enabled => true)\n',
+      'node_modules/react-native/package.json': { name: 'react-native', version: '0.76.0' },
+      'node_modules/@sherlo/react-native-storybook/package.json': {
+        name: '@sherlo/react-native-storybook',
+        version: '2.0.0',
+      },
+      'node_modules/@sherlo/react-native-storybook/index.js': '',
+      ...files,
+    },
+    { gradlew: true, git }
   );
 }
 
-type PoseDocument = ReturnType<typeof testPose>;
-
-/**
- * The gate's calls ask about any base fingerprint: a case that changes the posed project's files
- * changes the fingerprint the run computes, and what the gate answers is the case, not the hash.
- */
-function gateForAnyFingerprint(pose: PoseDocument): PoseDocument {
-  for (const call of pose.api as Array<{ call: string; with?: Record<string, unknown> }>) {
-    if (call.call === 'checkStagedGate' && call.with) delete call.with.baseFingerprint;
-  }
-  return pose;
+/** A module map of these story and scene files, each with how many stories or scenes it holds. */
+function moduleMapOf(counts: Record<string, number>) {
+  const files = Object.keys(counts);
+  return {
+    version: 1,
+    header: {},
+    moduleHashes: Object.fromEntries(files.map((file) => [file, 'a-hash'])),
+    storyClosures: Object.fromEntries(files.map((file) => [file, [file]])),
+    storyCounts: counts,
+    storyTitles: files.includes(STORY_FILE) ? { [STORY_FILE]: 'Button' } : {},
+    sceneIds: Array.from({ length: counts[SCENE_FILE] ?? 0 }, (_, index) => `home--${index}`),
+  };
 }
 
-function operationsSent(): string[] {
-  return sentRequests.map(({ operation }) => operation);
-}
-
-function requestOf(operation: string): Record<string, any> | undefined {
-  return sentRequests.find((sent) => sent.operation === operation)?.request;
-}
-
-function platformsCalled(call: string): string[] {
-  return builderCalls.filter((entry) => entry.call === call).map(({ platform }) => platform);
-}
-
-const tempDirs: string[] = [];
-
-afterAll(() => {
-  for (const dir of tempDirs) fs.rmSync(dir, { recursive: true, force: true });
-});
-
-beforeEach(() => {
-  sentRequests.length = 0;
-  builderCalls.length = 0;
-  binaryPuts.length = 0;
-  fingerprintsOnTheMachine.length = 0;
-  gitReads.count = 0;
-  refusing.operation = null;
-});
-
-describe('sherlo test builds what the gate refused, then pushes', () => {
-  it('builds every platform the staged gate refused, then pushes the builds on the standard road', async () => {
-    const { refusals, unusedCalls, exitCode } = await runPose(testPose('build-both-then-push'));
-
-    expect(refusals).toEqual([]);
-    expect(unusedCalls).toEqual([]);
-    expect(exitCode).toBe(0);
-    expect(platformsCalled('compile')).toEqual(['android', 'ios']);
-    expect(binaryPuts).toHaveLength(2);
-    expect(operationsSent()).toEqual([
-      'checkStagedGate',
-      'checkStagedGate',
-      'getNextBuildInfo',
-      'getStagedUploadUrls',
-      'openBuild',
-    ]);
-    expect(requestOf('openBuild')?.binaryHashes).toEqual({
-      android: expect.any(String),
-      ios: expect.any(String),
-    });
-  });
-
-  // The probe passes, so the run reads git for the gate's second ask; that ask refuses, and the
-  // build and the push after it take that read rather than make their own.
-  it('reads git once when the second gate ask refuses: the gate, the build and the push share that read', async () => {
-    const pose = testPose('build-both-then-push');
-    const [androidRefusal, iosRefusal, ...rest] = pose.api;
-    const probe = (refusal: ScriptedCall) =>
-      ({ ...refusal, answer: { outcome: 'fast', diff: [] } }) as ScriptedCall;
-    pose.api = [probe(androidRefusal), probe(iosRefusal), androidRefusal, iosRefusal, ...rest];
-
-    const { refusals } = await runPose(pose);
-
-    expect(refusals).toEqual([]);
-    expect(operationsSent().filter((operation) => operation === 'checkStagedGate')).toHaveLength(4);
-    expect(platformsCalled('compile')).toEqual(['android', 'ios']);
-    expect(gitReads.count).toBe(1);
-  });
-
-  // A build writes into the project (pods, prebuilt frameworks inside node_modules), so a
-  // fingerprint taken after it reads other files than the gate was asked about. The pose's
-  // machine answers every fingerprint it is asked for with a hash other than the one the project's
-  // files give before the build: the stored base must be the one taken before.
-  it('the build road stores the fingerprint taken before the build', async () => {
-    const pose = testPose('build-android-then-push');
-    const takenAfterTheBuild = (pose.push as { fingerprint: { hash: string } }).fingerprint.hash;
-
-    const { refusals, unusedCalls } = await runPose(pose);
-
-    expect(refusals).toEqual([]);
-    expect(unusedCalls).toEqual([]);
-    const takenBeforeTheBuild = requestOf('checkStagedGate')!.baseFingerprint;
-    expect(takenBeforeTheBuild).not.toBe(takenAfterTheBuild);
-    expect(fingerprintsOnTheMachine).toEqual([]);
-    expect(requestOf('openBuild')!.baseFingerprints).toEqual({ android: takenBeforeTheBuild });
-  });
-
-  // With no fingerprint the gate is never asked, so nothing before the build has shown the token
-  // good: the push asks once, and a 401 ends it before the app is compiled.
-  it('a rejected login stops the push before the app is built', async () => {
-    const pose = testPose('build-android-then-push');
-    // A dependency that is not installed leaves the fingerprint unavailable.
-    delete pose.files['node_modules/expo/package.json'];
-    // The pose's gate call is not asked; its next call, getNextBuildInfo, is the proof call.
-    pose.api = pose.api.slice(1);
-    refusing.operation = 'getNextBuildInfo';
-
-    const { screen, exitCode } = await runPose(pose);
-
-    expect(exitCode).toBe(1);
-    expect(stripAnsi(screen)).toContain('Invalid token');
-    expect(operationsSent()).toEqual(['getNextBuildInfo']);
-    expect(platformsCalled('compile')).toEqual([]);
-    expect(binaryPuts).toEqual([]);
-  });
-
-  it('a mixed run builds only the refused platform and stages the other onto its stored app build, in one test', async () => {
-    const { refusals, unusedCalls, exitCode } = await runPose(
-      testPose('build-mixed-android-built-ios-stored')
-    );
-
-    expect(refusals).toEqual([]);
-    expect(unusedCalls).toEqual([]);
-    expect(exitCode).toBe(0);
-    expect(platformsCalled('compile')).toEqual(['android']);
-    expect(binaryPuts).toHaveLength(1);
-    // One test: one openBuild carrying both platforms, the stored one named by the placeholder its
-    // stored app build stands behind, with its fresh bundle on it.
-    expect(operationsSent().filter((operation) => operation === 'openBuild')).toHaveLength(1);
-    const { buildRunConfig, binaryHashes } = requestOf('openBuild')!;
-    expect(binaryHashes.ios).toBeUndefined();
-    expect(buildRunConfig.ios.s3Key).toBe(ASYNC_UPLOAD_S3_KEY_PLACEHOLDER);
-    expect(buildRunConfig.android.s3Key).not.toBe(ASYNC_UPLOAD_S3_KEY_PLACEHOLDER);
-    expect(requestOf('getStagedUploadUrls')?.platforms).toEqual(['android', 'ios']);
-  });
-
-  it('names why a platform needed a new app build only when native code changed', async () => {
-    const nativeChanged = testPose('build-android-then-push');
-    nativeChanged.api[0].answer = { outcome: 'full-build-needed', diff: [], storedBuildIndex: 12 };
-    const nothingStored = testPose('build-android-then-push');
-    nothingStored.api[0].answer = { outcome: 'full-build-needed', diff: [] };
-
-    const changedScreen = stripAnsi((await runPose(nativeChanged)).screen);
-    const firstScreen = stripAnsi((await runPose(nothingStored)).screen);
-
-    expect(changedScreen).toContain(
-      '🤖 Android  ✔ Built in <BUILD_DURATION>, native code changed since Test 12'
-    );
-    expect(firstScreen).toContain(
-      '🤖 Android  ✔ Built in <BUILD_DURATION> (log: .sherlo/build-android.log)'
-    );
-    expect(firstScreen).not.toContain('native code changed');
-    expect(firstScreen).not.toContain('stored');
-  });
-
-  it('a platform that needs no build reuses its stored app build and its row says which test it came from', async () => {
-    const { screen } = await runPose(testPose('build-mixed-android-built-ios-stored'));
-
-    expect(stripAnsi(screen)).toContain('🍎 iOS      ✔ Reused from Test 3');
-    expect(platformsCalled('compile')).not.toContain('ios');
-  });
-
-  it('in EAS mode, a refused platform is built on EAS and nothing is compiled on this machine', async () => {
-    const { refusals, exitCode } = await runPose(testPose('build-on-eas'));
-
-    expect(refusals).toEqual([]);
-    expect(exitCode).toBe(0);
-    expect(platformsCalled('startEasBuild')).toEqual(['android', 'ios']);
-    expect(platformsCalled('compile')).toEqual([]);
-    expect(binaryPuts).toEqual([]);
-  });
-
-  it('in EAS mode, a JavaScript-only change starts no EAS build and takes the staged road', async () => {
-    const pose = gateForAnyFingerprint(testPose('staged-borrows-the-base'));
-    const config = pose.files['sherlo.config.json'] as Record<string, unknown>;
-    pose.files['sherlo.config.json'] = { ...config, build: { tool: 'eas' } };
-
-    const { refusals, unusedCalls, exitCode } = await runPose(pose);
-
-    expect(refusals).toEqual([]);
-    expect(unusedCalls).toEqual([]);
-    expect(exitCode).toBe(0);
-    expect(builderCalls).toEqual([]);
-    expect(operationsSent()).toEqual([
-      'checkStagedGate',
-      'checkStagedGate',
-      'getStagedUploadUrls',
-      'openBuild',
-      'getBuildStatus',
-    ]);
-  });
-
-  it("warns once when the eas.json profile keeps variables on Expo's servers, and builds anyway", async () => {
-    const pose = gateForAnyFingerprint(testPose('build-android-then-push'));
-    pose.files['eas.json'] = { build: { sherlo: { environment: 'preview' } } };
-
-    const { screen, refusals, unusedCalls } = await runPose(pose);
-
-    const warning = `! eas.json profile "sherlo" uses variables stored on Expo's servers (environment: preview).`;
-    expect(stripAnsi(screen).split(warning)).toHaveLength(2);
-    expect(refusals).toEqual([]);
-    expect(unusedCalls).toEqual([]);
-    expect(platformsCalled('compile')).toEqual(['android']);
-    expect(stripAnsi(screen)).toContain('Test 13     ✔ Started');
-  });
-
-  it('refuses a bundle that holds no stories, naming build.env, before anything is uploaded', async () => {
-    const pose = testPose('build-android-then-push');
-    const bundle = (pose.bundles as Record<string, Record<string, unknown>>).android;
-    bundle.storyClosureKeys = [];
-    delete bundle.storyTitles;
-
-    const { screen, refusals, exitCode } = await runPose(pose);
-
-    expect(refusals).toEqual([]);
-    expect(exitCode).toBe(1);
-    expect(stripAnsi(screen)).toContain(
-      "ERROR: The app's bundle has no stories, so there's nothing to test"
-    );
-    expect(screen).toContain('"build": { "env"');
-    expect(binaryPuts).toEqual([]);
-    expect(operationsSent()).not.toContain('getStagedUploadUrls');
-    expect(operationsSent()).not.toContain('openBuild');
-  });
-
-  it('a push that builds its app hands --bundle-dir to the standard road', async () => {
-    const bundleDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sherlo-bundle-dir-'));
-    tempDirs.push(bundleDir);
-    const pose = gateForAnyFingerprint(testPose('build-android-then-push'));
-    pose.argv = [...pose.argv, '--bundle-dir', bundleDir];
-
-    // The directory is empty, so the standard road refuses it - after the app was built, and in
-    // place of bundling: it was handed the directory. What it checks in one is suppliedBundle's.
-    const { screen, exitCode } = await runPose(pose, { terminal: false });
-
-    const log = stripAnsi(screen);
-    const built = log.indexOf('🤖 Android  ✔ Built in');
-    const refusedTheDirectory = log.indexOf(
-      'The supplied bundle directory has no complete android bundle.'
-    );
-    expect(exitCode).toBe(1);
-    expect(built).toBeGreaterThan(-1);
-    expect(refusedTheDirectory).toBeGreaterThan(built);
-    expect(log).toContain(bundleDir);
-    expect(platformsCalled('compile')).toEqual(['android']);
-    expect(binaryPuts).toEqual([]);
-  });
-
-  it('a --platform job joins the run its CI run shares instead of opening one, whether it built or not', async () => {
-    // Built: the job's platform needed a new app build.
-    const built = await runPose(testPose('build-split-first-job'));
-
-    expect(built.refusals).toEqual([]);
-    expect(built.unusedCalls).toEqual([]);
-    expect(platformsCalled('compile')).toEqual(['android']);
-    expect(operationsSent()).toContain('joinBuild');
-    expect(operationsSent()).not.toContain('openBuild');
-    // The job's request names the whole test's devices: the other job's platform is waited for.
-    const builtConfig = requestOf('joinBuild')!.buildRunConfig;
-    expect(builtConfig.ios.devices).toHaveLength(1);
-    expect(builtConfig.ios.s3Key).toBe(ASYNC_UPLOAD_S3_KEY_PLACEHOLDER);
-
-    // Not built: only JavaScript changed, and the job takes the staged road.
-    sentRequests.length = 0;
-    builderCalls.length = 0;
-    const staged = gateForAnyFingerprint(testPose('staged-borrows-the-base'));
-    staged.argv = ['test', '--platform', 'android', '--run-id', '7243105518'];
-    const config = staged.files['sherlo.config.json'] as { devices: unknown[] };
-    staged.files['sherlo.config.json'] = {
-      ...config,
-      devices: [...config.devices, { id: 'iphone.15', osVersion: '17' }],
-    };
-    staged.api = [
-      ...staged.api.filter(({ call }) => call !== 'openBuild' && call !== 'getBuildStatus'),
+/** Java, Gradle and the project's bundler, as a machine that can build Android has them. */
+function machine({
+  moduleMap = moduleMapOf({ [STORY_FILE]: 3 }),
+  alsoWrites = [],
+}: { moduleMap?: object; alsoWrites?: { path: string; content: string }[] } = {}) {
+  const javaHome = path.join(world.root, 'jdk');
+  process.env.JAVA_HOME = javaHome;
+  world.programs.placeIn(path.join(javaHome, 'bin'), 'java');
+  world.programs.on('java', { stderr: 'openjdk version "17.0.1"' });
+  world.programs.on('gradlew', {
+    writes: [
       {
-        call: 'joinBuild',
-        with: { joinKey: 'run:7243105518', platform: 'android' },
-        answer: { buildIndex: 2, waitingFor: ['ios'] },
+        path: `${APK_FOLDER}/output-metadata.json`,
+        content: JSON.stringify({ elements: [{ outputFile: 'app-release.apk' }] }),
       },
-    ] as typeof staged.api;
-
-    const notBuilt = await runPose(staged);
-
-    expect(notBuilt.refusals).toEqual([]);
-    expect(notBuilt.unusedCalls).toEqual([]);
-    expect(builderCalls).toEqual([]);
-    expect(operationsSent()).toContain('joinBuild');
-    expect(operationsSent()).not.toContain('openBuild');
-    const stagedConfig = requestOf('joinBuild')!.buildRunConfig;
-    expect(stagedConfig.ios.devices).toHaveLength(1);
-    expect(stagedConfig.ios.s3Key).toBe(ASYNC_UPLOAD_S3_KEY_PLACEHOLDER);
+      { path: `${APK_FOLDER}/app-release.apk`, content: apk, base64: true },
+      ...alsoWrites,
+    ],
   });
+  world.programs.on('npx', {
+    argsInclude: ['react-native bundle'],
+    writes: [
+      { afterFlag: '--bundle-output', content: '// the bundle\n'.padEnd(20_000) },
+      { afterFlag: '--assets-dest', path: 'logo.png', content: 'a picture' },
+      {
+        path: 'node_modules/.cache/sherlo/module-manifest.json',
+        content: JSON.stringify(moduleMap),
+      },
+    ],
+  });
+}
 
-  it('a --platform job with no CI run id warns and runs as a test of its own', async () => {
-    const pose = testPose('build-split-first-job');
-    pose.argv = ['test', '--platform', 'android'];
-    const openBuild = testPose('build-android-then-push').api.find(
-      ({ call }) => call === 'openBuild'
-    )!;
-    pose.api = [
-      ...pose.api.filter(({ call }) => call !== 'joinBuild'),
-      openBuild,
-    ] as typeof pose.api;
-
-    const { screen, refusals, unusedCalls, exitCode } = await runPose(pose);
-
-    expect(refusals).toEqual([]);
-    expect(unusedCalls).toEqual([]);
-    expect(exitCode).toBe(0);
-    expect(stripAnsi(screen)).toContain(
-      'No CI run ID was found, so this job runs as a test of its own.'
+/** Where the service takes each file, and the test it opens. */
+function answerAsTheService() {
+  const slot = (name: string) => ({ s3Key: name, url: world.service.uploadUrl(name) });
+  const slots = (platform: Platform) =>
+    Object.fromEntries(
+      ['jsBundle', 'assets', 'manifest', 'phoneSide'].map((file) => [
+        file,
+        slot(`${platform}/${file}`),
+      ])
     );
-    expect(operationsSent()).toContain('openBuild');
-    expect(operationsSent()).not.toContain('joinBuild');
+  world.service.answer('getStagedUploadUrls', {
+    stagedPresignedUploadUrls: { android: slots('android'), ios: slots('ios') },
   });
-});
+  world.service.answer('getNextBuildInfo', (variables) => ({
+    nextBuildIndex: 13,
+    binariesInfo: Object.fromEntries(
+      Object.entries(variables.binaryHashes as Record<string, string>).map(([platform, hash]) => [
+        platform,
+        { hash, ...slot(`${platform}/app`) },
+      ])
+    ),
+  }));
+  world.service.answer('openBuild', { build: { index: 13 }, buildRun: { config: {} } });
+}
+
+/** The service's answer about each platform: JavaScript alone is enough unless it is refused. */
+function gate({
+  refused,
+  storedBuildIndex = {},
+  storedBase,
+  onceTheBundleIsSeen = false,
+}: {
+  refused: Platform[];
+  storedBuildIndex?: Partial<Record<Platform, number>>;
+  storedBase?: object;
+  /** The first question, asked before any bundle, is answered as if nothing were refused. */
+  onceTheBundleIsSeen?: boolean;
+}) {
+  let asked = 0;
+  world.service.answer('checkStagedGate', (variables) => {
+    const platform = variables.platform as Platform;
+    const isRefused = refused.includes(platform) && (!onceTheBundleIsSeen || ++asked > 1);
+    return {
+      outcome: isRefused ? 'full-build-needed' : 'fast',
+      diff: [],
+      storedBuildIndex: storedBuildIndex[platform] ?? (isRefused ? undefined : 3),
+      storedBase: isRefused ? storedBase : undefined,
+    };
+  });
+}
+
+/** `sherlo test`, as a CI job runs it: with the project token. */
+function runTest(options: { projectRoot: string; [option: string]: unknown }) {
+  process.env.SHERLO_TOKEN = PROJECT_TOKEN;
+  return world.run(() => sherloTest(options as never));
+}
+
+const gradleBuilds = () =>
+  world.programs.calls('gradlew').filter(({ args }) => args.includes('-I'));
+/** What the service was told by the latest call of this operation. */
+const sent = (operation: string): Record<string, any> =>
+  world.service.requests(operation).at(-1)!.variables;
+const uploadedNames = () => world.service.uploads.map(({ name }) => name);

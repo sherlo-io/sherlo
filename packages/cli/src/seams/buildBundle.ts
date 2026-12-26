@@ -11,7 +11,7 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import { execSync } from 'child_process';
+import { exec } from 'child_process';
 import { Platform } from '@sherlo/api-types';
 import { HBC_MAGIC, deriveEngineClass, parseExpoUpdatesEnabledFromPlist } from './gateMetadata';
 import type { GateMetadataInput, BundleFormat } from '../helpers/fingerprint/gateMetadataTypes';
@@ -158,7 +158,7 @@ export async function buildBundleForPlatform({
   // ------------------------------------------------------------------
   // 2. Build the bundle with --dev false --minify false.
   // ------------------------------------------------------------------
-  execBundler(platform, projectType, {
+  await execBundler(platform, projectType, {
     projectRoot,
     entryFile,
     bundleOut,
@@ -358,8 +358,11 @@ export default buildBundleForPlatform;
  * Run the project's bundler. The bundle is left unminified (`--dev false` still makes it a
  * production bundle), so a crash's stack trace on the error page names the functions as they were
  * written.
+ *
+ * It must not block the process: bundling can take minutes, and a blocked process does not see the
+ * server close its idle connection, so the first request afterwards would fail on a dead one.
  */
-function execBundler(
+async function execBundler(
   platform: Platform,
   bundler: 'expo' | 'rn',
   opts: {
@@ -369,7 +372,7 @@ function execBundler(
     assetsDest: string;
     buildSettings: BuildSettings;
   }
-): void {
+): Promise<void> {
   const { projectRoot, entryFile, bundleOut, assetsDest, buildSettings } = opts;
 
   // The variables the app build runs with, composed in one place (./appBuilder): the
@@ -410,21 +413,27 @@ function execBundler(
         ];
   const bundlerName = bundler === 'expo' ? 'expo export:embed' : 'react-native bundle';
 
-  try {
-    execSync(command.join(' '), {
-      cwd: projectRoot,
-      stdio: ['pipe', 'pipe', 'pipe'],
-      env: bundlerEnv,
-    });
-  } catch (err: any) {
-    const detail = (err.stderr?.toString?.() || '') + (err.stdout?.toString?.() || '');
-    throw new Error(
-      `${bundlerName} failed for ${platform}:\n` +
-        // The cause is at the end: bundlers print warnings first and the failure last.
-        `${detail.length > 2000 ? `...${detail.slice(-2000)}` : detail}\n` +
-        setupErrorLineFor(detail)
+  await new Promise<void>((resolve, reject) => {
+    const child = exec(
+      command.join(' '),
+      { cwd: projectRoot, env: bundlerEnv, maxBuffer: Infinity },
+      (error, stdout, stderr) => {
+        if (!error) return resolve();
+
+        const detail = stderr + stdout;
+        reject(
+          new Error(
+            `${bundlerName} failed for ${platform}:\n` +
+              // The cause is at the end: bundlers print warnings first and the failure last.
+              `${detail.length > 2000 ? `...${detail.slice(-2000)}` : detail}\n` +
+              setupErrorLineFor(detail)
+          )
+        );
+      }
     );
-  }
+    // Nobody can answer a bundler that asks something, so it reads the end of its input at once.
+    child.stdin?.end();
+  });
 }
 
 /**

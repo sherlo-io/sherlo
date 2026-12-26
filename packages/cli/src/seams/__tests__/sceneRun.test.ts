@@ -1,0 +1,502 @@
+/**
+ * A scene run: the app is started fresh on one scene, and the tool says what came of it. The
+ * bundler is a real server on a free port, the app is a pretend one, and the phone tools are fake
+ * programs that record what they were told.
+ */
+import * as http from 'http';
+import type { AddressInfo } from 'net';
+import { PNG } from 'pngjs';
+import WebSocket, { WebSocketServer } from 'ws';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  attach,
+  BUNDLER_STAMP,
+  LINE_PATH,
+  PROTOCOL_VERSION,
+} from '../../../../react-native-storybook/metro/sherloLine';
+import type { WebSocketServerClass } from '../../../../react-native-storybook/metro/sherloLine';
+import { openOutsideWorld } from '../../__tests__/outsideWorld';
+import {
+  captureLiveScene,
+  launchFresh,
+  pointAndroidAppAtBundler,
+  pointIosAppAtBundler,
+  relaunchWithNoScene,
+  STABILIZATION_SETTINGS,
+} from '..';
+
+const SCENE = 'chat--conversation';
+const APP = 'com.example.chat';
+const ANDROID = {
+  device: { platform: 'android', serial: 'emulator-5554' },
+  app: { id: APP },
+} as const;
+const IPHONE = { device: { platform: 'ios', udid: 'SIM-1' }, app: { id: APP } } as const;
+const LAUNCHER = `priority=0 preferredOrder=0 match=0x108000\n${APP}/.ChatActivity\n`;
+const RECORD = {
+  kind: 'scene',
+  sceneId: SCENE,
+  bootMs: 1800,
+  reached: { route: ['ChatStack', 'Chat'], ms: 900 },
+  settled: { ms: 1500, frames: 6 },
+  tree: { primitive: 'RCTView', components: [], children: [] },
+};
+/** A question the pretend bundler hears and never answers. */
+const SILENCE = Symbol('silence');
+
+/** The clock's real wait, taken before any test stops the clock. */
+const realWait = setTimeout;
+const pause = (ms: number) => new Promise((done) => realWait(done, ms));
+
+let world: Awaited<ReturnType<typeof openOutsideWorld>>;
+let platform: PropertyDescriptor;
+const closers: (() => unknown)[] = [];
+
+beforeEach(async () => {
+  world = await openOutsideWorld();
+  platform = Object.getOwnPropertyDescriptor(process, 'platform')!;
+  Object.defineProperty(process, 'platform', { value: 'darwin' });
+  world.programs.on('adb', { stdout: '' });
+  world.programs.on('adb', { argsInclude: ['resolve-activity'], stdout: LAUNCHER });
+  world.programs.on('xcrun', { stdout: '' });
+});
+
+afterEach(async () => {
+  while (closers.length) await closers.pop()!();
+  Object.defineProperty(process, 'platform', platform);
+  await world.close();
+});
+
+async function listen(server: http.Server, sockets: () => WebSocketServer): Promise<number> {
+  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+  closers.push(
+    () =>
+      new Promise<void>((closed) => {
+        sockets().clients.forEach((client) => client.terminate());
+        (server as { closeAllConnections?: () => void }).closeAllConnections?.();
+        server.close(() => closed());
+      })
+  );
+  return (server.address() as AddressInfo).port;
+}
+
+const answersTheLine = () =>
+  http.createServer((request, response) => {
+    response.writeHead(request.url === LINE_PATH ? 200 : 404, {
+      'Content-Type': 'application/json',
+    });
+    response.end(JSON.stringify({ protocolVersion: PROTOCOL_VERSION }));
+  });
+
+type Question = { action: string; sceneId?: string; ask?: any };
+
+/** A bundler that answers each question as `say` decides, or breaks the socket on the capture. */
+async function pretendBundler(say: (question: Question) => unknown, closeWith?: number) {
+  const server = answersTheLine();
+  const sockets = new WebSocketServer({ server, path: LINE_PATH });
+  const heard: Question[] = [];
+  sockets.on('connection', (socket) =>
+    socket.on('message', (data) => {
+      const { askId, ...question } = JSON.parse(data.toString());
+      if (closeWith && question.action === 'captureStory') return socket.close(closeWith);
+      heard.push(question);
+      const reply = say(question);
+      if (reply !== SILENCE) socket.send(JSON.stringify({ action: 'reply', askId, reply }));
+    })
+  );
+  return { port: await listen(server, () => sockets), heard };
+}
+
+/** A bundler with the SDK's own line on it. */
+async function realBundler() {
+  const server = answersTheLine();
+  let line: WebSocketServer;
+  class RememberedLine extends WebSocketServer {
+    constructor(...args: ConstructorParameters<typeof WebSocketServer>) {
+      super(...args);
+      line = this;
+    }
+  }
+  attach(server, RememberedLine as unknown as WebSocketServerClass);
+  return listen(server, () => line);
+}
+
+type Instruction = Record<string, unknown>;
+
+/** An app on the line, which says hello and hands every instruction it gets to `told`. */
+async function connectApp(port: number, told: (instruction: Instruction) => void) {
+  const socket = new WebSocket(`ws://127.0.0.1:${port}${LINE_PATH}`);
+  closers.push(() => socket.terminate());
+  socket.on('message', (data) => {
+    const { action, ...instruction } = JSON.parse(data.toString());
+    if (action === 'captureInstruction') told(instruction);
+  });
+  await new Promise((opened) => socket.once('open', opened));
+  const say = (message: object) => socket.send(JSON.stringify(message));
+  say({
+    action: 'hello',
+    protocolVersion: PROTOCOL_VERSION,
+    nativeVersion: 'test',
+    jsVersion: null,
+  });
+  return {
+    say,
+    wait(answer: unknown = null, { mode = 'testing', ...stamp }: Instruction = {}) {
+      // An app that carries no stamp says none.
+      const codeStamp = 'codeStamp' in stamp ? stamp.codeStamp : BUNDLER_STAMP;
+      say({
+        action: 'waitForACapture',
+        mode,
+        stories: [SCENE],
+        scenes: [SCENE],
+        answer,
+        codeStamp,
+      });
+    },
+  };
+}
+
+const ran = () => world.programs.calls().map(({ program, args }) => `${program} ${args.join(' ')}`);
+
+/** Resolves once a phone tool was told something holding `words`. */
+async function untilTold(words: string) {
+  while (!ran().some((command) => command.includes(words))) await pause(10);
+}
+
+/**
+ * Moves the stopped clock on a step at a time until `running` ends, leaving the fake programs and
+ * the sockets real time to answer between steps.
+ */
+async function drive<Value>(running: Promise<Value>, stepMs: number): Promise<Value> {
+  let ended = false;
+  const markEnded = () => (ended = true);
+  running.then(markEnded, markEnded);
+  while (!ended) {
+    await pause(15);
+    if (vi.getTimerCount() > 0) await world.clock.advance(stepMs);
+  }
+  return running;
+}
+
+const run = (port: number, target: Parameters<typeof captureLiveScene>[0]['target'] = ANDROID) =>
+  captureLiveScene({ sceneId: SCENE, port, settings: STABILIZATION_SETTINGS, target });
+
+describe('a scene run', () => {
+  it('an app that cannot take a scene is reloaded into testing', async () => {
+    const port = await realBundler();
+    // The app an earlier capture started: stopped, with its socket not closed yet.
+    const leftover = await connectApp(port, (instruction) => {
+      if (instruction.sceneId) leftover.wait({ ...RECORD, bootMs: 99999 });
+    });
+    leftover.wait();
+    await pause(30);
+
+    const told: Instruction[] = [];
+    const running = run(port);
+    await untilTold('am start');
+    const app = await connectApp(port, (instruction) => {
+      told.push(instruction);
+      if (instruction.restartIntoTesting) {
+        app.say({ action: 'JS_EVAL_COMPLETE' });
+        app.wait();
+      } else if (instruction.sceneId) app.wait(RECORD);
+    });
+    app.wait(null, { mode: 'default' });
+    await pause(40);
+    leftover.wait();
+
+    expect(await running).toMatchObject({ kind: 'scene', sceneId: SCENE, bootMs: RECORD.bootMs });
+    expect(told.slice(0, 2)).toEqual([
+      { restartIntoTesting: true, storyId: SCENE },
+      { sceneId: SCENE, settings: STABILIZATION_SETTINGS },
+    ]);
+  });
+
+  it('an app running old code or without launch code is told how to fix it', async () => {
+    for (const [codeStamp, why, advice] of [
+      ['an-earlier-bundler', 'old-code', 'shake the phone and choose Reload'],
+      [null, 'no-launch-code', 'withStorybook'],
+    ] as const) {
+      const port = await realBundler();
+      const told: Instruction[] = [];
+      const before = ran().filter((command) => command.includes('am start')).length;
+      const running = run(port);
+      while (ran().filter((command) => command.includes('am start')).length === before) {
+        await pause(10);
+      }
+      const app = await connectApp(port, (instruction) => told.push(instruction));
+      app.wait(null, { codeStamp: codeStamp ?? undefined });
+
+      const ending = await running;
+      expect(ending).toMatchObject({ kind: 'no-app', why });
+      expect((ending as { detail?: string }).detail).toContain(advice);
+      // The app is let go with an empty instruction, never handed the scene.
+      expect(told).toEqual([{}]);
+    }
+  });
+
+  it('it says why there is no app', async () => {
+    const quiet = await pretendBundler(() => ({ kind: 'no-app' }));
+    const found = [{ platform: 'ios' as const, appId: APP, hasApp: false }];
+    for (const cause of ['no-phone', 'several-phones', 'no-app-id'] as const) {
+      expect(await run(quiet.port, { cause, found })).toEqual({
+        kind: 'no-app',
+        why: cause,
+        found,
+      });
+    }
+    expect(quiet.heard).toEqual([]);
+
+    const broken = await pretendBundler(() => ({ kind: 'no-app' }), 4001);
+    expect(await run(broken.port)).toEqual({
+      kind: 'no-app',
+      why: 'line-broke',
+      detail: 'the socket closed with code 4001',
+    });
+
+    world.clock.freeze('2026-11-01T09:00:00.000Z');
+    expect(await drive(run(quiet.port), 10_000)).toEqual({
+      kind: 'no-app',
+      why: 'never-said-hello',
+    });
+
+    // The app took the scene and nothing ever came back.
+    for (const [restarts, ending] of [
+      [0, { kind: 'no-app', why: 'gave-up-waiting' }],
+      [3, { kind: 'restarted-mid-capture', sceneId: SCENE, restarts: 3 }],
+    ] as const) {
+      const silent = await pretendBundler((question) =>
+        question.action === 'readLogLines' ? { lines: [], restarts } : SILENCE
+      );
+      const running = run(silent.port, IPHONE);
+      while (!silent.heard.some(({ action }) => action === 'captureStory')) await pause(10);
+      await world.clock.advance(130_000);
+
+      expect(await running).toEqual(ending);
+    }
+  });
+
+  it('a scene that is never ready says what was on screen', async () => {
+    const node = (attributes: Record<string, string>) =>
+      `<node ${Object.entries({ class: 'android.widget.TextView', package: APP, ...attributes })
+        .map(([name, value]) => `${name}="${value}"`)
+        .join(' ')} />`;
+    const dialog = 'com.google.android.permissioncontroller';
+    const screens = [
+      [[node({ class: 'android.view.View' })], { kind: 'blank' }, 10_000],
+      [
+        [
+          node({ package: dialog, text: 'Allow Chat to take pictures and record video?' }),
+          node({ package: dialog, text: 'Camera' }),
+        ],
+        { kind: 'covered' },
+        undefined,
+      ],
+      [[node({ text: 'Sign in' })], { kind: 'on-another-screen' }, 10_000],
+      // A spinner says a request is still pending.
+      [
+        [node({ text: 'Loading' }), node({ class: 'android.widget.ProgressBar' })],
+        { kind: 'on-another-screen' },
+        20_000,
+      ],
+    ] as const;
+
+    world.clock.freeze('2026-11-01T09:00:00.000Z');
+    for (const [nodes, stop, waitMs] of screens) {
+      world.programs.on('adb', {
+        argsInclude: ['uiautomator'],
+        stdout: `<hierarchy rotation="0">${nodes.join('')}</hierarchy>`,
+      });
+      // The app logs its first line once it is asked for the scene, and nothing after.
+      let lines: string[] = [];
+      const bundler = await pretendBundler((question) => {
+        if (question.action === 'captureStory') lines = ['the app is up'];
+        return question.action === 'readLogLines' ? { lines: lines.splice(0) } : SILENCE;
+      });
+      const startedAt = Date.now();
+
+      const ending = await drive(run(bundler.port), 2500);
+
+      expect(ending).toMatchObject({ kind: 'never-reached', stop, logs: ['the app is up'] });
+      const waited = Date.now() - startedAt;
+      if (waitMs) {
+        expect(waited).toBeGreaterThanOrEqual(waitMs);
+      } else {
+        expect(ending).toMatchObject({ permission: 'camera' });
+      }
+    }
+  });
+
+  it('the whole scrolled screen is saved', async () => {
+    // A page 150 rows tall on a screen of 100, each row its own colour.
+    const show = (top: number) => {
+      const png = new PNG({ width: 2, height: 100 });
+      for (let y = 0; y < 100; y++) {
+        for (let x = 0; x < 2; x++) png.data.set([top + y, 0, 0, 255], (y * 2 + x) * 4);
+      }
+      world.programs.on('xcrun', {
+        argsInclude: ['screenshot'],
+        writes: [
+          {
+            afterFlag: 'screenshot',
+            content: PNG.sync.write(png).toString('base64'),
+            base64: true,
+          },
+        ],
+      });
+    };
+    show(0);
+    const bundler = await pretendBundler((question) => {
+      if (question.action === 'readLogLines') return { lines: [] };
+      if (question.action !== 'askTheApp') return RECORD;
+      if (question.ask.action === 'is-scrollable') {
+        return { kind: 'answered', answer: { scrollable: true } };
+      }
+      const top = Math.min(question.ask.index * question.ask.offset, 50);
+      show(top);
+      return { kind: 'answered', answer: { reachedBottom: top === 50, appliedOffsetPx: top } };
+    });
+
+    const ending = await captureLiveScene({
+      sceneId: SCENE,
+      port: bundler.port,
+      settings: STABILIZATION_SETTINGS,
+      target: IPHONE,
+      wholeScroll: true,
+    });
+
+    const joined = PNG.sync.read((ending as { scroll: { picture: Buffer } }).scroll.picture);
+    expect(joined.height).toBe(150);
+    expect(Array.from({ length: 150 }, (_, y) => joined.data[y * 2 * 4])).toEqual(
+      Array.from({ length: 150 }, (_, y) => y)
+    );
+  });
+});
+
+describe('starting the app on a scene', () => {
+  /** A port with nothing on it. */
+  async function freePort() {
+    const server = http.createServer();
+    await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+    const { port } = server.address() as AddressInfo;
+    await new Promise((closed) => server.close(closed));
+    return port;
+  }
+
+  it('the scene is launched with its arguments on both platforms', async () => {
+    const port = await freePort();
+
+    await launchFresh(IPHONE, SCENE, port);
+    await launchFresh(ANDROID, SCENE, port);
+    expect(ran().join('\n')).not.toContain('sherloDiscover');
+
+    await launchFresh(IPHONE, SCENE, port, true);
+    await launchFresh(ANDROID, SCENE, port, true);
+
+    const start = `adb -s emulator-5554 shell am start -n ${APP}/.ChatActivity -a android.intent.action.MAIN -c android.intent.category.LAUNCHER --es sherloCapture ${SCENE}`;
+    expect(ran()).toEqual(
+      expect.arrayContaining([
+        `xcrun simctl terminate SIM-1 ${APP}`,
+        `xcrun simctl launch SIM-1 ${APP} -sherloCapture ${SCENE}`,
+        `xcrun simctl launch SIM-1 ${APP} -sherloCapture ${SCENE} -sherloDiscover YES`,
+        start,
+        `${start} --ez sherloDiscover true`,
+        `adb -s emulator-5554 reverse tcp:${port} tcp:${port}`,
+      ])
+    );
+
+    world.programs.on('adb', { argsInclude: ['resolve-activity'], stdout: 'No activity found' });
+    await expect(launchFresh(ANDROID, SCENE, port)).rejects.toThrow('No activity found');
+    const { output } = await world.run(() => relaunchWithNoScene(ANDROID, port));
+    expect(output).toContain(
+      'Sherlo could not start the app again after the scene (No activity found). Start it by hand before you capture a story.'
+    );
+  });
+
+  it('a refused Android launch is reported', async () => {
+    world.programs.on('adb', {
+      argsInclude: ['start'],
+      stdout: 'Error: Activity class does not exist.\n',
+    });
+
+    await expect(launchFresh(ANDROID, SCENE, await freePort())).rejects.toThrow(
+      'Error: Activity class does not exist.'
+    );
+  });
+
+  it('a development launcher gets its link only when it can use it', async () => {
+    const port = await freePort();
+    const link = `exp+chat://expo-development-client/?url=${encodeURIComponent(
+      `http://localhost:${port}`
+    )}`;
+    const launches = async () => {
+      const before = ran().length;
+      await launchFresh(IPHONE, SCENE, port);
+      await launchFresh(ANDROID, SCENE, port);
+      return ran().slice(before).join('\n');
+    };
+    world.programs.on('xcrun', { argsInclude: ['get_app_container'], stdout: '/apps/Chat.app\n' });
+
+    // No scheme registered: a plain start, told where the bundler is.
+    const plain = await launches();
+    expect(plain).not.toContain('expo-development-client');
+    expect(plain).toContain(`defaults write ${APP} RCT_jsLocation localhost:${port}`);
+    expect(plain).toContain(`${APP}_preferences.xml`);
+
+    world.programs.on('xcrun', { argsInclude: ['plutil'], stdout: '"exp+chat"\n' });
+    world.programs.on('adb', { argsInclude: ['dumpsys'], stdout: 'Scheme: "exp+chat"\n' });
+    const noLauncherOnAndroid = await launches();
+    expect(noLauncherOnAndroid).toContain(`--initialUrl ${link}`);
+    expect(noLauncherOnAndroid).not.toContain('android.intent.action.VIEW');
+
+    world.programs.on('adb', {
+      argsInclude: ['dumpsys'],
+      stdout: 'expo.modules.devlauncher Scheme: "exp+chat"\n',
+    });
+    await launchFresh(ANDROID, SCENE, port);
+    expect(ran().join('\n')).toContain(`-a android.intent.action.VIEW -d '${link}'`);
+
+    // On 8081 a plain app already asks the right place, so nothing is written for it.
+    const written: string[][] = [];
+    const record = async (_tool: string, args: string[]) => String(written.push(args));
+    await pointIosAppAtBundler(record, 'SIM-1', APP, 8081);
+    await pointAndroidAppAtBundler((...args) => record('adb', args), APP, 8081);
+    expect(written).toEqual([]);
+  });
+
+  it('a clean start switches the dev menu button off', async () => {
+    const port = await freePort();
+    world.programs.on('xcrun', { argsInclude: ['get_app_container'], stdout: '/apps/Chat.app\n' });
+    world.programs.on('xcrun', { argsInclude: ['plutil'], stdout: '"exp+chat"\n' });
+    world.programs.on('adb', {
+      argsInclude: ['dumpsys'],
+      stdout: 'expo.modules.devlauncher Scheme: "exp+chat"\n',
+    });
+
+    await launchFresh(IPHONE, SCENE, port);
+    await launchFresh(ANDROID, SCENE, port);
+
+    const commands = ran();
+    for (const setting of [
+      'EXDevMenuIsOnboardingFinished -bool YES',
+      'EXDevMenuShowsAtLaunch -bool NO',
+      'EXDevMenuShowFloatingActionButton -bool NO',
+    ]) {
+      expect(commands).toContain(`xcrun simctl spawn SIM-1 defaults write ${APP} ${setting}`);
+    }
+    const written = commands.find((command) =>
+      command.includes('expo.modules.devmenu.sharedpreferences.xml')
+    )!;
+    const xml = Buffer.from(/echo (\S+) \| base64 -d/.exec(written)![1], 'base64').toString();
+    expect(xml).toContain('<boolean name="isOnboardingFinished" value="true" />');
+    expect(xml).toContain('<boolean name="showsAtLaunch" value="false" />');
+    expect(xml).toContain('<boolean name="showFab" value="false" />');
+    // Written while the app is stopped, before it starts.
+    expect(commands.indexOf(written)).toBeGreaterThan(
+      commands.findIndex((command) => command.includes('am force-stop'))
+    );
+    expect(commands.indexOf(written)).toBeLessThan(
+      commands.findIndex((command) => command.includes('am start'))
+    );
+  });
+});

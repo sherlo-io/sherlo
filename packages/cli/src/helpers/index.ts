@@ -11,7 +11,7 @@ export { default as stripAnsi } from './stripAnsi';
 export { default as throwError } from './throwError';
 export { default as withCommandTimeout } from './withCommandTimeout';
 
-// The rest is the one way in for the tests. The live halves `doors-are-seams.test.ts` names are
+// The rest is the one way in for the tests. The live halves `sourceGuards.test.ts` names are
 // left out.
 export * from './accountDisabled';
 export * from './authTokenFor';

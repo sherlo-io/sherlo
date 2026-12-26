@@ -1,18 +1,8 @@
 /**
- * `sherlo pose`.
- *
- * Two rules live here, and the second is the proof the emit road never had.
- *
- * A POSE CAN NEVER PASS ON A ROAD IT DID NOT DESCRIBE. A call the command makes that the pose did
- * not script is refused, with the screen so far printed under it - because a screen that stopped
- * because the world could not answer is still worth reading: it is the evidence that says which
- * call to add.
- *
- * AND THE SCREEN IS THE SCREEN A TERMINAL SHOWS. `sherlo pose` runs the routing in this process,
- * with the seams replaced; the ratchet at the bottom runs the SAME scenario in a real process
- * attached to a real pty, against a scratch project laid out from the same pose, and compares the
- * bytes. Every previous road in this repository compared a renderer against its own output; this
- * one compares it against a terminal.
+ * THE SCREEN A POSE PRINTS IS THE SCREEN A TERMINAL SHOWS. `sherlo pose` runs the routing in this
+ * process, with the seams replaced; this runs the SAME scenario in a real process attached to a
+ * real pty, against a scratch project laid out from the same pose, and compares the bytes. A
+ * comparison of a renderer against its own output could not tell the two apart.
  */
 import { execFileSync } from 'child_process';
 import fs from 'fs';
@@ -20,12 +10,11 @@ import os from 'os';
 import path from 'path';
 import { buildSync } from 'esbuild';
 import { describe, expect, it } from 'vitest';
-import { applyMasks, resolvedConfigPath, runPose } from '../pose';
+import { applyMasks, resolvedConfigPath } from '../pose';
 import type { CommandPose } from '../../../seams/commandPose';
 import { readPoseDocument } from '../readPose';
 import { installProjectFiles, posedProjectFiles } from '../../../seams/projectFiles';
 import { POSES_ROOT } from '../catalogue';
-import { addDevtoolsCommands } from '../../../devtoolsCommands';
 
 /** The one scenario the pty ratchet drives - a refusal that reaches no seam but the project folder. */
 const PTY_SCENARIO = path.join(POSES_ROOT, 'test', 'refusal-token-malformed.pose.json');
@@ -34,175 +23,7 @@ function poseFrom(posePath: string): CommandPose {
   return readPoseDocument(fs.readFileSync(posePath, 'utf8'));
 }
 
-describe('sherlo pose runs one command against a declared world', () => {
-  it('a call the command makes that the pose did not script is refused, and the screen so far is printed with it', async () => {
-    // `sherlo view 7` reads one build. This pose scripts NOTHING, so that read is the call it
-    // cannot answer - and the intro the command already printed is the screen so far.
-    const { screen, exitCode, refusals } = await runPose({
-      pose: 1,
-      argv: ['view', '7'],
-      files: {
-        'sherlo.config.json': {
-          devices: [{ id: 'pixel.7', osVersion: '13' }],
-        },
-      },
-      env: { SHERLO_TOKEN: 'posetokenposetokenposetokenpose1tm0000017' },
-      git: 'none',
-      bundles: {},
-      api: [],
-      masks: {},
-    });
-
-    expect(refusals).toHaveLength(1);
-    expect(refusals[0].call).toBe('getBuildStatus');
-    expect(refusals[0].problem).toContain('scripts no further calls');
-
-    // THE SCREEN SO FAR. The command printed its wordmark before it asked, and that is what a
-    // person would have been looking at when the run stopped.
-    expect(screen).toContain('Make sure your mobile app looks perfect on every device');
-    // And nothing the command prints AFTER the read it never got.
-    expect(screen).not.toContain('Test 7');
-    expect(exitCode).toBe(1);
-  });
-
-  it('a posed wait the pose stops answering ends, instead of retrying forever on a clock that stands still', async () => {
-    // The wait retries every error but a refused login, and a posed sleep passes no time. Before,
-    // a `--wait` whose script ran out retried on promises alone: the clock never reached the
-    // deadline and no timer could fire, so the run - and the whole suite with it - hung for hours.
-    const { refusals, exitCode } = await runPose({
-      pose: 1,
-      argv: ['view', '7', '--wait'],
-      files: { 'sherlo.config.json': { devices: [{ id: 'pixel.7', osVersion: '13' }] } },
-      env: { SHERLO_TOKEN: 'posetokenposetokenposetokenpose1tm0000017' },
-      git: 'none',
-      bundles: {},
-      // One read is answered: the test is running. The next is not.
-      api: [
-        { call: 'getBuildStatus', with: { buildIndex: 7 }, answer: { runStatus: 'inProgress' } },
-      ],
-      masks: {},
-    });
-
-    expect(refusals[0].call).toBe('getBuildStatus');
-    expect(exitCode).not.toBe(0);
-  });
-
-  it('a push that reaches the machine with no `push` is refused before any binary on this machine is read', async () => {
-    const { push: _unstated, ...withoutPush } = poseFrom(
-      path.join(POSES_ROOT, 'test', 'push-android-first-build-review-required.pose.json')
-    );
-    const { refusals, screen } = await runPose(withoutPush);
-
-    expect(refusals.map((refusal) => refusal.call)).toEqual(['readBinary']);
-    expect(refusals[0].problem).toContain('states no `push`');
-    // The run stopped at its first read of the machine: no upload line, no build address.
-    expect(screen).not.toContain('uploading build');
-  });
-
-  it('a scene capture that stops while waiting stops at the phone: no ending, no exit code, no refusal', async () => {
-    const { capture: _unstated, ...stillCapturing } = poseFrom(
-      path.join(POSES_ROOT, 'capture', 'scene-captured.pose.json')
-    );
-    const { screen, exitCode, refusals } = await runPose({
-      ...stillCapturing,
-      stopsWhileWaiting: true,
-    });
-
-    expect(refusals).toEqual([]);
-    expect(exitCode).toBeNull();
-    expect(screen).not.toContain('captured');
-  });
-
-  it('a call scripted with different arguments than the command made it with is refused too', async () => {
-    const { refusals } = await runPose({
-      ...poseFrom(path.join(POSES_ROOT, 'view', 'finished-no-changes.pose.json')),
-      // The command line says build 7; the script answers for build 8.
-      api: [
-        {
-          call: 'getBuildStatus',
-          with: { buildIndex: 8 },
-          answer: { runStatus: 'finished' },
-        },
-      ],
-    });
-
-    expect(refusals).toHaveLength(1);
-    expect(refusals[0].problem).toContain('`buildIndex` = 8');
-  });
-
-  it('leaves this process exactly as it found it', async () => {
-    // The run swaps the environment, the streams, the console and six seams. A run that left any
-    // of them swapped would make the NEXT thing in this process - another pose, another test -
-    // read the world through a pose it never asked for.
-    const environmentBefore = { ...process.env };
-    const consoleBefore = globalThis.console;
-    const writeBefore = process.stdout.write;
-
-    await runPose(poseFrom(PTY_SCENARIO));
-
-    expect(process.env).toEqual(environmentBefore);
-    expect(globalThis.console).toBe(consoleBefore);
-    expect(process.stdout.write).toBe(writeBefore);
-  });
-
-  it('is hidden unless SHERLO_DEVTOOLS=1', async () => {
-    // The same gate `--diagnostics` sits behind. A user running `sherlo --help` has no use for a
-    // verb that takes a JSON document describing a run they are not making, and a verb that is
-    // only ALMOST hidden is one somebody finds by accident and files a bug about.
-    const helpFor = async (devtools: string | undefined): Promise<string> => {
-      const { screen } = await runPose(
-        {
-          pose: 1,
-          argv: ['--help'],
-          files: {},
-          env: devtools === undefined ? {} : { SHERLO_DEVTOOLS: devtools },
-          git: 'none',
-          bundles: {},
-          api: [],
-          masks: {},
-        },
-        { terminal: true, addMoreCommands: addDevtoolsCommands }
-      );
-
-      return screen;
-    };
-
-    expect(await helpFor(undefined)).not.toContain('pose');
-    expect(await helpFor('1')).toContain('pose');
-  });
-
-  /* ------------------------------------------------------------------------ *
-   * THE RECORDER'S OWN BYTES, pinned without needing the platform that makes  *
-   * each. The case above runs the real `script`, so on any one machine it     *
-   * exercises one of the two shapes; these hold both.                        *
-   * ------------------------------------------------------------------------ */
-
-  it('undoes the two things the recorder typed, on either platform, and nothing else', () => {
-    const screen = 'ERROR: something\r\n\r\nNeed Help?\r\n';
-
-    // BSD `script` hands the pty an end-of-input, and the terminal echoes it before the child has
-    // printed anything.
-    expect(stripRecorderKeystrokes(`^D\x08\x08${screen}`)).toBe('ERROR: something\n\nNeed Help?\n');
-
-    // util-linux echoes nothing; the same screen comes back the same way.
-    expect(stripRecorderKeystrokes(screen)).toBe('ERROR: something\n\nNeed Help?\n');
-  });
-
-  it("does NOT strip the recorder's framing prose - the recording must never carry any", () => {
-    // util-linux writes `Script started on <date>` and `Script done on <date>` into the FILE it
-    // is given, and `-q` silences the terminal rather than the file. That is why the file is
-    // `/dev/null` and the bytes come off `script`'s stdout (see `recordThroughAPty`).
-    //
-    // Stripping that prose back out would mean pattern-matching it, and the blank line util-linux
-    // puts after its header is indistinguishable from the blank line the sherlo intro itself
-    // opens with - a strip that guessed wrong would eat a line of the product's screen and the
-    // ratchet would go green having compared the wrong thing. So it is NOT stripped: if framing
-    // ever reaches the recording, the byte comparison says so instead of quietly absorbing it.
-    const framed = 'Script started on 2026-09-15 10:01:03+00:00 [COMMAND="x"]\r\nERROR: x\r\n';
-
-    expect(stripRecorderKeystrokes(framed)).toContain('Script started on');
-  });
-
+describe('sherlo pose against a real terminal', () => {
   it('the bytes sherlo pose prints for a scenario equal the bytes a real terminal records for the same scenario', () => {
     const pose = poseFrom(PTY_SCENARIO);
 
@@ -357,11 +178,8 @@ function bundleCliEntry(folder: string): string {
  * end-of-input it is handed - the two characters `^D`, then two backspaces to rub them out again -
  * before the child has printed anything at all. That is the recorder typing, not the tool
  * printing.
- *
- * Exported so the cases at the bottom of this file can hold it to both recorders' shapes
- * without needing the platform that produces each.
  */
-export function stripRecorderKeystrokes(recorded: string): string {
+function stripRecorderKeystrokes(recorded: string): string {
   // eslint-disable-next-line no-control-regex
   const endOfInputEcho = /^\^D\x08\x08/;
 

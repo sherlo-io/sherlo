@@ -1,232 +1,204 @@
+/**
+ * THE GITHUB WORKFLOW SETUP WRITES: when it is written, which Node it runs and which pnpm.
+ *
+ * The code runs for real against the faked outside world (`src/__tests__/outsideWorld`), in a real
+ * git repository. Only the question to SSH is faked, as SSH reads this machine's own config.
+ */
+import { execFileSync } from 'child_process';
 import fs from 'fs';
-import os from 'os';
 import path from 'path';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { renderNoGithubWorkflowLine } from '../../../../render/initSteps';
-import { GITHUB_WORKFLOW_PATH } from '../../../../render/initWorkflow';
-import { hasPackageManagerField } from '../../helpers/detectPackageManager';
-import githubWorkflow, { findGithubWorkflowPlace } from '../githubWorkflow';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { openOutsideWorld, type OutsideWorld } from '../../../../__tests__/outsideWorld';
+import type { ProjectFiles } from '../../../../__tests__/outsideWorld/project';
+import { installWorkstation, liveWorkstation } from '../../../../seams';
+import { findGithubWorkflowPlace, githubWorkflow } from '..';
 
-let root: string;
-let remotes: string[];
+const WORKFLOW = '.github/workflows/sherlo.yml';
+
+let world: OutsideWorld;
 let sshHostNames: Record<string, string>;
-let pnpmVersion: string | null;
-let pnpmVersionReads: number;
+let uninstall: () => void;
 
-vi.mock('../../../../seams/getCwd', () => ({ default: () => root }));
-
-vi.mock('../../requirements/findPackageJsonPaths', () => ({
-  default: async () => ({ current: path.join(root, 'package.json'), monorepoRoot: null }),
-}));
-
-vi.mock('../../../../seams/surroundings', () => ({
-  surroundings: () => ({ readGitRemotes: async () => remotes }),
-}));
-
-// ssh that does not answer, or knows no such host, gives null.
-vi.mock('../../../../seams/workstation', () => ({
-  workstation: () => ({
-    readSshHostName: async (host: string) => sshHostNames[host] ?? null,
-    readPnpmVersion: async () => {
-      pnpmVersionReads += 1;
-      return pnpmVersion;
-    },
-  }),
-}));
-
-beforeEach(() => {
-  root = fs.mkdtempSync(path.join(os.tmpdir(), 'sherlo-github-workflow-'));
-  fs.mkdirSync(path.join(root, '.git'));
-  fs.writeFileSync(path.join(root, 'package.json'), '{}');
-  fs.writeFileSync(path.join(root, 'package-lock.json'), '{}');
-  remotes = [];
+beforeEach(async () => {
+  world = await openOutsideWorld();
   sshHostNames = {};
-  pnpmVersion = null;
-  pnpmVersionReads = 0;
+  uninstall = installWorkstation({
+    ...liveWorkstation,
+    readSshHostName: async (host) => sshHostNames[host] ?? null,
+  });
 });
 
-afterEach(() => {
-  vi.restoreAllMocks();
-  fs.rmSync(root, { recursive: true, force: true });
-});
-
-/** The workflow setup writes from the place it decided, and the lines it prints. */
-async function runTheStep(): Promise<{ written: boolean; printed: string; workflow: string }> {
-  const log = vi.spyOn(console, 'log').mockImplementation(() => {});
-  await githubWorkflow(await findGithubWorkflowPlace());
-  const workflowFile = path.join(root, GITHUB_WORKFLOW_PATH);
-  return {
-    written: fs.existsSync(workflowFile),
-    printed: log.mock.calls.map((call) => String(call[0])).join('\n'),
-    workflow: fs.existsSync(workflowFile) ? fs.readFileSync(workflowFile, 'utf8') : '',
-  };
-}
-
-/** THE GITHUB WORKFLOW SETUP WRITES, wherever the code lives and whatever else runs it. */
-describe('the GitHub workflow setup writes', () => {
-  it('writes the workflow when the remote is on github.com or there is none', async () => {
-    remotes = ['https://github.com/acme/app.git'];
-    expect((await runTheStep()).written).toBe(true);
-
-    fs.rmSync(path.join(root, '.github'), { recursive: true });
-    remotes = [];
-    expect((await runTheStep()).written).toBe(true);
-  });
-
-  it('writes the workflow on GitHub even when the project runs another CI', async () => {
-    fs.writeFileSync(path.join(root, '.gitlab-ci.yml'), 'stages: [test]\n');
-    fs.mkdirSync(path.join(root, '.circleci'));
-    fs.writeFileSync(path.join(root, '.circleci', 'config.yml'), 'version: 2.1\n');
-    remotes = ['git@github.com:acme/app.git'];
-
-    expect((await runTheStep()).written).toBe(true);
-  });
-
-  it('leaves an existing workflow file as it is', async () => {
-    const own = 'name: Mine\njobs:\n  sherlo:\n    steps:\n      - uses: sherlo-io/sherlo@v3\n';
-    fs.mkdirSync(path.join(root, '.github', 'workflows'), { recursive: true });
-    fs.writeFileSync(path.join(root, GITHUB_WORKFLOW_PATH), own);
-
-    const { workflow, printed } = await runTheStep();
-
-    expect(workflow).toBe(own);
-    expect(printed).toContain('Added GitHub workflow');
-  });
-
-  it('an app in a monorepo whose existing workflow tests another app folder gets the line naming that folder', async () => {
-    const repository = root;
-    const own = [
-      'jobs:',
-      '  sherlo:',
-      '    steps:',
-      '      - uses: sherlo-io/sherlo@v3',
-      '        working-directory: apps/web',
-      '',
-    ].join('\n');
-    fs.mkdirSync(path.join(repository, '.github', 'workflows'), { recursive: true });
-    fs.writeFileSync(path.join(repository, GITHUB_WORKFLOW_PATH), own);
-    root = path.join(repository, 'apps', 'mobile');
-    fs.mkdirSync(root, { recursive: true });
-    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
-
-    try {
-      await githubWorkflow(await findGithubWorkflowPlace());
-    } finally {
-      root = repository;
-    }
-
-    expect(log.mock.calls.map((call) => String(call[0])).join('\n')).toContain(
-      'apps/web, not this app'
-    );
-    expect(fs.readFileSync(path.join(repository, GITHUB_WORKFLOW_PATH), 'utf8')).toBe(own);
-  });
-
-  it('adds no workflow when the code lives on another host', async () => {
-    remotes = ['https://gitlab.com/acme/app.git'];
-    expect(await findGithubWorkflowPlace()).toBeNull();
-    expect((await runTheStep()).written).toBe(false);
-
-    remotes = ['https://gitlab.com/acme/app.git', 'git@github.com:acme/app.git'];
-    expect((await runTheStep()).written).toBe(true);
-  });
-
-  it('a skipped workflow prints one line saying the code is not on GitHub', async () => {
-    remotes = ['https://bitbucket.org/acme/app.git'];
-
-    const { printed } = await runTheStep();
-
-    expect(printed).toBe(renderNoGithubWorkflowLine());
-    expect(printed).toContain('the code is not on GitHub');
-  });
-
-  it('until GitHub is connected, the workflow ends green with one notice saying where to connect it', async () => {
-    const { workflow } = await runTheStep();
-
-    expect(workflow.match(/SHERLO_UNTIL_CONNECTED: notice/g)).toHaveLength(1);
-    expect(workflow).toContain('click Connect GitHub in your Sherlo project');
-  });
+afterEach(async () => {
+  uninstall();
+  await world.close();
 });
 
 /**
- * WHERE THE CODE LIVES IS TOLD FROM EACH REMOTE, and an unknown never skips the workflow.
- * The committed poses show only the printed lines, so this holds what each remote decides.
+ * A project with these remotes, in a git repository when it has any; `package-lock.json` unless the
+ * files differ.
  */
-describe('where the GitHub workflow goes', () => {
-  it('writes the workflow in the repository root when the app has no remote yet', async () => {
-    expect(await findGithubWorkflowPlace()).toEqual({
-      workflowFile: path.join(root, GITHUB_WORKFLOW_PATH),
-      repositoryRoot: root,
-      workspaceRoot: root,
-    });
-    const { written, printed } = await runTheStep();
-    expect(written).toBe(true);
-    expect(printed).toContain(GITHUB_WORKFLOW_PATH);
+function project(
+  files: ProjectFiles = { 'package-lock.json': '{}' },
+  remotes: string[] = []
+): string {
+  const root = world.project(files, { git: remotes.length > 0 });
+  remotes.forEach((address, at) =>
+    execFileSync('git', ['remote', 'add', `remote${at}`, address], { cwd: root })
+  );
+  return root;
+}
+
+/** The step as setup runs it, and what the workflow file of the repository then holds. */
+async function setUpTheWorkflow(repositoryRoot = process.cwd()) {
+  const run = await world.run(async () => githubWorkflow(await findGithubWorkflowPlace()));
+  const file = path.join(repositoryRoot, WORKFLOW);
+  return {
+    printed: run.output,
+    hasWorkflow: run.value?.hasWorkflow,
+    workflow: fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null,
+  };
+}
+
+describe('where the code lives', () => {
+  it.each<[string, string[], Record<string, string>]>([
+    ['there is no remote yet', [], {}],
+    ['the remote is on github.com', ['https://github.com/acme/app.git'], {}],
+    [
+      'one of the remotes is on GitHub',
+      ['https://gitlab.com/acme/app.git', 'git@github.com:acme/app.git'],
+      {},
+    ],
+    ['an SSH nickname stands for GitHub', ['git@work:acme/app.git'], { work: 'github.com' }],
+    ['SSH does not know the nickname', ['git@work:acme/app.git'], {}],
+  ])('writes the workflow when %s', async (_, remotes, hosts) => {
+    sshHostNames = hosts;
+    project(undefined, remotes);
+
+    const run = await setUpTheWorkflow();
+
+    expect(run.hasWorkflow).toBe(true);
+    expect(run.workflow).toContain('sherlo-io/sherlo@');
+    expect(run.printed).toContain(WORKFLOW);
   });
 
-  it('writes the workflow when ssh does not say where an SSH host nickname points', async () => {
-    remotes = ['git@github-work:acme/app.git'];
-    expect(await findGithubWorkflowPlace()).not.toBeNull();
-    expect((await runTheStep()).written).toBe(true);
-  });
+  it.each<[string, string, Record<string, string>]>([
+    ['another host', 'https://bitbucket.org/acme/app.git', {}],
+    ['an SSH nickname of another host', 'git@work:acme/app.git', { work: 'gitlab.com' }],
+  ])('writes none and says why when the remote is on %s', async (_, remote, hosts) => {
+    sshHostNames = hosts;
+    project(undefined, [remote]);
 
-  it('writes the workflow when ssh names GitHub behind the nickname, and adds none when it names another host', async () => {
-    remotes = ['git@github-work:acme/app.git'];
-    sshHostNames = { 'github-work': 'github.com' };
-    expect(await findGithubWorkflowPlace()).not.toBeNull();
+    const run = await setUpTheWorkflow();
 
-    sshHostNames = { 'github-work': 'gitlab.com' };
-    expect(await findGithubWorkflowPlace()).toBeNull();
-    const { written, printed } = await runTheStep();
-    expect(written).toBe(false);
-    expect(printed).not.toContain(GITHUB_WORKFLOW_PATH);
+    expect(run.hasWorkflow).toBe(false);
+    expect(run.workflow).toBeNull();
+    expect(run.printed).toContain('the code is not on GitHub');
   });
 });
 
-/** WHAT THE WORKFLOW TAKES FROM THE APP: its package manager, and the Node it names. */
-describe('what the workflow takes from the app', () => {
-  it('runs the Node of the pin file the app has', async () => {
-    fs.writeFileSync(path.join(root, '.nvmrc'), '20\n');
+describe('a workflow already in place', () => {
+  it('is never overwritten', async () => {
+    const own = 'name: Mine\njobs:\n  sherlo:\n    steps:\n      - uses: sherlo-io/sherlo@v3\n';
+    project({ 'package-lock.json': '{}', [WORKFLOW]: own });
 
-    expect((await runTheStep()).workflow).toContain('node-version-file: .nvmrc');
+    const run = await setUpTheWorkflow();
+
+    expect(run.workflow).toBe(own);
+    expect(run.hasWorkflow).toBe(true);
+    expect(run.printed).toContain('Added GitHub workflow');
+  });
+});
+
+const engines = (node: string) => ({ 'package.json': { engines: { node } } });
+
+describe('the Node the workflow runs', () => {
+  it.each<[string, ProjectFiles, string]>([
+    ['the pin file of the app', { '.nvmrc': '20\n' }, 'node-version-file: apps/mobile/.nvmrc'],
+    [
+      'the major Volta pins',
+      { 'package.json': { volta: { node: '20.11.0' } } },
+      'node-version: 20',
+    ],
+    [
+      'the major devEngines asks for',
+      {
+        'package.json': {
+          devEngines: {
+            runtime: [
+              { name: 'bun', version: '1' },
+              { name: 'node', version: '^24.1' },
+            ],
+          },
+        },
+      },
+      'node-version: 24',
+    ],
+    ['the newest LTS of an open range', engines('>=18'), 'node-version: 24'],
+    ['the newest LTS under a bound', engines('>=18 <23'), 'node-version: 22'],
+    ['a range with spaces after its signs', engines('>= 18 < 23'), 'node-version: 22'],
+    ['a caret range', engines('^20.19.0'), 'node-version: 20'],
+    ['a tilde range', engines('~18.12'), 'node-version: 18'],
+    ['a hyphen range', engines('18 - 21'), 'node-version: 20'],
+    ['either of two ranges', engines('<20 || 22.x'), 'node-version: 22'],
+    ['a range above a minor version', engines('>20.1'), 'node-version: 24'],
+    ['a range up to a major', engines('<= 20'), 'node-version: 20'],
+    ['the default when no version is long-term support', engines('>=99'), 'node-version: 22'],
+    ['the default when the app names none', {}, 'node-version: 22'],
+  ])('is %s', async (_, appFiles, line) => {
+    const root = project({
+      'package.json': { workspaces: ['apps/*'] },
+      'package-lock.json': '{}',
+      'apps/mobile/package.json': appFiles['package.json'] ?? { name: 'mobile' },
+      ...(appFiles['.nvmrc'] ? { 'apps/mobile/.nvmrc': appFiles['.nvmrc'] as string } : {}),
+    });
+    process.chdir(path.join(root, 'apps', 'mobile'));
+
+    const run = await setUpTheWorkflow(root);
+
+    expect(run.workflow).toContain(line);
   });
 
-  it("reads the developer's pnpm version only when package.json names no package manager", async () => {
-    fs.rmSync(path.join(root, 'package-lock.json'));
-    fs.writeFileSync(path.join(root, 'pnpm-lock.yaml'), 'lockfileVersion: 9\n');
-    pnpmVersion = '10.4.1';
-    expect((await runTheStep()).workflow).toMatch(
-      /pnpm\/action-setup@v6\n\s+with:\n\s+version: 10\.4\.1/
-    );
-    expect(pnpmVersionReads).toBe(1);
+  it("is the workspace's pin file when the app has none", async () => {
+    const root = project({
+      'package.json': { workspaces: ['apps/*'] },
+      'package-lock.json': '{}',
+      '.node-version': '22\n',
+      'apps/mobile/package.json': { name: 'mobile' },
+    });
+    process.chdir(path.join(root, 'apps', 'mobile'));
 
-    fs.rmSync(path.join(root, '.github'), { recursive: true });
-    fs.writeFileSync(path.join(root, 'package.json'), '{"packageManager":"pnpm@9.15.0"}');
-    expect((await runTheStep()).workflow).not.toContain('version: 10.4.1');
-    expect(pnpmVersionReads).toBe(1);
+    const run = await setUpTheWorkflow(root);
+
+    expect(run.workflow).toContain('node-version-file: .node-version');
+  });
+});
+
+describe('the pnpm version', () => {
+  const pnpmApp = (packageJson: object) => {
+    project({ 'package.json': packageJson, 'pnpm-lock.yaml': "lockfileVersion: '9.0'\n" });
+    world.programs.on('pnpm', { stdout: '10.4.1\n' });
+  };
+
+  it.each<[string, object]>([
+    ['there is no packageManager field', { name: 'app' }],
+    ['the packageManager field is no text', { name: 'app', packageManager: 5 }],
+  ])("is the developer's own, written when %s", async (_, packageJson) => {
+    pnpmApp(packageJson);
+
+    const run = await setUpTheWorkflow();
+
+    expect(run.workflow).toMatch(/pnpm\/action-setup@v6\n\s+with:\n\s+version: 10\.4\.1/);
   });
 
-  it("reads the packageManager field with setup's one reader", async () => {
-    fs.rmSync(path.join(root, 'package-lock.json'));
-    fs.writeFileSync(path.join(root, 'pnpm-lock.yaml'), 'lockfileVersion: 9\n');
-    pnpmVersion = '10.4.1';
-    fs.writeFileSync(path.join(root, 'package.json'), '{"packageManager":"pnpm@9.15.0"}');
-    expect(hasPackageManagerField(root)).toBe(true);
+  it.each(['pnpm@9.15.0', ''])(
+    'is left to the packageManager field when there is one: "%s"',
+    async (packageManager) => {
+      pnpmApp({ name: 'app', packageManager });
 
-    // A value that is no string counts as none: the developer's own version is written.
-    fs.writeFileSync(path.join(root, 'package.json'), '{"packageManager":5}');
-    expect(hasPackageManagerField(root)).toBe(false);
-    expect((await runTheStep()).workflow).toContain('version: 10.4.1');
+      const run = await setUpTheWorkflow();
 
-    // Any string counts as a field, an empty one too: nothing is written.
-    fs.rmSync(path.join(root, '.github'), { recursive: true });
-    fs.writeFileSync(path.join(root, 'package.json'), '{"packageManager":""}');
-    expect((await runTheStep()).workflow).not.toContain('version: 10.4.1');
-  });
-
-  it("gives a Deno app npm's workflow", async () => {
-    fs.rmSync(path.join(root, 'package-lock.json'));
-    fs.writeFileSync(path.join(root, 'deno.lock'), '{}');
-
-    expect((await runTheStep()).workflow).toContain('run: npm ci');
-  });
+      expect(run.workflow).toContain('pnpm/action-setup@v6');
+      expect(run.workflow).not.toContain('10.4.1');
+    }
+  );
 });
