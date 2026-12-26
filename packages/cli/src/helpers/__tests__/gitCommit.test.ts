@@ -187,10 +187,13 @@ describe('the commit a push names and its history', () => {
     const info = await getGitInfo(checkout.dir);
 
     const printed = warned.mock.calls.map((call) => call.join(' ')).join('\n');
-    // One warning, with git's own reason folded onto its line.
+    // One warning, with git's own reason folded onto its line. The two git processes of a fetch
+    // write at the same time, so which of their lines comes first differs from run to run.
     const headlines = printed.split('\n').filter((line) => line.includes("Couldn't fetch"));
     expect(headlines).toHaveLength(1);
-    expect(headlines[0]).toMatch(/Couldn't fetch the git history: .*upload-pack.*protocol error/);
+    expect(headlines[0]).toMatch(
+      /Couldn't fetch the git history: .*(upload-pack|fetch-pack|protocol error)/
+    );
     expect(info).toMatchObject({ commitHash: long.head, isShallow: true });
   });
 
