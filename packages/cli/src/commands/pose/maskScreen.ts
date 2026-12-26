@@ -32,7 +32,7 @@
 import fs from 'fs';
 import { version as cliVersion } from '../../../package.json';
 import { GITHUB_SESSION_PREFIX } from '../../constants';
-import exitAfterOutput from '../../helpers/exitAfterOutput';
+import { exitAfterOutput } from '../../helpers';
 import { foldAndroidBuild, foldIosBuild } from './foldNativeBuilds';
 import { foldAppBundleStep } from './foldAppBundleStep';
 import { COLOR_ESCAPE, ESCAPE, ESCAPE_AWARE_BOUNDARY, visible } from './maskPatterns';
@@ -44,7 +44,7 @@ import { COLOR_ESCAPE, ESCAPE, ESCAPE_AWARE_BOUNDARY, visible } from './maskPatt
  * about and invents nothing. An empty string is not a path and is ignored - folding one would
  * splice a placeholder between every character of the screen.
  */
-export type MaskContext = {
+type MaskContext = {
   /** The project folder the run read - a temporary directory on the pose road. */
   projectRoot?: string;
   /** The config file path the run resolved, which sits INSIDE the project root. */
@@ -131,8 +131,6 @@ export async function mask(context: MaskContext): Promise<void> {
   process.stdout.write(maskScreen(readStdin(), context));
   await exitAfterOutput(0);
 }
-
-export default mask;
 
 /**
  * The placeholders the tool already folds to, so a pose may not name them in its own `masks`.

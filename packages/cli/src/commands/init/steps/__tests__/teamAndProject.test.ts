@@ -1,325 +1,417 @@
+import ansiEscapes from 'ansi-escapes';
 import path from 'path';
-import { format } from 'util';
-import { describe, expect, it, vi } from 'vitest';
-import getAppDomain from '../../../../helpers/getAppDomain';
-import {
-  installProjectFiles,
-  posedProjectFiles,
-  type PosedFiles,
-} from '../../../../seams/projectFiles';
-import {
-  installServerCalls,
-  posedServerCalls,
-  type ScriptedCall,
-} from '../../../../seams/serverCalls';
-import checkProject from '../checkProject';
-import teamAndProject, { type SettledProject } from '../teamAndProject';
-import type { Person } from '../logIn';
+import { stripVTControlCharacters } from 'util';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { openOutsideWorld } from '../../../../__tests__/outsideWorld';
+import { getAppDomain } from '../../../../helpers';
+import { renderLoginLink } from '../../../../render';
+import { checkProject, logIn, teamAndProject } from '..';
 
-const TOKEN = 'sht_savedlogintoken0000000000000000';
-const PERSON: Person = { login: { email: 'anna@example.com', token: TOKEN }, isSaved: true };
+const SAVED = { email: 'anna@example.com', token: 'sht_savedlogintoken0000000000000000' };
+const BROWSER_TOKEN = 'sht_browserlogintoken00000000000000';
+const ENVIRONMENT_TOKEN = 'sht_environmenttoken00000000000000';
 
-const ACME = { id: 'tm000001', name: 'Acme', projectCount: 2, role: 'owner' };
-const SOLO = { id: 'tm000002', name: 'Solo Co', projectCount: 0, role: 'member' };
+const ACME = { id: 'tm000001', name: 'Acme', projectsCount: 2, role: 'owner' };
+const SOLO = { id: 'tm000002', name: 'Solo Co', projectsCount: 0, role: 'member' };
+const CHECKOUT = { index: 3, name: 'Checkout', buildsCount: 4, mainBranch: null };
 
-function listTeams(...teams: (typeof ACME)[]): ScriptedCall {
-  return { call: 'listTeams', with: {}, answer: { teams } };
+const DEAD_LOGIN = { errorType: 'Unauthorized', message: 'who refused' };
+const SERVICE_DOWN = { errorType: 'InternalError', message: 'service down' };
+
+let world: Awaited<ReturnType<typeof openOutsideWorld>>;
+let argv: string[];
+
+beforeEach(async () => {
+  world = await openOutsideWorld();
+  argv = process.argv;
+  world.savedLogins({ [world.service.url]: SAVED });
+  world.service.answer('listTeams', [ACME]);
+  world.service.answer('createProject', ({ name }: { name: string }) => ({ name, index: 5 }));
+});
+
+afterEach(async () => {
+  process.argv = argv;
+  await world.close();
+});
+
+/** Log in as setup does, then settle the team and project. */
+async function settle(flags: { teamFlag?: string; projectFlag?: string } = {}) {
+  const run = await world.run(async () =>
+    teamAndProject(await logIn(), {
+      teamFlag: flags.teamFlag,
+      projectFlag: flags.projectFlag,
+    })
+  );
+
+  return {
+    settled: run.value,
+    printed: run.output,
+    refusal: stripVTControlCharacters(run.error?.message ?? ''),
+  };
 }
 
-function createProject(teamId: string, name: string, index = 1): ScriptedCall {
-  return { call: 'createProject', with: { teamId, name }, answer: { name, index } };
+/** The names and teams of the projects the service was asked to create. */
+const created = () => world.service.requests('createProject').map((request) => request.variables);
+
+/** The login the service was sent with each request of an operation. */
+const tokensSent = (operation: string) =>
+  world.service
+    .requests(operation)
+    .map((request) => JSON.parse(String(request.headers.authorization)).authToken);
+
+/** Makes the browser login succeed. */
+function approveBrowserLogin() {
+  world.programs.on('browser', {});
+  world.service.answer('startCliLogin', {
+    loginId: 'lg7Qm2Xa',
+    pollSecret: 'poll-secret',
+    authorizeUrl: 'https://app.sherlo.io/cli-login/lg7Qm2Xa',
+    expiresAt: '2099-01-01T00:00:00.000Z',
+  });
+  world.service.answer('pollCliLogin', {
+    status: 'approved',
+    email: SAVED.email,
+    token: BROWSER_TOKEN,
+  });
 }
 
-/** WHICH TEAM AND PROJECT SETUP USES, on posed server calls and a posed project folder. */
-describe('which team and project setup uses', () => {
-  describe('the team', () => {
-    it('setup uses the team --team names', async () => {
-      const run = await runTeamAndProject({
-        files: { 'package.json': { name: 'storefront' } },
-        api: () => [listTeams(ACME, SOLO), createProject(SOLO.id, 'storefront', 5)],
-        flags: { teamFlag: SOLO.id },
-      });
+describe('logging in', () => {
+  it('spends the saved login, without the browser and never a token from the environment', async () => {
+    world.project({ 'package.json': { name: 'storefront' } });
+    process.env.SHERLO_TOKEN = ENVIRONMENT_TOKEN;
+    process.env.SHERLO_PERSONAL_TOKEN = ENVIRONMENT_TOKEN;
 
-      expect(run.refusal).toBeUndefined();
-      expect(run.settled?.projectId).toBe(`${SOLO.id}/5`);
-      expect(run.printed).toContain('Solo Co');
-      expect(run.printed).not.toContain('Acme');
-    });
+    const run = await settle();
 
-    it("setup uses the person's only team", async () => {
-      const run = await runTeamAndProject({
-        files: { 'package.json': { name: 'storefront' } },
-        api: () => [listTeams(ACME), createProject(ACME.id, 'storefront', 3)],
-      });
-
-      expect(run.refusal).toBeUndefined();
-      expect(run.settled?.projectId).toBe(`${ACME.id}/3`);
-      expect(run.printed).toContain('Acme');
-    });
-
-    it('setup in several teams with no --team stops, listing the teams and the command that names one', async () => {
-      const run = await runTeamAndProject({
-        files: { 'package.json': { name: 'storefront' } },
-        // No project is made: the script holds no createProject, so a made one would be refused.
-        api: () => [listTeams(ACME, SOLO)],
-      });
-
-      expect(run.settled).toBeUndefined();
-      expect(run.refusal).toContain("You're in 2 teams, so setup can't choose one for you");
-      expect(run.refusal).toContain('Acme');
-      expect(run.refusal).toContain(ACME.id);
-      expect(run.refusal).toContain('Solo Co');
-      expect(run.refusal).toContain('--team <id>');
-    });
+    expect(run.settled?.personalToken).toBe(SAVED.token);
+    expect(run.printed).toContain(SAVED.email);
+    expect(tokensSent('listTeams')).toEqual([SAVED.token]);
+    expect(world.service.requests('startCliLogin')).toEqual([]);
   });
 
-  describe('the project', () => {
-    it('setup refuses a --project that is no project by its value, in the first step, before any login', async () => {
-      const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+  it('runs the browser login when none is saved, and takes no token from the environment', async () => {
+    world.project({ 'package.json': { name: 'storefront' } });
+    world.savedLogins({});
+    process.env.SHERLO_TOKEN = ENVIRONMENT_TOKEN;
+    approveBrowserLogin();
 
-      try {
-        await expect(checkProject('not-a-project')).rejects.toThrow(/`not-a-project`/);
-        // A project is a team id, a slash and a number: its parts alone are not one.
-        await expect(checkProject('tm000001/')).rejects.toThrow(/`tm000001\/`/);
-        // The first step's own red line stands above the refusal.
-        expect(plain(logSpy.mock.calls.map((call) => String(call[0])).join('\n'))).toContain(
-          'Checking the app failed'
-        );
-      } finally {
-        logSpy.mockRestore();
-      }
-    });
+    const run = await settle();
 
-    it('setup uses the project the config names', async () => {
-      const run = await runTeamAndProject({
-        files: { 'sherlo.config.json': { projectId: `${ACME.id}/3` } },
-        // Looked up by name, never made again: no team list and no createProject is scripted.
-        api: () => [
-          {
-            call: 'listProjects',
-            with: { teamId: ACME.id },
-            answer: {
-              team: { id: ACME.id, name: ACME.name },
-              projects: [{ index: 3, name: 'Checkout', buildCount: 4, mainBranch: null }],
-            },
-          },
-        ],
-      });
-
-      expect(run.refusal).toBeUndefined();
-      expect(run.settled?.projectId).toBe(`${ACME.id}/3`);
-      expect(run.settled?.projectPageUrl).toBe(`${getAppDomain()}/project?t=${ACME.id}&p=3`);
-      expect(run.printed).toContain('Checkout');
-    });
-
-    it('a given team makes a new project in that team, even when the config names one', async () => {
-      const run = await runTeamAndProject({
-        files: {
-          'package.json': { name: 'storefront' },
-          'sherlo.config.json': { projectId: `${ACME.id}/3` },
-        },
-        // The config's project is never looked up: no listProjects is scripted, so a read is refused.
-        api: () => [listTeams(ACME, SOLO), createProject(SOLO.id, 'storefront', 5)],
-        flags: { teamFlag: SOLO.id },
-      });
-
-      expect(run.refusal).toBeUndefined();
-      expect(run.settled?.projectId).toBe(`${SOLO.id}/5`);
-      expect(run.printed).not.toContain('Checkout');
-    });
-
-    it("setup names a new project from app.json's expo.name, then package.json's name, then the folder", async () => {
-      const fromExpo = await runTeamAndProject({
-        files: { 'app.json': { expo: { name: 'Expo Name' } }, 'package.json': { name: 'pkg' } },
-        api: () => [listTeams(ACME), createProject(ACME.id, 'Expo Name')],
-      });
-      const fromPackage = await runTeamAndProject({
-        files: { 'package.json': { name: 'pkg' } },
-        api: () => [listTeams(ACME), createProject(ACME.id, 'pkg')],
-      });
-      const fromFolder = await runTeamAndProject({
-        files: {},
-        api: (root) => [listTeams(ACME), createProject(ACME.id, path.basename(root))],
-      });
-
-      expect(fromExpo.refusal).toBeUndefined();
-      expect(fromPackage.refusal).toBeUndefined();
-      expect(fromFolder.refusal).toBeUndefined();
-    });
+    expect(run.printed).toContain('Waiting for you to click Authorize');
+    expect(tokensSent('createProject')).toEqual([BROWSER_TOKEN]);
   });
 
-  describe('an account with no email', () => {
-    const NO_EMAIL = { call: 'whoAmI', with: {}, answer: { name: 'Anna', email: null } };
-
-    it('a project the account cannot reach is refused naming the account by its name, never as null', async () => {
-      const run = await runTeamAndProject({
-        files: { 'sherlo.config.json': { projectId: `${ACME.id}/3` } },
-        api: () => [
-          {
-            call: 'listProjects',
-            with: { teamId: ACME.id },
-            answer: { error: 'no such team', errorName: 'TeamNotFoundError' },
-          },
-          NO_EMAIL as unknown as ScriptedCall,
-        ],
-      });
-
-      expect(run.refusal).toContain(`Anna has no access to project ${ACME.id}/3`);
-      expect(run.refusal).toContain('Open it signed in as Anna.');
-      expect(run.refusal).not.toMatch(/null|undefined/);
+  it('logs in again through the browser when the service refuses the saved login, and goes on', async () => {
+    world.project({ 'package.json': { name: 'storefront' } });
+    approveBrowserLogin();
+    world.service.refuse('listTeams', DEAD_LOGIN);
+    world.service.answer('startCliLogin', () => {
+      world.service.answer('listTeams', [ACME]);
+      return {
+        loginId: 'lg7Qm2Xa',
+        pollSecret: 'poll-secret',
+        authorizeUrl: 'https://app.sherlo.io/cli-login/lg7Qm2Xa',
+        expiresAt: '2099-01-01T00:00:00.000Z',
+      };
     });
 
-    it('a project the role cannot create is refused naming the account by its name, never as null', async () => {
-      const run = await runTeamAndProject({
-        files: { 'package.json': { name: 'storefront' } },
-        api: () => [
-          listTeams(ACME),
-          {
-            call: 'createProject',
-            with: { teamId: ACME.id, name: 'storefront' },
-            answer: { error: 'refused', errorName: 'CreateProjectAuthError' },
-          },
-          listTeams(ACME),
-          NO_EMAIL as unknown as ScriptedCall,
-        ],
-      });
+    const run = await settle();
 
-      expect(run.refusal).toContain("Anna can't create projects in Acme");
-      expect(run.refusal).not.toMatch(/null|undefined/);
-    });
+    expect(run.settled?.personalToken).toBe(BROWSER_TOKEN);
+    expect(tokensSent('listTeams')).toEqual([SAVED.token, BROWSER_TOKEN]);
+    expect(run.printed).toContain('saved login');
   });
 
-  describe('a whoAmI the service fails', () => {
-    const WHO_AM_I_DOWN = {
-      call: 'whoAmI',
-      with: {},
-      answer: { error: 'service down' },
-    } as unknown as ScriptedCall;
-
-    it('stops the project lookup at its own step with the service words', async () => {
-      const run = await runTeamAndProject({
-        files: { 'sherlo.config.json': { projectId: `${ACME.id}/3` } },
-        api: () => [
-          {
-            call: 'listProjects',
-            with: { teamId: ACME.id },
-            answer: { error: 'no such team', errorName: 'TeamNotFoundError' },
-          },
-          WHO_AM_I_DOWN,
-        ],
+  it('erases the login link once it is answered, in a terminal only', async () => {
+    const eraseWholeBlock = ansiEscapes.eraseLines(1 + renderLoginLink('').length + 1);
+    world.project({ 'package.json': { name: 'storefront' } });
+    approveBrowserLogin();
+    const written: string[] = [];
+    const write = process.stdout.write;
+    const logInAndRecord = async () => {
+      written.length = 0;
+      world.savedLogins({});
+      await world.run(async () => {
+        const inner = process.stdout.write;
+        process.stdout.write = ((chunk: string, ...rest: any[]) => {
+          written.push(String(chunk));
+          return (inner as any).call(process.stdout, chunk, ...rest);
+        }) as typeof write;
+        try {
+          await logIn();
+        } finally {
+          process.stdout.write = inner;
+        }
       });
+      return written.join('');
+    };
 
-      expect(run.printed).toContain('Finding the project failed');
-      expect(run.refusal).toContain('service down');
-    });
+    world.terminal({ isTTY: true });
+    expect(await logInAndRecord()).toContain(eraseWholeBlock);
 
-    it('stops the new team at its own step with the service words', async () => {
-      const run = await runTeamAndProject({
-        files: { 'package.json': { name: 'storefront' } },
-        api: () => [{ call: 'listTeams', with: {}, answer: { teams: [] } }, WHO_AM_I_DOWN],
-      });
-
-      expect(run.printed).toContain('Creating a team failed');
-      expect(run.refusal).toContain('service down');
-    });
-
-    it('reads a refused whoAmI in the project lookup and in the new team as a dead login', async () => {
-      const WHO_AM_I_REFUSED = {
-        call: 'whoAmI',
-        with: {},
-        answer: { error: 'who refused', errorName: 'ListTeamsAuthError' },
-      } as unknown as ScriptedCall;
-
-      const lookup = await runTeamAndProject({
-        files: { 'sherlo.config.json': { projectId: `${ACME.id}/3` } },
-        api: () => [
-          {
-            call: 'listProjects',
-            with: { teamId: ACME.id },
-            answer: { error: 'no such team', errorName: 'TeamNotFoundError' },
-          },
-          WHO_AM_I_REFUSED,
-        ],
-      });
-      const newTeam = await runTeamAndProject({
-        files: { 'package.json': { name: 'storefront' } },
-        api: () => [{ call: 'listTeams', with: {}, answer: { teams: [] } }, WHO_AM_I_REFUSED],
-      });
-
-      for (const run of [lookup, newTeam]) {
-        expect(run.refusal).toContain('Sherlo refused this login');
-        expect(run.refusal).not.toContain('who refused');
-      }
-    });
-
-    it('stops the new project at its own step, and reads a refused whoAmI there as the service words, not a dead login', async () => {
-      const run = await runTeamAndProject({
-        files: { 'package.json': { name: 'storefront' } },
-        api: () => [
-          listTeams(ACME),
-          {
-            call: 'createProject',
-            with: { teamId: ACME.id, name: 'storefront' },
-            answer: { error: 'refused', errorName: 'CreateProjectAuthError' },
-          },
-          listTeams(ACME),
-          {
-            call: 'whoAmI',
-            with: {},
-            answer: { error: 'who refused', errorName: 'ListTeamsAuthError' },
-          } as unknown as ScriptedCall,
-        ],
-      });
-
-      expect(run.printed).toContain('Creating the project failed');
-      expect(run.refusal).toContain('who refused');
-    });
+    world.terminal({ isTTY: false });
+    expect(await logInAndRecord()).not.toContain(eraseWholeBlock);
   });
 });
 
-/** Run the step as the saved login, and answer what it settled, printed and refused with. */
-async function runTeamAndProject({
-  files,
-  api,
-  flags = {},
-}: {
-  files: PosedFiles;
-  /** The service's answers, given the project folder's path (the last name a new project falls back to). */
-  api: (root: string) => ScriptedCall[];
-  flags?: { teamFlag?: string; projectFlag?: string };
-}) {
-  const folder = posedProjectFiles(files);
-  const uninstall = [
-    installProjectFiles(folder),
-    installServerCalls(posedServerCalls(api(folder.root()))),
-  ];
+describe('which team setup uses', () => {
+  beforeEach(() => {
+    world.project({ 'package.json': { name: 'storefront' } });
+  });
 
-  let printed = '';
-  const record = (...args: unknown[]) => {
-    printed += `${format(...args)}\n`;
-  };
-  const logSpy = vi.spyOn(console, 'log').mockImplementation(record);
+  it('uses the team --team names', async () => {
+    world.service.answer('listTeams', [ACME, SOLO]);
 
-  let settled: SettledProject | undefined;
-  let refusal: string | undefined;
-  try {
-    settled = await teamAndProject(PERSON, {
-      teamFlag: flags.teamFlag,
-      projectFlag: flags.projectFlag,
+    const run = await settle({ teamFlag: SOLO.id });
+
+    expect(run.settled?.projectId).toBe(`${SOLO.id}/5`);
+    expect(run.printed).toContain('Solo Co');
+    expect(run.printed).not.toContain('Acme');
+  });
+
+  it("uses the person's only team", async () => {
+    const run = await settle();
+
+    expect(run.settled?.projectId).toBe(`${ACME.id}/5`);
+    expect(run.printed).toContain('Acme');
+  });
+
+  it("makes the person's first team, named after them, when they are in none", async () => {
+    world.service.answer('listTeams', []);
+    world.service.answer('whoAmI', { name: 'Anna Nowak', email: SAVED.email });
+    world.service.answer('createTeam', ({ name }: { name: string }) => ({ id: SOLO.id, name }));
+
+    const run = await settle();
+
+    expect(run.settled?.projectId).toBe(`${SOLO.id}/5`);
+    expect(run.printed).toContain("Anna's team");
+  });
+
+  it('stops in several teams with no --team, listing each with its id, and creates nothing', async () => {
+    world.service.answer('listTeams', [ACME, SOLO]);
+
+    const run = await settle();
+
+    expect(run.refusal).toContain("You're in 2 teams, so setup can't choose one for you");
+    for (const words of ['Acme', ACME.id, 'Solo Co', SOLO.id, 'npx sherlo init --team <id>']) {
+      expect(run.refusal).toContain(words);
+    }
+    expect(created()).toEqual([]);
+  });
+
+  it('refuses a --team the person is not in', async () => {
+    const run = await settle({ teamFlag: 'tm999999' });
+
+    expect(run.refusal).toContain('tm999999');
+    expect(run.refusal).toContain(ACME.id);
+    expect(created()).toEqual([]);
+  });
+});
+
+describe('which project setup uses', () => {
+  beforeEach(() => {
+    world.service.answer('listProjects', [CHECKOUT]);
+  });
+
+  it('looks up the project the config names and creates none', async () => {
+    world.project({ 'sherlo.config.json': { projectId: `${ACME.id}/3` } });
+
+    const run = await settle();
+
+    expect(run.settled?.projectId).toBe(`${ACME.id}/3`);
+    expect(run.settled?.projectPageUrl).toBe(`${getAppDomain()}/project?t=${ACME.id}&p=3`);
+    expect(run.printed).toContain('Checkout');
+    expect(created()).toEqual([]);
+  });
+
+  it('creates a project in the --team team, even when the config names one', async () => {
+    world.project({
+      'package.json': { name: 'storefront' },
+      'sherlo.config.json': { projectId: `${ACME.id}/3` },
     });
-  } catch (error) {
-    refusal = plain((error as Error).message);
-  } finally {
-    logSpy.mockRestore();
-    for (const undo of uninstall.reverse()) undo();
-    folder.remove();
-  }
+    world.service.answer('listTeams', [ACME, SOLO]);
 
-  return { settled, printed: plain(printed), refusal };
-}
+    const run = await settle({ teamFlag: SOLO.id });
 
-/** Text with its colour taken off, for a case about words rather than styling. */
-function plain(text: string): string {
-  // eslint-disable-next-line no-control-regex
-  return text.replace(/\x1b\[[0-9;]*[A-Za-z]/g, '');
-}
+    expect(run.settled?.projectId).toBe(`${SOLO.id}/5`);
+    expect(run.printed).not.toContain('Checkout');
+  });
+
+  it('uses the --project project over the one the config names', async () => {
+    world.project({ 'sherlo.config.json': { projectId: `${ACME.id}/9` } });
+
+    const run = await settle({ projectFlag: `${ACME.id}/3` });
+
+    expect(run.settled?.projectId).toBe(`${ACME.id}/3`);
+    expect(created()).toEqual([]);
+  });
+
+  it('refuses a --project that is no team id and number, before any login or request', async () => {
+    world.project({ 'package.json': { name: 'storefront' } });
+    world.savedLogins({});
+
+    for (const value of ['not-a-project', `${ACME.id}/`]) {
+      const run = await world.run(() => checkProject(value));
+
+      expect(stripVTControlCharacters(run.error?.message ?? '')).toContain(`\`${value}\``);
+      expect(run.output).toContain('Checking the app failed');
+    }
+    expect(world.service.requests()).toEqual([]);
+  });
+
+  it("names a new project after Expo's display name", async () => {
+    world.project({ 'app.json': { expo: { name: 'Expo Name' } }, 'package.json': { name: 'pkg' } });
+
+    await settle();
+
+    expect(created()).toEqual([{ teamId: ACME.id, name: 'Expo Name' }]);
+  });
+
+  it('names a new project after the package when there is no Expo name', async () => {
+    world.project({ 'package.json': { name: 'pkg' } });
+
+    await settle();
+
+    expect(created()).toEqual([{ teamId: ACME.id, name: 'pkg' }]);
+  });
+
+  it('names a new project after the folder when nothing else names the app', async () => {
+    const root = world.project({ 'package.json': {} });
+
+    await settle();
+
+    expect(created()).toEqual([{ teamId: ACME.id, name: path.basename(root) }]);
+  });
+});
+
+describe('an account with no email', () => {
+  beforeEach(() => {
+    world.service.answer('whoAmI', { name: 'Anna', email: null });
+  });
+
+  it('is named by its name, never null, for a project it cannot reach', async () => {
+    world.project({ 'sherlo.config.json': { projectId: `${SOLO.id}/3` } });
+
+    const run = await settle();
+
+    expect(run.refusal).toContain(`Anna has no access to project ${SOLO.id}/3`);
+    expect(run.refusal).toContain('Open it signed in as Anna.');
+    expect(run.refusal).not.toMatch(/null|undefined/);
+  });
+
+  it('is named by its name, never null, for a project its role cannot create', async () => {
+    world.project({ 'package.json': { name: 'storefront' } });
+    world.service.refuse('createProject', DEAD_LOGIN);
+
+    const run = await settle();
+
+    expect(run.refusal).toContain("Anna can't create projects in Acme");
+    expect(run.refusal).not.toMatch(/null|undefined/);
+  });
+});
+
+describe('an account that cannot be read', () => {
+  const lookUpAProject = () => {
+    world.project({ 'sherlo.config.json': { projectId: `${SOLO.id}/3` } });
+  };
+  const makeATeam = () => {
+    world.project({ 'package.json': { name: 'storefront' } });
+    world.service.answer('listTeams', []);
+  };
+
+  it.each([
+    ['looking up a project', lookUpAProject, 'Finding the project failed'],
+    ['making a team', makeATeam, 'Creating a team failed'],
+  ])("stops %s at its own step with the service's words", async (_, arrange, step) => {
+    arrange();
+    world.service.refuse('whoAmI', SERVICE_DOWN);
+
+    const run = await settle();
+
+    expect(run.printed).toContain(step);
+    expect(run.refusal).toContain('service down');
+  });
+
+  it.each([
+    ['looking up a project', lookUpAProject],
+    ['making a team', makeATeam],
+  ])('reads a refused account as a dead login when %s', async (_, arrange) => {
+    arrange();
+    world.service.refuse('whoAmI', DEAD_LOGIN);
+
+    const run = await settle();
+
+    expect(run.refusal).toContain('Sherlo refused this login');
+    expect(run.refusal).not.toContain('who refused');
+  });
+
+  it('keeps the words of a refused account read after a project could not be created', async () => {
+    world.project({ 'package.json': { name: 'storefront' } });
+    world.service.refuse('createProject', DEAD_LOGIN);
+    world.service.refuse('whoAmI', SERVICE_DOWN);
+
+    const run = await settle();
+
+    expect(run.printed).toContain('Creating the project failed');
+    expect(run.refusal).toContain('service down');
+  });
+});
+
+describe('a refused service call', () => {
+  beforeEach(() => {
+    world.project({ 'package.json': { name: 'storefront' } });
+  });
+
+  it('gives a refused new team the words of a rejected login', async () => {
+    world.service.answer('listTeams', []);
+    world.service.answer('whoAmI', { name: 'Anna', email: SAVED.email });
+    world.service.route('POST', new URL(world.service.url).pathname, ({ body }) => {
+      const { query } = JSON.parse(String(body));
+      if (query.includes('createTeam')) return { status: 401 };
+      const data = query.includes('whoAmI')
+        ? { whoAmI: { name: 'Anna', email: SAVED.email } }
+        : { listTeams: [] };
+      return { body: { data } };
+    });
+
+    const run = await settle();
+
+    expect(run.printed).toContain('Creating a team failed');
+    expect(run.refusal).toContain('Sherlo refused this login');
+  });
+
+  it('says a disabled account is disabled, once, with the way to reach us', async () => {
+    world.service.refuse('listTeams', { errorType: 'AccountDisabled', message: 'disabled' });
+
+    const run = await settle();
+
+    expect(run.refusal.trim()).toBe(
+      'ERROR: Your Sherlo account is disabled. Contact us at contact@sherlo.io.'
+    );
+    expect(world.service.requests('startCliLogin')).toEqual([]);
+  });
+
+  it('names the network code and the command as typed when the service cannot be reached', async () => {
+    process.argv = ['node', 'sherlo', 'init', '--team', 'my team'];
+    process.env.SHERLO_API_URL = 'http://127.0.0.1:1/graphql';
+    world.savedLogins({ [process.env.SHERLO_API_URL]: SAVED });
+
+    const run = await settle();
+
+    expect(run.refusal).toContain("Setup couldn't reach Sherlo");
+    expect(run.refusal).toContain('ECONNREFUSED');
+    expect(run.refusal).toContain("npx sherlo init --team 'my team'");
+  });
+
+  it.each([
+    [503, true],
+    [404, false],
+  ])('after HTTP %i says to wait: %s', async (status, waits) => {
+    world.service.route('POST', new URL(world.service.url).pathname, () => ({ status }));
+
+    const run = await settle();
+
+    expect(run.refusal).toContain(`HTTP ${status}`);
+    expect(run.refusal.includes('Wait a few minutes.')).toBe(waits);
+  });
+});

@@ -24,7 +24,7 @@
 // is a separate and much larger read (every named export, isExportStory
 // honouring includeStories/excludeStories, storyName and name annotations) and
 // is deliberately not attempted here. Build the certain-drop rung on THAT, not
-// on this map (architect ruling, 2026-09-21).
+// on this map.
 //
 // Storybook titles a story file in exactly one of two ways (see
 // @storybook/react-native's prepareStories -> userOrAutoTitleFromSpecifier):
@@ -63,7 +63,7 @@ function parseSource(source) {
       errorRecovery: true,
       plugins: ['typescript', 'jsx'],
     });
-  } catch (_) {
+  } catch {
     return null;
   }
 }
@@ -71,7 +71,7 @@ function parseSource(source) {
 function readFileOrNull(absPath) {
   try {
     return fs.readFileSync(absPath, 'utf8');
-  } catch (_) {
+  } catch {
     return null;
   }
 }
@@ -105,8 +105,8 @@ function propertyValue(objectExpression, name) {
       prop.key.type === 'Identifier'
         ? prop.key.name
         : prop.key.type === 'StringLiteral'
-        ? prop.key.value
-        : null;
+          ? prop.key.value
+          : null;
     if (key === name) return unwrapExpression(prop.value);
   }
   return null;
@@ -442,7 +442,7 @@ function readStoryFilter(meta, name) {
       return function (key) {
         return !!key.match(re);
       };
-    } catch (_) {
+    } catch {
       return null;
     }
   }
@@ -571,7 +571,7 @@ function storyFilesUnder(folder) {
     children = fs.readdirSync(folder, { withFileTypes: true }).sort(function (a, b) {
       return a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
     });
-  } catch (_) {
+  } catch {
     // A folder the loader names but the disk does not have holds no story files.
     return found;
   }

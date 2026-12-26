@@ -6,7 +6,7 @@
  * bundle can map a frame back to its file: Metro and Expo both answer `POST /symbolicate`. Each
  * distinct stack is asked once; a bundler that cannot answer leaves the frames as the app sent them.
  */
-import type { UnansweredRequest } from './readAppAnswer';
+import type { UnansweredRequest } from '../render';
 
 type Frame = { file: string; lineNumber: number; column: number; methodName?: string };
 

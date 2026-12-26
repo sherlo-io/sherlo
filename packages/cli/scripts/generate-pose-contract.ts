@@ -6,8 +6,9 @@
  *
  * A pose states what each seam answered, so the shape of an answer belongs to the seam that
  * answers it: `src/seams/*.ts` declare the posed types and `src/seams/commandPose.ts` composes
- * them into `CommandPose`. This script reads that one declaration through the TypeScript checker
- * and writes the two copies of it nobody should ever type again:
+ * them into `CommandPose`. The few posed types a lower layer uses too are declared there instead,
+ * and {@link TYPES_BELOW_THE_SEAMS} names them. This script reads that one declaration through
+ * the TypeScript checker and writes the two copies of it nobody should ever type again:
  *
  *     contracts/pose.contract.ts                    {@link writePoseContract}
  *     src/commands/pose/readPose.generated.ts       {@link writeReadPoseGenerated}
@@ -28,6 +29,8 @@ import os from 'os';
 import path from 'path';
 import {
   SyntaxKind,
+  isPropertySignatureDeclaration,
+  isTypeAliasDeclaration,
   type LiteralTypeNode,
   type Node,
   type NumericLiteral,
@@ -54,6 +57,14 @@ const READER_FILE = path.join(CLI_ROOT, 'src', 'commands', 'pose', 'readPose.gen
 /** The seam module that composes the root type, and the root type it composes. */
 const COMPOSING_MODULE = 'commandPose.ts';
 const ROOT_TYPE = 'CommandPose';
+
+/** The posed types declared below the seams, by file: a lower layer uses them too. */
+const TYPES_BELOW_THE_SEAMS: Record<string, string[]> = {
+  'types.ts': ['BuildStatusPlatform', 'DiffScopeNumbers', 'PlatformDiffScope', 'PushFactsPlatform'],
+  'helpers/buildStatusRequest.ts': ['BuildStatusAnswer'],
+  'render/sceneTypes.ts': ['AnswerFinding'],
+  'render/unansweredRequest.ts': ['UnansweredRequest'],
+};
 
 /* ========================================================================== */
 /* The shape a posed type has, once the checker has been asked what it is.    */
@@ -164,9 +175,9 @@ function readOrEmpty(file: string): string {
 /**
  * Every posed type the contract publishes, root first, then each type the root leads to.
  *
- * A type alias EXPORTED BY A SEAM keeps its name; anything else a posed type reaches - the wire's
- * own `BuildStatus`, say - is written out where it is used, because a consumer copying the
- * contract has no import to resolve it with.
+ * A type alias DECLARED BY A SEAM keeps its name, as do {@link TYPES_BELOW_THE_SEAMS}; anything
+ * else a posed type reaches - the wire's own `BuildStatus`, say - is written out where it is used,
+ * because a consumer copying the contract has no import to resolve it with.
  */
 function readSeamTypes(seamSources: Record<string, string>): NamedShape[] {
   // The compiler runs as its own process; a stood-in seam's text is handed to it as the file's.
@@ -190,23 +201,45 @@ function publishedTypes(program: Program, checker: Checker): NamedShape[] {
   const docOfName = new Map<string, string>();
   wordsAsWritten.clear();
 
+  const keepName = (exported: TypeSymbol) => {
+    const declaration = exported.declarations[0];
+    if (!declaration || declaration.kind !== SyntaxKind.TypeAliasDeclaration) return;
+    if (typeOfName.has(exported.name)) return;
+
+    const type = checker.getDeclaredTypeOfSymbol(exported);
+    typeOfName.set(exported.name, type);
+    docOfName.set(exported.name, documentationOf(exported, checker));
+    if (!nameOfType.has(type.id)) nameOfType.set(type.id, exported.name);
+  };
+
   for (const file of seamModulesInOrder()) {
     const source = program.getSourceFile(path.join(SEAMS_DIR, file));
     if (!source) throw new Error(`the seam ${file} is not in the program`);
     rememberLiteralsAsWritten(source);
 
     const moduleSymbol = checker.getSymbolAtLocation(source);
-    if (!moduleSymbol) continue;
+    if (moduleSymbol) checker.getExportsOfModule(moduleSymbol).forEach(keepName);
 
-    for (const exported of checker.getExportsOfModule(moduleSymbol)) {
-      const declaration = exported.declarations[0];
-      if (!declaration || declaration.kind !== SyntaxKind.TypeAliasDeclaration) continue;
-      if (typeOfName.has(exported.name)) continue;
+    // A type only its own file uses is declared without `export`, and keeps its name too: a type
+    // that points at itself has no other way to be written than by name.
+    for (const statement of source.statements) {
+      if (!isTypeAliasDeclaration(statement)) continue;
+      const declared = checker.getSymbolAtLocation(statement.name);
+      if (declared) keepName(declared);
+    }
+  }
 
-      const type = checker.getDeclaredTypeOfSymbol(exported);
-      typeOfName.set(exported.name, type);
-      docOfName.set(exported.name, documentationOf(exported, checker));
-      if (!nameOfType.has(type.id)) nameOfType.set(type.id, exported.name);
+  for (const [file, names] of Object.entries(TYPES_BELOW_THE_SEAMS)) {
+    const source = program.getSourceFile(path.join(CLI_ROOT, 'src', file));
+    const moduleSymbol = source && checker.getSymbolAtLocation(source);
+    const exports = moduleSymbol ? checker.getExportsOfModule(moduleSymbol) : [];
+
+    for (const name of names) {
+      const exported = exports.find((candidate) => candidate.name === name);
+      const declaration = exported?.declarations[0]?.resolve();
+      if (!exported || !declaration) throw new Error(`src/${file} exports no ${name}`);
+      rememberLiteralsAsWritten(declaration);
+      keepName(exported);
     }
   }
 
@@ -326,9 +359,7 @@ function collapseBooleans(members: Shape[]): Shape[] {
   if (!members.some((member) => isLiteral(member, true))) return members;
   if (!members.some((member) => isLiteral(member, false))) return members;
 
-  const rest = members.filter(
-    (member) => !isLiteral(member, true) && !isLiteral(member, false)
-  );
+  const rest = members.filter((member) => !isLiteral(member, true) && !isLiteral(member, false));
 
   return [...rest, { kind: 'boolean' }];
 }
@@ -347,9 +378,10 @@ function settledOrder(members: Shape[]): Shape[] {
     return 1;
   };
 
-  return members.map((member, index) => ({ member, index })).sort(
-    (one, other) => rank(one.member) - rank(other.member) || one.index - other.index
-  ).map((one) => one.member);
+  return members
+    .map((member, index) => ({ member, index }))
+    .sort((one, other) => rank(one.member) - rank(other.member) || one.index - other.index)
+    .map((one) => one.member);
 }
 
 /**
@@ -396,11 +428,7 @@ function keyOfWords(words: Array<string | number | boolean>): string {
   return JSON.stringify(words.map((word) => JSON.stringify(word)).sort());
 }
 
-function fieldOf(
-  property: TypeSymbol,
-  checker: Checker,
-  recur: (type: Type) => Shape
-): Field {
+function fieldOf(property: TypeSymbol, checker: Checker, recur: (type: Type) => Shape): Field {
   const declaration = property.declarations[0]?.resolve();
   if (!declaration) throw new Error(`\`${property.name}\` has no declaration to read`);
 
@@ -409,7 +437,7 @@ function fieldOf(
   // `capture?: PosedCapture` would come back as PosedCapture's four branches with the name it was
   // written under gone, and the contract would write the shape out again instead of naming it.
   const written =
-    declaration.kind === SyntaxKind.PropertySignature && declaration.type
+    isPropertySignatureDeclaration(declaration) && declaration.type
       ? checker.getTypeFromTypeNode(declaration.type)
       : checker.getTypeOfSymbolAtLocation(property, declaration);
   if (!written) throw new Error(`\`${property.name}\` has no type to read`);
@@ -445,7 +473,7 @@ function writePoseContract(published: NamedShape[]): string {
  * ------------------------------------------------------------------------
  * WHY THIS FILE HAS NO IMPORTS, AND MAY NEVER GROW ONE.
  *
- * A consumer copies this file - sherlo-tester today, sherlo-api's admin tool next - verbatim, into
+ * A consumer copies this file verbatim, into
  * a repository with no access to this one's internals. An import would make the copy unresolvable
  * the moment it landed, so every type is written out to primitives and string literals, and a
  * consumer's sync refuses a copy that contains an import at all.
@@ -733,7 +761,11 @@ function emitMapCheck(
 
   const { where, lines: bound } = bindPath(path, fresh);
   const map = fresh('map');
-  const lines = [...bound, `const ${map} = asObject(${value}, ${where}, problems);`, `if (${map}) {`];
+  const lines = [
+    ...bound,
+    `const ${map} = asObject(${value}, ${where}, problems);`,
+    `if (${map}) {`,
+  ];
 
   if (entryShape.kind === 'never') {
     lines.push(`reportUnknownFields(${map}, [], ${where}, problems);`);
@@ -812,7 +844,8 @@ function emitUnionCheck(
 
   for (const member of members) {
     if (member.kind === 'null') straightThrough.push(`${value} === null`);
-    if (member.kind === 'literal') straightThrough.push(`${value} === ${literalText(member.value)}`);
+    if (member.kind === 'literal')
+      straightThrough.push(`${value} === ${literalText(member.value)}`);
     if (member.kind === 'string') straightThrough.push(`typeof ${value} === 'string'`);
     if (member.kind === 'number') straightThrough.push(`typeof ${value} === 'number'`);
     if (member.kind === 'boolean') straightThrough.push(`typeof ${value} === 'boolean'`);

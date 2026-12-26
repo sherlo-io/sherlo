@@ -94,7 +94,7 @@
       var _gateMode = _gateC && _gateC.mode;
       _outsideTesting = _gateMode === 'default' || _gateMode === 'storybook';
     }
-  } catch (_) {
+  } catch {
     // Probe threw - conservative default: continue (run full body).
   }
   if (_outsideTesting) {
@@ -120,7 +120,7 @@
   try {
     // Only a launch that asked for it records (native constant `recorder`); with none, nothing does.
     if (stillReal.isTesting && _gateC && _gateC.recorder === true) installNativeRecorder();
-  } catch (_) {
+  } catch {
     // Recording never stops the app: a recorder that cannot be installed leaves the run unrecorded.
   }
   stillReal.isCapture = function () {
@@ -188,13 +188,13 @@
         var tm = global.__turboModuleProxy('SherloModule');
         if (tm) return tm;
       }
-    } catch (_) {}
+    } catch {}
     try {
       // RN 0.81 old-arch: nativeModuleProxy may exist but return null for non-TurboModules.
       if (global.nativeModuleProxy && global.nativeModuleProxy.SherloModule) {
         return global.nativeModuleProxy.SherloModule;
       }
-    } catch (_) {}
+    } catch {}
     // NOTE: a third fallback via global.__r('react-native') used to live here and was
     // removed. Metro's string-to-moduleId resolution (getModuleIdForVerboseName) only
     // runs under __DEV__ (see metro-runtime/src/polyfills/require.js) - in release
@@ -240,12 +240,12 @@
     var sourceCode = null;
     try {
       if (global.__turboModuleProxy) sourceCode = global.__turboModuleProxy('SourceCode');
-    } catch (_) {
+    } catch {
       // No TurboModule of that name: the old architecture's proxy is tried next.
     }
     try {
       if (!sourceCode && global.nativeModuleProxy) sourceCode = global.nativeModuleProxy.SourceCode;
-    } catch (_) {
+    } catch {
       // No SourceCode module at all: the bundle came from no bundler this can name.
     }
     if (!sourceCode) return null;
@@ -276,7 +276,7 @@
           message: (error && error.message) || String(error),
         })
       );
-    } catch (_) {
+    } catch {
       // Dropped on purpose: the app's own handler still gets the error.
     }
   }
@@ -346,7 +346,7 @@
         bundleStillEvaluating = false;
         if (afterTheBundle) afterTheBundle();
       });
-    } catch (_) {
+    } catch {
       // No promises yet: a later throw out of a top-level module is still told, as a start crash.
     }
   }
@@ -371,7 +371,7 @@
         (typeof nm.getSherloConstants === 'function' ? nm.getSherloConstants() : null) ||
         (typeof nm.getConstants === 'function' ? nm.getConstants() : null);
       mode = c && c.mode;
-    } catch (_) {}
+    } catch {}
 
     if (mode !== 'testing') {
       return;
@@ -408,12 +408,12 @@
                 componentStack: '',
               },
             });
-          } catch (_) {}
+          } catch {}
           try {
             if (global.ErrorUtils && typeof global.ErrorUtils.reportFatalError === 'function') {
               global.ErrorUtils.reportFatalError(error);
             }
-          } catch (_) {}
+          } catch {}
         };
         SherloErrorBoundaryP.prototype.render = function () {
           return this.state.caught ? null : this.props.children;
@@ -452,7 +452,7 @@
         message: (error && error.message) || String(error),
         stack: (error && error.stack) || '',
       };
-    } catch (_) {}
+    } catch {}
     try {
       var nm = getSherloNativeModule();
       if (nm && typeof nm.reportEarlyJsError === 'function') {
@@ -463,7 +463,7 @@
         );
         global.__sherloFirstErrorReported = true;
       }
-    } catch (_) {}
+    } catch {}
   }
 
   // 0. globalThis.reportError interceptor - React 19 routes uncaught render-time errors
@@ -479,11 +479,11 @@
     globalThis.reportError = function (err) {
       try {
         reportToNative(err);
-      } catch (_) {}
+      } catch {}
       if (typeof __sherloPrevReportError === 'function') {
         try {
           __sherloPrevReportError.call(globalThis, err);
-        } catch (_) {}
+        } catch {}
       }
     };
   }
@@ -491,7 +491,7 @@
   // 1. ErrorUtils deferred handler - catches async/event errors and entry-level throws.
   //    We DEFER installing until after ExceptionsManager has run, because
   //    ExceptionsManager unconditionally calls setGlobalHandler() during module
-  //    evaluation and would OVERWRITE an early-installed handler (spike finding #2).
+  //    evaluation and would OVERWRITE an early-installed handler.
   //    We late-install by wrapping whatever handler ExceptionsManager set, chaining to it.
   //    Scheduled via Promise.resolve().then() at the bottom of the IIFE so it runs
   //    after all synchronous module evaluation completes.
@@ -512,17 +512,17 @@
       function sherloWrapping(error, isFatal) {
         try {
           reportToNative(error);
-        } catch (_) {}
+        } catch {}
         if (isFatal) sayTheStartFailed(error);
         if (typeof existing === 'function') {
           try {
             existing(error, isFatal);
-          } catch (_) {}
+          } catch {}
         }
       }
       sherloWrapping.__sherlo = true;
       EU.setGlobalHandler(sherloWrapping);
-    } catch (err) {}
+    } catch {}
   }
 
   // 2. __d wrap - wraps every module's factory function with try/catch.
@@ -556,7 +556,7 @@
               if (v && typeof v.registerComponent === 'function') {
                 try {
                   patchAppRegistry(v);
-                } catch (_) {
+                } catch {
                   // Unpatched, the app's root runs without Sherlo's error boundary, as it would.
                 }
                 try {
@@ -566,13 +566,13 @@
                     enumerable: true,
                     configurable: true,
                   });
-                } catch (_) {
+                } catch {
                   // The trap's getter still hands back the very AppRegistry.
                 }
               }
             },
           });
-        } catch (_) {
+        } catch {
           // A frozen or odd exports object takes no trap; the module runs on untouched.
         }
       },
@@ -580,20 +580,25 @@
       afterModule: function (moduleId, moduleObj) {
         try {
           watchModuleExports(moduleId, moduleObj);
-        } catch (_) {
+        } catch {
           // Watching never breaks the module it watches: it stays as it was.
         }
       },
-      moduleThrew: reportToNative,
+      // A throw while a mocking stand-in loads its real module is the stand-in's to answer
+      // (global.__sherloStandInLoads, src/mocking): it fails the story, not the app. One nobody
+      // catches still comes out of the module that read the stand-in.
+      moduleThrew: function (error) {
+        if (!global.__sherloStandInLoads) reportToNative(error);
+      },
       moduleEnded: function (exportsObj) {
         try {
           maybeCaptureReact(exportsObj);
-        } catch (_) {
+        } catch {
           // An exports object that cannot be read is no React; the next module may be.
         }
         // Prong 1 - patch global.RN$AppRegistry directly (new arch).
         // The setter trap on exportsObj.AppRegistry gets overwritten by RN's own
-        // getter-only Object.defineProperty redefinition (spike finding #1), so we
+        // getter-only Object.defineProperty redefinition, so we
         // can't rely on it. New arch publishes AppRegistry as global.RN$AppRegistry
         // - patch that reference directly after each module factory runs.
         try {
@@ -603,7 +608,7 @@
           if (_arGlobal && !_arGlobal.__sherloBoundaryPatched) {
             patchAppRegistry(_arGlobal);
           }
-        } catch (_) {
+        } catch {
           // Unpatched, the app's root runs without Sherlo's error boundary, as it would.
         }
       },
@@ -617,7 +622,7 @@
   //    component's useEffect never executes. Mode is read lazily inside the callback
   //    (after 10s) to avoid the Android JSI race condition described above.
   //    global.__sherloStorybookRendered is set by Storybook.tsx when the wrapper renders.
-  //    Error code source of truth: src/checkSdkCompatibility.ts
+  //    Error code source of truth: src/checkSdkCompatibility/index.ts
   //    setTimeout may not be available at IIFE time on old-arch Expo 52 (bridge timers
   //    polyfill loads after metro polyfills); the try/catch prevents a polyfill crash.
   try {
@@ -642,10 +647,10 @@
               ''
             );
           }
-        } catch (_) {}
+        } catch {}
       }, 10000);
     }
-  } catch (_) {}
+  } catch {}
 
   // THE RECORDER OF A TEST RUN: what the phone does for each story, for the quick check to replay.
   //
@@ -659,7 +664,7 @@
   // files hand their part over as they finish running (metro/mockSpecifierTransformer.js
   // markNativeRoads). global.nativeFabricUIManager itself is never wrapped: native code reads it
   // back as its own on every event, and a Proxy over it aborts the app. The SDK starts and reads
-  // each story's part (src/nativeRecording.ts).
+  // each story's part (src/nativeRecording/index.ts).
   //
   // THE SHAPE OF THE RECORDING. Every entry takes the next number of one order (`order`), and what
   // came before the first story belongs to every story. A call goes in nativeCalls as
@@ -756,7 +761,7 @@
     function quietly(work, otherwise) {
       try {
         return work();
-      } catch (_) {
+      } catch {
         stopRecording();
         return otherwise;
       }
@@ -824,7 +829,7 @@
           copy[key] = serialise(value[key], depth + 1, seen);
         });
         return copy;
-      } catch (_) {
+      } catch {
         // A value that throws as it is read is written down as unreadable.
         return { $unserialisable: 'unreadable', tag: tag };
       } finally {
@@ -978,7 +983,7 @@
         var description = null;
         try {
           description = Object.getOwnPropertyDescriptor(target, key);
-        } catch (_) {
+        } catch {
           // A host object may refuse the look: the method is then wrapped as any other.
         }
         // A frozen property must be handed back as it is, or the Proxy throws.
@@ -1046,7 +1051,7 @@
       };
       try {
         global.__turboModuleProxy = watched;
-      } catch (_) {
+      } catch {
         // A lookup that cannot be replaced is checked below.
       }
       if (global.__turboModuleProxy !== watched) {
@@ -1058,7 +1063,7 @@
     function replaceExport(module, exportName, wrapper) {
       try {
         module.exports[exportName] = wrapper;
-      } catch (_) {
+      } catch {
         // A read-only export: it is defined anew below.
       }
       if (module.exports[exportName] === wrapper) return;
@@ -1079,7 +1084,7 @@
       if (wrapped === real) return;
       try {
         module.exports.default = wrapped;
-      } catch (_) {
+      } catch {
         // A getter export: the exports are laid again below.
       }
       if (module.exports.default === wrapped) return;
@@ -1230,7 +1235,7 @@
       var place = null;
       try {
         place = recorder.placeOfView(target);
-      } catch (_) {
+      } catch {
         // A view whose place cannot be read is written down as outside the story.
       }
       return {
@@ -1273,7 +1278,7 @@
           var description = Object.getOwnPropertyDescriptor(value, key);
           return !!description && 'value' in description && isNativeFunction(description.value);
         });
-      } catch (_) {
+      } catch {
         // An object that refuses the look is a host object's.
         return true;
       }
@@ -1303,7 +1308,7 @@
         return Object.getOwnPropertyNames(value).some(function (key) {
           return isHeldToItsValue(value, key) && isNativeFunction(value[key]);
         });
-      } catch (_) {
+      } catch {
         return true;
       }
     }
@@ -1388,7 +1393,7 @@
       if (walk.copies.has(value)) return walk.copies.get(value);
       try {
         return containerToNative(value, walk, inPlace);
-      } catch (_) {
+      } catch {
         stopRecording();
         walk.copies.set(value, value);
         return value;
@@ -1883,7 +1888,7 @@
           Object.getOwnPropertyNames(real).some(function (key) {
             return isHeldToItsValue(real, key);
           });
-      } catch (_) {
+      } catch {
         // A host object's: it may hold a member fixed.
       }
       if (!isFixed) return real;
@@ -1922,7 +1927,7 @@
       var isClosed = false;
       try {
         isClosed = ground !== real && !Object.isExtensible(real);
-      } catch (_) {
+      } catch {
         // A host object that refuses the look takes new members, as host objects do.
       }
       if (isClosed) closeGround(ground, real);
@@ -1968,7 +1973,7 @@
     var namesOfGlobals = function () {
       try {
         return Object.getOwnPropertyNames(global);
-      } catch (_) {
+      } catch {
         // A global object that refuses the look shows no new names.
         return [];
       }
@@ -1992,7 +1997,7 @@
       if (standIn === description.value) return false;
       try {
         global[name] = standIn;
-      } catch (_) {
+      } catch {
         // A global that cannot be replaced is checked below.
       }
       if (global[name] !== standIn) return false;

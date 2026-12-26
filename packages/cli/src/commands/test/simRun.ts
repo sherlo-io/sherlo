@@ -1,5 +1,5 @@
 /**
- * The SIM ROAD of `sherlo test` (sim-mode design section 2) - taken when a sim
+ * The SIM ROAD of `sherlo test` - taken when a sim
  * world tree is in play, which is exactly when `sherlo.config.json` carries a
  * `simulation` path naming that tree's directory (see ./test.ts for the routing
  * and the refusals).
@@ -37,33 +37,36 @@ import zlib from 'zlib';
 import { Platform } from '@sherlo/api-types';
 import chalk from 'chalk';
 import { Options } from '../../types';
-import exitAfterOutput from '../../helpers/exitAfterOutput';
 import {
+  exitAfterOutput,
   getBuildRunConfig,
-  getGitInfo,
   getPlatformsToTest,
-  getValidatedCommandParams,
-  handleClientError,
   reporting,
   throwError,
+  type BuildFlags,
 } from '../../helpers';
-import { serverCalls } from '../../seams/serverCalls';
+import {
+  getGitInfo,
+  serverCalls,
+  putBuffer,
+  type StagedUploadUrlsWithManifest,
+  type ValidatedModuleManifest,
+} from '../../seams';
+import getValidatedCommandParams from '../shared/getValidatedCommandParams';
+import handleClientError from '../shared/handleClientError';
 import { THIS_COMMAND } from './constants';
 import { splitRunKeyOf } from './appBuild/buildThenPush';
-import type { BuildFlags } from './appBuild/buildSettings';
 import composeSimWorldFile from './composeSimWorldFile';
 import deriveSimManifest from './deriveSimManifest';
 import { readSimWorld } from './simWorld';
 import { openAndEndTheTest } from './startTheTest';
-import { putBuffer, type StagedUploadUrlsWithManifest } from './uploadStagedArtifacts';
-import type { ValidatedModuleManifest } from './readModuleManifest';
 
 /**
- * The per-platform sim fields of the openBuild config (sim-mode design section
- * 2). A local extension, the same pattern as PlatformConfigWithManifest in
+ * The per-platform sim fields of the openBuild config.
+ * A local extension, the same pattern as PlatformConfigWithManifest in
  * ./uploadBundles: the published @sherlo/api-types this repo typechecks against
  * does not carry the `sim` input fields until the api republishes with them.
- * The api department adds exactly these names to the openBuild input; the
+ * The API adds exactly these names to the openBuild input; the
  * server reads them off the platform config.
  */
 type SimPlatformConfig = {

@@ -4,30 +4,35 @@ import {
   SHERLO_REACT_NATIVE_STORYBOOK_PACKAGE_NAME,
   STORYBOOK_REACT_NATIVE_PACKAGE_NAME,
 } from '../../../constants';
-import { getCwd, spinner as createSpinner, throwError } from '../../../helpers';
+import {
+  getCwd,
+  type InstallFailure,
+  workstation,
+  setupReader,
+  getPackageVersion,
+} from '../../../seams';
+import {
+  spinner as createSpinner,
+  throwError,
+  versionOfSpecifier,
+  compareCoreVersions,
+  hasCoreVersion,
+} from '../../../helpers';
 import {
   renderInstallFailed,
   renderSherloHeldBackByYarn,
   renderSherloNotPublished,
-} from '../../../render/initInstallRefusals';
-import { renderStorybookPinsExactVersions } from '../../../render/initStorybookRefusals';
-import { saysVersionNotPublished } from '../../../render/installOutput';
-import {
+  renderStorybookPinsExactVersions,
+  saysVersionNotPublished,
   renderFailedInitStepLine,
   renderInitStepLine,
   renderRunningInstallStep,
-} from '../../../render/initSteps';
-import type { InstallFailure } from '../../../seams/installFailures';
-import { workstation } from '../../../seams/workstation';
-import { setupReader } from '../../feedback/runningAgent';
-import { versionOfSpecifier } from '../../test/lockfilePackages';
+} from '../../../render';
 import { printLines } from '../helpers';
 import detectPackageManager from '../helpers/detectPackageManager';
 import getDeclaredPackageVersion from '../requirements/getDeclaredPackageVersion';
-import getPackageVersion from '../requirements/getPackageVersion';
 import { readAllDependencies } from '../requirements/hasDependency';
 import storybookUpgrade, { isStorybookPackage } from '../requirements/storybookUpgrade';
-import { compareCoreVersions, hasCoreVersion } from '../../../helpers/isPackageVersionCompatible';
 import {
   managerCommand,
   sherloSdkPackageSpec,
@@ -45,7 +50,7 @@ const STORYBOOK_EXACT_PEERS = [SAFE_AREA_CONTEXT_PACKAGE_NAME, 'react-native-rea
 /** How Yarn 4 ends the error when its day hold (npmMinimalAgeGate) blocks every version asked for. */
 const YARN_AGE_HOLD_TEXT = 'are quarantined';
 
-export function storybookPinsExactPeers(version: string): boolean {
+function storybookPinsExactPeers(version: string): boolean {
   // A version that is no three numbers names no release; a prerelease tag after them is not read.
   return (
     hasCoreVersion(version) &&
@@ -208,7 +213,7 @@ async function installSherlo(): Promise<void> {
  * `npm error peer react-native-reanimated@"4.5.1" from @storybook/react-native@10.6.1` - `npm ERR!`
  * before npm 10.4. Null when the output holds no such line.
  */
-export function unmetPeerOfNpm(output: string): { peer: string; requirer: string } | null {
+function unmetPeerOfNpm(output: string): { peer: string; requirer: string } | null {
   const match = output.match(
     /Could not resolve dependency:\r?\n(?:npm (?:error|ERR!) )?(?:peer|peerOptional) (\S+?)@"[^"]*" from (\S+?)@\S+/
   );

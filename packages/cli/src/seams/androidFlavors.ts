@@ -35,7 +35,7 @@ export async function listAndroidFlavorTasks(
 const APP_BUILD_FILES = ['build.gradle', 'build.gradle.kts'];
 
 /** Whether the app module's build file mentions `productFlavors`; an app without pays no Gradle run. */
-export function declaresProductFlavors(projectRoot: string): boolean {
+function declaresProductFlavors(projectRoot: string): boolean {
   return APP_BUILD_FILES.some((file) => {
     const buildFile = path.join(projectRoot, 'android', 'app', file);
     return (
@@ -48,7 +48,7 @@ export function declaresProductFlavors(projectRoot: string): boolean {
  * `:app:assemble<Flavor>Release` for each flavor release task in the output of
  * `./gradlew :app:tasks --all`, in the order Gradle listed them.
  */
-export function flavorReleaseTasksIn(tasksOutput: string): string[] {
+function flavorReleaseTasksIn(tasksOutput: string): string[] {
   const tasks = new Set<string>();
   for (const line of tasksOutput.split('\n')) {
     const flavor = /^assemble([A-Z]\w*)Release\b/.exec(line)?.[1];

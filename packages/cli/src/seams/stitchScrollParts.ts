@@ -1,7 +1,6 @@
 /**
- * THE JOIN OF A SCROLL'S PARTS into one tall picture, as the cloud runner does it
- * (sherlo-runner src/stitching/image/imageStitcher.ts), so the picture on the Mac and the cloud's
- * match. Three moves:
+ * THE JOIN OF A SCROLL'S PARTS into one tall picture, as the cloud runner does it, so the
+ * picture on the Mac and the cloud's match. Three moves:
  *
  * 1. Of two parts that did not move the view, the earlier is dropped and the later kept.
  * 2. Each pair of neighbours is cut in the middle of their overlap, so a header pinned to the top

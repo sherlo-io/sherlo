@@ -2,7 +2,7 @@
  * The bundler port a command was passed with `--port`, or the default one when none was.
  */
 import { DEFAULT_BUNDLER_PORT, PORT_OPTION } from '../constants';
-import { throwError } from '.';
+import throwError from './throwError';
 
 export function readPort(passed: string | undefined): number {
   if (passed === undefined) return DEFAULT_BUNDLER_PORT;

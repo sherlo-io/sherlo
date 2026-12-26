@@ -28,7 +28,7 @@ var realFilePath = require('./mockShims').realFilePath;
 var resolvesToFile = require('./mockShims').resolvesToFile;
 var BUNDLER_STAMP = require('./sherloLine').BUNDLER_STAMP;
 
-// The global the served launch entry sets to the bundler's stamp (src/appMetadata.ts reads it).
+// The global the served launch entry sets to the bundler's stamp (src/appMetadata/index.ts reads it).
 var CODE_STAMP_GLOBAL = '__SHERLO_CODE_STAMP__';
 
 // The two names only the launch entry asks for. Sherlo's resolver answers them itself, so neither
@@ -91,7 +91,7 @@ function findAppEntry(projectRoot, sourceExts) {
     try {
       // Node follows symlinks here itself.
       return require('module').createRequire(packageJsonPath).resolve(mainField);
-    } catch (_) {
+    } catch {
       // Not a package the project can load either: look for index next.
     }
   }
@@ -175,7 +175,7 @@ function launchEntrySource(sherloBuild, hasStorybook, bundlerStamp, holdsScenes)
   );
 }
 
-/** The line of code that sets the global the app reads its stamp from (src/appMetadata.ts). */
+/** The line of code that sets the global the app reads its stamp from (src/appMetadata/index.ts). */
 function codeStampLine(bundlerStamp) {
   return 'globalThis.' + CODE_STAMP_GLOBAL + ' = ' + JSON.stringify(bundlerStamp) + ';\n';
 }
@@ -198,7 +198,7 @@ function isTheBundleEntryRequest(context) {
 function namesTheAppEntry(context, moduleName, platform, realAppEntry) {
   try {
     return resolvesToFile(context.resolveRequest(context, moduleName, platform), realAppEntry);
-  } catch (_) {
+  } catch {
     return false;
   }
 }

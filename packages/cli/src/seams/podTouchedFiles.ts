@@ -4,7 +4,7 @@
  */
 import fs from 'fs';
 import path from 'path';
-import { stripCocoapodsLine } from '../helpers/fingerprint/baseFingerprint';
+import { stripCocoapodsLine } from '../helpers';
 
 /** The files `pod install` writes, by path from the project root, with the bytes each holds. */
 export function readPodTouchedFiles(projectRoot: string): Map<string, Buffer> {
@@ -47,17 +47,6 @@ export function filesTheInstallChanged({
       textOf(file, before.get(file)) !== textOf(file, after.get(file))
   );
   return { changed, changedInTheApp };
-}
-
-/** CocoaPods' own "in sync" test: the installed pods' manifest equals the lockfile, byte for byte. */
-export function podsAreCurrent(iosFolder: string): boolean {
-  const lockfile = path.join(iosFolder, 'Podfile.lock');
-  const manifest = path.join(iosFolder, 'Pods/Manifest.lock');
-  return (
-    fs.existsSync(lockfile) &&
-    fs.existsSync(manifest) &&
-    fs.readFileSync(lockfile).equals(fs.readFileSync(manifest))
-  );
 }
 
 /** The most lines of an error's block that follow its first line. */

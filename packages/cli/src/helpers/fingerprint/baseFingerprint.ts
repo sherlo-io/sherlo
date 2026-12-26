@@ -56,7 +56,7 @@ import { WRITTEN_BY_A_BUILD } from './writtenByABuild';
  * `ExpoConfigLoader.js` - resolved relative to its own `__dirname`. If it were
  * inlined into the CLI's `dist/`, that `__dirname` would point at `dist/`,
  * where the helper was never emitted, and the spawned subprocess would die with
- * MODULE_NOT_FOUND (SHERLO-1742). Kept external, the library runs from its own
+ * MODULE_NOT_FOUND. Kept external, the library runs from its own
  * installed package directory with its helper assets intact.
  *
  * Because it is external (and only the types above are compiled in), it is
@@ -146,7 +146,7 @@ export type BaseFingerprintResult = {
    * results. Made of each platform's sanitized Layer-1 hash (version-suppressed,
    * computed under the deterministic env), so it is sourced from the SINGLE
    * fingerprint computation of the process rather than from a second, raw
-   * `createFingerprintAsync` call (SHERLO-1756). `undefined` whenever the base
+   * `createFingerprintAsync` call. `undefined` whenever the base
    * fingerprint is unrecoverable (`hash: null`).
    */
   nativeFingerprint?: string;
@@ -157,7 +157,7 @@ export type BaseFingerprintResult = {
 /** One base fingerprint per platform: each platform's app build is reused or rebuilt on its own. */
 export type BaseFingerprints = Record<Platform, BaseFingerprintResult>;
 
-export type ComputeBaseFingerprintOptions = {
+type ComputeBaseFingerprintOptions = {
   /**
    * The CLI command that triggered this computation (e.g. 'test'). Recorded on the reporting breadcrumb so a reported failure names
    * its caller. Has no effect on the computed hash.
@@ -173,17 +173,17 @@ export type ComputeBaseFingerprintOptions = {
  * Callers MUST treat a null hash as "stageable flow unavailable" for that
  * platform and print the debugMessage.
  *
- * DETERMINISM CONTRACT (SHERLO-1744, SHERLO-1746): over an identical tree, this
+ * DETERMINISM CONTRACT: over an identical tree, this
  * MUST return the SAME hashes no matter which command called it. Three inputs used
  * to break that and are now pinned:
  *   1. `projectRoot` path form. `@expo/fingerprint` is path-form-sensitive -
  *      the '.'-form and the absolute form of the SAME tree hash differently
- *      (proved by harness run 29142544470). We `path.resolve()` to an absolute
+ *      (observed on a real project). We `path.resolve()` to an absolute
  *      canonical form before handing it to any layer, so a caller passing '.'
  *      and a caller passing an absolute path agree.
  *   2. The Layer-2 autolinking subprocess environment (see
  *      {@link buildDeterministicEnv}).
- *   3. The Layer-1 `@expo/fingerprint` compute environment (SHERLO-1746). The
+ *   3. The Layer-1 `@expo/fingerprint` compute environment. The
  *      library internally spawns `ExpoConfigLoader.js` to evaluate the app
  *      config, which inherits the CLI's per-command ambient env; an
  *      app.config.js that reads env would then hash differently per command. We
@@ -244,7 +244,7 @@ export async function computeBaseFingerprint(
     // Lazy load: a missing/broken @expo/fingerprint install rejects here.
     const expoFingerprint = await loadExpoFingerprint();
 
-    // Layer 1 (SHERLO-1746): swap in the deterministic env around the library
+    // Layer 1: swap in the deterministic env around the library
     // calls so the `ExpoConfigLoader.js` subprocess @expo/fingerprint spawns
     // internally cannot inherit the per-command ambient env. Layer 2 handles its
     // own env via `runShellCommand` (`envMode: 'replace'`) and is NOT wrapped.
@@ -690,9 +690,9 @@ function createVersionStrippingTransform(): FileHookTransformFunction {
  * - build.gradle / build.gradle.kts: versionName, versionCode
  * - Podfile.lock: the `COCOAPODS:` line
  *
- * Exported for direct unit testing of AC2 version-suppression behaviour.
+ * Exported for direct unit testing of version suppression.
  */
-export function stripVersionLines(filePath: string, content: string): string {
+function stripVersionLines(filePath: string, content: string): string {
   if (/\.plist$/i.test(filePath)) {
     const result: string[] = [];
     let skipNext = false;
@@ -713,7 +713,7 @@ export function stripVersionLines(filePath: string, content: string): string {
       .join('\n');
   }
 
-  if (/Podfile\.lock$/.test(filePath)) return stripCocoapodsLine(content);
+  if (filePath.endsWith('Podfile.lock')) return stripCocoapodsLine(content);
 
   return content;
 }

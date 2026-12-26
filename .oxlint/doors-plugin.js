@@ -21,7 +21,7 @@ const rule = {
           context.report({
             node,
             message:
-              'A door outside src/seams/ - this module belongs to the live half of the seam that owns it, reached only from its seam or from another live half (see packages/cli/src/__tests__/doors-are-seams.test.ts).',
+              'A door outside src/seams/ - this module belongs to the live half of the seam that owns it, reached only from its seam or from another live half (see packages/cli/src/__tests__/sourceGuards.test.ts).',
           });
         }
       },

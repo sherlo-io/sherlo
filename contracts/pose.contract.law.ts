@@ -40,7 +40,7 @@ import type {
 } from '../packages/cli/src/seams/serverCalls';
 import type { PosedGit as CliPosedGit } from '../packages/cli/src/seams/surroundings';
 import type { PosedWorkstation as CliPosedWorkstation } from '../packages/cli/src/seams/workstation';
-import type { BuildStatus } from '../packages/cli/src/helpers/waitForBuildResult';
+import type { BuildStatus } from '../packages/cli/src/commands/test/waitForBuildResult';
 import type {
   BuildStatusAnswer,
   CommandPose,

@@ -24,8 +24,8 @@
  */
 import { Platform } from '@sherlo/api-types';
 import type { IosConfigurationSource } from './appBuild';
-import type { BundleFormat } from '../commands/test/buildBundle';
-import type { Config } from '../types';
+import type { BundleFormat } from '../helpers';
+import type { Config, FeedbackContext } from '../types';
 import type { ViewJson, ViewStory } from './buildView';
 import type { ProjectCreatedLines } from './projectCreated';
 import type { TeamCreated } from './teamCreated';
@@ -33,14 +33,13 @@ import type { ProjectList } from './projectList';
 import type { OpenedStory } from './openedStory';
 import type { CapturedStory } from './capturedStory';
 import type { OpenedScene } from './openedScene';
-import type { CapturedScene, ScenePicture } from './capturedScene';
+import type { CapturedScene, ScenePicture } from './sceneTypes';
 import type { AllScenesSummary } from './capturedAllScenes';
 import type { SceneRunLine } from './sceneRunLine';
 import type { CoverageScreen } from './coverage';
 import type { TeamList } from './teamList';
 import type { AppFailedToStart, VerdictScreen } from './verdictCloser';
 import type { FeedbackKind, LastCommand } from './feedback';
-import type { FeedbackContext } from '../seams/serverCalls';
 import type { IntroducedCommand, PlatformCapture, SherloProject, ScreenKind } from './testSteps';
 import type { PlatformRow, RowsAbove, TestWaitsFor } from './runRows';
 import type { NoPicture, RunFailure } from './waitDetail';
@@ -123,7 +122,7 @@ export type TranscriptSegment =
    */
   | { kind: 'branching-off'; project: SherloProject }
   /* ---------------------------------------------------------------------- *
-   * THE PUSH SPINE (F1). The order below is the order a push prints them.   *
+   * THE PUSH SPINE. The order below is the order a push prints them.        *
    * ---------------------------------------------------------------------- */
   /**
    * `Uploading the 🤖 Android app build (61.4 MB)...` - a step in progress (./stepInProgress),
@@ -257,7 +256,7 @@ export type TranscriptSegment =
       rowsAbove: RowsAbove;
     }
   /* ---------------------------------------------------------------------- *
-   * THE VERDICT FAMILY (F4) - what `--wait` prints while it polls, and what  *
+   * THE VERDICT FAMILY - what `--wait` prints while it polls, and what       *
    * it prints when the build reaches a terminal state.                      *
    * ---------------------------------------------------------------------- */
   /**
@@ -338,7 +337,7 @@ export type TranscriptSegment =
    * GATED. The three kinds below are emitted by the shipped wait loop, but   *
    * ONLY for a build the server marked `showsOnlyBranchChanges` - a project  *
    * that opted into sparse builds. They are reachable only from             *
-   * `decideSparseBuildVerdict` (helpers/sparseBuildVerdict.ts); a build with *
+   * `decideSparseBuildVerdict` (commands/test/sparseBuildVerdict.ts); a build with *
    * no gate on it never reaches any of them. See that module's header.       *
    * ---------------------------------------------------------------------- */
   /** `✅ No visual changes` / `All snapshots match their baselines.` (the check's own copy). */
@@ -348,7 +347,7 @@ export type TranscriptSegment =
   /** The build recorded nothing at all, so it is evidence of nothing. Not green. */
   | { kind: 'verdict-nothing-recorded'; testIndex?: number }
   /* ---------------------------------------------------------------------- *
-   * THE BUILD VIEW (F5) - what `sherlo view` prints about one build, and   *
+   * THE BUILD VIEW - what `sherlo view` prints about one build, and        *
    * its `--json` record. See ./buildView.                                  *
    * ---------------------------------------------------------------------- */
   /** `Test 7 · finished` - the line `sherlo view` opens with. */

@@ -12,7 +12,7 @@ import type { ScenePhone } from './sceneDeviceTypes';
  * and requiring a scene file is left to the one launch that opens it.
  * A bundle made without Sherlo's bundler config holds no scenes.
  */
-export type BundledScene = {
+type BundledScene = {
   filePath: string;
   /** The scene's key in its file (`MenuOpen`). */
   sceneName: string;

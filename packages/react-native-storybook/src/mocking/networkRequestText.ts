@@ -4,7 +4,9 @@
  * A request body holds passwords, tokens and personal data, and the record of unanswered requests
  * is printed. So the excerpt keeps the SHAPE of a JSON or form body (its keys, and the values of
  * "operationName" and "query"), turns every other string into "<text>" and lets numbers and
- * booleans stay. A plain text body is cut to its first characters; any other body has no excerpt.
+ * booleans stay. A plain text body that holds a JSON object or list is masked the same way, as
+ * `fetch` sends a string with no Content-Type as plain text; other plain text is cut to its first
+ * characters. Any other body has no excerpt.
  */
 
 const EXCERPT_LENGTH = 120;
@@ -12,7 +14,7 @@ const MASKED = '<text>';
 const KEPT_KEYS = ['operationName', 'query'];
 
 /** The key and value pairs of a query string or a form-encoded body; an address may carry a "?" first. */
-export function queryParamsOf(text: string): Record<string, string> {
+function queryParamsOf(text: string): Record<string, string> {
   const afterQuestionMark = text.includes('?') ? text.slice(text.indexOf('?') + 1) : text;
   const withoutFragment = afterQuestionMark.split('#')[0];
   const params: Record<string, string> = {};
@@ -40,7 +42,7 @@ export function bodyExcerptOf(
 
   if (type.includes('json')) return cut(maskedJson(body));
   if (type.includes('application/x-www-form-urlencoded')) return cut(maskedForm(body));
-  if (type.includes('text/plain')) return cut(body);
+  if (type.includes('text/plain')) return cut(maskedJson(body) ?? body);
   return undefined;
 }
 
@@ -71,7 +73,7 @@ export function jsonObjectOf(text: string | undefined): Record<string, unknown> 
     return typeof parsed === 'object' && parsed !== null
       ? (parsed as Record<string, unknown>)
       : undefined;
-  } catch (_) {
+  } catch {
     return undefined;
   }
 }
@@ -81,7 +83,7 @@ function maskedJson(body: string): string | undefined {
     const parsed: unknown = JSON.parse(body);
     if (typeof parsed !== 'object' || parsed === null) return undefined;
     return JSON.stringify(mask(parsed, true));
-  } catch (_) {
+  } catch {
     return undefined;
   }
 }
@@ -120,7 +122,7 @@ function cut(text: string | undefined): string | undefined {
 function decoded(text: string): string {
   try {
     return decodeURIComponent(text.replace(/\+/g, ' '));
-  } catch (_) {
+  } catch {
     return text;
   }
 }

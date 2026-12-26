@@ -34,7 +34,7 @@ var importKeysOf = require('./importsOf').importKeysOf;
 var importEdgesOf = require('./importsOf').importEdgesOf;
 
 // ---------------------------------------------------------------------------
-// Module manifest sidecar (SHERLO-1890 Diff Scope - Phase A)
+// Module manifest sidecar (Diff Scope)
 // ---------------------------------------------------------------------------
 // Emitted on the test:bundled bundling path only: the CLI sets
 // SHERLO_MODULE_MANIFEST=1 in the bundler subprocess it spawns (see the
@@ -54,7 +54,7 @@ var importEdgesOf = require('./importsOf').importEdgesOf;
 //                      EVERY story's set: the preview module (collectPreviewAbsPaths)
 //                      and its own transitive closure - Storybook applies the
 //                      preview's annotations/decorators around every story, so no
-//                      story's own downward walk ever reaches it (SHERLO-3). The
+//                      story's own downward walk ever reaches it. The
 //                      Storybook entry file (collectEntryAbsPaths) joins the same
 //                      way, minus the requires file and the stories it reaches.
 //      imports       - source-path -> the files that module imports (importsOf),
@@ -110,7 +110,7 @@ function behaviourOf(code) {
     return JSON.stringify(syntaxTree.program, function (key, value) {
       return KEYS_THAT_ARE_NOT_BEHAVIOUR[key] ? undefined : value;
     });
-  } catch (_) {
+  } catch {
     return code;
   }
 }
@@ -146,7 +146,7 @@ function hashModuleOutput(module, projectRoot) {
 }
 
 /**
- * Cross-machine determinism guard (SHERLO-1894). Returns true when a module's
+ * Cross-machine determinism guard. Returns true when a module's
  * TRANSFORMED output inlines the absolute project root - the one path fragment that
  * necessarily differs machine-to-machine, so its presence means the module's content
  * hash is NOT portable across machines. Scans the exact same bytes hashModuleOutput
@@ -260,7 +260,7 @@ function collectSceneAbsPaths(graph, projectRoot) {
  * The requires file sits ABOVE every story - Storybook applies its
  * `annotations` (which include the preview module) around every story it
  * renders, so no story ever imports preview.ts itself and a downward walk
- * from a story can never reach it (SHERLO-3: "a global decorator captures
+ * from a story can never reach it ("a global decorator captures
  * every story"). This is the other direction: walking OUT of the requires
  * file along its ordinary edges to find the preview module that wraps
  * everything.
@@ -364,8 +364,8 @@ var EXPO_PROJECT_ROOT_ENV_VAR = 'EXPO_PUBLIC_PROJECT_ROOT';
 /**
  * The env vars whose values can inline into a bundle, so a change to any of them
  * is a legitimate reason for otherwise-unchanged source to produce a different
- * bundle. Populated from Phase A spike question 4 (measured empirically, not read
- * from docs): NODE_ENV / BABEL_ENV drive dead-code branches (`__DEV__`,
+ * bundle. The list was measured on built bundles, not read from docs:
+ * NODE_ENV / BABEL_ENV drive dead-code branches (`__DEV__`,
  * `process.env.NODE_ENV === 'production'`); EXPO_PUBLIC_* are string-inlined by
  * babel-preset-expo. The header records BOTH the digest and the sorted key list,
  * so the manifest is self-describing about which vars were considered.
@@ -390,7 +390,7 @@ function buildManifestHeader(projectRoot) {
   var metroVersion = null;
   try {
     metroVersion = require('metro/package.json').version || null;
-  } catch (_) {
+  } catch {
     metroVersion = null;
   }
 
@@ -474,7 +474,7 @@ function describeGeneratedFiles(graph, projectRoot) {
         var inputRel = moduleMapKeyOf(path.join(path.dirname(absPath), entry.name), projectRoot);
         if (inputRel) inputs.push(inputRel);
       });
-    } catch (_) {
+    } catch {
       // An unreadable config directory leaves the file with no inputs; the CLI
       // then digests nothing for it, exactly as if it were absent.
     }
@@ -660,7 +660,7 @@ function emitModuleManifestSidecar(graph, projectRoot, cacheDir, entryPoint) {
     });
 
     var header = buildManifestHeader(projectRoot);
-    // Cross-machine determinism guard (SHERLO-1894): FLAG (never fail) modules whose
+    // Cross-machine determinism guard: FLAG (never fail) modules whose
     // transformed output inlines the absolute project root - their hashes are not
     // portable across machines. Recorded in the header so the manifest is
     // self-describing; a non-empty list means the hashes are machine-local. Bail-open
@@ -737,7 +737,7 @@ function requireMetroFiles() {
       baseJSBundle: require('metro/private/DeltaBundler/Serializers/baseJSBundle'),
       bundleToString: require('metro/private/lib/bundleToString'),
     };
-  } catch (_) {
+  } catch {
     // An older Metro, without metro/private/.
   }
   try {
@@ -745,7 +745,7 @@ function requireMetroFiles() {
       baseJSBundle: require('metro/src/DeltaBundler/Serializers/baseJSBundle'),
       bundleToString: require('metro/src/lib/bundleToString'),
     };
-  } catch (_) {
+  } catch {
     return null;
   }
 }
@@ -792,6 +792,17 @@ function resolveThroughConfig(config) {
       ? configResolveRequest(context, moduleName, platform)
       : context.resolveRequest(context, moduleName, platform);
   };
+}
+
+/**
+ * What a bundle that cannot run Sherlo loads for `moduleName`: the stand-in (src/offStandIn.ts)
+ * for the SDK's package, so the app's own imports of it still resolve, and any other module as
+ * asked.
+ */
+function withStandInForSdk(moduleName) {
+  return moduleName === '@sherlo/react-native-storybook'
+    ? '@sherlo/react-native-storybook/dist/offStandIn.js'
+    : moduleName;
 }
 
 // ---------------------------------------------------------------------------
@@ -861,6 +872,7 @@ function mountTheLineOnTheBundler(projectRoot, opts) {
     }
 
     line = sherloLine.attach(httpServer, WebSocketServer, {
+      hasStorybook: !(opts && opts.hasStorybook === false),
       storyFileChangedSince: function (time) {
         return aStoryOrSceneFileChangedSince(projectRoot, opts, time);
       },
@@ -943,7 +955,7 @@ function applySherloTransforms(result, opts, incoming) {
   // Creates cacheDir too.
   generateWrapper(wrapperPath, readFileTitles(projectRoot, opts));
 
-  // ---- Module Mocking (SHERLO-1734 Phase 2) ----
+  // ---- Module Mocking ----
   // Installed for every project, with no option to name: the scan reads the modules the
   // project's stories declare, one shim is emitted per module, and the resolver redirects
   // those imports to their shims. A project that declares none gets no shim, no resolver
@@ -969,6 +981,13 @@ function applySherloTransforms(result, opts, incoming) {
   var delegateResolve = resolveThroughConfig(result);
 
   function resolveRequest(context, moduleName, platform) {
+    // The SDK runs on a phone's native side, which a web bundle does not have. Expo also makes a web
+    // bundle inside a phone's release build, to list the routes of an app with a web server, and
+    // runs it in Node: the real SDK there would end the whole build.
+    if (platform === 'web') {
+      return delegateResolve(context, withStandInForSdk(moduleName), platform);
+    }
+
     if (context.originModulePath === wrapperPath) {
       return delegateResolve(context, moduleName, platform);
     }
@@ -981,7 +1000,7 @@ function applySherloTransforms(result, opts, incoming) {
 
     // Delegate-first mock redirect: once the real request has resolved, redirect
     // to the shim when the resolved absolute path belongs to a mocked module and
-    // the importer is not itself a shim (MK-01..04, MK-08).
+    // the importer is not itself a shim, which must reach the real module it wraps.
     if (
       mockedPathToShim.size > 0 &&
       resolution &&
@@ -1054,6 +1073,11 @@ function applySherloTransforms(result, opts, incoming) {
 
     if (delegateSerializer) {
       sherloCustomSerializer = function sherloSerializer(entryPoint, preModules, graph, options) {
+        // Expo makes a web bundle beside the phone's when the app renders its pages on a server.
+        // That one holds no Sherlo: its module map would replace the phone's, and list no story.
+        if (graph && graph.transformOptions && graph.transformOptions.platform === 'web') {
+          return delegateSerializer(entryPoint, preModules, graph, options);
+        }
         // Emit the manifest as a pure side-effect; never affects bundle output.
         if (moduleManifestEnabled) {
           var serializerProjectRoot = (options && options.projectRoot) || projectRoot;
@@ -1164,7 +1188,7 @@ function aStoryOrSceneFileChangedSince(projectRoot, opts, time) {
   var changed = storyFiles.concat(findSceneFiles(projectRoot)).filter(function (file) {
     try {
       return fs.statSync(file).mtimeMs > time;
-    } catch (_) {
+    } catch {
       // A file the disk no longer has is not a change the app could have loaded.
       return false;
     }
@@ -1315,20 +1339,15 @@ function installedStorybookVersion(wrapperPath) {
       }
       folder = path.dirname(folder);
     }
-  } catch (_) {
+  } catch {
     // No Storybook to be found from here: the errors say its version is unknown.
   }
   return 'unknown';
 }
 
 module.exports = applySherloTransforms;
-module.exports.applySherloTransforms = applySherloTransforms;
 module.exports.generateWrapper = generateWrapper;
 module.exports.aStoryOrSceneFileChangedSince = aStoryOrSceneFileChangedSince;
 module.exports.resolveThroughConfig = resolveThroughConfig;
+module.exports.withStandInForSdk = withStandInForSdk;
 module.exports.isInsideFolder = mockShims.isInsideFolder;
-module.exports.writeDisabledFlagPolyfill = writeDisabledFlagPolyfill;
-// Exported for SHERLO-1890 spike unit tests (module manifest sidecar).
-module.exports.emitModuleManifestSidecar = emitModuleManifestSidecar;
-module.exports.hashModuleOutput = hashModuleOutput;
-module.exports.stableStringify = stableStringify;

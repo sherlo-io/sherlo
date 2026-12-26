@@ -17,24 +17,20 @@ import {
   WAIT_OPTION,
   sceneWithStoryRefusal,
 } from '../../constants';
-import { throwError } from '../../helpers';
-import { readPort } from '../../helpers/readPort';
-import { emit } from '../../helpers/transcriptSink';
-import { EXIT_BLOCK } from '../../helpers/exitCodes';
-import exitAfterOutput from '../../helpers/exitAfterOutput';
-import { letterbox } from '../../seams/letterbox';
+import { throwError, readPort, EXIT_BLOCK, exitAfterOutput } from '../../helpers';
 import {
+  emit,
+  letterbox,
   appIsInstalled,
   deviceState,
   holdTheCleanDevice,
   endOnNotDebuggable,
   isTarget,
   prepareCleanDevice,
-} from '../../seams/deviceState';
-import type { OpenStoryResult } from '../../seams/letterbox';
-import type { OpenedStory } from '../../render/openedStory';
-import type { OpenedScene } from '../../render/openedScene';
-import type { OpenSceneResult } from '../../seams/letterbox';
+  type OpenStoryResult,
+  type OpenSceneResult,
+} from '../../seams';
+import type { OpenedStory, OpenedScene } from '../../render';
 
 export type OpenOptions = {
   [STORY_OPTION]?: string;
@@ -114,7 +110,7 @@ async function openScene(sceneId: string, passedOptions: OpenOptions): Promise<v
 }
 
 /** What the screen shows for what the letterbox answered about a scene. */
-export function openedSceneEnding(
+function openedSceneEnding(
   answer: OpenSceneResult,
   run: { sceneId: string; port: number }
 ): OpenedScene {
@@ -137,7 +133,7 @@ export function openedSceneEnding(
  * The story id comes from the run rather than the answer, because the refusal a reader needs is
  * about the id they typed - an app that does not have it cannot hand it back.
  */
-export function endingFor(
+function endingFor(
   answer: OpenStoryResult,
   run: { storyId: string; port: number; wait: boolean; seconds: number }
 ): OpenedStory {
@@ -168,7 +164,7 @@ export function endingFor(
  * should have been, which is exactly what they asked to see. Exiting non-zero there would tell a
  * caller `sherlo open` failed, when what failed is the story.
  */
-export function storyIsOnScreen(state: OpenedStory): boolean {
+function storyIsOnScreen(state: OpenedStory): boolean {
   return state.kind === 'opened' || state.kind === 'painted-and-threw';
 }
 

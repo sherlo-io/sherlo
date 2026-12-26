@@ -19,7 +19,6 @@ var sherloCacheFolder = require('./projectPaths').sherloCacheFolder;
 var resolvesToFile = require('./mockShims').resolvesToFile;
 
 var SDK_PACKAGE_NAME = '@sherlo/react-native-storybook';
-var STAND_IN_MODULE = '@sherlo/react-native-storybook/dist/offStandIn.js';
 
 // Storybook's two Metro wrappers: the older one in its metro folder, on the versions that have it,
 // and the newer one at its package root.
@@ -114,10 +113,11 @@ function withoutSherloOrStorybook(config, opts, storybookWrapper) {
   var storybookConfigDir = resolveConfigDir(projectRootOf(config), opts);
 
   function resolveRequest(context, moduleName, platform) {
-    if (moduleName === SDK_PACKAGE_NAME) {
-      return resolveAsTheProjectDoes(context, STAND_IN_MODULE, platform);
-    }
-    var resolution = resolveAsTheProjectDoes(context, moduleName, platform);
+    var resolution = resolveAsTheProjectDoes(
+      context,
+      applySherloTransforms.withStandInForSdk(moduleName),
+      platform
+    );
     var isInsideStorybookConfigDir =
       resolution &&
       resolution.type === 'sourceFile' &&
@@ -178,14 +178,16 @@ function hasNoStorybook(projectRoot, opts) {
 
 /**
  * The road of an app with no Storybook, with scene files or not yet: Sherlo's transforms, then a launch entry
- * with only the app's side. No Storybook wrapper is loaded and no setup file is written.
+ * with only the app's side. No Storybook wrapper is loaded and no setup file is written. Storybook's own
+ * switch, `enabled`, does not turn the scenes off.
  */
 function withScenesOnly(config, opts, sherloBuild) {
   if (sherloBuild === 'off') return config;
-  return withSceneBoot(
-    applyLaunchTimeEntry(applySherloTransforms(config, opts), null, sherloBuild),
-    true
+  var transformed = applySherloTransforms(
+    config,
+    Object.assign({}, opts, { enabled: true, hasStorybook: false })
   );
+  return withSceneBoot(applyLaunchTimeEntry(transformed, null, sherloBuild), true);
 }
 
 /**
@@ -199,7 +201,7 @@ function sdkFileOfProject(projectRoot, relativePath) {
     );
     var sdkFolder = path.dirname(requireFromProject.resolve(SDK_PACKAGE_NAME + '/package.json'));
     return fs.realpathSync(path.join(sdkFolder, relativePath));
-  } catch (_) {
+  } catch {
     return null;
   }
 }
@@ -337,4 +339,3 @@ function isPromise(value) {
 module.exports = withStorybook;
 module.exports.default = withStorybook;
 module.exports.withStorybook = withStorybook;
-module.exports.loadNewerStorybookWrapper = loadNewerStorybookWrapper;

@@ -1,11 +1,11 @@
 /**
  * THE APP'S ID - what the project's own files name the app on a platform: Expo's app.json first,
- * then the native project. Split from ./deviceState, which finds the phone the id is looked for on.
+ * then the native project. Split from ./deviceRunner, which finds the phone the id is looked for on.
  */
 import fs from 'fs';
 import path from 'path';
-import { readProjectJson } from '../helpers/projectJson';
-import type { SceneDevice } from './deviceState';
+import { readProjectJson } from '../helpers';
+import type { SceneDevice } from './deviceStateTypes';
 import { readIfThere } from './iosConfiguration';
 
 /** The app's id as the project names it: Expo's app.json first, then the native project. */

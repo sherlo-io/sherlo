@@ -14,11 +14,7 @@ import { deviceState, isTarget } from './deviceState';
 import type { NoTarget, SceneTarget } from './deviceState';
 import { reverseMappings, readJsLocation } from './deviceStateSave';
 import { androidDevelopmentLauncherLink, iosDevelopmentLauncherLink } from './developmentLauncher';
-
-/** The port the app asks for its bundler, and the device it is on, which the command to fix it names. */
-export type PortTheAppAsks =
-  | { platform: 'ios'; port: number; udid: string; appId: string }
-  | { platform: 'android'; port: number; serial: string };
+import type { PortTheAppAsks } from '../render';
 
 /** The port the app on `target` asks for its bundler, or nothing when the device cannot say for certain. */
 export async function appBundlerPort(target: SceneTarget): Promise<PortTheAppAsks | undefined> {

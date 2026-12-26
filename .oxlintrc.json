@@ -128,19 +128,19 @@
               },
               {
                 "name": "child_process",
-                "message": "A door outside src/seams/ - this module belongs to the live half of the seam that owns it, reached only from its seam or from another live half (see packages/cli/src/__tests__/doors-are-seams.test.ts)."
+                "message": "A door outside src/seams/ - this module belongs to the live half of the seam that owns it, reached only from its seam or from another live half (see packages/cli/src/__tests__/sourceGuards.test.ts)."
               },
               {
                 "name": "http",
-                "message": "A door outside src/seams/ - this module belongs to the live half of the seam that owns it, reached only from its seam or from another live half (see packages/cli/src/__tests__/doors-are-seams.test.ts)."
+                "message": "A door outside src/seams/ - this module belongs to the live half of the seam that owns it, reached only from its seam or from another live half (see packages/cli/src/__tests__/sourceGuards.test.ts)."
               },
               {
                 "name": "https",
-                "message": "A door outside src/seams/ - this module belongs to the live half of the seam that owns it, reached only from its seam or from another live half (see packages/cli/src/__tests__/doors-are-seams.test.ts)."
+                "message": "A door outside src/seams/ - this module belongs to the live half of the seam that owns it, reached only from its seam or from another live half (see packages/cli/src/__tests__/sourceGuards.test.ts)."
               },
               {
                 "name": "net",
-                "message": "A door outside src/seams/ - this module belongs to the live half of the seam that owns it, reached only from its seam or from another live half (see packages/cli/src/__tests__/doors-are-seams.test.ts)."
+                "message": "A door outside src/seams/ - this module belongs to the live half of the seam that owns it, reached only from its seam or from another live half (see packages/cli/src/__tests__/sourceGuards.test.ts)."
               }
             ]
           }
@@ -193,11 +193,8 @@
     },
     {
       "files": [
-        "packages/cli/src/helpers/uploadOrPrintBinaryReuse/uploadBuild/uploadBuild.ts",
-        "packages/cli/src/commands/test/buildBundle.ts",
         "packages/cli/src/helpers/runShellCommand/executeCommand.ts",
-        "packages/cli/src/helpers/runShellCommand/tryToFixPermissionAndRetryOnce.ts",
-        "packages/cli/src/commands/test/uploadStagedArtifacts.ts"
+        "packages/cli/src/helpers/runShellCommand/tryToFixPermissionAndRetryOnce.ts"
       ],
       "rules": {
         "no-restricted-imports": [
@@ -218,7 +215,6 @@
     },
     {
       "files": [
-        "packages/cli/src/commands/test/uploadStagedArtifacts.ts",
         "packages/cli/src/commands/test/bundleSidecar.ts"
       ],
       "rules": {

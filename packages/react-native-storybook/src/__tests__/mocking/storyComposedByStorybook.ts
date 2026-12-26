@@ -1,12 +1,10 @@
 /**
  * A story composed the way Storybook composes it, with Sherlo's annotation after the project's.
  *
- * Sherlo's annotation draws with React, and no React is installed beside this package, so a test
- * that imports this mocks React and the components Sherlo's decorator draws with first
- * (storyMockActivation.test.ts shows how).
+ * Sherlo's annotation draws with React.
  */
 import { composeConfigs, composeStory } from 'storybook/internal/preview-api';
-import sherloAnnotation from '../../getStorybook/sherloAnnotation';
+import { sherloAnnotation } from '../../getStorybook';
 
 /**
  * The story `exportName` of the file titled `title`, as Storybook composes it with the project's

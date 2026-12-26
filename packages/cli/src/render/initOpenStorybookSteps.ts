@@ -6,11 +6,7 @@
  */
 import chalk from 'chalk';
 import path from 'path';
-import {
-  modeImportLine,
-  startFileBranch,
-  wholeStartFile,
-} from '../commands/init/storybookAccess/startFileBranch';
+import { modeImportLine, startFileBranch, wholeStartFile } from './startFileBranch';
 import { importPath, renderCode, renderStorybookIndexFile } from './initLines';
 import { quoted } from './quotedText';
 
@@ -25,7 +21,7 @@ export interface RootComponentFile {
 
 /**
  * How Storybook's root is registered, so the app's native code opens it
- * (../commands/init/steps/rootRegistration). `main`: Expo's `registerRootComponent`, which registers
+ * (../seams/rootRegistration). `main`: Expo's `registerRootComponent`, which registers
  * the name "main". `named`: `AppRegistry.registerComponent` under the name the native code opens;
  * `inAppJson` when app.json's `name` is that name, so the code imports it rather than repeating it.
  */
@@ -91,7 +87,7 @@ export function renderOpenStorybookSteps({
             call: namedRegistrationCall(rootRegistration.name, rootName),
           };
   // WITH SCENES ON, THE REGISTRATION IS BRANCHED, as setup writes it into a start file that has one
-  // (../commands/init/storybookAccess/startFileBranch): a scene launches in testing mode and needs
+  // (./startFileBranch): a scene launches in testing mode and needs
   // the app, so a start file registering Storybook alone cannot launch it.
   // IMPORTS AT THE TOP, THE REGISTRATION AT THE END, so each goes where it compiles.
   const registrationImports = [

@@ -21,12 +21,15 @@
  * uploaded under. Neither is decided here.
  */
 import { Platform, StagedPlatformUploadUrls } from '@sherlo/api-types';
-import { handleClientError, reporting } from '../../helpers';
-import { nativeBuild } from '../../seams/nativeBuild';
-import type { PhoneSide } from '../../seams/phoneSide';
-import { serverCalls } from '../../seams/serverCalls';
-import type { BundleResult } from './buildBundle';
-import { type StagedUploadKeys } from './uploadStagedArtifacts';
+import handleClientError from '../shared/handleClientError';
+import { reporting } from '../../helpers';
+import {
+  nativeBuild,
+  type PhoneSide,
+  serverCalls,
+  type BundleResult,
+  type StagedUploadKeys,
+} from '../../seams';
 
 /**
  * The two effects the upload step performs, as parameters so an expectation
@@ -135,7 +138,7 @@ export async function uploadBundles({
  * than cast to `any`, the same way `GateMetadataInput` bridges the gate's wire
  * shape. Drop once api-types republishes with the field.
  */
-export type PlatformConfigWithManifest = { manifestS3Key?: string; phoneSideS3Key?: string };
+type PlatformConfigWithManifest = { manifestS3Key?: string; phoneSideS3Key?: string };
 
 /** The subset of a platform's build config that describes its JS bundle. */
 type PlatformBundleConfig = {

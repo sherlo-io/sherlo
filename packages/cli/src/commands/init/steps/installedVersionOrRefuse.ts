@@ -2,14 +2,14 @@
  * THE VERSION OF A PACKAGE node_modules HOLDS, as the app check (./checkProject) needs it: or the
  * refusal that says why there is none.
  */
-import { throwError } from '../../../helpers';
-import { hasCoreVersion } from '../../../helpers/isPackageVersionCompatible';
-import { renderPackagesNotInstalled } from '../../../render/initAppRefusals';
+import { throwError, hasCoreVersion } from '../../../helpers';
+import { renderPackagesNotInstalled } from '../../../render';
 import { packageManagerCommand } from '../helpers';
-import { findInstalledPackageJsonPath } from '../requirements/findPackageJsonPaths';
-import getPackageVersion, {
+import {
+  getPackageVersion,
+  findInstalledPackageJsonPath,
   InstalledPackageUnreadableError,
-} from '../requirements/getPackageVersion';
+} from '../../../seams';
 
 /**
  * The version node_modules holds. A package package.json lists but node_modules lacks means the

@@ -79,7 +79,7 @@ function contentTypeOf(
 
   try {
     return new Headers(headers).get('content-type') ?? undefined;
-  } catch (_) {
+  } catch {
     // A runtime whose Headers cannot read this shape: the request has no content type to record.
     return undefined;
   }

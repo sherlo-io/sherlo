@@ -17,26 +17,27 @@
  * (../../seams/surroundings) - so a pose draws every screen it prints. The token the service hands
  * over is saved and never printed.
  */
-import { printSherloIntro, spinner, throwError } from '../../helpers';
-import { AccountDisabledError } from '../../helpers/accountDisabled';
-import { getEndpointUrl } from '../../helpers/buildStatusRequest';
-import { emit } from '../../helpers/transcriptSink';
-import { renderLoginNotFinished } from '../../render/initAccountRefusals';
-import { renderFailedInitStepLine } from '../../render/initSteps';
-import { renderLoginWaitingSpinner } from '../../render/login';
-import { printLines } from '../init/helpers';
-import { printsToATerminal } from '../shared/terminal';
-import refuseFailedServiceCall from '../init/project/refuseFailedServiceCall';
-import { browser } from '../../seams/browser';
 import {
+  printSherloIntro,
+  emit,
+  printsToATerminal,
+  browser,
   hasExpired,
   savedLogins,
   type PendingLogin,
   type SavedLogin,
-} from '../../seams/savedLogins';
-import { serverCalls } from '../../seams/serverCalls';
-import { surroundings } from '../../seams/surroundings';
-import { LOGIN_COMMAND } from './constants';
+  serverCalls,
+  surroundings,
+} from '../../seams';
+import { spinner, throwError, AccountDisabledError, getEndpointUrl } from '../../helpers';
+import {
+  renderLoginNotFinished,
+  renderFailedInitStepLine,
+  renderLoginWaitingSpinner,
+} from '../../render';
+import { printLines } from '../init/helpers';
+import refuseFailedServiceCall from '../init/project/refuseFailedServiceCall';
+import { LOGIN_COMMAND } from '../../constants';
 
 /** How long the wait pauses between two questions to the service. */
 const POLL_INTERVAL_MS = 2000;

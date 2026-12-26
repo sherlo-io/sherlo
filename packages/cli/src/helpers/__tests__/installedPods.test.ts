@@ -1,79 +1,73 @@
+/**
+ * The pods already installed in an iOS folder are built from as they are, without another
+ * `pod install`, only when they match the lockfile and link Sherlo.
+ */
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { installedPodsAreCurrent, podsLinkSherloInto } from '../installedPods';
+import { afterEach, beforeEach, expect, it } from 'vitest';
+import { installedPodsAreCurrent } from '..';
 
 let iosFolder: string;
+
+beforeEach(() => {
+  iosFolder = fs.mkdtempSync(path.join(os.tmpdir(), 'installed-pods-'));
+});
+afterEach(() => {
+  fs.rmSync(iosFolder, { recursive: true, force: true });
+});
+
+/** What CocoaPods writes for a configuration whose app links the Sherlo pod. */
+const LINKED = 'OTHER_LDFLAGS = $(inherited) -ObjC -l"sherlo-react-native-storybook"\n';
+
+/** The header and framework search paths name every pod, whether or not the app links it. */
+const ONLY_SEARCHED = [
+  'FRAMEWORK_SEARCH_PATHS = "${PODS_CONFIGURATION_BUILD_DIR}/sherlo-react-native-storybook"',
+  'HEADER_SEARCH_PATHS = "${PODS_ROOT}/Headers/Public/sherlo-react-native-storybook"',
+  'OTHER_LDFLAGS = $(inherited) -ObjC -l"other"',
+  '',
+].join('\n');
+
+type Pods = {
+  debug?: string;
+  release?: string;
+  /** The lockfile `pod install` left in Pods/; none when the pods are not installed. */
+  manifest?: string;
+  /** The configurations the build is about to use. */
+  configurations?: string[];
+};
+
+it.each<[string, boolean, Pods]>([
+  ['linked everywhere, lockfiles equal', true, { debug: LINKED, release: LINKED }],
+  [
+    'a configuration named in another case, the pod written with underscores',
+    true,
+    {
+      release: 'OTHER_LDFLAGS = -framework "sherlo_react_native_storybook"\n',
+      configurations: ['RELEASE'],
+    },
+  ],
+  ['release not linked', false, { debug: LINKED, release: ONLY_SEARCHED }],
+  ['a configuration the pods have no file for', false, { debug: LINKED }],
+  ['the manifest is stale', false, { debug: LINKED, release: LINKED, manifest: 'PODS: old\n' }],
+  ['not installed', false, { manifest: undefined }],
+])(
+  'pods are current only when Sherlo is linked and the lockfiles match: %s',
+  (_, current, pods) => {
+    const { debug, release, configurations = ['Debug', 'Release'] } = pods;
+    const manifest = 'manifest' in pods ? pods.manifest : 'PODS: one\n';
+    const support = 'Pods/Target Support Files/Pods-App/Pods-App';
+    writeFile('Podfile.lock', 'PODS: one\n');
+    if (manifest) writeFile('Pods/Manifest.lock', manifest);
+    if (debug) writeFile(`${support}.debug.xcconfig`, debug);
+    if (release) writeFile(`${support}.release.xcconfig`, release);
+
+    expect(installedPodsAreCurrent(iosFolder, configurations)).toBe(current);
+  }
+);
 
 function writeFile(relativePath: string, content: string) {
   const filePath = path.join(iosFolder, relativePath);
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
   fs.writeFileSync(filePath, content);
 }
-
-beforeEach(() => {
-  iosFolder = fs.mkdtempSync(path.join(os.tmpdir(), 'installed-pods-'));
-});
-
-afterEach(() => {
-  fs.rmSync(iosFolder, { recursive: true, force: true });
-});
-
-describe('whether pods link Sherlo into a configuration', () => {
-  it('reads the configuration named in any case, and finds the pod with a dash or an underscore', () => {
-    writeFile(
-      'Pods/Target Support Files/Pods-App/Pods-App.dev.release.xcconfig',
-      'OTHER_LDFLAGS = -framework "sherlo_react_native_storybook"\n'
-    );
-    writeFile(
-      'Pods/Target Support Files/Pods-App/Pods-App.debug.xcconfig',
-      'OTHER_LDFLAGS = -l"other"\n'
-    );
-
-    expect(podsLinkSherloInto(iosFolder, 'DEV.RELEASE')).toBe(true);
-    expect(podsLinkSherloInto(iosFolder, 'Debug')).toBe(false);
-    expect(podsLinkSherloInto(iosFolder, 'Staging')).toBe(false);
-  });
-
-  it('a release xcconfig whose search paths name the Sherlo pod but whose linker flags do not is not linked', () => {
-    const support = 'Pods/Target Support Files/Pods-App/Pods-App';
-    writeFile('Podfile.lock', 'PODS: one\n');
-    writeFile('Pods/Manifest.lock', 'PODS: one\n');
-    writeFile(
-      `${support}.release.xcconfig`,
-      [
-        'FRAMEWORK_SEARCH_PATHS = $(inherited) "${PODS_CONFIGURATION_BUILD_DIR}/sherlo-react-native-storybook"',
-        'HEADER_SEARCH_PATHS = $(inherited) "${PODS_ROOT}/Headers/Public/sherlo-react-native-storybook"',
-        'OTHER_LDFLAGS = $(inherited) -ObjC -l"c++" -l"other"',
-        'SWIFT_INCLUDE_PATHS = $(inherited) "${PODS_CONFIGURATION_BUILD_DIR}/sherlo-react-native-storybook"',
-        '',
-      ].join('\n')
-    );
-
-    expect(podsLinkSherloInto(iosFolder, 'Release')).toBe(false);
-    expect(installedPodsAreCurrent(iosFolder, ['Release'])).toBe(false);
-    expect(installedPodsAreCurrent(iosFolder)).toBe(false);
-  });
-
-  it('is false when the pods are not installed', () => {
-    expect(podsLinkSherloInto(iosFolder, 'Release')).toBe(false);
-  });
-});
-
-describe('whether installed pods are current and link Sherlo', () => {
-  it('needs the manifest to equal the lockfile, and Sherlo linked into every configuration asked', () => {
-    const support = 'Pods/Target Support Files/Pods-App/Pods-App';
-    writeFile('Podfile.lock', 'PODS: one\n');
-    writeFile('Pods/Manifest.lock', 'PODS: one\n');
-    writeFile(`${support}.release.xcconfig`, '-l"sherlo-react-native-storybook"');
-    writeFile(`${support}.debug.xcconfig`, '-l"other"');
-
-    expect(installedPodsAreCurrent(iosFolder)).toBe(true);
-    expect(installedPodsAreCurrent(iosFolder, ['Release'])).toBe(true);
-    expect(installedPodsAreCurrent(iosFolder, ['Release', 'Debug'])).toBe(false);
-
-    writeFile('Pods/Manifest.lock', 'PODS: two\n');
-    expect(installedPodsAreCurrent(iosFolder)).toBe(false);
-  });
-});

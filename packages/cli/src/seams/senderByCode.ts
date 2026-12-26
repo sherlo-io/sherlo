@@ -5,7 +5,7 @@
  * it; and a stack the bundler could not map names none either. The next best signal is the code
  * itself: a package the app depends on that carries the host in its source (JavaScript, or the
  * Kotlin, Java, Swift and Objective-C of its native side) most probably sent it. The answer is a
- * guess and is told as one (`how: 'code'`, see ./requestSender).
+ * guess and is told as one (`how: 'code'`, see ../render/requestSender).
  *
  * Only the packages the app's own package.json depends on are read, each once per run, up to a
  * byte cap, and only when some request has no package named by its stack.
@@ -13,8 +13,7 @@
 import fg from 'fast-glob';
 import fs from 'fs';
 import path from 'path';
-import type { UnansweredRequest } from './readAppAnswer';
-import { hostOf, isRequestPlumbing, senderOf } from './requestSender';
+import { type UnansweredRequest, hostOf, isRequestPlumbing, senderOf } from '../render';
 
 const SOURCE_FILES = '**/*.{kt,java,swift,m,mm,h,cpp,js,jsx,ts,tsx}';
 const SKIPPED_FOLDERS = [

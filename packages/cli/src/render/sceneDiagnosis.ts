@@ -12,8 +12,7 @@ import { explainsTheStop } from './explainsTheStop';
 import { screenLines } from './screenLines';
 import { sinceLastRunLines } from './sinceLastRunLines';
 import { threwLines } from './threwLines';
-import type { CapturedScene } from './capturedScene';
-import type { LikelyCause } from '../seams/readAppAnswer';
+import type { CapturedScene, LikelyCause } from './sceneTypes';
 
 /** The lines under a scene that never got ready, up to what the scene left behind. */
 export function neverReachedLines(

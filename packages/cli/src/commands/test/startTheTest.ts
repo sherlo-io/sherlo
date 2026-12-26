@@ -7,15 +7,20 @@
  * own.
  */
 import type { Platform } from '@sherlo/api-types';
-import { getAppBuildUrl, handleClientError, reporting } from '../../helpers';
-import type { BuildStatus } from '../../helpers/buildStatusRequest';
-import { emit } from '../../helpers/transcriptSink';
-import { isServerBypassed } from '../../helpers/waitForBuildResult';
-import type { PlatformRow } from '../../render/runRows';
-import type { PlatformCapture, SherloProject } from '../../render/testSteps';
-import { serverCalls, type OpenBuildAnswer, type OpenBuildRequest } from '../../seams/serverCalls';
+import { getAppBuildUrl, reporting, type BuildStatus, type BuildFlags } from '../../helpers';
+import handleClientError from '../shared/handleClientError';
+import {
+  emit,
+  serverCalls,
+  type OpenBuildAnswer,
+  type OpenBuildRequest,
+  countBundleScenes,
+  countBundleStories,
+  type ValidatedModuleManifest,
+} from '../../seams';
+import { isServerBypassed } from './waitForBuildResult';
+import type { PlatformRow, PlatformCapture, SherloProject } from '../../render';
 import type { CommandParams, Config, Options } from '../../types';
-import type { BuildFlags } from './appBuild/buildSettings';
 import { joinTheRun } from './appBuild/joinTheRun';
 import { pushFactsOf } from './appBuild/pushFacts';
 import { capturePerPlatform, picturesInPlan } from './capturePerPlatform';
@@ -27,11 +32,6 @@ import {
   quickCheckClearedEveryStory,
   waitForQuickCheck,
 } from './waitForQuickCheck';
-import {
-  countBundleScenes,
-  countBundleStories,
-  type ValidatedModuleManifest,
-} from './readModuleManifest';
 
 /**
  * Open the test (or, for one job of a split CI run, join the run its CI run shares), print its
@@ -110,13 +110,13 @@ export async function openAndEndTheTest({
 
   const url = getAppBuildUrl({ buildIndex, projectIndex, teamId });
 
-  // The API may close the build itself, without ever running it on a device
-  // (SHERLO-1959), when every story's screenshot can be inherited from the
-  // previous build. Detected off the openBuild COUNTS (the per-platform prose
-  // reason is not selected by BuildFragment, so it is unavailable here). Such a
-  // build has nothing to review and the review page cannot render its shape yet
-  // (SHERLO-1974), so - in BOTH modes - we withhold the review/build URL and
-  // print the compact bypassed closer instead (SHERLO-1952).
+  // The API may close the build itself, without ever running it on a device,
+  // when every story's screenshot can be inherited from the previous build.
+  // Detected off the openBuild COUNTS (the per-platform prose reason is not
+  // selected by BuildFragment, so it is unavailable here). Such a build has
+  // nothing to review and the review page cannot render its shape yet, so - in
+  // BOTH modes - we withhold the review/build URL and print the compact bypassed
+  // closer instead.
   // The row waits for the quick check, so its lines are the finished answer's. A joined run's row
   // was printed by joinTheRun, and it has no quick check to wait for.
   const quickCheckAnswer = joinKey
@@ -124,7 +124,7 @@ export async function openAndEndTheTest({
     : await waitForQuickCheck({ openBuildReturn, token, projectIndex, teamId });
   const serverBypassed = serverClosedTheTest(openBuildReturn, quickCheckAnswer);
 
-  // The test's row, with what it captures (SHERLO-1919) - read straight off the openBuild response,
+  // The test's row, with what it captures - read straight off the openBuild response,
   // no extra API call - then its ending (./closeTheRun).
   // How many pictures the plan takes sizes the default wait; a joined run's plan is unknown here.
   let picturesPlanned: number | undefined;
@@ -160,7 +160,7 @@ export async function openAndEndTheTest({
  * check cleared every story AND the test is finished. A cleared check alone decides nothing: the
  * server closes such a test only on some pushes, and the rest go on to capture on the phones
  * (./waitForQuickCheck waits for the close). THE ONE PLACE that decides it, for the staged road
- * here and the build road (../../helpers/uploadOrReuseBuildsAndRunTests).
+ * here and the build road (./uploadOrReuseBuildsAndRunTests).
  */
 export function serverClosedTheTest(
   openBuildReturn: OpenBuildAnswer,
@@ -188,7 +188,7 @@ function countInBundleOf(
 
 /**
  * The test's row under the platforms' rows, saying what it captures - per platform, straight off
- * the openBuild response (SHERLO-1919): `Test 14     ✔ Started: 3 of 24 stories on 1 device
+ * the openBuild response: `Test 14     ✔ Started: 3 of 24 stories on 1 device
  * (Pixel 7)`, with the story files it captures under it, new and changed marked (../../render/runRows).
  * No extra API call: `captureScope` carries the captured set and `diffScopeInfo` the reason. Why a
  * partial capture took what it took is `npx sherlo view <n> --json`'s. The review link is the
@@ -198,7 +198,7 @@ function countInBundleOf(
  * A platform with no `captureScope` adds no count, never an invented "captured everything". A test
  * the server closed without a device run has no started row (./closeTheRun ends it).
  *
- * Exported because the standard road (../../helpers/uploadOrReuseBuildsAndRunTests) prints the
+ * Exported because the standard road (./uploadOrReuseBuildsAndRunTests) prints the
  * same row. Answers how many pictures the plan takes, which sizes the default wait; none when no row.
  */
 export function printTestStarted({

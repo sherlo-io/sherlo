@@ -1,6 +1,5 @@
-import { renderMetroConfigUnreadable } from '../../../render/initStorybookRefusals';
-import { STORYBOOKS_WITH_STORYBOOK_RE } from './constants';
-import readMetroConfigCode from './readMetroConfigCode';
+import { renderMetroConfigUnreadable } from '../../../render';
+import { STORYBOOKS_WITH_STORYBOOK_RE, readMetroConfigCode } from '../../../seams';
 import readMetroConfigModuleStyle from './readMetroConfigModuleStyle';
 
 /**

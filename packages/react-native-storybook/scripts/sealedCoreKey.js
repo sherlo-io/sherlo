@@ -115,9 +115,9 @@ function healStampedLoaders(loaders = LOADERS) {
 }
 
 /**
- * Stamps Sherlo's public key for a public release only. Any other publish (an alpha, a test or
- * epic stage) keeps the test key, so cores signed with the test key load in it. Returns whether
- * the loaders were stamped; throws when a public release has no key to stamp.
+ * Stamps Sherlo's public key for a public release only. Any other publish (an alpha or any test
+ * build) keeps the test key, so cores signed with the test key load in it. Returns whether the
+ * loaders were stamped; throws when a public release has no key to stamp.
  */
 function stampForRelease(env = process.env, loaders = LOADERS) {
   if (env[PUBLIC_RELEASE_NAME] !== 'true') return false;
@@ -137,9 +137,7 @@ module.exports = {
   withPublicKeyStamped,
   healStampedLoaders,
   LOADERS,
-  PUBLIC_RELEASE_NAME,
   TEST_KEY_NAME,
-  RELEASE_KEY_NAME,
 };
 
 if (require.main === module) {

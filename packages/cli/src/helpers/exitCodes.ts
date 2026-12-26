@@ -19,7 +19,7 @@
  *               128+SIGINT(2) code.
  *
  * GitHub check mapping (for reference):
- * (as sherlo-api's mapBuildStateToCheckRun sends it: reported → failure,
+ * (as the server sends it: reported → failure,
  * unreviewed → action_required, errored → failure, systemErrored → neutral,
  * cancelled → cancelled)
  *   exit 0 → conclusion: "success"
@@ -32,7 +32,7 @@
  * WHERE THE CONTRACT IS KNOWN TO HOLD, AND WHERE IT DID NOT.
  *
  * The "never drift" claim above was FALSE for one input, and the sparse-build
- * verdict (helpers/sparseBuildVerdict.ts) is the repair. A build that finished
+ * verdict (commands/test/sparseBuildVerdict.ts) is the repair. A build that finished
  * with `unreviewed: 0, reported: 0` because it RECORDED NOTHING exits 0 here
  * while the check, re-deriving its own state from the same all-zero tally,
  * posts `action_required`. Under the server-sent gate the wait loop routes its

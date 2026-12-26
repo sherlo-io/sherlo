@@ -2,7 +2,7 @@
  * THE VIEW TREE OFF THE WIRE - the capture socket's reader for the one nested value an app's answer
  * carries, kept apart so the socket file reads the answer's facts and nothing else.
  */
-import type { CapturedView } from '../render/capturedStory';
+import type { CapturedView } from '../render';
 
 /**
  * One view tree from the wire, read the way the screen needs it: every node's lists filled in, and

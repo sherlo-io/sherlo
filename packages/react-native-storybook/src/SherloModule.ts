@@ -1,9 +1,17 @@
 import { NativeModules, Platform } from 'react-native';
-import isExpoGo from './helpers/isExpoGo';
-import { StorybookViewMode, InspectorData, ViewVisibility } from './types/types';
-import type { Config, LastState } from './sealedCore/seam';
-import type { WindowViews } from './tapReach';
-import TurboModule, { Spec } from './specs/NativeSherloModule';
+import isExpoGo from './isExpoGo';
+import { StorybookViewMode, InspectorData, ViewVisibility } from './types';
+import type { Config, LastState } from './sealedCore';
+import TurboModule, { Spec } from './specs';
+
+/**
+ * One window of the phone and the labeled views it shows, in points. An alert or an action sheet
+ * lives in a window of its own above the app's.
+ */
+export type WindowViews = {
+  name: string;
+  views: { label: string; frame: { x: number; y: number; width: number; height: number } }[];
+};
 
 interface SherloConstants {
   mode: StorybookViewMode;
@@ -268,7 +276,7 @@ function createSherloModule(): SherloModule {
       try {
         const config = JSON.parse(getConstants().config) as Config | undefined;
         return config ?? DEFAULT_CONFIG;
-      } catch (_e) {
+      } catch {
         return DEFAULT_CONFIG;
       }
     },

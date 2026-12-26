@@ -14,14 +14,14 @@
  */
 import fs from 'fs';
 import path from 'path';
-import { deviceState } from './deviceState';
-import type { SceneApp, SceneDevice } from './deviceState';
+import { deviceState } from './deviceRunner';
+import type { SceneApp, SceneDevice } from './deviceStateTypes';
 
 /** The parts of an iOS app's data container that hold the app's own data. */
-export const IOS_DATA_PARTS = ['Documents', 'Library', 'tmp'] as const;
+const IOS_DATA_PARTS = ['Documents', 'Library', 'tmp'] as const;
 
 /** The three Android settings that animate, all set to 0 on a clean device. */
-export const ANIMATION_SCALES = [
+const ANIMATION_SCALES = [
   'window_animation_scale',
   'transition_animation_scale',
   'animator_duration_scale',

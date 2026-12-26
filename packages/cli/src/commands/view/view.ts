@@ -4,7 +4,7 @@
  * It opens nothing, uploads nothing and changes nothing. One read of one build's
  * status, printed: which build, what the runner did, how the review stands, the
  * check's own sentence about it, and the link. With `--wait` it hands over to
- * the SHIPPED wait loop (helpers/waitForBuildResult) and exits under that loop's
+ * the SHIPPED wait loop (commands/test/waitForBuildResult) and exits under that loop's
  * exit-code contract, so watching a build somebody else opened is the same
  * experience - and the same exit codes - as watching your own.
  *
@@ -36,24 +36,23 @@
  */
 import {
   getAppBuildUrl,
-  getValidatedCommandParams,
   reporting,
   throwError,
-  waitForBuildResult,
+  AuthError,
+  type BuildStatusAnswer,
+  isSavedLoginCredential,
+  EXIT_ERROR,
+  EXIT_GREEN,
+  exitAfterOutput,
 } from '../../helpers';
+import getValidatedCommandParams from '../shared/getValidatedCommandParams';
+import waitForBuildResult, { readBuildStatus, waitForTest } from '../test/waitForBuildResult';
 import { JSON_OPTION } from '../../constants';
-import type { BuildStatusAnswer } from '../../seams/serverCalls';
-import { AuthError } from '../../helpers/buildStatusRequest';
-import isSavedLoginCredential from '../../helpers/isSavedLoginCredential';
-import parseWaitTimeout from '../../helpers/parseWaitTimeout';
-import { EXIT_ERROR, EXIT_GREEN } from '../../helpers/exitCodes';
-import exitAfterOutput from '../../helpers/exitAfterOutput';
-import { isAnyListIncomplete, readStoriesDiffScope } from '../../helpers/readStoriesDiffScope';
-import { emit } from '../../helpers/transcriptSink';
-import { readBuildStatus, waitForTest } from '../../helpers/waitForBuildResult';
+import parseWaitTimeout from '../shared/parseWaitTimeout';
+import { isAnyListIncomplete, readStoriesDiffScope } from './readStoriesDiffScope';
+import { emit, printTheLogoInATerminal } from '../../seams';
 import { Options } from '../../types';
 import { refuseRejectedLogin } from '../shared';
-import { printTheLogoInATerminal } from '../shared/terminal';
 import { endAfterTheWait } from '../test/closeTheRun';
 import { THIS_COMMAND } from './constants';
 import { printBuildView, refuseBuildNotFound } from './printBuildView';

@@ -1,9 +1,9 @@
-import { onMessage, send as sendOverTheLine } from '../../connection/appLine';
+import { onMessage, send as sendOverTheLine } from '../../connection';
 import { log } from './actions';
-import type { LogFn, ScrollMessage, StoryMessage } from '../../sealedCore/seam';
+import type { LogFn, ScrollMessage, StoryMessage } from '../../sealedCore';
 import type { AppProtocolItem } from './types';
 
-export type RunnerBridge = {
+type RunnerBridge = {
   log: LogFn;
   send: (protocolItem: AppProtocolItem) => Promise<ScrollMessage | StoryMessage>;
 };

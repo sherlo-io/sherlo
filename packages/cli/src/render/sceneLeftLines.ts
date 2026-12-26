@@ -16,8 +16,8 @@ import { letThroughLines } from './letThroughLines';
 import { loggedErrorLines } from './loggedErrorLines';
 import { mockNotAppliedLines } from './mockNotAppliedLines';
 import { partialFieldLines } from './partialFieldLines';
-import type { SceneLeft } from './capturedScene';
-import type { UnansweredRequest } from '../seams/readAppAnswer';
+import type { SceneLeft } from './sceneTypes';
+import type { UnansweredRequest } from './unansweredRequest';
 
 /** A discover capture's picture: its unanswered requests are the result, so no refusal and no findings of their own. */
 export function discoverLeftLines(left: SceneLeft): string[] {

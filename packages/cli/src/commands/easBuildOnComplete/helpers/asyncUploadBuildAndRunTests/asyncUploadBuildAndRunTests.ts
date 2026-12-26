@@ -2,25 +2,26 @@ import path from 'path';
 import { Platform } from '@sherlo/api-types';
 import {
   getAppBuildUrl,
-  getCwd,
   getPlatformsToTest,
-  getValidatedBinariesInfoAndNextBuildIndex,
-  handleClientError,
-  logWarning,
-  uploadOrPrintBinaryReuse,
   reporting,
-} from '../../../../helpers';
-import {
-  registerBase,
   type BaseFingerprints,
   type GateMetadataInput,
-} from '../../../../helpers/fingerprint';
-import { emit } from '../../../../helpers/transcriptSink';
-import { nativeBuild } from '../../../../seams/nativeBuild';
-import { serverCalls } from '../../../../seams/serverCalls';
+} from '../../../../helpers';
+import {
+  getCwd,
+  logWarning,
+  emit,
+  nativeBuild,
+  serverCalls,
+  countBundleStories,
+  readValidatedModuleManifest,
+} from '../../../../seams';
+import getValidatedBinariesInfoAndNextBuildIndex from '../../../test/getValidatedBinariesInfoAndNextBuildIndex';
+import handleClientError from '../../../shared/handleClientError';
+import uploadOrPrintBinaryReuse from '../../../test/uploadOrPrintBinaryReuse';
+import { registerBase } from '../../../test/registerBase';
 import { rowsAbove, printPlatformRowInALog } from '../../../test/platformRows';
 import { pushFactsPlatformOf } from '../../../test/appBuild/pushFacts';
-import { countBundleStories, readValidatedModuleManifest } from '../../../test/readModuleManifest';
 import { stageTheModuleMap } from '../../../test/stageTheModuleMap';
 import { THIS_COMMAND } from '../../constants';
 import getBuildPath from './getBuildPath';
@@ -84,7 +85,7 @@ async function asyncUploadBuildAndRunTests({
   // the push took before anything was built: here prebuild and the build have written into the
   // project, so one taken here is not the one the next push computes on a clean tree.
   // Only a hand-over file from an older CLI carries none; then the fingerprint is taken here,
-  // FIRST, before anything could load the Expo app config (SHERLO-1756).
+  // FIRST, before anything could load the Expo app config, which changes what is hashed.
   const fingerprint =
     fingerprints?.[platform] ??
     (await machine.computeFingerprint(projectRoot, THIS_COMMAND))[platform];

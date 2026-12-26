@@ -5,9 +5,13 @@
  * What every refusal ends on, and how it is built, is ./initRefusal.
  */
 import chalk from 'chalk';
-import typedInitCommand from '../commands/init/typedInitCommand';
-import { LOGIN_COMMAND } from '../commands/login/constants';
-import { FULL_INIT_COMMAND, MAX_PROJECT_NAME_LENGTH, TEAM_OPTION } from '../constants';
+import { typedInitCommand } from '../helpers';
+import {
+  LOGIN_COMMAND,
+  FULL_INIT_COMMAND,
+  MAX_PROJECT_NAME_LENGTH,
+  TEAM_OPTION,
+} from '../constants';
 import type { InitRefusal } from './initRefusal';
 import {
   commandLine,

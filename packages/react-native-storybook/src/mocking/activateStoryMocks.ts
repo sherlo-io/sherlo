@@ -11,23 +11,18 @@ import { unusedFakeLine } from './unusedFakeLine';
 import { privateCopiesHandedByBundler } from './stillReal';
 import { MockSet } from './types';
 import { CLOCK_MOCK_KEY, ClockDefinition, installClock, restoreClock } from './clock';
-import { RANDOM_MOCK_KEY, RandomDefinition, installRandom, restoreRandom } from './random';
 import { bundlerSawModule } from './declaredImports';
 import SherloModule from '../SherloModule';
-import type { StoryError } from '../sealedCore/seam';
+import type { StoryError } from '../sealedCore';
 
-// Reads the clock/random declarations back off the same channel a module mock rides in on
-// (mockClock/mockRandom), installs or restores each, and returns the remaining module mocks.
-// Gated on the same mode activateMocks itself gates on, so a shipped app installs neither.
-function applyClockAndRandom(mocks: MockSet): MockSet {
-  const { [CLOCK_MOCK_KEY]: clock, [RANDOM_MOCK_KEY]: random, ...moduleMocks } = mocks;
-  const active = isMockingModeActive();
+// Reads the clock declaration (mockClock) back off the same channel a module mock rides in on,
+// installs or restores the clock, and returns the remaining module mocks.
+// Gated on the same mode activateMocks itself gates on, so a shipped app installs none.
+function applyClock(mocks: MockSet): MockSet {
+  const { [CLOCK_MOCK_KEY]: clock, ...moduleMocks } = mocks;
 
-  if (active && clock) installClock((clock as unknown as ClockDefinition).moment);
+  if (isMockingModeActive() && clock) installClock((clock as unknown as ClockDefinition).moment);
   else restoreClock();
-
-  if (active && random) installRandom((random as unknown as RandomDefinition).seed);
-  else restoreRandom();
 
   return moduleMocks;
 }
@@ -35,8 +30,8 @@ function applyClockAndRandom(mocks: MockSet): MockSet {
 // Installs `mocks` as the active set for one story, replacing whatever was active before.
 // `lookups` is the story's record of what its reads met (see MockLookups in ./registry): a mock
 // that did not take effect is known only once the story has rendered, so nothing is said here.
-export function activateStoryMocks(mocks: MockSet, lookups?: MockLookups): void {
-  activateMocks(applyClockAndRandom(mocks), lookups);
+function activateStoryMocks(mocks: MockSet, lookups?: MockLookups): void {
+  activateMocks(applyClock(mocks), lookups);
 }
 
 // A mock no read reached fails nothing until the screen was judged (MockLookups' `settled`): an
@@ -48,7 +43,7 @@ const screenWasJudged = (lookups: MockLookups): boolean =>
 
 /**
  * Why `storyId`'s mocks did not take effect, or undefined when they did - or when they are not the
- * mocks in effect. Read with the story's own errors (../getStorybook/storyErrorRegistry), so the
+ * mocks in effect. Read with the story's own errors (../storyErrors), so the
  * core reports it as what the story threw.
  *
  * It is worked out at each read, never stored: the core reads a story's errors while it waits for
@@ -105,7 +100,7 @@ export function mockFailureOf(storyId: string): StoryError | undefined {
  * declared it - so a run names the shared setup or the scene that left it unused. Empty before the
  * judgment, and for a module the bundler never saw (mockFailureOf says that one).
  */
-export function unreachedMocksOf(storyId: string): { module: string; layer: MockLayer }[] {
+function unreachedMocksOf(storyId: string): { module: string; layer: MockLayer }[] {
   const active = activeMockLookups();
   if (!active || active.lookups.storyId !== storyId) return [];
 

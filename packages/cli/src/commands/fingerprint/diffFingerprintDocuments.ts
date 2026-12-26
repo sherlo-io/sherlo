@@ -18,10 +18,11 @@
  *     its value is never retained anywhere.
  */
 import { PLATFORMS } from '../../constants';
-import type {
-  FingerprintSourceDigest,
-  LockfileDigest,
-} from '../../helpers/fingerprint/baseFingerprint';
+import {
+  autolinkedAsPackages,
+  type FingerprintSourceDigest,
+  type LockfileDigest,
+} from '../../helpers';
 import type { AppSourceFileDigest, PackageVersions } from '../test/bundleSidecar';
 import type { FingerprintDocument } from './fingerprintDocument';
 
@@ -35,7 +36,7 @@ export type DeltaEntry = {
   after?: string;
 };
 
-export type LayerDelta = {
+type LayerDelta = {
   /** `native`, `dependencies`, `js <platform>` or `base <platform>`. */
   layer: string;
   before: string | null;
@@ -97,16 +98,6 @@ function layerDelta(
 /** Lockfiles are files: their digest is the hash of their bytes. */
 function lockfilesAsFiles(lockfiles: LockfileDigest[]): AppSourceFileDigest[] {
   return lockfiles.map(({ file, digest }) => ({ path: file, digest }));
-}
-
-/** `name@version` entries are packages with exactly one version each. */
-export function autolinkedAsPackages(entries: string[]): PackageVersions[] {
-  return entries.map((entry) => {
-    // A scoped name holds its own `@`, so the version starts at the LAST one.
-    const separator = entry.lastIndexOf('@');
-    if (separator <= 0) return { name: entry, versions: [] };
-    return { name: entry.slice(0, separator), versions: [entry.slice(separator + 1)] };
-  });
 }
 
 /**
@@ -171,7 +162,7 @@ export function diffFiles(
  * `contents` sources, which are only ever named - their value is never kept, so
  * there is nothing finer than "this one changed" to say.
  */
-export function diffNativeSources(
+function diffNativeSources(
   before: FingerprintSourceDigest[],
   after: FingerprintSourceDigest[]
 ): DeltaEntry[] {

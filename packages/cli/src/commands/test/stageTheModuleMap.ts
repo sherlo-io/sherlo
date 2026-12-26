@@ -1,15 +1,18 @@
 import zlib from 'zlib';
 import type { Platform } from '@sherlo/api-types';
 import { PLATFORM_LABEL } from '../../constants';
-import logWarning from '../../helpers/logWarning';
-import { serverCalls } from '../../seams/serverCalls';
-import type { ValidatedModuleManifest } from './readModuleManifest';
-import { putBuffer, type StagedUploadUrlsWithManifest } from './uploadStagedArtifacts';
+import {
+  logWarning,
+  serverCalls,
+  type ValidatedModuleManifest,
+  putBuffer,
+  type StagedUploadUrlsWithManifest,
+} from '../../seams';
 
 /**
  * A MODULE MAP STAGED WHERE THE SERVICE OFFERS IT, so the run captures only what changed and the
  * service counts the stories before any phone starts. Uploaded the way every other staged module
- * map is (./uploadStagedArtifacts). Answers the staged key, or undefined when there is no map or
+ * map is (../../seams/uploadStagedArtifacts). Answers the staged key, or undefined when there is no map or
  * no slot for it.
  *
  * BAIL-OPEN, as on every road: a missing or broken map, or one that fails to upload, costs the run

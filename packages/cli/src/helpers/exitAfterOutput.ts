@@ -9,7 +9,7 @@
  * A reader that stops reading would hold the exit for ever, so the wait is bounded: after
  * OUTPUT_WAIT_LIMIT_MS the process ends with the same code.
  */
-export const OUTPUT_WAIT_LIMIT_MS = 5000;
+const OUTPUT_WAIT_LIMIT_MS = 5000;
 
 function settled(stream: NodeJS.WriteStream): Promise<void> {
   return new Promise((resolve) => {

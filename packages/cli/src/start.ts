@@ -19,16 +19,32 @@ import {
   suggest,
   test,
   view,
+  LOGOUT_COMMAND,
+  FEEDBACK_COMMAND,
+  hideTokens,
+  recordLastCommand,
+  captureCommandOptions,
+  decideScenesBeforeCommands,
+  openSceneOptions,
+  SCENE_OPTION_DEFINITION,
+  refuseBinaryPathFlags,
+  refuseTokenFlag,
+  refuseUnknownPlatformFlag,
+  type FeedbackOptions,
 } from './commands';
 import {
   BUILD_CACHE_OPTION,
   BUILD_COMMAND,
-  PARALLEL_BUILDS_OPTION,
-  PLATFORM_OPTION,
   RUN_ID_OPTION,
-} from './commands/test/appBuild/buildSettings';
-import { CACHE_DIR_ENV_VAR } from './commands/test/appBuild/cacheFolder';
+  reporting,
+  withCommandTimeout,
+  exitAfterOutput,
+  LOCAL_COMMAND_OPTION_DEFINITION,
+  SUGGEST_DESCRIPTION,
+  getEndpointUrl,
+} from './helpers';
 import {
+  PLATFORM_OPTION,
   CONTACT_EMAIL,
   DISCORD_URL,
   ANDROID_OPTION,
@@ -69,7 +85,6 @@ import {
   PREVIEW_COMMAND,
   SUGGEST_COMMAND,
   ALL_OPTION,
-  DIR_OPTION,
   FACTS_OPTION,
   COVERAGE_COMMAND,
   JSON_OPTION,
@@ -81,39 +96,19 @@ import {
   WAIT_OPTION,
   WAIT_TIMEOUT_OPTION,
   WRITE_OPTION,
+  LOGIN_COMMAND,
 } from './constants';
-import { addDevtoolsCommands } from './devtoolsCommands';
-import { printTheLogoInATerminal } from './commands/shared/terminal';
-import { LOGIN_COMMAND } from './commands/login/constants';
-import { LOGOUT_COMMAND } from './commands/logout/constants';
-import { FEEDBACK_COMMAND } from './commands/feedback/constants';
-import { reporting, withCommandTimeout } from './helpers';
-import exitAfterOutput from './helpers/exitAfterOutput';
-import { LOCAL_COMMAND_OPTION_DEFINITION, SUGGEST_DESCRIPTION } from './helpers/localCommandHelp';
-import { hideTokens, recordLastCommand } from './helpers/lastCommandRecord';
-import { captureCommandOptions } from './commands/capture';
-import {
-  decideScenesBeforeCommands,
-  openSceneOptions,
-  SCENE_OPTION_DEFINITION,
-} from './helpers/sceneOptions';
-import {
-  refuseBinaryPathFlags,
-  refuseTokenFlag,
-  refuseUnknownPlatformFlag,
-} from './helpers/refusedFlags';
-import { emit } from './helpers/transcriptSink';
-import { renderStuckBlock } from './render/initFeedback';
-import type { FeedbackOptions } from './commands/feedback/feedback';
-import { renderFeedbackFormat } from './render/feedback';
-import { renderHelpBlock } from './render/testSteps';
-import { getEndpointUrl } from './helpers/buildStatusRequest';
-import { savedLogins } from './seams/savedLogins';
+import { CACHE_DIR_ENV_VAR, printTheLogoInATerminal, emit, savedLogins } from './seams';
+import { renderStuckBlock, renderFeedbackFormat, renderHelpBlock } from './render';
 
 // Disable all Node.js warnings
 process.removeAllListeners('warning');
 
-async function start() {
+/**
+ * Run the command the arguments name. `addMoreCommands` adds to the program what this file cannot
+ * import: ./devtoolsCommands, whose `pose` command itself calls `start`.
+ */
+async function start(addMoreCommands: (program: Command) => void = () => {}) {
   try {
     reporting.init();
 
@@ -142,7 +137,7 @@ async function start() {
     addCoverageCommand(program);
     addSuggestCommand(program);
     addPreviewCommand(program);
-    addDevtoolsCommands(program);
+    addMoreCommands(program);
 
     if (process.argv.length === 2) {
       console.log('Choose a Sherlo command. Use --help for more information.');
@@ -358,7 +353,7 @@ const OPTION_DEFINITION: Record<string, [string, string]> = {
     `--${WAIT_OPTION}`,
     'Wait for the run to finish rather than returning as soon as it has started.\n' +
       '  On `test` and `view` the exit code then encodes the outcome:\n' +
-      '  0 = all stories passed, 1 = stories need review,\n' +
+      '  0 = all stories passed, 1 = a change was reported, 4 = stories need review,\n' +
       '  2 = the app build or the test failed, 3 = stopped waiting, 130 = interrupted',
   ],
   [WAIT_TIMEOUT_OPTION]: [
@@ -381,11 +376,6 @@ const OPTION_DEFINITION: Record<string, [string, string]> = {
     'Where app builds are kept between runs (default: build-cache in ' +
       `${CACHE_DIR_ENV_VAR}, else in the computer's cache folder). A build whose native code and build settings are ` +
       'unchanged is taken from here instead of compiled.',
-  ],
-  [PARALLEL_BUILDS_OPTION]: [
-    '--parallel-builds',
-    'Build Android and iOS at the same time instead of one after the other. Needs a ' +
-      'machine with the memory for two compilers.',
   ],
   [WRITE_OPTION]: [
     `--${WRITE_OPTION} <file>`,
@@ -438,7 +428,7 @@ function addSuggestCommand(program: Command) {
   addCommand({
     program,
     command: SUGGEST_COMMAND,
-    options: [DIR_OPTION, ALL_OPTION, FACTS_OPTION, JSON_OPTION],
+    options: [ALL_OPTION, FACTS_OPTION, JSON_OPTION],
     action: suggest,
   });
 }
@@ -519,7 +509,6 @@ function addTestCommand(program: Command) {
       PLATFORM_OPTION,
       RUN_ID_OPTION,
       BUILD_CACHE_OPTION,
-      PARALLEL_BUILDS_OPTION,
       ...devtoolsOptions,
     ],
     // `withTimeout: false`: the first build of an app can run past the command timeout, and it ends
@@ -555,13 +544,7 @@ function addBuildCommand(program: Command) {
   addCommand({
     program,
     command: BUILD_COMMAND,
-    options: [
-      CONFIG_OPTION,
-      PROJECT_ROOT_OPTION,
-      PLATFORM_OPTION,
-      BUILD_CACHE_OPTION,
-      PARALLEL_BUILDS_OPTION,
-    ],
+    options: [CONFIG_OPTION, PROJECT_ROOT_OPTION, PLATFORM_OPTION, BUILD_CACHE_OPTION],
     // The intro comes first, as on `sherlo test`.
     action: (options) => {
       printTheLogoInATerminal();

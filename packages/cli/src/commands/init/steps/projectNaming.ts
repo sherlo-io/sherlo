@@ -3,9 +3,8 @@
  * project after the app.
  */
 import path from 'path';
-import { getCwd } from '../../../helpers';
-import readAppConfig from '../../../helpers/readAppConfig';
-import { readProjectJson } from '../../../helpers/projectJson';
+import { getCwd, workstation } from '../../../seams';
+import { readAppConfig, readProjectJson } from '../../../helpers';
 
 /**
  * The team's name, from the person's: their first name and "'s team". The name is one string as
@@ -25,7 +24,7 @@ export function teamNameFor(personName: string): string {
 export async function appName(): Promise<string> {
   const projectRoot = getCwd();
 
-  const expoName = (await readAppConfig(projectRoot))?.name;
+  const expoName = (await readAppConfig(projectRoot, workstation().readExpoConfig))?.name;
   if (typeof expoName === 'string' && expoName.trim()) return expoName.trim();
 
   const packageName = readProjectJson(projectRoot, 'package.json')?.name;

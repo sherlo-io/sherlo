@@ -1,13 +1,8 @@
+import { addDevtoolsCommands } from './devtoolsCommands';
 import start from './start';
 
-export * as commands from './commands';
-export * as constants from './constants';
+// The packed fingerprint check (scripts/check-packed-fingerprint.js) loads this file by
+// its path inside the installed package, to run the exact bundled base-fingerprint code.
+export { computeBaseFingerprint } from './helpers';
 
-// Exposed on the package's public entry so the packaging check
-// (scripts/check-packed-fingerprint.js, a step of the pull request check) can invoke
-// the EXACT bundled base-fingerprint path from the installed CLI artifact,
-// proving @expo/fingerprint's spawned ExpoConfigLoader.js helper is reachable
-// at runtime. See SHERLO-1742.
-export { computeBaseFingerprint } from './helpers/fingerprint';
-
-export default start;
+export default () => start(addDevtoolsCommands);

@@ -3,7 +3,7 @@
  * every literal it prints when the build reaches a terminal state.
  *
  * Pure, like the rest of `src/render/`: state in, bytes out. The wait loop
- * (helpers/waitForBuildResult.ts) decides WHICH of these happen and in what
+ * (commands/test/waitForBuildResult.ts) decides WHICH of these happen and in what
  * order; this decides what each one looks like.
  *
  * WHY THE BLANK LINES ARE NOT IN HERE. Eight of the blocks below sit between the
@@ -342,9 +342,8 @@ export function renderVerdictRunErrored(
  *
  * THE WORDING IS THE CHECK'S OWN, DELIBERATELY. `No visual changes` and `All
  * snapshots match their baselines` are `CHECK_COPY.noChanges.title` and
- * `.summary` verbatim (sherlo-tester e2e/helpers/branching/check-copy.ts, pinned
- * to the engine's `describeCheckState` by branching-check-copy.test.ts). The
- * existing state's existing copy is reused on purpose: the two surfaces
+ * `.summary` verbatim. The existing state's existing copy is reused on purpose:
+ * the two surfaces
  * are answering the same question about the same build, so they say the same
  * words rather than two phrasings of one verdict.
  */
@@ -371,7 +370,7 @@ export function renderVerdictCaptureAccounting(captured: number, inherited: numb
  *
  * The build recorded NOTHING - it captured nothing and inherited nothing - so
  * there is no evidence either way. The SERVER already calls such a build
- * `unreviewed` rather than green (the SHERLO-2013 fallthrough); the capture
+ * `unreviewed` rather than green, because nothing was compared; the capture
  * count decides only that it gets THESE words instead of a literal "0
  * story/stories unreviewed", which would be accurate and tell the reader
  * nothing. The verdict is not green either way.

@@ -4,7 +4,7 @@
  *
  * It lives in its own module because THREE callers share it and one of them is a seam: the
  * `--wait` poll loop, the single read `sherlo view` takes before it prints, and the single read a
- * server-bypassed build's closer takes (all in ./waitForBuildResult), reached through
+ * server-bypassed build's closer takes (all in ../commands/test/waitForBuildResult), reached through
  * ../seams/serverCalls so a pose can answer them instead of the network. Leaving it inside the
  * wait loop would have made that seam import the loop and the loop import the seam.
  *
@@ -15,13 +15,12 @@
  */
 import { PLATFORM_LABEL } from '../constants';
 import { postGraphql } from './graphqlRequest';
-// TYPE-ONLY: the seam imports this module's read, so a value import back would be a cycle.
-import type { BuildStatusPlatform } from '../seams/serverCalls';
+import type { BuildStatusPlatform } from '../types';
 
 /**
  * The `getBuildStatus` wire shape, exported because two things outside this file
  * must be typed against it and neither may keep its own copy: the sparse-build
- * verdict decider (helpers/sparseBuildVerdict.ts) and the verdict transcript
+ * verdict decider (commands/test/sparseBuildVerdict.ts) and the verdict transcript
  * catalog, whose scripted states ARE poll responses. A scenario that could
  * describe a build the backend cannot shape would let a product design be
  * approved off a state that can never occur.
@@ -95,8 +94,8 @@ export type BuildStatusResponse = {
      * Build-wide Diff Scope capture accounting, mirrored off Build.diffScopeInfo
      * (same shape already used by BuildFragment/CloseBuildFragment elsewhere in
      * the API). Absent on older API responses -> the closing message degrades to
-     * the generic "All stories passed" line (SHERLO-1962). A server-bypassed
-     * build (SHERLO-1959: the runner never ran because the server already knew
+     * the generic "All stories passed" line. A server-bypassed
+     * build (the runner never ran because the server already knew
      * every story's screenshot could be inherited) reports capturedSnapshotCount
      * 0, inheritedSnapshotCount equal to the whole suite, and a per-platform
      * `platforms.<platform>.reason` carrying the server's plain-prose explanation.
@@ -106,7 +105,7 @@ export type BuildStatusResponse = {
      * the CLI prints verbatim, while `fullCaptureTriggerReason` is a machine enum
      * code that (a) is only set for FULL captures and so is always absent on a
      * bypassed build - which is a partial capture by definition - and (b) would
-     * print a raw machine code if it ever were surfaced (SHERLO-1919/1963).
+     * print a raw machine code if it ever were surfaced.
      */
     diffScopeInfo?: {
       capturedSnapshotCount?: number;
@@ -150,8 +149,7 @@ export type BuildStatusResponse = {
      * value this CLI has not learned yet must still pass through rather than
      * fail to parse. Absent for a build with no view rows yet on an older API.
      * `null` is what the server sends for a build whose run ended in `error`
-     * before any view row existed (run 36186659445, sherlo-tester's Honest
-     * Failure storyline, slot `errored-build`).
+     * before any view row existed.
      */
     stories?:
       | {
@@ -168,9 +166,9 @@ export type BuildStatusResponse = {
      * The Diff Scope block: what
      * `sherlo view --metadata` prints as `diffScope`. Hand-typed rather than
      * imported from `@sherlo/api-types` for the same reason every other field
-     * of this wire shape is (see this file's module doc) - server commit
-     * e7c7d5a (sherlo-api `feature/sherlo-3`) added it and the portal tarball
-     * this repo builds against may not carry it yet. Absent on an older API.
+     * of this wire shape is (see this file's module doc) - the server added it
+     * and the portal tarball this repo builds against may not carry it yet.
+     * Absent on an older API.
      */
     diffScope?: {
       reason: string;
@@ -220,6 +218,14 @@ type WireRunFailure = {
 export type BuildStatus = NonNullable<BuildStatusResponse['getBuildStatus']>;
 
 /**
+ * What `getBuildStatus` answers: THE WIRE'S OWN SHAPE, under the name a pose scripts it by and the
+ * pose contract publishes it by. A pose describing a build the backend cannot send would let a
+ * product design be approved off a state that can never occur, which is why this is the wire's type
+ * and not a copy of it.
+ */
+export type BuildStatusAnswer = BuildStatus;
+
+/**
  * What the query asks for about one platform of the run: the fields of {@link BuildStatusPlatform}.
  * The quick check's state and the story counts sit inside `capture`, where the service holds them.
  */
@@ -253,8 +259,6 @@ export function getEndpointUrl(): string {
   return process.env.SHERLO_API_URL ?? sdkEnv.endpoints.url;
 }
 
-export { AuthError } from './graphqlRequest';
-
 /**
  * How long a SINGLE-SHOT read of a build's status may take before it is abandoned. Generous
  * enough for a healthy API, short enough that a wedged endpoint cannot stall a run. The wait's poll
@@ -274,9 +278,8 @@ export async function fetchBuildStatus(
     apiToken,
     timeoutMs,
     variables,
-    // ⚠ THIS IS THE SECOND `getBuildStatus` DOCUMENT, AND THE OTHER ONE IS IN
-    // ANOTHER REPO: sherlo-api-full's sdk client ships its own at
-    // packages/clients/sdk/src/requests/queries/getBuildStatus.ts.
+    // ⚠ THIS IS THE SECOND `getBuildStatus` DOCUMENT, AND THE OTHER ONE IS NOT
+    // HERE: the sdk client ships its own.
     //
     // The duplication is deliberate, not an oversight: the poll goes over the raw request of
     // ./graphqlRequest, which the sdk client cannot give (see there).

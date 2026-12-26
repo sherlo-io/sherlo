@@ -2,7 +2,7 @@
  * WHERE `sherlo test` USED TO STOP, IT BUILDS - the staged gate said a platform needs a new app
  * build, so the tool builds it here and pushes it down the standard road in the same run.
  *
- * Three shapes of the same push, all on the one push spine (../../../helpers/uploadOrReuseBuildsAndRunTests):
+ * Three shapes of the same push, all on the one push spine (../uploadOrReuseBuildsAndRunTests):
  *
  *   - every platform needs a build: build them all, then the standard road;
  *   - a MIXED run: one platform needs a build and the other can still take the stored app build
@@ -20,32 +20,26 @@
  */
 import path from 'path';
 import type { Platform } from '@sherlo/api-types';
+import getValidatedCommandParams from '../../shared/getValidatedCommandParams';
+import handleClientError from '../../shared/handleClientError';
+import uploadOrReuseBuildsAndRunTests from '../uploadOrReuseBuildsAndRunTests';
+import { serverCalls, emit, type GitInfo } from '../../../seams';
 import {
-  getValidatedCommandParams,
-  handleClientError,
-  uploadOrReuseBuildsAndRunTests,
+  readProjectJson,
+  type BaseFingerprintPreimage,
+  type BaseFingerprints,
+  type BuildFlags,
+  type BuildSettings,
+  DEFAULT_EAS_PROFILE,
+  readBuildSettings,
 } from '../../../helpers';
-import { serverCalls } from '../../../seams/serverCalls';
-import { emit } from '../../../helpers/transcriptSink';
-import { readProjectJson } from '../../../helpers/projectJson';
-import type {
-  BaseFingerprintPreimage,
-  BaseFingerprints,
-} from '../../../helpers/fingerprint/baseFingerprint';
-import type { GitInfo } from '../../../helpers/getGitInfo';
-import type { SplitJob } from '../../../helpers/uploadOrReuseBuildsAndRunTests';
-import type { WhyANewAppBuild } from '../../../render/appBuild';
+import type { SplitJob } from '../uploadOrReuseBuildsAndRunTests';
+import type { WhyANewAppBuild } from '../../../render';
 import type { Options, PushCredential } from '../../../types';
 import { THIS_COMMAND } from '../constants';
 import type { StagedGateRefusal } from '../stagedGateRefusal';
 import { printPlatformRowInALog } from '../platformRows';
 import { buildApps } from './buildApps';
-import {
-  type BuildFlags,
-  type BuildSettings,
-  DEFAULT_EAS_PROFILE,
-  readBuildSettings,
-} from './buildSettings';
 import { ciRunKey } from './ciRun';
 import { easRun } from './easRun';
 import type { AppBuildAccount } from './pushFacts';
@@ -140,7 +134,6 @@ export async function buildThenPush({
     settings,
     fingerprints,
     cacheDirFlag: passedOptions.buildCache,
-    parallelBuildsFlag: passedOptions.parallelBuilds,
     command: 'test',
     project: {
       teamId: commandParams.credential.teamId,

@@ -23,20 +23,20 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import type { Platform } from '@sherlo/api-types';
-import { SHERLO_BUILD_FOR_PUSH } from '../commands/test/constants';
-import { ANDROID_REQUIRED_ABIS } from '../constants';
+import { SHERLO_BUILD_FOR_PUSH, ANDROID_REQUIRED_ABIS } from '../constants';
 import {
   buildLogPath,
   DEFAULT_ANDROID_TASK,
   DEFAULT_EAS_PROFILE,
-} from '../commands/test/appBuild/buildSettings';
-import { makeProjectSherloFolder } from '../commands/test/appBuild/cacheFolder';
-import { hashNativeFolderFiles } from '../helpers/fingerprint/baseFingerprint';
-import { withTheMachineEnv } from '../helpers/fingerprint/deterministicEnv';
-import findGitRoot from '../helpers/findGitRoot';
-import { installedPodsAreCurrent, readTextIfThere } from '../helpers/installedPods';
-import { readProjectJson } from '../helpers/projectJson';
-import getSizeInMB from '../helpers/uploadOrPrintBinaryReuse/uploadBuild/getSizeInMB';
+  hashNativeFolderFiles,
+  withTheMachineEnv,
+  findGitRoot,
+  installedPodsAreCurrent,
+  readTextIfThere,
+  readProjectJson,
+  getSizeInMB,
+} from '../helpers';
+import { makeProjectSherloFolder } from './projectSherloFolder';
 import {
   gradleWrapperIn,
   javaMajorVersionIn,
@@ -60,13 +60,13 @@ import {
 import type { NativeFolderFile } from './serverCalls';
 
 /** The build tools a platform needs on the machine, apart from Java, whose version matters too. */
-export type BuildTool = 'android-sdk' | 'xcode';
+type BuildTool = 'android-sdk' | 'xcode';
 
 /** The operating systems the tool tells apart for building. */
-export type HostSystem = 'macos' | 'linux' | 'windows';
+type HostSystem = 'macos' | 'linux' | 'windows';
 
 /** What one compile came to. */
-export type CompiledApp =
+type CompiledApp =
   | {
       ok: true;
       /** Where the app build was written. */
@@ -304,7 +304,7 @@ async function withGradleProgressOnCI<T>(logPath: string, running: Promise<T>): 
 const AUTOLINKING_ANSWER_PATH = 'android/build/generated/autolinking/autolinking.json';
 
 /** Runs a program with its output appended to a log file, and answers its exit code. */
-export type RunProcess = (params: {
+type RunProcess = (params: {
   command: string;
   args: string[];
   cwd: string;
@@ -945,7 +945,7 @@ export type PosedAppBuild = {
  * EAS. Which of them the run reaches is the shipped code's decision; a pose that states a build
  * the run never asked for is reported, and one the run asked for and the pose left out is refused.
  */
-export type PosedPlatformBuild =
+type PosedPlatformBuild =
   | {
       /** The cache held this platform's app build: the path it answered with. */
       cached: string;
@@ -977,9 +977,9 @@ export type PosedPlatformBuild =
     };
 
 /** A question the pose could not answer, and the reason - recorded the way an unscripted call is. */
-export type UnansweredBuild = { call: string; problem: string };
+type UnansweredBuild = { call: string; problem: string };
 
-export type PosedAppBuilder = AppBuilder & {
+type PosedAppBuilder = AppBuilder & {
   /** Every question the pose could not answer, in the order they were asked. */
   refusals(): UnansweredBuild[];
 };

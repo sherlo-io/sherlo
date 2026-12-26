@@ -4,7 +4,7 @@
  * output written to setup's log file.
  */
 import fs from 'fs';
-import runShellCommand from '../helpers/runShellCommand';
+import { runShellCommand } from '../helpers';
 import {
   installFailure,
   storybookInstallFailure,

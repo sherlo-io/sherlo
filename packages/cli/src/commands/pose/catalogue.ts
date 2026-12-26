@@ -15,7 +15,7 @@
  */
 import fs from 'fs';
 import path from 'path';
-import { runPose } from './pose';
+import { runPose } from './poseOfTheCli';
 import { formatRefusals } from './poseProblems';
 import { readPoseDocument } from './readPose';
 

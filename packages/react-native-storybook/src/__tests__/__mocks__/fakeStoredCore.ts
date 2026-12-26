@@ -1,19 +1,22 @@
 /**
  * A fake stored core and the package storage holding it, for the tests of the pin and of the pack
- * (sealedCorePin.test.ts, sealedCorePackaging.test.ts): none needs a token or the network.
+ * (release/pack.test.ts): none needs a token or the network.
  */
 import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { coreFingerprint } from '../../../scripts/storedCore.js';
 import { seamThisSdkSpeaks } from './fakeSealedCore';
 
 export { seamThisSdkSpeaks };
 
+const { coreFingerprint } = require('../../../scripts/storedCore.js') as {
+  coreFingerprint: (files: Array<{ path: string; sha256: string }>) => string;
+};
+
 // packages/react-native-storybook root: this file is at src/__tests__/__mocks__/.
 const SDK_ROOT = path.resolve(__dirname, '..', '..', '..');
 export const SEAM_FILE = path.join(SDK_ROOT, 'src', 'sealedCore', 'seam.ts');
-const LOADER_FILE = path.join(SDK_ROOT, 'src', 'sealedCore', 'loadSealedCore.ts');
+const LOADER_FILE = path.join(SDK_ROOT, 'src', 'coreLoading', 'loadSealedCore.ts');
 const PIN_FIELDS = ['version', 'fingerprint', 'runnerSha', 'sourceTree', 'seamHash'];
 export const ANDROID_ABIS = ['arm64-v8a', 'armeabi-v7a', 'x86', 'x86_64'];
 
@@ -33,7 +36,7 @@ export function sha256(bytes: Buffer | string): string {
 }
 
 /** The JS core of a fake core: the header line a real one starts with, naming `seam`. */
-export function fakeCoreSource(seam: number): string {
+function fakeCoreSource(seam: number): string {
   return `// sherlo-core {"version":"2.0.9","seam":${seam}}\nfake core code`;
 }
 
@@ -60,7 +63,7 @@ export function fakeCoreFiles(seam = seamThisSdkSpeaks()): Map<string, Buffer> {
   );
 }
 
-/** The manifest sherlo-runner would store beside the files. */
+/** The manifest stored beside the files. */
 export function manifestOf(
   files: Map<string, Buffer>,
   seamHash = sha256(fs.readFileSync(SEAM_FILE))
@@ -116,6 +119,7 @@ export function fillFakeSdkPinnedTo(
   fs.writeFileSync(path.join(sdkRoot, 'sherlo-core.json'), JSON.stringify(pin));
   fs.mkdirSync(path.join(sdkRoot, 'src', 'sealedCore'), { recursive: true });
   fs.copyFileSync(SEAM_FILE, path.join(sdkRoot, 'src', 'sealedCore', 'seam.ts'));
-  fs.copyFileSync(LOADER_FILE, path.join(sdkRoot, 'src', 'sealedCore', 'loadSealedCore.ts'));
+  fs.mkdirSync(path.join(sdkRoot, 'src', 'coreLoading'), { recursive: true });
+  fs.copyFileSync(LOADER_FILE, path.join(sdkRoot, 'src', 'coreLoading', 'loadSealedCore.ts'));
   return sdkRoot;
 }

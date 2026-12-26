@@ -1,6 +1,6 @@
 import type sdkClient from '@sherlo/sdk-client';
-import requestGitHubIdToken from '../helpers/getValidatedCommandParams/validateCommandParams/requestGitHubIdToken';
-import type { GitHubIdTokenTrade } from './serverCalls';
+import requestGitHubIdToken from './requestGitHubIdToken';
+import type { GitHubIdTokenTrade } from './gitHubIdTokenTrade';
 
 /**
  * The live sign-in through GitHub: asks GitHub for the job's ID token, trades it with the service,

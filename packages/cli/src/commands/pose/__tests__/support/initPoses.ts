@@ -4,7 +4,7 @@
  */
 import fs from 'fs';
 import path from 'path';
-import type { CommandPose } from '../../../../seams/commandPose';
+import type { CommandPose } from '../../../../seams';
 import { POSES_ROOT } from '../../catalogue';
 import { readPoseDocument } from '../../readPose';
 

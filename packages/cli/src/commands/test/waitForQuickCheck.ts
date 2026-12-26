@@ -8,19 +8,24 @@
  * then is the service's to finish, and the row prints from the last answer it gave.
  */
 import type { Platform } from '@sherlo/api-types';
-import type { BuildStatus } from '../../helpers/buildStatusRequest';
-import { hasDiffScopeNumbers, renderDiffScopeLines } from '../../render/diffScopeLines';
-import type { PlatformCapture } from '../../render/testSteps';
-import { serverCalls, type DiffScopeNumbers, type OpenBuildAnswer } from '../../seams/serverCalls';
-import { surroundings } from '../../seams/surroundings';
-import { whileShowing } from '../shared/terminal';
-import { countScenesIn, countStoriesIn, type ValidatedModuleManifest } from './readModuleManifest';
+import type { BuildStatus } from '../../helpers';
+import { hasDiffScopeNumbers, renderDiffScopeLines, type PlatformCapture } from '../../render';
+import {
+  serverCalls,
+  type OpenBuildAnswer,
+  surroundings,
+  whileShowing,
+  countScenesIn,
+  countStoriesIn,
+  type ValidatedModuleManifest,
+} from '../../seams';
+import type { DiffScopeNumbers } from '../../types';
 
 /** The longest the command line waits for the quick check, in seconds. */
-export const QUICK_CHECK_WAIT_LIMIT_SECONDS = 120;
+const QUICK_CHECK_WAIT_LIMIT_SECONDS = 120;
 
 /** The one line shown while the command waits. */
-export const QUICK_CHECK_WAITING_WORDS = 'Checking which stories may look different';
+const QUICK_CHECK_WAITING_WORDS = 'Checking which stories may look different';
 
 const SECONDS_BETWEEN_ASKS = 3;
 

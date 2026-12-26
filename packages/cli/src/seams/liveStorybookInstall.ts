@@ -16,12 +16,16 @@ import {
   STORYBOOK_VERSIONS,
 } from '../constants';
 import type { AsyncStorageRelease } from './asyncStorageRelease';
-import { findInstalledPackageJsonPath } from '../commands/init/requirements/findPackageJsonPaths';
-import getPackageVersion from '../commands/init/requirements/getPackageVersion';
-import rootRegistration from '../commands/init/steps/rootRegistration';
-import { firstExistingFile, NEWEST_STORYBOOK_FOLDER } from '../commands/init/steps/storybookFolder';
-import isPackageVersionCompatible, { hasCoreVersion } from '../helpers/isPackageVersionCompatible';
-import { declaredDependencies, dependsOnExpo, readProjectJson } from '../helpers/projectJson';
+import getPackageVersion, { findInstalledPackageJsonPath } from './getPackageVersion';
+import rootRegistration from './rootRegistration';
+import { firstExistingFile, NEWEST_STORYBOOK_FOLDER } from './storybookFolder';
+import {
+  isPackageVersionCompatible,
+  hasCoreVersion,
+  declaredDependencies,
+  dependsOnExpo,
+  readProjectJson,
+} from '../helpers';
 import { runInstall } from './liveInstall';
 import {
   ASYNC_STORAGE_PACKAGE,

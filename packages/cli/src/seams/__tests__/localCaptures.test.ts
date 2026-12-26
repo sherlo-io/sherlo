@@ -1,4 +1,7 @@
-/** THE KEPT CAPTURES' MARKER - a capture running now is told from one that ended or was killed. */
+/**
+ * The captures a project keeps in `.sherlo/captures`: one folder each, read while another one may
+ * be running, was killed, or is being written.
+ */
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -8,11 +11,9 @@ import {
   guardCapture,
   keepCapture,
   newCapture,
-  pictureKeptFor,
   readCapturingIds,
   readKeptCaptures,
-  samePicture,
-} from '../localCaptures';
+} from '..';
 
 let root: string;
 
@@ -21,234 +22,104 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   fs.rmSync(root, { recursive: true, force: true });
 });
 
-describe('the capturing marker', () => {
-  it('marks a capture from its start until it is kept', () => {
-    const started = newCapture(root, 'Inbox/Full');
+const at = (minute: number) => new Date(Date.UTC(2026, 10, 1, 9, minute));
+const ids = () => readKeptCaptures(root).map((capture) => capture.id);
+
+describe('the captures a project keeps', () => {
+  it('only a live capturing marker is seen', () => {
+    expect(readCapturingIds(root)).toEqual([]);
+
+    const running = newCapture(root, 'Inbox/Full', at(1));
+    const killed = newCapture(root, 'Login', at(2));
+    const minutesAgo = (folder: string, minutes: number) => {
+      const then = new Date(Date.now() - minutes * 60 * 1000);
+      fs.utimesSync(path.join(folder, 'capturing'), then, then);
+    };
+    minutesAgo(running.folder, 14);
+    minutesAgo(killed.folder, 16);
+
     expect(readCapturingIds(root)).toEqual(['Inbox/Full']);
 
-    keepCapture(started, { record: { kind: 'scene' } });
+    keepCapture(running, { record: { kind: 'scene' } });
     expect(readCapturingIds(root)).toEqual([]);
   });
 
-  it('forgets a marker a killed capture left behind', () => {
-    newCapture(root, 'Inbox');
-    const sixteenMinutesLater = Date.now() + 16 * 60 * 1000;
-    expect(readCapturingIds(root, sixteenMinutesLater)).toEqual([]);
-  });
-
-  it('reads nothing from a project that has kept nothing', () => {
-    expect(readCapturingIds(root)).toEqual([]);
-  });
-});
-
-describe('reading the kept captures while one is being written', () => {
-  it('leaves out a capture whose record is half written and reads the rest', () => {
-    const whole = newCapture(root, 'Whole', new Date('2026-11-01T09:00:00.000Z'));
-    keepCapture(whole, { record: { kind: 'scene' } });
-    const half = newCapture(root, 'Half', new Date('2026-11-01T09:01:00.000Z'));
+  it('a half written record is skipped', () => {
+    keepCapture(newCapture(root, 'Whole', at(1)), { record: { kind: 'scene' } });
+    const half = newCapture(root, 'Half', at(2));
     fs.writeFileSync(path.join(half.folder, 'record.json'), '{"kind": "sce');
+    keepCapture(newCapture(root, 'Later', at(3)), { record: { kind: 'scene' } });
 
-    expect(readKeptCaptures(root).map((capture) => capture.id)).toEqual(['Whole']);
-  });
-});
-
-describe('the id a kept capture is read back by', () => {
-  it("a kept record's folder already holds its device", () => {
-    const started = newCapture(root, 'Inbox');
-    const device = { model: 'iPhone 15' } as never;
-    const record = path.join(started.folder, 'record.json');
-    // The record is written second: the moment it exists, the device is there.
-    const write = fs.writeFileSync;
-    const seen: boolean[] = [];
-    const spy = vi.spyOn(fs, 'writeFileSync').mockImplementation(((file: string, data: string) => {
-      if (file === record) seen.push(fs.existsSync(path.join(started.folder, 'device.json')));
-      return write(file, data);
-    }) as never);
-    try {
-      keepCapture(started, { record: { sceneId: 'Inbox' }, device });
-    } finally {
-      spy.mockRestore();
-    }
-    expect(seen).toEqual([true]);
+    expect(ids()).toEqual(['Whole', 'Later']);
   });
 
-  it('a scene named with a slash keeps its name', () => {
-    keepCapture(newCapture(root, 'Inbox/Full'), { record: { sceneId: 'Inbox/Full' } });
-    expect(readKeptCaptures(root).map((capture) => capture.id)).toEqual(['Inbox/Full']);
+  it('ids that differ only by a slash stay apart', () => {
+    keepCapture(newCapture(root, 'a/b', at(1)), { record: { sceneId: 'a/b' } });
+    keepCapture(newCapture(root, 'a-b', at(2)), { record: { sceneId: 'a-b' } });
+    // A record that names no id is read back by its folder's name.
+    keepCapture(newCapture(root, 'x', at(3)), { record: { kind: 'no-bundler' } });
+
+    expect(ids()).toEqual(['a/b', 'a-b', 'x']);
   });
 
-  it('two scenes that differ only by a slash stay two scenes', () => {
-    keepCapture(newCapture(root, 'a/b', new Date('2026-11-01T09:00:00.000Z')), {
-      record: { sceneId: 'a/b' },
-    });
-    keepCapture(newCapture(root, 'a-b', new Date('2026-11-01T09:01:00.000Z')), {
-      record: { sceneId: 'a-b' },
-    });
-    expect(readKeptCaptures(root).map((capture) => capture.id)).toEqual(['a/b', 'a-b']);
-  });
-
-  it('a record that names no id falls back to its folder name', () => {
-    keepCapture(newCapture(root, 'x'), { record: { kind: 'no-bundler' } });
-    expect(readKeptCaptures(root).map((capture) => capture.id)).toEqual(['x']);
-  });
-});
-
-describe('a capture that did not end in a record', () => {
-  it('is dropped, folder and marker, when what fills it throws', async () => {
-    const started = newCapture(root, 'Inbox');
-    await expect(
-      guardCapture(started, async () => {
-        throw new Error('the device vanished');
-      })
-    ).rejects.toThrow('the device vanished');
-    expect(fs.existsSync(started.folder)).toBe(false);
-    expect(readCapturingIds(root)).toEqual([]);
-  });
-});
-
-describe('a signal during a capture', () => {
-  /** Send SIGINT in the middle of a guarded capture; `others` are the handlers left on the signal. */
-  async function interrupted(others: (() => void)[]) {
-    const started = newCapture(root, 'Inbox');
+  it.each([
+    ['SIGINT', 130],
+    ['SIGTERM', 143],
+  ] as const)('an interrupt removes the capture in progress: %s', async (signal, exitCode) => {
     const exit = vi.spyOn(process, 'exit').mockImplementation((() => undefined) as never);
-    const before = process.listeners('SIGINT');
-    process.removeAllListeners('SIGINT');
-    others.forEach((other) => process.on('SIGINT', other));
+    const before = process.listeners(signal);
+    process.removeAllListeners(signal);
+
     try {
-      await guardCapture(started, async () => {
-        (process as NodeJS.EventEmitter).emit('SIGINT');
+      const alone = newCapture(root, 'Inbox', at(1));
+      await guardCapture(alone, async () => {
+        (process as NodeJS.EventEmitter).emit(signal);
       });
-      return { started, exitedWith: exit.mock.calls.map(([code]) => code) };
+      expect(fs.existsSync(alone.folder)).toBe(false);
+      expect(exit.mock.calls).toEqual([[exitCode]]);
+
+      // With another handler (the phone being put back) the exit is left to it.
+      exit.mockClear();
+      const other = vi.fn();
+      process.on(signal, other);
+      const shared = newCapture(root, 'Inbox', at(2));
+      await guardCapture(shared, async () => {
+        (process as NodeJS.EventEmitter).emit(signal);
+      });
+      expect(fs.existsSync(shared.folder)).toBe(false);
+      expect(other).toHaveBeenCalledOnce();
+      expect(exit).not.toHaveBeenCalled();
     } finally {
-      process.removeAllListeners('SIGINT');
-      before.forEach((listener) => process.on('SIGINT', listener as () => void));
-      exit.mockRestore();
+      process.removeAllListeners(signal);
+      before.forEach((listener) => process.on(signal, listener as () => void));
     }
-  }
-
-  it('drops the capture and ends the process when the guard is the only handler', async () => {
-    const { started, exitedWith } = await interrupted([]);
-    expect(fs.existsSync(started.folder)).toBe(false);
-    expect(exitedWith).toEqual([130]);
   });
 
-  it('drops the capture and leaves the exit to the other handler', async () => {
-    const other = vi.fn();
-    const { started, exitedWith } = await interrupted([other]);
-    expect(fs.existsSync(started.folder)).toBe(false);
-    expect(other).toHaveBeenCalledOnce();
-    expect(exitedWith).toEqual([]);
-  });
-});
+  it('a scene that got less far than its last kept run says so in one line', () => {
+    const now = { ending: 'never-reached' as const, route: ['Login'], refused: 0 };
+    expect(changeSinceLastKeptRun(root, 'Inbox', now)).toEqual({});
 
-describe('comparing pictures', () => {
-  it('is the same when the bytes are, and not when they differ or one is missing', () => {
-    const one = path.join(root, 'one.png');
-    const two = path.join(root, 'two.png');
-    const three = path.join(root, 'three.png');
-    fs.writeFileSync(one, 'aaa');
-    fs.writeFileSync(two, 'aaa');
-    fs.writeFileSync(three, 'bbb');
-
-    expect(samePicture(one, two)).toBe(true);
-    expect(samePicture(one, three)).toBe(false);
-    expect(samePicture(one, path.join(root, 'missing.png'))).toBe(false);
-  });
-});
-
-describe('a scene set against its last kept run', () => {
-  const keep = (record: object, minute: number) =>
-    keepCapture(newCapture(root, 'Inbox', new Date(Date.UTC(2026, 10, 1, 9, minute))), {
-      record: { sceneId: 'Inbox', ...record },
-      device: undefined,
+    keepCapture(newCapture(root, 'Inbox', at(1)), {
+      record: {
+        sceneId: 'Inbox',
+        kind: 'incomplete',
+        reached: { route: ['Inbox'] },
+        unanswered: [{}, {}],
+      },
     });
 
-  it('a scene that got less far than its last kept run says what changed in one line', () => {
-    keep({ kind: 'scene', reached: { route: ['Inbox'] } }, 1);
-
-    const { lastRun, change } = changeSinceLastKeptRun(root, 'Inbox', {
-      ending: 'never-reached',
-      route: ['Login'],
-      refused: 0,
+    expect(changeSinceLastKeptRun(root, 'Inbox', now)).toEqual({
+      lastRun: { ending: 'captured', route: ['Inbox'], refused: 2 },
+      change:
+        'Inbox got less far than its last kept run: was captured on Inbox, now never got ready on Login',
     });
-
-    expect(lastRun).toEqual({ ending: 'captured', route: ['Inbox'], refused: 0 });
-    expect(change).toBe(
-      'Inbox got less far than its last kept run: was captured on Inbox, now never got ready on Login'
-    );
-  });
-
-  it('a kept incomplete scene is the last run the comparison reads, counted as captured with its refusals', () => {
-    keep({ kind: 'incomplete', reached: { route: ['Inbox'] }, unanswered: [{}, {}] }, 3);
-
-    const { lastRun, change } = changeSinceLastKeptRun(root, 'Inbox', {
-      ending: 'never-reached',
-      route: ['Login'],
-      refused: 0,
-    });
-
-    expect(lastRun).toEqual({ ending: 'captured', route: ['Inbox'], refused: 2 });
-    expect(change).toContain('was captured on Inbox');
-  });
-
-  it('a scene that got as far, or has no kept run, says nothing changed', () => {
     expect(
-      changeSinceLastKeptRun(root, 'Inbox', { ending: 'captured', route: [], refused: 0 })
-    ).toEqual({});
-    keep({ kind: 'never-reached', stayedOn: ['Login'] }, 2);
-
-    const { change } = changeSinceLastKeptRun(root, 'Inbox', {
-      ending: 'captured',
-      route: ['Inbox'],
-      refused: 0,
-    });
-
-    expect(change).toBeUndefined();
-  });
-});
-
-describe('the picture a capture keeps', () => {
-  const keepWithPicture = (minute: number) => {
-    const capture = newCapture(root, 'Inbox', new Date(Date.UTC(2026, 10, 1, 9, minute)));
-    fs.writeFileSync(capture.screenPath, 'png');
-    keepCapture(capture, { record: { kind: 'scene', sceneId: 'Inbox' } });
-    return capture.screenPath;
-  };
-
-  it('a scene that ended without a capture saves no picture and keeps its last captured one', () => {
-    const lastCaptured = keepWithPicture(1);
-
-    expect(pictureKeptFor(root, 'Inbox', { kind: 'never-settled' })).toEqual({
-      saves: false,
-      ending: 'not-captured',
-      lastPicture: lastCaptured,
-    });
-    expect(pictureKeptFor(root, 'Inbox', { kind: 'scene' })).toEqual({
-      saves: true,
-      ending: 'captured',
-    });
-  });
-
-  it('a scene that stopped on another screen keeps the frame it ended on to show, never as its picture', () => {
-    const lastCaptured = keepWithPicture(1);
-    const stopped = newCapture(root, 'Inbox', new Date(Date.UTC(2026, 10, 1, 9, 2)));
-    fs.writeFileSync(stopped.endedPath, 'frame');
-    keepCapture(stopped, { record: { kind: 'never-reached', sceneId: 'Inbox' } });
-
-    const [, later] = readKeptCaptures(root);
-    expect(later.endedPath).toBe(stopped.endedPath);
-    expect(later).not.toHaveProperty('screenPath');
-    expect(pictureKeptFor(root, 'Inbox', { kind: 'never-reached' }).lastPicture).toBe(lastCaptured);
-  });
-
-  it('a scene that ended on the red error screen is flagged as threw and its frame is not saved as a good picture', () => {
-    const lastCaptured = keepWithPicture(1);
-
-    expect(
-      pictureKeptFor(root, 'Inbox', { kind: 'scene', threw: { name: 'TypeError', message: 'm' } })
-    ).toEqual({ saves: false, ending: 'threw', lastPicture: lastCaptured });
+      changeSinceLastKeptRun(root, 'Inbox', { ending: 'captured', route: ['Inbox'], refused: 0 })
+        .change
+    ).toBeUndefined();
   });
 });

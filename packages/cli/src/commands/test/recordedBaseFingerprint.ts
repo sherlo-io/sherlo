@@ -40,23 +40,12 @@ import {
   computeBaseFingerprint,
   type BaseFingerprintResult,
   type BaseFingerprints,
-} from '../../helpers/fingerprint';
-import type { BaseFingerprintPreimage } from '../../helpers/fingerprint/baseFingerprint';
-import { digestDirectory } from '../../helpers/fingerprint/digestDirectory';
-import { sha256OfBuffer } from '../../helpers/sha256OfBuffer';
+  type BaseFingerprintPreimage,
+  digestDirectory,
+  sha256OfBuffer,
+} from '../../helpers';
+import type { RecordedBaseFingerprint } from './baseFingerprintRecord';
 import { parseBundleSidecar, sidecarFileName } from './bundleSidecar';
-
-export type RecordedBaseFingerprint = {
-  hash: string;
-  /** The version-suppressed `@expo/fingerprint` hash the base was built on. */
-  nativeFingerprint: string;
-  /** The checkout files the fingerprint depends on, and their digest at emit. */
-  nativeInputs: {
-    /** Project-relative paths, sorted; a directory stands for its whole tree. */
-    paths: string[];
-    digest: string;
-  };
-};
 
 /**
  * The app config files the resolved Expo config is evaluated from. Listed
@@ -98,7 +87,7 @@ export function recordBaseFingerprint(
  * The checkout paths the fingerprint was computed over: every file and dir source
  * outside node_modules, every lockfile, and the app config files that exist.
  */
-export function nativeInputPaths(preimage: BaseFingerprintPreimage, projectRoot: string): string[] {
+function nativeInputPaths(preimage: BaseFingerprintPreimage, projectRoot: string): string[] {
   const paths = new Set<string>();
 
   for (const source of preimage.nativeSources) {

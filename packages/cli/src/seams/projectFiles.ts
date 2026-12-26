@@ -22,13 +22,13 @@ import os from 'os';
 import path from 'path';
 
 /** Where the project a command runs against lives. */
-export type ProjectFiles = {
+type ProjectFiles = {
   /** The folder every relative path the command is given resolves from. */
   root(): string;
 };
 
 /** The shipped answer: the folder the user is standing in. */
-export const liveProjectFiles: ProjectFiles = {
+const liveProjectFiles: ProjectFiles = {
   root: () => process.cwd(),
 };
 
@@ -67,7 +67,7 @@ export function writePosedFile(filePath: string, content: PosedFiles[string]): v
 }
 
 /** A folder laid out from a pose's `files`, plus the two things a posed run needs to know about it. */
-export type PosedProjectFiles = ProjectFiles & {
+type PosedProjectFiles = ProjectFiles & {
   /** The temporary folder the files were laid out in, which a working folder sits inside. */
   layoutRoot(): string;
   /** Delete the temporary folder. */

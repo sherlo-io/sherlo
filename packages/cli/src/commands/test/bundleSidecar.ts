@@ -32,15 +32,23 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { Platform } from '@sherlo/api-types';
-import type { GateMetadataInput } from '../../helpers/fingerprint/gateMetadata';
-import { sha256OfBuffer } from '../../helpers/sha256OfBuffer';
-import getPackageVersion from '../../commands/init/requirements/getPackageVersion';
-import { readBundledSdkProtocolVersion, toBaseSemver } from './readBundledSdkProtocolVersion';
-import { getExpoSdkVersion, type BundleFormat } from './buildBundle';
-import { findLockfile, readLockfilePackages, type PackageVersions } from './lockfilePackages';
-import type { RecordedBaseFingerprint } from './recordedBaseFingerprint';
+import {
+  type GateMetadataInput,
+  sha256OfBuffer,
+  toBaseSemver,
+  findLockfile,
+  readLockfilePackages,
+  type PackageVersions,
+} from '../../helpers';
+import {
+  getPackageVersion,
+  readBundledSdkProtocolVersion,
+  getExpoSdkVersion,
+  type BundleFormat,
+} from '../../seams';
+import type { RecordedBaseFingerprint } from './baseFingerprintRecord';
 
-export type { PackageVersions } from './lockfilePackages';
+export type { PackageVersions } from '../../helpers';
 
 // ---------------------------------------------------------------------------
 // Schema
@@ -74,7 +82,7 @@ export type DependencyClosureSource =
   | 'node_modules'
   | 'package.json';
 
-export type DependencyClosure = {
+type DependencyClosure = {
   source: DependencyClosureSource;
   hash: string;
   /**
@@ -136,7 +144,7 @@ export type AppSourceFileDigest = {
  * bundler the file does not exist - so its BYTES can never be the thing compared.
  * Its inputs can: they are ordinary tracked files on both machines.
  */
-export type GeneratedFile = {
+type GeneratedFile = {
   /** Which generator wrote the file - `storybook-requires` today. */
   generatedBy: string;
   /** Project-relative paths of the files the generator read, sorted. */
@@ -299,7 +307,7 @@ export function readProjectIdentity(projectRoot: string): SidecarProjectIdentity
  * several (a monorepo can resolve two Metro versions; both shape the bundle), or
  * null when the closure has no per-package pre-image or does not list it.
  */
-export function resolvedPackageVersion(closure: DependencyClosure, name: string): string | null {
+function resolvedPackageVersion(closure: DependencyClosure, name: string): string | null {
   const versions = closure.packages?.find((pkg) => pkg.name === name)?.versions;
   return versions && versions.length > 0 ? versions.join(', ') : null;
 }
@@ -360,8 +368,8 @@ export function computeDependencyClosure(projectRoot: string): DependencyClosure
   try {
     const pkg = JSON.parse(fs.readFileSync(path.join(projectRoot, 'package.json'), 'utf8'));
     const merged: Record<string, unknown> = {
-      ...(pkg?.dependencies ?? {}),
-      ...(pkg?.devDependencies ?? {}),
+      ...pkg?.dependencies,
+      ...pkg?.devDependencies,
     };
     declared = Object.keys(merged)
       .sort()
@@ -720,10 +728,6 @@ export function parseBundleSidecar(
 // Hashing
 // ---------------------------------------------------------------------------
 
-export function sha256OfString(value: string): string {
+function sha256OfString(value: string): string {
   return crypto.createHash('sha256').update(value).digest('hex');
-}
-
-export function sha256OfFile(filePath: string): string {
-  return sha256OfBuffer(fs.readFileSync(filePath));
 }

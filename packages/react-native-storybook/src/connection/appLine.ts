@@ -29,9 +29,9 @@ import type {
 import { bundlerOrigin } from '../bundlerOrigin';
 import { BUNDLER_LINE_PATH } from '../constants';
 import { JS_MODULE_VERSION } from '../sdk-compatibility.json';
-import { SHERLO_PROTOCOL_VERSION } from '../sealedCore/seam';
+import { SHERLO_PROTOCOL_VERSION } from '../sealedCore';
 import SherloModule from '../SherloModule';
-import TurboModule from '../specs/NativeSherloModule';
+import TurboModule from '../specs';
 
 /**
  * The event native code raises for each message the connection brings, with its JSON. The
@@ -118,7 +118,7 @@ export function sendAndAwaitAnswer<AnswerAction extends MessageFromTheLineToTheA
 }
 
 /** Ask native code to open the connection to `address`, the bundler's Sherlo address. */
-export function dialBundler(address: string): void {
+function dialBundler(address: string): void {
   if (typeof nativeModule?.dialBundler !== 'function') return;
   nativeModule.dialBundler(address);
 }
@@ -151,9 +151,4 @@ export function startTheLine(): void {
     stopWaitingForAnAnswer();
     logTheLine(`answered: ${heard.action}`);
   });
-}
-
-export function __resetForTests(): void {
-  hasStarted = false;
-  waitingForTheLine = [];
 }

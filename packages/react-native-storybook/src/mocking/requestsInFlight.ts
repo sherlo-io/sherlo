@@ -29,8 +29,3 @@ export function requestStarted(request: RequestInFlight): () => void {
 export function requestsInFlight(): RequestInFlight[] {
   return [...inFlight].map((entry) => entry.request);
 }
-
-/** Test-only: forget every request, the way a fresh boot has none. */
-export function __resetRequestsInFlightForTests(): void {
-  inFlight.clear();
-}

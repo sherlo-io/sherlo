@@ -7,9 +7,8 @@
  */
 import fs from 'fs';
 import path from 'path';
-import toPosixPath from '../../../helpers/toPosixPath';
-import { readProjectJson } from '../../../helpers/projectJson';
-import type { NodeSetup } from '../../../render/initWorkflow';
+import { toPosixPath, readProjectJson } from '../../../helpers';
+import type { NodeSetup } from '../../../render';
 
 const NODE_PIN_FILES = ['.nvmrc', '.node-version'];
 

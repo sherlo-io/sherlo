@@ -3,7 +3,7 @@
  *
  * Pure, like everything under ./: the scene's record in, a yes or no out.
  */
-import type { SceneLeft } from './capturedScene';
+import type { SceneLeft } from './sceneTypes';
 import type { SceneStop } from './sceneStop';
 
 /** Whether anything in the record explains why a scene stopped, so the stock sign-in hint stays out of the way. */

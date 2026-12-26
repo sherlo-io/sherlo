@@ -2,7 +2,8 @@ import { Platform } from '@sherlo/api-types';
 import fg from 'fast-glob';
 import fs from 'fs';
 import { join } from 'path';
-import { getCwd, getErrorWithCustomMessage, throwError } from '../../../../helpers';
+import { getCwd } from '../../../../seams';
+import { getErrorWithCustomMessage, throwError } from '../../../../helpers';
 
 /**
  * WHERE EAS LEFT THE APP BUILD, read the way EAS itself reads it: a profile's `applicationArchivePath` is a path OR A PATTERN

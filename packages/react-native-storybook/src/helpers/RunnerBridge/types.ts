@@ -7,13 +7,13 @@ import type {
   LoadEventMessage,
   RequestSnapshotProtocolItem,
   StartMessage,
-} from '../../sealedCore/seam';
+} from '../../sealedCore';
 
 /**
  * A story's picture request as it goes to the runner: the seam's, which carries what the real phone
  * did for the story; none on a phone that cannot record (old architecture).
  */
-export type RequestSnapshotWithRecording = RequestSnapshotProtocolItem;
+type RequestSnapshotWithRecording = RequestSnapshotProtocolItem;
 
 export type AppProtocolItem =
   | LoadEventMessage

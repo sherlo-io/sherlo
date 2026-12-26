@@ -1,7 +1,7 @@
 /**
  * THE ONE ALGORITHM: derive the real-format module manifest from a sim world,
- * exactly as Metro's serializer derives one from source (sim-mode design
- * section 1). The server never learns a second manifest format -
+ * exactly as Metro's serializer derives one from source.
+ * The server never learns a second manifest format -
  * readModuleManifest / computeDiffScopeDecision run unchanged on what this
  * produces.
  *
@@ -48,8 +48,8 @@
  *   what the server's normalizeManifestPath would produce anyway.
  */
 import crypto from 'crypto';
-import stableStringify from '../../helpers/stableStringify';
-import type { ValidatedModuleManifest } from './readModuleManifest';
+import { stableStringify } from '../../helpers';
+import type { ValidatedModuleManifest } from '../../seams';
 import type { SimModule, SimWorld } from './simWorld';
 
 /**
@@ -57,7 +57,7 @@ import type { SimModule, SimWorld } from './simWorld';
  * fingerprints no toolchain produced; what matters is that every derivation
  * emits the SAME header bytes, so two sim manifests are always comparable.
  */
-export const SIM_MANIFEST_HEADER = {
+const SIM_MANIFEST_HEADER = {
   metroVersion: 'sim',
   babelConfigDigest: 'sim',
   envDigest: 'sim',
@@ -65,7 +65,7 @@ export const SIM_MANIFEST_HEADER = {
 };
 
 /** Same version the Metro serializer emits - the server type-checks it as a number. */
-export const SIM_MANIFEST_VERSION = 1;
+const SIM_MANIFEST_VERSION = 1;
 
 /**
  * A derived sim manifest: the module-manifest sidecar shape (so everything
@@ -73,7 +73,7 @@ export const SIM_MANIFEST_VERSION = 1;
  * exactly like an emitted one), with the parsed fields typed precisely since
  * this producer, unlike the sidecar reader, KNOWS what it wrote.
  */
-export type SimModuleManifest = ValidatedModuleManifest & {
+type SimModuleManifest = ValidatedModuleManifest & {
   parsed: {
     version: number;
     header: typeof SIM_MANIFEST_HEADER;

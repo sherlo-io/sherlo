@@ -1,6 +1,6 @@
-import { send } from '../../../connection/appLine';
+import { send } from '../../../connection';
 import SherloModule from '../../../SherloModule';
-import type { LogFn } from '../../../sealedCore/seam';
+import type { LogFn } from '../../../sealedCore';
 import { pushAppLogLine } from '../captureLogSink';
 
 /** Form one log line, and send it over the connection. Outside testing mode, nothing happens. */

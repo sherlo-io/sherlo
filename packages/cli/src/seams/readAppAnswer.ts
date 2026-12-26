@@ -3,36 +3,10 @@
  * scene road (liveScene) use to take a list of strings or a list of unanswered requests off the
  * wire. They live apart so the two roads can share them without importing each other.
  */
-import type { RefusedRequest } from '../../../react-native-storybook/src/mocking/refusedRequest';
 import { UNUSED_FAKE_LINE } from '../../../react-native-storybook/src/mocking/unusedFakeLine';
-import type { SceneLeft } from '../render/capturedScene';
+import type { AnswerFinding, LikelyCause, SceneLeft, UnansweredRequest } from '../render';
 import { readAppError } from './appError';
 import { keepStrings } from './appLog';
-
-/**
- * A request that no mock answered; the app lists it whether the story refused it or let it through.
- * The details are what a discover capture sends (masked, never a whole body); a story record keeps none.
- */
-export type UnansweredRequest = RefusedRequest & {
-  /** The npm package whose code made the request, when the app's call stack names one. */
-  library?: string;
-  /** Set on the Mac, never by the app: the package under node_modules whose code holds the host (see ./senderByCode). */
-  codeNames?: string;
-};
-
-/** What the SDK finds wrong in a faked GraphQL answer, as the app lists it. */
-export type AnswerFinding = {
-  kind:
-    | 'field-missing'
-    | 'typename-missing'
-    | 'typename-matches-no-fragment'
-    | 'no-query-text'
-    | 'field-extra'
-    | 'field-wrong-type';
-  operation?: string;
-  path?: string;
-  expected?: string;
-};
 
 const FINDING_KINDS: AnswerFinding['kind'][] = [
   'field-missing',
@@ -43,14 +17,11 @@ const FINDING_KINDS: AnswerFinding['kind'][] = [
   'field-wrong-type',
 ];
 
-/** What a never-reached scene's record points to as its likely cause. */
-export type LikelyCause = ('unanswered-requests' | 'logged-errors')[];
-
 /** The errors the app logged during a scene: distinct messages with counts, and how many more were left out. */
 type ErrorsTheAppLogged = { messages: { message: string; times: number }[]; moreLeftOut: number };
 
 /** The logged errors off the wire; a malformed message is dropped, and nothing when none is left. */
-export function readLoggedErrors(value: unknown): ErrorsTheAppLogged | undefined {
+function readLoggedErrors(value: unknown): ErrorsTheAppLogged | undefined {
   const { messages, moreLeftOut } = (value ?? {}) as { messages?: unknown; moreLeftOut?: unknown };
   if (!Array.isArray(messages)) return undefined;
   const read: ErrorsTheAppLogged['messages'] = [];
@@ -106,7 +77,7 @@ function keepStringFields(from: Record<string, unknown>, names: string[]): Recor
 }
 
 /** The findings about the faked GraphQL answers; a malformed entry is dropped, and nothing when none is left. */
-export function readAnswerFindings(value: unknown): AnswerFinding[] | undefined {
+function readAnswerFindings(value: unknown): AnswerFinding[] | undefined {
   if (!Array.isArray(value)) return undefined;
   const read: AnswerFinding[] = [];
   for (const entry of value) {
@@ -119,7 +90,7 @@ export function readAnswerFindings(value: unknown): AnswerFinding[] | undefined 
 }
 
 /** The step the ready view showed at, of the steps the play has; nothing when the app said none. */
-export function readReadyTooEarly(value: unknown): { atStep: number; of: number } | undefined {
+function readReadyTooEarly(value: unknown): { atStep: number; of: number } | undefined {
   const { atStep, of } = (value ?? {}) as { atStep?: unknown; of?: unknown };
   return typeof atStep === 'number' && typeof of === 'number' ? { atStep, of } : undefined;
 }
@@ -128,7 +99,7 @@ export function readReadyTooEarly(value: unknown): { atStep: number; of: number 
  * The declared module fakes the app never used, as the record names them; a malformed entry is
  * dropped, and nothing when none is left.
  */
-export function readMockNotApplied(value: unknown): SceneLeft['mockNotApplied'] {
+function readMockNotApplied(value: unknown): SceneLeft['mockNotApplied'] {
   if (!Array.isArray(value)) return undefined;
   const read: NonNullable<SceneLeft['mockNotApplied']> = [];
   for (const entry of value) {

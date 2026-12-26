@@ -11,9 +11,9 @@
  * - the app's own API was refused (a GraphQL operation, or an address Sherlo does not know);
  * - three or more hosts of known vendor SDKs were refused: fake the services the app starts.
  */
-import { kindOfAddress, senderOf, senderWords, vendorOf } from '../seams/requestSender';
-import type { Sender } from '../seams/requestSender';
-import type { UnansweredRequest } from '../seams/readAppAnswer';
+import { kindOfAddress, senderOf, senderWords, vendorOf } from './requestSender';
+import type { Sender } from './requestSender';
+import type { UnansweredRequest } from './unansweredRequest';
 import { ruleOf } from './mockRuleLine';
 import { quoted } from './quotedText';
 
@@ -46,7 +46,7 @@ export type AddressCount = {
   sender?: Sender;
 };
 
-export type RefusalCause = {
+type RefusalCause = {
   id: 'thinks-offline' | 'own-api-refused' | 'vendor-sdks-starting';
   /** The cause in a few words, for a line that only names it. */
   short: string;
@@ -59,7 +59,7 @@ export type RefusalCause = {
   rules: string[];
 };
 
-export type RefusalExplanation = {
+type RefusalExplanation = {
   total: number;
   addresses: AddressCount[];
   causes: RefusalCause[];

@@ -22,7 +22,7 @@
 function loadMetroScript(name) {
   try {
     return require('./dist-metro/' + name);
-  } catch (distMetroMissing) {
+  } catch {
     return require('./metro/' + name);
   }
 }
@@ -139,7 +139,8 @@ function iosAnswer() {
     if (appDebug && !debugMappedToRelease) debugConfigurations.push(appDebug);
     const unique = [...new Set(debugConfigurations)];
     return unique.length === 0 ? null : { configurations: unique };
-  } catch (appUnreadable) {
+  } catch {
+    // The app's project cannot be read.
     return { configurations: ['Debug'] };
   }
 }

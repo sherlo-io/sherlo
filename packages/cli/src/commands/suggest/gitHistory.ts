@@ -10,7 +10,7 @@
  * a repo that does not write them that way would be ranked on a handful of lucky matches. A
  * shallow clone is read as far as it goes, and says its history may be cut.
  */
-import { workstation } from '../../seams/workstation';
+import { workstation } from '../../seams';
 import type { FileHistory } from './suggestItems';
 
 const REWORK_DAYS = 21;

@@ -7,7 +7,7 @@
  * A file that already names this project and has devices is left as it is.
  */
 import { DEFAULT_CONFIG_FILENAME } from '../../../constants';
-import { renderConfigLine } from '../../../render/initSteps';
+import { renderConfigLine } from '../../../render';
 import { InvalidatedConfig } from '../../../types';
 import { printLines, refuseFileAccess, trackProgress } from '../helpers';
 import { defaultDevicesFor, EVENT } from './constants';

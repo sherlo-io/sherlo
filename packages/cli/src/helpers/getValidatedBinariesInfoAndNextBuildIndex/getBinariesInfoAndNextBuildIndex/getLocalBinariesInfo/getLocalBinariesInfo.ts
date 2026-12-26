@@ -3,8 +3,8 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { PLATFORMS, PLATFORM_LABEL } from '../../../../constants';
-import { getErrorWithCustomMessage } from '../../../../helpers';
 import { BinaryInfo, BuildType } from '../../../../types';
+import getErrorWithCustomMessage from '../../../getErrorWithCustomMessage';
 import throwError from '../../../throwError';
 import readBuiltAppSherloJson, { IOS_TAR_BUNDLE_PREFIX } from '../../../readBuiltAppSherloJson';
 import runShellCommand from '../../../runShellCommand';
@@ -30,7 +30,7 @@ const EXPO_DEV_CLIENT_ANDROID_MANIFEST_ACTIVITY =
   'expo.modules.devlauncher.launcher.DevLauncherActivity';
 
 export type LocalBinariesInfo = { android?: LocalBinaryInfo; ios?: LocalBinaryInfo };
-export type LocalBinaryInfo = Pick<
+type LocalBinaryInfo = Pick<
   BinaryInfo,
   | 'hash'
   | 'buildType'

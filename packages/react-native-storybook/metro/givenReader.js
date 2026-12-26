@@ -48,7 +48,7 @@ function moduleAt(filePath, source) {
   if (text === undefined) {
     try {
       text = fs.readFileSync(filePath, 'utf8');
-    } catch (_) {
+    } catch {
       // A file that cannot be read is a module the interpreter knows nothing of.
       return null;
     }
@@ -354,7 +354,7 @@ function phoneSettingsOfGiven(givenNode, filePath, source, where) {
 
 // Which entries of a scene's own `given` list a file other than the scene file built: true for a
 // call of a function, or a name, imported from a relative file; a list for a nested list; false for
-// the rest. The runtime marks those entries' parts as shared (src/preconditions.ts partsOf).
+// the rest. The runtime marks those entries' parts as shared (src/preconditions/index.ts partsOf).
 // A name the scene file holds in a constant, or a function of the scene file it calls, is marked by
 // what it holds or returns, so a shared precondition kept in the scene file still reads as shared.
 function sharedMarkOf(node, record, depth) {
@@ -379,7 +379,8 @@ function sharedMarkOf(node, record, depth) {
 
   var held = mockScan.unwrapExpression(binding.init);
   if (isFunctionNode(held)) {
-    var isCallOfIt = node.type === 'CallExpression' && mockScan.unwrapExpression(node.callee) === head;
+    var isCallOfIt =
+      node.type === 'CallExpression' && mockScan.unwrapExpression(node.callee) === head;
     return isCallOfIt ? sharedMarkOfResult(held, record, depth + 1) : false;
   }
   return node === head ? sharedMarkOf(held, record, depth + 1) : false;

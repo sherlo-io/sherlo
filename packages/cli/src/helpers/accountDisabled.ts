@@ -9,9 +9,10 @@
  * like any error's, so a command needs no check; only a place that must decide something
  * differently for a disabled account names it.
  */
-import throwError from './throwError';
+import { blankSecrets } from './blankSecrets';
+import labelled from './labelled';
 
-export const ACCOUNT_DISABLED_ERROR_TYPE = 'AccountDisabled';
+const ACCOUNT_DISABLED_ERROR_TYPE = 'AccountDisabled';
 
 /** The words for a disabled account, shared by the error, the top-level catch and the `--wait` loop. */
 export const ACCOUNT_DISABLED_MESSAGE =
@@ -30,16 +31,12 @@ export class AccountDisabledError extends Error {
   }
 }
 
-/** The line as `throwError` words it, taken from the error it throws. */
+/** The line as `throwError` words any refusal. */
 function signedLine(): string {
-  try {
-    throwError({ message: ACCOUNT_DISABLED_MESSAGE });
-  } catch (refusal) {
-    return (refusal as Error).message;
-  }
+  return blankSecrets(labelled('ERROR', ACCOUNT_DISABLED_MESSAGE)) + '\n';
 }
 
-export function isAccountDisabled(errorTypes: Array<string | undefined>): boolean {
+function isAccountDisabled(errorTypes: Array<string | undefined>): boolean {
   return errorTypes.includes(ACCOUNT_DISABLED_ERROR_TYPE);
 }
 

@@ -1,10 +1,9 @@
-import throwError from '../../helpers/throwError';
-import { emit } from '../../helpers/transcriptSink';
-import type { ViewJson } from '../../render/buildView';
-import type { BuildStatus } from '../../helpers/buildStatusRequest';
-import type { StoriesOfDiffScopeByPlatform } from '../../helpers/readStoriesDiffScope';
-import { countNoPicture } from '../../helpers/sparseBuildVerdict';
-import { readBuildScreenKind } from '../../helpers/waitForBuildResult';
+import { throwError, type BuildStatus } from '../../helpers';
+import { emit } from '../../seams';
+import type { ViewJson } from '../../render';
+import type { StoriesOfDiffScopeByPlatform } from './readStoriesDiffScope';
+import { countNoPicture } from '../test/sparseBuildVerdict';
+import { readBuildScreenKind } from '../test/waitForBuildResult';
 
 /**
  * EVERYTHING `sherlo view` PRINTS about a build it has already read - and it
@@ -94,7 +93,7 @@ function isStillRunning(runStatus: string): boolean {
  * own plain words: `commit` from the frozen `gitInfo` (`sherlo view` opened nothing, so the build's
  * own git identity is the only one it can print), and `runError` with the platform it names.
  */
-export function viewJsonOf(
+function viewJsonOf(
   build: BuildStatus,
   buildIndex: number,
   storiesOfDiffScope: StoriesOfDiffScopeByPlatform = {}
@@ -147,21 +146,4 @@ export function refuseBuildNotFound(buildIndex: number): never {
       `Test ${buildIndex} does not exist in this project. ` +
       'Check the number (it is the b= value of a Sherlo URL) and the token.',
   });
-}
-
-/**
- * The bytes {@link refuseBuildNotFound} puts on stderr, for a caller that wants
- * the refusal's TEXT rather than the refusal.
- *
- * It gets them by letting the refusal happen and reading the message off it, so
- * the label, the colour and the trailing newline all come from the CLI's own
- * error formatter. A second copy of that formatting here is exactly the drift
- * this whole layer exists to rule out.
- */
-export function buildNotFoundRefusal(buildIndex: number): string {
-  try {
-    refuseBuildNotFound(buildIndex);
-  } catch (error) {
-    return (error as Error).message;
-  }
 }

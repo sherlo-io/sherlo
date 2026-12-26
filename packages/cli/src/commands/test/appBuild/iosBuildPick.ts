@@ -2,17 +2,14 @@
  * THE STEP BEFORE AN iOS BUILD STARTS (./buildApps): the scheme and the app target's configuration
  * the build uses, or a refusal naming what to set. Tested in ./__tests__/iosBuildPick.
  */
-import { throwError } from '../../../helpers';
+import { throwError, type BuildSettings } from '../../../helpers';
 import {
   renderRunOnCi,
   renderUnknownIosConfiguration,
   type IosConfigurationSource,
-} from '../../../render/appBuild';
-import type { SherloProject } from '../../../render/testSteps';
-import { appBuilder } from '../../../seams/appBuilder';
-import { pickIosConfiguration } from '../../../seams/iosConfiguration';
-import { pickIosScheme } from '../../../seams/iosScheme';
-import type { BuildSettings } from './buildSettings';
+  type SherloProject,
+} from '../../../render';
+import { appBuilder, pickIosConfiguration, pickIosScheme } from '../../../seams';
 
 /**
  * Refuse to build on this machine: the refusal's own words, and under them the line that points to
@@ -67,7 +64,7 @@ export async function pickIosBuild(
  * names none), the app target, and the scheme picked by ../../../seams/iosScheme `pickIosScheme`:
  * the one pick the test build makes.
  */
-export async function listAndPickIosScheme(projectRoot: string, named: string | undefined) {
+async function listAndPickIosScheme(projectRoot: string, named: string | undefined) {
   const schemes = named ? [] : await appBuilder().listIosSchemes(projectRoot);
   const target = await appBuilder().readIosAppTarget(
     projectRoot,
@@ -78,13 +75,13 @@ export async function listAndPickIosScheme(projectRoot: string, named: string | 
 }
 
 /** The line naming the config field to set when no scheme is picked, the first app scheme listed as its example. */
-export function nameIosSchemeLine(schemes: string[], appSchemes: string[]): string {
+function nameIosSchemeLine(schemes: string[], appSchemes: string[]): string {
   const example = appSchemes.find((name) => schemes.includes(name)) ?? schemes[0] ?? 'MyApp';
   return `Name one in sherlo.config.json: "build": { "ios": { "scheme": "${example}" } }`;
 }
 
 /** `A and B`, `A, B and C`: the schemes the test build and setup name when neither can pick one. */
-export function namesInAList(names: string[]): string {
+function namesInAList(names: string[]): string {
   if (names.length <= 1) return names.join('');
   return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 }

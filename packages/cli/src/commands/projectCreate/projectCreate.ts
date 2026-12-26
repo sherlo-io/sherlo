@@ -29,15 +29,13 @@
  * now that the lookup exists.
  */
 import { MAX_PROJECT_NAME_LENGTH, NAME_OPTION, TEAM_OPTION } from '../../constants';
-import { printSherloIntro, reporting, throwError } from '../../helpers';
-import { emit } from '../../helpers/transcriptSink';
-import { projectPageUrl } from '../../render/testSteps';
+import { printSherloIntro, emit, CreateProjectAuthError, serverCalls } from '../../seams';
+import { reporting, throwError } from '../../helpers';
+import { projectPageUrl } from '../../render';
 import { refuseRejectedLogin, resolveLogin, resolveTeamId } from '../shared';
-import { CreateProjectAuthError } from './createProjectRequest';
-import { serverCalls } from '../../seams/serverCalls';
 import { THIS_COMMAND } from './constants';
 
-export type ProjectCreateOptions = {
+type ProjectCreateOptions = {
   [NAME_OPTION]?: string;
   [TEAM_OPTION]?: string;
 };

@@ -4,9 +4,10 @@ import { traverseFast } from '@babel/types';
 
 /**
  * Every module a TypeScript file names, as the compiler reads them: each `import ... from`,
- * `export ... from`, `import()` and `require()`, in the order they are written.
+ * `export ... from`, `import()` and `require()`, in the order they are written. With `skipTypeOnly`,
+ * the `import type` and `export type` lines are left out, as the compiled file drops them.
  */
-export function importedModules(file: string): string[] {
+export function importedModules(file: string, options?: { skipTypeOnly?: boolean }): string[] {
   const { program } = parse(fs.readFileSync(file, 'utf8'), {
     sourceType: 'module',
     plugins: file.endsWith('.tsx') ? ['typescript', 'jsx'] : ['typescript'],
@@ -14,6 +15,14 @@ export function importedModules(file: string): string[] {
   const modules: string[] = [];
 
   traverseFast(program, (node) => {
+    const isTypeOnly =
+      (node.type === 'ImportDeclaration' && node.importKind === 'type') ||
+      ((node.type === 'ExportAllDeclaration' || node.type === 'ExportNamedDeclaration') &&
+        node.exportKind === 'type');
+    if (options?.skipTypeOnly && isTypeOnly) {
+      return;
+    }
+
     if (
       (node.type === 'ImportDeclaration' ||
         node.type === 'ExportAllDeclaration' ||

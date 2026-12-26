@@ -1,40 +1,23 @@
 import { exec } from 'child_process';
 import { existsSync } from 'fs';
 import { dirname } from 'path';
-import executeCommand from './executeCommand';
 
 /**
- * Attempts to fix permission issues and retries the command
+ * Makes the file a permission error names executable, then throws the original error
  */
 async function tryToFixPermissionAndRetryOnce({
   error,
-  command,
   projectRoot,
-  encoding,
-  env,
-  envMode,
 }: {
   error: Error & { stderr?: string };
-  command: string;
   projectRoot: string;
-  encoding: 'utf8' | 'buffer';
-  env?: NodeJS.ProcessEnv;
-  envMode?: 'merge' | 'replace';
-}): Promise<string | Buffer> {
+}): Promise<never> {
   const filePath = extractFilePath(error.stderr || '');
 
   if (filePath && isValidFilePath(filePath)) {
-    try {
-      await makeFileExecutable({ filePath, projectRoot });
-    } catch {
-      // If fixing permissions fails, throw the original error
-      throw error;
-    }
-
-    return await executeCommand({ command, projectRoot, encoding, env, envMode });
+    await makeFileExecutable({ filePath, projectRoot });
   }
 
-  // If we couldn't extract a valid path, throw the original error
   throw error;
 }
 
@@ -61,7 +44,7 @@ function isValidFilePath(path: string): boolean {
 }
 
 /**
- * Makes a file executable using chmod +x
+ * Makes a file executable using chmod +x, resolving whether or not chmod succeeded
  */
 function makeFileExecutable({
   filePath,
@@ -70,15 +53,7 @@ function makeFileExecutable({
   filePath: string;
   projectRoot: string;
 }): Promise<void> {
-  return new Promise((resolve, reject) => {
-    exec(`chmod +x "${filePath}"`, { cwd: projectRoot }, (error) => {
-      reject();
-
-      if (error) {
-        reject(error);
-      } else {
-        resolve();
-      }
-    });
+  return new Promise((resolve) => {
+    exec(`chmod +x "${filePath}"`, { cwd: projectRoot }, () => resolve());
   });
 }

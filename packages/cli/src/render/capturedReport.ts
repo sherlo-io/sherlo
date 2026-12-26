@@ -11,7 +11,7 @@
 import chalk from 'chalk';
 
 /** The counts the page's summary shows. */
-export type ReportCounts = { captured: number; notCaptured: number; changed: number };
+type ReportCounts = { captured: number; notCaptured: number; changed: number };
 
 /** The address of the page, what is in it, and when it stops: by Ctrl+C when `watched`, else once the page opened. */
 export function renderPreview(address: string, counts: ReportCounts, watched: boolean): string[] {

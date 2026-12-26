@@ -1,5 +1,3 @@
-import { activeMockLookups } from './registry';
-
 /**
  * What the polyfill's recording stand-ins (metro/polyfill.js) saw while a story rendered: the
  * app's own modules that ran as real code, and the exports of each that were read.
@@ -33,7 +31,7 @@ function watcher(): Watcher | undefined {
 export function isACapture(): boolean {
   try {
     return watcher()?.isCapture?.() === true;
-  } catch (_) {
+  } catch {
     // Watching never breaks the story: no answer is no capture.
     return false;
   }
@@ -43,7 +41,7 @@ export function isACapture(): boolean {
 export function startStillRealStory(): void {
   try {
     watcher()?.startStory();
-  } catch (_) {
+  } catch {
     // Watching never breaks the story.
   }
 }
@@ -52,7 +50,7 @@ export function startStillRealStory(): void {
 export function stillRealModulesWithExports(): StillRealModule[] {
   try {
     return watcher()?.readStory() ?? [];
-  } catch (_) {
+  } catch {
     // Watching never breaks the story.
     return [];
   }
@@ -64,31 +62,6 @@ export function stillRealModulesWithExports(): StillRealModule[] {
  */
 export function staysReal(fake: object, key: PropertyKey): boolean {
   return !Object.prototype.hasOwnProperty.call(fake, key);
-}
-
-/**
- * The paths of the modules the current story ran as real code, from the project root with no
- * leading './' - and never a module the story mocks.
- */
-export function stillRealModulesOfStory(): string[] {
-  const mockedKeys = Object.keys(activeMockLookups()?.mocks ?? {}).map(withoutExtension);
-  return stillRealModulesWithExports()
-    .map(({ module }) => module)
-    .filter((module) => !mockedKeys.some((key) => isMockedBy(withoutExtension(module), key)));
-}
-
-// A mock key names an app module as the story wrote it ('./src/chat', 'src/chat') or, when the
-// bundler resolved it beside a file, by the absolute path without extension.
-function isMockedBy(modulePath: string, key: string): boolean {
-  const bare = key.replace(/^\.\//, '');
-  const names = modulePath.endsWith('/index')
-    ? [modulePath, modulePath.slice(0, -6)]
-    : [modulePath];
-  return names.some((name) => bare === name || (bare.startsWith('/') && bare.endsWith(`/${name}`)));
-}
-
-function withoutExtension(path: string): string {
-  return path.replace(/(\.(android|ios|native|web))?\.[cm]?[jt]sx?$/, '');
 }
 
 /**

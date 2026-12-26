@@ -1,6 +1,5 @@
 import { readFile } from 'fs/promises';
-import { getErrorWithCustomMessage, throwError } from '../../../helpers';
-import { declaredDependencies } from '../../../helpers/projectJson';
+import { getErrorWithCustomMessage, throwError, declaredDependencies } from '../../../helpers';
 import findPackageJsonPaths from './findPackageJsonPaths';
 
 async function hasDependency(

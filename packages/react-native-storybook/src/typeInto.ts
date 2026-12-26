@@ -7,7 +7,7 @@
  * architecture through the text input's own `setTextAndSelection` command, as React Native's
  * TextInput does, on the old one through the instance's `setNativeProps`.
  */
-import type { WalkedFiber } from './sealedCore/seam';
+import type { WalkedFiber } from './sealedCore';
 import { nativeTagOf, publicInstanceOf } from './tapReach';
 import { textInputCommandsFor } from './textInputCommands';
 

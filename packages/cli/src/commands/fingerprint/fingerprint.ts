@@ -44,12 +44,13 @@ import {
   WRITE_OPTION,
 } from '../../constants';
 import { PLATFORMS } from '../../constants';
-import { computeBaseFingerprint, type BaseFingerprints } from '../../helpers/fingerprint';
-import type {
-  BaseFingerprintResult,
-  FingerprintSourceDigest,
-} from '../../helpers/fingerprint/baseFingerprint';
-import throwError from '../../helpers/throwError';
+import {
+  computeBaseFingerprint,
+  type BaseFingerprints,
+  type BaseFingerprintResult,
+  type FingerprintSourceDigest,
+  throwError,
+} from '../../helpers';
 import {
   computeAppSourceClosure,
   computeDependencyClosure,
@@ -57,7 +58,7 @@ import {
   moduleManifestFileName,
   readCliVersion,
 } from '../test/bundleSidecar';
-import { validateModuleManifestBuffer } from '../test/readModuleManifest';
+import { validateModuleManifestBuffer } from '../../seams';
 import { THIS_COMMAND } from './constants';
 import { diffFingerprintDocuments } from './diffFingerprintDocuments';
 import {
@@ -70,7 +71,7 @@ import {
 } from './fingerprintDocument';
 import { JS_NOT_COMPUTED_REASON, renderDelta, renderLayers } from './renderFingerprint';
 
-export type FingerprintOptions = {
+type FingerprintOptions = {
   projectRoot?: string;
   /** Write the document (digests plus pre-image) to this file. */
   write?: string;
@@ -153,7 +154,7 @@ export default fingerprint;
  * Exported for the tests, which run it over a fixture tree; the command above
  * is the only other caller.
  */
-export async function computeFingerprintDocument({
+async function computeFingerprintDocument({
   projectRoot,
   bundleDir,
 }: {

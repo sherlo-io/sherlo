@@ -1,7 +1,7 @@
 /**
  * WHICH OF STORYBOOK'S SETUPS THE APP USES, which decides the Storybook access next step.
  *
- * Storybook 10.4+ makes its folder's index (`.rnstorybook/index`, or wherever ./storybookFolder finds
+ * Storybook 10.4+ makes its folder's index (`.rnstorybook/index`, or wherever ../../../seams/storybookFolder finds
  * the folder) register the app's root itself, and Sherlo's Metro wrapper then swaps the entry at launch: nothing in the app needs changing - Storybook's default
  * setup. The old setup renders Storybook from the app's own root component. When the app's code
  * already asks Sherlo's `isStorybookMode` (the next steps' way b), Sherlo opens Storybook there
@@ -13,14 +13,13 @@
  */
 import fs from 'fs';
 import path from 'path';
-import { getCwd } from '../../../helpers';
-import { readTextIfThere } from '../../../helpers/installedPods';
+import { getCwd, storybookFolder, storybookFile } from '../../../seams';
+import { readTextIfThere } from '../../../helpers';
 import { CODE_FILE_EXTENSION } from '../constants';
 import someAppFile from './someAppFile';
 import { storybookSetupReader } from '../storybookAccess/writeStartFile';
-import storybookFolder, { storybookFile } from './storybookFolder';
 
-export type StorybookSetup = 'registers-root' | 'sherlo-in-app' | 'renders-in-app' | 'not-started';
+type StorybookSetup = 'registers-root' | 'sherlo-in-app' | 'renders-in-app' | 'not-started';
 
 const CODE_FILE = new RegExp(`\\.${CODE_FILE_EXTENSION}$`);
 /** Way b)'s import, in any quotes and with any other names beside it. */

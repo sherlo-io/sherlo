@@ -2,9 +2,9 @@
  * THE LINE OF THE SCENE THAT JUST FINISHED, and what a run of every scene remembers after it
  * (./capturedAllScenes). Pure, like everything under ./.
  */
-import type { UnansweredRequest } from '../seams/readAppAnswer';
-import { streakAfter } from '../seams/sceneCause';
-import type { CauseStreak } from '../seams/sceneCause';
+import type { UnansweredRequest } from './unansweredRequest';
+import { streakAfter } from './sceneCause';
+import type { CauseStreak } from './sceneCause';
 import { explainRefusals } from './refusalExplanation';
 import type { SceneRunLine } from './sceneRunLine';
 
@@ -21,30 +21,26 @@ type SceneAnswer = {
 
 /**
  * The line of the scene that just finished and what the run remembers after it. `cause` is the key
- * the scene did not get ready for (seams/sceneCause), and the run's one memory of it is `streak`:
- * a scene that fails for the cause of the one before it, with scenes still to run, warns once; with
- * `stopOnRepeat` the warning says the run stops there, and `stopping` is true. A refusal names the
- * cause in its own words and brings the fake that answers it.
+ * the scene did not get ready for (render/sceneCause), and the run's one memory of it is `streak`:
+ * a scene that fails for the cause of the one before it, with scenes still to run, warns once. A
+ * refusal names the cause in its own words and brings the fake that answers it.
  */
 export function lineAfterScene(
   sceneId: string,
   answer: SceneAnswer,
   cause: string | undefined,
   remaining: number,
-  stopOnRepeat: boolean,
   streak: CauseStreak
-): { line: SceneRunLine; streak: CauseStreak; stopping: boolean } {
+): { line: SceneRunLine; streak: CauseStreak } {
   const next = streakAfter(streak, cause);
   const refusal =
     answer.kind === 'never-reached' ? explainRefusals(answer.unanswered)?.causes[0] : undefined;
-  const stopping = next.repeated && remaining > 0 && stopOnRepeat;
   const sameCause: SceneRunLine['sameCause'] =
-    cause !== undefined && remaining > 0 && (stopping || next.warn)
+    cause !== undefined && remaining > 0 && next.warn
       ? {
           remaining,
           cause: refusal?.short ?? cause,
           ...(refusal?.fakes[0] && { fake: refusal.fakes[0] }),
-          ...(stopping && { stopped: true as const }),
         }
       : undefined;
   return {
@@ -62,6 +58,5 @@ export function lineAfterScene(
       sameCause,
     },
     streak: next.streak,
-    stopping,
   };
 }

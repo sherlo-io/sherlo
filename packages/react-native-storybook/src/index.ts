@@ -1,35 +1,34 @@
 import checkSdkCompatibility from './checkSdkCompatibility';
-import { send, startTheLine } from './connection/appLine';
+import { send, startTheLine } from './connection';
 import { JS_MODULE_VERSION } from './sdk-compatibility.json';
 import SherloModule from './SherloModule';
-import { loadSealedCore } from './sealedCore/loadSealedCore';
+import { loadSealedCore } from './coreLoading';
 
-export { default as isRunningVisualTests } from './isRunningVisualTests';
-export { default as isStorybookMode } from './isStorybookMode';
-export { default as openStorybook } from './openStorybook';
-export { mock } from './mocking/mockDeclaration';
-export type { MockDeclaration } from './mocking/mockDeclaration';
-export { original } from './mocking/overlay';
-export { mockRequest } from './mocking/networkDeclaration';
+export {
+  isRunningVisualTests,
+  isStorybookMode,
+  openStorybook,
+  mock,
+  mockRequest,
+  mockClock,
+  startState,
+} from './publicCalls';
 export type {
+  DeepPartial,
   HttpMethod,
+  MockDeclaration,
+  ModuleMockDeclaration,
   NetworkMockDeclaration,
   NetworkRule,
   RequestAnswer,
   RequestMatcher,
+  SherloParameters,
   SocketAnswer,
   SocketMatcher,
   SocketRule,
-} from './mocking/networkDeclaration';
-export { UnmockedRequestError } from './mocking/networkRules';
-export { mockClock } from './mocking/clock';
-export { mockRandom } from './mocking/random';
-export { startState } from './mocking/startState';
-export type { StartState } from './mocking/startState';
-export { awaitReady } from './storyReady';
-export type { ReadyOutcome } from './storyReady';
-
-export * from './types';
+  StartState,
+  StorybookViewMode,
+} from './interface';
 
 // The sealed core loads first, in every mode, so everything after it finds it installed. It never
 // throws: with no core, Sherlo's features are off and the rest of the SDK still works.
@@ -37,7 +36,7 @@ loadSealedCore();
 
 try {
   installSherloIntegration();
-} catch (_) {}
+} catch {}
 
 function installSherloIntegration(): void {
   const isTesting = SherloModule.getMode() === 'testing';
@@ -55,19 +54,19 @@ function installSherloIntegration(): void {
     let isSdkCompatible: boolean | null = null;
     try {
       isSdkCompatible = checkSdkCompatibility();
-    } catch (_) {}
+    } catch {}
 
     // Only send WITHSTORYBOOK_APPLIED when SDK is compatible, so the runner reads the
     // compatibility error (NATIVE_ERROR) in place of a setup that looks in place.
     if ((global as any).__sherloWithStorybookApplied === true && isSdkCompatible !== false) {
       try {
         send({ action: 'WITHSTORYBOOK_APPLIED' });
-      } catch (_) {}
+      } catch {}
     }
     if ((global as any).__sherloStorybookDisabledFlag === true) {
       try {
         send({ action: 'WITHSTORYBOOK_DISABLED' });
-      } catch (_) {}
+      } catch {}
     }
   }
 }

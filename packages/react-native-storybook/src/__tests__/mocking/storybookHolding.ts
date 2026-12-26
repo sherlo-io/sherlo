@@ -1,8 +1,8 @@
 /**
  * A Storybook that has started, as the mocking tests need one: the facts Sherlo's start wrapper
- * records of what Storybook's start() was handed (../../getStorybook/storybookFacts).
+ * records of what Storybook's start() was handed (../../storybook/storybookFacts).
  */
-import { recordStorybookFacts } from '../../getStorybook/storybookFacts';
+import { recordStorybookFacts } from '../../storybook';
 
 /** One story file of the Storybook, at `importPath`, with its exports and the stories it shows. */
 export type StoryFileOfTheStorybook = {

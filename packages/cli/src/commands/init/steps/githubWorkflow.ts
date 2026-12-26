@@ -15,17 +15,15 @@
  */
 import fs from 'fs';
 import path from 'path';
-import { getCwd } from '../../../helpers';
-import findGitRoot from '../../../helpers/findGitRoot';
+import { getCwd, readIfThere, surroundings, workstation } from '../../../seams';
+import { findGitRoot } from '../../../helpers';
 import {
   renderInitStepLine,
   renderNoGithubWorkflowLine,
   renderWorkflowTestsAnotherAppLine,
-} from '../../../render/initSteps';
-import { GITHUB_WORKFLOW_PATH, renderSherloWorkflow } from '../../../render/initWorkflow';
-import { readIfThere } from '../../../seams/iosConfiguration';
-import { surroundings } from '../../../seams/surroundings';
-import { workstation } from '../../../seams/workstation';
+  GITHUB_WORKFLOW_PATH,
+  renderSherloWorkflow,
+} from '../../../render';
 import findPackageJsonPaths from '../requirements/findPackageJsonPaths';
 import { printLines, refuseFileAccess } from '../helpers';
 import detectPackageManager, { hasPackageManagerField } from '../helpers/detectPackageManager';

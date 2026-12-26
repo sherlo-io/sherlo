@@ -11,19 +11,15 @@
  * road when its platform needed no build at all.
  */
 import type { Platform } from '@sherlo/api-types';
-import { getPlatformsToTest, handleClientError, throwError } from '../../../helpers';
-import { emit } from '../../../helpers/transcriptSink';
-import type { PlatformRow } from '../../../render/runRows';
-import type { Config } from '../../../types';
-import {
-  type OpenBuildRequest,
-  type PushFactsPlatform,
-  serverCalls,
-} from '../../../seams/serverCalls';
+import { getPlatformsToTest, throwError } from '../../../helpers';
+import handleClientError from '../../shared/handleClientError';
+import { emit, type OpenBuildRequest, serverCalls } from '../../../seams';
+import type { PlatformRow } from '../../../render';
+import type { Config, PushFactsPlatform } from '../../../types';
 import { rowsAbove, printPlatformRowInALog } from '../platformRows';
 
 /** The service's refusal when this job built another commit than the run it joins. */
-export const JOIN_MISMATCH_ERROR = 'resolvers:mutations:joinBuild:joinMismatch';
+const JOIN_MISMATCH_ERROR = 'resolvers:mutations:joinBuild:joinMismatch';
 
 /** Join the run this job's CI run shares, and say what the run is waiting for. */
 export async function joinTheRun({

@@ -16,12 +16,10 @@
  * alone - the base fingerprint and the rebuild decision never read them. A folder an older CLI
  * stored without its files is compared as one entry, as before.
  */
-import type { BaseFingerprintPreimage } from '../../../helpers/fingerprint/baseFingerprint';
-import type { ChangesSinceStoredBuild, NativeChange } from '../../../render/appBuild';
-import { appBuilder } from '../../../seams/appBuilder';
-import type { NativeFolderFile, StoredBaseSources } from '../../../seams/serverCalls';
+import { type BaseFingerprintPreimage, autolinkedAsPackages } from '../../../helpers';
+import type { ChangesSinceStoredBuild, NativeChange } from '../../../render';
+import { appBuilder, type NativeFolderFile, type StoredBaseSources } from '../../../seams';
 import {
-  autolinkedAsPackages,
   diffFiles,
   diffPackages,
   type DeltaEntry,
@@ -67,7 +65,7 @@ function foldersStoredFileByFile(storedBase: StoredBaseSources): string[] {
  * and lockfiles, then native modules, then resolved settings. `thisRunFolderFiles` are this run's
  * files inside the folders {@link foldersStoredFileByFile} named, one hash each.
  */
-export function nativeChangesSince(
+function nativeChangesSince(
   storedBase: StoredBaseSources,
   thisRun: BaseFingerprintPreimage,
   thisRunFolderFiles: NativeFolderFile[]

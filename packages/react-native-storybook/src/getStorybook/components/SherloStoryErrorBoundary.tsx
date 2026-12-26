@@ -1,7 +1,7 @@
 import React from 'react';
 import { normalizeStack } from '../../normalizeStack';
 import { RunnerBridge } from '../../helpers';
-import { recordStoryError } from '../storyErrorRegistry';
+import { recordStoryError } from '../../storyErrors';
 
 interface Props {
   storyId: string;
@@ -45,7 +45,7 @@ class SherloStoryErrorBoundary extends React.Component<Props, State> {
           stack: normalizeStack((err && err.stack) || ''),
           componentStack: '',
         });
-      } catch (_) {}
+      } catch {}
       throw this.state.error;
     }
     return this.props.children;

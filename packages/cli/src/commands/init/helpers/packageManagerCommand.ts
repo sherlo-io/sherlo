@@ -1,4 +1,4 @@
-import { getCwd } from '../../../helpers';
+import { getCwd } from '../../../seams';
 import { managerCommand } from '../dependencies/installCommands';
 import detectPackageManager from './detectPackageManager';
 

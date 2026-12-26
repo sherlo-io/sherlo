@@ -12,8 +12,8 @@
  */
 import path from 'path';
 import { EXPO_ROUTER_PACKAGE_NAME } from '../../../constants';
-import { getCwd } from '../../../helpers';
-import { isPathOfKind } from '../../../helpers/isFile';
+import { getCwd } from '../../../seams';
+import { isPathOfKind } from '../../../helpers';
 import getDeclaredPackageVersion from '../requirements/getDeclaredPackageVersion';
 import { firstStoryFile } from './hasStoriesOfItsOwn';
 import rootComponentFile from './rootComponentFile';

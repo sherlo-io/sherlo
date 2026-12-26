@@ -23,10 +23,8 @@
 // First, so the clock's start is taken before the app's first module (./settleClock).
 import './settleClock';
 import SherloModule from './SherloModule';
-import hideErrorOverlay from './helpers/hideErrorOverlay';
+import { announceAppShowsWhatItTests, hideErrorOverlay, reportStorybookLoaded } from './helpers';
 import { startKeepingLoggedErrors } from './loggedErrors';
-import announceAppShowsWhatItTests from './helpers/announceAppShowsWhatItTests';
-import reportStorybookLoaded from './helpers/reportStorybookLoaded';
 import {
   bundleHoldsScenes,
   bundledSceneOfId,
@@ -36,11 +34,11 @@ import {
   sceneOfTheLaunchOfAnAppWithStorybook,
 } from './captureLaunch';
 import { startCaptureOfTheLaunch } from './captureTransport';
-import { logTheLine } from './connection/appLine';
-import { activateSceneMocks } from './getStorybook/storyMockActivation';
-import { setDiscover } from './mocking/networkRules';
-import { readStorybookFacts } from './getStorybook/storybookFacts';
-import { getSealedCore } from './sealedCore/loadSealedCore';
+import { logTheLine } from './connection';
+import { activateSceneMocks } from './storyMocks';
+import { setDiscover } from './mocking';
+import { readStorybookFacts } from './storybook';
+import { getSealedCore } from './coreLoading';
 import { initialWindowMetrics } from 'react-native-safe-area-context';
 import { collectAppMetadata } from './appMetadata';
 import { isDrivenByRunner, walkTheStoryForTheRunner } from './runnerWalk';

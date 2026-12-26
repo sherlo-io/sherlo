@@ -19,7 +19,6 @@ import {
   PNG_OPTION,
   PORT_OPTION,
   SCENE_OPTION,
-  STOP_ON_REPEAT_OPTION,
   STORY_OPTION,
   TREE_OPTION,
   allScenesRefusal,
@@ -27,38 +26,37 @@ import {
   listRefusal,
   pngWithoutSceneRefusal,
   sceneWithStoryRefusal,
-  stopOnRepeatRefusal,
 } from '../../constants';
-import { throwError } from '../../helpers';
-import getCwd from '../../helpers/getCwd';
-import { sceneIdsOfApp } from '../../seams/sceneDevice';
-import { emit } from '../../helpers/transcriptSink';
-import { EXIT_BLOCK } from '../../helpers/exitCodes';
-import exitAfterOutput from '../../helpers/exitAfterOutput';
-import { STABILIZATION_SETTINGS } from '../../seams/bundlerLine';
-import { captureSocket } from '../../seams/captureSocket';
-import { deviceState, isTarget } from '../../seams/deviceState';
+import { throwError, EXIT_BLOCK, exitAfterOutput, readPort } from '../../helpers';
 import {
+  getCwd,
+  sceneIdsOfApp,
+  emit,
+  STABILIZATION_SETTINGS,
+  captureSocket,
+  deviceState,
+  isTarget,
   CAPTURES_FOLDER,
   guardCapture,
   pictureKeptFor,
   sceneCameUp,
-} from '../../seams/localCaptures';
-import { readPort } from '../../helpers/readPort';
+  type CaptureResult,
+  type SceneCaptureResult,
+} from '../../seams';
 import { keepTheCapture, openCapture, runScene, savePicture } from './runScene';
-import type { CaptureResult } from '../../seams/captureSocket';
-import type { PortTheAppAsks } from '../../seams/appBundlerPort';
+import {
+  type PortTheAppAsks,
+  type NoAppEnding,
+  type CapturedStory,
+  pngPictureWritten,
+  type CapturedScene,
+  lineAfterScene,
+  sceneCauseOf,
+  type CauseStreak,
+  outcomeOf,
+  type SceneOutcome,
+} from '../../render';
 import type { CaptureOptions } from './captureOptions';
-import type { SceneCaptureResult } from '../../seams/liveScene';
-import type { CapturedStory } from '../../render/capturedStory';
-import { pngPictureWritten } from '../../render/capturedScene';
-import type { CapturedScene } from '../../render/capturedScene';
-import type { NoAppEnding } from '../../render/noAppLines';
-import { lineAfterScene } from '../../render/lineAfterScene';
-import { sceneCauseOf } from '../../seams/sceneCause';
-import type { CauseStreak } from '../../seams/sceneCause';
-import { outcomeOf } from '../../render/sceneOutcome';
-import type { SceneOutcome } from '../../render/sceneOutcome';
 
 async function capture(passedOptions: CaptureOptions): Promise<void> {
   const storyId = passedOptions[STORY_OPTION];
@@ -75,9 +73,6 @@ async function capture(passedOptions: CaptureOptions): Promise<void> {
       throwError({ message: allScenesRefusal() });
     }
     return captureEveryScene(passedOptions);
-  }
-  if (passedOptions[STOP_ON_REPEAT_OPTION]) {
-    throwError({ message: stopOnRepeatRefusal() });
   }
   if (sceneId && storyId) {
     throwError({ message: sceneWithStoryRefusal('capture') });
@@ -207,8 +202,8 @@ async function captureScene(sceneId: string, passedOptions: CaptureOptions): Pro
  * `sherlo capture --all-scenes` - every scene the app declares, one after another, each kept the
  * same way. The scenes are read where `--scene` finds one. Each prints one line as it finishes
  * (../../render/capturedAllScenes); a scene failing for the cause the one before it did warns
- * once and the run carries on - or stops, with `--stop-on-repeat` - and a closing summary counts
- * the endings and says where the captures are.
+ * once and the run carries on, and a closing summary counts the endings and says where the
+ * captures are.
  */
 async function captureEveryScene(passedOptions: CaptureOptions): Promise<void> {
   const sceneIds = sceneIdsOfApp(getCwd());
@@ -231,17 +226,8 @@ async function captureEveryScene(passedOptions: CaptureOptions): Promise<void> {
     failed = failed || sceneFailed(answer, discover);
     counts[outcomeOf(answer.kind)] += 1;
     const remaining = sceneIds.length - index - 1;
-    const stopOnRepeat = passedOptions[STOP_ON_REPEAT_OPTION] === true;
-    const after = lineAfterScene(
-      sceneId,
-      answer,
-      sceneCauseOf(answer),
-      remaining,
-      stopOnRepeat,
-      streak
-    );
+    const after = lineAfterScene(sceneId, answer, sceneCauseOf(answer), remaining, streak);
     streak = after.streak;
-    const { stopping } = after;
     if (asJson) scenes.push({ sceneId, record });
     else emit({ kind: 'scene-run-line', line: after.line });
     // Code that does not build fails every scene the same way: it is said once, before the rest run.
@@ -252,7 +238,6 @@ async function captureEveryScene(passedOptions: CaptureOptions): Promise<void> {
       });
       break;
     }
-    if (stopping) break;
   }
   if (asJson) {
     // One document for the whole run; each scene's record is what `--scene <id> --json` prints.
@@ -296,7 +281,7 @@ function noAppEnding(
 }
 
 /** What the screen shows for what the app answered about a scene: the bundler's refusals carry the port. */
-export function capturedSceneEnding(
+function capturedSceneEnding(
   answer: SceneCaptureResult,
   port: number,
   discover = false
@@ -310,10 +295,7 @@ export function capturedSceneEnding(
 }
 
 /** What the screen shows for what the app answered. */
-export function endingFor(
-  answer: CaptureResult,
-  run: { storyId: string; port: number }
-): CapturedStory {
+function endingFor(answer: CaptureResult, run: { storyId: string; port: number }): CapturedStory {
   switch (answer.kind) {
     case 'no-bundler':
       return { kind: 'no-bundler', port: run.port };

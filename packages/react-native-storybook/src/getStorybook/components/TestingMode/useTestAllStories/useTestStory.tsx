@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { MetadataProviderRef } from '../MetadataProvider';
+import { MetadataProviderRef } from '../../../../metadata';
 import { walkTheStoryForTheRunner } from '../../../../runnerWalk';
 
 /**

@@ -8,9 +8,9 @@
  *      Java 17 or newer and an Android SDK, and an iOS workspace with more than one scheme needs the
  *      config to name one. A run that cannot finish stops here, having spent nothing. A platform
  *      built by the project's own command is not checked: the machine is that command's business.
- *   2. PER PLATFORM, ONE AFTER THE OTHER (unless `build.parallel` or `--parallel-builds` asks for both at once - two compilers at once fight
- *      for the same cores and memory):
- *        - the local build cache (./cacheFolder), keyed by the platform, the base fingerprint and
+ *   2. PER PLATFORM, ONE AFTER THE OTHER (unless `build.parallel` asks for both at once - two
+ *      compilers at once fight for the same cores and memory):
+ *        - the local build cache (../../../seams/cacheFolder), keyed by the platform, the base fingerprint and
  *          the build settings - a hit compiles nothing, and no fingerprint skips it;
  *        - `expo prebuild` for an Expo app whose native folder is not there, taken away again after;
  *        - the compile, with everything the build tool says written to `.sherlo/build-<p>.log`;
@@ -25,25 +25,32 @@
 import path from 'path';
 import fs from 'fs';
 import type { Platform } from '@sherlo/api-types';
-import { reporting } from '../../../helpers';
-import exitAfterOutput from '../../../helpers/exitAfterOutput';
-import type { BaseFingerprints } from '../../../helpers/fingerprint';
-import { podsLinkSherloInto } from '../../../helpers/installedPods';
-import { dependsOnExpo } from '../../../helpers/projectJson';
-import { emit } from '../../../helpers/transcriptSink';
+import {
+  reporting,
+  exitAfterOutput,
+  type BaseFingerprints,
+  podsLinkSherloInto,
+  dependsOnExpo,
+  type BuildSettings,
+  DEFAULT_ANDROID_TASK,
+  buildLogPath,
+} from '../../../helpers';
+import {
+  emit,
+  whileShowing,
+  appBuilder,
+  localBuildCacheFolder,
+  makeProjectSherloFolder,
+} from '../../../seams';
 import {
   type AppBuildCommand,
   renderAndroidFlavorsNeedATask,
   type WhyANewAppBuild,
-} from '../../../render/appBuild';
-import type { PlatformRow } from '../../../render/runRows';
-import type { SherloProject } from '../../../render/testSteps';
-import { whileShowing } from '../../shared/terminal';
+  type PlatformRow,
+  type SherloProject,
+} from '../../../render';
 import { rowsAbove, printPlatformRowInALog } from '../platformRows';
-import { appBuilder } from '../../../seams/appBuilder';
 import { cacheKeyOf, keepUnderInstalledTreeKey } from './appBuildCacheKeys';
-import { type BuildSettings, DEFAULT_ANDROID_TASK, buildLogPath } from './buildSettings';
-import { localBuildCacheFolder, makeProjectSherloFolder } from './cacheFolder';
 import { pickIosBuild, refuseToBuildHere } from './iosBuildPick';
 
 /** The Java a React Native Gradle build needs at the least. */
@@ -72,7 +79,6 @@ export async function buildApps({
   settings,
   fingerprints,
   cacheDirFlag,
-  parallelBuildsFlag,
   command,
   project,
   storedPlatformRows,
@@ -84,8 +90,6 @@ export async function buildApps({
   fingerprints: BaseFingerprints;
   /** `--build-cache <dir>`, when the command line names one. */
   cacheDirFlag?: string;
-  /** `--parallel-builds`: build every platform at once, as `build.parallel` does. */
-  parallelBuildsFlag?: boolean;
   /** Which command builds: `sherlo build` only keeps the app build in the cache, and says so. */
   command: AppBuildCommand;
   /**
@@ -172,7 +176,7 @@ export async function buildApps({
     const easProfile = settings.easProfile ? { easProfile: settings.easProfile } : {};
 
     // Each long step shows while it runs: a spinner in a terminal, one plain line in a log
-    // (../../shared/terminal). The spinner is stopped before the step's own line prints.
+    // (../../../seams/terminal). The spinner is stopped before the step's own line prints.
     if (nativeFolderIsGenerated) {
       await whileShowing({ kind: 'app-build-generating', platform }, () =>
         builder.generateNativeFolder({ platform, projectRoot, env, ...easProfile })
@@ -295,7 +299,7 @@ export async function buildApps({
     if (iosPick?.configuration) iosConfiguration = iosPick.configuration.name;
   }
 
-  if (settings.parallel || parallelBuildsFlag) {
+  if (settings.parallel) {
     await Promise.all(toBuild.map(buildOnePlatform));
   } else {
     for (const platformToBuild of toBuild) {

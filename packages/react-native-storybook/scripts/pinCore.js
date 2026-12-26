@@ -6,11 +6,11 @@
  *
  *   version     the core's own version, the one its header carries
  *   fingerprint the name the core is stored under, made from its contents
- *   runnerSha   the sherlo-runner commit it was built from
+ *   runnerSha   the commit of the core build it was built from
  *   sourceTree  the git tree of the core's source at that commit
  *   seamHash    the sha256 of the copy of src/sealedCore/seam.ts the core was typed against
  *
- * sherlo-runner's core build prints the fingerprint it stored. A fingerprint with no stored core is
+ * The core build prints the fingerprint it stored. A fingerprint with no stored core is
  * refused: the build has usually not finished yet.
  */
 const fs = require('node:fs');
@@ -48,7 +48,7 @@ function valueAfter(flag, commandArguments) {
 }
 
 /**
- * The fingerprint the command names: `--fingerprint` itself, or the one sherlo-runner's by-source
+ * The fingerprint the command names: `--fingerprint` itself, or the one the core build's by-source
  * lookup names for the `--source-tree`.
  */
 async function fingerprintArgument(commandArguments, readStoredFile) {

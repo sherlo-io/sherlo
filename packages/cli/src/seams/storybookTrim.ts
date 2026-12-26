@@ -4,7 +4,7 @@
  * only reads and writes. The installer's own files stay as they are but for what is named here.
  */
 import { SAFE_AREA_CONTEXT_PACKAGE_NAME } from '../constants';
-import { isPlugin } from '../helpers/readAppConfig';
+import { isPlugin } from '../helpers';
 
 export const ASYNC_STORAGE_PACKAGE = '@react-native-async-storage/async-storage';
 

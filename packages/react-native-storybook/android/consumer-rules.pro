@@ -24,6 +24,11 @@
     <init>();
 }
 
+# A tap step tells a React view by its class name (TouchHelper.isReactView). Without this, R8 in a
+# minified release build renames the views, the touch is read as one React never got, and the
+# stand-in press then presses the same button a second time.
+-keepnames class com.facebook.react.** extends android.view.View
+
 # A tap step reads a React view's pointer events by name (TouchHelper.pointerEventsOf): the
 # interface com.facebook.react.uimanager.ReactPointerEventsView, its getPointerEvents method and the
 # name of each PointerEvents value. Without these, R8 in a minified release build renames them and

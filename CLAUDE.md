@@ -37,7 +37,7 @@ Tests and checks are fast: a test file fails past 5 seconds and a pull request c
 The root has `test:related` (handed file paths, runs the unit tests that reach them), `test:all-units` (both packages' whole suites) and `test:guards` (the whole-tree guard tests); there is no plain root `test` script. The unit suites are per-package (all vitest), each invoked via that package's own `yarn test`:
 
 - `packages/cli/` - CLI unit tests
-- `packages/react-native-storybook/` - SDK unit tests. They run against a fake core; the packaging rules read the packs `scripts/packAsPublished.js` makes with `PACKAGE_TOKEN`, a step of the pull request check, from the folder `SHERLO_SDK_PACKS` names (without it, outside CI, those rules skip)
+- `packages/react-native-storybook/` - SDK unit tests. They run against a fake core and a fake stored core; none needs a token or the network
 
 Each package's `test` script is guarded by `../../scripts/require-test-exec-optin.sh`, which refuses to run unless `CI=true` (set automatically on GitHub Actions) or `ALLOW_LOCAL_TEST_EXEC=1`. To run a suite on your own machine, set the local override:
 
@@ -45,11 +45,9 @@ Each package's `test` script is guarded by `../../scripts/require-test-exec-opti
 ALLOW_LOCAL_TEST_EXEC=1 yarn test   # run from packages/cli or packages/react-native-storybook
 ```
 
-Otherwise the suites run on GitHub Actions - automatically on pull requests via `.github/workflows/pr_checks.yml`, and on demand via `.github/workflows/manual_tests.yml`:
+Otherwise the suites run on GitHub Actions - on pull requests through `.github/workflows/pr_checks.yml`, and by hand:
 
 ```bash
-gh workflow run manual_tests.yml -f package=cli|react-native-storybook|both -f path_filter=... -f test_name=...
+gh workflow run pr_checks.yml --ref <branch>
 gh run watch
 ```
-
-`path_filter` is one or more space-separated vitest path substrings and `test_name` is a vitest `-t` title pattern; leave either empty to run the whole suite.

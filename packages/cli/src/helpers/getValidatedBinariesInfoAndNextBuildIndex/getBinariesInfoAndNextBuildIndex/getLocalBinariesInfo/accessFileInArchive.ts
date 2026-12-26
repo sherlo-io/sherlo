@@ -20,7 +20,8 @@ async function accessFileInArchive({
   operation,
   projectRoot,
 }: Options): Promise<string | undefined | boolean> {
-  const tarVersion = await detectTarVersion(projectRoot);
+  // Only a tar command depends on which tar is installed, so a zip archive asks nothing.
+  const tarVersion = type === 'tar' ? await detectTarVersion(projectRoot) : DEFAULT_TAR_VERSION;
   const command = await getCommand({ type, operation, tarVersion, archive, file });
 
   let result;

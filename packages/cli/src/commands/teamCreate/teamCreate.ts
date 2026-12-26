@@ -4,14 +4,12 @@
  * because there is no team yet to name.
  */
 import { MAX_TEAM_NAME_LENGTH, NAME_OPTION } from '../../constants';
-import { printSherloIntro, reporting, throwError } from '../../helpers';
-import { emit } from '../../helpers/transcriptSink';
+import { printSherloIntro, emit, CreateTeamAuthError, serverCalls } from '../../seams';
+import { reporting, throwError } from '../../helpers';
 import { refuseRejectedLogin, resolveLogin } from '../shared';
-import { CreateTeamAuthError } from './createTeamRequest';
-import { serverCalls } from '../../seams/serverCalls';
 import { THIS_COMMAND } from './constants';
 
-export type TeamCreateOptions = {
+type TeamCreateOptions = {
   [NAME_OPTION]?: string;
 };
 

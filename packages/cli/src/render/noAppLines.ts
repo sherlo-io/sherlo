@@ -1,6 +1,10 @@
 import chalk from 'chalk';
 import { DEFAULT_BUNDLER_PORT } from '../constants';
-import type { PortTheAppAsks } from '../seams/appBundlerPort';
+
+/** The port the app asks for its bundler, and the device it is on, which the command to fix it names. */
+export type PortTheAppAsks =
+  | { platform: 'ios'; port: number; udid: string; appId: string }
+  | { platform: 'android'; port: number; serial: string };
 
 /**
  * The ending of a capture that found no app, as the screen needs it: `detail` is set with

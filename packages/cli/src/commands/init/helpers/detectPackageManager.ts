@@ -13,13 +13,15 @@
  */
 import path from 'path';
 import { type Agent, detect, LOCKS } from 'package-manager-detector';
-import { getCwd, throwError } from '../../../helpers';
-import foldersUpToRoot from '../../../helpers/foldersUpToRoot';
-import isFile from '../../../helpers/isFile';
-import nearestFolderHolding from '../../../helpers/nearestFolderHolding';
-import { readProjectJson } from '../../../helpers/projectJson';
-import { renderNoPackageManager, renderTwoLockfiles } from '../../../render/initAppRefusals';
-import { readIfThere } from '../../../seams/iosConfiguration';
+import { getCwd, readIfThere } from '../../../seams';
+import {
+  throwError,
+  foldersUpToRoot,
+  isFile,
+  nearestFolderHolding,
+  readProjectJson,
+} from '../../../helpers';
+import { renderNoPackageManager, renderTwoLockfiles } from '../../../render';
 
 async function detectPackageManager(folder: string): Promise<Agent> {
   refuseTwoLockfiles(folder);

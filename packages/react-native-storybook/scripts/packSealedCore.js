@@ -2,7 +2,7 @@
  * LAY THE PINNED CORE INTO THE SDK, run as the SDK's prepack so every `yarn pack` and
  * `npm publish` carries exactly the core sherlo-core.json names.
  *
- * Neither core is built here: sherlo-runner builds, signs and stores every core, and this script
+ * Neither core is built here: the core build builds, signs and stores every core, and this script
  * fetches the one the pin names (scripts/storedCore.js), with PACKAGE_TOKEN. It refuses:
  *
  * - no PACKAGE_TOKEN;
@@ -215,7 +215,7 @@ async function packSealedCore({ sdkRoot = SDK_ROOT, readStoredFile } = {}) {
         seamTheCoreStates +
         ' in its header, but this SDK speaks the seam ' +
         seamTheSdkSpeaks +
-        ' (SEAM_THIS_SDK_SPEAKS in src/sealedCore/loadSealedCore.ts). Pin a core built for the seam the SDK speaks: yarn core:pin.'
+        ' (SEAM_THIS_SDK_SPEAKS in src/coreLoading/loadSealedCore.ts). Pin a core built for the seam the SDK speaks: yarn core:pin.'
     );
   }
 

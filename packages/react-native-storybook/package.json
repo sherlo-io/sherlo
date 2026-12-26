@@ -51,23 +51,10 @@
       "default": "./dist/scenes.js"
     },
     "./mocking": {
-      "types": "./dist/mocking/index.d.ts",
-      "react-native": "./dist/mocking/index.js",
-      "require": "./dist/mocking/index.js",
-      "default": "./dist/mocking/index.js"
-    },
-    "./metro/detectStorybookSetup": {
-      "require": "./dist-metro/detectStorybookSetup.js",
-      "default": "./dist-metro/detectStorybookSetup.js"
-    },
-    "./metro/polyfill": {
-      "require": "./dist-metro/polyfill.js",
-      "default": "./dist-metro/polyfill.js"
-    },
-    "./metro/sherloLine": {
-      "types": "./metro/sherloLine.d.ts",
-      "require": "./dist-metro/sherloLine.js",
-      "default": "./dist-metro/sherloLine.js"
+      "types": "./dist/mockingEntry.d.ts",
+      "react-native": "./dist/mockingEntry.js",
+      "require": "./dist/mockingEntry.js",
+      "default": "./dist/mockingEntry.js"
     },
     "./dist/getStorybook/index.js": "./dist/getStorybook/index.js",
     "./dist/addStorybookToDevMenu.js": "./dist/addStorybookToDevMenu.js",
@@ -76,6 +63,7 @@
     "./dist/openStoryChannel.js": "./dist/openStoryChannel.js",
     "./dist/storyOfTheApp.js": "./dist/storyOfTheApp.js",
     "./dist/offStandIn.js": "./dist/offStandIn.js",
+    "./dist/sceneBoot.js": "./dist/sceneBoot.js",
     "./package.json": "./package.json"
   },
   "files": [
@@ -143,12 +131,16 @@
   },
   "peerDependencies": {
     "@storybook/react-native": ">=8.0.0",
+    "@storybook/react-native-theming": ">=8.0.0",
     "react": "*",
     "react-native": ">=0.81.0",
     "react-native-safe-area-context": "*"
   },
   "peerDependenciesMeta": {
     "@storybook/react-native": {
+      "optional": true
+    },
+    "@storybook/react-native-theming": {
       "optional": true
     }
   },

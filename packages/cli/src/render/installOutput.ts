@@ -29,7 +29,7 @@
  */
 
 import type { Agent } from 'package-manager-detector';
-import stripAnsi from '../helpers/stripAnsi';
+import { stripAnsi } from '../helpers';
 
 const ERROR_LINES_SHOWN = 15;
 const OTHER_LINES_SHOWN = 5;

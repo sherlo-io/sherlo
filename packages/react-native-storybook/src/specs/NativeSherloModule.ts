@@ -143,6 +143,6 @@ let SherloModule: Spec | null = null;
 
 try {
   SherloModule = TurboModuleRegistry.getEnforcing<Spec>('SherloModule') as Spec;
-} catch (e) {}
+} catch {}
 
 export default SherloModule;

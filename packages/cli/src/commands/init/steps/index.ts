@@ -1,0 +1,31 @@
+/** The one way in for the tests. */
+export * from './agentSkill';
+export * from './checkProject';
+export * from './folderForStories';
+export * from './githubWorkflow';
+export * from './hasStoriesOfItsOwn';
+export * from './installedVersionOrRefuse';
+export * from './logIn';
+export * from './projectNaming';
+export * from './refusePlugNPlay';
+export * from './rootComponentFile';
+export * from './sherloSdk';
+export * from './someAppFile';
+export * from './startFileForScenes';
+export * from './storybook';
+export * from './storybookRootName';
+export * from './storybookSetup';
+export * from './teamAndProject';
+export * from './workflowNode';
+
+export { default as checkProject } from './checkProject';
+export { default as folderForStories } from './folderForStories';
+export { default as githubWorkflow } from './githubWorkflow';
+export { default as logIn } from './logIn';
+export { default as rootComponentFile } from './rootComponentFile';
+export { default as sherloSdk } from './sherloSdk';
+export { default as someAppFile } from './someAppFile';
+export { default as storybook } from './storybook';
+export { default as storybookRootName } from './storybookRootName';
+export { default as storybookSetup } from './storybookSetup';
+export { default as teamAndProject } from './teamAndProject';

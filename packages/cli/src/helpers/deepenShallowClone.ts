@@ -9,7 +9,7 @@ import type runShellCommandType from './runShellCommand';
 type RunShellCommand = typeof runShellCommandType;
 
 /** What {@link deepenShallowClone} did: `refused` carries git's own reason. */
-export type DeepenResult =
+type DeepenResult =
   | { kind: 'untouched' }
   | { kind: 'deepened' }
   | { kind: 'refused'; reason: string };

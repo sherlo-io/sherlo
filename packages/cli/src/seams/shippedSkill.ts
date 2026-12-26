@@ -9,7 +9,7 @@
  */
 import fs from 'fs';
 import path from 'path';
-import toPosixPath from '../helpers/toPosixPath';
+import { toPosixPath } from '../helpers';
 
 const BLOCK_MARKER = /^<!-- (\/?)(scenes|stories) -->$/;
 

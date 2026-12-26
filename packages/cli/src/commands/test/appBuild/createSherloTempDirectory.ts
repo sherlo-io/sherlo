@@ -4,15 +4,15 @@
  *
  * It travels with the uploaded project, so it carries no token: only the one-build ticket the
  * service answered when it opened the run, which can fill that run's slots and close it, for about a
- * day. It is written through the project's one `.sherlo/` writer (./cacheFolder), whose
+ * day. It is written through the project's one `.sherlo/` writer (../../../seams/cacheFolder), whose
  * `.sherlo/.gitignore` keeps the file in EAS's upload without anyone editing their own `.gitignore`.
  */
 import fs from 'fs';
 import path from 'path';
 import type { Platform } from '@sherlo/api-types';
 import { SHERLO_TEMP_DATA_FILENAME } from '../../../constants';
-import type { BaseFingerprints } from '../../../helpers/fingerprint';
-import { makeProjectSherloFolder } from './cacheFolder';
+import type { BaseFingerprints } from '../../../helpers';
+import { makeProjectSherloFolder } from '../../../seams';
 
 /** What the hand-over file holds. */
 export type HandOverFile = {
@@ -42,7 +42,7 @@ export type HandOverFile = {
   fingerprints?: Partial<BaseFingerprints>;
   /**
    * Each EAS-built platform's build-settings digest, the one the push's gate looks a base up by
-   * (./buildSettings). The hook sends it with its delivery so the base is filed under it. A file
+   * (../../../helpers/buildSettings). The hook sends it with its delivery so the base is filed under it. A file
    * from an older CLI carries none.
    */
   buildSettingsDigests?: Partial<Record<Platform, string>>;

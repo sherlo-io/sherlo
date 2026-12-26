@@ -5,7 +5,7 @@
  */
 import { moreLines } from './moreLines';
 import { PARTIAL_READ } from './partialRead';
-import type { SceneLeft } from './capturedScene';
+import type { SceneLeft } from './sceneTypes';
 
 /** The errors the app logged during the scene, in the content's words, without the partial reads, which have their own block. */
 export function loggedErrorLines(logged: SceneLeft['loggedErrors']): string[] {

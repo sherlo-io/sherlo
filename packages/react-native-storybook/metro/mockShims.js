@@ -1,12 +1,12 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// Module Mocking - shim emission + resolver map (SHERLO-1734 Phase 2)
+// Module Mocking - shim emission + resolver map
 // ---------------------------------------------------------------------------
 //
 // Given the set of mock keys (from mockScan + the `mockModules` escape hatch), this module:
-//   1. rejects deny-listed keys (FG-02),
-//   2. resolves each key to an absolute real-module path (FG-01),
+//   1. rejects deny-listed keys, whose mocking would break Storybook itself,
+//   2. resolves each key to an absolute real-module path, or skips it with a warning,
 //   3. writes one deterministic one-line shim per key under <cacheDir>/mocks/,
 //   4. returns an in-memory `canonical real path -> shim path` map that the
 //      resolver uses to redirect matched requests.
@@ -39,7 +39,7 @@ var PLATFORM_SUFFIXES = ['ios', 'android', 'native', 'web'];
 // A deny-list entry is either an exact specifier ('react') or a scope glob
 // ('@storybook/*'). Both forms deny the entry itself AND everything under it, so
 // 'react/jsx-runtime' and 'react-native/Libraries/Core/InitializeCore' are
-// denied via their 'react'/'react-native' roots (FG-02). A non-denied lookalike
+// denied via their 'react'/'react-native' roots. A non-denied lookalike
 // like 'react-native-svg' is NOT matched because the '/' boundary is required.
 function isDeniedKey(key) {
   for (var i = 0; i < MOCK_DENY_LIST.length; i++) {
@@ -65,7 +65,7 @@ function isRelativeOrAbsolute(key) {
 function realFilePath(filePath) {
   try {
     return fs.realpathSync(filePath);
-  } catch (_) {
+  } catch {
     return path.resolve(filePath);
   }
 }
@@ -124,7 +124,7 @@ function resolveAppModuleFile(basePath) {
   for (var c = 0; c < candidates.length; c++) {
     try {
       if (fs.statSync(candidates[c]).isFile()) return candidates[c];
-    } catch (_) {
+    } catch {
       /* keep looking */
     }
   }
@@ -170,7 +170,7 @@ function findPackageDir(fromFile, key) {
     try {
       var pkg = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'));
       if (pkg && pkg.name === key) return { dir: dir, pkg: pkg };
-    } catch (_) {
+    } catch {
       /* no package.json here (or unreadable) - keep walking up */
     }
     var parent = path.dirname(dir);
@@ -218,7 +218,7 @@ function collectStringLeaves(node) {
 // (e.g. lib/commonjs/index.js via "main"/exports.require) can differ from the one
 // Metro picks (e.g. src/index.ts via the "react-native" field/condition). When
 // they diverge the resolver's map lookup misses and the redirect silently no-ops
-// (MK-02). To keep config-time identity in agreement with Metro's bundle-time
+// and the mock never applies. To keep config-time identity in agreement with Metro's bundle-time
 // resolution, register EVERY plausible root entry - "main", "react-native", and
 // all exports-root leaves - as an alternate canonical path pointing at the same
 // shim. Whichever file Metro resolves at bundle time then matches.
@@ -242,7 +242,7 @@ function packageRootAlternateCanonicalPaths(key, resolved, primaryCanonicalPath)
     var file = null;
     try {
       if (fs.statSync(abs).isFile()) file = abs;
-    } catch (_) {
+    } catch {
       /* not a direct file - fall through to extension/index probing */
     }
     if (!file) file = resolveAppModuleFile(abs);
@@ -263,17 +263,17 @@ function packageRootAlternateCanonicalPaths(key, resolved, primaryCanonicalPath)
 //     './whoAmI' for two different files and each must name its own module.
 //   - canonicalRealPath: the identity the resolver matches delegate output on,
 //   - requireSpecifier:  what the shim's inner require() targets. Bare package
-//     keys keep their specifier so Metro re-resolves per platform (MK-06);
+//     keys keep their specifier so Metro re-resolves per platform;
 //     app-module keys use the extensionless absolute path so Metro re-resolves
 //     the platform-split file per platform.
 //   - alternateCanonicalPaths: extra identities (for package roots) that Metro
-//     might resolve the same key to, all pointing at the same shim (MK-02).
+//     might resolve the same key to, all pointing at the same shim.
 //
 // importedFromFile is the story or preview file whose import expression named the key; it is
 // what makes a relative key point beside that file, the way that file's own imports do. A key
 // a story wrote as a string, or the mockModules option named, has no such file and is read
 // from the project root.
-// Throws when the key cannot be resolved (FG-01).
+// Throws when the key cannot be resolved; the caller turns that into a warning.
 //
 // resolveLikeMetro, when given, is (name) -> the file the app's bundler resolves the name to, or
 // null (metro/resolveLikeMetro.js); without it only Node and the project root are asked.
@@ -288,10 +288,10 @@ function resolveMockKey(key, projectRoot, importedFromFile, resolveLikeMetro) {
   }
 
   // Otherwise the key is a bare specifier. Try node_modules resolution FIRST so
-  // MK-03 subpath packages ('pkg/submodule') keep their runtime bare-specifier
+  // subpath packages ('pkg/submodule') keep their runtime bare-specifier
   // semantics. Only when that fails do we treat the key as a DOTLESS
   // project-root-relative app module ('src/api/client'), the canonical
-  // app-module key form. FG-01 fires only when both routes fail.
+  // app-module key form. The key is refused only when both routes fail.
   //
   // The app's own bundler resolution comes first (resolveLikeMetro, which reads the config's
   // extraNodeModules too): it names the file Metro will hand the resolver. Node's require.resolve
@@ -323,7 +323,7 @@ function resolveMockKey(key, projectRoot, importedFromFile, resolveLikeMetro) {
       alternateCanonicalPaths: alternates,
       packageDir: owner ? owner.dir : null,
     };
-  } catch (_) {
+  } catch {
     // Node cannot reach the name, Metro can (extraNodeModules): an app module.
     if (viaMetro) return appModuleResult(viaMetro, key);
     var appFile = resolveAppModuleFile(path.resolve(projectRoot, key));
@@ -357,7 +357,7 @@ function generateShimContent(moduleKey, requireSpecifier) {
 }
 
 // -------------------------------------------------------------------------
-// Config-time scan overhead budget (WS7 / SHERLO-1738 Phase 6)
+// Config-time scan overhead budget
 // -------------------------------------------------------------------------
 // setupMocks runs ONCE per `metro` config load, not per request. Measured (Apple M-series, warm
 // fs cache): ~0.7 ms scan for a ~520-file app, ~7 / ~28 ms for 13 / ~120 mock stories over 2000
@@ -386,7 +386,7 @@ function setupMocks(opts) {
   var mockModules = Array.isArray(opts.mockModules) ? opts.mockModules : [];
   var resolveLikeMetro = createResolveLikeMetro(opts.metroConfig, projectRoot);
 
-  // 1. Collect what the project declares: static scan + the mockModules escape hatch (MK-10).
+  // 1. Collect what the project declares: static scan + the mockModules escape hatch.
   var declaredMocks = opts.scanFiles
     ? scanFilesForMocks(opts.scanFiles)
     : scan.scanProjectForMocks(projectRoot);
@@ -416,7 +416,7 @@ function setupMocks(opts) {
 
   // 3. Resolve each key and emit its shim.
   //
-  // A bad key (deny-listed or unresolvable) must NEVER fail the build (SHERLO-1765 B4):
+  // A bad key (deny-listed or unresolvable) must NEVER fail the build:
   // metro config is evaluated in the client's production build pipeline, so a throw here
   // would fail a store build on a typo in a Sherlo story fixture. Instead we warn-and-skip:
   // emit a clear console.warn naming the key AND its source, skip that key (no shim, no map
@@ -433,7 +433,8 @@ function setupMocks(opts) {
   mocksByModulePath.forEach(function (declared) {
     var key = declared.key;
     var declaredIn = declared.file;
-    // Deny list (FG-02): react, react-native, @storybook/*, and @sherlo/* are off-limits.
+    // Deny list: react, react-native, @storybook/*, and @sherlo/* are off-limits, since mocking
+    // them would break Storybook itself.
     if (isDeniedKey(key)) {
       console.warn(
         '[Sherlo] Skipping mock key "' +
@@ -451,7 +452,7 @@ function setupMocks(opts) {
     var resolved;
     try {
       resolved = resolveMockKey(key, projectRoot, importExpressionFile(declared), resolveLikeMetro);
-    } catch (_) {
+    } catch {
       console.warn(
         '[Sherlo] Skipping mock key "' +
           key +
@@ -472,7 +473,7 @@ function setupMocks(opts) {
 
     // Register the primary identity plus any alternate package-root entries
     // (main/react-native/exports) so the redirect hits whichever file Metro
-    // resolves the key to at bundle time (MK-02).
+    // resolves the key to at bundle time.
     mockedPathToShim.set(resolved.canonicalRealPath, shimPath);
     var alternates = resolved.alternateCanonicalPaths || [];
     for (var a = 0; a < alternates.length; a++) {

@@ -1,5 +1,5 @@
 import { defineConfig } from 'vitest/config';
-import { LIVE_WEB_APP } from './src/helpers/getAppDomain';
+import { LIVE_WEB_APP } from './src/constants';
 
 // A machine that runs several jobs side by side sets BRAIN_SLOT_CPUS to this run's share of its
 // cores, so the run does not take them all. Unset (a plain local run, or CI), vitest's own default.

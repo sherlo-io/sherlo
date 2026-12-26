@@ -13,9 +13,10 @@ import { socketVerdictFor } from './networkRules';
  * the global class instead misses exactly those.
  *
  * The module object is one shared JavaScript object in both architectures: the legacy bridge's
- * NativeModules entry, or a TurboModule's cached JS representation (a plain object whose prototype
- * is the host object). `Object.defineProperty` gives it an own `connect` and `close`; with no
- * story's mocks in effect they call the real ones, so the socket is exactly the app's own.
+ * NativeModules entry, or a TurboModule's JS representation (a plain object whose prototype is the
+ * host object), which React Native shares only while somebody keeps it: ./network does.
+ * `Object.defineProperty` gives it an own `connect` and `close`; with no story's mocks in effect
+ * they call the real ones, so the socket is exactly the app's own.
  *
  * A held socket stays in the app's own class, CONNECTING; it never reaches the network.
  */
@@ -25,8 +26,8 @@ import { socketVerdictFor } from './networkRules';
  * 1005, 1006 and 1012-1014 as fatal, so a client built on it gives up at once instead of retrying
  * with a randomised backoff that would differ between boots. 1008 is "policy violation".
  */
-export const SOCKET_REFUSED_CODE = 1008;
-export const SOCKET_REFUSED_REASON = 'Sherlo refused this socket: no real socket in a mocked story';
+const SOCKET_REFUSED_CODE = 1008;
+const SOCKET_REFUSED_REASON = 'Sherlo refused this socket: no real socket in a mocked story';
 
 /** The two calls of React Native's WebSocketModule the hold replaces. */
 export type NativeSocketModule = {
@@ -37,13 +38,12 @@ export type NativeSocketModule = {
 /**
  * Hold `nativeSockets`: every socket opened through it asks the rules in effect. A socket for which
  * `isSherlosOwn` holds (the bundler's own socket: React DevTools connects to the same host and
- * port when the bundle came from the bundler) is never asked about. Returns what puts the real
- * calls back.
+ * port when the bundle came from the bundler) is never asked about.
  */
 export function holdNativeSockets(
   nativeSockets: NativeSocketModule,
   isSherlosOwn: (url: string) => boolean
-): () => void {
+): void {
   const realConnect = nativeSockets.connect;
   const realClose = nativeSockets.close;
   /** Ids of the sockets held here, which the real module never heard of. */
@@ -83,10 +83,6 @@ export function holdNativeSockets(
 
   replaceCall(nativeSockets, 'connect', connect);
   replaceCall(nativeSockets, 'close', close);
-  return () => {
-    replaceCall(nativeSockets, 'connect', realConnect);
-    replaceCall(nativeSockets, 'close', realClose);
-  };
 }
 
 /**

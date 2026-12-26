@@ -1,374 +1,271 @@
 /**
- * `sherlo test` in EAS mode: each case lays a project out on disk,
- * fakes the service through the server seam and `eas` through the app builder seam, and runs
- * `easRun` - the part of the test that takes over when the staged gate refused a platform.
+ * `sherlo test` in EAS mode: what stops a project EAS cannot build, and what travels to Expo's
+ * machine before the builds start. Which ignore rules keep the hand-over file out of EAS's upload
+ * is ./easHandOver.test.ts's table.
+ *
+ * The command runs for real over a project folder, against the faked outside world
+ * (`src/__tests__/outsideWorld`): the `eas` program and the service answer.
  */
 import fs from 'fs';
-import os from 'os';
 import path from 'path';
-import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
-import {
-  installAppBuilder,
-  makeLiveAppBuilder,
-  type AppBuilder,
-} from '../../../../seams/appBuilder';
-import { installServerCalls, type ServerCalls } from '../../../../seams/serverCalls';
-import type { Platform } from '@sherlo/api-types';
-import type { BaseFingerprints } from '../../../../helpers/fingerprint';
-import type { CommandParams, PushCredential } from '../../../../types';
-import type { THIS_COMMAND } from '../../constants';
-import { easRun } from '../easRun';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { openOutsideWorld, type OutsideWorld } from '../../../../__tests__/outsideWorld';
+import type { ProjectFiles } from '../../../../__tests__/outsideWorld/project';
+import { test as sherloTest } from '../..';
 
-const mocks = vi.hoisted(() => ({
-  closeTheRun: vi.fn().mockResolvedValue(undefined),
-}));
-
-// How the run ends on screen, and whether it waits, is the closer's (../../closeTheRun).
-vi.mock('../../closeTheRun', () => ({ closeTheRun: mocks.closeTheRun }));
-
-// What git says and the config's capture plan are not this file's question.
-vi.mock('../../../../helpers', async (importOriginal) => ({
-  ...(await importOriginal<object>()),
-  getGitInfo: async () => ({ branchName: 'feature/checkout', commitHash: 'abc', commitName: 'c' }),
-  getBuildRunConfig: () => ({ android: { devices: [] }, ios: { devices: [] } }),
-}));
-
-// Starting the EAS builds is only a wait: its spinner is not asked about here.
-vi.mock('../../../shared/terminal', async (importOriginal) => ({
-  ...(await importOriginal<object>()),
-  whileShowing: async (_kind: unknown, work: () => Promise<unknown>) => work(),
-}));
-
-/** The project token a CI push spends. */
-const PROJECT_TOKEN: PushCredential = {
-  kind: 'projectToken',
-  token: 'posetokenposetokenposetokenpose1tm0000017',
-  apiToken: 'posetokenposetokenposetokenpose1',
-  teamId: 'tm000001',
-  projectIndex: 7,
-};
-
-/** A person's `sherlo login`, on a laptop. */
-const SAVED_LOGIN: PushCredential = {
-  kind: 'person',
-  token: 'sht_thelogintokenofaperson',
-  teamId: 'tm000001',
-  projectIndex: 7,
-};
-
+const PROJECT_TOKEN = 'posetokenposetokenposetokenpose1tm0000017';
 const TICKET = 'sbt_theticketoftest1';
+const ANDROID = { id: 'pixel.7', osVersion: '14' };
+const IOS = { id: 'iphone.15', osVersion: '17' };
 
-/** A project set up for EAS mode, every piece in place. */
 const HOOK_SCRIPTS = {
   'eas-build-on-complete': 'sherlo eas-build-on-complete',
   'eas-build-on-cancel': 'sherlo eas-build-on-complete',
 };
-const SHERLO_PROFILE = {
+const PROFILE = {
   distribution: 'internal',
   env: { SHERLO_BUILD: 'storybook' },
   android: { buildType: 'apk' },
   ios: { simulator: true },
 };
-
-let projectRoot: string;
-let openBuild: ReturnType<typeof vi.fn>;
-let startEasBuild: Mock<AppBuilder['startEasBuild']>;
-/** What `.sherlo/data.json` held when the first EAS build started, or undefined when it was not there. */
-let handOverWhenTheFirstBuildStarted: Record<string, unknown> | undefined;
-let undoSeams: Array<() => void>;
-/** Whether the machine has the `eas` program. */
-let hasEasProgram: boolean;
-let savedApiUrl: string | undefined;
-
-function write(relativePath: string, content: unknown) {
-  const full = path.join(projectRoot, relativePath);
-  fs.mkdirSync(path.dirname(full), { recursive: true });
-  fs.writeFileSync(full, typeof content === 'string' ? content : JSON.stringify(content));
-}
-
-function readHandOver(): Record<string, unknown> | undefined {
-  const file = path.join(projectRoot, '.sherlo', 'data.json');
-  return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : undefined;
-}
-
-/** The fingerprints the push's gate was asked with, taken before anything was built. */
-const PUSH_FINGERPRINTS: BaseFingerprints = {
-  android: {
-    hash: 'android-fingerprint-of-the-push',
-    nativeFingerprint: 'native-fingerprint-of-the-push',
-    preimage: {
-      workflow: 'managed',
-      nativeSources: [],
-      lockfiles: [{ file: 'package.json', digest: 'digest-of-package-json' }],
-      autolinkedModules: ['expo-camera@1.0.0'],
-      nativeFolderFiles: [],
-    },
-  },
-  ios: {
-    hash: 'ios-fingerprint-of-the-push',
-    nativeFingerprint: 'native-fingerprint-of-the-push',
-  },
+const DEPENDENCIES = { 'react-native': '0.76.0', '@sherlo/react-native-storybook': '2.0.0' };
+const PACKAGE_JSON = {
+  name: 'my-app',
+  main: 'index.js',
+  dependencies: DEPENDENCIES,
+  scripts: HOOK_SCRIPTS,
+  devDependencies: { sherlo: '^3.0.0' },
 };
 
-function runEas({
-  credential = PROJECT_TOKEN,
-  easProfile,
-  wait,
-  appFolder = projectRoot,
-  platforms = ['android', 'ios'],
-}: {
-  credential?: PushCredential;
-  easProfile?: string;
-  wait?: boolean;
-  appFolder?: string;
-  platforms?: Platform[];
-} = {}) {
-  const commandParams = {
-    projectRoot: appFolder,
-    credential,
-    message: undefined,
-    gitBranch: undefined,
-    wait,
-  } as unknown as CommandParams<THIS_COMMAND>;
+let world: OutsideWorld;
 
-  return easRun({
-    commandParams,
-    platforms,
-    settings: { tool: 'eas', ...(easProfile ? { easProfile } : {}) },
-    fingerprints: PUSH_FINGERPRINTS,
-  });
-}
-
-beforeEach(() => {
-  projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sherlo-eas-run-'));
-  fs.mkdirSync(path.join(projectRoot, '.git'));
-  write('package.json', {
-    name: 'storefront',
-    scripts: HOOK_SCRIPTS,
-    devDependencies: { sherlo: '^3.0.0' },
-  });
-  write('eas.json', { build: { sherlo: SHERLO_PROFILE } });
-
-  savedApiUrl = process.env.SHERLO_API_URL;
-  delete process.env.SHERLO_API_URL;
-  vi.spyOn(console, 'log').mockImplementation(() => {});
-  vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
-
-  hasEasProgram = true;
-  handOverWhenTheFirstBuildStarted = undefined;
-  openBuild = vi.fn().mockResolvedValue({ build: { index: 1 }, buildTicket: TICKET });
-  startEasBuild = vi.fn<AppBuilder['startEasBuild']>(async ({ platform }) => {
-    if (!handOverWhenTheFirstBuildStarted) handOverWhenTheFirstBuildStarted = readHandOver();
-    return { buildId: `eas-${platform}` };
-  });
-
-  undoSeams = [
-    installServerCalls({ openBuild } as unknown as ServerCalls),
-    installAppBuilder({
-      ...makeLiveAppBuilder(async () => {
-        throw new Error('nothing runs a process in these tests');
-      }),
-      hasEasProgram: async () => hasEasProgram,
-      startEasBuild,
-    }),
-  ];
+beforeEach(async () => {
+  world = await openOutsideWorld();
+  world.programs.on('eas', { argsInclude: '--version', stdout: 'eas-cli/12.0.0' });
+  world.programs.on('eas', { argsInclude: 'build', stdout: '[{"id":"build-1"}]' });
+  world.service.answer('openBuild', { build: { index: 13 }, buildTicket: TICKET });
+  gate(['android', 'ios']);
 });
+afterEach(() => world.close());
 
-afterEach(() => {
-  for (const undo of undoSeams) undo();
-  if (savedApiUrl === undefined) delete process.env.SHERLO_API_URL;
-  else process.env.SHERLO_API_URL = savedApiUrl;
-  fs.rmSync(projectRoot, { recursive: true, force: true });
-  vi.clearAllMocks();
-  vi.restoreAllMocks();
-});
+describe('a project EAS cannot build is refused before a test is opened', () => {
+  it.each<[string, ProjectFiles, RegExp]>([
+    [
+      'a hook script is missing',
+      {
+        'package.json': {
+          ...PACKAGE_JSON,
+          scripts: { 'eas-build-on-complete': 'sherlo eas-build-on-complete' },
+        },
+      },
+      /package\.json has no "eas-build-on-cancel" script[\s\S]*"eas-build-on-cancel": "sherlo eas-build-on-complete"/,
+    ],
+    [
+      'a hook script does not call Sherlo',
+      {
+        'package.json': {
+          ...PACKAGE_JSON,
+          scripts: { ...HOOK_SCRIPTS, 'eas-build-on-cancel': 'echo cancelled' },
+        },
+      },
+      /the "eas-build-on-cancel" script in package\.json doesn't run Sherlo/,
+    ],
+    [
+      'the app does not depend on the sherlo package',
+      { 'package.json': { ...PACKAGE_JSON, devDependencies: {} } },
+      /package\.json doesn't list "sherlo" as a dependency[\s\S]*npm install --save-dev sherlo/,
+    ],
+    [
+      'eas.json has no profile of that name',
+      { 'eas.json': { build: { production: PROFILE } } },
+      /eas\.json has no "sherlo" build profile[\s\S]*"env": \{ "SHERLO_BUILD": "storybook" \}/,
+    ],
+    [
+      'the profile does not build Storybook',
+      { 'eas.json': { build: { sherlo: { ...PROFILE, env: {} } } } },
+      /the "sherlo" profile in eas\.json doesn't set SHERLO_BUILD[\s\S]*"SHERLO_BUILD": "storybook"/,
+    ],
+    [
+      'EAS would leave the hand-over file out of its upload',
+      { '.easignore': '.sherlo/\n' },
+      /EAS would leave \.sherlo\/data\.json out/,
+    ],
+  ])('%s', async (_case, files, message) => {
+    const projectRoot = easProject(files);
 
-describe('sherlo test in EAS mode refuses a project whose EAS builds could not report back', () => {
-  it('refuses EAS mode when package.json lacks the eas-build-on-complete or eas-build-on-cancel script, naming each one missing, before opening a run', async () => {
-    write('package.json', {
-      scripts: { 'eas-build-on-complete': HOOK_SCRIPTS['eas-build-on-complete'] },
-    });
-    await expect(runEas()).rejects.toThrow(
-      /package\.json has no "eas-build-on-cancel" script[\s\S]*"eas-build-on-cancel": "sherlo eas-build-on-complete"/
-    );
+    const run = await runTest(projectRoot);
 
-    write('package.json', { scripts: {} });
-    await expect(runEas()).rejects.toThrow(
-      /no "eas-build-on-complete" or "eas-build-on-cancel" script/
-    );
-
-    expect(openBuild).not.toHaveBeenCalled();
-    expect(startEasBuild).not.toHaveBeenCalled();
+    expect(run.exitCode).toBe(1);
+    expect(run.error!.message).toMatch(message);
+    expectNothingStarted();
   });
 
-  it('an EAS push is refused when the eas program is not installed', async () => {
-    hasEasProgram = false;
+  it('the eas program is not installed', async () => {
+    world.programs.on('eas', { argsInclude: '--version', code: 127 });
+    const projectRoot = easProject();
 
-    await expect(runEas()).rejects.toThrow(
+    const run = await runTest(projectRoot);
+
+    expect(run.exitCode).toBe(1);
+    expect(run.error!.message).toMatch(
       /the eas program isn't installed on this machine[\s\S]*npm install --global eas-cli/
     );
-
-    expect(openBuild).not.toHaveBeenCalled();
-    expect(startEasBuild).not.toHaveBeenCalled();
-  });
-
-  it('an EAS push is refused when the app does not depend on the sherlo package', async () => {
-    write('package.json', { name: 'storefront', scripts: HOOK_SCRIPTS });
-
-    await expect(runEas()).rejects.toThrow(
-      /package\.json doesn't list "sherlo" as a dependency[\s\S]*npm install --save-dev sherlo/
-    );
-
-    expect(openBuild).not.toHaveBeenCalled();
-  });
-
-  it('an EAS push is refused when a hook script does not call sherlo eas-build-on-complete', async () => {
-    write('package.json', {
-      name: 'storefront',
-      scripts: { ...HOOK_SCRIPTS, 'eas-build-on-cancel': 'echo cancelled' },
-      devDependencies: { sherlo: '^3.0.0' },
-    });
-
-    await expect(runEas()).rejects.toThrow(
-      /the "eas-build-on-cancel" script in package\.json doesn't run Sherlo[\s\S]*"eas-build-on-cancel": "sherlo eas-build-on-complete"/
-    );
-
-    expect(openBuild).not.toHaveBeenCalled();
-  });
-
-  it('an EAS push passes with the dependency at the monorepo root and npx sherlo in the scripts', async () => {
-    write('apps/shop/package.json', {
-      name: 'shop',
-      scripts: {
-        'eas-build-on-complete': 'npx sherlo eas-build-on-complete',
-        'eas-build-on-cancel': 'yarn sherlo eas-build-on-complete',
-      },
-    });
-    write('apps/shop/eas.json', { build: { sherlo: SHERLO_PROFILE } });
-
-    await runEas({ appFolder: path.join(projectRoot, 'apps/shop') });
-
-    expect(startEasBuild).toHaveBeenCalledTimes(2);
-  });
-
-  it('refuses EAS mode when eas.json has no profile build.easProfile names, showing the profile to add, before opening a run', async () => {
-    await expect(runEas({ easProfile: 'storybook-ci' })).rejects.toThrow(
-      /eas\.json has no "storybook-ci" build profile[\s\S]*"storybook-ci": \{[\s\S]*"env": \{ "SHERLO_BUILD": "storybook" \}/
-    );
-
-    expect(openBuild).not.toHaveBeenCalled();
-  });
-
-  it("refuses EAS mode when the profile's env does not set SHERLO_BUILD to storybook, showing the line to add, before opening a run", async () => {
-    write('eas.json', { build: { sherlo: { ...SHERLO_PROFILE, env: { SHERLO_BUILD: 'off' } } } });
-
-    await expect(runEas()).rejects.toThrow(
-      /the "sherlo" profile in eas\.json doesn't set SHERLO_BUILD[\s\S]*"SHERLO_BUILD": "storybook"/
-    );
-
-    expect(openBuild).not.toHaveBeenCalled();
-  });
-
-  it('refuses EAS mode when the upload would leave out .sherlo/data.json, before opening a run', async () => {
-    write('.gitignore', 'node_modules/\n.sherlo/\n');
-
-    await expect(runEas()).rejects.toThrow(/EAS would leave \.sherlo\/data\.json out/);
-
-    expect(openBuild).not.toHaveBeenCalled();
-    expect(readHandOver()).toBeUndefined();
+    expectNothingStarted();
   });
 });
 
-describe('sherlo test in EAS mode opens a run and lets EAS build', () => {
-  it('opens the run with an empty slot per platform and writes .sherlo/data.json before the EAS builds start', async () => {
-    await runEas();
+describe('a project EAS can build', () => {
+  it('opens an empty slot per platform and hands EAS the ticket, never the project token', async () => {
+    const projectRoot = easProject({
+      'sherlo.config.json': {
+        devices: [ANDROID, IOS],
+        build: { tool: 'eas', easProfile: 'storybook-ci' },
+      },
+      'eas.json': { build: { 'storybook-ci': PROFILE } },
+    });
+    // The faked service is reached through SHERLO_API_URL, as a team's own copy of Sherlo would be.
+    const apiUrl = process.env.SHERLO_API_URL;
 
-    // Both platforms' slots, and no app build in any of them: each EAS build fills its own.
-    const request = openBuild.mock.calls[0][0];
-    expect(request.asyncUpload).toBe(true);
-    expect(Object.keys(request.buildRunConfig)).toEqual(['android', 'ios']);
-    for (const binaryField of ['binaryHashes', 'binaryFileNames', 'androidS3Key', 'iosS3Key']) {
-      expect(request).not.toHaveProperty(binaryField);
-    }
+    const run = await runTest(projectRoot);
 
-    // The record says both app builds were made on EAS.
-    expect(request.pushFacts.platforms).toEqual({
+    expect(run.error).toBeUndefined();
+    const asked = sent('openBuild');
+    expect(asked.asyncUpload).toBe(true);
+    expect(asked).not.toHaveProperty('binaryHashes');
+    expect(asked.pushFacts.platforms).toEqual({
       android: { madeBy: 'eas' },
       ios: { madeBy: 'eas' },
     });
-
-    expect(handOverWhenTheFirstBuildStarted).toMatchObject({ buildIndex: 1, profile: 'sherlo' });
-    // Written through the project's one `.sherlo/` writer, which keeps it in EAS's upload.
-    expect(fs.readFileSync(path.join(projectRoot, '.sherlo', '.gitignore'), 'utf8')).toContain(
-      '!data.json'
-    );
-  });
-
-  it('starts one EAS build per refused platform with build.easProfile, without waiting', async () => {
-    write('eas.json', { build: { 'storybook-ci': SHERLO_PROFILE } });
-
-    const { url } = await runEas({ easProfile: 'storybook-ci' });
-
-    expect(startEasBuild.mock.calls.map(([build]) => build)).toEqual([
-      { platform: 'android', profile: 'storybook-ci', projectRoot },
-      { platform: 'ios', profile: 'storybook-ci', projectRoot },
+    expect(easBuilds()).toEqual([
+      'build --platform android --profile storybook-ci',
+      'build --platform ios --profile storybook-ci',
     ]);
-    expect(url).toContain('b=1');
-  });
-
-  it('EAS mode spends a sherlo login like any push', async () => {
-    await runEas({ credential: SAVED_LOGIN });
-
-    expect(openBuild.mock.calls[0][0]).toMatchObject({
-      token: SAVED_LOGIN.token,
+    const handOver = readHandOver(projectRoot);
+    expect(handOver).toMatchObject({
+      buildIndex: 13,
+      profile: 'storybook-ci',
+      ticket: TICKET,
       teamId: 'tm000001',
       projectIndex: 7,
+      apiUrl,
     });
-    expect(startEasBuild).toHaveBeenCalledTimes(2);
-    // The person's login stays on this machine: Expo's machine gets the run's ticket.
-    expect(JSON.stringify(readHandOver())).not.toContain(SAVED_LOGIN.token);
-    expect(readHandOver()).toMatchObject({ ticket: TICKET, teamId: 'tm000001', projectIndex: 7 });
+    // Each base is registered with the fingerprint the server was asked about, taken before EAS.
+    for (const { variables } of world.service.requests('checkStagedGate')) {
+      expect(handOver.fingerprints[variables.platform as string]).toMatchObject({
+        hash: variables.baseFingerprint,
+      });
+    }
+    expect(JSON.stringify(handOver)).not.toContain('posetoken');
+    expect(run.output).toContain('b=13');
   });
 
-  it("with --wait, EAS mode waits through the EAS builds and the run, under the wait's own exit codes", async () => {
-    await runEas({ wait: true });
-
-    // The one wait every road ends on, entered once both EAS builds have started.
-    expect(mocks.closeTheRun).toHaveBeenCalledTimes(1);
-    const close = mocks.closeTheRun.mock.calls[0][0];
-    expect(close.commandParams.wait).toBe(true);
-    expect(close.buildIndex).toBe(1);
-    expect(startEasBuild.mock.invocationCallOrder[1]).toBeLessThan(
-      mocks.closeTheRun.mock.invocationCallOrder[0]
+  it('passes in a monorepo, and builds only the platform the server refused', async () => {
+    const root = world.project(
+      {
+        'package.json': { private: true, devDependencies: { sherlo: '^3.0.0' } },
+        'apps/shop/package.json': {
+          name: 'shop',
+          main: 'index.js',
+          dependencies: DEPENDENCIES,
+          scripts: {
+            'eas-build-on-complete': 'npx sherlo eas-build-on-complete',
+            'eas-build-on-cancel': 'yarn sherlo eas-build-on-complete',
+          },
+        },
+        ...nativeApp('apps/shop/'),
+        // EAS reads the ignore file at the repository's root.
+        '.easignore': 'node_modules\n',
+      },
+      // The repository's root is where the search for the dependency ends.
+      { git: true }
     );
+    const projectRoot = path.join(root, 'apps/shop');
+    gate(['ios']);
+
+    const run = await runTest(projectRoot);
+
+    expect(run.error).toBeUndefined();
+    expect(easBuilds()).toEqual(['build --platform ios --profile sherlo']);
+    const handOver = readHandOver(projectRoot);
+    expect(Object.keys(handOver.fingerprints)).toEqual(['ios']);
   });
 
-  it('writes the Sherlo address the run was opened on into .sherlo/data.json when SHERLO_API_URL set it', async () => {
-    await runEas();
-    expect(readHandOver()).not.toHaveProperty('apiUrl');
+  it('writes the hand-over file before the builds start, and --wait waits for the result', async () => {
+    // What the EAS build writes over the file stays only when the file was there first.
+    world.programs.on('eas', {
+      argsInclude: 'build',
+      stdout: '[{"id":"build-1"}]',
+      writes: [{ path: '.sherlo/data.json', content: '{"seenBy":"eas"}' }],
+    });
+    world.service.answer('getBuildStatus', {
+      runStatus: 'finished',
+      viewStatusesCount: { approved: 0, noChanges: 2, reported: 0, unreviewed: 0 },
+    });
+    const projectRoot = easProject();
 
-    process.env.SHERLO_API_URL = 'https://api.a-test-copy-of-sherlo.example';
-    await runEas();
-    expect(readHandOver()).toMatchObject({ apiUrl: 'https://api.a-test-copy-of-sherlo.example' });
-  });
+    const run = await runTest(projectRoot, { wait: true });
 
-  it("writes the run's one-build ticket into .sherlo/data.json and never a project token", async () => {
-    await runEas();
-
-    const handOver = readHandOver();
-    expect(handOver).toMatchObject({ ticket: TICKET });
-    expect(JSON.stringify(handOver)).not.toContain(PROJECT_TOKEN.token);
-    expect(JSON.stringify(handOver)).not.toContain(PROJECT_TOKEN.apiToken);
-  });
-
-  it("the hand-over file carries the push's pre-build fingerprints", async () => {
-    // The EAS hook registers the base with these, not with one taken on Expo's machine after
-    // prebuild and the build, so the next code-only push matches the stored app build.
-    await runEas();
-    expect(handOverWhenTheFirstBuildStarted).toMatchObject({ fingerprints: PUSH_FINGERPRINTS });
-
-    // Only the platforms EAS builds: a platform on its stored app build registers no base.
-    await runEas({ platforms: ['ios'] });
-    expect(readHandOver()?.fingerprints).toEqual({ ios: PUSH_FINGERPRINTS.ios });
+    expect(run.error).toBeUndefined();
+    expect(readHandOver(projectRoot)).toEqual({ seenBy: 'eas' });
+    expect(easBuilds()).toHaveLength(2);
+    expect(world.service.requests('getBuildStatus')).not.toEqual([]);
   });
 });
+
+/* ========================================================================== */
+
+/** The files a React Native app needs beside its package.json, under `folder`. */
+function nativeApp(folder = ''): ProjectFiles {
+  return Object.fromEntries(
+    Object.entries({
+      'index.js': '',
+      'sherlo.config.json': { devices: [ANDROID, IOS], build: { tool: 'eas' } },
+      'eas.json': { build: { sherlo: PROFILE } },
+      // EAS reads this one instead of .gitignore, so the hand-over file is uploaded.
+      '.easignore': 'node_modules\n',
+      '.gitignore': 'node_modules\n.sherlo\n',
+      'android/gradle.properties': 'hermesEnabled=true\n',
+      'ios/Podfile': 'use_react_native!(:hermes_enabled => true)\n',
+      'node_modules/react-native/package.json': { name: 'react-native', version: '0.76.0' },
+      'node_modules/@sherlo/react-native-storybook/package.json': {
+        name: '@sherlo/react-native-storybook',
+        version: '2.0.0',
+      },
+      'node_modules/@sherlo/react-native-storybook/index.js': '',
+    }).map(([file, content]) => [folder + file, content])
+  );
+}
+
+function easProject(files: ProjectFiles = {}) {
+  return world.project({ 'package.json': PACKAGE_JSON, ...nativeApp(), ...files });
+}
+
+/** The service's answer: the platforms named need a new app build. */
+function gate(refused: string[]) {
+  world.service.answer('checkStagedGate', ({ platform }) =>
+    refused.includes(platform as string)
+      ? { outcome: 'full-build-needed', diff: [] }
+      : { outcome: 'fast', diff: [], storedBuildIndex: 3 }
+  );
+}
+
+/** `sherlo test`, as a CI job runs it: with the project token. */
+function runTest(projectRoot: string, options: { wait?: boolean } = {}) {
+  process.env.SHERLO_TOKEN = PROJECT_TOKEN;
+  return world.run(() => sherloTest({ projectRoot, ...options } as never));
+}
+
+const easBuilds = () =>
+  world.programs
+    .calls('eas')
+    .filter(({ args }) => args[0] === 'build')
+    .map(({ args }) => args.slice(0, 5).join(' '));
+const sent = (operation: string): Record<string, any> =>
+  world.service.requests(operation).at(-1)!.variables;
+const readHandOver = (projectRoot: string): Record<string, any> =>
+  JSON.parse(fs.readFileSync(path.join(projectRoot, '.sherlo', 'data.json'), 'utf8'));
+
+function expectNothingStarted() {
+  expect(world.service.requests('openBuild')).toEqual([]);
+  expect(easBuilds()).toEqual([]);
+}

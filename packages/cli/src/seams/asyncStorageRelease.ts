@@ -14,7 +14,7 @@ const TAR_BLOCK = 512;
 export type AsyncStorageRelease = { version: string; iosMinimum: string };
 
 /** The content of the first file in a tar archive whose path ends the way `suffix` says. */
-export function fileEndingWith(tar: Buffer, suffix: string): string | null {
+function fileEndingWith(tar: Buffer, suffix: string): string | null {
   let offset = 0;
   while (offset + TAR_BLOCK <= tar.length) {
     const name = tar.toString('utf8', offset, offset + 100).replace(/\0.*$/s, '');
@@ -29,7 +29,7 @@ export function fileEndingWith(tar: Buffer, suffix: string): string | null {
 }
 
 /** The iOS version a podspec names (`s.platforms = { :ios => "15.0" }`), null when it names none. */
-export function iosMinimumOfPodspec(podspec: string): string | null {
+function iosMinimumOfPodspec(podspec: string): string | null {
   return /:ios\s*=>\s*["'](\d+(?:\.\d+)*)["']/.exec(podspec)?.[1] ?? null;
 }
 

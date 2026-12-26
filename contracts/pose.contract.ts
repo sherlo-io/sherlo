@@ -15,7 +15,7 @@
  * ------------------------------------------------------------------------
  * WHY THIS FILE HAS NO IMPORTS, AND MAY NEVER GROW ONE.
  *
- * A consumer copies this file - sherlo-tester today, sherlo-api's admin tool next - verbatim, into
+ * A consumer copies this file verbatim, into
  * a repository with no access to this one's internals. An import would make the copy unresolvable
  * the moment it landed, so every type is written out to primitives and string literals, and a
  * consumer's sync refuses a copy that contains an import at all.
@@ -704,27 +704,11 @@ export type PosedWorkstation = {
     };
   };
   /**
-   * What `pod install` answered, for a project whose `files` hold `ios/Podfile`: the pods
-   * installed. Left out for a project with no Podfile, where setup never runs it. Either mismatch
-   * is a refusal of the pose: a Podfile and no `pods`, or `pods` and no Podfile. `"current"` says
-   * the installed pods already match the lockfile, so setup skips `pod install` and never asks it.
-   */
-  pods?: 'installed' | 'current';
-  /**
    * Whether the service has scenes on for the project's team, for a command that asks nothing
    * (open, capture). Left out: nothing answers. Setup asks the pose's `api` instead (its team
    * list), so a setup that reaches the team's flags with this stated is a refusal of the pose.
    */
   scenes?: 'on' | 'off';
-  /**
-   * HOW `pod install` WAS RUN, when the pose states it: `through: 'bundler'` is `bundle exec pod
-   * install` (a Gemfile names cocoapods), `sherloBuild: 'unset'` is the environment without
-   * SHERLO_BUILD. Stated, the command must have run so; a mismatch is a refusal of the pose.
-   */
-  podInstall?: {
-    through: 'bundler';
-    sherloBuild: 'unset';
-  };
   /**
    * Whether somebody was at the keyboard: `nobody` is no terminal, or `CI` set, as when an agent
    * or a CI job runs setup; the other two words say a person sat there.
@@ -1003,11 +987,7 @@ export type PosedCapture =
         appExpects: string;
       };
       /** How the last run of the same scene ended, to say what changed. */
-      lastRun?: {
-        ending: 'captured' | 'never-reached' | 'never-settled';
-        route: string[];
-        refused: number;
-      };
+      lastRun?: LastRun;
       /** The words on the app's screen when the capture stopped, and how many views it drew. */
       screen?: {
         words: string[];
@@ -1119,10 +1099,10 @@ export type ApiError = {
 };
 
 /**
- * What `getBuildStatus` answers: THE WIRE'S OWN SHAPE (../helpers/buildStatusRequest), named here
- * because a pose scripts it and the pose contract publishes it under this name. A pose describing
- * a build the backend cannot send would let a product design be approved off a state that can
- * never occur, which is why this is the wire's type and not a copy of it.
+ * What `getBuildStatus` answers: THE WIRE'S OWN SHAPE, under the name a pose scripts it by and the
+ * pose contract publishes it by. A pose describing a build the backend cannot send would let a
+ * product design be approved off a state that can never occur, which is why this is the wire's
+ * type and not a copy of it.
  */
 export type BuildStatusAnswer = {
   runStatus: 'canceled' | 'error' | 'finished' | 'inProgress' | 'queued' | 'waiting';
@@ -1186,17 +1166,17 @@ export type BuildStatusAnswer = {
   /**
    * Build-wide Diff Scope capture accounting, mirrored off Build.diffScopeInfo (same shape already
    * used by BuildFragment/CloseBuildFragment elsewhere in the API). Absent on older API responses
-   * -> the closing message degrades to the generic "All stories passed" line (SHERLO-1962). A
-   * server-bypassed build (SHERLO-1959: the runner never ran because the server already knew every
-   * story's screenshot could be inherited) reports capturedSnapshotCount 0, inheritedSnapshotCount
-   * equal to the whole suite, and a per-platform `platforms.<platform>.reason` carrying the
-   * server's plain-prose explanation.
+   * -> the closing message degrades to the generic "All stories passed" line. A server-bypassed
+   * build (the runner never ran because the server already knew every story's screenshot could be
+   * inherited) reports capturedSnapshotCount 0, inheritedSnapshotCount equal to the whole suite,
+   * and a per-platform `platforms.<platform>.reason` carrying the server's plain-prose
+   * explanation.
    *
    * We read `platforms.<platform>.reason`, NOT `fullCaptureTriggerReason`. Per the API schema
    * (build.graphql) `reason` is the reviewed prose the CLI prints verbatim, while
    * `fullCaptureTriggerReason` is a machine enum code that (a) is only set for FULL captures and
    * so is always absent on a bypassed build - which is a partial capture by definition - and (b)
-   * would print a raw machine code if it ever were surfaced (SHERLO-1919/1963).
+   * would print a raw machine code if it ever were surfaced.
    */
   diffScopeInfo?: {
     capturedSnapshotCount?: number;
@@ -1251,8 +1231,7 @@ export type BuildStatusAnswer = {
    * narrowed union, because `@sherlo/api-types` is not the source of this hand-written wire shape
    * (see this file's module doc) and a value this CLI has not learned yet must still pass through
    * rather than fail to parse. Absent for a build with no view rows yet on an older API. `null` is
-   * what the server sends for a build whose run ended in `error` before any view row existed (run
-   * 36186659445, sherlo-tester's Honest Failure storyline, slot `errored-build`).
+   * what the server sends for a build whose run ended in `error` before any view row existed.
    */
   stories?: Array<{
     name: string;
@@ -1270,9 +1249,8 @@ export type BuildStatusAnswer = {
   /**
    * The Diff Scope block: what `sherlo view --metadata` prints as `diffScope`. Hand-typed rather
    * than imported from `@sherlo/api-types` for the same reason every other field of this wire
-   * shape is (see this file's module doc) - server commit e7c7d5a (sherlo-api `feature/sherlo-3`)
-   * added it and the portal tarball this repo builds against may not carry it yet. Absent on an
-   * older API.
+   * shape is (see this file's module doc) - the server added it and the portal tarball this repo
+   * builds against may not carry it yet. Absent on an older API.
    */
   diffScope?: {
     reason: string;
@@ -1318,11 +1296,10 @@ export type PushFacts = {
 
 /**
  * The server's capture decision at `openBuild`, per platform - what the "📸 Capture plan" block
- * and the one-line "Diff Scope:" summary print (SHERLO-1919). THE ONE OPTIONAL FIELD ON
- * `openBuild`'s answer: absent means the server made no decision (an older API, or Diff Scope off)
- * - the tool prints no plan block and closes straight to the Review link, exactly as it does
- * today. A platform absent from `platforms` gets the same silent treatment, one platform at a
- * time.
+ * and the one-line "Diff Scope:" summary print. THE ONE OPTIONAL FIELD ON `openBuild`'s answer:
+ * absent means the server made no decision (an older API, or Diff Scope off) - the tool prints no
+ * plan block and closes straight to the Review link, exactly as it does today. A platform absent
+ * from `platforms` gets the same silent treatment, one platform at a time.
  */
 export type PosedCaptureDecision = {
   /**
@@ -1342,7 +1319,8 @@ export type PosedCaptureDecision = {
    * The snapshot counts the open answer's `build.diffScopeInfo` carries. A build the service
    * closed as it opened, because no phone has a story to photograph, says 0 captured and some kept
    * - which is how the tool knows to withhold the review link and end on "Nothing needed
-   * capturing" (`isServerBypassed`, helpers/waitForBuildResult.ts). Absent on every other build.
+   * capturing" (`isServerBypassed`, commands/test/waitForBuildResult.ts). Absent on every other
+   * build.
    */
   capturedSnapshotCount?: number;
   inheritedSnapshotCount?: number;
@@ -1661,7 +1639,7 @@ export type UnansweredRequest = {
   library?: string;
   /**
    * Set on the Mac, never by the app: the package under node_modules whose code holds the host
-   * (see ./senderByCode).
+   * (see ../seams/senderByCode).
    */
   codeNames?: string;
 };
@@ -1760,6 +1738,12 @@ export type PhoneNotApplied = {
   setting: string;
   wanted: string;
   why: 'app-not-installed' | 'phone-refused';
+};
+
+export type LastRun = {
+  ending: 'captured' | 'never-reached' | 'never-settled';
+  route: string[];
+  refused: number;
 };
 
 /**

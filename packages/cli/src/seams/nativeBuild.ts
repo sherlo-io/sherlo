@@ -22,61 +22,12 @@
  * "7 minutes ago" of a reused binary - and a fixed scripted state read against the real clock
  * would render different bytes tomorrow.
  */
-import { Platform, StagedPlatformUploadUrls } from '@sherlo/api-types';
-import type { BaseFingerprints } from '../helpers/fingerprint';
-import {
-  computeBaseFingerprint,
-  extractGateMetadata,
-  type GateMetadataInput,
-} from '../helpers/fingerprint';
-import getLocalBinariesInfo, {
-  type LocalBinariesInfo,
-} from '../helpers/getValidatedBinariesInfoAndNextBuildIndex/getBinariesInfoAndNextBuildIndex/getLocalBinariesInfo';
-import { REAL_BINARY_UPLOAD_EFFECTS } from '../helpers/uploadOrPrintBinaryReuse/uploadBuild';
-import type { PhoneSide } from './phoneSide';
-import uploadStagedArtifacts, {
-  type StagedUploadKeys,
-} from '../commands/test/uploadStagedArtifacts';
-import type { BundleResult } from '../commands/test/buildBundle';
-
-/** Every read of the machine a real push makes, and every byte it sends up. */
-export type NativeBuild = {
-  /** The instant a reuse line's "N minutes ago" is measured against. */
-  now(): Date;
-  /** What the binaries handed to the command say about themselves. */
-  readBinaries(params: {
-    paths: { android?: string; ios?: string };
-    platforms: Platform[];
-    projectRoot: string;
-  }): Promise<LocalBinariesInfo>;
-  /** The bytes of one binary, and the size the upload line announces. */
-  readBinaryForUpload(
-    buildPath: string,
-    platform: Platform,
-    projectRoot: string
-  ): Promise<{ data: Buffer; sizeMb: string }>;
-  /** PUT one binary to its presigned slot. */
-  putBinary(
-    uploadUrl: string,
-    data: Buffer
-  ): Promise<{ ok: boolean; status: number; text: () => Promise<string> }>;
-  /** Per platform, the hash over its native inputs that names the base this push registers. */
-  computeFingerprint(projectRoot: string, command: string): Promise<BaseFingerprints>;
-  /** The gate metadata read out of one binary. */
-  extractGateMetadataFor(params: {
-    binaryPath: string;
-    platform: Platform;
-    projectRoot: string;
-    bundlePath: string;
-  }): Promise<GateMetadataInput>;
-  /** PUT one platform's fresh bundle, assets and manifest to their staged slots. */
-  uploadStagedArtifacts(params: {
-    platform: Platform;
-    bundleResult: BundleResult;
-    urls: StagedPlatformUploadUrls;
-    phoneSide?: PhoneSide;
-  }): Promise<StagedUploadKeys>;
-};
+import { Platform } from '@sherlo/api-types';
+import { computeBaseFingerprint, getLocalBinariesInfo, type LocalBinariesInfo } from '../helpers';
+import { extractGateMetadata } from './gateMetadata';
+import { REAL_BINARY_UPLOAD_EFFECTS } from './uploadBuild';
+import uploadStagedArtifacts from './uploadStagedArtifacts';
+import { installedNativeBuild, type NativeBuild } from './nativeBuildInstalled';
 
 /** The shipped answers: the machine, read for real. */
 export const liveNativeBuild: NativeBuild = {
@@ -89,20 +40,9 @@ export const liveNativeBuild: NativeBuild = {
   uploadStagedArtifacts: (params) => uploadStagedArtifacts(params),
 };
 
-let installed: NativeBuild = liveNativeBuild;
-
 /** The machine in force. */
 export function nativeBuild(): NativeBuild {
-  return installed;
-}
-
-/** Install a machine for the duration of one posed run; the returned function undoes it. */
-export function installNativeBuild(next: NativeBuild): () => void {
-  const previous = installed;
-  installed = next;
-  return () => {
-    installed = previous;
-  };
+  return installedNativeBuild() ?? liveNativeBuild;
 }
 
 /* ========================================================================== */
@@ -146,9 +86,9 @@ export type PosedBinary = {
 };
 
 /** A read the pose could not answer, and the reason - recorded the way an unscripted call is. */
-export type UnposedRead = { call: string; problem: string };
+type UnposedRead = { call: string; problem: string };
 
-export type PosedNativeBuild = NativeBuild & {
+type PosedNativeBuild = NativeBuild & {
   /** Every read the pose could not answer, in the order they were made. */
   refusals(): UnposedRead[];
 };

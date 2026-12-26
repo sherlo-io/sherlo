@@ -1,4 +1,4 @@
-import type { AnswerFinding } from '../sealedCore/seam';
+import type { AnswerFinding } from '../sealedCore';
 import { addressParamsOf, jsonObjectOf, persistedQueryHashOf } from './networkRequestText';
 import { graphqlDocumentOf, graphqlOperationOf, requestItemsOf } from './graphqlQueryText';
 import type { GraphqlField, GraphqlNamedFragment, GraphqlSelection } from './graphqlQueryText';

@@ -2,14 +2,14 @@ import type { Theme } from '@storybook/react-native-theming';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { VERIFICATION_TEST_ID } from '../../../constants';
-import { send } from '../../../connection/appLine';
+import { send } from '../../../connection';
 import { StorybookParams, StorybookView } from '../../../types';
 import { getStorybookComponent } from '../../helpers';
-import { readStorybookFacts } from '../../storybookFacts';
+import { readStorybookFacts } from '../../../storybook';
 import { RunnerBridge } from '../../../helpers';
 import { useRef } from 'react';
 import SherloModule from '../../../SherloModule';
-import announceAppShowsWhatItTests from '../../../helpers/announceAppShowsWhatItTests';
+import { announceAppShowsWhatItTests } from '../../../helpers';
 
 /**
  * We applied styles based on how they are defined in the link below to ensure that user's stories
@@ -49,7 +49,7 @@ function Storybook({
   const lastState = SherloModule.getLastState();
   const storyId = lastState?.nextSnapshot.storyId;
   const testingParams: StorybookParams = {
-    ...(params ?? {}),
+    ...params,
     host: undefined,
     enableWebsockets: false,
     onDeviceUI: false,

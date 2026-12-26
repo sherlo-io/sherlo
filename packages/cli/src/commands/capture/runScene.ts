@@ -7,24 +7,25 @@
 import * as fs from 'fs';
 import path from 'path';
 import { DISCOVER_OPTION, PNG_OPTION, PORT_OPTION } from '../../constants';
-import { throwError } from '../../helpers';
-import getCwd from '../../helpers/getCwd';
-import { readPort } from '../../helpers/readPort';
-import { applySceneDevice, deviceOfScene } from '../../seams/sceneDevice';
-import type { PhoneNotApplied, SceneDeviceField } from '../../seams/sceneDevice';
-import { declaredPermissions } from '../../seams/declaredPermissions';
-import { STABILIZATION_SETTINGS } from '../../seams/bundlerLine';
-import { captureSocket } from '../../seams/captureSocket';
+import { throwError, readPort } from '../../helpers';
 import {
+  getCwd,
+  applySceneDevice,
+  deviceOfScene,
+  type PhoneNotApplied,
+  type SceneDeviceField,
+  declaredPermissions,
+  STABILIZATION_SETTINGS,
+  captureSocket,
   appIsInstalled,
   deviceState,
   endOnNotDebuggable,
   isTarget,
   prepareCleanDevice,
   saveScreenPicture,
-} from '../../seams/deviceState';
-import type { NoTarget, SceneDevice, SceneTarget } from '../../seams/deviceState';
-import {
+  type NoTarget,
+  type SceneDevice,
+  type SceneTarget,
   changeSinceLastKeptRun,
   dropCapture,
   guardCapture,
@@ -33,19 +34,18 @@ import {
   newCapture,
   pictureKeptFor,
   sceneCameUp,
-} from '../../seams/localCaptures';
-import type { NewCapture } from '../../seams/localCaptures';
-import { readLocalDevice } from '../../seams/localDevice';
-import { nameWhereItCrashed } from '../../seams/appError';
-import { refusedByTheProxy } from '../../seams/refusingProxy';
-import { hostOf } from '../../seams/requestSender';
-import { nameSendersByCode } from '../../seams/senderByCode';
-import { symbolicateStacks } from '../../seams/symbolicateStack';
-import { incompleteIfRefused } from '../../seams/liveScene';
-import type { SceneCaptureResult } from '../../seams/liveScene';
-import { relaunchWithNoScene } from '../../seams/launchScene';
-import type { WholeScroll } from '../../seams/scrollParts';
-import type { ScenePicture } from '../../render/capturedScene';
+  type NewCapture,
+  readLocalDevice,
+  nameWhereItCrashed,
+  refusedByTheProxy,
+  nameSendersByCode,
+  symbolicateStacks,
+  incompleteIfRefused,
+  type SceneCaptureResult,
+  relaunchWithNoScene,
+  type WholeScroll,
+} from '../../seams';
+import { hostOf, type ScenePicture } from '../../render';
 import type { CaptureOptions } from './captureOptions';
 
 /**

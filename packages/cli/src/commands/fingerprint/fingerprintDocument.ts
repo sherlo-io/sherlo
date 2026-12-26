@@ -24,11 +24,7 @@ import type {
   DependencyClosureSource,
   PackageVersions,
 } from '../test/bundleSidecar';
-import type {
-  FingerprintSourceDigest,
-  LockfileDigest,
-  Workflow,
-} from '../../helpers/fingerprint/baseFingerprint';
+import type { FingerprintSourceDigest, LockfileDigest, Workflow } from '../../helpers';
 
 /**
  * Bump ONLY on a breaking change to the shape below. A reader refuses any other.
@@ -44,7 +40,7 @@ export const FINGERPRINT_DOCUMENT_FORMAT_VERSION = 3;
  * platforms - the same number `sherlo test` sends as `nativeFingerprint` - and
  * the sources it covered.
  */
-export type NativeLayer = {
+type NativeLayer = {
   /** null when the fingerprint could not be computed (see `reason`). */
   hash: string | null;
   /** Why `hash` is null; absent when it is not. */
@@ -73,7 +69,7 @@ export type BaseLayer = {
  * lockfile (or the installed tree when there is none); a package.json closure is
  * a hash over declared ranges and has no per-package pre-image.
  */
-export type DependenciesLayer = {
+type DependenciesLayer = {
   hash: string;
   source: DependencyClosureSource;
   packages: PackageVersions[] | null;
@@ -105,7 +101,7 @@ export type FingerprintDocument = {
  * order, and every object here is built by a literal in that order, so the output
  * is deterministic by construction. The trailing newline keeps git happy.
  */
-export function serializeFingerprintDocument(document: FingerprintDocument): string {
+function serializeFingerprintDocument(document: FingerprintDocument): string {
   return `${JSON.stringify(document, null, 2)}\n`;
 }
 

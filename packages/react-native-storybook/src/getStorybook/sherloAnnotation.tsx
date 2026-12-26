@@ -10,11 +10,11 @@
  * story browser, or Storybook as it starts - until the story's mocks are installed.
  */
 import React from 'react';
-import RunnerBridge from '../helpers/RunnerBridge';
+import { RunnerBridge } from '../helpers';
 import SherloModule from '../SherloModule';
 import SherloStoryErrorBoundary from './components/SherloStoryErrorBoundary';
 import { StoryOfTheApp } from '../storyOfTheApp';
-import { activateMocksForStory } from './storyMockActivation';
+import { activateMocksForStory } from '../storyMocks';
 
 /** As much of the context Storybook hands a decorator as Sherlo reads: the story's id. */
 type StoryContext = { id: string };
@@ -23,7 +23,7 @@ type StoryContext = { id: string };
  * Install the story's mocks, then, in testing mode, wait out the run's initialStoryRenderDelayMs
  * when it sets one. An install that throws is logged and does not hold the story any longer.
  */
-export async function prepareStoryForRender(storyId: string): Promise<void> {
+async function prepareStoryForRender(storyId: string): Promise<void> {
   try {
     await activateMocksForStory(storyId);
   } catch (error) {

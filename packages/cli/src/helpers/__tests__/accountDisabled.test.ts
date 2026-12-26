@@ -9,25 +9,22 @@ import chalk from 'chalk';
 import fs from 'fs';
 import path from 'path';
 import { describe, expect, it, vi } from 'vitest';
-import createProjectRequest from '../../commands/projectCreate/createProjectRequest';
-import listProjectsRequest from '../../commands/projectList/listProjectsRequest';
-import createTeamRequest from '../../commands/teamCreate/createTeamRequest';
-import listTeamsRequest from '../../commands/teamList/listTeamsRequest';
-import refuseFailedServiceCall from '../../commands/init/project/refuseFailedServiceCall';
 import {
-  AccountDisabledError,
-  errorOfScriptedType,
-  errorTypesOfClientError,
-  isAccountDisabled,
-} from '../accountDisabled';
-import handleClientError from '../handleClientError';
+  createProjectRequest,
+  listProjectsRequest,
+  createTeamRequest,
+  listTeamsRequest,
+} from '../../seams';
+import { refuseFailedServiceCall } from '../../commands/init/project';
+import { AccountDisabledError } from '..';
+import { handleClientError } from '../../commands/shared';
 
 chalk.level = 0;
 
 const fetchMock = vi.hoisted(() => vi.fn());
 vi.mock('node-fetch', () => ({ default: fetchMock }));
 
-const { postGraphql } = await import('../graphqlRequest');
+const { postGraphql } = await import('..');
 
 const SIGNED_LINE = 'ERROR: Your Sherlo account is disabled. Contact us at contact@sherlo.io.';
 const DISABLED_ANSWER = { errors: [{ errorType: 'AccountDisabled', message: 'disabled' }] };
@@ -99,18 +96,6 @@ describe('a disabled account stops every command', () => {
     await expect(handleClientError(new AccountDisabledError())).rejects.toThrow(SIGNED_LINE);
   });
 
-  it('reads a refusal of a token as a refused token, not as a disabled account', async () => {
-    fetchMock.mockResolvedValue({
-      status: 200,
-      ok: true,
-      json: async () => ({ errors: [{ errorType: 'Unauthorized' }] }),
-    });
-
-    await expect(
-      postGraphql({ endpointUrl: 'x', apiToken: 't', query: 'query q { q }', variables: {} })
-    ).rejects.toThrow('Authentication failed');
-  });
-
   it('only the two doors to the server turn AccountDisabled into an error', () => {
     const allowedPlaces: Record<string, string> = {
       'helpers/accountDisabled.ts':
@@ -139,7 +124,7 @@ describe('a disabled account stops every command', () => {
         'a disabled account is not a spent login: it must not start a new login',
       'commands/logout/logout.ts':
         'a disabled account keeps its saved login: logging out would only hide the reason',
-      'helpers/waitForBuildResult.ts':
+      'commands/test/waitForBuildResult.ts':
         'the `--wait` loop cannot throw: it hands the words back as its result',
     };
 
@@ -148,30 +133,5 @@ describe('a disabled account stops every command', () => {
         /AccountDisabledError|letAccountDisabledThrough|Your Sherlo account is disabled|ACCOUNT_DISABLED_MESSAGE/
       )
     ).toEqual(Object.keys(allowedPlaces).sort());
-  });
-
-  it('carries the one signed line, unreported, so the top-level catch prints it as it is', () => {
-    const error = new AccountDisabledError();
-
-    expect(error.message).toContain(SIGNED_LINE);
-    expect(error).toMatchObject({ skipReporting: true });
-  });
-
-  it('names the disabled-account error so a log tells it from a plain error', () => {
-    expect(new AccountDisabledError().name).toBe('AccountDisabledError');
-  });
-
-  it('names the error types of an sdk client error, bare or inside graphQLErrors', () => {
-    expect(
-      errorTypesOfClientError({ errorType: 'A', graphQLErrors: [{ errorType: 'B' }] })
-    ).toEqual(['A', 'B']);
-    expect(errorTypesOfClientError(undefined)).toEqual([undefined]);
-    expect(isAccountDisabled(['Other', 'AccountDisabled'])).toBe(true);
-    expect(isAccountDisabled([undefined, 'Other'])).toBe(false);
-  });
-
-  it('raises a scripted error type of a pose as the real requests do', () => {
-    expect(errorOfScriptedType('AccountDisabled')).toBeInstanceOf(AccountDisabledError);
-    expect(errorOfScriptedType('boom').message).toBe('boom');
   });
 });

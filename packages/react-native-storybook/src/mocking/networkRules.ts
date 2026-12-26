@@ -10,7 +10,7 @@ import {
 import { bodyExcerptOf, operationNameOf } from './networkRequestText';
 import { graphqlOperationOf } from './graphqlQueryText';
 import { graphqlAnswerFindings } from './graphqlAnswerCheck';
-import type { AnswerFinding, UnansweredRequest } from '../sealedCore/seam';
+import type { AnswerFinding, UnansweredRequest } from '../sealedCore';
 import { providerFirstRenderedAt } from '../appMetadata';
 import type { NativeBlockRule, RefusedRequest } from './refusedRequest';
 
@@ -248,7 +248,7 @@ function echoKeyOf({ method, url }: MockedRequest): string {
  * rules in effect say - a refusal told to whoever keeps the story's record. fetch and XMLHttpRequest
  * reach it through `answerFor`; a request native code met and decided itself is recorded by it too.
  */
-export function verdictForUnanswered(
+function verdictForUnanswered(
   request: MockedRequest,
   fromNative = false,
   blockedBy?: NativeBlockRule

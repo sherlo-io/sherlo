@@ -1,5 +1,4 @@
-import { TOKEN_OPTION } from '../constants';
-import { LOGIN_COMMAND } from '../commands/login/constants';
+import { TOKEN_OPTION, LOGIN_COMMAND } from '../constants';
 import getAppDomain from './getAppDomain';
 import isPersonalToken from './isPersonalToken';
 import throwError from './throwError';

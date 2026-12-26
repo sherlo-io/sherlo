@@ -1,8 +1,7 @@
 import path from 'path';
-import getCwd from '../../../helpers/getCwd';
-import throwError from '../../../helpers/throwError';
+import { getCwd, readMetroConfigState } from '../../../seams';
+import { throwError } from '../../../helpers';
 import metroConfigUnreadableRefusal from '../metroConfig/metroConfigUnreadableRefusal';
-import readMetroConfigState from '../metroConfig/readMetroConfigState';
 
 /**
  * Refuses, before the login, the one Metro config the Metro step could not wire: a shape setup

@@ -145,25 +145,37 @@ function createLazyMockable<T extends ModuleExports>(key: string, loadRealModule
 
 type FatalErrorReporter = { reportFatalError?: (error: unknown) => void };
 
+type LoadingGlobals = {
+  ErrorUtils?: FatalErrorReporter;
+  // How many stand-ins are loading their real module inside each other. While any is, Sherlo's
+  // polyfill (metro/polyfill.js) does not report a module that throws as a crash of the app.
+  __sherloStandInLoads?: number;
+};
+
 // Metro's require, called while no other module is loading, does not throw what a module threw as
 // it loaded: its guardedLoadModule hands the error to ErrorUtils.reportFatalError (LogBox's
 // "Uncaught Error") and answers undefined. A stand-in loads its real module at a read, often just
 // such a moment (an import's interop, a render under inlineRequires), so while it loads, a fatal
-// report is taken back and thrown here as the module threw it.
+// report is taken back and thrown here as the module threw it: the stand-in alone decides what a
+// throwing real module means.
 function loadThrowingWhatItThrew<T>(load: () => T): T {
-  const errorUtils = (globalThis as { ErrorUtils?: FatalErrorReporter }).ErrorUtils;
+  const bundle = globalThis as LoadingGlobals;
+  const { ErrorUtils: errorUtils, __sherloStandInLoads: loadsAround = 0 } = bundle;
   const reportFatalError = errorUtils?.reportFatalError;
-  if (!errorUtils || typeof reportFatalError !== 'function') return load();
-
   let reported: { error: unknown } | undefined;
-  errorUtils.reportFatalError = (error: unknown) => {
-    if (!reported) reported = { error };
-  };
   let module: T;
+
+  bundle.__sherloStandInLoads = loadsAround + 1;
+  if (errorUtils && typeof reportFatalError === 'function') {
+    errorUtils.reportFatalError = (error: unknown) => {
+      if (!reported) reported = { error };
+    };
+  }
   try {
     module = load();
   } finally {
-    errorUtils.reportFatalError = reportFatalError;
+    bundle.__sherloStandInLoads = loadsAround;
+    if (errorUtils) errorUtils.reportFatalError = reportFatalError;
   }
   if (reported) throw reported.error;
   return module;
@@ -198,7 +210,7 @@ function buildMockable<T extends ModuleExports>(
     resolveMockExports(key, eagerReal, eagerReal ? undefined : real);
 
   // Runs once, when the shim module is first evaluated - proof that `key` is really
-  // mockable at runtime. Read by the FG-03 declared-but-unshimmed tripwire.
+  // mockable at runtime. A story that declares a mock with no such proof fails.
   registerShimmedKey(key);
 
   // A BOUND function, deliberately. It is callable AND constructable (so the apply/construct

@@ -1,13 +1,20 @@
 /**
- * THE LOCAL SERVER SEAM - the live half serves the page, the report and the pictures on this
- * computer's own address and nothing outside those folders; the posed half answers from the pose.
+ * The review page: the server on this computer that shows kept pictures, and the browser opened on
+ * a link. No real browser opens here: `BROWSER` names a small script.
  */
 import fs from 'fs';
+import net from 'net';
 import os from 'os';
 import path from 'path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { liveLocalServer, posedLocalServer } from '../localServer';
-import type { RunningServer, Site } from '../localServer';
+import {
+  liveBrowser,
+  openerCommand,
+  liveLocalServer,
+  posedLocalServer,
+  type RunningServer,
+  type Site,
+} from '..';
 
 let folder: string;
 let running: RunningServer | undefined;
@@ -17,108 +24,92 @@ beforeEach(() => {
   fs.mkdirSync(path.join(folder, 'page'));
   fs.writeFileSync(path.join(folder, 'page', 'index.html'), '<h1>review</h1>');
   fs.writeFileSync(path.join(folder, 'secret.txt'), 'outside');
+  fs.writeFileSync(path.join(folder, 'secret.png'), 'outside');
   fs.mkdirSync(path.join(folder, 'captures', 'one'), { recursive: true });
   fs.writeFileSync(path.join(folder, 'captures', 'one', 'screen.png'), 'png-bytes');
   fs.writeFileSync(path.join(folder, 'captures', 'one', 'ended-on.png'), 'ended-bytes');
 });
 
 afterEach(async () => {
+  vi.useRealTimers();
   running?.stop();
   await running?.stopped;
   running = undefined;
+  vi.unstubAllEnvs();
   fs.rmSync(folder, { recursive: true, force: true });
 });
 
-const site = (): Site => ({
-  pageFolder: path.join(folder, 'page'),
-  capturesFolder: path.join(folder, 'captures'),
-  report: () => ({ captures: [] }),
-});
+describe('the local review page', () => {
+  it('the page, the report and the kept pictures are served', async () => {
+    await serve();
 
-/** Whether `promise` has settled by the time the event loop turns once. */
-function hasSettled(promise: Promise<void>): Promise<boolean> {
-  return Promise.race([
-    promise.then(() => true),
-    new Promise<boolean>((answer) => setImmediate(() => answer(false))),
-  ]);
-}
-
-async function get(route: string): Promise<{ status: number; body: string }> {
-  running = await liveLocalServer.serve(site());
-  const response = await fetch(`${running.address}${route}`);
-  return { status: response.status, body: await response.text() };
-}
-
-describe('the local server', () => {
-  it('serves the page, the report and a kept picture', async () => {
     expect(await get('/')).toEqual({ status: 200, body: '<h1>review</h1>' });
-    const base = running!.address;
-    expect(await (await fetch(`${base}/data/report.json`)).json()).toEqual({ captures: [] });
-    expect(await (await fetch(`${base}/data/pictures/one.png`)).text()).toBe('png-bytes');
+    expect(await get('/data/report.json')).toEqual({ status: 200, body: '{"captures":[]}' });
+    expect(await get('/data/pictures/one.png')).toEqual({ status: 200, body: 'png-bytes' });
+    expect(await get('/data/pictures/one.ended.png')).toEqual({ status: 200, body: 'ended-bytes' });
   });
 
-  it('serves the frame a stopped scene ended on beside its picture', async () => {
-    await get('/');
-    const base = running!.address;
-    expect(await (await fetch(`${base}/data/pictures/one.ended.png`)).text()).toBe('ended-bytes');
-  });
+  it('a path outside the page folder is 404', async () => {
+    await serve();
 
-  it('answers 404 for a path that leaves the page folder or is not there', async () => {
-    expect((await get('/%2e%2e/secret.txt')).status).toBe(404);
-    const base = running!.address;
-    expect((await fetch(`${base}/data/pictures/..%2f..%2fsecret.png`)).status).toBe(404);
-    expect((await fetch(`${base}/missing.js`)).status).toBe(404);
-  });
-
-  it('keeps answering after a report that could not be built', async () => {
-    let attempts = 0;
-    running = await liveLocalServer.serve({
-      ...site(),
-      report: () => {
-        attempts += 1;
-        if (attempts === 1) throw new Error('half-written');
-        return { captures: [] };
-      },
-    });
-
-    expect((await fetch(`${running.address}/data/report.json`)).status).toBe(503);
-    expect((await fetch(`${running.address}/data/report.json`)).status).toBe(200);
-  });
-
-  it('listens on this computer only, and `stopped` settles when it is stopped', async () => {
-    running = await liveLocalServer.serve(site());
-    expect(running.address).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/);
-    running.stop();
-    await expect(running.stopped).resolves.toBeUndefined();
-  });
-
-  it('`opened` settles when the page reads its report a second time, and not after the first', async () => {
-    running = await liveLocalServer.serve(site());
-
-    await fetch(`${running.address}/data/report.json`);
-    await fetch(`${running.address}/data/pictures/one.png`);
-    expect(await hasSettled(running.opened)).toBe(false);
-
-    await fetch(`${running.address}/data/report.json`);
-    expect(await hasSettled(running.opened)).toBe(true);
-  });
-
-  it('`opened` settles after a minute when no page ever reads the report', async () => {
-    vi.useFakeTimers({ toFake: ['setTimeout'] });
-    try {
-      running = await liveLocalServer.serve(site());
-      vi.advanceTimersByTime(59_999);
-      expect(await hasSettled(running.opened)).toBe(false);
-
-      vi.advanceTimersByTime(1);
-      expect(await hasSettled(running.opened)).toBe(true);
-    } finally {
-      vi.useRealTimers();
+    for (const route of [
+      '/..%2fsecret.txt',
+      '/%2e%2e%2fsecret.txt',
+      '/data/pictures/..%2f..%2fsecret.png',
+      '/missing.js',
+      '/data/pictures/no-such.png',
+    ]) {
+      expect((await get(route)).status, route).toBe(404);
     }
   });
 
-  it('has no page folder in a run from source, where nothing was built', () => {
-    expect(liveLocalServer.pageFolder()).toBeUndefined();
+  it('it listens on this computer only', async () => {
+    await serve();
+    expect(running!.address).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/);
+    const port = Number(new URL(running!.address).port);
+
+    const otherAddresses = Object.values(os.networkInterfaces())
+      .flatMap((addresses) => addresses ?? [])
+      .filter((address) => address.family === 'IPv4' && !address.internal)
+      .map((address) => address.address);
+
+    for (const host of ['::1', '127.0.0.2', ...otherAddresses]) {
+      expect(await connects(host, port), host).toBe(false);
+    }
+
+    running!.stop();
+    await expect(running!.stopped).resolves.toBeUndefined();
+  });
+
+  it('it keeps answering after a failed report', async () => {
+    let attempts = 0;
+    await serve(() => {
+      attempts += 1;
+      if (attempts === 1) throw new Error('half-written');
+      return { captures: [] };
+    });
+
+    expect((await get('/data/report.json')).status).toBe(503);
+    expect((await get('/data/report.json')).status).toBe(200);
+  });
+
+  it('the page counts as opened on the second report read or after a minute', async () => {
+    await serve();
+    await get('/data/report.json');
+    await get('/data/pictures/one.png');
+    expect(await hasSettled(running!.opened)).toBe(false);
+    await get('/data/report.json');
+    expect(await hasSettled(running!.opened)).toBe(true);
+    running!.stop();
+    await running!.stopped;
+
+    // A page that never reads the report.
+    vi.useFakeTimers({ toFake: ['setTimeout'] });
+    await serve();
+    vi.advanceTimersByTime(59_999);
+    expect(await hasSettled(running!.opened)).toBe(false);
+    vi.advanceTimersByTime(1);
+    expect(await hasSettled(running!.opened)).toBe(true);
   });
 
   it('a posed server answers on the pose port and refuses a pose that states none', async () => {
@@ -133,3 +124,97 @@ describe('the local server', () => {
     expect(unposed.refusals()).toHaveLength(1);
   });
 });
+
+describe.skipIf(process.platform === 'win32')('opening a link in the browser', () => {
+  const link = 'https://app.sherlo.io/cli-login/lg7Qm2Xa';
+
+  it('only a web link is opened, as one argument', async () => {
+    const received = path.join(folder, 'received');
+    browserThatRuns(`printf '%s|%s' "$#" "$1" > "${received}"`);
+
+    for (const notAWebLink of [
+      'file:///etc/passwd',
+      'data:text/html,hello',
+      'ftp://example.com/cli-login',
+      'ms-settings:',
+      '/cli-login/lg7Qm2Xa',
+      '',
+    ]) {
+      await expect(liveBrowser.open(notAWebLink), notAWebLink).resolves.toBe(false);
+    }
+    expect(fs.existsSync(received)).toBe(false);
+
+    // Characters a shell would act on stay part of the link, and what arrives is the parsed link.
+    const rawLink = ` ${link}/a\tb?x=1&y=$(echo)|z;w`;
+    await expect(liveBrowser.open(rawLink)).resolves.toBe(true);
+    expect(fs.readFileSync(received, 'utf8')).toBe(`1|${new URL(rawLink).href}`);
+
+    // With no BROWSER set, each platform's own opener gets the link whole, with no shell between.
+    vi.stubEnv('BROWSER', '');
+    expect(openerCommand(link, 'win32')).toEqual(['rundll32', 'url.dll,FileProtocolHandler', link]);
+    expect(openerCommand(link, 'darwin')).toEqual(['open', link]);
+    expect(openerCommand(link, 'linux')).toEqual(['xdg-open', link]);
+  });
+
+  it('a browser that fails or cannot start is reported as not opened', async () => {
+    browserThatRuns('exit 3');
+    await expect(liveBrowser.open(link)).resolves.toBe(false);
+
+    vi.stubEnv('BROWSER', path.join(folder, 'no-such-browser'));
+    await expect(liveBrowser.open(link)).resolves.toBe(false);
+  });
+
+  it('a browser that keeps running counts as opened and is not waited for', async () => {
+    browserThatRuns('exec sleep 5');
+
+    const startedAt = Date.now();
+    await expect(liveBrowser.open(link)).resolves.toBe(true);
+    expect(Date.now() - startedAt).toBeLessThan(3000);
+  });
+});
+
+function site(report: Site['report'] = () => ({ captures: [] })): Site {
+  return {
+    pageFolder: path.join(folder, 'page'),
+    capturesFolder: path.join(folder, 'captures'),
+    report,
+  };
+}
+
+async function serve(report?: Site['report']): Promise<void> {
+  running = await liveLocalServer.serve(site(report));
+}
+
+async function get(route: string): Promise<{ status: number; body: string }> {
+  const response = await fetch(`${running!.address}${route}`);
+  return { status: response.status, body: await response.text() };
+}
+
+/** Whether something accepts a connection at this address. */
+function connects(host: string, port: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const socket = net.connect({ host, port });
+    const answer = (connected: boolean) => {
+      socket.destroy();
+      resolve(connected);
+    };
+    socket.setTimeout(300, () => answer(false));
+    socket.on('connect', () => answer(true));
+    socket.on('error', () => answer(false));
+  });
+}
+
+/** Whether `promise` has settled by the time the event loop turns once. */
+function hasSettled(promise: Promise<void>): Promise<boolean> {
+  return Promise.race([
+    promise.then(() => true),
+    new Promise<boolean>((answer) => setImmediate(() => answer(false))),
+  ]);
+}
+
+/** Point `BROWSER` at a shell script with this body. */
+function browserThatRuns(scriptBody: string): void {
+  const scriptPath = path.join(folder, 'browser.sh');
+  fs.writeFileSync(scriptPath, `#!/bin/sh\n${scriptBody}\n`, { mode: 0o755 });
+  vi.stubEnv('BROWSER', scriptPath);
+}

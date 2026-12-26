@@ -1,7 +1,8 @@
 /**
  * THE `getStoriesDiffScope` WIRE READ - one page of the stories of one test on one platform, each
  * with the Diff Scope record the web app shows for it. The seam (../seams/serverCalls) reaches it,
- * so a pose can answer it instead of the network; ./readStoriesDiffScope reads every page.
+ * so a pose can answer it instead of the network;
+ * ../commands/view/readStoriesDiffScope reads every page.
  *
  * Every field is named as the service names it. The document is the second copy of the service's
  * own query and is kept in step with it by hand, as the one of ./buildStatusRequest is.
@@ -9,7 +10,7 @@
 import { postGraphql } from './graphqlRequest';
 
 /** One check of a story's record: `name` is wholeTest, changedFiles or quickCheck. */
-export type StoryDiffScopeCheck = {
+type StoryDiffScopeCheck = {
   answer: string;
   name: string;
   tone: string;
@@ -18,7 +19,7 @@ export type StoryDiffScopeCheck = {
 };
 
 /** Why a story was captured or reused, with everything the web app shows for it. */
-export type StoryDiffScopeRecord = {
+type StoryDiffScopeRecord = {
   checks: StoryDiffScopeCheck[];
   reason: string;
   test: number;
@@ -43,6 +44,22 @@ export type StoryOfDiffScope = {
   /** `final`, or `quickCheckRunning` while the story's quick check may still move its record. */
   state: string;
   record: StoryDiffScopeRecord | null;
+};
+
+/**
+ * What `sherlo view --json` carries per platform beside `capture`, under these names:
+ * - `diffScopeStories`: every story of the test on the platform, each with its record as the
+ *   service names it;
+ * - `diffScopeStoriesIncomplete`: present when a page failed to read - the cause as a short code
+ *   (`authRefused`, `http<status>`, the service's own error type, `noNextPage`, `requestFailed`);
+ *   the stories read before it stay listed, and the list is NOT whole;
+ * - `diffScopeStoriesNotAvailable`: present when the team has no Diff Scope viewer - its value is
+ *   the code `noDiffScopeViewer` - and the list is absent: it is no error.
+ */
+export type StoriesOfDiffScopeOfPlatform = {
+  diffScopeStories?: StoryOfDiffScope[];
+  diffScopeStoriesIncomplete?: string;
+  diffScopeStoriesNotAvailable?: string;
 };
 
 /** One page of the list: `isCut` says more stories follow, and `nextAfter` is where they begin. */

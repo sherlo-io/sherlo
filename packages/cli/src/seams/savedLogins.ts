@@ -20,7 +20,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import type { PendingCliLogin } from './serverCalls';
-import { surroundings } from './surroundings';
+import { timeNow } from './surroundingsInstalled';
 
 /** One saved login: the token the service minted for it, and whose it is. */
 export type SavedLogin = {
@@ -38,7 +38,7 @@ export type SavedLogin = {
 export type PendingLogin = PendingCliLogin;
 
 /** Every act on the saved logins, and nothing else. */
-export type SavedLogins = {
+type SavedLogins = {
   /** The login saved under this service address, or undefined when there is none. */
   read(serviceAddress: string): SavedLogin | undefined;
   /** Save a login under this service address, replacing any saved before. */
@@ -84,7 +84,7 @@ const SAVED_LOGIN_KEYCHAIN_NAME = 'sherlo';
 const PENDING_LOGIN_KEYCHAIN_NAME = 'sherlo-pending-login';
 
 /** One run of macOS's `security` program: its arguments, and what is written to its input. */
-export type SecurityRun = (args: string[], input?: string) => SecurityResult;
+type SecurityRun = (args: string[], input?: string) => SecurityResult;
 
 export type SecurityResult = { exitCode: number | null; output: string; errorOutput: string };
 
@@ -161,7 +161,7 @@ function isOneWord(text: string): boolean {
 type KeyringLibrary = typeof import('@napi-rs/keyring');
 
 /** One act on the keychain library: what to do, and to which entry. */
-export type KeyringCall = {
+type KeyringCall = {
   act: 'read' | 'save' | 'remove';
   name: string;
   account: string;
@@ -194,7 +194,7 @@ export function performKeyringCall(library: KeyringLibrary, call: KeyringCall): 
 }
 
 /** One keychain library call, run so that a keychain that does not answer throws. */
-export type RunKeyringCall = (call: KeyringCall) => string | undefined;
+type RunKeyringCall = (call: KeyringCall) => string | undefined;
 
 /** How long one keychain library call may take before the keychain counts as not answering. */
 const KEYRING_TIME_LIMIT_MS = 10_000;
@@ -312,7 +312,7 @@ export function savedLoginsKeptIn(keychain: Keychain): SavedLogins {
  */
 export function hasExpired(pendingLogin: PendingLogin): boolean {
   const expiresAt = Date.parse(pendingLogin.expiresAt);
-  return Number.isNaN(expiresAt) || surroundings().now() >= expiresAt;
+  return Number.isNaN(expiresAt) || timeNow() >= expiresAt;
 }
 
 /** The pending login when it has not expired; an expired one is forgotten as it is read. */
@@ -482,7 +482,7 @@ export function savedLoginFilePath(): string {
 }
 
 /** The pending logins' file, beside the saved-login file. */
-export function pendingLoginFilePath(): string {
+function pendingLoginFilePath(): string {
   return path.join(sherloConfigFolder(), 'pending-logins.json');
 }
 

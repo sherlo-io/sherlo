@@ -1,1 +1,41 @@
 export { default } from './test';
+
+// The rest is the one way in for the tests.
+export * from './askTheStagedGate';
+export * from './baseFingerprintRecord';
+export * from './bundleAndPreview';
+export * from './bundleSidecar';
+export * from './capturePerPlatform';
+export * from './closeTheRun';
+export * from './composeSimWorldFile';
+export * from './constants';
+export * from './deriveSimManifest';
+export * from './emitBundleDir';
+export * from './phoneSidesOf';
+export * from './platformNotInConfig';
+export * from './platformRows';
+export * from './recordedBaseFingerprint';
+export * from './registerBase';
+export * from './simRun';
+export * from './simWorld';
+export * from './sparseBuildVerdict';
+export * from './stagedGateRefusal';
+export * from './stagedRun';
+export * from './stageModuleMapsOfBuiltApps';
+export * from './stageTheModuleMap';
+export * from './startTheTest';
+export * from './suppliedBundle';
+export * from './test';
+export * from './uploadBundles';
+export * from './uploadFreshBundles';
+export * from './uploadOrReuseBuildsAndRunTests';
+export * from './waitForBuildResult';
+export * from './waitForQuickCheck';
+
+export { default as composeSimWorldFile } from './composeSimWorldFile';
+export { default as deriveSimManifest } from './deriveSimManifest';
+export { default as emitBundleDir } from './emitBundleDir';
+export { default as stagedRun } from './stagedRun';
+export { default as test } from './test';
+export { default as uploadOrReuseBuildsAndRunTests } from './uploadOrReuseBuildsAndRunTests';
+export { default as waitForBuildResult } from './waitForBuildResult';

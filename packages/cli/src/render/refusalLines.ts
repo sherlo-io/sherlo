@@ -4,7 +4,7 @@
  * Pure: the record's refused requests in, the lines out.
  */
 import chalk from 'chalk';
-import { senderWords } from '../seams/requestSender';
+import { senderWords } from './requestSender';
 import { explainRefusals } from './refusalExplanation';
 import type { AddressCount } from './refusalExplanation';
 

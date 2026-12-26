@@ -1,6 +1,5 @@
 /**
- * A SCENE THAT SCROLLS, SHOT WHOLE on the Mac, as the cloud runner shoots a tall story
- * (sherlo-runner src/executor/executor.ts, constants.ts, utils/getScrollViewportCount.ts): the
+ * A SCENE THAT SCROLLS, SHOT WHOLE on the Mac, as the cloud runner shoots a tall story: the
  * app is asked whether the scene scrolls; if it does, a picture is taken at each step of half the
  * scrolling area, to the end of the scroll, and the parts are joined (./stitchScrollParts).
  *
@@ -36,7 +35,7 @@ const SETTLE_MS = 500;
 const ANSWER_PATIENCE_MS = 15_000;
 
 /** The app's answer to where the scene was moved to. */
-export type ScrolledTo = { reachedBottom: boolean; appliedOffsetPx: number };
+type ScrolledTo = { reachedBottom: boolean; appliedOffsetPx: number };
 
 /** The two things the app is asked about its scroll; an ask that got no answer is undefined. */
 export type ScrollApp = {
@@ -46,7 +45,7 @@ export type ScrollApp = {
 };
 
 /** What one run down the scene came to. */
-export type ScrollTake =
+type ScrollTake =
   /** The scene does not scroll, or the app did not say: the one screen shot. */
   | { kind: 'one-screen'; png: Buffer; appSilent: boolean }
   | { kind: 'parts'; parts: ScrollPart[]; area?: ScrollArea };
@@ -141,7 +140,7 @@ export async function shootWholeScroll(params: {
 /* ========================================================================== */
 
 /** The app on the bundler's line at `port`, asked about its scroll (metro/sherloLine.js, `askTheApp`). */
-export function scrollAppOnTheLine(port: number): ScrollApp {
+function scrollAppOnTheLine(port: number): ScrollApp {
   const ask = async (asked: ScrollAsk) => {
     const answer = await askTheBundlerLine({
       port,
@@ -195,7 +194,7 @@ export async function wholeScrollOfTheScene(
 }
 
 /** One picture of the device's screen, as bytes: saved to a file of its own, read, and removed. */
-export async function shootTheScreen(device: SceneDevice): Promise<Buffer> {
+async function shootTheScreen(device: SceneDevice): Promise<Buffer> {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'sherlo-scroll-'));
   try {
     const file = path.join(folder, 'part.png');

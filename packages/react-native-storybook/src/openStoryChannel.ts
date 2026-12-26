@@ -12,13 +12,10 @@
 import { isDrivenByRunner } from './runnerWalk';
 import { bundlerCapture } from './captureTransport';
 import { startReloadingAfterAnEdit } from './reloadAfterEdit';
-import { sendAndAwaitAnswer } from './connection/appLine';
-import { getSealedCore } from './sealedCore/loadSealedCore';
-import {
-  readStorybooksCurrentStory,
-  readWhetherStorybookNamedItsStory,
-} from './getStorybook/storybookReads';
-import type { BundlerLetterbox, StorybookChannel } from './sealedCore/seam';
+import { sendAndAwaitAnswer } from './connection';
+import { getSealedCore } from './coreLoading';
+import { readStorybooksCurrentStory, readWhetherStorybookNamedItsStory } from './storybook';
+import type { BundlerLetterbox, StorybookChannel } from './sealedCore';
 import type { StorybookView } from './types';
 
 /**

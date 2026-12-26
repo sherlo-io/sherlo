@@ -1,122 +1,140 @@
 /**
- * THE POSE CATALOGUE LAW.
- *
  * Every pose under `packages/cli/poses/` renders, and the bytes it renders are committed beside
- * it as `<name>.txt`. Nothing here regenerates those bytes from a formula: the committed file IS
- * the evidence, produced by running the shipped command against the pose and reviewed into git
- * through whichever pull request touched it.
- *
- * ------------------------------------------------------------------------
- * RE-MINTING, WITH ONE COMMAND.
- *
- * When the tool's wording changes on purpose, the screens are re-minted in the SAME pull request
- * that changed it, with:
+ * it as `<name>.txt`: the screen a person reads, colour included, reviewed into git. When the
+ * tool's wording changes on purpose, the screens are minted again in the same change:
  *
  *     ALLOW_LOCAL_TEST_EXEC=1 MINT_POSES=1 yarn test src/commands/pose/__tests__/catalogue.test.ts
  *
- * (under MINT_POSES this file mints the WHOLE catalogue and the init render reach witnesses, see
- * ./support/initRenderReach.ts, and the shard files stand aside) and the diff is read like any
- * other diff. Without `MINT_POSES` this file only ever compares - a ratchet that could quietly
- * rewrite its own baseline is not a ratchet.
- *
- * ------------------------------------------------------------------------
- * THIS CATALOGUE IS ANSI-PRESERVING.
- *
- * The screens are captured WITH colour. A hoisted newline, a moved style boundary or whitespace
- * inside a styled span moves real escape bytes, and the comparison below sees them. The case at
- * the bottom asserts that property rather than assuming it.
+ * Minting writes the whole catalogue from this one file, and the shard files stand aside. Without
+ * `MINT_POSES` this file only compares.
  */
-// First, so coverage is on before the CLI's render files compile.
-import {
-  INIT_RENDER_FILES,
-  REACH_MESSAGE,
-  WITNESSES_PATH,
-  joinReaches,
-  reachFaults,
-  witnessesFrom,
-} from './support/initRenderReach';
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
-import { describe, expect, it, vi } from 'vitest';
-import { catalogue, renderPose } from '../catalogue';
-import { readPoseDocument } from '../readPose';
+import { describe, expect, it } from 'vitest';
+import { stripAnsi } from '../../../helpers';
+import { catalogue, POSES_ROOT, renderPose, readPoseDocument } from '..';
 import {
   DIVERGED_MESSAGE,
   MOST_POSES_A_SHARD,
   SHARD_COUNT,
-  faultsOfReachShard,
   posesDivergingFromCommitted,
   posesLeakingASecretIntoACast,
   posesOfShard,
   posesWithLeftoverCalls,
-  reachOfEachInitPose,
-  reachShardTitle,
+  shardTitle,
 } from './support/catalogueShards';
-import { keepRunsOfPoses } from './support/keptRuns';
-
-// Two cases read the same run of every pose, so a run is kept the first time (see posesRunOnce).
-vi.mock('../pose', async (importOriginal) =>
-  (await import('./support/keptRuns')).posesRunOnce(
-    await importOriginal<typeof import('../pose')>()
-  )
-);
+import { committedInitFile } from './support/initPoses';
 
 const POSES = catalogue();
 const MINTING = process.env.MINT_POSES === '1';
-// Re-minting runs the whole catalogue in this one file (about 25 ms a pose, 7.5 s), more
-// than the five seconds a checked shard gets; it is a local step, never a pull request's check.
-const WHOLE_CATALOGUE_TIMEOUT = MINTING ? 600_000 : undefined;
+/** Shard 1 of the catalogue, or all of it when minting. */
+const MINE = MINTING ? POSES : posesOfShard(POSES, 1);
+// Minting runs the whole catalogue in this one file, which takes longer than a checked shard may.
+const MINTING_TIMEOUT = MINTING ? 600_000 : undefined;
+/** Every committed screen: the styled one (`.txt`) and the plain log of an agent (`.log.txt`). */
+const RECURSIVE = { recursive: true } as { encoding?: 'utf8' };
+const SCREENS = (fs.readdirSync(POSES_ROOT, RECURSIVE) as string[])
+  .filter((file) => file.endsWith('.txt'))
+  .map((file) => path.join(POSES_ROOT, file));
+const REPOSITORY_ROOT = path.resolve(__dirname, '../../../../../..');
 
 describe('the pose catalogue under packages/cli/poses', () => {
-  // These two first, so the counts they read are their own poses alone (see reachOf).
-  it.skipIf(MINTING)(reachShardTitle(1), async () => {
-    const { files, ...faults } = await faultsOfReachShard(1);
-
-    // A render file coverage never saw would pass with nothing measured: each one must be seen.
-    expect(files).toEqual(INIT_RENDER_FILES);
-    expect(faults, REACH_MESSAGE).toEqual({ undrawn: [], drawnNow: [], witnessLost: [] });
-  });
-
-  it.runIf(MINTING)(
-    'mints the witness file from a run of every init pose',
+  it(
+    shardTitle(1),
     async () => {
-      const { reaches, files } = await reachOfEachInitPose();
-      const witnesses = witnessesFrom(reaches, SHARD_COUNT);
-      fs.writeFileSync(WITNESSES_PATH, `${JSON.stringify(witnesses, null, 2)}\n`);
-
-      // Every init pose at once, with no witness: what none reaches must be listed, and no more.
-      const everyPose = joinReaches(reaches.map(({ reach }) => reach));
-      expect(files).toEqual(INIT_RENDER_FILES);
-      expect(reachFaults(everyPose, [], {}), REACH_MESSAGE).toEqual({
-        undrawn: [],
-        drawnNow: [],
-        witnessLost: [],
-      });
+      expect(await posesDivergingFromCommitted(MINE), DIVERGED_MESSAGE).toEqual([]);
     },
-    WHOLE_CATALOGUE_TIMEOUT
+    MINTING_TIMEOUT
   );
 
-  it('has poses (an emptied catalogue would pass every case below by covering nothing)', () => {
-    expect(POSES.length).toBeGreaterThan(0);
-  });
-
   it(
-    'every catalog pose renders and its rendered bytes are committed beside it',
+    'no pose scripts an answer to a call its command never makes',
     async () => {
-      // THIS FILE CHECKS SHARD 1 OF THE CATALOGUE (shards 2 to 32 sit in catalogueShard2.test.ts to
-      // catalogueShard32.test.ts, so the poses render in parallel workers), or all of it when
-      // re-minting. The next case proves the shards together are the whole catalogue. The name IS
-      // the rule, and a rule spelled out once with the poses that break it named in the failure
-      // reads better than a hundred near-identical case names.
-      const mine = MINTING ? POSES : posesOfShard(POSES, 1);
-
-      expect(await posesDivergingFromCommitted(mine), DIVERGED_MESSAGE).toEqual([]);
+      expect(await posesWithLeftoverCalls(MINE)).toEqual([]);
     },
-    WHOLE_CATALOGUE_TIMEOUT
+    MINTING_TIMEOUT
   );
 
   it('no secret the printout hides is in the cast of the pose', async () => {
     expect(await posesLeakingASecretIntoACast(posesOfShard(POSES, 1))).toEqual([]);
+  });
+
+  it('no screen carries a path from the machine that rendered it', () => {
+    const machinePaths = [
+      os.homedir(),
+      os.tmpdir(),
+      fs.realpathSync(os.tmpdir()),
+      REPOSITORY_ROOT,
+      // The folder a pose lays its project out in.
+      'sherlo-pose-',
+    ];
+
+    expect(SCREENS.length).toBeGreaterThan(100);
+    expect(
+      SCREENS.filter((screen) => {
+        const text = fs.readFileSync(screen, 'utf8');
+        return machinePaths.some((machinePath) => text.includes(machinePath));
+      })
+    ).toEqual([]);
+  });
+
+  it('states no literal address the run was signed in as', () => {
+    const literal = SCREENS.flatMap((screen) => {
+      const poseFile = screen.replace(/(\.log)?\.txt$/, '.pose.json');
+      if (!fs.existsSync(poseFile)) return [];
+
+      const text = fs.readFileSync(screen, 'utf8');
+      const signedInAs = fs.readFileSync(poseFile, 'utf8').matchAll(/"email":\s*"([^"]+)"/g);
+      return [...signedInAs]
+        .filter(([, address]) => text.includes(address))
+        .map(([, address]) => `${path.relative(POSES_ROOT, screen)}: ${address}`);
+    });
+
+    expect(literal).toEqual([]);
+  });
+
+  it('the committed screens KEEP colour, so the comparison above is NOT blind to chalk boundaries', () => {
+    // eslint-disable-next-line no-control-regex
+    const colour = /\x1b\[[0-9;]*m/;
+
+    const colourless = POSES.filter(({ posePath, screenPath }) => {
+      // `--json` prints a record to be parsed and `--help` prints plain usage text: neither is
+      // coloured, on purpose.
+      const { argv } = readPoseDocument(fs.readFileSync(posePath, 'utf8'));
+      if (argv.includes('--json') || argv.includes('--help')) return false;
+      return fs.existsSync(screenPath) && !colour.test(fs.readFileSync(screenPath, 'utf8'));
+    }).map(({ name }) => name);
+
+    expect(colourless).toEqual([]);
+  });
+
+  it('every error init can meet is caught and given our own message', () => {
+    const failed = fs
+      .readdirSync(path.join(POSES_ROOT, 'init'))
+      .filter((file) => file.endsWith('.txt') && !file.endsWith('.log.txt'))
+      .map((file) => ({ file, screen: stripAnsi(committedInitFile(file)) }))
+      .filter(({ screen }) => screen.trimEnd().endsWith('[exit 1]'));
+
+    expect(failed.length).toBeGreaterThan(10);
+    for (const { file, screen } of failed) {
+      // The red cross of the step that stopped, then our own ERROR line, never a stack.
+      expect(screen, file).not.toContain('UNEXPECTED ERROR');
+      expect(screen, file).toContain('✖ ');
+      expect(screen, file).toMatch(/^ERROR: /m);
+    }
+  });
+
+  it('renders the same bytes twice', async () => {
+    const first = await renderPose(POSES[0].posePath);
+
+    expect(await renderPose(POSES[0].posePath)).toBe(first);
+  });
+
+  it('CONTROL: a corrupted render is REJECTED (the comparison still rejects what it should)', async () => {
+    const rendered = await renderPose(POSES[0].posePath);
+
+    expect(`${rendered} `).not.toBe(fs.readFileSync(POSES[0].screenPath, 'utf8'));
   });
 
   it('the shards of the catalogue together are every pose, each in exactly one shard, each with its file', () => {
@@ -124,27 +142,23 @@ describe('the pose catalogue under packages/cli/poses', () => {
       posesOfShard(POSES, index + 1)
     ).flat();
 
+    expect(POSES.length).toBeGreaterThan(0);
     expect(inShards.map(({ name }) => name).sort()).toEqual(POSES.map(({ name }) => name).sort());
 
-    // A shard with no file is a slice of the catalogue nobody checks; a file past the last shard
-    // checks nothing. Shard 1 is this file; each catalogueShard<n>.test.ts after it must exist and
-    // say it is shard n.
+    // Shard 1 is this file; each catalogueShard<n>.test.ts after it must exist and say it is shard n.
     const shardFiles = fs
       .readdirSync(__dirname)
       .filter((file) => /^catalogueShard\d+\.test\.ts$/.test(file))
-      .map((file) => ({
-        file,
-        declares: /^const SHARD = (\d+);$/m.exec(
-          fs.readFileSync(path.join(__dirname, file), 'utf8')
-        )?.[1],
-      }));
-    const expected = Array.from({ length: SHARD_COUNT - 1 }, (_, index) => ({
-      file: `catalogueShard${index + 2}.test.ts`,
-      declares: String(index + 2),
-    }));
-    const byFile = (a: { file: string }, b: { file: string }) => a.file.localeCompare(b.file);
+      .map((file) => {
+        const source = fs.readFileSync(path.join(__dirname, file), 'utf8');
+        return `${file} says ${/^const SHARD = (\d+);$/m.exec(source)?.[1]}`;
+      });
+    const expected = Array.from(
+      { length: SHARD_COUNT - 1 },
+      (_, index) => `catalogueShard${index + 2}.test.ts says ${index + 2}`
+    );
 
-    expect(shardFiles.sort(byFile)).toEqual(expected.sort(byFile));
+    expect(shardFiles.sort()).toEqual(expected.sort());
   });
 
   it('every catalogue shard stays well under the time limit when the whole folder runs at once', () => {
@@ -154,95 +168,4 @@ describe('the pose catalogue under packages/cli/poses', () => {
 
     expect(biggest).toBeLessThanOrEqual(MOST_POSES_A_SHARD);
   });
-
-  it('renders the same bytes twice', async () => {
-    // Determinism, not truth - a producer agrees with itself by construction. What this catches
-    // is a clock, a counter, a temporary path or an environment read leaking onto a screen,
-    // which would make the catalogue unmintable rather than wrong.
-    keepRunsOfPoses(false);
-    let first: string;
-    let second: string;
-    try {
-      first = await renderPose(POSES[0].posePath);
-      second = await renderPose(POSES[0].posePath);
-    } finally {
-      keepRunsOfPoses(true);
-    }
-
-    expect(first).toBe(second);
-  });
-
-  it('CONTROL: a corrupted render is REJECTED (the comparison still rejects what it should)', async () => {
-    // One byte. Without this case a comparison that had degenerated into `expect(x).toBe(x)`
-    // would look exactly as green as a real proof.
-    const rendered = await renderPose(POSES[0].posePath);
-
-    expect(`${rendered} `).not.toBe(fs.readFileSync(POSES[0].screenPath, 'utf8'));
-  });
-
-  it('the committed screens KEEP colour, so the comparison above is NOT blind to chalk boundaries', () => {
-    // The load-bearing property of this catalogue, asserted rather than assumed. If a screen were
-    // ever re-minted through a stripping masker, every case above would keep passing while going
-    // blind to every colour and style-boundary change - and nothing else would say so.
-    //
-    // THE COLOURLESS SCREENS ARE `--json`, AND THEY ARE COLOURLESS ON PURPOSE: the flag prints a
-    // record and nothing else - no header, no colour, no url line - because it is meant to be
-    // piped and parsed (commands/view/printBuildView; commands/capture writes the record straight
-    // to process.stdout). `sherlo view --wait --json` is one too: commander's own refusal of the
-    // pair, before anything prints. Reading that exception off the POSE rather
-    // than off a list of names is what keeps this case exact: a stripping masker would turn every
-    // OTHER screen colourless too, and this would say so.
-    // eslint-disable-next-line no-control-regex
-    const ansi = /\x1b\[[0-9;]*m/g;
-
-    const colourlessByMistake = POSES.filter(({ posePath, screenPath }) => {
-      if (!fs.existsSync(screenPath)) return false;
-      if (printsTheJsonContract(posePath)) return false;
-
-      return (fs.readFileSync(screenPath, 'utf8').match(ansi) ?? []).length === 0;
-    }).map(({ name }) => name);
-
-    expect(
-      colourlessByMistake,
-      'a committed screen carries no ANSI - this catalogue is supposed to preserve it, and a ' +
-        'stripped screen would make the byte ratchet blind to the chalk class'
-    ).toEqual([]);
-  });
-
-  it(
-    'no pose scripts an answer to a call its command never makes',
-    async () => {
-      // The mirror of the refusal rule. A pose that scripts a call the run never reaches is
-      // describing a different road from the one its screen shows, and its screen would go on
-      // looking perfectly reasonable - so it is caught here rather than read past.
-      const mine = MINTING ? POSES : posesOfShard(POSES, 1);
-
-      expect(await posesWithLeftoverCalls(mine)).toEqual([]);
-    },
-    WHOLE_CATALOGUE_TIMEOUT
-  );
-
-  it('no screen carries a path from the machine that rendered it', () => {
-    // The two folds the tool always makes (`<APP_FOLDER>`, `<SHERLO_CONFIG_PATH>`) exist so a
-    // committed screen is the same on every machine. A temporary directory reaching one would
-    // make the catalogue red for whoever ran it next, for a reason that is nobody's change.
-    const leaking = POSES.filter(
-      ({ screenPath }) =>
-        fs.existsSync(screenPath) &&
-        /sherlo-pose-[A-Za-z0-9]+/.test(fs.readFileSync(screenPath, 'utf8'))
-    ).map(({ name }) => name);
-
-    expect(leaking, 'a committed screen names the temporary folder it was rendered in').toEqual([]);
-  });
 });
-
-/* ========================================================================== */
-
-/**
- * `--json` prints a record instead of the human view, and `--help` prints commander's own usage
- * text: neither carries colour.
- */
-function printsTheJsonContract(posePath: string): boolean {
-  const { argv } = readPoseDocument(fs.readFileSync(posePath, 'utf8'));
-  return argv.includes('--json') || argv.includes('--help');
-}

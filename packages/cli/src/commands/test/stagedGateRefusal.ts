@@ -1,5 +1,5 @@
 /**
- * Staged gate-refusal parsing for the staged road of `sherlo test` (SHERLO-1707).
+ * Staged gate-refusal parsing for the staged road of `sherlo test`.
  *
  * When a staged openBuild's server-side gate resolves to anything other than
  * "fast" it throws a graphQL error whose MESSAGE carries a machine-parseable
@@ -13,10 +13,10 @@
  * the prefix + field order in lock-step with the resolver.
  */
 import { GateDiffSource, GateOutcome } from '@sherlo/api-types';
-import type { StoredBaseSources } from '../../seams/serverCalls';
+import type { StoredBaseSources } from '../../seams';
 
 /** Machine-parseable prefix emitted by the openBuild resolver on refusal. */
-export const STAGED_GATE_REFUSAL_PREFIX = 'STAGED_GATE_REFUSAL';
+const STAGED_GATE_REFUSAL_PREFIX = 'STAGED_GATE_REFUSAL';
 
 export type StagedGateRefusal = {
   /** Machine-readable gate outcome (never "fast" - that path doesn't refuse). */

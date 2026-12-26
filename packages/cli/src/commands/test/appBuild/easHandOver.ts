@@ -20,10 +20,8 @@
 import path from 'path';
 import ignore from 'ignore';
 import { SHERLO_TEMP_DATA_FILENAME, SHERLO_TEMP_DIRECTORY } from '../../../constants';
-import { throwError } from '../../../helpers';
-import { readProjectJson } from '../../../helpers/projectJson';
-import toPosixPath from '../../../helpers/toPosixPath';
-import { appBuilder } from '../../../seams/appBuilder';
+import { throwError, readProjectJson, toPosixPath } from '../../../helpers';
+import { appBuilder } from '../../../seams';
 
 /** The file EAS reads instead of every `.gitignore` when the repository has one at its root. */
 const EAS_IGNORE_FILE = '.easignore';

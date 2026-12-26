@@ -48,7 +48,7 @@ export const STABILIZATION_SETTINGS = {
 } as const;
 
 /** What came back from asking the line one question. */
-export type BundlerLineAnswer<AskedQuestion extends Question> =
+type BundlerLineAnswer<AskedQuestion extends Question> =
   /** Nothing accepted a connection. */
   | { kind: 'nothing-on-the-port' }
   /** Something answered, and not in words this tool can read: a bundler nobody routed through
@@ -127,7 +127,7 @@ async function wakeTheLine(
           kind: 'not-in-sherlos-words',
           detail: `the line speaks protocol ${String(said?.protocolVersion)}, not ${PROTOCOL_VERSION}`,
         };
-  } catch (_error) {
+  } catch {
     return { kind: 'not-in-sherlos-words', detail: 'the GET answered in words that are not JSON' };
   }
 }
@@ -191,7 +191,7 @@ function readReply(frame: string, askId: string): ReplyMessage['reply'] | undefi
   try {
     const message = JSON.parse(frame) as Partial<ReplyMessage> | null;
     return message?.action === 'reply' && message.askId === askId ? message.reply : undefined;
-  } catch (_error) {
+  } catch {
     return undefined;
   }
 }

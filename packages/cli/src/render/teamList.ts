@@ -9,7 +9,7 @@
 import chalk from 'chalk';
 
 /** One team as the list shows it. */
-export type TeamListed = {
+type TeamListed = {
   /** The team's id as the API minted it - what `--team` takes everywhere else. */
   id: string;
   name: string;

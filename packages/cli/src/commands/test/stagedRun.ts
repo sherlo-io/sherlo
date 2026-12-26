@@ -27,40 +27,41 @@ import { Options } from '../../types';
 import {
   getAppBuildUrl,
   getBuildRunConfig,
-  getGitInfo,
   getPlatformsToTest,
-  getValidatedCommandParams,
   reporting,
   throwError,
-} from '../../helpers';
-import { computeBaseFingerprint, type GateMetadataInput } from '../../helpers/fingerprint';
-import { baseFingerprintsOf } from '../../helpers/fingerprint/baseFingerprintsOf';
-import type { GitInfo } from '../../helpers/getGitInfo';
-import { readHoldingSegments } from '../../helpers/transcriptSink';
-import { phoneSidesOf } from '../../helpers/phoneSidesOf';
-import exitAfterOutput from '../../helpers/exitAfterOutput';
-import { THIS_COMMAND } from './constants';
-import type { BundleResult } from './buildBundle';
-import { checkGate, type GateAnswers } from './askTheStagedGate';
-import { parseStagedGateRefusal } from './stagedGateRefusal';
-import { buildThenPush, splitRunKeyOf } from './appBuild/buildThenPush';
-import {
+  computeBaseFingerprint,
+  type GateMetadataInput,
+  baseFingerprintsOf,
+  exitAfterOutput,
   type BuildFlags,
   buildSettingsDigestsOf,
   readBuildSettings,
-} from './appBuild/buildSettings';
+} from '../../helpers';
+import {
+  getGitInfo,
+  type GitInfo,
+  readHoldingSegments,
+  type BundleResult,
+  type StagedUploadKeys,
+  collectModuleManifests,
+} from '../../seams';
+import getValidatedCommandParams from '../shared/getValidatedCommandParams';
+import { phoneSidesOf } from './phoneSidesOf';
+import { THIS_COMMAND } from './constants';
+import { checkGate, type GateAnswers } from './askTheStagedGate';
+import { parseStagedGateRefusal } from './stagedGateRefusal';
+import { buildThenPush, splitRunKeyOf } from './appBuild/buildThenPush';
 import {
   applyBundleToPlatformConfig,
   realBundleUploadEffects,
   StagedSlotMissingError,
   uploadBundles,
 } from './uploadBundles';
-import type { StagedUploadKeys } from './uploadStagedArtifacts';
 import { buildBundles } from './bundleAndPreview';
 import { emitBundleDir } from './emitBundleDir';
 import { resolveBaseFingerprintForSuppliedBundle } from './recordedBaseFingerprint';
 import { resolveSuppliedBundles } from './suppliedBundle';
-import { collectModuleManifests } from './readModuleManifest';
 import { printPlatformRowInALog } from './platformRows';
 import { openAndEndTheTest } from './startTheTest';
 
@@ -68,7 +69,7 @@ import { openAndEndTheTest } from './startTheTest';
  * The ONLY gate metadata the pre-bundle probe may send: the `none` derivation
  * marker, and nothing else. Nothing has been built at that point, so the probe
  * must not fabricate a single binary-identity dimension it cannot know without
- * opening an APK. SHERLO-1761 excludes none-marked dimensions from the identity
+ * opening an APK. The gate excludes none-marked dimensions from the identity
  * diff, so the gate rests this decision on the fingerprint match alone.
  */
 const PROBE_GATE_METADATA: GateMetadataInput = { derivedFrom: 'none' };
@@ -188,7 +189,7 @@ async function stagedRun(passedOptions: Options<THIS_COMMAND>): Promise<{ url: s
     );
   }
 
-  // 6. THE ROUTING GATE, before anything is built (SHERLO-1692). The fingerprint
+  // 6. THE ROUTING GATE, before anything is built. The fingerprint
   //    alone answers "can this commit reuse the registered base?", so a commit
   //    that needs a native build costs a single API call and no bundler run.
   const probeAnswers = await checkGate({

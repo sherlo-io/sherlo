@@ -122,7 +122,7 @@ function readXcodeProjects(iosFolder) {
       try {
         const pbxproj = fs.readFileSync(path.join(iosFolder, container, 'project.pbxproj'), 'utf8');
         return { container, targets: readNativeTargets(pbxproj) };
-      } catch (projectUnreadable) {
+      } catch {
         // A project without a readable project file declares no targets.
         return { container, targets: [] };
       }

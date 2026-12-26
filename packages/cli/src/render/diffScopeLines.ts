@@ -12,8 +12,8 @@
  * Pure, like everything under ./. Words a customer does not know are not used here.
  */
 import chalk from 'chalk';
-import type { DiffScopeNumbers } from '../seams/serverCalls';
-import { platformWithEmoji, type PlatformCapture } from './testSteps';
+import type { DiffScopeNumbers } from '../types';
+import { platformWithEmoji, type PlatformCapture } from './platformCapture';
 
 const QUICK_CHECK_FAILED_WORDS =
   'the quick check could not finish, so every story the change can reach';

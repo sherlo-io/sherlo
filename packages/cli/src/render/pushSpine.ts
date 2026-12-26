@@ -23,8 +23,7 @@ import { projectPageUrl, type SherloProject } from './testSteps';
 
 /**
  * A warning or a note on a test's road, in init's marks: `! <warning>` in yellow, a note as it
- * is, and the link under either. `renderNotice` below keeps its `WARNING:` / `INFO:` look for the
- * init sections that call it.
+ * is, and the link under either.
  */
 export function renderTestNotice({
   level,
@@ -39,28 +38,6 @@ export function renderTestNotice({
     level === 'warning' ? chalk.yellow(`! ${message}`) : message,
     ...(learnMoreLink ? [chalk.dim(`  Learn more: ${chalk.cyan(learnMoreLink)}`)] : []),
   ];
-}
-
-/** `WARNING: ...` / `INFO: ...`, with an optional `↳ Learn more:` line under it. */
-export function renderNotice({
-  level,
-  message,
-  learnMoreLink,
-}: {
-  level: 'warning' | 'info';
-  message: string;
-  learnMoreLink?: string;
-}): string {
-  const head =
-    level === 'warning' ? chalk.yellow(`WARNING: ${message}`) : chalk.blue(`INFO: ${message}`);
-
-  const lines = [head];
-
-  if (learnMoreLink) {
-    lines.push(chalk.dim(`↳ Learn more: ${formatLink(learnMoreLink)}`));
-  }
-
-  return lines.join('\n');
 }
 
 /**
@@ -87,12 +64,6 @@ export function renderBranchingOff(project: SherloProject): string[] {
     chalk.yellow(`  Set the main branch in the project's settings: ${projectPageUrl(project)}`),
   ];
 }
-
-/** A link, underlined. Named for what it does - it has never printed anything. */
-export function formatLink(link: string): string {
-  return chalk.underline(link);
-}
-
 /**
  * The machine-readable `key=value` answer lines.
  *

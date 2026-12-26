@@ -160,7 +160,7 @@ export function mockedXhrOf(RealXhr: XhrClass): XhrClass {
           this.dispatchEvent(eventOf(type, this));
           return;
         }
-      } catch (_) {
+      } catch {
         // React Native's XMLHttpRequest accepts only its own private Event class and refuses
         // anything else, and a runtime may have no XMLHttpRequest events at all - there the
         // handler below is the whole of firing the event.
@@ -186,7 +186,7 @@ function responseOf(xhr: Xhr, text: string): unknown {
 
   try {
     return JSON.parse(text);
-  } catch (_) {
+  } catch {
     return null;
   }
 }

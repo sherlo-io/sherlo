@@ -2,6 +2,9 @@ import { Platform } from '@sherlo/api-types';
 
 const DOCS_BASE_URL = 'https://sherlo.io/docs';
 
+/** The web app of the live service. */
+export const LIVE_WEB_APP = 'https://app.sherlo.io';
+
 export const CONTACT_EMAIL = 'contact@sherlo.io';
 export const DISCORD_URL = 'https://discord.gg/G7eqTBkWZt';
 
@@ -32,10 +35,8 @@ export const PLATFORM_LABEL: { [platform in Platform]: string } = {
   ios: 'iOS',
 };
 
-export const IOS_FILE_TYPES = ['.app', '.tar.gz', '.tar'] as const;
-
-// Mirrors sherlo-runner src/executor/android/constants.ts
-export const ANDROID_ARM64_ABI = 'arm64-v8a';
+// Mirrors the Android constants of the machine that runs the tests
+const ANDROID_ARM64_ABI = 'arm64-v8a';
 
 /** The processor kinds every Android app must hold native code for. */
 export const ANDROID_REQUIRED_ABIS = [ANDROID_ARM64_ABI, 'x86_64'];
@@ -91,7 +92,7 @@ export const MIN_STORYBOOK_REACT_NATIVE_VERSION = '9.0.0';
 /* COMMANDS */
 
 /*
- * HOW A SHERLO COMMAND IS NAMED, decided 2026-09-06 and applied from
+ * HOW A SHERLO COMMAND IS NAMED, applied from
  * `project create` onwards. Read this before adding the next one, because
  * otherwise the next one is named by whoever types first.
  *
@@ -121,6 +122,8 @@ export const EAS_BUILD_ON_COMPLETE_COMMAND = 'eas-build-on-complete';
  * `sherlo eas-build-on-complete` too, which tells the two apart by the script it was run as.
  */
 export const EAS_BUILD_ON_CANCEL_SCRIPT = 'eas-build-on-cancel';
+/** `sherlo login` - a bare verb, like `test` and `init`. */
+export const LOGIN_COMMAND = 'login';
 export const FINGERPRINT_COMMAND = 'fingerprint';
 export const VIEW_COMMAND = 'view';
 /** The `project` resource group. It does nothing on its own - see the subcommands below. */
@@ -154,8 +157,6 @@ export const CAPTURE_COMMAND = 'capture';
 export const PREVIEW_COMMAND = 'preview';
 /** `sherlo suggest` - rank what to test next, from code and git. */
 export const SUGGEST_COMMAND = 'suggest';
-/** `sherlo suggest --dir <path>` - the app folder to read, instead of the one you stand in. */
-export const DIR_OPTION = 'dir';
 /** `sherlo suggest --all` - list every item, not the top 10. */
 export const ALL_OPTION = 'all';
 /** `sherlo suggest --facts <file>` - what to know to write the test of one screen or component. */
@@ -166,6 +167,26 @@ export const FULL_INIT_COMMAND = 'npx sherlo init';
 
 /** The port a React Native bundler serves on unless somebody moved it. */
 export const DEFAULT_BUNDLER_PORT = 8081;
+
+/**
+ * What the bundler's SHERLO_BUILD is set to for a push: Storybook alone, on
+ * Storybook's default setup. The CLI only writes this value; the SDK parses it.
+ */
+export const SHERLO_BUILD_FOR_PUSH = 'storybook';
+
+/**
+ * The starts of the messages the SDK throws when the bundler must stop on a setup
+ * problem: an unknown SHERLO_BUILD value, or no app entry file.
+ * bundlerSetupErrorMarkers.test.ts checks each against the SDK's own message.
+ */
+export const BUNDLER_SETUP_ERROR_MARKERS = [
+  'Unknown SHERLO_BUILD value',
+  "Sherlo could not find your app's entry file",
+] as const;
+
+/** Approved line `cli.test.bundler-setup-error`. */
+export const BUNDLER_SETUP_ERROR_LINE =
+  'The bundler stopped because of a setup problem. Its message above says what to fix.';
 
 /* OPTIONS */
 
@@ -187,6 +208,7 @@ export const IOS_OPTION = 'ios';
  */
 export const LAYER_OPTION = 'layer';
 export const MESSAGE_OPTION = 'message';
+export const PLATFORM_OPTION = 'platform';
 export const PROFILE_OPTION = 'profile';
 export const PROJECT_ROOT_OPTION = 'projectRoot';
 export const TOKEN_OPTION = 'token';
@@ -199,7 +221,7 @@ export const TEAM_OPTION = 'team';
 export const PROJECT_OPTION = 'project';
 /**
  * `sherlo project create`: the name of the thing being created. A NAMED FLAG RATHER THAN A
- * POSITIONAL, so a name is never whatever happened to follow the verb (decided 2026-09-07):
+ * POSITIONAL, so a name is never whatever happened to follow the verb:
  * `sherlo project create --name "Design System"`, and the same flag on every create that follows.
  */
 export const NAME_OPTION = 'name';
@@ -228,12 +250,6 @@ export const ALL_SCENES_OPTION = 'allScenes';
 /** The refusal when `--all-scenes` is given with a story, a scene, a picture path or `--discover`. */
 export function allScenesRefusal(): string {
   return `\`npx sherlo capture --all-scenes\` takes none of \`--${STORY_OPTION}\`, \`--${SCENE_OPTION}\`, \`--${PNG_OPTION}\` or \`--${DISCOVER_OPTION}\`.`;
-}
-/** `sherlo capture --all-scenes --stop-on-repeat` - stop when 2 scenes in a row end for one cause, instead of warning once and carrying on. */
-export const STOP_ON_REPEAT_OPTION = 'stopOnRepeat';
-/** The refusal when `--stop-on-repeat` is given without `--all-scenes`. */
-export function stopOnRepeatRefusal(): string {
-  return `\`npx sherlo capture --stop-on-repeat\` needs \`--all-scenes\`.`;
 }
 /**
  * `sherlo capture --scene <id> --discover` - hold every request the scene makes that no mock

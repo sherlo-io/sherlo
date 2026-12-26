@@ -5,7 +5,7 @@
  */
 import chalk from 'chalk';
 import { errorLine } from './capturedStory';
-import type { SceneLeft } from './capturedScene';
+import type { SceneLeft } from './sceneTypes';
 
 function shape(name: string): string {
   const article = /^[aeiou]/.test(name) ? 'an' : 'a';

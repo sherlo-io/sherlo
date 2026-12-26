@@ -14,7 +14,7 @@
  */
 import SherloModule from './SherloModule';
 import bundledScenes from './bundledScenes';
-import { readStorybookFacts } from './getStorybook/storybookFacts';
+import { readStorybookFacts } from './storybook';
 import { isDrivenByRunner } from './runnerWalk';
 
 /** The id the launch was handed in testing mode (a scene's or a story's), or undefined. */

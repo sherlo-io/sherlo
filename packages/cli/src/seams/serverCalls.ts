@@ -24,62 +24,49 @@ import {
   getEndpointUrl,
   SINGLE_READ_TIMEOUT_MS,
   type BuildStatus,
-} from '../helpers/buildStatusRequest';
-import {
+  type BuildStatusAnswer,
   fetchStoriesDiffScopePage,
   type StoriesDiffScopePage,
   type StoriesDiffScopeVariables,
-} from '../helpers/storiesDiffScopeRequest';
-import authTokenFor from '../helpers/authTokenFor';
-import {
+  authTokenFor,
   errorOfScriptedType,
   errorTypesOfClientError,
   throwIfAccountDisabled,
-} from '../helpers/accountDisabled';
-import { ServiceRefusedTokenError, throwTokenRefusal } from './serviceRefusedToken';
+} from '../helpers';
+import { throwTokenRefusal } from './serviceRefusedToken';
 import firstMismatch from './firstMismatch';
 import liveGitHubTrade from './liveGitHubTrade';
 import createProjectRequest, {
   CreateProjectAuthError,
   CreateProjectNameTooLongError,
-} from '../commands/projectCreate/createProjectRequest';
-import createTeamRequest, { CreateTeamAuthError } from '../commands/teamCreate/createTeamRequest';
+} from './createProjectRequest';
+import createTeamRequest, { CreateTeamAuthError } from './createTeamRequest';
 import listProjectsRequest, {
   ListProjectsAuthError,
   TeamNotFoundError,
-} from '../commands/projectList/listProjectsRequest';
-import whoAmIRequest from '../commands/init/steps/whoAmIRequest';
-import listTeamsRequest, { ListTeamsAuthError } from '../commands/teamList/listTeamsRequest';
-import type { ProjectCreated } from '../render/projectCreated';
-import type { ProjectList } from '../render/projectList';
-import type { TeamCreated } from '../render/teamCreated';
-import type { TeamList } from '../render/teamList';
-import type { PlatformCapture } from '../render/testSteps';
-import type { Config } from '../types';
+} from './listProjectsRequest';
+import whoAmIRequest from './whoAmIRequest';
+import listTeamsRequest, { ListTeamsAuthError } from './listTeamsRequest';
+import type {
+  ProjectCreated,
+  ProjectList,
+  TeamCreated,
+  TeamList,
+  PlatformCapture,
+} from '../render';
+import type { GitHubIdTokenTrade } from './gitHubIdTokenTrade';
+import type { PersonOfToken } from './personOfToken';
+import type {
+  Config,
+  DiffScopeNumbers,
+  FeedbackContext,
+  PlatformDiffScope,
+  PushFactsPlatform,
+} from '../types';
 
 /** What `openBuild` is sent, and what it answers - the sdk client's own shapes. */
 type SdkClient = ReturnType<typeof sdkClient>;
 export type OpenBuildRequest = Parameters<SdkClient['openBuild']>[0];
-/**
- * What the service says about one platform's quick check, beside the platform's reason: how many
- * stories it checked, how many look different, how many it could not check, how many are captured
- * and how many reuse their last picture, and which files changed.
- */
-export type DiffScopeNumbers = {
-  // GraphQL sends null for a count the service does not have.
-  storiesChecked?: number | null;
-  storiesLookDifferent?: number | null;
-  storiesCouldNotBeChecked?: number | null;
-  storiesCaptured?: number | null;
-  storiesReused?: number | null;
-  /** The paths of the files the change touched. */
-  changedFiles?: string[];
-  quickCheck?: 'NOT_NEEDED' | 'RUNNING' | 'FINISHED' | 'FAILED';
-  /** Why the quick check failed, when it did. */
-  quickCheckFault?: string;
-};
-/** One platform's entry in the answer's `build.diffScopeInfo.platforms`. */
-export type PlatformDiffScope = DiffScopeNumbers & { reason?: string };
 export type OpenBuildAnswer = Awaited<ReturnType<SdkClient['openBuild']>> & {
   build: { diffScopeInfo?: { platforms?: Partial<Record<Platform, PlatformDiffScope>> } };
   /**
@@ -90,13 +77,13 @@ export type OpenBuildAnswer = Awaited<ReturnType<SdkClient['openBuild']>> & {
   hasCiToken?: boolean;
 };
 /** The two questions a real push asks before it opens a build - the sdk client's own shapes. */
-export type NextBuildInfoRequest = Parameters<SdkClient['getNextBuildInfo']>[0];
-export type SdkNextBuildInfoAnswer = Awaited<ReturnType<SdkClient['getNextBuildInfo']>>;
-export type StagedUploadUrlsRequest = Parameters<SdkClient['getStagedUploadUrls']>[0];
-export type StagedUploadUrlsAnswer = Awaited<ReturnType<SdkClient['getStagedUploadUrls']>>;
+type NextBuildInfoRequest = Parameters<SdkClient['getNextBuildInfo']>[0];
+type SdkNextBuildInfoAnswer = Awaited<ReturnType<SdkClient['getNextBuildInfo']>>;
+type StagedUploadUrlsRequest = Parameters<SdkClient['getStagedUploadUrls']>[0];
+type StagedUploadUrlsAnswer = Awaited<ReturnType<SdkClient['getStagedUploadUrls']>>;
 /** What one of `sherlo init`'s progress reports is sent with, and what it answers back. */
-export type TrackCliInitRequest = Parameters<SdkClient['trackCliInit']>[0];
-export type TrackCliInitAnswer = Awaited<ReturnType<SdkClient['trackCliInit']>>;
+type TrackCliInitRequest = Parameters<SdkClient['trackCliInit']>[0];
+type TrackCliInitAnswer = Awaited<ReturnType<SdkClient['trackCliInit']>>;
 
 /** Every operation a command asks the backend, and nothing else. */
 export type ServerCalls = {
@@ -190,7 +177,7 @@ export type ServerCalls = {
 
   /**
    * `sherlo logout`: end exactly the login whose token this is, on the service. A service that
-   * answers but refuses the token throws {@link ServiceRefusedTokenError}; any other error is a
+   * answers but refuses the token throws `ServiceRefusedTokenError`; any other error is a
    * service the tool could not reach.
    */
   logOutCli(request: { personalToken: string }): Promise<void>;
@@ -214,34 +201,7 @@ export type ServerCalls = {
   tradeGitHubIdToken(request: { repository: string; teamId: string }): Promise<GitHubIdTokenTrade>;
 };
 
-/** The service's answer to {@link ServerCalls.tradeGitHubIdToken}. */
-export type GitHubIdTokenTrade =
-  | { status: 'signed-in'; token: string }
-  | { status: 'not-connected'; teamName: string };
-
-/** What `sherlo feedback` sends beside the report. Never a token, a saved login or an environment value. */
-export type FeedbackContext = {
-  /** The AI agent that ran the command, by name ("Claude Code"); absent when a person did. */
-  agent?: string;
-  /** The last Sherlo command this project ran, with its error lines, when one is recorded. */
-  lastCommand?: { command: string; exitCode: number; errorLines: string[]; logFile?: string };
-  cliVersion: string;
-  sdkVersion?: string;
-  reactNativeVersion?: string;
-  expoVersion?: string;
-  storybookVersion?: string;
-  packageManager?: string;
-  operatingSystem: string;
-  /** The team and project number the config's token names; the service picks the sender's team from it. */
-  project?: { teamId: string; projectIndex: number };
-  devices?: Config['devices'];
-};
-
-/**
- * The person a personal token belongs to. `name` is one string, as they signed up with it. `email`
- * is null when the service has none for the account.
- */
-export type PersonOfToken = { name: string; email: string | null };
+export type { PersonOfToken };
 
 /** A login the service started for this run: what to open, and what only this run may ask with. */
 export type PendingCliLogin = {
@@ -258,7 +218,7 @@ export type PendingCliLogin = {
  * What a poll of a pending login answers. Only `approved` carries the token, and only once: a
  * later poll of the same login answers `used`.
  */
-export type CliLoginAnswer =
+type CliLoginAnswer =
   | { status: 'pending' | 'cancelled' | 'expired' | 'used' }
   | { status: 'approved'; email: string; token: string };
 
@@ -267,8 +227,8 @@ export type CliLoginAnswer =
  * `startedRun` is set for the job whose upload brought the run's last platform in: the devices of
  * the whole test and what each platform captures.
  */
-export type JoinBuildRequest = Parameters<SdkClient['joinBuild']>[0];
-export type JoinBuildAnswer = Awaited<ReturnType<SdkClient['joinBuild']>>;
+type JoinBuildRequest = Parameters<SdkClient['joinBuild']>[0];
+type JoinBuildAnswer = Awaited<ReturnType<SdkClient['joinBuild']>>;
 
 /**
  * The run that just started, as the service tells the EAS upload that brought its last platform
@@ -276,19 +236,19 @@ export type JoinBuildAnswer = Awaited<ReturnType<SdkClient['joinBuild']>>;
  * each EAS build staged with its delivery. A field the service has no value for arrives as null,
  * as GraphQL answers it.
  */
-export type StartedRun = { devices: Config['devices']; capture: PlatformCapture[] };
+type StartedRun = { devices: Config['devices']; capture: PlatformCapture[] };
 
 /** What an EAS build's delivery and a run's closing are sent and answer - the sdk client's own shapes. */
-export type AsyncUploadRequest = Parameters<SdkClient['asyncUpload']>[0];
+type AsyncUploadRequest = Parameters<SdkClient['asyncUpload']>[0];
 /** The client's answer, and the started run when this EAS build was the last one in ({@link StartedRun}). */
-export type AsyncUploadAnswer = Awaited<ReturnType<SdkClient['asyncUpload']>> & {
+type AsyncUploadAnswer = Awaited<ReturnType<SdkClient['asyncUpload']>> & {
   startedRun?: StartedRun;
 };
-export type CloseBuildRequest = Parameters<SdkClient['closeBuild']>[0];
-export type CloseBuildAnswer = Awaited<ReturnType<SdkClient['closeBuild']>>;
+type CloseBuildRequest = Parameters<SdkClient['closeBuild']>[0];
+type CloseBuildAnswer = Awaited<ReturnType<SdkClient['closeBuild']>>;
 
 /** What the staged gate is asked and what it answers - the sdk client's own shapes. */
-export type CheckStagedGateRequest = Parameters<SdkClient['checkStagedGate']>[0];
+type CheckStagedGateRequest = Parameters<SdkClient['checkStagedGate']>[0];
 export type CheckStagedGateAnswer = Awaited<ReturnType<SdkClient['checkStagedGate']>>;
 
 /**
@@ -406,8 +366,6 @@ export const liveServerCalls: ServerCalls = {
   tradeGitHubIdToken: (request) => liveGitHubTrade(clientWithNoCredential(), request),
 };
 
-export { ServiceRefusedTokenError };
-
 // Never empty: AppSync refuses an empty Authorization before the service's request gate sees it.
 const NO_CREDENTIAL_PLACEHOLDER = 'no-credential';
 
@@ -446,7 +404,7 @@ const NAMED_SERVER_ERRORS = new Map<string, new (message: string) => Error>([
 ]);
 
 /** The error the server sends, as the tool's client surfaces it. */
-export type ApiError = {
+type ApiError = {
   error: string;
   /**
    * The client's own error kind, where a command answers it apart: a team the person is not in, or
@@ -462,86 +420,6 @@ export type ApiError = {
     | 'CreateProjectNameTooLongError';
   /** A call that never reached the service: the network's own code, as fetch puts it on the error. */
   cause?: { code: string };
-};
-
-/**
- * What `getBuildStatus` answers: THE WIRE'S OWN SHAPE (../helpers/buildStatusRequest), named here
- * because a pose scripts it and the pose contract publishes it under this name. A pose describing a
- * build the backend cannot send would let a product design be approved off a state that can never
- * occur, which is why this is the wire's type and not a copy of it.
- */
-export type BuildStatusAnswer = BuildStatus;
-
-/**
- * ONE PLATFORM OF A BUILD, as `getBuildStatus` answers it (the wire shape in
- * ../helpers/buildStatusRequest): service-known facts beside the facts the push reported about
- * itself ({@link PushFacts}).
- */
-export type BuildStatusPlatform = {
-  /** Whether this platform's app build reached the run. `false`: a split or EAS run still waits for it. */
-  arrived: boolean;
-  /**
-   * The capture plan the service decided for this platform, read off the stored decision
-   * (`diffScopeInfo.platforms`), never off the run's results - so a canceled build still has it.
-   * `null` while there is no decision: Diff Scope off, or a split run not sealed yet.
-   */
-  capture?:
-    | ({
-        /** `true`: every story in the bundle was captured. */
-        full: boolean;
-        /** The service's sentence for the decision ("SharedButton.tsx changed"). */
-        reason: string | null;
-        /** The story files captured, as paths. Empty when `full`. */
-        storyFiles: string[];
-        /** The quick check's state and the story counts sit inside the capture plan, as the service has them. */
-      } & DiffScopeNumbers)
-    | null;
-  /** Where the app build came from. `null` before the platform arrived. */
-  appBuild?: {
-    /** `uploaded`: this run sent an app build. `stored`: it took one Sherlo already held. */
-    from: 'uploaded' | 'stored';
-    /** The test the stored app build was first uploaded in. Only with `from: stored`. */
-    storedFromTest?: number | null;
-    /** How the push made the app build it uploaded, as the push reported it. Only with `from: uploaded`. */
-    madeBy?: PushFactsPlatform['madeBy'] | null;
-    /** Why a new app build was made, as the push reported it. */
-    why?: PushFactsPlatform['why'] | null;
-    /** What changed natively since the stored app build, as the push reported it, with `why: native-changed`. */
-    nativeChanges?: string[] | null;
-  } | null;
-  /** How many stories the pushed bundle holds, as the push counted them. */
-  storiesInBundle?: number | null;
-  /** How many scenes the pushed bundle holds, as the push counted them. */
-  scenesInBundle?: number | null;
-};
-
-/**
- * WHAT ONLY THE PUSH KNOWS about one platform it delivers - the machine that made the app build is
- * the only witness, so the push reports it on `openBuild`, `joinBuild` or the EAS hook's
- * `asyncUpload`, the service stores it on the build run, and `getBuildStatus` echoes it
- * ({@link BuildStatusPlatform}). Self-reported: the CLI vouches for itself, so nothing the web app
- * trusts may be decided from it.
- *
- * The push composes them where it already decides each fact (./commands/test/appBuild/pushFacts)
- * and sends them with these calls; the calls' posed `with` names them.
- */
-export type PushFactsPlatform = {
-  /**
-   * How the app build was made: `compiled` on this machine, taken from the local `build-cache`,
-   * made by the project's own build `command`, or by `eas`. Absent when the push sent no app build
-   * (it took a stored one).
-   */
-  madeBy?: 'compiled' | 'build-cache' | 'command' | 'eas';
-  /** Why a new app build was made: `nothing-stored` for this platform yet, or `native-changed` since the stored one. */
-  why?: 'nothing-stored' | 'native-changed';
-  /** The native files and modules that changed since the stored app build, with `why: native-changed`. */
-  nativeChanges?: string[];
-  /** How many stories the pushed bundle holds. */
-  storiesInBundle?: number;
-  /** How many scenes the pushed bundle holds. */
-  scenesInBundle?: number;
-  /** The processor types the Android app holds, as sorted names, when the tool read them from it. */
-  abis?: string[];
 };
 
 /** What a push reports at `openBuild`: per platform it delivers, and the CI run it ran in. */
@@ -616,7 +494,7 @@ export type StoredBaseSources = {
 };
 
 /** One source of a stored app build's list. */
-export type StoredBaseSource = {
+type StoredBaseSource = {
   path: string;
   hash: string | null;
   /** `file`, `dir`, or `contents` for a resolved setting - a plain string, as the service stores it. */
@@ -636,12 +514,12 @@ export type NativeFolderFile = { path: string; hash: string };
 
 /**
  * The server's capture decision at `openBuild`, per platform - what the "📸 Capture plan"
- * block and the one-line "Diff Scope:" summary print (SHERLO-1919). THE ONE OPTIONAL FIELD ON
+ * block and the one-line "Diff Scope:" summary print. THE ONE OPTIONAL FIELD ON
  * `openBuild`'s answer: absent means the server made no decision (an older API, or Diff Scope
  * off) - the tool prints no plan block and closes straight to the Review link, exactly as it does
  * today. A platform absent from `platforms` gets the same silent treatment, one platform at a time.
  */
-export type PosedCaptureDecision = {
+type PosedCaptureDecision = {
   /** Per platform (`android`, `ios`): whether every story was captured, and which weren't, when not. */
   platforms: Record<string, PosedPlatformCaptureDecision>;
   /**
@@ -656,7 +534,7 @@ export type PosedCaptureDecision = {
    * The snapshot counts the open answer's `build.diffScopeInfo` carries. A build the service closed
    * as it opened, because no phone has a story to photograph, says 0 captured and some kept - which
    * is how the tool knows to withhold the review link and end on "Nothing needed capturing"
-   * (`isServerBypassed`, helpers/waitForBuildResult.ts). Absent on every other build.
+   * (`isServerBypassed`, commands/test/waitForBuildResult.ts). Absent on every other build.
    */
   capturedSnapshotCount?: number;
   inheritedSnapshotCount?: number;
@@ -671,7 +549,7 @@ type OpenBuildCaptureScope = NonNullable<
  * One platform's capture decision, as a pose states it, its new and changed story files in the
  * service's own shape. A partial capture's own list is what a change reaches.
  */
-export type PosedPlatformCaptureDecision = Pick<
+type PosedPlatformCaptureDecision = Pick<
   OpenBuildCaptureScope,
   'newStoryFilePaths' | 'changedStoryFilePaths'
 > & {
@@ -878,13 +756,13 @@ export type ScriptedCall =
 
 /**
  * A call the pose could not answer, and the reason. Recorded rather than only thrown, because
- * two of the tool's own reads swallow every error they get (the bypass closer is best-effort by
- * ruling) - and a posed run that quietly carried on past a call it could not answer would print
- * a screen nobody could trust.
+ * two of the tool's own reads swallow every error they get (the bypass closer is best-effort, so
+ * that a failed read never fails a finished run) - and a posed run that quietly carried on past a
+ * call it could not answer would print a screen nobody could trust.
  */
-export type UnscriptedCall = { call: string; problem: string };
+type UnscriptedCall = { call: string; problem: string };
 
-export type PosedServerCalls = ServerCalls & {
+type PosedServerCalls = ServerCalls & {
   /** Every call the pose could not answer, in the order they were made. */
   refusals(): UnscriptedCall[];
   /** Scripted answers the command never asked for - a pose describing a road it did not take. */

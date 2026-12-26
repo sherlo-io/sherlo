@@ -5,10 +5,9 @@ import {
   PROFILE_OPTION,
   TEST_COMMAND,
 } from '../../constants';
-import { handleClientError, logInfo, throwError } from '../../helpers';
-import { emit } from '../../helpers/transcriptSink';
-import { printTheLogoInATerminal } from '../shared/terminal';
-import { serverCalls } from '../../seams/serverCalls';
+import handleClientError from '../shared/handleClientError';
+import { logInfo, emit, printTheLogoInATerminal, serverCalls } from '../../seams';
+import { throwError } from '../../helpers';
 import { Options } from '../../types';
 import { THIS_COMMAND } from './constants';
 import { asyncUploadBuildAndRunTests, getSherloTempData } from './helpers';

@@ -8,7 +8,7 @@
  * Pure, like everything under ./: state in, print-call arguments out.
  */
 import chalk from 'chalk';
-import typedInitCommand from '../commands/init/typedInitCommand';
+import { typedInitCommand } from '../helpers';
 import { renderCode } from './initLines';
 
 /** How wide the step names are padded, so every step's detail starts in the same column. */
@@ -25,7 +25,7 @@ export function renderSetupIntro(): string[] {
  *     done     - the step did its work in this run
  *     already  - the project already had it, so this run did nothing
  */
-export type StepOutcome = 'done' | 'already';
+type StepOutcome = 'done' | 'already';
 
 /** The one line a finished step prints: a green tick, its name, and what it did. */
 export function renderStepLine({
@@ -88,10 +88,9 @@ export function renderFailedStepLine(name: string): string[] {
 
 /**
  * Setup's steps, by what each one did. SETUP'S STEP NAMES ARE WRITTEN HERE, with every other line
- * it prints, so the reach test (../commands/pose/__tests__/initRenderReach.test.ts) sees which ones
- * a pose draws; `sherlo test` names its own steps (./testSteps).
+ * it prints; `sherlo test` names its own steps (./testSteps).
  */
-export type InitStep =
+type InitStep =
   | 'checked-the-app'
   | 'logged-in'
   | 'using-team'

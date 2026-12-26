@@ -1,5 +1,5 @@
 /**
- * THE BUILD-VIEW LINES (F5) - what `sherlo view` prints about one build, and its
+ * THE BUILD-VIEW LINES - what `sherlo view` prints about one build, and its
  * `--json` record, the one read-back of everything about a test.
  *
  * Pure, like the rest of `src/render/`: state in, bytes out. The command decides
@@ -7,8 +7,7 @@
  * like.
  */
 import chalk from 'chalk';
-import type { BuildStatus } from '../helpers/buildStatusRequest';
-import type { StoriesOfDiffScopeOfPlatform } from '../helpers/readStoriesDiffScope';
+import type { BuildStatus, StoriesOfDiffScopeOfPlatform } from '../helpers';
 import {
   storyStatusWord,
   renderVerdictNoChanges,
@@ -110,7 +109,7 @@ export function renderBuildViewStatus({
 /**
  * One row of `stories[]`, exactly as `getBuildStatus` sends it and exactly as
  * the JSON prints it - a field lift, never a translation. `status` stays a plain string (not a narrowed union) for the
- * same reason it does on the wire type in helpers/waitForBuildResult: a status
+ * same reason it does on the wire type in commands/test/waitForBuildResult: a status
  * this CLI has not learned yet must still pass through.
  */
 export type ViewStory = {
@@ -159,8 +158,8 @@ export type ViewJson = {
   /**
    * Per platform the run was asked for: whether its app build `arrived`, where the app build came
    * from (`appBuild`), the capture plan (`capture`, read off the stored decision, so a canceled
-   * build still has it) and `storiesInBundle`. See ../seams/serverCalls' BuildStatusPlatform.
-   * With the list of stories (helpers/readStoriesDiffScope) beside them: one record per story,
+   * build still has it) and `storiesInBundle`. See ../types' BuildStatusPlatform.
+   * With the list of stories (commands/view/readStoriesDiffScope) beside them: one record per story,
    * `diffScopeStories`, or why the list is not whole or not available.
    */
   platforms?: {

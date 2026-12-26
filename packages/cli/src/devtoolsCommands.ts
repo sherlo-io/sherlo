@@ -28,17 +28,19 @@ export function addDevtoolsCommands(program: Command) {
   if (process.env.SHERLO_DEVTOOLS !== '1') return;
 
   // `pose <pose.json|->` runs one command against a declared world (see ./commands/pose/pose).
-  // The command is loaded only when it runs: it reaches back into ./start, so a static import
-  // would be a load-time cycle.
+  // The posed run calls ./start, so ./start never imports this file: ./index hands these commands
+  // to it, and so does the posed run, which gets them here. The pose code is loaded only when one of
+  // the two commands runs, so no other command pays for it.
   program
     .command(`${POSE_COMMAND} <pose>`)
     .description(DESCRIPTION[POSE_COMMAND])
     .option('--no-terminal', 'Print what an agent or a CI log receives, with no terminal attached')
     .option('--play <castFile>', 'Run with every wait at 2 seconds and write the cast to this file')
     .action(async (documentPath: string, actionOptions: { terminal: boolean; play?: string }) => {
-      const { pose } = await import('./commands/pose/pose');
+      const { pose } = await import('./commands/pose');
+      const options = { ...actionOptions, addMoreCommands: addDevtoolsCommands };
 
-      await pose(documentPath, actionOptions);
+      await pose(documentPath, options);
     });
 
   // `mask` folds a screen this tool did not print itself (see ./commands/pose/maskScreen). The
@@ -51,7 +53,7 @@ export function addDevtoolsCommands(program: Command) {
     .option('--project-root <dir>', 'The project folder the run read')
     .option('--config-path <file>', 'The config file path the run resolved')
     .action(async (actionOptions: { projectRoot?: string; configPath?: string }) => {
-      const { mask } = await import('./commands/pose/maskScreen');
+      const { mask } = await import('./commands/pose');
 
       await mask(actionOptions);
     });

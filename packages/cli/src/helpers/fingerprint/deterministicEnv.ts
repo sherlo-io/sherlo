@@ -2,7 +2,7 @@
  * The one environment every part of the fingerprint runs under, and the lock that keeps the
  * machine's own environment from being read while the fingerprint has it swapped out.
  */
-import { SHERLO_BUILD_FOR_PUSH } from '../../commands/test/constants';
+import { SHERLO_BUILD_FOR_PUSH } from '../../constants';
 
 /**
  * Determinism: any subprocess that participates in the fingerprint must see a
@@ -15,10 +15,10 @@ import { SHERLO_BUILD_FOR_PUSH } from '../../commands/test/constants';
  * differently per command and the staged gate lookup misses.
  *
  * This env is the single deterministic environment used by BOTH layers:
- *   - Layer 2 (SHERLO-1744): the autolinking resolve subprocess
+ *   - Layer 2: the autolinking resolve subprocess
  *     (`npx react-native config` / `npx expo-modules-autolinking resolve`) runs
  *     with `envMode: 'replace'` and exactly this env.
- *   - Layer 1 (SHERLO-1746): `@expo/fingerprint` internally spawns its own
+ *   - Layer 1: `@expo/fingerprint` internally spawns its own
  *     `ExpoConfigLoader.js` to evaluate the app config; that child inherits the
  *     CLI's ambient env at spawn time. We swap `process.env` to this same env
  *     around the `createFingerprintAsync` calls (see {@link withDeterministicEnv})

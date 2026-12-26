@@ -4,7 +4,7 @@
  * Pure, like everything under ./: the scene's record in, lines out.
  */
 import { findingLine } from './findingLine';
-import type { SceneLeft } from './capturedScene';
+import type { SceneLeft } from './sceneTypes';
 
 /** The mock answers the app could not use, with the fix beside each that has one. */
 export function answerFindingLines(findings: SceneLeft['answerFindings']): string[] {

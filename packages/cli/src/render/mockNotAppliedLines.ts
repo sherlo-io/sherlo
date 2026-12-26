@@ -4,7 +4,7 @@
  * Pure, like everything under ./: the scene's record in, lines out.
  */
 import chalk from 'chalk';
-import type { SceneLeft } from './capturedScene';
+import type { SceneLeft } from './sceneTypes';
 
 /** The declared module fakes the app never used: a short list, each with its reason when known. */
 export function mockNotAppliedLines(unapplied: SceneLeft['mockNotApplied']): string[] {

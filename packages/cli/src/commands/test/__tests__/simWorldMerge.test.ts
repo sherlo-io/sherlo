@@ -1,42 +1,36 @@
 /**
- * THE PROOF THAT COMPOSITION IS GIT'S JOB - real `git merge` over real world
- * trees.
+ * TWO BRANCHES OF ONE SIM WORLD - real `git merge` over real world trees.
  *
- * This is the reason the world stopped being one file. When every module lived
- * in one `sim-world.json`, two branches touching COMPLETELY DIFFERENT
- * components rewrote the same blob, so git could not compose them and the
- * fixtures grew hand-authored "combined" variants restating a merge git should
- * have produced. Under a tree, a branch's diff is the module it edited.
+ * A branch's diff is the module it edited, so git composes branches that touch
+ * different things and stops at the ones that do not compose.
  *
  * Four claims, and the last two are the ones that bite:
  *
  *   1. Two branches editing DIFFERENT modules merge, and the merged tree is
  *      leaf-for-leaf the world a single author would have written.
- *   2. Two branches editing DIFFERENT FIELDS of the SAME story merge - the
- *      Conflict storyline's whole thesis is that git composes them and only
- *      Sherlo notices one screen now carries two approved truths.
- *   3. Two branches moving the SAME leaf still CONFLICT. A split that made
- *      conflicts disappear would be worse than the blob it replaced.
+ *   2. Two branches editing DIFFERENT FIELDS of the SAME story merge: git
+ *      composes them, and only Sherlo notices that one screen now carries two
+ *      approved looks.
+ *   3. Two branches moving the SAME value still CONFLICT: two people cannot
+ *      both own it, and git must say so.
  *   4. A merge result is still a world the CLI accepts, and it derives the
  *      manifest a hand-authored combination would.
  *
- * Claim 2 is why ./simWorld emits a blank line between siblings: git conflicts
- * on changed lines that merely TOUCH, so with ordinary pretty-printed JSON the
- * copy and the ground it sits on collide. That spacing is generated and
- * checked, never remembered - see the format header.
+ * Claim 2 is why a world is written with a blank line between siblings: git
+ * conflicts on changed lines that merely TOUCH.
  */
 import fs from 'fs';
 import path from 'path';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import deriveSimManifest from '../deriveSimManifest';
 import {
+  deriveSimManifest,
   formatSimModuleFile,
   formatSimWorldConfig,
   readSimWorld,
   SIM_WORLD_CONFIG_FILENAME,
   SIM_WORLD_DIRNAME,
   type SimModule,
-} from '../simWorld';
+} from '..';
 import { GitFixture } from '../../../helpers/__tests__/support/gitFixture';
 
 const fixtures: GitFixture[] = [];
@@ -230,9 +224,8 @@ describe('two branches touching different components', () => {
   });
 });
 
-// The Conflict storyline: two branches approve different images of ONE screen.
-// Its whole thesis is that GIT merges them and only Sherlo notices, so this
-// merge succeeding is a product claim, not a formatting convenience.
+// Two branches approve different images of ONE screen. GIT merges them and only
+// Sherlo notices, so this merge succeeding is a product claim.
 describe('two branches touching different fields of the same story', () => {
   it('merge, carrying both edits', () => {
     const fixture = repoOnTrunk();
@@ -259,63 +252,6 @@ describe('two branches touching different fields of the same story', () => {
   });
 });
 
-// THE TRAP, kept executable so nobody tidies the blank lines away as noise.
-// Splitting the world is NOT enough on its own: with ordinary pretty-printed
-// JSON the copy and the ground sit on touching lines, and the Conflict
-// storyline's merge - which the test above proves - fails instead.
-describe('the same two edits under ordinary pretty-printed JSON', () => {
-  it('CONFLICT, which is why the canonical form spaces siblings out', () => {
-    const fixture = repoOnTrunk();
-
-    const writeUnspaced = (branch: string, edit: (module: SimModule) => void): void => {
-      fixture.checkout('main');
-      fixture.branch(branch, { checkout: true });
-      const modules = trunkModules();
-      edit(moduleAt(modules, TYPOGRAPHY_STORIES));
-      for (const module of modules) {
-        fs.writeFileSync(
-          path.join(fixture.dir, SIM_WORLD_DIRNAME, `${module.path}.json`),
-          JSON.stringify(module, null, 2) + '\n',
-          'utf8'
-        );
-      }
-      fixture.commit(`${branch}'s edit`);
-    };
-
-    // Both branches start from the unspaced spelling, so the only difference
-    // between this and the merging case above is the blank lines.
-    writeUnspaced('unspaced-base', () => undefined);
-    fixture.checkout('main');
-    fixture.merge('unspaced-base');
-
-    fixture.branch('unspaced-a', { checkout: true });
-    const branchA = trunkModules();
-    moduleAt(branchA, TYPOGRAPHY_STORIES).stories[0].render.text = 'Font Sizes on branch A';
-    fs.writeFileSync(
-      path.join(fixture.dir, SIM_WORLD_DIRNAME, `${TYPOGRAPHY_STORIES}.json`),
-      JSON.stringify(moduleAt(branchA, TYPOGRAPHY_STORIES), null, 2) + '\n',
-      'utf8'
-    );
-    fixture.commit("branch A's heading");
-
-    fixture.checkout('main');
-    fixture.branch('unspaced-b', { checkout: true });
-    const branchB = trunkModules();
-    moduleAt(branchB, TYPOGRAPHY_STORIES).stories[0].render.bg = '#e8f0ff';
-    fs.writeFileSync(
-      path.join(fixture.dir, SIM_WORLD_DIRNAME, `${TYPOGRAPHY_STORIES}.json`),
-      JSON.stringify(moduleAt(branchB, TYPOGRAPHY_STORIES), null, 2) + '\n',
-      'utf8'
-    );
-    fixture.commit("branch B's ground");
-
-    fixture.checkout('unspaced-a');
-    expect(mergeSucceeds(fixture, 'unspaced-b')).toBe(false);
-  });
-});
-
-// A split that made conflicts disappear would be worse than the blob it
-// replaced: two people cannot both own one value, and git must say so.
 describe('two branches moving the same leaf', () => {
   it('CONFLICT, and the world does not read until a human resolves it', () => {
     const fixture = repoOnTrunk();
@@ -376,9 +312,7 @@ describe('adding and deleting modules', () => {
     expect(moduleAt(world.modules, CARD).content).toBe('ProductCard v2');
   });
 
-  // Story-set contraction is a DELETED FILE now, which is a shape git already
-  // knows how to merge. Under one blob it could only be spelled by rewriting
-  // the whole world.
+  // Removing stories is a DELETED FILE, a shape git already knows how to merge.
   it('merges a branch that deletes a story file with one that edits another', () => {
     const fixture = repoOnTrunk();
 

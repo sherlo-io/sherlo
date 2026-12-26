@@ -1,7 +1,7 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// Module Mocking - config-time scan (SHERLO-1734 Phase 2, MK-09)
+// Module Mocking - config-time scan
 // ---------------------------------------------------------------------------
 //
 // A single, self-contained module that answers one question: which module keys
@@ -17,7 +17,7 @@
 //        - and under any `sherlo: { mocks: ... }`, the older object's STRING-LITERAL keys.
 //
 // Deliberately narrow: it extracts module KEYS only. It never reads, evaluates,
-// or otherwise touches the mock VALUES - those live entirely in the Phase 1
+// or otherwise touches the mock VALUES - those live entirely in the app's
 // runtime. Tolerant of TypeScript `as`/`satisfies` annotations wrapped around
 // the parameters object (or any node on the way down).
 
@@ -76,7 +76,7 @@ function fileMayDeclareMocks(filePath) {
   if (SOURCE_EXTENSIONS.indexOf(path.extname(filePath)) === -1) return false;
   try {
     return mayDeclareMocks(filePath, fs.readFileSync(filePath, 'utf8'));
-  } catch (_) {
+  } catch {
     return false;
   }
 }
@@ -94,7 +94,7 @@ function findFiles(projectRoot, isWanted) {
       entries = fs.readdirSync(dir, { withFileTypes: true }).sort(function (a, b) {
         return a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
       });
-    } catch (_) {
+    } catch {
       return;
     }
     for (var i = 0; i < entries.length; i++) {
@@ -293,7 +293,7 @@ function parseScanTarget(source) {
       errorRecovery: true,
       plugins: ['typescript', 'jsx'],
     });
-  } catch (_) {
+  } catch {
     return null;
   }
 }
@@ -327,8 +327,8 @@ function collectMockEntriesFromSource(source) {
 }
 
 // Scan every story/preview file under projectRoot and return one entry per mock declared:
-// its key, the file that declared it (used for the FG-01 warning, and to find a relative key's
-// module beside that file), and which form named it.
+// its key, the file that declared it (named in the warning about a skipped key, and used to find
+// a relative key's module beside that file), and which form named it.
 function scanProjectForMocks(projectRoot) {
   var declaredMocks = [];
   var files = findScanFiles(projectRoot);
@@ -343,7 +343,7 @@ function scanFileForMocks(file) {
   var source;
   try {
     source = fs.readFileSync(file, 'utf8');
-  } catch (_) {
+  } catch {
     return [];
   }
   return collectMockEntriesFromSource(source).map(function (entry) {
