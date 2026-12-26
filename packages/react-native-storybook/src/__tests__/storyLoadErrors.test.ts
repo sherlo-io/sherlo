@@ -6,7 +6,7 @@ import {
   __resetStorybookFactsForTests,
   readStorybookFacts,
   recordWhatStartWasHanded,
-} from '../getStorybook/storybookFacts';
+} from '../storybook/storybookFacts';
 
 function storyEntries() {
   const files: Record<string, () => unknown> = {

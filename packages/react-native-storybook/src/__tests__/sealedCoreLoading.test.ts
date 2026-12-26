@@ -43,7 +43,7 @@ const TESTS_OF_THE_PACK = [
   'sealedCorePackaging.test.ts',
   '__mocks__/fakeStoredCore.ts',
 ].map((testName) => path.join(SDK_SOURCE_DIR, '__tests__', testName));
-// The seam this SDK speaks (SEAM_THIS_SDK_SPEAKS in ../sealedCore/loadSealedCore), and one before it.
+// The seam this SDK speaks (SEAM_THIS_SDK_SPEAKS in ../coreLoading/loadSealedCore), and one before it.
 const SEAM_THE_SDK_SPEAKS = seamThisSdkSpeaks();
 const OLDER_SEAM = SEAM_THE_SDK_SPEAKS - 1;
 
@@ -85,7 +85,7 @@ function coreOnTheGlobal(): CoreOnTheGlobal {
 /** The SDK's loader, fresh: the next call loads again, asking native once more. */
 async function freshLoader() {
   vi.resetModules();
-  return import('../sealedCore/loadSealedCore');
+  return import('../coreLoading/loadSealedCore');
 }
 
 async function freshCompatibilityCheck() {
@@ -162,7 +162,7 @@ describe('loading the sealed core', () => {
       await import('../index');
       expect(loadCore).toHaveBeenCalledTimes(1);
 
-      const { getSealedCore } = await import('../sealedCore/loadSealedCore');
+      const { getSealedCore } = await import('../coreLoading/loadSealedCore');
       expect(getSealedCore()).toBe(coreOnTheGlobal());
       getSealedCore();
       expect(loadCore).toHaveBeenCalledTimes(1);
@@ -300,7 +300,7 @@ describe('running with no core', () => {
     __setNativeLoadCore(null);
 
     expect(await whatTheEntryRenders('storybook')).toEqual({ type: PersonsStorybook, props: {} });
-    expect((await import('../sealedCore/loadSealedCore')).getSealedCore()).toBeNull();
+    expect((await import('../coreLoading/loadSealedCore')).getSealedCore()).toBeNull();
     expect(await sherloFeaturesStart()).toBe(false);
   });
 
@@ -320,7 +320,7 @@ describe('running with no core', () => {
     __setNativeLoadCore(() => nativePickOf('throw new Error("the core broke");'));
 
     expect(await whatTheEntryRenders('storybook')).toEqual({ type: PersonsStorybook, props: {} });
-    expect((await import('../sealedCore/loadSealedCore')).getSealedCore()).toBeNull();
+    expect((await import('../coreLoading/loadSealedCore')).getSealedCore()).toBeNull();
     expect(await sherloFeaturesStart()).toBe(false);
   });
 
@@ -329,9 +329,9 @@ describe('running with no core', () => {
     __setNativeLoadCore(null);
     vi.resetModules();
 
-    const { getSealedCore } = await import('../sealedCore/loadSealedCore');
+    const { getSealedCore } = await import('../coreLoading/loadSealedCore');
     const createMockable = (await import('../mocking/createMockable')).default;
-    const { recordStorybookFacts } = await import('../getStorybook/storybookFacts');
+    const { recordStorybookFacts } = await import('../storybook/storybookFacts');
     const { prepareStoryForRender } = await import('../getStorybook/sherloAnnotation');
     const { clearMocks } = await import('../mocking/registry');
 

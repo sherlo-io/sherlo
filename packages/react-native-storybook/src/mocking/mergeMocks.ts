@@ -8,7 +8,7 @@ import {
 import { partialReadLine } from './unusedFakeLine';
 
 // A SCENE'S `given` LIST USES THE SAME RULE WITH THE LIST'S ORDER AS THE LEVELS: the fakes of its
-// preconditions merge one after the other (activateSceneMocks, in getStorybook/storyMockActivation),
+// preconditions merge one after the other (activateSceneMocks, in ../storyMocks),
 // and for a module two of them name, the later fake merges over the earlier part by part. The fakes
 // a shared precondition brings are defaults the scene may leave alone, as a project's are for a story.
 //

@@ -12,7 +12,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { startOpenStoryChannel, stopOpenStoryChannel } from '../openStoryChannel';
-import { getSealedCore } from '../sealedCore/loadSealedCore';
+import { getSealedCore } from '../coreLoading/loadSealedCore';
 import type { StorybookChannel } from '../sealedCore/seam';
 import type { FakeSealedCore } from './__mocks__/fakeSealedCore';
 

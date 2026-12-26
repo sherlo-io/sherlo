@@ -1,5 +1,5 @@
 /**
- * Reads of Storybook's own fields (../getStorybook/storybookReads): the one guarded file that may
+ * Reads of Storybook's own fields (../storybook/storybookReads): the one guarded file that may
  * read a field of Storybook's starting with an underscore, and what such a read does when the
  * field is not there.
  */
@@ -15,11 +15,11 @@ import {
   readStorybookChannel,
   readStorybooksCurrentStory,
   readWhetherStorybookNamedItsStory,
-} from '../getStorybook/storybookReads';
+} from '../storybook/storybookReads';
 
 // src: this file is at src/__tests__/.
 const SDK_SOURCE_DIR = path.resolve(__dirname, '..');
-const GUARDED_FILE = path.join(SDK_SOURCE_DIR, 'getStorybook', 'storybookReads.ts');
+const GUARDED_FILE = path.join(SDK_SOURCE_DIR, 'storybook', 'storybookReads.ts');
 
 /**
  * A field of Storybook's own that is not on its public face: one underscore and a name (`_preview`,

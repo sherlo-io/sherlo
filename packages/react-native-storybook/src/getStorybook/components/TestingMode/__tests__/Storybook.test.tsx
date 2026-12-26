@@ -62,7 +62,9 @@ vi.mock('../../../../helpers', () => ({ RunnerBridge: { log: vi.fn() } }));
 vi.mock('../../../../SherloModule', () => ({
   default: { getLastState: mockGetLastState, notifyGetStorybookCalled: vi.fn() },
 }));
-vi.mock('../../../storybookFacts', () => ({ readStorybookFacts: mockReadStorybookFacts }));
+vi.mock('../../../../storybook/storybookFacts', () => ({
+  readStorybookFacts: mockReadStorybookFacts,
+}));
 vi.mock('../../../../connection/appLine', () => ({ send: mockSend }));
 
 import Storybook from '../Storybook';

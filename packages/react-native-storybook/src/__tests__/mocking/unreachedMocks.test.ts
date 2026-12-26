@@ -17,9 +17,9 @@ import { mock } from '../../mocking/mockDeclaration';
 import { clearMocks, markStorySettled, __resetShimmedKeysForTests } from '../../mocking/registry';
 import { logUnusedFakes, unreachedMocksOf } from '../../mocking/activateStoryMocks';
 import { unusedFakeLine } from '../../mocking/unusedFakeLine';
-import { activateMocksForStory, activateSceneMocks } from '../../getStorybook/storyMockActivation';
-import { __resetStorybookFactsForTests } from '../../getStorybook/storybookFacts';
-import { clearStoryError, readStoryError } from '../../getStorybook/storyErrorRegistry';
+import { activateMocksForStory, activateSceneMocks } from '../../storyMocks';
+import { __resetStorybookFactsForTests } from '../../storybook/storybookFacts';
+import { clearStoryError, readStoryError } from '../../storyErrors';
 import { startStorybookHolding } from './storybookHolding';
 
 const STORY_FILE = './src/Chat.stories.tsx';

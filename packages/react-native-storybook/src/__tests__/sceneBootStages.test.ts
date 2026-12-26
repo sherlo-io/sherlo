@@ -1,4 +1,4 @@
-// src/sceneBoot.ts and the scene calls (src/sealedCore/sceneCalls.ts): a scene that never shows is
+// src/sceneBoot.ts and the scene calls (src/coreLoading/sceneCalls.ts): a scene that never shows is
 // told from the phone's log by the last stage it logged. Each line holds the scene's id and a
 // stage, never a request body, a mock's data or a step's words.
 const launch = vi.hoisted(() => ({ storyId: 'inbox--full' as string | undefined }));
@@ -28,7 +28,7 @@ vi.mock('../connection/appLine', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../connection/appLine')>()),
   send: vi.fn(),
 }));
-vi.mock('../sealedCore/loadSealedCore', () => ({ getSealedCore: () => core }));
+vi.mock('../coreLoading/loadSealedCore', () => ({ getSealedCore: () => core }));
 vi.mock('../bundlerOrigin', () => ({ bundlerOrigin: () => null, isBundlerAssetUrl: () => false }));
 vi.mock('react-native-safe-area-context', () => ({
   initialWindowMetrics: { insets: { top: 0, bottom: 0, left: 0, right: 0 } },
@@ -55,7 +55,7 @@ vi.mock('../storyReady', () => ({
   awaitReady: async () => ({ outcome: 'shown' }),
 }));
 
-import { sceneCallsForTheCore } from '../sealedCore/sceneCalls';
+import { sceneCallsForTheCore } from '../coreLoading/sceneCalls';
 
 const PREFIX = '@sherlo/react-native-storybook';
 

@@ -9,7 +9,7 @@ vi.mock('../SherloModule', () => ({
   },
 }));
 vi.mock('../connection/appLine', () => ({ send: vi.fn(), logTheLine: () => {} }));
-vi.mock('../sealedCore/loadSealedCore', () => ({ getSealedCore: () => null }));
+vi.mock('../coreLoading/loadSealedCore', () => ({ getSealedCore: () => null }));
 vi.mock('../bundlerOrigin', () => ({ bundlerOrigin: () => null }));
 
 import { afterEach, expect, it, vi } from 'vitest';

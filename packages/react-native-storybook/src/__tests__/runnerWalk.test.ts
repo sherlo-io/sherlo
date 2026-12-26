@@ -4,7 +4,7 @@ const clearMocks = vi.hoisted(() => vi.fn());
 
 vi.mock('../bundlerOrigin', () => ({ bundlerOrigin: () => launch.bundler }));
 vi.mock('../mocking', () => ({ clearMocks }));
-vi.mock('../sealedCore/loadSealedCore', () => ({ getSealedCore: () => launch.core }));
+vi.mock('../coreLoading/loadSealedCore', () => ({ getSealedCore: () => launch.core }));
 
 const walk = vi.hoisted(() => ({ route: [] as string[], now: 0 }));
 vi.mock('../reachedScreen', () => ({ reachedRoute: () => walk.route }));

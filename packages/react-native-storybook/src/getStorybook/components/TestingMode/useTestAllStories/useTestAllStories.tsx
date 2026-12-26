@@ -1,5 +1,5 @@
 import { isDrivenByRunner } from '../../../../runnerWalk';
-import { MetadataProviderRef } from '../MetadataProvider';
+import { MetadataProviderRef } from '../../../../metadata';
 import useSetInitialTestingData from './useSetInitialTestingData';
 import useTestStory from './useTestStory';
 

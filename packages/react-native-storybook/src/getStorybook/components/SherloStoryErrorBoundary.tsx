@@ -1,7 +1,7 @@
 import React from 'react';
 import { normalizeStack } from '../../normalizeStack';
 import { RunnerBridge } from '../../helpers';
-import { recordStoryError } from '../storyErrorRegistry';
+import { recordStoryError } from '../../storyErrors';
 
 interface Props {
   storyId: string;

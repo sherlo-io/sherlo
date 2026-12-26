@@ -29,7 +29,7 @@ vi.mock('../mocking', async (importOriginal) => ({
 }));
 
 import useTestStory from '../getStorybook/components/TestingMode/useTestAllStories/useTestStory';
-import { getSealedCore } from '../sealedCore/loadSealedCore';
+import { getSealedCore } from '../coreLoading/loadSealedCore';
 
 const testStory = vi.spyOn(getSealedCore()!, 'testStory');
 

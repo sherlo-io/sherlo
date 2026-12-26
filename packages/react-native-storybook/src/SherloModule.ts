@@ -1,5 +1,5 @@
 import { NativeModules, Platform } from 'react-native';
-import isExpoGo from './helpers/isExpoGo';
+import isExpoGo from './isExpoGo';
 import { StorybookViewMode, InspectorData, ViewVisibility } from './types/types';
 import type { Config, LastState } from './sealedCore/seam';
 import type { WindowViews } from './tapReach';

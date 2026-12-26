@@ -1,5 +1,5 @@
 /**
- * A scene's first launch, and the reloads after it (../sealedCore/loadSealedCore).
+ * A scene's first launch, and the reloads after it (../coreLoading/loadSealedCore).
  *
  * A launch handed the capture argument - `-sherloCapture <id>` on iOS, `--es sherloCapture <id>` on
  * Android - starts in testing mode for `sherlo capture`, on that story, before any JavaScript runs.
@@ -32,7 +32,7 @@ function methodBody(source: string, signature: RegExp, closingIndent: '' | '    
 /** The host the SDK installed the fake core with, from a fresh import. */
 async function hostOfAFreshCore(): Promise<SealedCoreHost> {
   vi.resetModules();
-  const { getSealedCore } = await import('../sealedCore/loadSealedCore');
+  const { getSealedCore } = await import('../coreLoading/loadSealedCore');
   expect(getSealedCore()).not.toBeNull();
   return (globalThis as { __SHERLO_CORE__?: { installedWith?: SealedCoreHost } }).__SHERLO_CORE__!
     .installedWith!;

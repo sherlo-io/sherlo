@@ -14,7 +14,7 @@ import RunnerBridge from '../helpers/RunnerBridge';
 import SherloModule from '../SherloModule';
 import SherloStoryErrorBoundary from './components/SherloStoryErrorBoundary';
 import { StoryOfTheApp } from '../storyOfTheApp';
-import { activateMocksForStory } from './storyMockActivation';
+import { activateMocksForStory } from '../storyMocks';
 
 /** As much of the context Storybook hands a decorator as Sherlo reads: the story's id. */
 type StoryContext = { id: string };

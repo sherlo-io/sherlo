@@ -14,6 +14,49 @@ function appWithState(state: unknown): WalkedFiber {
   return fiber({}, fiber({ value: { unrelated: true } }, provider));
 }
 
+/** A fiber with its children under it, each linked back up to it as React links them. */
+function tree(props: any, ...children: WalkedFiber[]): WalkedFiber {
+  const parent = fiber(props, children[0]);
+  children.forEach((child, index) => {
+    child.return = parent;
+    child.sibling = children[index + 1];
+  });
+  return parent;
+}
+
+function container(state: unknown, ...children: WalkedFiber[]): WalkedFiber {
+  return tree({ value: { getRootState: () => state } }, ...children);
+}
+
+function screen(key: string, ...children: WalkedFiber[]): WalkedFiber {
+  return tree({ value: { name: key.split('-')[0], key } }, ...children);
+}
+
+/** An app's own navigation container, with tabs, inside the screen of an outer one. */
+function appWithContainerInContainer() {
+  const onFocusedTab = fiber({});
+  const onOtherTab = fiber({});
+  const app = container(
+    { index: 0, routes: [{ name: 'index', key: 'index-1' }] },
+    screen(
+      'index-1',
+      container(
+        {
+          type: 'tab',
+          index: 1,
+          routes: [
+            { name: 'Home', key: 'Home-2' },
+            { name: 'Chat', key: 'Chat-3' },
+          ],
+        },
+        screen('Home-2', onOtherTab),
+        screen('Chat-3', onFocusedTab)
+      )
+    )
+  );
+  return { app, onFocusedTab, onOtherTab };
+}
+
 afterEach(() => rememberStoryOfTheApp(undefined));
 
 describe('the route a scene reached is named', () => {
@@ -63,26 +106,57 @@ describe('the route a scene reached is named', () => {
   });
 
   it('a scene whose ready view shows on another route is not reached', () => {
-    const viewOn = (key: string): WalkedFiber => {
-      const screen = fiber({ value: { name: key.split('-')[0], key } });
-      const inner = fiber({});
-      inner.return = screen;
-      return inner;
+    const state = {
+      index: 1,
+      routes: [
+        { name: 'List', key: 'List-1' },
+        { name: 'Chat', key: 'Chat-2' },
+      ],
     };
-    rememberStoryOfTheApp(
-      appWithState({
-        index: 1,
-        routes: [
-          { name: 'List', key: 'List-1' },
-          { name: 'Chat', key: 'Chat-2' },
-        ],
-      })
-    );
+    const viewOn = (key: string): WalkedFiber => {
+      const view = fiber({});
+      container(state, screen(key, view));
+      return view;
+    };
 
     expect(isOnFocusedRoute(viewOn('Chat-2'))).toBe(true);
     expect(isOnFocusedRoute(viewOn('List-1'))).toBe(false);
     // A view outside every screen is not judged.
     expect(isOnFocusedRoute(fiber({}))).toBe(true);
+  });
+
+  it('each navigation container judges the screens drawn in it by its own state', () => {
+    const { app, onFocusedTab, onOtherTab } = appWithContainerInContainer();
+    rememberStoryOfTheApp(app);
+
+    expect(isOnFocusedRoute(onFocusedTab)).toBe(true);
+    expect(isOnFocusedRoute(onOtherTab)).toBe(false);
+  });
+
+  it('a container inside the focused screen names its own focused route after the outer one', () => {
+    rememberStoryOfTheApp(appWithContainerInContainer().app);
+
+    expect(reachedRoute()).toEqual(['index', 'Chat']);
+  });
+
+  it('a container in no screen, or in a screen the app left, is not named', () => {
+    const inner = () => container({ routes: [{ name: 'Elsewhere', key: 'Elsewhere-9' }] });
+    rememberStoryOfTheApp(
+      container(
+        {
+          index: 1,
+          routes: [
+            { name: 'Left', key: 'Left-1' },
+            { name: 'Here', key: 'Here-2' },
+          ],
+        },
+        inner(),
+        screen('Left-1', inner()),
+        screen('Here-2')
+      )
+    );
+
+    expect(reachedRoute()).toEqual(['Here']);
   });
 
   it('is empty for an app with no React Navigation container', () => {

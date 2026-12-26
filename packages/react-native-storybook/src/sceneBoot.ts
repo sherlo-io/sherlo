@@ -37,10 +37,10 @@ import {
 } from './captureLaunch';
 import { startCaptureOfTheLaunch } from './captureTransport';
 import { logTheLine } from './connection/appLine';
-import { activateSceneMocks } from './getStorybook/storyMockActivation';
+import { activateSceneMocks } from './storyMocks';
 import { setDiscover } from './mocking/networkRules';
-import { readStorybookFacts } from './getStorybook/storybookFacts';
-import { getSealedCore } from './sealedCore/loadSealedCore';
+import { readStorybookFacts } from './storybook/storybookFacts';
+import { getSealedCore } from './coreLoading/loadSealedCore';
 import { initialWindowMetrics } from 'react-native-safe-area-context';
 import { collectAppMetadata } from './appMetadata';
 import { isDrivenByRunner, walkTheStoryForTheRunner } from './runnerWalk';

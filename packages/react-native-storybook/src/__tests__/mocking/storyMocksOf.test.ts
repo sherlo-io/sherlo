@@ -16,11 +16,11 @@ import { storyMockLevelsOf } from '../../mocking/storyMocksOf';
 import { unreachedMocksOf } from '../../mocking/activateStoryMocks';
 import { createLazyMockable } from '../../mocking/createMockable';
 import { clearMocks, markStorySettled, __resetShimmedKeysForTests } from '../../mocking/registry';
-import { activateMocksForStory } from '../../getStorybook/storyMockActivation';
+import { activateMocksForStory } from '../../storyMocks';
 import {
   __resetStorybookFactsForTests,
   recordWhatStartWasHanded,
-} from '../../getStorybook/storybookFacts';
+} from '../../storybook/storybookFacts';
 import { startStorybookHolding } from './storybookHolding';
 
 beforeEach(() => {

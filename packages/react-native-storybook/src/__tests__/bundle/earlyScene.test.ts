@@ -107,8 +107,8 @@ function createOldSetupAppWithAScene(): string {
   sdk('dist/sceneBoot.js', transpiledSdkFile('sceneBoot.ts'));
   sdk('dist/bundledScenes.js', transpiledSdkFile('bundledScenes.ts'));
   sdk('dist/sceneBootSlot.js', transpiledSdkFile('sceneBootSlot.ts'));
-  sdk('dist/settleClock.js', transpiledSdkFile('settleClock.ts'));
-  sdk('dist/preconditions.js', transpiledSdkFile('preconditions.ts'));
+  sdk('dist/settleClock/index.js', transpiledSdkFile('settleClock/index.ts'));
+  sdk('dist/preconditions/index.js', transpiledSdkFile('preconditions/index.ts'));
   // The SDK's entry imports the early-boot module, as the real one does, so it is in the graph.
   sdk(
     'dist/index.js',
@@ -131,7 +131,7 @@ function createOldSetupAppWithAScene(): string {
   );
   // The early-boot module's two reads for a launch with no scene: neither is used in these launches.
   sdk(
-    'dist/getStorybook/storybookFacts.js',
+    'dist/storybook/storybookFacts.js',
     'exports.readStorybookFacts = function () { return null; };\n'
   );
   sdk(
@@ -142,19 +142,19 @@ function createOldSetupAppWithAScene(): string {
     'dist/helpers/hideErrorOverlay.js',
     'exports.__esModule = true;\nexports.default = function () {};\n'
   );
-  sdk('dist/loggedErrors.js', 'exports.startKeepingLoggedErrors = function () {};\n');
+  sdk('dist/loggedErrors/index.js', 'exports.startKeepingLoggedErrors = function () {};\n');
   sdk(
     'dist/helpers/reportStorybookLoaded.js',
     'exports.__esModule = true;\nexports.default = function () {};\n'
   );
   // The launch's id and the bundle's scenes are read as the real module reads them.
   sdk('dist/captureLaunch.js', transpiledSdkFile('captureLaunch.ts'));
-  sdk('dist/captureTransport.js', 'exports.startCaptureOfTheLaunch = function () {};\n');
+  sdk('dist/captureTransport/index.js', 'exports.startCaptureOfTheLaunch = function () {};\n');
   sdk('dist/connection/appLine.js', 'exports.logTheLine = function () {};\n');
   // The early-boot module's other imports, for a launch of an app with no Storybook: not used here.
-  sdk('dist/appMetadata.js', 'exports.collectAppMetadata = function () {};\n');
+  sdk('dist/appMetadata/index.js', 'exports.collectAppMetadata = function () {};\n');
   sdk(
-    'dist/runnerWalk.js',
+    'dist/runnerWalk/index.js',
     'exports.isDrivenByRunner = function () { return false; };\n' +
       'exports.walkTheStoryForTheRunner = function () {};\n'
   );
@@ -169,11 +169,11 @@ function createOldSetupAppWithAScene(): string {
     'exports.initialWindowMetrics = null;\n'
   );
   sdk(
-    'dist/sealedCore/loadSealedCore.js',
+    'dist/coreLoading/loadSealedCore.js',
     'exports.getSealedCore = function () { return null; };\n'
   );
   sdk(
-    'dist/getStorybook/storyMockActivation.js',
+    'dist/storyMocks/index.js',
     'exports.activateSceneMocks = function (sceneId, parts) {\n' +
       '  globalThis.switchedOnScene = sceneId;\n' +
       '  globalThis.activeMocks = {};\n' +
@@ -188,7 +188,7 @@ function createOldSetupAppWithAScene(): string {
   sdk('dist/mocking/networkRules.js', 'exports.setDiscover = function () {};\n');
   // createLazyMockable as the real one behaves: each read asks the active mocks first.
   sdk(
-    'dist/mocking/index.js',
+    'dist/mockingEntry.js',
     'exports.createLazyMockable = function (key, load) {\n' +
       '  return new Proxy({}, { get: function (_, name) {\n' +
       '    var mocks = globalThis.activeMocks && globalThis.activeMocks[key];\n' +

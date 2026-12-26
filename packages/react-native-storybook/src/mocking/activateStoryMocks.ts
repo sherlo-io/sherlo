@@ -43,7 +43,7 @@ const screenWasJudged = (lookups: MockLookups): boolean =>
 
 /**
  * Why `storyId`'s mocks did not take effect, or undefined when they did - or when they are not the
- * mocks in effect. Read with the story's own errors (../getStorybook/storyErrorRegistry), so the
+ * mocks in effect. Read with the story's own errors (../storyErrors), so the
  * core reports it as what the story threw.
  *
  * It is worked out at each read, never stored: the core reads a story's errors while it waits for

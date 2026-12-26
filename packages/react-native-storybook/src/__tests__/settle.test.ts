@@ -49,7 +49,7 @@ vi.mock('../visibleViews', async (importActual) => ({
 }));
 
 import { monotonicNow } from '../settleClock';
-import { sceneCallsForTheCore } from '../sealedCore/sceneCalls';
+import { sceneCallsForTheCore } from '../coreLoading/sceneCalls';
 import { installClock, restoreClock } from '../mocking/clock';
 import { stabilizeOnceReady, storyAboutToRender } from '../storyReady';
 import { currentAppFiber, rememberStoryOfTheApp } from '../componentNames';
@@ -58,7 +58,7 @@ import { hostViewsMatching } from '../tapReach';
 import createMockable from '../mocking/createMockable';
 import { mock } from '../mocking/mockDeclaration';
 import { clearMocks } from '../mocking/registry';
-import { activateSceneMocks } from '../getStorybook/storyMockActivation';
+import { activateSceneMocks } from '../storyMocks';
 import { NO_NETWORK_MOCKS } from '../mocking/networkDeclaration';
 import { answerFor, setNetworkMocks, unansweredRequests } from '../mocking/networkRules';
 import type { WalkedFiber } from '../sealedCore/seam';

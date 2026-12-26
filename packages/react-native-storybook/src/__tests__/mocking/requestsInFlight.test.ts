@@ -13,9 +13,9 @@ vi.mock('../../helpers/RunnerBridge', () => ({
   default: { log: vi.fn(), send: vi.fn() },
 }));
 
-import { activateMocksForStory } from '../../getStorybook/storyMockActivation';
-import { clearStoryError } from '../../getStorybook/storyErrorRegistry';
-import { __resetStorybookFactsForTests } from '../../getStorybook/storybookFacts';
+import { activateMocksForStory } from '../../storyMocks';
+import { clearStoryError } from '../../storyErrors';
+import { __resetStorybookFactsForTests } from '../../storybook/storybookFacts';
 import { mockRequest } from '../../mocking/networkDeclaration';
 import { clearMocks } from '../../mocking/registry';
 import {

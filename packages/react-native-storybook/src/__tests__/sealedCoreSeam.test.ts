@@ -113,8 +113,8 @@ describe('the seam', () => {
       channel;
 
     vi.resetModules();
-    const { recordStorybookFacts } = await import('../getStorybook/storybookFacts');
-    const { getSealedCore } = await import('../sealedCore/loadSealedCore');
+    const { recordStorybookFacts } = await import('../storybook/storybookFacts');
+    const { getSealedCore } = await import('../coreLoading/loadSealedCore');
     recordStorybookFacts(facts);
     getSealedCore();
     const host = (globalThis as { __SHERLO_CORE__?: { installedWith?: SealedCoreHost } })
@@ -154,7 +154,7 @@ describe('the sealed core seam serves scenes', () => {
 
   it('a scene host hands the core playSteps, awaitReady, reachedRoute and monotonicNow', async () => {
     vi.resetModules();
-    const { getSealedCore } = await import('../sealedCore/loadSealedCore');
+    const { getSealedCore } = await import('../coreLoading/loadSealedCore');
     const { reachedRoute } = await import('../reachedScreen');
     const { monotonicNow } = await import('../settleClock');
     const { rulesNeverMatched } = await import('../mocking/registry');

@@ -15,7 +15,7 @@ vi.mock('react', async () => {
 });
 
 import useSetInitialTestingData from '../getStorybook/components/TestingMode/useTestAllStories/useSetInitialTestingData';
-import { getSealedCore } from '../sealedCore/loadSealedCore';
+import { getSealedCore } from '../coreLoading/loadSealedCore';
 
 const startTestSession = vi.spyOn(getSealedCore()!, 'startTestSession');
 

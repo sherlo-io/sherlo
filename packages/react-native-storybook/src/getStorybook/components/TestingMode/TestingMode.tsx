@@ -7,7 +7,7 @@ import setupErrorSilencing from './setupErrorSilencing';
 import useTestAllStories from './useTestAllStories';
 import SherloModule from '../../../SherloModule';
 import deepmerge from 'deepmerge';
-import { MetadataProvider, MetadataProviderRef } from './MetadataProvider';
+import { MetadataProvider, MetadataProviderRef } from '../../../metadata';
 
 setupErrorSilencing();
 

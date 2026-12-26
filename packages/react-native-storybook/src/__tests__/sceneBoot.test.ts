@@ -154,7 +154,7 @@ describe('the early-boot module switches the launched scene on', () => {
   it('activating the scene again keeps the mocks it switched on at boot', async () => {
     const { api } = await appWithAScene();
     await import('../sceneBoot');
-    const { activateMocksForStory } = await import('../getStorybook/storyMockActivation');
+    const { activateMocksForStory } = await import('../storyMocks');
     activateMocksForStory(SCENE_ID);
 
     expect(api.whoAmI()).toBe('mocked');
@@ -182,7 +182,7 @@ describe('the early-boot module starts the test session of an app with scenes an
 
   it('a story batch launch of an app that has Storybook leaves the session to its own road', async () => {
     launch.storyId = undefined;
-    const { recordStorybookFacts } = await import('../getStorybook/storybookFacts');
+    const { recordStorybookFacts } = await import('../storybook/storybookFacts');
     recordStorybookFacts({ storyIndex: {}, storyFiles: {}, previewAnnotations: [] });
     await import('../sceneBoot');
     await Promise.resolve();

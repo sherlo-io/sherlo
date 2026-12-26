@@ -2,7 +2,8 @@
 // the phone, a module first required outside any other module's evaluation - by the story's import
 // of it, or by its render under inlineRequires - goes through Metro's guardedLoadModule: what the
 // module threw is handed to ErrorUtils.reportFatalError (LogBox's "Uncaught Error") and the require
-// answers undefined instead of throwing.
+// answers undefined instead of throwing. Sherlo's polyfill wraps every module too, and tells native
+// code of a module that threw, as a crash of the app.
 
 const { mockGetMode } = vi.hoisted(() => ({ mockGetMode: vi.fn() }));
 
@@ -18,9 +19,9 @@ import * as fs from 'fs';
 import { createLazyMockable } from '../../mocking/createMockable';
 import { mock } from '../../mocking/mockDeclaration';
 import { clearMocks, __resetShimmedKeysForTests } from '../../mocking/registry';
-import { activateMocksForStory } from '../../getStorybook/storyMockActivation';
-import { __resetStorybookFactsForTests } from '../../getStorybook/storybookFacts';
-import { clearStoryError, readStoryError } from '../../getStorybook/storyErrorRegistry';
+import { activateMocksForStory } from '../../storyMocks';
+import { __resetStorybookFactsForTests } from '../../storybook/storybookFacts';
+import { clearStoryError, readStoryError } from '../../storyErrors';
 import { startStorybookHolding } from './storybookHolding';
 
 const STORY_FILE = './src/Chat.stories.tsx';
@@ -44,10 +45,18 @@ const metroRuntimeSource = fs.readFileSync(
   'utf8'
 );
 
+const polyfillSource = fs.readFileSync(require.resolve('../../../metro/polyfill.js'), 'utf8');
+
 // A bundle holding the push module's shim and the push module itself, under Metro's runtime as a
-// release build runs it. What the runtime hands ErrorUtils is what LogBox would show as uncaught.
-function bundleWithAThrowingPushModule(): { reportedAsUncaught: unknown[] } {
+// release build runs it, with Sherlo's polyfill in testing mode. What the runtime hands ErrorUtils is
+// what LogBox would show as uncaught; what the polyfill hands native code is what ends the run.
+function bundleWithAThrowingPushModule() {
   const reportedAsUncaught: unknown[] = [];
+  const reportedToNative = vi.fn();
+  const nativeModule = {
+    getSherloConstants: () => ({ mode: 'testing' }),
+    reportEarlyJsError: reportedToNative,
+  };
   metro.ErrorUtils = { reportFatalError: (error) => reportedAsUncaught.push(error) };
   // eslint-disable-next-line no-new-func
   new Function('global', '__DEV__', '__METRO_GLOBAL_PREFIX__', metroRuntimeSource)(
@@ -55,6 +64,14 @@ function bundleWithAThrowingPushModule(): { reportedAsUncaught: unknown[] } {
     false,
     ''
   );
+  Object.assign(metro, {
+    __turboModuleProxy: () => nativeModule,
+    // Neither the 10s "Storybook never appeared" timer nor the reportError hook is under test.
+    __sherloStorybookNotDisplayedTimerInstalled: true,
+    __sherloReportErrorInstalled: true,
+  });
+  // eslint-disable-next-line no-new-func
+  new Function('global', polyfillSource)(metro);
 
   // The shim metro/mockShims.js writes: a stand-in that requires the real module on first use.
   metro.__d(
@@ -79,7 +96,7 @@ function bundleWithAThrowingPushModule(): { reportedAsUncaught: unknown[] } {
     PUSH_ID,
     []
   );
-  return { reportedAsUncaught };
+  return { reportedAsUncaught, reportedToNative };
 }
 
 type ImportPush = () => Promise<Record<string, unknown>>;
@@ -128,7 +145,8 @@ afterEach(() => {
   __resetShimmedKeysForTests();
   __resetStorybookFactsForTests();
   const bundleGlobals = ['__r', '__d', '__c', '__registerSegment', 'ErrorUtils'];
-  [...bundleGlobals, '__sherloDeclaredImports'].forEach((name) => {
+  const sherloGlobals = Object.keys(metro).filter((name) => name.startsWith('__sherlo'));
+  [...bundleGlobals, '__turboModuleProxy', ...sherloGlobals].forEach((name) => {
     delete (metro as unknown as Record<string, unknown>)[name];
   });
 });
@@ -166,5 +184,76 @@ describe("a mocked module whose real import throws, in Metro's runtime", () => {
     renderReadsPush();
 
     expect(reportedAsUncaught).toEqual([]);
+  });
+
+  it('is not told to native code as a crash of the app: the story alone fails', async () => {
+    const { reportedToNative } = bundleWithAThrowingPushModule();
+    const storyId = storyMockingPush();
+
+    await activateMocksForStory(storyId);
+
+    expect(renderReadsPush()).toMatchObject({ name: 'MockedModuleError' });
+    expect(reportedToNative).not.toHaveBeenCalled();
+  });
+
+  it('is not told as a crash where the runtime has no ErrorUtils', async () => {
+    const { reportedToNative } = bundleWithAThrowingPushModule();
+    delete metro.ErrorUtils;
+    const storyId = storyMockingPush();
+
+    await activateMocksForStory(storyId);
+
+    expect(renderReadsPush()).toMatchObject({ name: 'MockedModuleError' });
+    expect(reportedToNative).not.toHaveBeenCalled();
+  });
+
+  it('stays unreported when the real module loads another stand-in first', () => {
+    const { reportedToNative } = bundleWithAThrowingPushModule();
+    const OUTER_SHIM_ID = 2;
+    const OUTER_ID = 3;
+    metro.__d(
+      (_global: unknown, require: (id: number) => never, ...rest: unknown[]) => {
+        (rest[2] as { exports: unknown }).exports = createLazyMockable('outer', () =>
+          require(OUTER_ID)
+        );
+      },
+      OUTER_SHIM_ID,
+      []
+    );
+    metro.__d(
+      (_global: unknown, require: (id: number) => Record<string, unknown>) => {
+        try {
+          require(SHIM_ID).registerPush;
+        } catch (_) {
+          // This module does without push, then fails on its own.
+        }
+        throw new Error('outer is broken');
+      },
+      OUTER_ID,
+      []
+    );
+
+    expect(() => metro.__r(OUTER_SHIM_ID).anything).toThrow('outer is broken');
+    expect(reportedToNative).not.toHaveBeenCalled();
+  });
+
+  it('is told as a crash when a module reads it with no mock active and nothing catches it', () => {
+    const { reportedToNative } = bundleWithAThrowingPushModule();
+    const APP_ID = 2;
+    metro.__d(
+      (_global: unknown, require: (id: number) => Record<string, unknown>) => {
+        require(SHIM_ID).registerPush;
+      },
+      APP_ID,
+      []
+    );
+
+    metro.__r(APP_ID);
+
+    expect(reportedToNative).toHaveBeenCalledWith(
+      'Error',
+      'push native module is not linked',
+      expect.any(String)
+    );
   });
 });

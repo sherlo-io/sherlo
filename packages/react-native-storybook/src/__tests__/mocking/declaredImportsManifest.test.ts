@@ -20,9 +20,9 @@ import * as vm from 'vm';
 import { createLazyMockable } from '../../mocking/createMockable';
 import { mock } from '../../mocking/mockDeclaration';
 import { clearMocks, markStorySettled, __resetShimmedKeysForTests } from '../../mocking/registry';
-import { activateMocksForStory } from '../../getStorybook/storyMockActivation';
-import { __resetStorybookFactsForTests } from '../../getStorybook/storybookFacts';
-import { readStoryError } from '../../getStorybook/storyErrorRegistry';
+import { activateMocksForStory } from '../../storyMocks';
+import { __resetStorybookFactsForTests } from '../../storybook/storybookFacts';
+import { readStoryError } from '../../storyErrors';
 import { startStorybookHolding } from './storybookHolding';
 
 const applySherloTransforms = require('../../../metro/applySherloTransforms');

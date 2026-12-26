@@ -13,7 +13,7 @@ export { seamThisSdkSpeaks };
 // packages/react-native-storybook root: this file is at src/__tests__/__mocks__/.
 const SDK_ROOT = path.resolve(__dirname, '..', '..', '..');
 export const SEAM_FILE = path.join(SDK_ROOT, 'src', 'sealedCore', 'seam.ts');
-const LOADER_FILE = path.join(SDK_ROOT, 'src', 'sealedCore', 'loadSealedCore.ts');
+const LOADER_FILE = path.join(SDK_ROOT, 'src', 'coreLoading', 'loadSealedCore.ts');
 const PIN_FIELDS = ['version', 'fingerprint', 'runnerSha', 'sourceTree', 'seamHash'];
 export const ANDROID_ABIS = ['arm64-v8a', 'armeabi-v7a', 'x86', 'x86_64'];
 
@@ -116,6 +116,7 @@ export function fillFakeSdkPinnedTo(
   fs.writeFileSync(path.join(sdkRoot, 'sherlo-core.json'), JSON.stringify(pin));
   fs.mkdirSync(path.join(sdkRoot, 'src', 'sealedCore'), { recursive: true });
   fs.copyFileSync(SEAM_FILE, path.join(sdkRoot, 'src', 'sealedCore', 'seam.ts'));
-  fs.copyFileSync(LOADER_FILE, path.join(sdkRoot, 'src', 'sealedCore', 'loadSealedCore.ts'));
+  fs.mkdirSync(path.join(sdkRoot, 'src', 'coreLoading'), { recursive: true });
+  fs.copyFileSync(LOADER_FILE, path.join(sdkRoot, 'src', 'coreLoading', 'loadSealedCore.ts'));
   return sdkRoot;
 }

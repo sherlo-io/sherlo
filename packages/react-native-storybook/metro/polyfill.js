@@ -584,7 +584,12 @@
           // Watching never breaks the module it watches: it stays as it was.
         }
       },
-      moduleThrew: reportToNative,
+      // A throw while a mocking stand-in loads its real module is the stand-in's to answer
+      // (global.__sherloStandInLoads, src/mocking): it fails the story, not the app. One nobody
+      // catches still comes out of the module that read the stand-in.
+      moduleThrew: function (error) {
+        if (!global.__sherloStandInLoads) reportToNative(error);
+      },
       moduleEnded: function (exportsObj) {
         try {
           maybeCaptureReact(exportsObj);
@@ -617,7 +622,7 @@
   //    component's useEffect never executes. Mode is read lazily inside the callback
   //    (after 10s) to avoid the Android JSI race condition described above.
   //    global.__sherloStorybookRendered is set by Storybook.tsx when the wrapper renders.
-  //    Error code source of truth: src/checkSdkCompatibility.ts
+  //    Error code source of truth: src/checkSdkCompatibility/index.ts
   //    setTimeout may not be available at IIFE time on old-arch Expo 52 (bridge timers
   //    polyfill loads after metro polyfills); the try/catch prevents a polyfill crash.
   try {
@@ -659,7 +664,7 @@
   // files hand their part over as they finish running (metro/mockSpecifierTransformer.js
   // markNativeRoads). global.nativeFabricUIManager itself is never wrapped: native code reads it
   // back as its own on every event, and a Proxy over it aborts the app. The SDK starts and reads
-  // each story's part (src/nativeRecording.ts).
+  // each story's part (src/nativeRecording/index.ts).
   //
   // THE SHAPE OF THE RECORDING. Every entry takes the next number of one order (`order`), and what
   // came before the first story belongs to every story. A call goes in nativeCalls as

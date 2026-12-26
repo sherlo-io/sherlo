@@ -14,7 +14,7 @@ import {
   clearStorybooksStory,
   readStorybookChannel,
   readStorybooksCurrentStory,
-} from './storybookReads';
+} from '../storybook/storybookReads';
 import { clearMocks } from '../mocking';
 import {
   startOpenStoryChannel,
@@ -24,7 +24,7 @@ import {
 import { bundlerCapture, startCaptureTransport } from '../captureTransport';
 import type { CaptureTransport, StorybookChannel } from '../sealedCore/seam';
 import type { CaptureInstructionOfTheLine } from '../../metro/sherloLine';
-import { getSealedCore } from '../sealedCore/loadSealedCore';
+import { getSealedCore } from '../coreLoading/loadSealedCore';
 
 let isSdkCompatible = true;
 if (SherloModule.getMode() === 'testing') {

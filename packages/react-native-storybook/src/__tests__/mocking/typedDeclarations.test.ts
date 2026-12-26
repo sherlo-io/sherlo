@@ -23,8 +23,8 @@ import { mergeStoryMocks } from '../../mocking/mergeMocks';
 import { activateStoryMocks } from '../../mocking';
 import { mockFailureOf } from '../../mocking/activateStoryMocks';
 import { clearMocks, newMockLookups, __resetShimmedKeysForTests } from '../../mocking/registry';
-import { activateMocksForStory } from '../../getStorybook/storyMockActivation';
-import { __resetStorybookFactsForTests } from '../../getStorybook/storybookFacts';
+import { activateMocksForStory } from '../../storyMocks';
+import { __resetStorybookFactsForTests } from '../../storybook/storybookFacts';
 import { startStorybookHolding } from './storybookHolding';
 
 const mockScan = require('../../../metro/mockScan');

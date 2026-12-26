@@ -1,6 +1,6 @@
 /**
  * The types of ./sceneFiles.js, the reader of a project's scene files. The shapes of a scene's
- * phone settings are the SDK's own (src/sceneDeviceTypes.ts), never declared again here.
+ * phone settings are the SDK's own (src/sceneDeviceTypes/index.ts), never declared again here.
  */
 import type {
   SceneDevice,

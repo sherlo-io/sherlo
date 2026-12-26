@@ -215,7 +215,7 @@ async function packSealedCore({ sdkRoot = SDK_ROOT, readStoredFile } = {}) {
         seamTheCoreStates +
         ' in its header, but this SDK speaks the seam ' +
         seamTheSdkSpeaks +
-        ' (SEAM_THIS_SDK_SPEAKS in src/sealedCore/loadSealedCore.ts). Pin a core built for the seam the SDK speaks: yarn core:pin.'
+        ' (SEAM_THIS_SDK_SPEAKS in src/coreLoading/loadSealedCore.ts). Pin a core built for the seam the SDK speaks: yarn core:pin.'
     );
   }
 

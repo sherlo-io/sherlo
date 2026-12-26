@@ -12,8 +12,8 @@ vi.mock('../../helpers/RunnerBridge', () => ({
   default: { log: vi.fn(), send: vi.fn() },
 }));
 
-import { activateMocksForStory } from '../../getStorybook/storyMockActivation';
-import { clearStoryError, readStoryError } from '../../getStorybook/storyErrorRegistry';
+import { activateMocksForStory } from '../../storyMocks';
+import { clearStoryError, readStoryError } from '../../storyErrors';
 import createMockable from '../../mocking/createMockable';
 import { mock } from '../../mocking/mockDeclaration';
 import { mockRequest } from '../../mocking/networkDeclaration';
@@ -27,7 +27,7 @@ import {
 } from '../../mocking/networkRules';
 import { __resetShimmedKeysForTests, clearMocks } from '../../mocking/registry';
 import type { StoryMocks } from '../../mocking/mockDeclaration';
-import { __resetStorybookFactsForTests } from '../../getStorybook/storybookFacts';
+import { __resetStorybookFactsForTests } from '../../storybook/storybookFacts';
 import { startStorybookHolding } from './storybookHolding';
 
 const BASE = 'https://mocking.sherlo.invalid';

@@ -26,7 +26,7 @@ vi.mock('../../storyOfTheApp', () => ({
 
 import createMockable from '../../mocking/createMockable';
 import { clearMocks, __resetShimmedKeysForTests } from '../../mocking/registry';
-import { __resetStorybookFactsForTests } from '../../getStorybook/storybookFacts';
+import { __resetStorybookFactsForTests } from '../../storybook/storybookFacts';
 import { startStorybookHolding } from './storybookHolding';
 import { letPendingWorkSettle, unmountEverything } from './reactAtOnce';
 import { storyAsStorybookComposesIt } from './storyComposedByStorybook';

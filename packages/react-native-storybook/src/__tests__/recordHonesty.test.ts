@@ -14,12 +14,7 @@ vi.mock('../helpers/RunnerBridge', () => ({
 
 import { NativeModules } from 'react-native';
 import { isBundlerAssetUrl } from '../bundlerOrigin';
-import {
-  causeOfCrash,
-  clearStoryError,
-  recordStoryError,
-  threwOf,
-} from '../getStorybook/storyErrorRegistry';
+import { causeOfCrash, clearStoryError, recordStoryError, threwOf } from '../storyErrors';
 import { answerFor, setNetworkMocks } from '../mocking/networkRules';
 import {
   activateMocks,

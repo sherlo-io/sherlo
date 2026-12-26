@@ -2,7 +2,7 @@
  * ONE STORY'S MOCKS, found the way Storybook finds the story: by its id in Storybook's own index.
  *
  * Everything here comes from what Storybook's public start() was handed, as Sherlo's start wrapper
- * recorded it (../getStorybook/storybookFacts): the index Storybook's exported prepareStories built,
+ * recorded it (../storybook/storybookFacts): the index Storybook's exported prepareStories built,
  * every story file's exports, and the preview annotations. All of it is there before the first
  * story renders, so nothing here waits.
  *
@@ -14,7 +14,7 @@
  * exports by that display name. Its mocks are the project's, the file's and its own, merged by the
  * precedence mergeStoryMocks keeps.
  */
-import { readStorybookFacts } from '../getStorybook/storybookFacts';
+import { readStorybookFacts } from '../storybook/storybookFacts';
 import type { StorybookAnnotations } from '../sealedCore/seam';
 import { mergeStoryMocks } from './mergeMocks';
 import type { StoryMocks } from './mockDeclaration';

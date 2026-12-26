@@ -13,11 +13,11 @@ import { isDrivenByRunner } from './runnerWalk';
 import { bundlerCapture } from './captureTransport';
 import { startReloadingAfterAnEdit } from './reloadAfterEdit';
 import { sendAndAwaitAnswer } from './connection/appLine';
-import { getSealedCore } from './sealedCore/loadSealedCore';
+import { getSealedCore } from './coreLoading/loadSealedCore';
 import {
   readStorybooksCurrentStory,
   readWhetherStorybookNamedItsStory,
-} from './getStorybook/storybookReads';
+} from './storybook/storybookReads';
 import type { BundlerLetterbox, StorybookChannel } from './sealedCore/seam';
 import type { StorybookView } from './types';
 

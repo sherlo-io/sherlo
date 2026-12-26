@@ -4,7 +4,7 @@
  * A test run reads the app's views through a React ref it holds inside the renderer. A capture is
  * plain JavaScript started before anything mounts, so it has no ref: it reads whatever the mounted
  * provider published here (see the write side in
- * ../getStorybook/components/TestingMode/MetadataProvider).
+ * ../metadata).
  *
  * WHAT IS HELD HERE IS THE PUBLISHING ITSELF, which is the half a capture depends on and the half
  * nothing else reads. The reading of the views - which native tag carries which class, and what is

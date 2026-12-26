@@ -47,8 +47,8 @@ import * as fs from 'fs';
 import { createLazyMockable } from '../../mocking/createMockable';
 import { mock } from '../../mocking/mockDeclaration';
 import { clearMocks, __resetShimmedKeysForTests } from '../../mocking/registry';
-import { activateSceneMocks } from '../../getStorybook/storyMockActivation';
-import { clearStoryError } from '../../getStorybook/storyErrorRegistry';
+import { activateSceneMocks } from '../../storyMocks';
+import { clearStoryError } from '../../storyErrors';
 import { playSteps } from '../../playSteps';
 import { __setOpenURL } from '../__mocks__/react-native';
 

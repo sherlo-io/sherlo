@@ -1,5 +1,5 @@
 /**
- * The scene calls of the host (src/sealedCore/sceneCalls.ts): the SDK's play steps and ready wait,
+ * The scene calls of the host (src/coreLoading/sceneCalls.ts): the SDK's play steps and ready wait,
  * which answer in their own words, as the seam's outcomes the sealed core reads. The functions
  * behind them are tested where they live (playSteps.test.ts, storyReady.test.ts); here they are
  * stood in for.
@@ -43,9 +43,9 @@ vi.mock('../bundledScenes', () => ({
 
 import { isBundlerAssetUrl } from '../bundlerOrigin';
 import { rulesInstalledProof } from '../mocking/registry';
-import { causeOfCrash, readStoryError, threwOf } from '../getStorybook/storyErrorRegistry';
+import { causeOfCrash, readStoryError, threwOf } from '../storyErrors';
 import { SherloStepError } from '../playSteps';
-import { sceneCallsForTheCore } from '../sealedCore/sceneCalls';
+import { sceneCallsForTheCore } from '../coreLoading/sceneCalls';
 
 const SCENE_ID = 'chat--conversation';
 const calls = sceneCallsForTheCore();

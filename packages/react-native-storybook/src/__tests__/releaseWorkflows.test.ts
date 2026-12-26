@@ -42,7 +42,8 @@ function alphaVersionChosenFor(newVersionNumber: string): string | undefined {
       { mode: 0o755 }
     );
     const environmentFile = path.join(folder, 'env');
-    execFileSync('bash', ['-e', '-c', script], {
+    // As GitHub starts it: without the setup of the person's own shell, which may put npm first.
+    execFileSync('bash', ['--noprofile', '--norc', '-e', '-c', script], {
       env: {
         PATH: `${folder}${path.delimiter}${process.env.PATH}`,
         IS_ALPHA: 'true',

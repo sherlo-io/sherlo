@@ -4,12 +4,12 @@ import * as fs from 'fs';
 import * as http from 'http';
 import * as os from 'os';
 import * as path from 'path';
-import { readStorybookFacts, recordWhatStartWasHanded } from '../getStorybook/storybookFacts';
+import { readStorybookFacts, recordWhatStartWasHanded } from '../storybook/storybookFacts';
 import {
   keepStartedStorybook,
   readStorybookChannel,
   readStorybooksCurrentStory,
-} from '../getStorybook/storybookReads';
+} from '../storybook/storybookReads';
 import { loadStartWrapper, storyFolder } from './sherlosStartWrapper';
 
 const applySherloTransforms = require('../../metro/applySherloTransforms');

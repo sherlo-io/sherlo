@@ -24,7 +24,7 @@ import { startWaitingAsTheApp } from '../openStoryChannel';
 import { stopReloadingAfterAnEdit } from '../reloadAfterEdit';
 import SherloModule from '../SherloModule';
 import * as storyOfTheApp from '../storyOfTheApp';
-import { getSealedCore } from '../sealedCore/loadSealedCore';
+import { getSealedCore } from '../coreLoading/loadSealedCore';
 import type { FakeSealedCore } from './__mocks__/fakeSealedCore';
 import { aBundlersLineWithTheAppOnIt } from './bundlersLineWithTheApp';
 

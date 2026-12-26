@@ -25,7 +25,7 @@ import { __resetForTests as __resetTheLine, startTheLine } from '../connection/a
 import { enterBundlingProcess } from './bundlingProcess';
 import { BUNDLER_LINE_PATH } from '../constants';
 import { bundlerLetterbox, startOpenStoryChannel, stopOpenStoryChannel } from '../openStoryChannel';
-import { getSealedCore } from '../sealedCore/loadSealedCore';
+import { getSealedCore } from '../coreLoading/loadSealedCore';
 import type { FakeSealedCore } from './__mocks__/fakeSealedCore';
 
 const withStorybook = require('../../metro/withStorybook');

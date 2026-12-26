@@ -8,7 +8,7 @@ import { act, create } from 'react-test-renderer';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { __getWrapperComponentProvider } from './__mocks__/react-native';
 import { collectAppMetadata, rememberAppMetadataCollector } from '../appMetadata';
-import { getSealedCore } from '../sealedCore/loadSealedCore';
+import { getSealedCore } from '../coreLoading/loadSealedCore';
 import type { Metadata } from '../sealedCore/seam';
 import SherloModule from '../SherloModule';
 import { wrapTheAppInStoryOfTheApp } from '../storyOfTheApp';

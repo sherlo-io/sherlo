@@ -12,7 +12,7 @@ vi.mock('../../SherloModule', () => ({
   default: { getMode: mockGetMode },
 }));
 
-import { activateMocksForStory } from '../../getStorybook/storyMockActivation';
+import { activateMocksForStory } from '../../storyMocks';
 import { activateMocks, clearMocks } from '../../mocking/registry';
 import {
   startStillRealStory,

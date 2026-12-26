@@ -11,7 +11,7 @@
 // The fixture's root imports isStorybookMode from the SDK and the Storybook config folder, as the
 // docs' Root component does. Its node_modules hold a copy of the SDK package (its real
 // package.json, and the real stand-in and the preconditions file it exports from, transpiled from src/offStandIn.ts
-// and src/preconditions.ts) and a small stand-in for
+// and src/preconditions/index.ts) and a small stand-in for
 // Storybook's runtime package: the real one needs native peers no test installs, and the runtime
 // package is not what decides - the Storybook wrapper read while the config loads is.
 
@@ -48,7 +48,7 @@ function standInSource(): string {
 // The source of the preconditions file the stand-in exports from. It imports only types, so it
 // holds no connection code.
 function preconditionsSource(): string {
-  return fs.readFileSync(path.join(PACKAGE_ROOT, 'src', 'preconditions.ts'), 'utf8');
+  return fs.readFileSync(path.join(PACKAGE_ROOT, 'src', 'preconditions', 'index.ts'), 'utf8');
 }
 
 // The fixture project on disk, and its root directory.
@@ -91,7 +91,7 @@ function createOldSetupApp(): string {
     transformSync(standInSource(), { loader: 'ts', format: 'cjs', target: 'es2018' }).code
   );
   write(
-    `${SDK_FOLDER_IN_FIXTURE}/dist/preconditions.js`,
+    `${SDK_FOLDER_IN_FIXTURE}/dist/preconditions/index.js`,
     transformSync(preconditionsSource(), { loader: 'ts', format: 'cjs', target: 'es2018' }).code
   );
   // The full SDK's entry, and the files Sherlo's Storybook wrapper reaches, as small stand-ins:

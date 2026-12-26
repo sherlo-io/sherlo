@@ -345,16 +345,16 @@ describe('shim createMockable specifier maps to a real, built entry point', () =
     expect(content).toContain('require("@sherlo/react-native-storybook/mocking")');
   });
 
-  it('package.json declares the ./mocking export -> dist/mocking/index.js', () => {
+  it('package.json declares the ./mocking export -> dist/mockingEntry.js', () => {
     const realPkg = JSON.parse(
       fs.readFileSync(path.join(__dirname, '../../../package.json'), 'utf8')
     );
-    expect(realPkg.exports['./mocking'].require).toBe('./dist/mocking/index.js');
-    expect(realPkg.exports['./mocking']['react-native']).toBe('./dist/mocking/index.js');
+    expect(realPkg.exports['./mocking'].require).toBe('./dist/mockingEntry.js');
+    expect(realPkg.exports['./mocking']['react-native']).toBe('./dist/mockingEntry.js');
   });
 
-  it('src/mocking/index.ts (compiles to dist/mocking/index.js) exports createMockable', () => {
-    const indexSrc = fs.readFileSync(path.join(__dirname, '../../mocking/index.ts'), 'utf8');
+  it('src/mockingEntry.ts (compiles to dist/mockingEntry.js) exports createMockable', () => {
+    const indexSrc = fs.readFileSync(path.join(__dirname, '../../mockingEntry.ts'), 'utf8');
     expect(indexSrc).toMatch(/export\s+\{[^}]*createMockable/);
   });
 });

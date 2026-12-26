@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { readStoryError, threwOf } from '../getStorybook/storyErrorRegistry';
+import { readStoryError, threwOf } from '../storyErrors';
 import { watchForFatalError } from '../fatalErrorWatch';
 
 describe('a fatal error ends the scene', () => {

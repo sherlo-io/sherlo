@@ -17,7 +17,7 @@ import createMockable from '../../mocking/createMockable';
 import { mock } from '../../mocking/mockDeclaration';
 import { mockFailureOf } from '../../mocking/activateStoryMocks';
 import { clearMocks, markStorySettled, __resetShimmedKeysForTests } from '../../mocking/registry';
-import { activateSceneMocks } from '../../getStorybook/storyMockActivation';
+import { activateSceneMocks } from '../../storyMocks';
 import type { StoryMocks } from '../../mocking/mockDeclaration';
 import { given, partsOf } from '../../preconditions';
 import type { PreconditionParts } from '../../preconditions';

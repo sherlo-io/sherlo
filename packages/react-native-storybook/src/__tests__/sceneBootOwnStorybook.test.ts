@@ -45,10 +45,10 @@ vi.mock('../connection/appLine', () => ({
   logTheLine: (what: string) =>
     console.log(`@sherlo/react-native-storybook: the bundler line ${what}`),
 }));
-vi.mock('../sealedCore/loadSealedCore', () => ({
+vi.mock('../coreLoading/loadSealedCore', () => ({
   getSealedCore: () => (launch.hasCore ? core : null),
 }));
-vi.mock('../getStorybook/storyMockActivation', () => ({
+vi.mock('../storyMocks', () => ({
   activateSceneMocks: () => launch.appEntry?.(),
 }));
 vi.mock('../bundlerOrigin', () => ({ bundlerOrigin: () => launch.bundler }));
@@ -91,7 +91,7 @@ afterEach(() => {
 });
 
 async function bootWithStorybookFacts() {
-  const { recordStorybookFacts } = await import('../getStorybook/storybookFacts');
+  const { recordStorybookFacts } = await import('../storybook/storybookFacts');
   recordStorybookFacts({ storyIndex: {}, storyFiles: {}, previewAnnotations: [] });
   await import('../sceneBoot');
   for (let turn = 0; turn < 6; turn++) await Promise.resolve();

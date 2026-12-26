@@ -19,7 +19,7 @@ vi.mock('../SherloModule', () => ({
   },
 }));
 vi.mock('../bundlerOrigin', () => ({ bundlerOrigin: () => launch.bundler }));
-vi.mock('../getStorybook/storybookFacts', () => ({
+vi.mock('../storybook/storybookFacts', () => ({
   readStorybookFacts: () =>
     launch.facts
       ? { storyIndex: Object.fromEntries(launch.storyIds.map((id) => [id, { id }])) }

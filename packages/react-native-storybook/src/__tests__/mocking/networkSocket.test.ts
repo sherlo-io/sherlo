@@ -21,9 +21,9 @@ vi.mock('../../helpers/RunnerBridge', () => ({
 }));
 
 import { DeviceEventEmitter, NativeModules, TurboModuleRegistry } from 'react-native';
-import { activateMocksForStory } from '../../getStorybook/storyMockActivation';
-import { clearStoryError, readStoryError } from '../../getStorybook/storyErrorRegistry';
-import { __resetStorybookFactsForTests } from '../../getStorybook/storybookFacts';
+import { activateMocksForStory } from '../../storyMocks';
+import { clearStoryError, readStoryError } from '../../storyErrors';
+import { __resetStorybookFactsForTests } from '../../storybook/storybookFacts';
 import { mockRequest } from '../../mocking/networkDeclaration';
 import { __releaseWebSocketsForTests, holdWebSockets } from '../../mocking/network';
 import { unansweredRequests } from '../../mocking/networkRules';

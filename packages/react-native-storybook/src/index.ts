@@ -2,7 +2,7 @@ import checkSdkCompatibility from './checkSdkCompatibility';
 import { send, startTheLine } from './connection/appLine';
 import { JS_MODULE_VERSION } from './sdk-compatibility.json';
 import SherloModule from './SherloModule';
-import { loadSealedCore } from './sealedCore/loadSealedCore';
+import { loadSealedCore } from './coreLoading/loadSealedCore';
 
 export {
   isRunningVisualTests,

@@ -16,8 +16,8 @@ import { mockFailureOf } from '../../mocking/activateStoryMocks';
 import RunnerBridge from '../../helpers/RunnerBridge';
 import { clearMocks, newMockLookups, __resetShimmedKeysForTests } from '../../mocking/registry';
 import { mock } from '../../mocking/mockDeclaration';
-import { activateMocksForStory } from '../../getStorybook/storyMockActivation';
-import { __resetStorybookFactsForTests } from '../../getStorybook/storybookFacts';
+import { activateMocksForStory } from '../../storyMocks';
+import { __resetStorybookFactsForTests } from '../../storybook/storybookFacts';
 import { startStorybookHolding } from './storybookHolding';
 
 afterEach(() => {

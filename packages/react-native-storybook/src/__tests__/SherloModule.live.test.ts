@@ -49,7 +49,7 @@ vi.mock('react-native', () => ({
   Platform: platform,
 }));
 
-vi.mock('../helpers/isExpoGo', () => ({ default: false }));
+vi.mock('../isExpoGo', () => ({ default: false }));
 
 import SherloModule from '../SherloModule';
 import NativeSherloModuleMock from '../specs/NativeSherloModule';

@@ -45,12 +45,8 @@ vi.mock('../bundledScenes', () => ({
   },
 }));
 
-import {
-  clearStoryError,
-  readStoryError,
-  recordStoryError,
-} from '../getStorybook/storyErrorRegistry';
-import { activateSceneMocks } from '../getStorybook/storyMockActivation';
+import { clearStoryError, readStoryError, recordStoryError } from '../storyErrors';
+import { activateSceneMocks } from '../storyMocks';
 import { rememberStoryOfTheApp } from '../componentNames';
 import RunnerBridge from '../helpers/RunnerBridge';
 import { forgetNeverSettled, neverSettledOf } from '../neverSettled';

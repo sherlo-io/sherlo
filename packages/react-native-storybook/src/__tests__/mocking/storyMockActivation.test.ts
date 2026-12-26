@@ -38,14 +38,14 @@ vi.mock('../../storyOfTheApp', async () => {
 import createMockable from '../../mocking/createMockable';
 import { mock } from '../../mocking/mockDeclaration';
 import { clearMocks, __resetShimmedKeysForTests } from '../../mocking/registry';
-import { activateMocksForStory } from '../../getStorybook/storyMockActivation';
+import { activateMocksForStory } from '../../storyMocks';
 import {
   __resetStorybookFactsForTests,
   recordWhatStartWasHanded,
-} from '../../getStorybook/storybookFacts';
+} from '../../storybook/storybookFacts';
 import { composeStory, composeConfigs } from 'storybook/internal/preview-api';
 import { rememberStoryOfTheApp, storyOfTheAppFiber } from '../../componentNames';
-import { keepStartedStorybook } from '../../getStorybook/storybookReads';
+import { keepStartedStorybook } from '../../storybook/storybookReads';
 import sherloAnnotation from '../../getStorybook/sherloAnnotation';
 import { loadStartWrapper, storyFolder, writtenStartWrapper } from '../sherlosStartWrapper';
 import { startStorybookHolding } from './storybookHolding';

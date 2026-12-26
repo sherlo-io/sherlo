@@ -73,8 +73,8 @@ vi.mock('../bundledScenes', () => ({
 
 import SherloModule from '../SherloModule';
 import { rememberStoryOfTheApp } from '../componentNames';
-import { activateMocksForStory } from '../getStorybook/storyMockActivation';
-import { __resetStorybookFactsForTests } from '../getStorybook/storybookFacts';
+import { activateMocksForStory } from '../storyMocks';
+import { __resetStorybookFactsForTests } from '../storybook/storybookFacts';
 import createMockable from '../mocking/createMockable';
 import { mock } from '../mocking/mockDeclaration';
 import { startStorybookHolding } from './mocking/storybookHolding';

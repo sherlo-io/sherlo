@@ -5,7 +5,7 @@ import { VERIFICATION_TEST_ID } from '../../../constants';
 import { send } from '../../../connection/appLine';
 import { StorybookParams, StorybookView } from '../../../types';
 import { getStorybookComponent } from '../../helpers';
-import { readStorybookFacts } from '../../storybookFacts';
+import { readStorybookFacts } from '../../../storybook/storybookFacts';
 import { RunnerBridge } from '../../../helpers';
 import { useRef } from 'react';
 import SherloModule from '../../../SherloModule';
