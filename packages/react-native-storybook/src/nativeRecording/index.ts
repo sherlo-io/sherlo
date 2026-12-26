@@ -8,7 +8,7 @@
  * must never break what it records, so each one swallows its own failure.
  */
 import { storyOfTheAppFiber } from '../componentNames';
-import type { StoryRecording } from '../sealedCore/seam';
+import type { StoryRecording } from '../sealedCore';
 
 /** A fiber as much as finding a view's place under the story reads. */
 type PlacedFiber = { index?: number; return?: PlacedFiber | null; alternate?: PlacedFiber | null };
@@ -43,7 +43,7 @@ function placeUnderTheStory(target: unknown): number[] | null {
 export function startStoryRecording(storyId: string): void {
   try {
     recorder()?.startStory(storyId, placeUnderTheStory);
-  } catch (_) {
+  } catch {
     // Recording never breaks the story: it is then left unrecorded.
   }
 }
@@ -55,7 +55,7 @@ export function startStoryRecording(storyId: string): void {
 export function storyRecordingOf(storyId: string): StoryRecording | undefined {
   try {
     return recorder()?.readStory(storyId);
-  } catch (_) {
+  } catch {
     // Recording never breaks the story: a recording that cannot be read is no recording.
     return undefined;
   }

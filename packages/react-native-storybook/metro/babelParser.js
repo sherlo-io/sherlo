@@ -6,7 +6,7 @@
 function loadBabelParser() {
   try {
     return require('@babel/parser');
-  } catch (_) {
+  } catch {
     return require('metro-babel-transformer/node_modules/@babel/parser');
   }
 }

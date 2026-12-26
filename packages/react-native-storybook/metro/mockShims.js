@@ -1,7 +1,7 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// Module Mocking - shim emission + resolver map (SHERLO-1734 Phase 2)
+// Module Mocking - shim emission + resolver map
 // ---------------------------------------------------------------------------
 //
 // Given the set of mock keys (from mockScan + the `mockModules` escape hatch), this module:
@@ -65,7 +65,7 @@ function isRelativeOrAbsolute(key) {
 function realFilePath(filePath) {
   try {
     return fs.realpathSync(filePath);
-  } catch (_) {
+  } catch {
     return path.resolve(filePath);
   }
 }
@@ -124,7 +124,7 @@ function resolveAppModuleFile(basePath) {
   for (var c = 0; c < candidates.length; c++) {
     try {
       if (fs.statSync(candidates[c]).isFile()) return candidates[c];
-    } catch (_) {
+    } catch {
       /* keep looking */
     }
   }
@@ -170,7 +170,7 @@ function findPackageDir(fromFile, key) {
     try {
       var pkg = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'));
       if (pkg && pkg.name === key) return { dir: dir, pkg: pkg };
-    } catch (_) {
+    } catch {
       /* no package.json here (or unreadable) - keep walking up */
     }
     var parent = path.dirname(dir);
@@ -242,7 +242,7 @@ function packageRootAlternateCanonicalPaths(key, resolved, primaryCanonicalPath)
     var file = null;
     try {
       if (fs.statSync(abs).isFile()) file = abs;
-    } catch (_) {
+    } catch {
       /* not a direct file - fall through to extension/index probing */
     }
     if (!file) file = resolveAppModuleFile(abs);
@@ -323,7 +323,7 @@ function resolveMockKey(key, projectRoot, importedFromFile, resolveLikeMetro) {
       alternateCanonicalPaths: alternates,
       packageDir: owner ? owner.dir : null,
     };
-  } catch (_) {
+  } catch {
     // Node cannot reach the name, Metro can (extraNodeModules): an app module.
     if (viaMetro) return appModuleResult(viaMetro, key);
     var appFile = resolveAppModuleFile(path.resolve(projectRoot, key));
@@ -357,7 +357,7 @@ function generateShimContent(moduleKey, requireSpecifier) {
 }
 
 // -------------------------------------------------------------------------
-// Config-time scan overhead budget (WS7 / SHERLO-1738 Phase 6)
+// Config-time scan overhead budget
 // -------------------------------------------------------------------------
 // setupMocks runs ONCE per `metro` config load, not per request. Measured (Apple M-series, warm
 // fs cache): ~0.7 ms scan for a ~520-file app, ~7 / ~28 ms for 13 / ~120 mock stories over 2000
@@ -416,7 +416,7 @@ function setupMocks(opts) {
 
   // 3. Resolve each key and emit its shim.
   //
-  // A bad key (deny-listed or unresolvable) must NEVER fail the build (SHERLO-1765 B4):
+  // A bad key (deny-listed or unresolvable) must NEVER fail the build:
   // metro config is evaluated in the client's production build pipeline, so a throw here
   // would fail a store build on a typo in a Sherlo story fixture. Instead we warn-and-skip:
   // emit a clear console.warn naming the key AND its source, skip that key (no shim, no map
@@ -451,7 +451,7 @@ function setupMocks(opts) {
     var resolved;
     try {
       resolved = resolveMockKey(key, projectRoot, importExpressionFile(declared), resolveLikeMetro);
-    } catch (_) {
+    } catch {
       console.warn(
         '[Sherlo] Skipping mock key "' +
           key +

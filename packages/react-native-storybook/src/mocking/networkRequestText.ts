@@ -71,7 +71,7 @@ export function jsonObjectOf(text: string | undefined): Record<string, unknown> 
     return typeof parsed === 'object' && parsed !== null
       ? (parsed as Record<string, unknown>)
       : undefined;
-  } catch (_) {
+  } catch {
     return undefined;
   }
 }
@@ -81,7 +81,7 @@ function maskedJson(body: string): string | undefined {
     const parsed: unknown = JSON.parse(body);
     if (typeof parsed !== 'object' || parsed === null) return undefined;
     return JSON.stringify(mask(parsed, true));
-  } catch (_) {
+  } catch {
     return undefined;
   }
 }
@@ -120,7 +120,7 @@ function cut(text: string | undefined): string | undefined {
 function decoded(text: string): string {
   try {
     return decodeURIComponent(text.replace(/\+/g, ' '));
-  } catch (_) {
+  } catch {
     return text;
   }
 }

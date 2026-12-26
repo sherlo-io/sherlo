@@ -33,7 +33,7 @@ function createResolveLikeMetro(metroConfig, projectRoot) {
   var metroResolver;
   try {
     metroResolver = Module.createRequire(path.join(projectRoot, 'package.json'))('metro-resolver');
-  } catch (_) {
+  } catch {
     return function resolveNothing() {
       return null;
     };
@@ -47,7 +47,7 @@ function createResolveLikeMetro(metroConfig, projectRoot) {
       var parsed = null;
       try {
         parsed = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8'));
-      } catch (_) {
+      } catch {
         /* no package.json there */
       }
       packages.set(packageJsonPath, parsed);
@@ -63,7 +63,7 @@ function createResolveLikeMetro(metroConfig, projectRoot) {
         type: stat.isDirectory() ? 'd' : 'f',
         realPath: fs.realpathSync(candidate),
       };
-    } catch (_) {
+    } catch {
       return { exists: false };
     }
   }
@@ -134,7 +134,7 @@ function createResolveLikeMetro(metroConfig, projectRoot) {
     try {
       var resolution = metroResolver.resolve(context, moduleName, PLATFORM);
       return resolution && resolution.type === 'sourceFile' ? resolution.filePath : null;
-    } catch (_) {
+    } catch {
       return null;
     }
   };

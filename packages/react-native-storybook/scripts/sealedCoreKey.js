@@ -137,9 +137,7 @@ module.exports = {
   withPublicKeyStamped,
   healStampedLoaders,
   LOADERS,
-  PUBLIC_RELEASE_NAME,
   TEST_KEY_NAME,
-  RELEASE_KEY_NAME,
 };
 
 if (require.main === module) {

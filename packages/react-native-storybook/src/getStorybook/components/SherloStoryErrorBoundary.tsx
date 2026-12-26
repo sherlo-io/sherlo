@@ -45,7 +45,7 @@ class SherloStoryErrorBoundary extends React.Component<Props, State> {
           stack: normalizeStack((err && err.stack) || ''),
           componentStack: '',
         });
-      } catch (_) {}
+      } catch {}
       throw this.state.error;
     }
     return this.props.children;

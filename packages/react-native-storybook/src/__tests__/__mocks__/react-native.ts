@@ -164,49 +164,102 @@ function defaultLoadCore(): string {
   return nativePickOf(fakeSealedCoreSource(seamThisSdkSpeaks()));
 }
 
-export const NativeModules: Record<string, any> = {
-  SherloModule: {
-    get loadCore() {
-      const chosen = (globalThis as any).__sherloTestNativeLoadCore;
-      if (chosen === null) return undefined;
-      return chosen ?? defaultLoadCore;
-    },
-    getConstants: () => ({
-      mode: getMode(),
-      config: _config,
-      lastState: '',
-      nativeVersion: (globalThis as any).__sherloTestNativeVersion ?? '2.0.0',
-      compiledCoreVersion: (globalThis as any).__sherloTestNativeCompiledCoreVersion ?? null,
+const standardSherloModule = {
+  get loadCore() {
+    const chosen = (globalThis as any).__sherloTestNativeLoadCore;
+    if (chosen === null) return undefined;
+    return chosen ?? defaultLoadCore;
+  },
+  getConstants: () => ({
+    mode: getMode(),
+    config: _config,
+    lastState: '',
+    nativeVersion: (globalThis as any).__sherloTestNativeVersion ?? '2.0.0',
+    compiledCoreVersion: (globalThis as any).__sherloTestNativeCompiledCoreVersion ?? null,
+  }),
+  sendMessage: (messageJson: string) => {
+    const sent: string[] = ((globalThis as any).__sherloTestSentMessages ??= []);
+    sent.push(messageJson);
+  },
+  dialBundler: (address: string) => {
+    const dialed: string[] = ((globalThis as any).__sherloTestDialedAddresses ??= []);
+    dialed.push(address);
+  },
+  sendNativeError: (errorCode: string, message: string) => {
+    (globalThis as any).__sherloTestNativeErrors = [...__getNativeErrors(), [errorCode, message]];
+  },
+  openStorybook: () => {},
+  closeStorybook: () => {},
+  toggleStorybook: () => {},
+  openTesting: () => {},
+  isScrollable: () => Promise.resolve({ scrollable: false }),
+  scrollToCheckpoint: () =>
+    Promise.resolve({
+      reachedBottom: true,
+      appliedIndex: 0,
+      appliedOffsetPx: 0,
+      viewportPx: 0,
+      contentPx: 0,
     }),
-    sendMessage: (messageJson: string) => {
-      const sent: string[] = ((globalThis as any).__sherloTestSentMessages ??= []);
-      sent.push(messageJson);
-    },
-    dialBundler: (address: string) => {
-      const dialed: string[] = ((globalThis as any).__sherloTestDialedAddresses ??= []);
-      dialed.push(address);
-    },
-    sendNativeError: (errorCode: string, message: string) => {
-      (globalThis as any).__sherloTestNativeErrors = [...__getNativeErrors(), [errorCode, message]];
-    },
-    openStorybook: () => {},
-    closeStorybook: () => {},
-    toggleStorybook: () => {},
-    openTesting: () => {},
-    isScrollable: () => Promise.resolve({ scrollable: false }),
-    scrollToCheckpoint: () =>
-      Promise.resolve({
-        reachedBottom: true,
-        appliedIndex: 0,
-        appliedOffsetPx: 0,
-        viewportPx: 0,
-        contentPx: 0,
-      }),
-    stabilize: () => Promise.resolve(true),
-    getInspectorData: () => Promise.resolve('{}'),
-    notifyGetStorybookCalled: () => {},
+  stabilize: () => Promise.resolve(true),
+  getInspectorData: () => Promise.resolve('{}'),
+  notifyGetStorybookCalled: () => {},
+};
+
+export const NativeModules: Record<string, any> = {
+  get SherloModule() {
+    const laid = (globalThis as any).__sherloTestPhone;
+    return laid ? laid.module : standardSherloModule;
   },
 };
+
+/** What a test says about the phone under the JavaScript. Lay it before importing the SDK. */
+export type PhoneSetup = {
+  /** Merged over the constants the stub's native module reports. */
+  constants?: Record<string, unknown>;
+  /** Methods of the native module, over or beside the stub's own. */
+  methods?: Record<string, (...args: any[]) => unknown>;
+  /** A build with no Sherlo native module at all. */
+  absent?: boolean;
+};
+
+export function __setPhone(setup: PhoneSetup = {}): void {
+  (globalThis as any).__sherloTestPhoneCalls = [];
+  (globalThis as any).__sherloTestPhone = { module: setup.absent ? null : phoneOf(setup) };
+}
+
+/** Every native method asked of the laid phone, as [name, arguments], in order. */
+export function __getPhoneCalls(): Array<[string, unknown[]]> {
+  return ((globalThis as any).__sherloTestPhoneCalls ??= []);
+}
+
+export function __resetPhone(): void {
+  delete (globalThis as any).__sherloTestPhone;
+  (globalThis as any).__sherloTestPhoneCalls = [];
+}
+
+function phoneOf(setup: PhoneSetup): Record<string, any> {
+  // Descriptors, not a spread: loadCore is a getter and must stay one.
+  const phone: Record<string, any> = Object.defineProperties(
+    {},
+    {
+      ...Object.getOwnPropertyDescriptors(standardSherloModule),
+      ...Object.getOwnPropertyDescriptors(setup.methods ?? {}),
+    }
+  );
+  const standardConstants = phone.getConstants;
+  phone.getConstants = () => ({ ...standardConstants(), ...setup.constants });
+  Object.keys(phone)
+    .filter((name) => name !== 'getConstants' && name !== 'loadCore')
+    .forEach((name) => {
+      const method = phone[name];
+      phone[name] = (...args: unknown[]) => {
+        __getPhoneCalls().push([name, args]);
+        return method(...args);
+      };
+    });
+  return phone;
+}
 
 /** Every Alert.alert call, as [title, message]. */
 export function __getAlerts(): Array<[string, string | undefined]> {

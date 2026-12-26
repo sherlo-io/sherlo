@@ -9,7 +9,7 @@
 export const LOOPBACK_HOSTS = ['localhost', '127.0.0.1', '[::1]', '10.0.2.2'];
 
 /** The port a debug React Native app opens its React DevTools connection on. */
-export const REACT_DEVTOOLS_PORT = 8097;
+const REACT_DEVTOOLS_PORT = 8097;
 
 /** Whether `host` and `port` are on loopback at React DevTools' port. */
 export function isReactDevToolsAddress(host: string, port: number): boolean {

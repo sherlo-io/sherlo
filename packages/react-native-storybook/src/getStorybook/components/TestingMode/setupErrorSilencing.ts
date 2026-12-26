@@ -1,5 +1,5 @@
 import SherloModule from '../../../SherloModule';
-import hideErrorOverlay from '../../../helpers/hideErrorOverlay';
+import { hideErrorOverlay } from '../../../helpers';
 
 /**
  * Silences RN's default error/warning UI in testing mode so YellowBox/RedBox

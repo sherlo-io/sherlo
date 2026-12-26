@@ -11,7 +11,7 @@
  * testing mode silences console.error itself (./getStorybook/components/TestingMode).
  */
 
-import { isDiagnosticLine } from '../mocking/unusedFakeLine';
+import { isDiagnosticLine } from '../mocking';
 
 const MOST_MESSAGES = 5;
 const MOST_CHARACTERS = 200;

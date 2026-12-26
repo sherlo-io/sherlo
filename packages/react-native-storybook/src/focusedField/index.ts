@@ -8,7 +8,7 @@
 import { TextInput } from 'react-native';
 import SherloModule from '../SherloModule';
 import { currentAppFiber } from '../componentNames';
-import type { WalkedFiber } from '../sealedCore/seam';
+import type { WalkedFiber } from '../sealedCore';
 import { hostViewsMatching, publicInstanceOf } from '../tapReach';
 import { TEXT_FIELD_HOSTS } from '../typeInto';
 

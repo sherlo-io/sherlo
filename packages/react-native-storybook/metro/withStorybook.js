@@ -199,7 +199,7 @@ function sdkFileOfProject(projectRoot, relativePath) {
     );
     var sdkFolder = path.dirname(requireFromProject.resolve(SDK_PACKAGE_NAME + '/package.json'));
     return fs.realpathSync(path.join(sdkFolder, relativePath));
-  } catch (_) {
+  } catch {
     return null;
   }
 }

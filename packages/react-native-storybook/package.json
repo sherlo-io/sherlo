@@ -63,6 +63,7 @@
     "./dist/openStoryChannel.js": "./dist/openStoryChannel.js",
     "./dist/storyOfTheApp.js": "./dist/storyOfTheApp.js",
     "./dist/offStandIn.js": "./dist/offStandIn.js",
+    "./dist/sceneBoot.js": "./dist/sceneBoot.js",
     "./package.json": "./package.json"
   },
   "files": [

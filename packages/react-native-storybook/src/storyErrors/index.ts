@@ -1,5 +1,5 @@
-import type { StoryError, StoryThrew } from '../sealedCore/seam';
-import { mockFailureOf } from '../mocking/activateStoryMocks';
+import type { StoryError, StoryThrew } from '../sealedCore';
+import { mockFailureOf } from '../mocking';
 
 const registry = new Map<string, StoryError>();
 export function recordStoryError(id: string, e: StoryError): void {

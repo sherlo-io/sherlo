@@ -48,7 +48,7 @@ function moduleAt(filePath, source) {
   if (text === undefined) {
     try {
       text = fs.readFileSync(filePath, 'utf8');
-    } catch (_) {
+    } catch {
       // A file that cannot be read is a module the interpreter knows nothing of.
       return null;
     }
@@ -379,7 +379,8 @@ function sharedMarkOf(node, record, depth) {
 
   var held = mockScan.unwrapExpression(binding.init);
   if (isFunctionNode(held)) {
-    var isCallOfIt = node.type === 'CallExpression' && mockScan.unwrapExpression(node.callee) === head;
+    var isCallOfIt =
+      node.type === 'CallExpression' && mockScan.unwrapExpression(node.callee) === head;
     return isCallOfIt ? sharedMarkOfResult(held, record, depth + 1) : false;
   }
   return node === head ? sharedMarkOf(held, record, depth + 1) : false;

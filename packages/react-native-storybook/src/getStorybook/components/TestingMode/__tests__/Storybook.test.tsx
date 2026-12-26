@@ -58,7 +58,10 @@ vi.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 vi.mock('../../../helpers', () => ({ getStorybookComponent: mockGetStorybookComponent }));
-vi.mock('../../../../helpers', () => ({ RunnerBridge: { log: vi.fn() } }));
+vi.mock('../../../../helpers', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../../helpers')>()),
+  RunnerBridge: { log: vi.fn() },
+}));
 vi.mock('../../../../SherloModule', () => ({
   default: { getLastState: mockGetLastState, notifyGetStorybookCalled: vi.fn() },
 }));

@@ -6,7 +6,7 @@
 import SherloModule from '../SherloModule';
 import { currentAppFiber } from '../componentNames';
 import { isOnFocusedRoute } from '../reachedScreen';
-import type { InspectorDataNode, WalkedFiber } from '../sealedCore/seam';
+import type { InspectorDataNode, WalkedFiber } from '../sealedCore';
 import type { TapTarget } from '../scenes';
 import { hostViewsMatching, nativeTagOf, reachOf, safeAreaInsetsAbove } from '../tapReach';
 import type { Frame, Reach } from '../tapReach';
@@ -106,7 +106,7 @@ async function framesDrawnNatively(): Promise<
   let data;
   try {
     data = await SherloModule.getInspectorData();
-  } catch (_) {
+  } catch {
     // No view tree this time: the rendered matches are used, as for the old renderer.
     return undefined;
   }

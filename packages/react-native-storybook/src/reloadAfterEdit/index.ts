@@ -8,7 +8,7 @@
  * The phone's log says the edit reached the app, so a screen that still shows the old code names
  * which side it stopped on.
  */
-import { logTheLine, onMessage } from '../connection/appLine';
+import { logTheLine, onMessage } from '../connection';
 import SherloModule from '../SherloModule';
 
 let stopHearing: (() => void) | null = null;

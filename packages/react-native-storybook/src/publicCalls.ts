@@ -8,10 +8,12 @@
 import runningVisualTestsAtStart from './isRunningVisualTests';
 import storybookModeAtStart from './isStorybookMode';
 import openStorybookOnDevice from './openStorybook';
-import { mock as declareModuleMock } from './mocking/mockDeclaration';
-import { mockRequest as declareNetworkMock } from './mocking/networkDeclaration';
-import { mockClock as declareClockMock } from './mocking/clock';
-import { startState as declareStartState } from './mocking/startState';
+import {
+  mock as declareModuleMock,
+  mockRequest as declareNetworkMock,
+  mockClock as declareClockMock,
+  startState as declareStartState,
+} from './mocking';
 import type {
   MockCall,
   MockClockCall,

@@ -168,7 +168,5 @@ function ensureStorybookRequires(projectRoot, opts, runGenerator) {
 }
 
 module.exports = ensureStorybookRequires;
-module.exports.ensureStorybookRequires = ensureStorybookRequires;
 module.exports.resolveConfigDir = resolveConfigDir;
 module.exports.REQUIRES_FILE_BASENAMES = REQUIRES_FILE_BASENAMES;
-module.exports.requiresFileExists = requiresFileExists;

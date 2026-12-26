@@ -74,7 +74,7 @@ export function graphqlDocumentOf(text: string): GraphqlDocument | undefined {
 
   try {
     return readDocument(tokens);
-  } catch (_) {
+  } catch {
     // Query text that does not read as GraphQL (or is not GraphQL at all) is not checked.
     return undefined;
   }

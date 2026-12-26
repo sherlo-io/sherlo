@@ -12,7 +12,7 @@ import type {
   StorybookFacts,
   StorybookIndexEntry,
   StoryFileExports,
-} from '../sealedCore/seam';
+} from '../sealedCore';
 
 type BrokenFiles = NonNullable<StorybookFacts['brokenFiles']>;
 

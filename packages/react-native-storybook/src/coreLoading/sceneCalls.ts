@@ -8,7 +8,7 @@
  */
 import bundledScenes from '../bundledScenes';
 import { isBundlerAssetUrl } from '../bundlerOrigin';
-import { logTheLine } from '../connection/appLine';
+import { logTheLine } from '../connection';
 import { causeOfCrash, recordStoryError, threwOf } from '../storyErrors';
 import {
   SherloStepError,
@@ -20,8 +20,7 @@ import {
 import { nameOf } from '../visibleViews';
 import { reachedRoute } from '../reachedScreen';
 import { loggedErrors } from '../loggedErrors';
-import { logUnusedFakes } from '../mocking/activateStoryMocks';
-import { rulesInstalledProof, rulesNeverMatched } from '../mocking/registry';
+import { logUnusedFakes, rulesInstalledProof, rulesNeverMatched } from '../mocking';
 import { neverSettledOf } from '../neverSettled';
 import { monotonicNow } from '../settleClock';
 import type { PlayStep } from '../scenes';
@@ -32,7 +31,7 @@ import type {
   ScenePlayStep,
   SceneReadyOutcome,
   SealedCoreHost,
-} from '../sealedCore/seam';
+} from '../sealedCore';
 
 type SceneCalls = Pick<
   SealedCoreHost,
@@ -205,7 +204,7 @@ async function waitOnReadyRule(sceneId: string): Promise<SceneReadyOutcome> {
     if (ended.outcome === 'shown') return { outcome: 'shown', ready };
     if (ended.outcome === 'gone') return { outcome: 'gone', gone: [rule.gone ?? []].flat() };
     return neverReached(sceneId, ended.route);
-  } catch (_) {
+  } catch {
     // What the app threw while the wait ran is already the scene's error (./storyReady keeps it),
     // and the record reports that in place of the ready failure.
     return neverReached(sceneId, reachedRoute());
@@ -219,7 +218,7 @@ const SEEN_LIMIT = 50;
 async function viewsSeen(): Promise<Awaited<ReturnType<typeof testIDsOnScreen>>> {
   try {
     return await testIDsOnScreen(SEEN_LIMIT);
-  } catch (_) {
+  } catch {
     // The list only helps the developer: a screen that cannot be read must not hide the ending.
     return { testIDs: [], more: 0 };
   }

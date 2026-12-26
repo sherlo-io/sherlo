@@ -33,4 +33,5 @@ export type {
   RequestMatcher,
   StartState,
 } from './mocking';
-export * from './mocking/types';
+export { MOCKED_MODULE_KEY } from './mocking';
+export type { DeepPartial, MockDefinition, MockFactory, MockSet, ModuleExports } from './mocking';

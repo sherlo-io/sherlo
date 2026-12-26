@@ -52,7 +52,7 @@ function callComponent(type: Component, props: Record<string, unknown>): unknown
   return output;
 }
 
-export function renderAtOnce(type: unknown, props: Record<string, unknown>): unknown {
+function renderAtOnce(type: unknown, props: Record<string, unknown>): unknown {
   return typeof type === 'function' ? callComponent(type as Component, props) : null;
 }
 

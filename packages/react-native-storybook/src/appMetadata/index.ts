@@ -15,7 +15,7 @@
  *
  * This file keeps no React: it is the seam, not a reader.
  */
-import type { Metadata } from '../sealedCore/seam';
+import type { Metadata } from '../sealedCore';
 
 /** How the app's views are read while the component that renders them is mounted. */
 type CollectAppMetadata = () => Metadata;

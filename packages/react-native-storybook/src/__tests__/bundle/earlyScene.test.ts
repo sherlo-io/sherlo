@@ -134,23 +134,19 @@ function createOldSetupAppWithAScene(): string {
     'dist/storybook/storybookFacts.js',
     'exports.readStorybookFacts = function () { return null; };\n'
   );
+  sdk('dist/storybook/index.js', 'exports.readStorybookFacts = function () { return null; };\n');
   sdk(
-    'dist/helpers/announceAppShowsWhatItTests.js',
-    'exports.__esModule = true;\nexports.default = function () {};\n'
-  );
-  sdk(
-    'dist/helpers/hideErrorOverlay.js',
-    'exports.__esModule = true;\nexports.default = function () {};\n'
+    'dist/helpers/index.js',
+    'exports.__esModule = true;\n' +
+      'exports.hideErrorOverlay = function () {};\n' +
+      'exports.announceAppShowsWhatItTests = function () {};\n' +
+      'exports.reportStorybookLoaded = function () {};\n'
   );
   sdk('dist/loggedErrors/index.js', 'exports.startKeepingLoggedErrors = function () {};\n');
-  sdk(
-    'dist/helpers/reportStorybookLoaded.js',
-    'exports.__esModule = true;\nexports.default = function () {};\n'
-  );
   // The launch's id and the bundle's scenes are read as the real module reads them.
   sdk('dist/captureLaunch.js', transpiledSdkFile('captureLaunch.ts'));
   sdk('dist/captureTransport/index.js', 'exports.startCaptureOfTheLaunch = function () {};\n');
-  sdk('dist/connection/appLine.js', 'exports.logTheLine = function () {};\n');
+  sdk('dist/connection/index.js', 'exports.logTheLine = function () {};\n');
   // The early-boot module's other imports, for a launch of an app with no Storybook: not used here.
   sdk('dist/appMetadata/index.js', 'exports.collectAppMetadata = function () {};\n');
   sdk(
@@ -168,10 +164,7 @@ function createOldSetupAppWithAScene(): string {
     '5.0.0',
     'exports.initialWindowMetrics = null;\n'
   );
-  sdk(
-    'dist/coreLoading/loadSealedCore.js',
-    'exports.getSealedCore = function () { return null; };\n'
-  );
+  sdk('dist/coreLoading/index.js', 'exports.getSealedCore = function () { return null; };\n');
   sdk(
     'dist/storyMocks/index.js',
     'exports.activateSceneMocks = function (sceneId, parts) {\n' +
@@ -185,7 +178,7 @@ function createOldSetupAppWithAScene(): string {
       '  });\n' +
       '};\n'
   );
-  sdk('dist/mocking/networkRules.js', 'exports.setDiscover = function () {};\n');
+  sdk('dist/mocking/index.js', 'exports.setDiscover = function () {};\n');
   // createLazyMockable as the real one behaves: each read asks the active mocks first.
   sdk(
     'dist/mockingEntry.js',

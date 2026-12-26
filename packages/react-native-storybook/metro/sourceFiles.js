@@ -80,7 +80,7 @@ function isPreviewFile(filePath) {
 function isSceneFile(filePath) {
   return (
     SOURCE_EXTENSIONS.indexOf(path.extname(filePath)) !== -1 &&
-    /\.scenes$/.test(basenameWithoutExtension(filePath))
+    basenameWithoutExtension(filePath).endsWith('.scenes')
   );
 }
 

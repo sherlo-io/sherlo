@@ -22,10 +22,9 @@ export default defineConfig({
     },
   },
   test: {
-    // src/__tests__/**/*.test.ts covers today's tests; src/**/__tests__/**/*.test.tsx also picks
-    // up a test co-located with the module it covers (getStorybook/__tests__), same as the rest
-    // of this SDK's source tree is organized per-feature rather than flat.
-    include: ['src/__tests__/**/*.test.ts', 'src/**/__tests__/**/*.test.tsx'],
+    // Today's tests sit in src/__tests__, and the others beside what they test, in a __tests__ folder
+    // under src/ or metro/.
+    include: ['src/__tests__/**/*.test.ts', 'src/**/__tests__/**/*.test.{ts,tsx}', 'metro/__tests__/**/*.test.js'],
     globals: true,
     // Vitest 5 clears every mock between tests by default; these tests read calls a beforeAll made.
     clearMocks: false,

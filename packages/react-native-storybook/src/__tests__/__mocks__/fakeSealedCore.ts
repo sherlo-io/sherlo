@@ -9,8 +9,11 @@
  * way an app does the shipped core, and each fresh import of the SDK gets a core of its own.
  */
 import * as path from 'node:path';
-import { seamTheSdkSpeaksIn } from '../../../scripts/sdkSeam.js';
 import type { Metadata, SealedCore, SealedCoreHost } from '../../sealedCore/seam';
+
+const { seamTheSdkSpeaksIn } = require('../../../scripts/sdkSeam.js') as {
+  seamTheSdkSpeaksIn: (sdkRoot: string) => number;
+};
 
 export const FAKE_CORE_VERSION = '0.0.0-fake';
 

@@ -6,8 +6,8 @@
 import { bundlerOrigin } from '../bundlerOrigin';
 import { clearMocks } from '../mocking';
 import { reachedRoute } from '../reachedScreen';
-import { getSealedCore } from '../coreLoading/loadSealedCore';
-import type { Metadata, SafeAreaInsets } from '../sealedCore/seam';
+import { getSealedCore } from '../coreLoading';
+import type { Metadata, SafeAreaInsets } from '../sealedCore';
 import { monotonicNow } from '../settleClock';
 
 /** One change of the screen the app is on: the route it moved to, and when (ms since the app started). */
@@ -24,7 +24,7 @@ export function routeChangesSoFar(): RouteChange[] {
 }
 
 /** One look at the route: a change is kept when the app is on a route it was not on at the last look. */
-export function lookAtTheRoute(): void {
+function lookAtTheRoute(): void {
   const route = reachedRoute();
   const last = routeChanges[routeChanges.length - 1];
   if (route.length === 0 || last?.route.join('/') === route.join('/')) return;

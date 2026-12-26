@@ -29,6 +29,7 @@ vi.mock('../componentNames', () => ({
 
 import { fieldsStillWaitingForFocus } from '../focusedField';
 import { keepNeverSettled, neverSettledOf, waitForFocusedField } from '../neverSettled';
+import { playSteps } from '../playSteps';
 import { stabilizeOnceReady, storyAboutToRender } from '../storyReady';
 
 afterEach(() => {
@@ -58,7 +59,7 @@ describe('a scene waits for its focused field', () => {
     setTimeout(() => {
       keyboard.focused = field.fiber.stateNode.canonical.publicInstance;
     }, 350);
-    const settling = stabilizeOnceReady(native as never).stabilize(
+    const settling = stabilizeOnceReady(native as never, playSteps).stabilize(
       3,
       3,
       500,
@@ -92,7 +93,7 @@ describe('a scene waits for its focused field', () => {
 
     storyAboutToRender('chat--focus-locked');
     const native = { stabilize: vi.fn(async (..._settings: unknown[]) => true) };
-    const settled = await stabilizeOnceReady(native as never).stabilize(
+    const settled = await stabilizeOnceReady(native as never, playSteps).stabilize(
       3,
       3,
       500,

@@ -24,13 +24,12 @@
  * Time here is counted in polls, never read off the clock: a scene that mocks the clock freezes
  * `Date.now()` for the whole app, Sherlo's own code included.
  */
-import RunnerBridge from '../helpers/RunnerBridge';
+import { RunnerBridge } from '../helpers';
 import SherloModule from '../SherloModule';
 import bundledScenes from '../bundledScenes';
-import { requestsInFlight } from '../mocking/requestsInFlight';
+import { markStorySettled, requestsInFlight } from '../mocking';
 import { readStoryError, recordStoryError } from '../storyErrors';
-import { markStorySettled } from '../mocking/registry';
-import type { NativeCalls } from '../sealedCore/seam';
+import type { NativeCalls } from '../sealedCore';
 import { watchForFatalError } from '../fatalErrorWatch';
 import {
   forgetNeverSettled,
@@ -38,11 +37,10 @@ import {
   cappedAtTheSceneLimit,
   waitForFocusedField,
 } from '../neverSettled';
-import { playSteps } from '../playSteps';
 import { reachedRoute } from '../reachedScreen';
 import { isDrawn } from '../visibleViews';
 import type { Scene, SceneFile } from '../scenes';
-import type { ReadyRule, ViewVisibility } from '../types/types';
+import type { ReadyRule, ViewVisibility } from '../types';
 
 /** How long a scene that names no time of its own may take to be ready. */
 const DEFAULT_READY_TIMEOUT_MS = 30_000;
@@ -144,12 +142,12 @@ export async function readyShowsNow(rule: ReadyRule): Promise<boolean> {
 /** `native`, with its stillness check held back until the scene on screen is ready. */
 export function stabilizeOnceReady<
   Native extends Pick<NativeCalls, 'stabilize'> & { getViewVisibility?: ReadVisibility },
->(native: Native): Native {
+>(native: Native, playTheSteps: (sceneId: string) => Promise<unknown>): Native {
   return {
     ...native,
     stabilize: (...settings: Parameters<NativeCalls['stabilize']>) => {
       const sceneId = sceneToReady?.sceneId;
-      const settling = settleOnceReady(native, settings);
+      const settling = settleOnceReady(native, settings, playTheSteps);
       return sceneId && sceneOf(sceneId) ? cappedAtTheSceneLimit(sceneId, settling) : settling;
     },
   };
@@ -157,7 +155,11 @@ export function stabilizeOnceReady<
 
 async function settleOnceReady<
   Native extends Pick<NativeCalls, 'stabilize'> & { getViewVisibility?: ReadVisibility },
->(native: Native, settings: Parameters<NativeCalls['stabilize']>): Promise<boolean> {
+>(
+  native: Native,
+  settings: Parameters<NativeCalls['stabilize']>,
+  playTheSteps: (sceneId: string) => Promise<unknown>
+): Promise<boolean> {
   // The scene's mocks are in before anything judges its screen (a scene whose mocks were still
   // installing was photographed with its steps skipped).
   await mocksInstalled();
@@ -165,7 +167,7 @@ async function settleOnceReady<
   // A test run's core knows no steps: play them here, once, before the screen is judged. A
   // missed step throws its own line (a capture's core has played them already).
   if (scene && !scene.stepsBegan && (sceneOf(scene.sceneId)?.play?.length ?? 0) > 0) {
-    await playSteps(scene.sceneId);
+    await playTheSteps(scene.sceneId);
   }
   const rule = scene && !scene.proven ? readyRuleOf(scene.sceneId) : undefined;
   if (scene && rule) {

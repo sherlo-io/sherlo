@@ -1,5 +1,4 @@
-import type { MockDeclaration, StoryMocks } from '../mocking/mockDeclaration';
-import type { StartState } from '../mocking/startState';
+import type { MockDeclaration, StartState, StoryMocks } from '../mocking';
 import type { SceneDevice, SceneMember } from '../sceneDeviceTypes';
 
 /**

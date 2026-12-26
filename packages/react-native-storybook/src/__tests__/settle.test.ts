@@ -51,6 +51,7 @@ vi.mock('../visibleViews', async (importActual) => ({
 import { monotonicNow } from '../settleClock';
 import { sceneCallsForTheCore } from '../coreLoading/sceneCalls';
 import { installClock, restoreClock } from '../mocking/clock';
+import { playSteps } from '../playSteps';
 import { stabilizeOnceReady, storyAboutToRender } from '../storyReady';
 import { currentAppFiber, rememberStoryOfTheApp } from '../componentNames';
 import { keepNeverSettledUnlooked, neverSettledOf } from '../neverSettled';
@@ -204,7 +205,7 @@ describe('a scene settles faster and honestly', () => {
         return true;
       }),
     };
-    await stabilizeOnceReady(native).stabilize(3, 3, 500, 5_000, false, 0, true);
+    await stabilizeOnceReady(native, playSteps).stabilize(3, 3, 500, 5_000, false, 0, true);
     expect(nativeAsked).toEqual(['hold animations still', 'stabilize']);
 
     // iOS holds each Core Animation loop in the app's windows on its own start, never wherever the
@@ -249,7 +250,15 @@ describe('a scene settles faster and honestly', () => {
       const bubble = { key: 'tag 7', component: 'Bubble', testID: 'msg-3', frame: undefined };
       looks.reads = [[{ ...bubble, text: 'typing.' }], [{ ...bubble, text: 'typing..' }]];
       const native = { stabilize: vi.fn(async () => false) };
-      const settling = stabilizeOnceReady(native).stabilize(3, 3, 500, 5_000, false, 0, true);
+      const settling = stabilizeOnceReady(native, playSteps).stabilize(
+        3,
+        3,
+        500,
+        5_000,
+        false,
+        0,
+        true
+      );
       await vi.runAllTimersAsync();
       expect(await settling).toBe(false);
       expect(sceneCallsForTheCore().neverSettledOf?.('chat--typing')).toEqual({
@@ -274,7 +283,15 @@ describe('a scene settles faster and honestly', () => {
         [{ ...spinner, frame: { x: 0, y: 0, width: 24, height: 24 } }],
       ];
       const native = { stabilize: vi.fn(async () => false) };
-      const settling = stabilizeOnceReady(native).stabilize(3, 3, 500, 5_000, false, 0, true);
+      const settling = stabilizeOnceReady(native, playSteps).stabilize(
+        3,
+        3,
+        500,
+        5_000,
+        false,
+        0,
+        true
+      );
       await vi.runAllTimersAsync();
       expect(await settling).toBe(false);
       // The core puts the requests the host answers beside the never-settled answer, as it does
@@ -311,7 +328,15 @@ describe('a scene settles faster and honestly', () => {
         )
       );
       const native = { stabilize: vi.fn(async () => false) };
-      const settling = stabilizeOnceReady(native).stabilize(3, 3, 500, 5_000, false, 0, true);
+      const settling = stabilizeOnceReady(native, playSteps).stabilize(
+        3,
+        3,
+        500,
+        5_000,
+        false,
+        0,
+        true
+      );
       await vi.runAllTimersAsync();
       expect(await settling).toBe(false);
       const named = [
@@ -371,9 +396,9 @@ describe('a scene settles faster and honestly', () => {
       expect(videoSurfaces()).toEqual([]);
       // The native check: a playing video's frames differ in every pair, a still view's never do.
       const native = { stabilize: vi.fn(async () => videoSurfaces().length === 0) };
-      expect(await stabilizeOnceReady(native).stabilize(3, 3, 500, 5_000, false, 0, true)).toBe(
-        true
-      );
+      expect(
+        await stabilizeOnceReady(native, playSteps).stabilize(3, 3, 500, 5_000, false, 0, true)
+      ).toBe(true);
       expect(neverSettledOf('welcome--intro')).toBeUndefined();
     } finally {
       if (renderer) act(() => renderer!.unmount());

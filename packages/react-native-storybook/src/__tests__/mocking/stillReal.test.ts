@@ -13,12 +13,8 @@ vi.mock('../../SherloModule', () => ({
 }));
 
 import { activateMocksForStory } from '../../storyMocks';
-import { activateMocks, clearMocks } from '../../mocking/registry';
-import {
-  startStillRealStory,
-  stillRealModulesOfStory,
-  stillRealModulesWithExports,
-} from '../../mocking/stillReal';
+import { activateMocks, clearMocks, stillRealModulesOfStory } from '../../mocking/registry';
+import { startStillRealStory, stillRealModulesWithExports } from '../../mocking/stillReal';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const stillRealBundler = require('../../../metro/stillReal.js');

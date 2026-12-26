@@ -5,10 +5,13 @@
 import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { coreFingerprint } from '../../../scripts/storedCore.js';
 import { seamThisSdkSpeaks } from './fakeSealedCore';
 
 export { seamThisSdkSpeaks };
+
+const { coreFingerprint } = require('../../../scripts/storedCore.js') as {
+  coreFingerprint: (files: Array<{ path: string; sha256: string }>) => string;
+};
 
 // packages/react-native-storybook root: this file is at src/__tests__/__mocks__/.
 const SDK_ROOT = path.resolve(__dirname, '..', '..', '..');

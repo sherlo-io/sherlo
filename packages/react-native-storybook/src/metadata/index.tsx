@@ -8,8 +8,8 @@ import React, {
 import { FiberProvider, useFiber, type Fiber } from 'its-fine';
 import { RunnerBridge } from '../helpers';
 import { rememberAppMetadataCollector } from '../appMetadata';
-import { getSealedCore } from '../coreLoading/loadSealedCore';
-import type { Metadata } from '../sealedCore/seam';
+import { getSealedCore } from '../coreLoading';
+import type { Metadata } from '../sealedCore';
 
 export interface MetadataProviderRef {
   collectMetadata: () => Metadata;

@@ -4,16 +4,16 @@
  * the SDK must not crash and must return safe defaults so customer apps stay functional.
  */
 
-vi.mock('../specs/NativeSherloModule', () => ({ default: null }));
-vi.mock('react-native', () => ({
-  // SherloModule: null ensures createDummySherloModule() is used
-  // (null || null = null satisfies the `module !== null` falsy check in SherloModule.ts)
-  NativeModules: { SherloModule: null },
-  Platform: { OS: 'ios' },
-}));
 vi.mock('../isExpoGo', () => ({ default: true }));
 
-import SherloModule from '../SherloModule';
+import { __getPhoneCalls, __setPhone } from './__mocks__/react-native';
+
+let SherloModule: typeof import('../SherloModule').default;
+beforeAll(async () => {
+  __setPhone({ absent: true });
+  vi.resetModules();
+  SherloModule = (await import('../SherloModule')).default;
+});
 
 describe('SherloModule dummy (no native module)', () => {
   it('getMode() returns "default"', () => {
@@ -73,5 +73,19 @@ describe('SherloModule dummy (no native module)', () => {
 
   it('isTurboModule is false', () => {
     expect(SherloModule.isTurboModule).toBe(false);
+  });
+});
+
+describe('the fake phone under the JavaScript', () => {
+  it('asks a laid method and records the call', async () => {
+    const openStorybook = vi.fn();
+    __setPhone({ methods: { openStorybook }, constants: { mode: 'testing' } });
+    vi.resetModules();
+    const Linked = (await import('../SherloModule')).default;
+
+    expect(Linked.getMode()).toBe('testing');
+    Linked.openStorybook();
+    expect(openStorybook).toHaveBeenCalledTimes(1);
+    expect(__getPhoneCalls()).toContainEqual(['openStorybook', []]);
   });
 });

@@ -15,12 +15,12 @@
 import { isDrivenByRunner } from '../runnerWalk';
 import { codeStampOfThisApp } from '../appMetadata';
 import bundledScenes from '../bundledScenes';
-import { logTheLine, sendAndAwaitAnswer } from '../connection/appLine';
-import { readStorybookChannel } from '../storybook/storybookReads';
+import { logTheLine, sendAndAwaitAnswer } from '../connection';
+import { readStorybookChannel } from '../storybook';
 import { startLocalScroll, stopLocalScroll } from '../localScroll';
 import { startReloadingAfterAnEdit, stopReloadingAfterAnEdit } from '../reloadAfterEdit';
-import { getSealedCore } from '../coreLoading/loadSealedCore';
-import type { CaptureTransport, StorybookChannel } from '../sealedCore/seam';
+import { getSealedCore } from '../coreLoading';
+import type { CaptureTransport, StorybookChannel } from '../sealedCore';
 
 /**
  * How long the app waits for the capture relay's answer before it gives up on it. Longer than the

@@ -28,7 +28,7 @@ function projectTransformerFile(config) {
     (config.transformer && config.transformer.babelTransformerPath) || 'metro-babel-transformer';
   try {
     return require.resolve(named, { paths: [projectRootOf(config), __dirname] });
-  } catch (_) {
+  } catch {
     return named;
   }
 }
@@ -88,13 +88,11 @@ function toRelativePath(absPath, projectRoot) {
   var rel = fromProjectRoot(absPath, projectRoot);
   if (leavesTheRoot(rel)) return null;
   // The leading "./" is INTENTIONAL and load-bearing - do not strip it to match
-  // sherlo-api's DiffScope.md "Serialized shape" doc, which shows bare paths
-  // (e.g. "src/Button.tsx"). That doc describes the server's canonicalized
-  // form, not what the SDK is supposed to emit. This helper's "./"-prefixed
+  // the server's canonicalized form, which has bare paths (e.g. "src/Button.tsx"):
+  // that is not what the SDK is supposed to emit. This helper's "./"-prefixed
   // output feeds the Diff Scope module manifest (the moduleHashes/storyClosures
   // keys emitted by emitModuleManifestSidecar in applySherloTransforms.js). The server strips the
-  // prefix at ingestion, in sherlo-api's parseModuleManifest
-  // (computeDiffScopeDecision/moduleManifest.ts), per SHERLO-1912. Emitting bare
+  // ./ prefix at ingestion. Emitting bare
   // paths here would mismatch every "./"-keyed ancestor manifest already stored
   // in S3 - making every module look changed and silently degrading partial
   // capture to whole-suite capture for every diff going forward.

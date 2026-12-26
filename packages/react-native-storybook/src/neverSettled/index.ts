@@ -7,9 +7,9 @@
 import { currentAppFiber } from '../componentNames';
 import { fieldsStillWaitingForFocus } from '../focusedField';
 import { readStoryError } from '../storyErrors';
-import RunnerBridge from '../helpers/RunnerBridge';
+import { RunnerBridge } from '../helpers';
 import { isOnFocusedRoute, reachedRoute } from '../reachedScreen';
-import type { SceneNeverSettled } from '../sealedCore/seam';
+import type { SceneNeverSettled } from '../sealedCore';
 import { hostViewsMatching } from '../tapReach';
 import { lookAtViews, viewsThatChanged } from '../visibleViews';
 

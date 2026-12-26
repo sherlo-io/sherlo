@@ -227,7 +227,7 @@ function scenesOfProject(projectRoot) {
     var source;
     try {
       source = fs.readFileSync(file, 'utf8');
-    } catch (_) {
+    } catch {
       return;
     }
     var realFile = fs.realpathSync(file);
@@ -312,7 +312,7 @@ function keepSceneListCurrent(watcher, projectRoot, cacheDir) {
   };
   try {
     readAgain(false);
-  } catch (_) {
+  } catch {
     // Whatever stops this first reading stops the bundle's own, which names it.
   }
   watcher.on('change', function (change) {
@@ -322,7 +322,7 @@ function keepSceneListCurrent(watcher, projectRoot, cacheDir) {
     if (!aSceneFileChanged(change) && !changedReadFile) return;
     try {
       readAgain(true);
-    } catch (_) {
+    } catch {
       // A scan that fails, such as on a file removed while it was read, leaves the list as it was:
       // the watcher's next change writes it again. Nothing is thrown into the bundler's watcher.
     }
@@ -362,7 +362,7 @@ function fileWatcherOfMetro(metroServer) {
   try {
     var watcher = metroServer.getBundler().getBundler().getWatcher();
     return watcher && typeof watcher.on === 'function' ? watcher : null;
-  } catch (_) {
+  } catch {
     // No such road on this Metro: whoever asked keeps what it had when the bundler started.
     return null;
   }
@@ -416,7 +416,7 @@ function bundledScenesModulePath(cacheDir) {
 function readFileOrNull(file) {
   try {
     return fs.readFileSync(file, 'utf8');
-  } catch (_) {
+  } catch {
     // No file yet: there is nothing to compare with.
     return null;
   }

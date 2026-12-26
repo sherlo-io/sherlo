@@ -267,7 +267,7 @@ const nativeStabilize = vi.fn(async () => true);
 const native = { stabilize: nativeStabilize, getViewVisibility: SherloModule.getViewVisibility };
 
 function stabilize(): Promise<boolean> {
-  return stabilizeOnceReady(native).stabilize(3, 6, 500, 20_000, false, 0.02, true);
+  return stabilizeOnceReady(native, playSteps).stabilize(3, 6, 500, 20_000, false, 0.02, true);
 }
 
 beforeEach(() => {

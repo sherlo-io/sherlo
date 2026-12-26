@@ -11,7 +11,7 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { AppRegistry, View } from 'react-native';
 import { useFiber } from 'its-fine';
 import { rememberStoryOfTheApp } from './componentNames';
-import { logTheLine } from './connection/appLine';
+import { logTheLine } from './connection';
 import { idOfTheTestingLaunch, sceneOfTheLaunchOfAnAppWithStorybook } from './captureLaunch';
 import { MetadataProvider } from './metadata';
 

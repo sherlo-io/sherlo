@@ -7,9 +7,9 @@
  */
 import { Platform } from 'react-native';
 import SherloModule from '../SherloModule';
-import type { NativeTapAnswer } from '../SherloModule';
+import type { NativeTapAnswer, WindowViews } from '../SherloModule';
 import { currentAppFiber } from '../componentNames';
-import type { WalkedFiber } from '../sealedCore/seam';
+import type { WalkedFiber } from '../sealedCore';
 import type { SwipeStep, TapTarget } from '../scenes';
 import {
   coverOf,
@@ -18,7 +18,7 @@ import {
   nativeTagOf,
   windowsLookedIn,
 } from '../tapReach';
-import type { Frame, WindowViews } from '../tapReach';
+import type { Frame } from '../tapReach';
 import { nameOf } from '../visibleViews';
 import type { Found } from '../visibleViews';
 

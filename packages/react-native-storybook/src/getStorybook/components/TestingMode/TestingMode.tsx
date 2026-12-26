@@ -48,7 +48,3 @@ function TestingMode({
 }
 
 export default TestingMode;
-
-export function __resetForTests(): void {
-  lastState = undefined;
-}

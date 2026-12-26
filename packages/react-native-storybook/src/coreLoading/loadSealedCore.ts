@@ -12,28 +12,30 @@
  * also fails the compatibility check (../checkSdkCompatibility), so a run never goes on silently.
  */
 import { NativeModules } from 'react-native';
-import TurboModule from '../specs/NativeSherloModule';
+import TurboModule from '../specs';
 import SherloModule from '../SherloModule';
-import RunnerBridge from '../helpers/RunnerBridge';
-import { setCaptureLogSink } from '../helpers/RunnerBridge/captureLogSink';
+import { RunnerBridge, setCaptureLogSink } from '../helpers';
 import { bundlerOrigin } from '../bundlerOrigin';
 import { clearStoryError, readStoryError } from '../storyErrors';
 import { STORY_ERROR_FALLBACK_TEXT } from '../constants';
-import { readStorybookChannel } from '../storybook/storybookReads';
-import { readStorybookFacts } from '../storybook/storybookFacts';
+import { readStorybookChannel, readStorybookFacts } from '../storybook';
 import { activateMocksForStory } from '../storyMocks';
-import { mergeStoryMocks } from '../mocking/mergeMocks';
-import type { StoryMocks } from '../mocking/mockDeclaration';
-import { clearMocks } from '../mocking';
+import {
+  answerFindings,
+  clearMocks,
+  mergeStoryMocks,
+  sherloFetch,
+  stillRealModulesOfStory,
+  unansweredRequests,
+} from '../mocking';
+import type { StoryMocks } from '../mocking';
 import { collectAppMetadata, providerFirstRenderedAt } from '../appMetadata';
 import { storyOfTheAppFiber } from '../componentNames';
-import { sherloFetch } from '../mocking/network';
-import { answerFindings, unansweredRequests } from '../mocking/networkRules';
-import { stillRealModulesOfStory } from '../mocking/stillReal';
 import { storyRecordingOf } from '../nativeRecording';
+import { playSteps } from '../playSteps';
 import { proveReadyAgain, stabilizeOnceReady } from '../storyReady';
 import { sceneCallsForTheCore } from './sceneCalls';
-import type { CoreReport, SealedCore, SealedCoreHost } from '../sealedCore/seam';
+import type { CoreReport, SealedCore, SealedCoreHost } from '../sealedCore';
 
 /** The number of the contract (./seam) this SDK speaks. A core of any other is never installed. */
 const SEAM_THIS_SDK_SPEAKS = 3;
@@ -166,7 +168,7 @@ function nativeForTheCore(): SealedCoreHost['native'] {
 function hostForTheCore(): SealedCoreHost {
   return {
     // A scene that says when it is ready is stilled only once it is (../storyReady).
-    native: stabilizeOnceReady(nativeForTheCore()),
+    native: stabilizeOnceReady(nativeForTheCore(), playSteps),
     runner: {
       // START is built inside the core; the SDK adds which core ran to it on its way to the runner.
       // Outside testing mode the report is undefined, and a line written as JSON leaves it out.

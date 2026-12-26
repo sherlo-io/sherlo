@@ -94,7 +94,7 @@ function parseStorybookEntry(storybookEntrySource) {
       errorRecovery: true,
       plugins: ['typescript', 'jsx'],
     }).program;
-  } catch (_) {
+  } catch {
     // Not parseable even with error recovery: the caller reads it as registering nothing.
     return null;
   }

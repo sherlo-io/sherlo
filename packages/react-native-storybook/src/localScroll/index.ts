@@ -7,7 +7,7 @@
  * `is-scrollable` is answered with the native module's own answer, and `scroll-to` moves the scene
  * to the asked position and answers where it got to. Nothing else is touched.
  */
-import { onMessage, send } from '../connection/appLine';
+import { onMessage, send } from '../connection';
 import SherloModule from '../SherloModule';
 
 let stopHearing: (() => void) | null = null;

@@ -10,7 +10,7 @@
  * story browser, or Storybook as it starts - until the story's mocks are installed.
  */
 import React from 'react';
-import RunnerBridge from '../helpers/RunnerBridge';
+import { RunnerBridge } from '../helpers';
 import SherloModule from '../SherloModule';
 import SherloStoryErrorBoundary from './components/SherloStoryErrorBoundary';
 import { StoryOfTheApp } from '../storyOfTheApp';

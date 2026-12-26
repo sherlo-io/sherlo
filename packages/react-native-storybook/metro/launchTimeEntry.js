@@ -91,7 +91,7 @@ function findAppEntry(projectRoot, sourceExts) {
     try {
       // Node follows symlinks here itself.
       return require('module').createRequire(packageJsonPath).resolve(mainField);
-    } catch (_) {
+    } catch {
       // Not a package the project can load either: look for index next.
     }
   }
@@ -198,7 +198,7 @@ function isTheBundleEntryRequest(context) {
 function namesTheAppEntry(context, moduleName, platform, realAppEntry) {
   try {
     return resolvesToFile(context.resolveRequest(context, moduleName, platform), realAppEntry);
-  } catch (_) {
+  } catch {
     return false;
   }
 }

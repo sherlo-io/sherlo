@@ -26,7 +26,7 @@ import { socketVerdictFor } from './networkRules';
  * with a randomised backoff that would differ between boots. 1008 is "policy violation".
  */
 export const SOCKET_REFUSED_CODE = 1008;
-export const SOCKET_REFUSED_REASON = 'Sherlo refused this socket: no real socket in a mocked story';
+const SOCKET_REFUSED_REASON = 'Sherlo refused this socket: no real socket in a mocked story';
 
 /** The two calls of React Native's WebSocketModule the hold replaces. */
 export type NativeSocketModule = {

@@ -24,11 +24,11 @@
  * Time here is counted in polls, never read off the clock: a scene may freeze `Date.now()`.
  */
 import { Linking } from 'react-native';
-import { logTheLine } from '../connection/appLine';
+import { logTheLine } from '../connection';
 import SherloModule from '../SherloModule';
 import { reachedRoute } from '../reachedScreen';
 import { swipeView, tapInPopup, unreachedReason } from '../nativeTouch';
-import type { WalkedFiber } from '../sealedCore/seam';
+import type { WalkedFiber } from '../sealedCore';
 import type { OpenStep, PlayStep, TapTarget } from '../scenes';
 import { nativeTagOf, publicInstanceOf, touchEvent, UNDER_BARS_REASON } from '../tapReach';
 import type { Frame } from '../tapReach';

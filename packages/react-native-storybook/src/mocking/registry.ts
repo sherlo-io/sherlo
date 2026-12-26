@@ -4,6 +4,7 @@ import { MockSet, ModuleExports } from './types';
 import SherloModule from '../SherloModule';
 import { restoreClock } from './clock';
 import { forgetLackedFields } from './mergeMocks';
+import { stillRealModulesWithExports } from './stillReal';
 
 /**
  * What one story's mocks met while the story was on screen: the mocked modules a read reached, and
@@ -81,7 +82,7 @@ const builtBeforeMock = new Set<string>();
 
 // Installs the mock set for one story, replacing any previously active set.
 //
-// Defense-in-depth (SHERLO-1765 B2): activation is a no-op outside 'testing' and
+// Defense-in-depth: activation is a no-op outside 'testing' and
 // 'storybook' modes, mirroring the guard in helpers/RunnerBridge/actions/log.ts.
 // A production app reports 'default', so even a stray activation call there leaves
 // every createMockable trap passing straight through to the real module. This is
@@ -247,8 +248,34 @@ function __resetShimmedKeysForTests(): void {
   builtBeforeMock.clear();
 }
 
+/**
+ * The paths of the modules the current story ran as real code, from the project root with no
+ * leading './' - and never a module the story mocks.
+ */
+function stillRealModulesOfStory(): string[] {
+  const mockedKeys = Object.keys(activeMockLookups()?.mocks ?? {}).map(withoutExtension);
+  return stillRealModulesWithExports()
+    .map(({ module }) => module)
+    .filter((module) => !mockedKeys.some((key) => isMockedBy(withoutExtension(module), key)));
+}
+
+// A mock key names an app module as the story wrote it ('./src/chat', 'src/chat') or, when the
+// bundler resolved it beside a file, by the absolute path without extension.
+function isMockedBy(modulePath: string, key: string): boolean {
+  const bare = key.replace(/^\.\//, '');
+  const names = modulePath.endsWith('/index')
+    ? [modulePath, modulePath.slice(0, -6)]
+    : [modulePath];
+  return names.some((name) => bare === name || (bare.startsWith('/') && bare.endsWith(`/${name}`)));
+}
+
+function withoutExtension(path: string): string {
+  return path.replace(/(\.(android|ios|native|web))?\.[cm]?[jt]sx?$/, '');
+}
+
 export type { MockLookups };
 export {
+  stillRealModulesOfStory,
   MOCKED_MODULE_ERROR_NAME,
   newMockLookups,
   activeMockLookups,

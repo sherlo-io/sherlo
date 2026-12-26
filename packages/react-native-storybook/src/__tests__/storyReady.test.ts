@@ -53,6 +53,7 @@ import { forgetNeverSettled, neverSettledOf } from '../neverSettled';
 import createMockable from '../mocking/createMockable';
 import { __resetRequestsInFlightForTests, requestStarted } from '../mocking/requestsInFlight';
 import { clearMocks, __resetShimmedKeysForTests } from '../mocking/registry';
+import { playSteps } from '../playSteps';
 import { awaitReady, proveReadyAgain, stabilizeOnceReady, storyAboutToRender } from '../storyReady';
 
 const SCENE_ID = 'chat--conversation';
@@ -64,7 +65,7 @@ const nativeStabilize = vi.fn(async () => true);
 
 function stabilize(): Promise<boolean> {
   const native = { stabilize: nativeStabilize, getViewVisibility: readVisibility };
-  return stabilizeOnceReady(native).stabilize(...SETTINGS);
+  return stabilizeOnceReady(native, playSteps).stabilize(...SETTINGS);
 }
 
 function thrownByTheApp(name: string, message: string) {

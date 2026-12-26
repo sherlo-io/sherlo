@@ -6,8 +6,8 @@
  * `coverOf` reads what the native touch hit against the target.
  */
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
-import type { NativeTapAnswer } from '../SherloModule';
-import type { WalkedFiber } from '../sealedCore/seam';
+import type { NativeTapAnswer, WindowViews } from '../SherloModule';
+import type { WalkedFiber } from '../sealedCore';
 
 /** Where a view sits in the window, in points. */
 export type Frame = { x: number; y: number; width: number; height: number };
@@ -101,12 +101,6 @@ export function coverOf(
   const testID = hit?.memoizedProps?.testID;
   return typeof testID === 'string' ? { testID, className } : { className };
 }
-
-/**
- * One window of the phone and the labeled views it shows, in points. An alert or an action sheet
- * lives in a window of its own above the app's.
- */
-export type WindowViews = { name: string; views: { label: string; frame: Frame }[] };
 
 /** The view labeled `label` in the topmost of `windows` (given topmost first) that shows one. */
 export function findInWindows(

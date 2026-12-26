@@ -1,5 +1,5 @@
 import type { Given } from './preconditions';
-import type { ReadyRule } from './types/types';
+import type { ReadyRule } from './types';
 
 /**
  * The view a tap names: by `testID` (with an `index` among the visible matches, topmost first), by

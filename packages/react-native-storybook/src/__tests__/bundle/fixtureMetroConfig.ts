@@ -162,7 +162,7 @@ export async function sherloMetroConfig(
  *
  * @returns a function that gives the modules of the latest build
  */
-export function recordBundledModules(config: any): () => string[] {
+function recordBundledModules(config: any): () => string[] {
   let modulesOfLatestBuild: string[] = [];
   config.serializer.createModuleIdFactory = () => {
     const modulesOfThisBuild: string[] = [];

@@ -94,5 +94,3 @@ export function lackedFieldsRead(): string[] {
 export function forgetLackedFields(): void {
   lackedFields.clear();
 }
-
-export default mergeStoryMocks;

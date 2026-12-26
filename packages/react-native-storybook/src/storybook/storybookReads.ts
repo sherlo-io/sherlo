@@ -19,7 +19,7 @@
  * The event names that travel on the channel are not imported from Storybook's core package: it is
  * only a peer dependency of `@storybook/react-native`, and is not sure to be reachable from here.
  */
-import type { StorybookChannel } from '../sealedCore/seam';
+import type { StorybookChannel } from '../sealedCore';
 
 /** What a read of Storybook's own fields found: the value, or why there is none. */
 export type StorybookRead<T> = { value: T; error: null } | { value: null; error: string };
@@ -89,7 +89,7 @@ export function clearStorybooksStory(view: unknown): StorybookRead<true> {
     if (typeof storybookView?._setStory !== 'function') return NOT_THERE;
     try {
       storybookView._setStory(null);
-    } catch (_keepingThePickThrew) {
+    } catch {
       // The story is already off the view: only Storybook's keeping of the id of no story threw.
     }
     return true;

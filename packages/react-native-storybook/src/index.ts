@@ -1,8 +1,8 @@
 import checkSdkCompatibility from './checkSdkCompatibility';
-import { send, startTheLine } from './connection/appLine';
+import { send, startTheLine } from './connection';
 import { JS_MODULE_VERSION } from './sdk-compatibility.json';
 import SherloModule from './SherloModule';
-import { loadSealedCore } from './coreLoading/loadSealedCore';
+import { loadSealedCore } from './coreLoading';
 
 export {
   isRunningVisualTests,
@@ -36,7 +36,7 @@ loadSealedCore();
 
 try {
   installSherloIntegration();
-} catch (_) {}
+} catch {}
 
 function installSherloIntegration(): void {
   const isTesting = SherloModule.getMode() === 'testing';
@@ -54,19 +54,19 @@ function installSherloIntegration(): void {
     let isSdkCompatible: boolean | null = null;
     try {
       isSdkCompatible = checkSdkCompatibility();
-    } catch (_) {}
+    } catch {}
 
     // Only send WITHSTORYBOOK_APPLIED when SDK is compatible, so the runner reads the
     // compatibility error (NATIVE_ERROR) in place of a setup that looks in place.
     if ((global as any).__sherloWithStorybookApplied === true && isSdkCompatible !== false) {
       try {
         send({ action: 'WITHSTORYBOOK_APPLIED' });
-      } catch (_) {}
+      } catch {}
     }
     if ((global as any).__sherloStorybookDisabledFlag === true) {
       try {
         send({ action: 'WITHSTORYBOOK_DISABLED' });
-      } catch (_) {}
+      } catch {}
     }
   }
 }

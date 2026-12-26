@@ -14,8 +14,8 @@
  * exports by that display name. Its mocks are the project's, the file's and its own, merged by the
  * precedence mergeStoryMocks keeps.
  */
-import { readStorybookFacts } from '../storybook/storybookFacts';
-import type { StorybookAnnotations } from '../sealedCore/seam';
+import { readStorybookFacts } from '../storybook';
+import type { StorybookAnnotations } from '../sealedCore';
 import { mergeStoryMocks } from './mergeMocks';
 import type { StoryMocks } from './mockDeclaration';
 

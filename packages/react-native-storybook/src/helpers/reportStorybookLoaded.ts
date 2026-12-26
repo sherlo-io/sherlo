@@ -1,4 +1,4 @@
-import { send } from '../connection/appLine';
+import { send } from '../connection';
 import SherloModule from '../SherloModule';
 
 /**
@@ -12,7 +12,7 @@ export default function reportStorybookLoaded(): void {
     if (SherloModule.getMode() === 'testing') {
       send({ action: 'STORYBOOK_LOADED' });
     }
-  } catch (_e) {
+  } catch {
     // The line is not up: the runner then learns the app's state from its hello.
   }
 }

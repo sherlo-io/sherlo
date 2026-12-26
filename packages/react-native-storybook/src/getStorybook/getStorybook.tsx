@@ -9,12 +9,12 @@ import { TestingMode } from './components';
 import { getStorybookComponent } from './helpers';
 import { useHideSplashScreen } from './hooks';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import reportStorybookLoaded from '../helpers/reportStorybookLoaded';
+import { reportStorybookLoaded } from '../helpers';
 import {
   clearStorybooksStory,
   readStorybookChannel,
   readStorybooksCurrentStory,
-} from '../storybook/storybookReads';
+} from '../storybook';
 import { clearMocks } from '../mocking';
 import {
   startOpenStoryChannel,
@@ -22,9 +22,9 @@ import {
   whenStorybookShowsAStory,
 } from '../openStoryChannel';
 import { bundlerCapture, startCaptureTransport } from '../captureTransport';
-import type { CaptureTransport, StorybookChannel } from '../sealedCore/seam';
+import type { CaptureTransport, StorybookChannel } from '../sealedCore';
 import type { CaptureInstructionOfTheLine } from '../../metro/sherloLine';
-import { getSealedCore } from '../coreLoading/loadSealedCore';
+import { getSealedCore } from '../coreLoading';
 
 let isSdkCompatible = true;
 if (SherloModule.getMode() === 'testing') {
@@ -64,7 +64,7 @@ function getStorybook(view: StorybookView, params?: StorybookParams): () => Reac
     // is buffered, not missed. canWalkTheStories() above means the core is installed.
     try {
       getSealedCore()?.startStoryRenderedTracking(readStorybookChannel(view).value);
-    } catch (_e) {}
+    } catch {}
   }
 
   if (mode === 'storybook') {
@@ -75,11 +75,11 @@ function getStorybook(view: StorybookView, params?: StorybookParams): () => Reac
       // Force shouldPersistSelection:false so inspect.initialStoryId always wins
       // over persisted AsyncStorage state from a previous launch.
       params = {
-        ...(params ?? {}),
+        ...params,
         shouldPersistSelection: false,
         ...(initialStoryId && { initialSelection: initialStoryId as InitialSelection }),
       };
-    } catch (_e) {}
+    } catch {}
 
     // Start waiting on the bundler's letterbox, so `sherlo open --story <id>` reaches this app.
     // Here rather than in a hook for the same reason as the listener above: the letterbox opens
@@ -154,7 +154,7 @@ export default getStorybook;
 function startWaitingOnTheLetterbox(view: StorybookView, atTheStoryBrowser: boolean): void {
   try {
     startOpenStoryChannel({ view, channel: readStorybookChannel(view).value, atTheStoryBrowser });
-  } catch (_e) {
+  } catch {
     // Ignored: a Storybook whose channel this could not read, or a device with no reachable
     // bundler beside it. Either one costs `sherlo open` its road into this app and costs the app
     // nothing else, so it is not worth crashing the app a developer is working in.
@@ -169,7 +169,7 @@ function startWaitingForACapture(view: StorybookView): void {
       channel,
       capture: road && channel ? startingEachStoryFresh(road, view, channel) : road,
     });
-  } catch (_e) {
+  } catch {
     // Ignored: a device with no reachable bundler beside it. That costs `sherlo capture` its road
     // into this app and costs the app nothing else, so it is not worth crashing the app a
     // developer is working in.

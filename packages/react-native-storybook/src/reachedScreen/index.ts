@@ -10,7 +10,7 @@
  * record then names none, never a guessed one.
  */
 import { currentAppFiber } from '../componentNames';
-import type { WalkedFiber } from '../sealedCore/seam';
+import type { WalkedFiber } from '../sealedCore';
 
 type RouteParams = { screen?: unknown; params?: RouteParams };
 type RouteState = {
@@ -84,7 +84,7 @@ function focusedRoutes(): FocusedRoute[] {
 function focusedRoutesOf(container: Container): FocusedRoute[] {
   try {
     return focusedPath(container.getRootState());
-  } catch (_) {
+  } catch {
     // The app's own navigation threw when asked: the route is unknown, never a wrong one.
     return [];
   }

@@ -6,7 +6,7 @@ import { bodyOf, statusOf, urlPrefixOf, verdictForNativeUnanswered } from './net
 import { NATIVE_BLOCK_RULES } from './refusedRequest';
 import { bundlerOrigin } from '../bundlerOrigin';
 import SherloModule from '../SherloModule';
-import NativeSherloModule from '../specs/NativeSherloModule';
+import NativeSherloModule from '../specs';
 
 /**
  * THE RULES, HANDED TO NATIVE CODE.

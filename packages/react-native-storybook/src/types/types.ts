@@ -1,7 +1,7 @@
 import type { View } from '@storybook/react-native';
 import type { SherloParameters } from '../interface';
 
-import type { Snapshot as SnapshotTheCoreWrites } from '../sealedCore/seam';
+import type { Snapshot as SnapshotTheCoreWrites } from '../sealedCore';
 
 export type { SherloParameters, StorybookViewMode } from '../interface';
 
@@ -16,7 +16,7 @@ export type {
   SnapshotMode,
   StoryId,
   StoryRecording,
-} from '../sealedCore/seam';
+} from '../sealedCore';
 
 /**
  * One story entry of a run, as the core writes it, with its `sherloParameters` typed as the story

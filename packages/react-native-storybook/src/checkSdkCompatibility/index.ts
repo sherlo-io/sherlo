@@ -3,7 +3,7 @@ import {
   JS_MODULE_VERSION as jsVersion,
 } from '../sdk-compatibility.json';
 import SherloModule from '../SherloModule';
-import { loadSealedCore } from '../coreLoading/loadSealedCore';
+import { loadSealedCore } from '../coreLoading';
 
 const ERROR_CODE = 'ERROR_SDK_COMPATIBILITY';
 

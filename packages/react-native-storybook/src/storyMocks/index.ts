@@ -9,32 +9,33 @@
  * A scene's mocks, which no Storybook knows, are installed through the same path by the early-boot
  * module (../sceneBoot), from the scene's own file.
  */
-import { storyMockLevelsOf } from '../mocking/storyMocksOf';
-import { mergeStoryMocks } from '../mocking/mergeMocks';
-import { mergeDefinitions, mergeMockSets } from '../mocking/mergeDefinitions';
-import {
-  declarationsOf,
-  isModuleDeclaration,
-  MockDeclaration,
-  StoryMocks,
-} from '../mocking/mockDeclaration';
 import {
   activateNetworkMocks,
   activateStoryMocks,
+  declarationsOf,
+  isModuleDeclaration,
+  mergeDefinitions,
+  mergeMockSets,
+  mergeStoryMocks,
+  MockDeclaration,
+  MockLookups,
+  MockSet,
+  namesAsWrittenOf,
   networkMocksOf,
+  newMockLookups,
   resolveDeclarations,
+  standInKeyAtBundlerStart,
+  startStillRealStory,
+  storyMockLevelsOf,
+  StoryMocks,
   UnmockedRequestError,
 } from '../mocking';
-import { MockLookups, newMockLookups } from '../mocking/registry';
-import { startStillRealStory } from '../mocking/stillReal';
+import type { StartState } from '../mocking';
 import { startStoryRecording } from '../nativeRecording';
 import { storyAboutToRender } from '../storyReady';
-import { namesAsWrittenOf, standInKeyAtBundlerStart } from '../mocking/declaredImports';
-import { MockSet } from '../mocking/types';
-import type { StartState } from '../mocking/startState';
 import type { PreconditionParts } from '../preconditions';
 import { recordStoryError } from '../storyErrors';
-import { readStorybookFacts } from '../storybook/storybookFacts';
+import { readStorybookFacts } from '../storybook';
 
 // The record of what the reads of the story on screen met. It is kept across activations of the
 // same story: Storybook does not render a story again when it is selected while already on screen,

@@ -13,7 +13,7 @@ import { MockSet } from './types';
 import { CLOCK_MOCK_KEY, ClockDefinition, installClock, restoreClock } from './clock';
 import { bundlerSawModule } from './declaredImports';
 import SherloModule from '../SherloModule';
-import type { StoryError } from '../sealedCore/seam';
+import type { StoryError } from '../sealedCore';
 
 // Reads the clock declaration (mockClock) back off the same channel a module mock rides in on,
 // installs or restores the clock, and returns the remaining module mocks.
