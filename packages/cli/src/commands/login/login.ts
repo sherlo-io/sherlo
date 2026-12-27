@@ -28,16 +28,16 @@ import {
   type SavedLogin,
   serverCalls,
   surroundings,
-} from '../../seams';
-import { spinner, throwError, AccountDisabledError, getEndpointUrl } from '../../helpers';
+} from "../../seams";
+import { spinner, throwError, AccountDisabledError, getEndpointUrl } from "../../helpers";
 import {
   renderLoginNotFinished,
   renderFailedInitStepLine,
   renderLoginWaitingSpinner,
-} from '../../render';
-import { printLines } from '../init/helpers';
-import refuseFailedServiceCall from '../init/project/refuseFailedServiceCall';
-import { LOGIN_COMMAND } from '../../constants';
+} from "../../render";
+import { printLines } from "../init/helpers";
+import refuseFailedServiceCall from "../init/project/refuseFailedServiceCall";
+import { LOGIN_COMMAND } from "../../constants";
 
 /** How long the wait pauses between two questions to the service. */
 const POLL_INTERVAL_MS = 2000;
@@ -49,12 +49,12 @@ async function login(): Promise<void> {
 
   const savedLogin = savedLogins().read(serviceAddress);
   if (savedLogin && (await serviceAcceptsToken(savedLogin.token))) {
-    emit({ kind: 'already-logged-in', email: savedLogin.email });
+    emit({ kind: "already-logged-in", email: savedLogin.email });
     return;
   }
 
   const newLogin = await logInThroughTheBrowser(serviceAddress);
-  emit({ kind: 'logged-in', email: newLogin.email });
+  emit({ kind: "logged-in", email: newLogin.email });
 }
 
 export default login;
@@ -70,7 +70,7 @@ export default login;
  */
 export async function logInThroughTheBrowser(
   serviceAddress: string,
-  { insideSetup = false }: { insideSetup?: boolean } = {}
+  { insideSetup = false }: { insideSetup?: boolean } = {},
 ): Promise<SavedLogin> {
   const refuseFailedCall = (error: Error) => refuseFailedLoginCall(error, { insideSetup });
 
@@ -78,19 +78,19 @@ export async function logInThroughTheBrowser(
     savedLogins().readPending(serviceAddress) ??
     (await startNewLogin(serviceAddress).catch(refuseFailedCall));
 
-  emit({ kind: 'login-link', authorizeUrl: pendingLogin.authorizeUrl });
+  emit({ kind: "login-link", authorizeUrl: pendingLogin.authorizeUrl });
   await browser().open(pendingLogin.authorizeUrl);
 
   // Caught once the wait is gone, so the red step line sits under the wait, as for a login that
   // ended unfinished.
   const answer = await whileShowingTheWait(() => waitForTheAnswer(pendingLogin)).catch(
-    refuseFailedCall
+    refuseFailedCall,
   );
 
   // Collected, cancelled, expired or used: the pending login is spent in every one of them.
   savedLogins().removePending(serviceAddress);
 
-  if (answer.status !== 'approved') {
+  if (answer.status !== "approved") {
     refuseUnfinishedLogin(answer.status, { insideSetup });
   }
 
@@ -104,8 +104,8 @@ export async function logInThroughTheBrowser(
 
 /** How a pending login ended: with a token, or with the reason it has none. */
 type FinishedLogin =
-  | { status: 'approved'; email: string; token: string }
-  | { status: 'cancelled' | 'expired' | 'used' };
+  | { status: "approved"; email: string; token: string }
+  | { status: "cancelled" | "expired" | "used" };
 
 /**
  * Whether the service still accepts a saved login's token. One call that lists the person's teams
@@ -120,7 +120,7 @@ async function serviceAcceptsToken(personalToken: string): Promise<boolean> {
         // A disabled account is not a spent login: a new login would be refused the same way.
         if (error instanceof AccountDisabledError) throw error;
         return false;
-      }
+      },
     );
 }
 
@@ -143,12 +143,12 @@ async function startNewLogin(serviceAddress: string): Promise<PendingLogin> {
  */
 async function whileShowingTheWait<Answer>(wait: () => Promise<Answer>): Promise<Answer> {
   if (!printsToATerminal()) {
-    emit({ kind: 'login-waiting' });
+    emit({ kind: "login-waiting" });
     try {
       return await wait();
     } finally {
       // However the wait ended, the result sits one blank line below the waiting lines.
-      emit({ kind: 'blank-line' });
+      emit({ kind: "blank-line" });
     }
   }
 
@@ -173,10 +173,10 @@ async function waitForTheAnswer(pendingLogin: PendingLogin): Promise<FinishedLog
   for (;;) {
     const answer = await serverCalls().pollCliLogin({ loginId, pollSecret });
 
-    if (answer.status === 'approved') return answer;
-    if (answer.status !== 'pending') return { status: answer.status };
+    if (answer.status === "approved") return answer;
+    if (answer.status !== "pending") return { status: answer.status };
 
-    if (hasExpired(pendingLogin)) return { status: 'expired' };
+    if (hasExpired(pendingLogin)) return { status: "expired" };
 
     await surroundings().sleep(POLL_INTERVAL_MS);
   }
@@ -190,28 +190,28 @@ async function waitForTheAnswer(pendingLogin: PendingLogin): Promise<FinishedLog
  */
 async function refuseFailedLoginCall(
   error: Error,
-  { insideSetup }: { insideSetup: boolean }
+  { insideSetup }: { insideSetup: boolean },
 ): Promise<never> {
-  if (insideSetup) return refuseFailedServiceCall(error, 'logging-in', null);
+  if (insideSetup) return refuseFailedServiceCall(error, "logging-in", null);
 
   return throwError({ message: error.message, errorToReport: error });
 }
 
 /** A login that ended without a token: the person cancelled it, or nobody answered in time. */
 function refuseUnfinishedLogin(
-  status: 'cancelled' | 'expired' | 'used',
-  { insideSetup }: { insideSetup: boolean }
+  status: "cancelled" | "expired" | "used",
+  { insideSetup }: { insideSetup: boolean },
 ): never {
   const sentence = {
-    cancelled: 'The login was canceled in the browser.',
+    cancelled: "The login was canceled in the browser.",
     // No time: a clock time reads wrong on another person's clock, and the next step is the same.
-    expired: 'The login link expired before anyone clicked Authorize.',
-    used: 'This login was already collected by another run.',
+    expired: "The login link expired before anyone clicked Authorize.",
+    used: "This login was already collected by another run.",
   }[status];
 
   // INSIDE SETUP, LIKE EVERY STOP THERE: the step is marked red, and the fix is setup again.
   if (insideSetup) {
-    printLines(renderFailedInitStepLine('logging-in'));
+    printLines(renderFailedInitStepLine("logging-in"));
     throwError(renderLoginNotFinished({ sentence }));
   }
 

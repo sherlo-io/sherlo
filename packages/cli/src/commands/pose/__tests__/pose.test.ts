@@ -4,24 +4,24 @@
  * real pty, against a scratch project laid out from the same pose, and compares the bytes. A
  * comparison of a renderer against its own output could not tell the two apart.
  */
-import { execFileSync } from 'child_process';
-import fs from 'fs';
-import os from 'os';
-import path from 'path';
-import { buildSync } from 'esbuild';
-import { describe, expect, it } from 'vitest';
-import { applyMasks, resolvedConfigPath, readPoseDocument, POSES_ROOT } from '..';
-import { type CommandPose, installProjectFiles, posedProjectFiles } from '../../../seams';
+import { execFileSync } from "child_process";
+import fs from "fs";
+import os from "os";
+import path from "path";
+import { buildSync } from "esbuild";
+import { describe, expect, it } from "vitest";
+import { applyMasks, resolvedConfigPath, readPoseDocument, POSES_ROOT } from "..";
+import { type CommandPose, installProjectFiles, posedProjectFiles } from "../../../seams";
 
 /** The one scenario the pty ratchet drives - a refusal that reaches no seam but the project folder. */
-const PTY_SCENARIO = path.join(POSES_ROOT, 'test', 'refusal-token-malformed.pose.json');
+const PTY_SCENARIO = path.join(POSES_ROOT, "test", "refusal-token-malformed.pose.json");
 
 function poseFrom(posePath: string): CommandPose {
-  return readPoseDocument(fs.readFileSync(posePath, 'utf8'));
+  return readPoseDocument(fs.readFileSync(posePath, "utf8"));
 }
 
-describe('sherlo pose against a real terminal', () => {
-  it('the bytes sherlo pose prints for a scenario equal the bytes a real terminal records for the same scenario', () => {
+describe("sherlo pose against a real terminal", () => {
+  it("the bytes sherlo pose prints for a scenario equal the bytes a real terminal records for the same scenario", () => {
     const pose = poseFrom(PTY_SCENARIO);
 
     // The SAME pose, laid out as a real project on disk, with a real process run inside it.
@@ -34,11 +34,11 @@ describe('sherlo pose against a real terminal', () => {
       const recorded = recordThroughAPty(pose.argv, scratch.root(), pose.env);
 
       const fromTheTerminal = applyMasks(recorded, pose, { root: scratch.root(), configPath });
-      const fromThePose = fs.readFileSync(PTY_SCENARIO.replace(/\.pose\.json$/, '.txt'), 'utf8');
+      const fromThePose = fs.readFileSync(PTY_SCENARIO.replace(/\.pose\.json$/, ".txt"), "utf8");
 
       // The committed screen carries the exit code on a line of its own; a terminal recording
       // carries only the bytes, so it is compared against the bytes.
-      expect(fromTheTerminal).toBe(fromThePose.replace(/\n\[exit \d+\]\n$/, ''));
+      expect(fromTheTerminal).toBe(fromThePose.replace(/\n\[exit \d+\]\n$/, ""));
     } finally {
       scratch.remove();
     }
@@ -71,22 +71,22 @@ describe('sherlo pose against a real terminal', () => {
 function recordThroughAPty(
   argv: string[],
   projectRoot: string,
-  scenarioEnv: Record<string, string>
+  scenarioEnv: Record<string, string>,
 ): string {
-  const bundleFolder = fs.mkdtempSync(path.join(os.tmpdir(), 'sherlo-cli-bundle-'));
+  const bundleFolder = fs.mkdtempSync(path.join(os.tmpdir(), "sherlo-cli-bundle-"));
   const command = [process.execPath, bundleCliEntry(bundleFolder), ...argv];
 
   const [scriptCommand, scriptArgs] =
-    process.platform === 'darwin'
-      ? ['script', ['-q', '/dev/null', ...command]]
-      : ['script', ['-q', '-c', command.map(shellQuote).join(' '), '/dev/null']];
+    process.platform === "darwin"
+      ? ["script", ["-q", "/dev/null", ...command]]
+      : ["script", ["-q", "-c", command.map(shellQuote).join(" "), "/dev/null"]];
 
   let recorded: string;
   try {
     recorded = execFileSync(scriptCommand, scriptArgs, {
       cwd: projectRoot,
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'inherit'],
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "inherit"],
       env: {
         // The settings the scenario states, such as its SHERLO_TOKEN - the same ones the pose run reads.
         ...scenarioEnv,
@@ -96,10 +96,10 @@ function recordThroughAPty(
         HOME: process.env.HOME,
         // A terminal of the width the posed screen is drawn at, and colour at the one level the
         // posed screen forces. Everything else this run reads, it reads from the project folder.
-        TERM: 'xterm',
-        COLUMNS: '80',
-        LINES: '24',
-        FORCE_COLOR: '1',
+        TERM: "xterm",
+        COLUMNS: "80",
+        LINES: "24",
+        FORCE_COLOR: "1",
         // The packages the bundle leaves out (see bundleCliEntry) are found here.
         NODE_PATH: CLI_NODE_MODULES,
       },
@@ -115,31 +115,31 @@ function recordThroughAPty(
 
     if (failure.status === undefined) {
       throw new Error(
-        `\`${scriptCommand} ${scriptArgs.join(' ')}\` could not be run, so no terminal ` +
-          `recording was made: ${failure.message}`
+        `\`${scriptCommand} ${scriptArgs.join(" ")}\` could not be run, so no terminal ` +
+          `recording was made: ${failure.message}`,
       );
     }
 
-    recorded = failure.stdout ?? '';
+    recorded = failure.stdout ?? "";
   } finally {
     fs.rmSync(bundleFolder, { recursive: true, force: true });
   }
 
-  if (recorded.trim() === '') {
+  if (recorded.trim() === "") {
     throw new Error(
-      `the terminal recording is empty - \`${scriptCommand} ${scriptArgs.join(' ')}\` produced ` +
-        'no output at all, so the CLI it was asked to start never printed. Run that command by ' +
-        'hand in the scratch project to see why.'
+      `the terminal recording is empty - \`${scriptCommand} ${scriptArgs.join(" ")}\` produced ` +
+        "no output at all, so the CLI it was asked to start never printed. Run that command by " +
+        "hand in the scratch project to see why.",
     );
   }
 
   return stripRecorderKeystrokes(recorded);
 }
 
-const CLI_ROOT = path.resolve(__dirname, '..', '..', '..', '..');
+const CLI_ROOT = path.resolve(__dirname, "..", "..", "..", "..");
 const CLI_NODE_MODULES = [
-  path.join(CLI_ROOT, 'node_modules'),
-  path.join(CLI_ROOT, '..', '..', 'node_modules'),
+  path.join(CLI_ROOT, "node_modules"),
+  path.join(CLI_ROOT, "..", "..", "node_modules"),
 ].join(path.delimiter);
 
 /**
@@ -149,16 +149,16 @@ const CLI_NODE_MODULES = [
  * is one file of plain JavaScript that node reads straight.
  */
 function bundleCliEntry(folder: string): string {
-  const outfile = path.join(folder, 'cli.js');
+  const outfile = path.join(folder, "cli.js");
 
   buildSync({
-    entryPoints: [path.join(__dirname, 'support', 'cliEntry.ts')],
+    entryPoints: [path.join(__dirname, "support", "cliEntry.ts")],
     bundle: true,
-    platform: 'node',
-    format: 'cjs',
-    target: 'node18',
-    packages: 'external',
-    logLevel: 'silent',
+    platform: "node",
+    format: "cjs",
+    target: "node18",
+    packages: "external",
+    logLevel: "silent",
     outfile,
   });
 
@@ -180,7 +180,7 @@ function stripRecorderKeystrokes(recorded: string): string {
   // eslint-disable-next-line no-control-regex
   const endOfInputEcho = /^\^D\x08\x08/;
 
-  return recorded.replace(endOfInputEcho, '').replace(/\r\n/g, '\n');
+  return recorded.replace(endOfInputEcho, "").replace(/\r\n/g, "\n");
 }
 
 /** One word of a shell command line, quoted so a path with a space in it survives. */

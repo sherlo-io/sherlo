@@ -1,4 +1,4 @@
-import type { StoryMocks } from './mockDeclaration';
+import type { StoryMocks } from "./mockDeclaration";
 import type {
   NetworkMockDeclaration,
   NetworkRule,
@@ -7,7 +7,7 @@ import type {
   SocketAnswer,
   SocketMatcher,
   SocketRule,
-} from '../interface';
+} from "../interface";
 
 export type {
   HttpMethod,
@@ -17,7 +17,7 @@ export type {
   RequestMatcher,
   SocketAnswer,
   SocketRule,
-} from '../interface';
+} from "../interface";
 
 /** Every network mock one story declared, as the wrappers read them. */
 export interface NetworkMocks {
@@ -37,17 +37,17 @@ export const NO_NETWORK_MOCKS: NetworkMocks = { rules: [], passthrough: false, s
 
 export function mockRequest<Body = unknown>(
   matcher: RequestMatcher,
-  answer: RequestAnswer<Body>
+  answer: RequestAnswer<Body>,
 ): NetworkMockDeclaration {
-  return { kind: 'network', rule: { matcher, answer } };
+  return { kind: "network", rule: { matcher, answer } };
 }
 
-mockRequest.passthrough = (): NetworkMockDeclaration => ({ kind: 'network', passthrough: true });
+mockRequest.passthrough = (): NetworkMockDeclaration => ({ kind: "network", passthrough: true });
 
 mockRequest.socket = (matcher: SocketMatcher, answer: SocketAnswer): NetworkMockDeclaration => {
   // Line 0 is "Error", line 1 this function: line 2 is whoever declared the fake.
-  const declaredAt = (new Error().stack ?? '').split('\n')[2]?.trim();
-  return { kind: 'network', socket: { matcher, answer, ...(declaredAt && { declaredAt }) } };
+  const declaredAt = (new Error().stack ?? "").split("\n")[2]?.trim();
+  return { kind: "network", socket: { matcher, answer, ...(declaredAt && { declaredAt }) } };
 };
 
 /** The network mocks among `mocks`, in the order declared: when two match, the last one answers. */
@@ -59,9 +59,9 @@ export function networkMocksOf(mocks: StoryMocks): NetworkMocks {
   let passthrough = false;
 
   mocks.forEach((declaration) => {
-    if (declaration.kind !== 'network') return;
-    if ('passthrough' in declaration) passthrough = true;
-    else if ('socket' in declaration) sockets.push(declaration.socket);
+    if (declaration.kind !== "network") return;
+    if ("passthrough" in declaration) passthrough = true;
+    else if ("socket" in declaration) sockets.push(declaration.socket);
     else rules.push(declaration.rule);
   });
 

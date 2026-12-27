@@ -13,9 +13,9 @@
  * reads, and errors surfaced rather than thrown as opaque client failures. All three are
  * load-bearing for the exit-code contract.
  */
-import { PLATFORM_LABEL } from '../constants';
-import { postGraphql } from './graphqlRequest';
-import type { BuildStatusPlatform } from '../types';
+import { PLATFORM_LABEL } from "../constants";
+import { postGraphql } from "./graphqlRequest";
+import type { BuildStatusPlatform } from "../types";
 
 /**
  * The `getBuildStatus` wire shape, exported because two things outside this file
@@ -27,7 +27,7 @@ import type { BuildStatusPlatform } from '../types';
  */
 export type BuildStatusResponse = {
   getBuildStatus: {
-    runStatus: 'canceled' | 'error' | 'finished' | 'inProgress' | 'queued' | 'waiting';
+    runStatus: "canceled" | "error" | "finished" | "inProgress" | "queued" | "waiting";
     /**
      * THE GATE, and the CLI does not decide it - the server does.
      *
@@ -69,7 +69,7 @@ export type BuildStatusResponse = {
      * Absent on an older API -> the gated path degrades to today's count-based
      * logic rather than inventing a verdict from a field nobody sent.
      */
-    status?: 'approved' | 'noChanges' | 'reported' | 'unreviewed';
+    status?: "approved" | "noChanges" | "reported" | "unreviewed";
     viewStatusesCount?: {
       approved: number;
       noChanges: number;
@@ -85,9 +85,9 @@ export type BuildStatusResponse = {
      * The platform whose failure ended the run - beside `runError`. Absent or `null` when the
      * error is not one platform's.
      */
-    runErrorPlatform?: 'android' | 'ios' | null;
+    runErrorPlatform?: "android" | "ios" | null;
     /** Why a `user_runner` run ended: `appFailedToStart` when the app could not start. */
-    runErrorReason?: 'appFailedToStart' | null;
+    runErrorReason?: "appFailedToStart" | null;
     /** The error the app raised; the closer prints its first line. */
     runErrorMessage?: string | null;
     /**
@@ -134,7 +134,7 @@ export type BuildStatusResponse = {
      */
     ciRun?: { provider: string; runId: string } | null;
     /** The devices the run was asked for, as the config named them. */
-    devices?: { id: string; osVersion: string; platform: 'android' | 'ios' }[] | null;
+    devices?: { id: string; osVersion: string; platform: "android" | "ios" }[] | null;
     /** Per platform the run was asked for, what it did with it. A platform it was not asked for is absent. */
     platforms?: {
       android?: BuildStatusPlatform;
@@ -177,7 +177,7 @@ export type BuildStatusResponse = {
       ancestorBuildIndex: number | null;
     };
     /** Every story and scene the finished run ended with no picture for, each with the service's reason. */
-    noPicture?: { kind: 'story' | 'scene'; name: string; device: string; reason: string }[];
+    noPicture?: { kind: "story" | "scene"; name: string; device: string; reason: string }[];
     /** Why the run failed: the stage, the device, the cause in words, a reference to quote, and whether the service retried. */
     runFailure?: {
       stage: string | null;
@@ -194,12 +194,12 @@ export type BuildStatusResponse = {
  * cause as a code beside its sentence (`causeLine`). {@link fetchBuildStatus} turns them into the
  * words the CLI prints, so no other file spells a phone or a cause.
  */
-type WireBuildStatus = Omit<BuildStatus, 'noPicture' | 'runFailure'> & {
+type WireBuildStatus = Omit<BuildStatus, "noPicture" | "runFailure"> & {
   noPicture?: WireNoPicture[] | null;
   runFailure?: WireRunFailure | null;
 };
 type WireNoPicture = {
-  kind: 'story' | 'scene';
+  kind: "story" | "scene";
   storyName: string;
   device: string;
   osVersion?: string | null;
@@ -215,7 +215,7 @@ type WireRunFailure = {
 };
 
 /** One poll answer for a build that exists, as the loop and the deciders see it. */
-export type BuildStatus = NonNullable<BuildStatusResponse['getBuildStatus']>;
+export type BuildStatus = NonNullable<BuildStatusResponse["getBuildStatus"]>;
 
 /**
  * What `getBuildStatus` answers: THE WIRE'S OWN SHAPE, under the name a pose scripts it by and the
@@ -255,7 +255,7 @@ const PLATFORM_SELECTION = `
                 scenesInBundle`;
 
 export function getEndpointUrl(): string {
-  const sdkEnv = require('@sherlo/sdk-client/dist/env.json');
+  const sdkEnv = require("@sherlo/sdk-client/dist/env.json");
   return process.env.SHERLO_API_URL ?? sdkEnv.endpoints.url;
 }
 
@@ -271,8 +271,8 @@ export async function fetchBuildStatus(
   apiToken: string,
   variables: { index: number; projectIndex: number; teamId: string },
   // Callers bound the request so a slow API can never hang a run; the wait's poll bounds it too.
-  timeoutMs?: number
-): Promise<NonNullable<BuildStatusResponse['getBuildStatus']> | null> {
+  timeoutMs?: number,
+): Promise<NonNullable<BuildStatusResponse["getBuildStatus"]> | null> {
   const data = await postGraphql<{ getBuildStatus: WireBuildStatus | null }>({
     endpointUrl,
     apiToken,
@@ -381,19 +381,19 @@ export async function fetchBuildStatus(
 
 /** `iphone.15 (iOS 17)`: the device id, then the OS it runs, named by the platform the build's own device list gives. */
 function phoneLabel(
-  devices: BuildStatus['devices'],
+  devices: BuildStatus["devices"],
   device: string,
-  osVersion?: string | null
+  osVersion?: string | null,
 ): string;
 function phoneLabel(
-  devices: BuildStatus['devices'],
+  devices: BuildStatus["devices"],
   device: string | null | undefined,
-  osVersion?: string | null
+  osVersion?: string | null,
 ): string | null;
 function phoneLabel(
-  devices: BuildStatus['devices'],
+  devices: BuildStatus["devices"],
   device: string | null | undefined,
-  osVersion?: string | null
+  osVersion?: string | null,
 ): string | null {
   if (!device) return null;
   const platform = devices?.find(({ id }) => id === device)?.platform;

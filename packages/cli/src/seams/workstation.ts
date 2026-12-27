@@ -36,11 +36,11 @@
  * The live Storybook install is ./liveStorybookInstall, with ./storybookTrim for the files it
  * changes and ./asyncStorageRelease for the iOS version async-storage needs.
  */
-import { liveWorkstation } from './liveWorkstation';
-import type { Workstation } from './workstationType';
+import { liveWorkstation } from "./liveWorkstation";
+import type { Workstation } from "./workstationType";
 
 export { liveWorkstation };
-export { posedWorkstation, type PosedWorkstation } from './posedWorkstation';
+export { posedWorkstation, type PosedWorkstation } from "./posedWorkstation";
 
 let installed: Workstation = liveWorkstation;
 

@@ -1,9 +1,9 @@
 let isExpoGo: boolean;
 
 try {
-  const Constants = require('expo-constants').default;
+  const Constants = require("expo-constants").default;
 
-  isExpoGo = Constants.appOwnership === 'expo';
+  isExpoGo = Constants.appOwnership === "expo";
 } catch {
   isExpoGo = false;
 }

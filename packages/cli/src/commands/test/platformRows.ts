@@ -11,15 +11,15 @@
  * each row prints the moment it is known, and the test's row only owes the blank line under them
  * (../../seams/terminal decides which).
  */
-import { emit, printsToATerminal } from '../../seams';
-import type { PlatformRow, RowsAbove } from '../../render';
+import { emit, printsToATerminal } from "../../seams";
+import type { PlatformRow, RowsAbove } from "../../render";
 
 /**
  * Print one platform's row now when the output is a log - a terminal prints nothing yet - and hand
  * it back for the test's row to stand under.
  */
 export function printPlatformRowInALog(row: PlatformRow): PlatformRow {
-  if (!printsToATerminal()) emit({ kind: 'platform-row', row });
+  if (!printsToATerminal()) emit({ kind: "platform-row", row });
   return row;
 }
 

@@ -16,26 +16,26 @@ import {
   PNG_OPTION,
   SCENE_OPTION,
   SUGGEST_COMMAND,
-} from '../../constants';
-import { projectFiles, workstation } from '../../seams';
-import { readProjectJson } from '../../helpers';
+} from "../../constants";
+import { projectFiles, workstation } from "../../seams";
+import { readProjectJson } from "../../helpers";
 
 /** The scene options as `--help` words them; `start.ts` lists them only when scenes are on. */
 export const SCENE_OPTION_DEFINITION: Record<string, [string, string]> = {
   [SCENE_OPTION]: [
     `--${SCENE_OPTION} <id>`,
-    'The scene to boot the app fresh on, by its id (e.g. chat--conversation) - instead of --story',
+    "The scene to boot the app fresh on, by its id (e.g. chat--conversation) - instead of --story",
   ],
-  [ALL_SCENES_OPTION]: ['--all-scenes', 'Capture every scene the app declares, each one kept'],
+  [ALL_SCENES_OPTION]: ["--all-scenes", "Capture every scene the app declares, each one kept"],
   [DISCOVER_OPTION]: [
     `--${DISCOVER_OPTION}`,
-    'List the requests the scene makes that no mock answers, as rules to paste into the scene file. Writes no picture. Needs --scene.',
+    "List the requests the scene makes that no mock answers, as rules to paste into the scene file. Writes no picture. Needs --scene.",
   ],
 };
 
 /** Whether scenes are on for this run: off only when the service answered "no" for the team. */
 export function scenesOn(): boolean {
-  return workstation().scenesFlag() !== 'off';
+  return workstation().scenesFlag() !== "off";
 }
 
 /** The scene options `open` takes: none for a team with scenes off. */

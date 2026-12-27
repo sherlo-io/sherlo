@@ -8,9 +8,9 @@ export function easBuildIdIn(output: string): string | undefined {
   const listStarts = [...output.matchAll(/^\[/gm)].map((match) => match.index ?? 0).reverse();
   for (const start of listStarts) {
     try {
-      const builds: unknown = JSON.parse(output.slice(start, output.lastIndexOf(']') + 1));
+      const builds: unknown = JSON.parse(output.slice(start, output.lastIndexOf("]") + 1));
       const id = Array.isArray(builds) ? (builds[0] as { id?: unknown })?.id : undefined;
-      if (typeof id === 'string') return id;
+      if (typeof id === "string") return id;
     } catch {
       // Not the answer: a line of its log that happened to start with a bracket.
     }

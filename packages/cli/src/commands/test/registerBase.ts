@@ -10,7 +10,7 @@
  * Registration adds ZERO extra binary upload - the binary is already uploaded
  * by the existing flow; only metadata is attached.
  */
-import type { BaseSource, BaseSourceList, Platform } from '@sherlo/api-types';
+import type { BaseSource, BaseSourceList, Platform } from "@sherlo/api-types";
 import {
   autolinkedAsPackages,
   computeBaseFingerprint,
@@ -18,8 +18,8 @@ import {
   type BaseFingerprintResult,
   type GateMetadataInput,
   checkStageable,
-} from '../../helpers';
-import { extractGateMetadata, logWarning } from '../../seams';
+} from "../../helpers";
+import { extractGateMetadata, logWarning } from "../../seams";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -35,7 +35,7 @@ type RegisterBaseParams = {
   /** Path to the JS bundle within the binary (e.g. "assets/index.android.bundle"). */
   bundlePath: string;
   /** 'preview' when the binary has an embedded bundle, 'development' otherwise. */
-  buildType: 'preview' | 'development';
+  buildType: "preview" | "development";
   /**
    * This platform's pre-computed base fingerprint.  When omitted the fingerprints
    * are computed internally and this platform's is taken.  Callers that register
@@ -101,7 +101,7 @@ const REAL_BASE_REGISTRATION_EFFECTS: BaseRegistrationEffects = {
 
 export async function registerBase(
   params: RegisterBaseParams,
-  effects: BaseRegistrationEffects = REAL_BASE_REGISTRATION_EFFECTS
+  effects: BaseRegistrationEffects = REAL_BASE_REGISTRATION_EFFECTS,
 ): Promise<RegisterBaseResult> {
   const { binaryPath, platform, projectRoot, bundlePath, buildType, command } = params;
 
@@ -114,7 +114,7 @@ export async function registerBase(
   if (fingerprint.hash === null) {
     logWarning({
       message: `Staged uploads unavailable - ${
-        fingerprint.debugMessage ?? 'fingerprint computation failed'
+        fingerprint.debugMessage ?? "fingerprint computation failed"
       }`,
     });
     return { registered: false, notStageableReason: fingerprint.debugMessage };
@@ -157,7 +157,7 @@ export async function registerBase(
     // run itself proceeds unchanged.
     logWarning({
       message: `Staged uploads unavailable - ${
-        stageableCheck.reason ?? 'artifact is not stageable'
+        stageableCheck.reason ?? "artifact is not stageable"
       }`,
     });
     return {
@@ -189,10 +189,10 @@ export async function registerBase(
  * freshly built bundle, which is what actually runs.
  */
 export function defaultEmbeddedBundlePath(platform: Platform): string {
-  if (platform === 'android') {
-    return 'assets/index.android.bundle';
+  if (platform === "android") {
+    return "assets/index.android.bundle";
   }
-  return 'main.jsbundle';
+  return "main.jsbundle";
 }
 
 /**
@@ -208,7 +208,7 @@ function sourceListOf(preimage: BaseFingerprintPreimage): BaseSourceList {
     preimage.nativeFolderFiles.filter((file) => file.path.startsWith(`${folder}/`));
 
   const nativeSources: BaseSource[] = preimage.nativeSources.map((source) => {
-    const files = source.type === 'dir' ? filesInside(source.id) : [];
+    const files = source.type === "dir" ? filesInside(source.id) : [];
     return {
       path: source.id,
       hash: source.hash,
@@ -220,14 +220,14 @@ function sourceListOf(preimage: BaseFingerprintPreimage): BaseSourceList {
   const lockfiles: BaseSource[] = preimage.lockfiles.map((lockfile) => ({
     path: lockfile.file,
     hash: lockfile.digest,
-    kind: 'file',
+    kind: "file",
   }));
 
   return {
     sources: [...nativeSources, ...lockfiles],
     modules: autolinkedAsPackages(preimage.autolinkedModules).map(({ name, versions }) => ({
       name,
-      version: versions[0] ?? 'unknown',
+      version: versions[0] ?? "unknown",
     })),
   };
 }

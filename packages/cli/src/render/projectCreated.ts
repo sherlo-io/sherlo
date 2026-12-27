@@ -17,8 +17,8 @@
  * The project's name and index are safe to republish, so they are emitted as
  * key=value lines (../render/pushSpine's renderOutputKeys) for CI to scrape.
  */
-import chalk from 'chalk';
-import { renderOutputKeys } from './pushSpine';
+import chalk from "chalk";
+import { renderOutputKeys } from "./pushSpine";
 
 /** What the service answers when a project is made. */
 export type ProjectCreated = {
@@ -43,12 +43,12 @@ export function renderProjectCreated({
   projectPageUrl,
 }: ProjectCreatedLines): string[] {
   return [
-    `${chalk.green('✔')}  Created project ${chalk.bold(name)}`,
-    '',
+    `${chalk.green("✔")}  Created project ${chalk.bold(name)}`,
+    "",
     ...renderOutputKeys({ projectIndex: index, projectName: name }),
-    '',
+    "",
     `For pull request tests, connect GitHub on the project's page, or make a CI token there for CI not on GitHub:`,
     `  ${chalk.cyan(projectPageUrl)}`,
-    '',
+    "",
   ];
 }

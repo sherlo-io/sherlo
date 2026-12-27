@@ -3,29 +3,29 @@
  * what one answers with `on`, and reads what was asked of it with `calls`. The script reads the
  * rules from a file and never talks to the test's process, so a blocking start works too.
  */
-import fs from 'fs';
-import os from 'os';
-import path from 'path';
-import { afterAll } from 'vitest';
+import fs from "fs";
+import os from "os";
+import path from "path";
+import { afterAll } from "vitest";
 
-const RULES_FILE = 'program-rules.json';
-const CALLS_FILE = 'program-calls.jsonl';
+const RULES_FILE = "program-rules.json";
+const CALLS_FILE = "program-calls.jsonl";
 
 const ON_PATH = [
-  'adb',
-  'xcrun',
-  'plutil',
-  'sqlite3',
-  'xcodebuild',
-  'pod',
-  'bundle',
-  'eas',
-  'npx',
-  'npm',
-  'yarn',
-  'pnpm',
+  "adb",
+  "xcrun",
+  "plutil",
+  "sqlite3",
+  "xcodebuild",
+  "pod",
+  "bundle",
+  "eas",
+  "npx",
+  "npm",
+  "yarn",
+  "pnpm",
   // The program `BROWSER` names.
-  'browser',
+  "browser",
 ];
 
 type ProgramAnswer = {
@@ -64,8 +64,8 @@ type ProgramCall = {
 };
 
 export function fakePrograms(root: string) {
-  const folder = path.join(root, 'programs');
-  const androidHome = path.join(root, 'android-sdk');
+  const folder = path.join(root, "programs");
+  const androidHome = path.join(root, "android-sdk");
   const rulesFile = path.join(root, RULES_FILE);
   const callsFile = path.join(root, CALLS_FILE);
   const rules: ({ program: string } & ProgramAnswer)[] = [];
@@ -76,10 +76,10 @@ export function fakePrograms(root: string) {
     fs.symlinkSync(scriptFile, path.join(programFolder, program));
   };
 
-  fs.writeFileSync(rulesFile, '[]');
-  fs.writeFileSync(callsFile, '');
+  fs.writeFileSync(rulesFile, "[]");
+  fs.writeFileSync(callsFile, "");
   for (const program of ON_PATH) placeIn(folder, program);
-  placeIn(path.join(androidHome, 'platform-tools'), 'adb');
+  placeIn(path.join(androidHome, "platform-tools"), "adb");
 
   return {
     folder,
@@ -95,8 +95,8 @@ export function fakePrograms(root: string) {
     /** Every start so far, in order: of one program, or of all of them. */
     calls(program?: string): ProgramCall[] {
       return fs
-        .readFileSync(callsFile, 'utf8')
-        .split('\n')
+        .readFileSync(callsFile, "utf8")
+        .split("\n")
         .filter(Boolean)
         .map((line) => JSON.parse(line) as ProgramCall)
         .filter((call) => !program || call.program === program);
@@ -109,8 +109,8 @@ export function fakePrograms(root: string) {
  * each new program file the first time it starts, which takes longer than the start itself, so a
  * test file writes one file and not one for each program.
  */
-const scriptFolder = fs.mkdtempSync(path.join(os.tmpdir(), 'outside-world-program-'));
-const scriptFile = path.join(scriptFolder, 'program.js');
+const scriptFolder = fs.mkdtempSync(path.join(os.tmpdir(), "outside-world-program-"));
+const scriptFile = path.join(scriptFolder, "program.js");
 fs.writeFileSync(scriptFile, programSource(), { mode: 0o755 });
 afterAll(() => fs.rmSync(scriptFolder, { recursive: true, force: true }));
 

@@ -18,17 +18,17 @@
  *
  * Pure, like everything under ./.
  */
-import chalk from 'chalk';
-import type { Platform } from '@sherlo/api-types';
-import { PLATFORM_LABEL } from '../constants';
-import type { Config } from '../types';
+import chalk from "chalk";
+import type { Platform } from "@sherlo/api-types";
+import { PLATFORM_LABEL } from "../constants";
+import type { Config } from "../types";
 import {
   formatBuildDuration,
   renderNativeChanges,
   renderRunOnCi,
   type WhyANewAppBuild,
-} from './appBuild';
-import { renderDiffScopeLines } from './diffScopeLines';
+} from "./appBuild";
+import { renderDiffScopeLines } from "./diffScopeLines";
 import {
   countStories,
   describeWhatRuns,
@@ -36,13 +36,13 @@ import {
   renderHelpBlock,
   type PlatformCapture,
   type SherloProject,
-} from './testSteps';
+} from "./testSteps";
 
 /** What became of one platform's app build in this run. */
 export type PlatformRow =
   | {
       platform: Platform;
-      appBuild: 'built' | 'build-failed';
+      appBuild: "built" | "build-failed";
       seconds: number;
       logPath: string;
       why?: WhyANewAppBuild;
@@ -51,19 +51,19 @@ export type PlatformRow =
       /** The iOS build skipped pod install: the installed pods already matched Podfile.lock. */
       podInstallSkipped?: true;
     }
-  | { platform: Platform; appBuild: 'reused-from-test'; testIndex?: number }
+  | { platform: Platform; appBuild: "reused-from-test"; testIndex?: number }
   | {
       platform: Platform;
       appBuild:
-        | 'reused-from-local-build-cache'
-        | 'arrived-from-other-job'
-        | 'building-on-eas'
-        | 'built-on-eas'
-        | 'still-building-on-eas';
+        | "reused-from-local-build-cache"
+        | "arrived-from-other-job"
+        | "building-on-eas"
+        | "built-on-eas"
+        | "still-building-on-eas";
     }
   | {
       platform: Platform;
-      appBuild: 'skipped-not-in-config';
+      appBuild: "skipped-not-in-config";
       /** Set when `--devices` named this run's devices in place of the config's. */
       devicesFromOption?: boolean;
     };
@@ -103,14 +103,14 @@ export function renderPlatformRow(row: PlatformRow): string[] {
   const label = platformWithEmoji(row.platform);
 
   switch (row.appBuild) {
-    case 'built':
-    case 'build-failed': {
+    case "built":
+    case "build-failed": {
       const words =
-        row.appBuild === 'built'
+        row.appBuild === "built"
           ? `Built in ${formatBuildDuration(row.seconds)}`
           : `Build failed after ${formatBuildDuration(row.seconds)}`;
       const why = whyBuilt(row.why);
-      const mark = row.appBuild === 'built' ? chalk.green('✔') : chalk.red('✖');
+      const mark = row.appBuild === "built" ? chalk.green("✔") : chalk.red("✖");
       const changes = row.why?.changesSince?.changes ?? [];
       // The native-change list carries its own indent for a step line; under a row it starts at the words.
       const changeLines = renderNativeChanges(changes).map((line) => line.trimStart());
@@ -118,8 +118,8 @@ export function renderPlatformRow(row: PlatformRow): string[] {
       return [
         renderRow(
           label,
-          `${words}${why ? `, ${why}` : ''} ${chalk.dim(`(log: ${row.logPath})`)}`,
-          mark
+          `${words}${why ? `, ${why}` : ""} ${chalk.dim(`(log: ${row.logPath})`)}`,
+          mark,
         ),
         ...underTheRow(changeLines),
         ...underTheRow(podsAreCurrentNote(row.podInstallSkipped)),
@@ -127,37 +127,37 @@ export function renderPlatformRow(row: PlatformRow): string[] {
       ];
     }
 
-    case 'reused-from-test':
+    case "reused-from-test":
       return [
         renderRow(
           label,
-          row.testIndex !== undefined ? `Reused from Test ${row.testIndex}` : 'Reused'
+          row.testIndex !== undefined ? `Reused from Test ${row.testIndex}` : "Reused",
         ),
       ];
 
-    case 'reused-from-local-build-cache':
-      return [renderRow(label, 'Reused from the local build cache')];
+    case "reused-from-local-build-cache":
+      return [renderRow(label, "Reused from the local build cache")];
 
-    case 'arrived-from-other-job':
-      return [renderRow(label, 'Arrived from the other job')];
+    case "arrived-from-other-job":
+      return [renderRow(label, "Arrived from the other job")];
 
-    case 'building-on-eas':
-      return [renderRow(label, 'Building on EAS')];
+    case "building-on-eas":
+      return [renderRow(label, "Building on EAS")];
 
-    case 'built-on-eas':
-      return [renderRow(label, 'Built on EAS')];
+    case "built-on-eas":
+      return [renderRow(label, "Built on EAS")];
 
-    case 'still-building-on-eas':
-      return [renderRow(label, 'Still building on EAS', chalk.dim('…'))];
+    case "still-building-on-eas":
+      return [renderRow(label, "Still building on EAS", chalk.dim("…"))];
 
-    case 'skipped-not-in-config':
+    case "skipped-not-in-config":
       // The one row a `--platform` job prints when its config tests nothing on that platform.
       return [
         renderRow(
           label,
-          `Skipped: ${row.devicesFromOption ? '--devices' : 'sherlo.config.json'} lists no ${
+          `Skipped: ${row.devicesFromOption ? "--devices" : "sherlo.config.json"} lists no ${
             PLATFORM_LABEL[row.platform]
-          } device`
+          } device`,
         ),
       ];
   }
@@ -175,13 +175,13 @@ export function renderTestStarted({
 }: {
   rowsAbove: RowsAbove;
   buildIndex: number;
-  devices?: Config['devices'];
+  devices?: Config["devices"];
   capture?: PlatformCapture[];
 }): string[] {
   const whatRuns = describeWhatRuns({ devices, capture });
   return [
     ...renderRowsAbove(rowsAbove),
-    renderRow(testLabel(buildIndex), whatRuns ? `Started: ${whatRuns}` : 'Started'),
+    renderRow(testLabel(buildIndex), whatRuns ? `Started: ${whatRuns}` : "Started"),
     ...underTheRow(renderDiffScopeLines(capture)),
     ...underTheRow(storyFilesCaptured(capture)),
   ];
@@ -224,7 +224,7 @@ export function renderTestFinishedWithNothingToTest({
 }): string[] {
   // A reason of several lines is the service's own words for the whole message: its first line
   // ends the row, the rest stand under it (`nothing to capture`, what was checked).
-  const [firstLine, ...moreLines] = reason.split('\n');
+  const [firstLine, ...moreLines] = reason.split("\n");
   if (moreLines.length > 0) {
     return [
       ...renderRowsAbove(rowsAbove),
@@ -237,14 +237,14 @@ export function renderTestFinishedWithNothingToTest({
     ...renderRowsAbove(rowsAbove),
     renderRow(
       testLabel(testIndex),
-      reason ? `Finished: nothing to test: ${reason}` : 'Finished: nothing to test'
+      reason ? `Finished: nothing to test: ${reason}` : "Finished: nothing to test",
     ),
   ];
 }
 
 /** `            ✔ Finished in 3m 5s` - the wait's own step, under the test's row, its label column blank. */
 export function renderFinishedUnderTheTestRow(seconds: number): string {
-  return renderRow('', `Finished in ${formatBuildDuration(seconds)}`);
+  return renderRow("", `Finished in ${formatBuildDuration(seconds)}`);
 }
 
 /**
@@ -263,14 +263,14 @@ export function renderTestStoppedOnFailedBuild({
 }): string[] {
   return [
     ...renderRowsAbove(rowsAbove),
-    'Last lines of the log:',
+    "Last lines of the log:",
     ...lastLines.map((line) => chalk.dim(`   | ${line}`)),
-    '',
+    "",
     `Nothing was uploaded and no test was started. Fix the build, then run ${chalk.cyan(
-      'npx sherlo test'
+      "npx sherlo test",
     )} again.`,
     renderRunOnCi(project),
-    '',
+    "",
     ...renderHelpBlock(),
   ];
 }
@@ -283,10 +283,10 @@ export function renderTestStoppedOnFailedBuild({
  */
 function renderRowsAbove({ rows, printedAsTheyHappened }: RowsAbove): string[] {
   if (rows.length === 0) return [];
-  if (printedAsTheyHappened) return [''];
+  if (printedAsTheyHappened) return [""];
 
   const androidFirst = [...rows].sort((a, b) => a.platform.localeCompare(b.platform));
-  return [...androidFirst.flatMap(renderPlatformRow), ''];
+  return [...androidFirst.flatMap(renderPlatformRow), ""];
 }
 
 function testLabel(buildIndex: number): string {
@@ -295,12 +295,12 @@ function testLabel(buildIndex: number): string {
 
 /** `native code changed since Test 12`; a first build gives no reason. */
 function whyBuilt(why: WhyANewAppBuild | undefined): string | undefined {
-  if (!why || why.reason === 'nothing-stored') return undefined;
+  if (!why || why.reason === "nothing-stored") return undefined;
 
   const storedIn = why.changesSince?.storedBuildIndex ?? why.storedBuildIndex;
   return storedIn !== undefined
     ? `native code changed since Test ${storedIn}`
-    : 'native code changed';
+    : "native code changed";
 }
 
 /** The warning to commit what pod install changed, then the files; nothing when it changed none. */
@@ -308,42 +308,42 @@ function podFilesWarning(podFilesChanged: string[]): string[] {
   if (podFilesChanged.length === 0) return [];
 
   return [
-    'Pod install changed files that git does not track. Commit them so the next run can reuse the iOS app build:',
+    "Pod install changed files that git does not track. Commit them so the next run can reuse the iOS app build:",
     ...podFilesChanged,
   ];
 }
 
 /** `Opened: starts when ...` / `Added: starts when ...`. */
 function whatTheTestWaitsFor(waitingFor: TestWaitsFor): string {
-  if ('easBuild' in waitingFor) {
+  if ("easBuild" in waitingFor) {
     return `Added: starts when the ${platformWithEmoji(waitingFor.easBuild)} EAS build finishes`;
   }
-  if ('otherJob' in waitingFor) {
+  if ("otherJob" in waitingFor) {
     return `Opened: starts when ${platformWithEmoji(
-      waitingFor.otherJob
+      waitingFor.otherJob,
     )} arrives from the other job`;
   }
   // The platforms' rows above name the EAS builds.
   return waitingFor.easBuilds.length > 1
-    ? 'Opened: starts when both EAS builds finish'
-    : 'Opened: starts when the EAS build finishes';
+    ? "Opened: starts when both EAS builds finish"
+    : "Opened: starts when the EAS build finishes";
 }
 
 /** `🍎 iOS      ✔ Reused from Test 3` */
-function renderRow(label: string, words: string, mark: string = chalk.green('✔')): string {
+function renderRow(label: string, words: string, mark: string = chalk.green("✔")): string {
   return `${label.padEnd(LABEL_WIDTH)}${mark} ${words}`;
 }
 
 /** The note under an iOS row whose build skipped pod install; nothing when it ran. */
 function podsAreCurrentNote(podInstallSkipped: true | undefined): string[] {
   return podInstallSkipped
-    ? ['Pods are current (Pods/Manifest.lock matches Podfile.lock): pod install skipped']
+    ? ["Pods are current (Pods/Manifest.lock matches Podfile.lock): pod install skipped"]
     : [];
 }
 
 /** Lines under a row, starting where its words start. */
 function underTheRow(lines: string[]): string[] {
-  return lines.map((line) => `${' '.repeat(WORDS_START)}${line}`);
+  return lines.map((line) => `${" ".repeat(WORDS_START)}${line}`);
 }
 
 /**
@@ -368,16 +368,16 @@ function storyFilesCaptured(capture: PlatformCapture[]): string[] {
     // is recorded, and the count only when one is recorded (absent or null is none).
     const titled = titledFileOf(file);
     const countNote =
-      titled?.stories != null ? ` ${chalk.dim(`(${countStories(titled.stories)})`)}` : '';
+      titled?.stories != null ? ` ${chalk.dim(`(${countStories(titled.stories)})`)}` : "";
     const name = `${titled?.title ?? file}${countNote}`;
     return platforms.length < everyPlatform
       ? `${name} ${chalk.dim(`(${platformWithEmoji(platforms[0])} only)`)}`
       : name;
   };
   const markOf = (file: string): string => {
-    if (added.has(file)) return chalk.green('+');
-    if (changed.has(file)) return chalk.yellow('~');
-    return ' ';
+    if (added.has(file)) return chalk.green("+");
+    if (changed.has(file)) return chalk.yellow("~");
+    return " ";
   };
 
   // New first, then changed, then the rest: what most needs a look comes first.
@@ -394,7 +394,7 @@ function storyFilesCaptured(capture: PlatformCapture[]): string[] {
 /** Each story file the platforms name, with the platforms that name it. */
 function filesOfEveryPlatform(
   capture: PlatformCapture[],
-  filesOf: (platformCapture: PlatformCapture) => string[] | undefined
+  filesOf: (platformCapture: PlatformCapture) => string[] | undefined,
 ): Map<string, Platform[]> {
   const platformsOfFile = new Map<string, Platform[]>();
   for (const platformCapture of capture) {

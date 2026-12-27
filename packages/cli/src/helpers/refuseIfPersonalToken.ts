@@ -1,7 +1,7 @@
-import { TOKEN_OPTION, LOGIN_COMMAND } from '../constants';
-import getAppDomain from './getAppDomain';
-import isPersonalToken from './isPersonalToken';
-import throwError from './throwError';
+import { TOKEN_OPTION, LOGIN_COMMAND } from "../constants";
+import getAppDomain from "./getAppDomain";
+import isPersonalToken from "./isPersonalToken";
+import throwError from "./throwError";
 
 /**
  * THE ONE SENTENCE THE CLI SAYS when a PERSONAL token is handed to something
@@ -28,12 +28,12 @@ function refuseIfPersonalToken(token: string): void {
   throwError({
     message:
       `\`--${TOKEN_OPTION}\` wants a project token, and this is a personal token.\n` +
-      '\n' +
-      '  A personal token (`sht_...`) names a PERSON. It carries no team and no\n' +
-      '  project, so nothing here can tell which project you meant. A project token\n' +
+      "\n" +
+      "  A personal token (`sht_...`) names a PERSON. It carries no team and no\n" +
+      "  project, so nothing here can tell which project you meant. A project token\n" +
       "  names exactly one project - copy it from that project's settings at\n" +
       `  ${getAppDomain()}.\n` +
-      '\n' +
+      "\n" +
       `  Or run \`npx sherlo ${LOGIN_COMMAND}\` once, and no token is needed.`,
   });
 }

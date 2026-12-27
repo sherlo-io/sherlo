@@ -20,16 +20,16 @@
  * the registered base), the standard road sends the key its own binary was just
  * uploaded under. Neither is decided here.
  */
-import { Platform, StagedPlatformUploadUrls } from '@sherlo/api-types';
-import handleClientError from '../shared/handleClientError';
-import { reporting } from '../../helpers';
+import { Platform, StagedPlatformUploadUrls } from "@sherlo/api-types";
+import handleClientError from "../shared/handleClientError";
+import { reporting } from "../../helpers";
 import {
   nativeBuild,
   type PhoneSide,
   serverCalls,
   type BundleResult,
   type StagedUploadKeys,
-} from '../../seams';
+} from "../../seams";
 
 /**
  * The two effects the upload step performs, as parameters so an expectation
@@ -71,7 +71,7 @@ export function realBundleUploadEffects(token: string): BundleUploadEffects {
 export class StagedSlotMissingError extends Error {
   constructor(platform: Platform) {
     super(`Staged upload slot missing for ${platform}.`);
-    this.name = 'StagedSlotMissingError';
+    this.name = "StagedSlotMissingError";
   }
 }
 
@@ -96,10 +96,10 @@ export async function uploadBundles({
   phoneSides?: Partial<Record<Platform, PhoneSide>>;
 }): Promise<Partial<Record<Platform, StagedUploadKeys>>> {
   reporting.addBreadcrumb({
-    category: 'api',
-    message: 'Calling getStagedUploadUrls API',
+    category: "api",
+    message: "Calling getStagedUploadUrls API",
     data: { teamId, projectIndex, platforms: platformsToTest },
-    level: 'info',
+    level: "info",
   });
 
   const { stagedPresignedUploadUrls } = await effects.requestUploadSlots({

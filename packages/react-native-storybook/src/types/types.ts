@@ -1,9 +1,9 @@
-import type { View } from '@storybook/react-native';
+import type { View } from "@storybook/react-native";
 
-export type { StorybookViewMode } from '../interface';
+export type { StorybookViewMode } from "../interface";
 
 // The inspector's reading crosses the seam, so it is declared there.
-export type { InspectorData } from '../sealedCore';
+export type { InspectorData } from "../sealedCore";
 
 /**
  * What a scene waits for before it is photographed: the `ready` of a scene (src/scenes).
@@ -41,11 +41,11 @@ export interface ReadyRule {
  * tree was walked and it is not in it), or `unreached` (the walk stopped at the inspector's depth
  * or node limit before finding it, so nothing can be said).
  */
-export type ViewVisibility = Record<string, 'visible' | 'invisible' | 'absent' | 'unreached'>;
+export type ViewVisibility = Record<string, "visible" | "invisible" | "absent" | "unreached">;
 
 export type StorybookView = View;
 
-type StorybookParamsRaw = Parameters<StorybookView['getStorybookUI']>[0];
+type StorybookParamsRaw = Parameters<StorybookView["getStorybookUI"]>[0];
 export type StorybookParams = StorybookParamsRaw extends infer U
   ? U extends undefined
     ? never

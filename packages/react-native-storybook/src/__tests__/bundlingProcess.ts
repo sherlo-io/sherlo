@@ -2,11 +2,11 @@
 // bundler wrapper reads (metro/withStorybook.js), and a way to put back the test's own.
 
 const ENV_KEYS = [
-  'SHERLO_BUILD',
-  'SHERLO_MODULE_MANIFEST',
-  'NODE_ENV',
-  'STORYBOOK_ENABLED',
-  'STORYBOOK_DISABLE_TELEMETRY',
+  "SHERLO_BUILD",
+  "SHERLO_MODULE_MANIFEST",
+  "NODE_ENV",
+  "STORYBOOK_ENABLED",
+  "STORYBOOK_DISABLE_TELEMETRY",
 ];
 
 /**
@@ -16,7 +16,7 @@ const ENV_KEYS = [
  */
 export function enterBundlingProcess(
   env: Record<string, string>,
-  commandLine: string[]
+  commandLine: string[],
 ): () => void {
   const savedEnv: Record<string, string | undefined> = {};
   for (const key of ENV_KEYS) savedEnv[key] = process.env[key];
@@ -24,10 +24,10 @@ export function enterBundlingProcess(
 
   delete process.env.SHERLO_BUILD;
   delete process.env.STORYBOOK_ENABLED;
-  process.env.NODE_ENV = 'development';
-  process.env.STORYBOOK_DISABLE_TELEMETRY = 'true';
+  process.env.NODE_ENV = "development";
+  process.env.STORYBOOK_DISABLE_TELEMETRY = "true";
   Object.assign(process.env, env);
-  process.argv = [process.argv[0], 'cli.js', ...commandLine];
+  process.argv = [process.argv[0], "cli.js", ...commandLine];
 
   return function leaveBundlingProcess() {
     for (const key of ENV_KEYS) {

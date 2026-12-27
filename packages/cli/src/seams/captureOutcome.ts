@@ -1,25 +1,25 @@
 /** What a capture down the socket (./captureSocket) can answer, and the parts of that answer. */
-import type { UnansweredRequest, CapturedView, PortTheAppAsks } from '../render';
-import type { AppError } from './appError';
-import type { WindowReason } from './windowReason';
+import type { UnansweredRequest, CapturedView, PortTheAppAsks } from "../render";
+import type { AppError } from "./appError";
+import type { WindowReason } from "./windowReason";
 
 /** What the app answered about the story the command asked it to capture. */
 export type CaptureResult =
-  | { kind: 'no-bundler' }
+  | { kind: "no-bundler" }
   | {
-      kind: 'no-app';
-      why?: 'old-code' | 'no-launch-code';
+      kind: "no-app";
+      why?: "old-code" | "no-launch-code";
       detail?: string;
       appAsks?: PortTheAppAsks;
     }
   | {
-      kind: 'no-such-story';
+      kind: "no-such-story";
       known: string[];
       /** The story files that threw as the app loaded them, so their stories are missing. Absent when none did. */
       brokenFiles?: BrokenStoryFile[];
     }
   | {
-      kind: 'crashed';
+      kind: "crashed";
       storyId: string;
       error?: AppError;
       /**
@@ -32,10 +32,10 @@ export type CaptureResult =
       logs?: string[];
     }
   | {
-      kind: 'captured';
+      kind: "captured";
       storyId: string;
       /** How the stabilization ended: settled after so long over so many frames, or gave up. */
-      settled: { ms: number; frames: number } | 'timed-out';
+      settled: { ms: number; frames: number } | "timed-out";
       /** The views still changing when the stabilization gave up, by the tag the tree draws each by. */
       changing?: string[];
       /** The app's own modules the story reached that no mock replaced, by path. Absent when watching is off. */
@@ -69,7 +69,7 @@ export type CaptureResult =
         storyViews: WaitOutcome & { rereads: number };
       };
       /** What the tree is rooted at, how many nodes it holds, and, for a window, WHY - see WindowReason. */
-      root?: { at: 'story' | 'window'; nodeCount: number; reason?: WindowReason };
+      root?: { at: "story" | "window"; nodeCount: number; reason?: WindowReason };
       /**
        * Every line the app's own RunnerBridge.log formed since the previous capture (or since it
        * booted, for the first one), drained from the bundler's own live feed - see the `crashed`
@@ -83,6 +83,6 @@ export type BrokenStoryFile = { file: string; error: AppError };
 
 /** How one of the app's waits ended, as it reports it - see the SDK's own WaitOutcome. */
 export type WaitOutcome = {
-  outcome: 'first-check' | 'polled' | 'timed-out';
+  outcome: "first-check" | "polled" | "timed-out";
   ms: number;
 };

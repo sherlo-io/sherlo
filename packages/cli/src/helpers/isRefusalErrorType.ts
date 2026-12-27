@@ -5,5 +5,5 @@
  * answer, not a refused token.
  */
 export default function isRefusalErrorType(errorType: string | undefined): boolean {
-  return /unauthori[sz]ed|forbidden/i.test(errorType ?? '');
+  return /unauthori[sz]ed|forbidden/i.test(errorType ?? "");
 }

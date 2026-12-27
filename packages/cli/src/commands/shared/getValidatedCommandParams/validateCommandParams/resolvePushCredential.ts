@@ -22,14 +22,14 @@
  * - a credential ignored in silence would push somewhere its author
  * did not mean.
  */
-import { DOCS_LINK, LOGIN_COMMAND, TEST_EAS_CLOUD_BUILD_COMMAND } from '../../../../constants';
+import { DOCS_LINK, LOGIN_COMMAND, TEST_EAS_CLOUD_BUILD_COMMAND } from "../../../../constants";
 import {
   renderNoGitHubIdToken,
   renderRepositoryNotConnected,
   renderTokenGone,
-} from '../../../../render';
-import { emit, serverCalls, savedLogins } from '../../../../seams';
-import { InvalidatedConfig, PushCredential } from '../../../../types';
+} from "../../../../render";
+import { emit, serverCalls, savedLogins } from "../../../../seams";
+import { InvalidatedConfig, PushCredential } from "../../../../types";
 import {
   getEndpointUrl,
   exitAfterOutput,
@@ -38,15 +38,15 @@ import {
   isValidToken,
   parseConfigProject,
   throwError,
-} from '../../../../helpers';
+} from "../../../../helpers";
 
 /** The variable CI keeps the project token in. */
-const PROJECT_TOKEN_ENV_VAR = 'SHERLO_TOKEN';
+const PROJECT_TOKEN_ENV_VAR = "SHERLO_TOKEN";
 
 async function resolvePushCredential(
   command: string,
   config: InvalidatedConfig,
-  passedOptions: object = {}
+  passedOptions: object = {},
 ): Promise<PushCredential> {
   // `--token` and the config's `token` are both refused, never read. The option and the config key
   // are in no type, and the config file is JSON a person wrote, so its `token` may be anything.
@@ -64,7 +64,7 @@ async function resolvePushCredential(
 
   // The second credential: GitHub's ID token, only inside GitHub Actions. A job that was not
   // granted `id-token: write` has no ACTIONS_ID_TOKEN_REQUEST_URL and is refused there.
-  if (process.env.GITHUB_ACTIONS === 'true') {
+  if (process.env.GITHUB_ACTIONS === "true") {
     return spendGitHubIdToken(config);
   }
 
@@ -78,7 +78,7 @@ async function resolvePushCredential(
 
   const { teamId, projectIndex } = parseConfigProject(config.projectId);
 
-  return { kind: 'person', token: savedLogin.token, teamId, projectIndex };
+  return { kind: "person", token: savedLogin.token, teamId, projectIndex };
 }
 
 export default resolvePushCredential;
@@ -88,7 +88,7 @@ export default resolvePushCredential;
  * session is the credential for every call the run makes.
  */
 async function spendGitHubIdToken(config: InvalidatedConfig): Promise<PushCredential> {
-  const repository = process.env.GITHUB_REPOSITORY ?? '';
+  const repository = process.env.GITHUB_REPOSITORY ?? "";
 
   if (!process.env.ACTIONS_ID_TOKEN_REQUEST_URL) {
     throwError(renderNoGitHubIdToken());
@@ -99,20 +99,20 @@ async function spendGitHubIdToken(config: InvalidatedConfig): Promise<PushCreden
 
   const trade = await serverCalls().tradeGitHubIdToken({ repository, teamId });
 
-  if (trade.status === 'not-connected') {
+  if (trade.status === "not-connected") {
     // The workflow setup writes asks for a green job and one notice until GitHub is connected
     // (../../../../render/initWorkflow); a workflow written by hand fails as it always did.
-    if (process.env.SHERLO_UNTIL_CONNECTED === 'notice') {
-      emit({ kind: 'until-connected-notice', repository, teamName: trade.teamName });
+    if (process.env.SHERLO_UNTIL_CONNECTED === "notice") {
+      emit({ kind: "until-connected-notice", repository, teamName: trade.teamName });
       await exitAfterOutput(0);
     }
 
     throwError(renderRepositoryNotConnected(repository, trade.teamName));
   }
 
-  emit({ kind: 'signed-in-through-github', repository });
+  emit({ kind: "signed-in-through-github", repository });
 
-  return { kind: 'github-session', token: trade.token, teamId, projectIndex, repository };
+  return { kind: "github-session", token: trade.token, teamId, projectIndex, repository };
 }
 
 /* ========================================================================== */
@@ -142,7 +142,7 @@ function spendProjectToken(projectToken: string, config: InvalidatedConfig): Pus
     }
   }
 
-  return { kind: 'projectToken', token: projectToken, apiToken, teamId, projectIndex };
+  return { kind: "projectToken", token: projectToken, apiToken, teamId, projectIndex };
 }
 
 /* ========================================================================== */
@@ -152,7 +152,7 @@ function spendProjectToken(projectToken: string, config: InvalidatedConfig): Pus
 function refuseNoCredential(): never {
   throwError({
     message:
-      'No token or login found to run the test with.\n' +
+      "No token or login found to run the test with.\n" +
       `  On your own computer, run \`npx sherlo ${LOGIN_COMMAND}\`.\n` +
       `  In CI, set the project token as ${PROJECT_TOKEN_ENV_VAR}.`,
   });
@@ -162,7 +162,7 @@ function refuseOnEas(): never {
   throwError({
     message:
       `\`npx sherlo ${TEST_EAS_CLOUD_BUILD_COMMAND}\` takes a project token only, and found ` +
-      'your login.\n' +
+      "your login.\n" +
       "  Its token travels to Expo's build machine, so a person's login is never sent there.\n" +
       `  Set the project token as ${PROJECT_TOKEN_ENV_VAR}.`,
   });
@@ -171,8 +171,8 @@ function refuseOnEas(): never {
 function refuseNoProject(): never {
   throwError({
     message:
-      'sherlo.config.json names no project, so your login has no project to test against.\n' +
-      '  Run `npx sherlo init` to choose one. It writes `projectId` into the config.',
+      "sherlo.config.json names no project, so your login has no project to test against.\n" +
+      "  Run `npx sherlo init` to choose one. It writes `projectId` into the config.",
   });
 }
 
@@ -181,7 +181,7 @@ function refuseTokenProjectMismatch(): never {
   throwError({
     message:
       `${PROJECT_TOKEN_ENV_VAR} names a different project than \`projectId\` in sherlo.config.json.\n` +
-      '  This push would land in a project the config does not name.\n' +
+      "  This push would land in a project the config does not name.\n" +
       "  Make them agree: use that project's token, or change `projectId` in the config.",
   });
 }

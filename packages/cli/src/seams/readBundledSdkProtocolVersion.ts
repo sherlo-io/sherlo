@@ -15,8 +15,8 @@
  * version field, unparseable version - degrades to `undefined`; this reader
  * never throws.
  */
-import { readFileSync } from 'fs';
-import { findSdkPackageJsonPath, toBaseSemver } from '../helpers';
+import { readFileSync } from "fs";
+import { findSdkPackageJsonPath, toBaseSemver } from "../helpers";
 
 export function readBundledSdkProtocolVersion(projectRoot: string): string | undefined {
   const packageJsonPath = findSdkPackageJsonPath(projectRoot);
@@ -25,8 +25,8 @@ export function readBundledSdkProtocolVersion(projectRoot: string): string | und
   }
 
   try {
-    const packageJson = JSON.parse(readFileSync(packageJsonPath, 'utf8'));
-    return typeof packageJson.version === 'string' ? toBaseSemver(packageJson.version) : undefined;
+    const packageJson = JSON.parse(readFileSync(packageJsonPath, "utf8"));
+    return typeof packageJson.version === "string" ? toBaseSemver(packageJson.version) : undefined;
   } catch {
     return undefined;
   }

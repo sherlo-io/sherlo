@@ -11,15 +11,15 @@
  * the folder. With none, nothing in the app starts Storybook yet, so there is no code to remove
  * (`not-started`) - an app made from a template that never wired Storybook in, for one.
  */
-import fs from 'fs';
-import path from 'path';
-import { getCwd, storybookFolder, storybookFile } from '../../../seams';
-import { readTextIfThere } from '../../../helpers';
-import { CODE_FILE_EXTENSION } from '../constants';
-import someAppFile from './someAppFile';
-import { storybookSetupReader } from '../storybookAccess/writeStartFile';
+import fs from "fs";
+import path from "path";
+import { getCwd, storybookFolder, storybookFile } from "../../../seams";
+import { readTextIfThere } from "../../../helpers";
+import { CODE_FILE_EXTENSION } from "../constants";
+import someAppFile from "./someAppFile";
+import { storybookSetupReader } from "../storybookAccess/writeStartFile";
 
-type StorybookSetup = 'registers-root' | 'sherlo-in-app' | 'renders-in-app' | 'not-started';
+type StorybookSetup = "registers-root" | "sherlo-in-app" | "renders-in-app" | "not-started";
 
 const CODE_FILE = new RegExp(`\\.${CODE_FILE_EXTENSION}$`);
 /** Way b)'s import, in any quotes and with any other names beside it. */
@@ -35,12 +35,12 @@ const IMPORTED_MODULE =
  * the folder, so a package (`storybook`, `@storybook/react-native`) never does.
  */
 function importsTheFolder(filePath: string, storybookPath: string): boolean {
-  return [...fs.readFileSync(filePath, 'utf8').matchAll(IMPORTED_MODULE)].some(([, module]) => {
-    if (module.startsWith('.')) {
+  return [...fs.readFileSync(filePath, "utf8").matchAll(IMPORTED_MODULE)].some(([, module]) => {
+    if (module.startsWith(".")) {
       const target = path.resolve(path.dirname(filePath), module);
       return target === storybookPath || target.startsWith(`${storybookPath}${path.sep}`);
     }
-    return module.split('/').slice(1).includes(path.basename(storybookPath));
+    return module.split("/").slice(1).includes(path.basename(storybookPath));
   });
 }
 
@@ -48,24 +48,24 @@ function storybookSetup(): StorybookSetup {
   const folderName = storybookFolder();
 
   const indexSource =
-    folderName && readTextIfThere(path.join(getCwd(), storybookFile(folderName, 'index')));
-  if (indexSource && storybookSetupReader().detectStorybookSetup(indexSource) === 'default') {
-    return 'registers-root';
+    folderName && readTextIfThere(path.join(getCwd(), storybookFile(folderName, "index")));
+  if (indexSource && storybookSetupReader().detectStorybookSetup(indexSource) === "default") {
+    return "registers-root";
   }
 
   const asksSherlo = someAppFile(
     (filePath) =>
-      CODE_FILE.test(filePath) && IMPORTS_STORYBOOK_MODE.test(fs.readFileSync(filePath, 'utf8'))
+      CODE_FILE.test(filePath) && IMPORTS_STORYBOOK_MODE.test(fs.readFileSync(filePath, "utf8")),
   );
-  if (asksSherlo) return 'sherlo-in-app';
+  if (asksSherlo) return "sherlo-in-app";
 
   const storybookPath = folderName ? path.join(getCwd(), folderName) : null;
   const rendersIt =
     !!storybookPath &&
     someAppFile(
-      (filePath) => CODE_FILE.test(filePath) && importsTheFolder(filePath, storybookPath)
+      (filePath) => CODE_FILE.test(filePath) && importsTheFolder(filePath, storybookPath),
     );
-  return rendersIt ? 'renders-in-app' : 'not-started';
+  return rendersIt ? "renders-in-app" : "not-started";
 }
 
 export default storybookSetup;

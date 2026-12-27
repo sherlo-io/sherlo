@@ -11,8 +11,8 @@
  * EVERY ENDING IS NAMED, as it is for a story (./capturedStory), and the two bundler refusals are
  * the story screen's own. The tree is the story screen's tree: one drawing of a view, not two.
  */
-import chalk from 'chalk';
-import { bundleBuildFailureLines } from './bundleBuildFailure';
+import chalk from "chalk";
+import { bundleBuildFailureLines } from "./bundleBuildFailure";
 import {
   NOTHING_BEFORE_DEATH,
   errorLine,
@@ -20,15 +20,15 @@ import {
   renderCapturedStory,
   seconds,
   settledLine,
-} from './capturedStory';
-import { editDistance } from './closestIds';
-import { discoverLeftLines, neverSettledLeftLines, refusalLeftLines } from './sceneLeftLines';
-import { phoneNotAppliedLines } from './phoneNotAppliedLines';
-import { likelyCauseLines, neverReachedLines } from './sceneDiagnosis';
-import { threwLines } from './threwLines';
-import type { CapturedScene, PlayMissing, PlayStep, SceneLeft, ScenePicture } from './sceneTypes';
+} from "./capturedStory";
+import { editDistance } from "./closestIds";
+import { discoverLeftLines, neverSettledLeftLines, refusalLeftLines } from "./sceneLeftLines";
+import { phoneNotAppliedLines } from "./phoneNotAppliedLines";
+import { likelyCauseLines, neverReachedLines } from "./sceneDiagnosis";
+import { threwLines } from "./threwLines";
+import type { CapturedScene, PlayMissing, PlayStep, SceneLeft, ScenePicture } from "./sceneTypes";
 
-export type * from './sceneTypes';
+export type * from "./sceneTypes";
 
 /**
  * Every line `sherlo capture --scene` prints, in order, the view tree last and only with `--tree`.
@@ -37,21 +37,21 @@ export type * from './sceneTypes';
 export function renderCapturedScene(
   state: CapturedScene,
   picture?: ScenePicture,
-  showTree = false
+  showTree = false,
 ): string[] {
   const lines = [
-    ...phoneNotAppliedLines('phoneNotApplied' in state ? state : {}),
+    ...phoneNotAppliedLines("phoneNotApplied" in state ? state : {}),
     ...sceneLines(state, showTree),
   ];
   if (!picture) return lines;
 
-  return [...lines.slice(0, -1), ...pictureLines(state, picture), ''];
+  return [...lines.slice(0, -1), ...pictureLines(state, picture), ""];
 }
 
 /** Whether `--png` has a picture to show for the scene: captured, or stopped with its screen read. */
 function sceneIsPictured(state: CapturedScene): boolean {
-  const stoppedWithScreen = state.kind === 'never-reached' && state.stop?.screen !== undefined;
-  return state.kind === 'scene' || state.kind === 'never-settled' || stoppedWithScreen;
+  const stoppedWithScreen = state.kind === "never-reached" && state.stop?.screen !== undefined;
+  return state.kind === "scene" || state.kind === "never-settled" || stoppedWithScreen;
 }
 
 /** Whether the screen says "Picture saved to" for this scene: its `--png` picture was written. */
@@ -65,7 +65,7 @@ export function pngPictureWritten(state: CapturedScene, picture?: ScenePicture):
  */
 function pictureLines(state: CapturedScene, picture: ScenePicture): string[] {
   if (!sceneIsPictured(state)) {
-    return [chalk.dim('No picture saved: the scene was not captured')];
+    return [chalk.dim("No picture saved: the scene was not captured")];
   }
 
   return picture.error
@@ -75,100 +75,100 @@ function pictureLines(state: CapturedScene, picture: ScenePicture): string[] {
 
 function sceneLines(state: CapturedScene, showTree: boolean): string[] {
   switch (state.kind) {
-    case 'no-bundler':
-    case 'no-app':
+    case "no-bundler":
+    case "no-app":
       return renderCapturedStory(state);
 
-    case 'no-such-scene':
+    case "no-such-scene":
       return noSuchSceneLines(state.sceneId, state.known);
 
-    case 'bundle-does-not-build':
+    case "bundle-does-not-build":
       return bundleBuildFailureLines(state.failure);
 
-    case 'crashed-at-boot': {
+    case "crashed-at-boot": {
       const { name, message, file, line } = state.error;
       return [
-        `${chalk.red('✖')}  ${chalk.bold(state.sceneId)} never booted - the app's own code threw at start`,
-        '',
+        `${chalk.red("✖")}  ${chalk.bold(state.sceneId)} never booted - the app's own code threw at start`,
+        "",
         `  ${name}: ${message} (${file}:${line})`,
-        '',
+        "",
       ];
     }
 
-    case 'crashed-mid-capture':
+    case "crashed-mid-capture":
       return [
-        `${chalk.red('✖')}  ${chalk.bold(
-          state.sceneId
+        `${chalk.red("✖")}  ${chalk.bold(
+          state.sceneId,
         )} failed after it booted - the capture stopped before it finished`,
-        '',
+        "",
         ...(state.error ? threwLines(state.error, undefined) : [chalk.dim(NOTHING_BEFORE_DEATH)]),
         ...leftOfScene(state),
-        '',
+        "",
       ];
 
-    case 'never-reached':
+    case "never-reached":
       return [
-        `${chalk.red('✖')}  ${chalk.bold(state.sceneId)} never got ready - no view ${
+        `${chalk.red("✖")}  ${chalk.bold(state.sceneId)} never got ready - no view ${
           state.ready
         } showed, and the app stayed on ${route(state.stayedOn)}`,
-        '',
+        "",
         ...neverReachedLines(state),
         ...(state.discover && state.likelyCause ? likelyCauseLines(state.likelyCause) : []),
         ...leftOfScene(state),
-        '',
+        "",
       ];
 
-    case 'never-settled':
+    case "never-settled":
       return [
-        `${chalk.yellow('◦')}  ${chalk.bold(state.sceneId)} got ready but never stopped changing within ${
+        `${chalk.yellow("◦")}  ${chalk.bold(state.sceneId)} got ready but never stopped changing within ${
           state.seconds
         }s`,
-        chalk.dim('   A test run of this scene would stop at the same limit. What it read then:'),
+        chalk.dim("   A test run of this scene would stop at the same limit. What it read then:"),
         ...(state.changing && state.changing.length > 0
-          ? [chalk.dim(`   Still changing: ${state.changing.join(', ')}`)]
+          ? [chalk.dim(`   Still changing: ${state.changing.join(", ")}`)]
           : []),
-        ...(state.threw ? ['', errorLine(state.threw)] : []),
+        ...(state.threw ? ["", errorLine(state.threw)] : []),
         ...leftOfScene(state, neverSettledLeftLines),
-        '',
+        "",
         ...treeLines(state.tree, showTree),
-        '',
+        "",
       ];
 
-    case 'play-target-missing':
+    case "play-target-missing":
       return [
-        `${chalk.red('✖')}  ${chalk.bold(state.sceneId)} stopped on ${route(
-          state.route
+        `${chalk.red("✖")}  ${chalk.bold(state.sceneId)} stopped on ${route(
+          state.route,
         )} - its play could not go on`,
         ...state.done.map((step) => chalk.dim(`   ${playStep(step)}`)),
-        '',
+        "",
         `  ${missedStep(state.missing)} within ${state.limitMs / 1000}s.`,
-        ...(state.threw ? ['', errorLine(state.threw)] : []),
+        ...(state.threw ? ["", errorLine(state.threw)] : []),
         ...leftOfScene(state),
-        '',
+        "",
       ];
 
-    case 'restarted-mid-capture':
+    case "restarted-mid-capture":
       return [
-        `${chalk.red('✖')}  Scene ${chalk.bold(state.sceneId)} never finished: the app started over ${
+        `${chalk.red("✖")}  Scene ${chalk.bold(state.sceneId)} never finished: the app started over ${
           state.restarts
-        } ${state.restarts === 1 ? 'time' : 'times'} while Sherlo captured it`,
-        '',
-        '  Add --json or --logs to see the log lines of each restart and what the bundler saw before it.',
-        '',
+        } ${state.restarts === 1 ? "time" : "times"} while Sherlo captured it`,
+        "",
+        "  Add --json or --logs to see the log lines of each restart and what the bundler saw before it.",
+        "",
       ];
 
-    case 'scene':
+    case "scene":
       return [
-        `${chalk.green('✔')}  ${chalk.bold(state.sceneId)} captured, the way a test run records it`,
+        `${chalk.green("✔")}  ${chalk.bold(state.sceneId)} captured, the way a test run records it`,
         chalk.dim(`   booted fresh in ${seconds(state.bootMs)}`),
         ...state.play.map((step) => chalk.dim(`   played ${playStep(step)}`)),
         chalk.dim(`   reached ${route(state.reached.route)} in ${seconds(state.reached.ms)}`),
         settledLine(state.settled.ms, state.settled.frames),
-        ...(state.threw ? ['', errorLine(state.threw)] : []),
+        ...(state.threw ? ["", errorLine(state.threw)] : []),
         ...leftOfScene(state),
-        '',
+        "",
         ...treeLines(state.tree, showTree),
-        '',
+        "",
       ];
   }
 }
@@ -179,7 +179,7 @@ function sceneLines(state: CapturedScene, showTree: boolean): string[] {
  */
 function leftOfScene<State extends SceneLeft & { discover?: true }>(
   state: State,
-  endingPicture: (state: State) => string[] = refusalLeftLines
+  endingPicture: (state: State) => string[] = refusalLeftLines,
 ): string[] {
   return state.discover ? discoverLeftLines(state) : endingPicture(state);
 }
@@ -188,7 +188,7 @@ function leftOfScene<State extends SceneLeft & { discover?: true }>(
 
 /** `ChatStack › Chat` - the route as the app's navigation names it, outermost first. */
 export function route(names: string[]): string {
-  return names.join(' › ');
+  return names.join(" › ");
 }
 
 /**
@@ -198,23 +198,23 @@ export function route(names: string[]): string {
 function missedStep(step: PlayMissing): string {
   const [verb, target] = verbAndTarget(step);
   const [, by, name] = TEXT_OR_LABEL_TARGET.exec(target) ?? [];
-  return `${verb} ${by ? name : target} found no view with that ${by ?? 'testID'}`;
+  return `${verb} ${by ? name : target} found no view with that ${by ?? "testID"}`;
 }
 
 /** A target the app spells `text "Row"` or `label "Row"`; any other is a bare testID. */
 const TEXT_OR_LABEL_TARGET = /^(text|label) "([\s\S]*)"$/;
 
 function verbAndTarget(step: PlayMissing): [string, string] {
-  if ('tap' in step) return ['tap', step.tap];
-  if ('longPress' in step) return ['long-press', step.longPress];
-  if ('type' in step) return ['type', step.type];
+  if ("tap" in step) return ["tap", step.tap];
+  if ("longPress" in step) return ["long-press", step.longPress];
+  if ("type" in step) return ["type", step.type];
   return [`swipe ${step.direction}`, step.swipe];
 }
 
 /** `tap chat-header-menu`, `long-press testID "row"` or `open myapp://chat-list` - one play step, named for the capture. */
 function playStep(step: PlayStep): string {
-  if ('open' in step) return `open ${step.open}`;
-  if ('tap' in step) return `tap ${step.tap}`;
+  if ("open" in step) return `open ${step.open}`;
+  if ("tap" in step) return `tap ${step.tap}`;
   const [verb, target] = verbAndTarget(step);
   return `${verb} ${TEXT_OR_LABEL_TARGET.test(target) ? target : `testID "${target}"`}`;
 }
@@ -222,10 +222,10 @@ function playStep(step: PlayStep): string {
 /** The refusal for a scene id the app does not have, shared by `open --scene` and `capture --scene`. */
 export function noSuchSceneLines(sceneId: string, known: string[]): string[] {
   return [
-    `${chalk.red('✖')}  No scene ${chalk.bold(sceneId)} in this app`,
-    '',
+    `${chalk.red("✖")}  No scene ${chalk.bold(sceneId)} in this app`,
+    "",
     ...closestScenes(sceneId, known),
-    '',
+    "",
   ];
 }
 
@@ -234,7 +234,7 @@ export function noSuchSceneLines(sceneId: string, known: string[]): string[] {
  * distance, so a typo finds its target and a different screen's scenes stay out of the way.
  */
 function closestScenes(typed: string, known: string[]): string[] {
-  if (known.length === 0) return [chalk.dim('This app has no scenes at all.')];
+  if (known.length === 0) return [chalk.dim("This app has no scenes at all.")];
 
   const nearest = [...known]
     .sort((a, b) => editDistance(typed, a) - editDistance(typed, b))

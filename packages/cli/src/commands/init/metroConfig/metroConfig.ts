@@ -1,18 +1,18 @@
-import fs from 'fs';
-import path from 'path';
-import { EXPO_PACKAGE_NAME } from '../../../constants';
+import fs from "fs";
+import path from "path";
+import { EXPO_PACKAGE_NAME } from "../../../constants";
 import {
   getCwd,
   EVENT,
   NEW_IMPORT_PACKAGE,
   readMetroConfigState,
   writeMetroConfigUpdate,
-} from '../../../seams';
-import { throwError } from '../../../helpers';
-import { renderFailedInitStepLine, renderInitStepLine } from '../../../render';
-import { printLines, refuseFileAccess, trackProgress } from '../helpers';
-import getDeclaredPackageVersion from '../requirements/getDeclaredPackageVersion';
-import metroConfigUnreadableRefusal from './metroConfigUnreadableRefusal';
+} from "../../../seams";
+import { throwError } from "../../../helpers";
+import { renderFailedInitStepLine, renderInitStepLine } from "../../../render";
+import { printLines, refuseFileAccess, trackProgress } from "../helpers";
+import getDeclaredPackageVersion from "../requirements/getDeclaredPackageVersion";
+import metroConfigUnreadableRefusal from "./metroConfigUnreadableRefusal";
 
 /**
  * THE METRO CONFIG IS SETUP'S TO WIRE, never the person's: Storybook does not run without the
@@ -25,44 +25,44 @@ async function metroConfig(sessionId: string | null): Promise<void> {
   try {
     state = readMetroConfigState();
   } catch (error) {
-    await trackProgress({ event: EVENT, params: { status: 'failed', error }, sessionId });
+    await trackProgress({ event: EVENT, params: { status: "failed", error }, sessionId });
     // The search found a file, so only the system refuses this read; its error names the file.
     refuseFileAccess({
-      failedStep: 'updating-metro-config',
-      access: 'read',
-      file: (error as NodeJS.ErrnoException).path ?? path.join(getCwd(), 'metro.config.js'),
+      failedStep: "updating-metro-config",
+      access: "read",
+      file: (error as NodeJS.ErrnoException).path ?? path.join(getCwd(), "metro.config.js"),
       error,
     });
   }
 
   if (!state.path) {
-    const createdPath = path.join(getCwd(), 'metro.config.js');
+    const createdPath = path.join(getCwd(), "metro.config.js");
     const isExpo = !!(await getDeclaredPackageVersion(EXPO_PACKAGE_NAME));
     try {
-      await fs.promises.writeFile(createdPath, defaultMetroConfig({ isExpo }), 'utf-8');
+      await fs.promises.writeFile(createdPath, defaultMetroConfig({ isExpo }), "utf-8");
     } catch (error) {
       await trackProgress({
         event: EVENT,
-        params: { status: 'failed', error, path: createdPath },
+        params: { status: "failed", error, path: createdPath },
         sessionId,
       });
       refuseFileAccess({
-        failedStep: 'creating-metro-config',
-        access: 'write',
+        failedStep: "creating-metro-config",
+        access: "write",
         file: createdPath,
         error,
       });
     }
     printLines([
       renderInitStepLine({
-        step: 'created-metro-config',
-        outcome: 'done',
+        step: "created-metro-config",
+        outcome: "done",
         detail: path.basename(createdPath),
       }),
     ]);
     await trackProgress({
       event: EVENT,
-      params: { status: 'created', path: createdPath },
+      params: { status: "created", path: createdPath },
       sessionId,
     });
     return;
@@ -72,11 +72,11 @@ async function metroConfig(sessionId: string | null): Promise<void> {
 
   if (state.alreadyWrapped) {
     printLines([
-      renderInitStepLine({ step: 'updated-metro-config', outcome: 'already', detail: shownPath }),
+      renderInitStepLine({ step: "updated-metro-config", outcome: "already", detail: shownPath }),
     ]);
     await trackProgress({
       event: EVENT,
-      params: { status: 'already_updated', path: state.path },
+      params: { status: "already_updated", path: state.path },
       sessionId,
     });
     return;
@@ -88,33 +88,33 @@ async function metroConfig(sessionId: string | null): Promise<void> {
   } catch (error) {
     await trackProgress({
       event: EVENT,
-      params: { status: 'failed', error, path: state.path },
+      params: { status: "failed", error, path: state.path },
       sessionId,
     });
     refuseFileAccess({
-      failedStep: 'updating-metro-config',
-      access: 'write',
+      failedStep: "updating-metro-config",
+      access: "write",
       file: state.path,
       error,
     });
   }
 
   if (!result.applied) {
-    printLines(renderFailedInitStepLine('updating-metro-config'));
+    printLines(renderFailedInitStepLine("updating-metro-config"));
     await trackProgress({
       event: EVENT,
-      params: { status: 'failed:manual_edit', path: state.path },
+      params: { status: "failed:manual_edit", path: state.path },
       sessionId,
     });
     throwError(metroConfigUnreadableRefusal({ path: shownPath, content: state.content! }));
   }
 
   printLines([
-    renderInitStepLine({ step: 'updated-metro-config', outcome: 'done', detail: shownPath }),
+    renderInitStepLine({ step: "updated-metro-config", outcome: "done", detail: shownPath }),
   ]);
   await trackProgress({
     event: EVENT,
-    params: { status: 'updated', path: state.path },
+    params: { status: "updated", path: state.path },
     sessionId,
   });
 }
@@ -132,19 +132,19 @@ function defaultMetroConfig({ isExpo }: { isExpo: boolean }): string {
     ? [
         "const { getDefaultConfig } = require('expo/metro-config');",
         `const withStorybook = require('${NEW_IMPORT_PACKAGE}');`,
-        '',
-        'const config = getDefaultConfig(__dirname);',
-        '',
-        'module.exports = withStorybook(config);',
-        '',
-      ].join('\n')
+        "",
+        "const config = getDefaultConfig(__dirname);",
+        "",
+        "module.exports = withStorybook(config);",
+        "",
+      ].join("\n")
     : [
         "const { getDefaultConfig, mergeConfig } = require('@react-native/metro-config');",
         `const withStorybook = require('${NEW_IMPORT_PACKAGE}');`,
-        '',
-        'const config = mergeConfig(getDefaultConfig(__dirname), {});',
-        '',
-        'module.exports = withStorybook(config);',
-        '',
-      ].join('\n');
+        "",
+        "const config = mergeConfig(getDefaultConfig(__dirname), {});",
+        "",
+        "module.exports = withStorybook(config);",
+        "",
+      ].join("\n");
 }

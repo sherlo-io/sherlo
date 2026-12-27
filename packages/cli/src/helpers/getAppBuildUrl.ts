@@ -1,5 +1,5 @@
-import { getUrlParams } from '@sherlo/shared';
-import getAppDomain from './getAppDomain';
+import { getUrlParams } from "@sherlo/shared";
+import getAppDomain from "./getAppDomain";
 
 function getAppBuildUrl({
   buildIndex,

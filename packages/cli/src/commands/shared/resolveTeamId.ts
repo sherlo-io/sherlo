@@ -10,12 +10,12 @@
  * may belong to several teams or none, so those two act across all of the
  * caller's teams rather than one named team.
  */
-import { TEAM_OPTION } from '../../constants';
-import { throwError } from '../../helpers';
+import { TEAM_OPTION } from "../../constants";
+import { throwError } from "../../helpers";
 
 function resolveTeamId(
   passedTeamId: string | undefined,
-  { thisCommand, purpose }: { thisCommand: string; purpose: string }
+  { thisCommand, purpose }: { thisCommand: string; purpose: string },
 ): string {
   const teamId = passedTeamId?.trim();
 
@@ -24,10 +24,10 @@ function resolveTeamId(
       message:
         `\`npx sherlo ${thisCommand}\` needs ${purpose}: ` +
         `\`--${TEAM_OPTION} <teamId>\`.\n` +
-        '\n' +
-        '  Your login names a person, not a team, so there is nothing to infer it\n' +
+        "\n" +
+        "  Your login names a person, not a team, so there is nothing to infer it\n" +
         "  from. The id is the `t=` value in the web app's URL while you are looking at\n" +
-        '  that team.',
+        "  that team.",
     });
   }
 

@@ -11,12 +11,12 @@
 export type SceneScreen = { words: string[]; views: number };
 
 /** The capture gave up `afterMs` in, because the app was still on a consent or sign-in screen. */
-export type SceneEndedEarly = { afterMs: number; stuckOn: 'consent' | 'sign-in'; button?: string };
+export type SceneEndedEarly = { afterMs: number; stuckOn: "consent" | "sign-in"; button?: string };
 
 export type SceneStop =
   /** The capture gave up early: a sign-in or consent screen covered the app. */
-  | { kind: 'covered'; early: SceneEndedEarly; screen?: SceneScreen }
+  | { kind: "covered"; early: SceneEndedEarly; screen?: SceneScreen }
   /** The app is on its route and drew no views. */
-  | { kind: 'blank'; screen: SceneScreen }
+  | { kind: "blank"; screen: SceneScreen }
   /** The app drew views, and they are not the ready view. */
-  | { kind: 'on-another-screen'; screen: SceneScreen };
+  | { kind: "on-another-screen"; screen: SceneScreen };

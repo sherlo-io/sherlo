@@ -11,9 +11,9 @@ import {
   type DocumentNode,
   type FragmentDefinitionNode,
   type SelectionSetNode,
-} from 'graphql';
-import http from 'http';
-import type { AddressInfo, Socket } from 'net';
+} from "graphql";
+import http from "http";
+import type { AddressInfo, Socket } from "net";
 
 type ServiceRequest = {
   operation: string;
@@ -33,8 +33,8 @@ type RouteHandler = (request: {
 }) => RouteAnswer | Promise<RouteAnswer>;
 type RouteAnswer = { status?: number; body?: string | Buffer | object };
 
-const GRAPHQL_PATH = '/graphql';
-const UPLOADS_PATH = '/uploads/';
+const GRAPHQL_PATH = "/graphql";
+const UPLOADS_PATH = "/uploads/";
 
 export async function startService() {
   const answers = new Map<string, AnswerFunction>();
@@ -45,7 +45,7 @@ export async function startService() {
   const uploads: Upload[] = [];
 
   function answerGraphql(headers: http.IncomingHttpHeaders, body: Buffer): RouteAnswer {
-    const { query, operationName, variables = {} } = JSON.parse(body.toString('utf8'));
+    const { query, operationName, variables = {} } = JSON.parse(body.toString("utf8"));
     const document = parse(query);
     const operationNode = getOperationAST(document, operationName);
     const operation: string = operationName ?? operationNode?.name?.value;
@@ -59,7 +59,7 @@ export async function startService() {
       return {
         body: {
           data: null,
-          errors: [{ errorType: 'NoAnswer', message: `outside world: no answer for ${operation}` }],
+          errors: [{ errorType: "NoAnswer", message: `outside world: no answer for ${operation}` }],
         },
       };
     }
@@ -68,7 +68,7 @@ export async function startService() {
     const { selectionSet } = operationNode;
     const [firstField] = selectionSet.selections;
     const value = answer(variables);
-    const isOneField = selectionSet.selections.length === 1 && firstField.kind === 'Field';
+    const isOneField = selectionSet.selections.length === 1 && firstField.kind === "Field";
     const data = isOneField ? { [firstField.name.value]: value } : value;
     return { body: { data: selectedFieldsOf(data, selectionSet, fragmentsOf(document)) } };
   }
@@ -84,35 +84,35 @@ export async function startService() {
     const chunks: Buffer[] = [];
     for await (const chunk of request) chunks.push(chunk);
     const body = Buffer.concat(chunks);
-    const { method = 'GET', headers } = request;
-    const url = new URL(request.url ?? '/', origin);
+    const { method = "GET", headers } = request;
+    const url = new URL(request.url ?? "/", origin);
 
     const route = routes.get(`${method} ${url.pathname}`);
     if (route) return route({ url, headers, body });
-    if (method === 'POST' && url.pathname === GRAPHQL_PATH) return answerGraphql(headers, body);
-    if (method === 'PUT' && url.pathname.startsWith(UPLOADS_PATH)) {
+    if (method === "POST" && url.pathname === GRAPHQL_PATH) return answerGraphql(headers, body);
+    if (method === "PUT" && url.pathname.startsWith(UPLOADS_PATH)) {
       return takeUpload(decodeURIComponent(url.pathname.slice(UPLOADS_PATH.length)), body);
     }
     return { status: 501, body: `outside world: no answer for ${method} ${url.pathname}` };
   }
 
   const server = http.createServer(async (request, response) => {
-    const { status = 200, body = '' } = await answerRequest(request).catch(
-      (error): RouteAnswer => ({ status: 500, body: `outside world: ${error.message}` })
+    const { status = 200, body = "" } = await answerRequest(request).catch(
+      (error): RouteAnswer => ({ status: 500, body: `outside world: ${error.message}` }),
     );
-    const isJson = typeof body === 'object' && !Buffer.isBuffer(body);
+    const isJson = typeof body === "object" && !Buffer.isBuffer(body);
     response.writeHead(status, {
-      'Content-Type': isJson ? 'application/json' : 'application/octet-stream',
+      "Content-Type": isJson ? "application/json" : "application/octet-stream",
     });
     response.end(isJson ? JSON.stringify(body) : body);
   });
 
   const sockets = new Set<Socket>();
-  server.on('connection', (socket) => {
+  server.on("connection", (socket) => {
     sockets.add(socket);
-    socket.on('close', () => sockets.delete(socket));
+    socket.on("close", () => sockets.delete(socket));
   });
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const { port } = server.address() as AddressInfo;
   const origin = `http://127.0.0.1:${port}`;
 
@@ -125,7 +125,7 @@ export async function startService() {
     /** The operation's answer from now on: a value, or a function of the request's variables. */
     answer(operation: string, value: AnswerFunction | object | null) {
       refusals.delete(operation);
-      answers.set(operation, typeof value === 'function' ? (value as AnswerFunction) : () => value);
+      answers.set(operation, typeof value === "function" ? (value as AnswerFunction) : () => value);
     },
 
     /** From now on the service refuses the operation with this error. */
@@ -167,7 +167,7 @@ type Fragments = Map<string, FragmentDefinitionNode>;
 function fragmentsOf(document: DocumentNode): Fragments {
   const fragments: Fragments = new Map();
   for (const definition of document.definitions) {
-    if (definition.kind === 'FragmentDefinition') fragments.set(definition.name.value, definition);
+    if (definition.kind === "FragmentDefinition") fragments.set(definition.name.value, definition);
   }
   return fragments;
 }
@@ -176,7 +176,7 @@ function fragmentsOf(document: DocumentNode): Fragments {
 function selectedFieldsOf(
   value: any,
   selectionSet: SelectionSetNode | undefined,
-  fragments: Fragments
+  fragments: Fragments,
 ): unknown {
   if (value === undefined || value === null) return null;
   if (!selectionSet) return value;
@@ -186,10 +186,10 @@ function selectedFieldsOf(
 
   const selected: Record<string, unknown> = {};
   for (const selection of selectionSet.selections) {
-    if (selection.kind === 'Field') {
+    if (selection.kind === "Field") {
       const name = selection.name.value;
       // Only the test can name a type: nothing here knows the service's schema.
-      if (name === '__typename' && !(name in value)) continue;
+      if (name === "__typename" && !(name in value)) continue;
       const answered = selectedFieldsOf(value[name], selection.selectionSet, fragments);
       const key = selection.alias?.value ?? name;
       selected[key] = mergedFields(selected[key], answered);
@@ -197,7 +197,7 @@ function selectedFieldsOf(
     }
 
     const fragment =
-      selection.kind === 'FragmentSpread' ? fragments.get(selection.name.value)! : selection;
+      selection.kind === "FragmentSpread" ? fragments.get(selection.name.value)! : selection;
     const typeName = fragment.typeCondition?.name.value;
     if (typeName && value.__typename && typeName !== value.__typename) continue;
     const answered = selectedFieldsOf(value, fragment.selectionSet, fragments);
@@ -210,7 +210,7 @@ function selectedFieldsOf(
 
 /** One field that two fragments select, each with fields of its own. */
 function mergedFields(first: unknown, second: unknown): unknown {
-  const areObjects = [first, second].every((each) => each && typeof each === 'object');
+  const areObjects = [first, second].every((each) => each && typeof each === "object");
   if (!areObjects) return second;
   if (Array.isArray(second)) {
     return second.map((item, index) => mergedFields((first as unknown[])[index], item));

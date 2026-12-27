@@ -1,1 +1,1 @@
-export { default } from './suggest';
+export { default } from "./suggest";

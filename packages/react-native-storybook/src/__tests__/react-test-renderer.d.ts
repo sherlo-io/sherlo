@@ -1,6 +1,6 @@
 /** react-test-renderer ships no types: these are the ones the tests of this package use. */
-declare module 'react-test-renderer' {
-  import type { ReactElement } from 'react';
+declare module "react-test-renderer" {
+  import type { ReactElement } from "react";
 
   export interface ReactTestInstance {
     props: Record<string, unknown>;

@@ -1,7 +1,7 @@
-import { LIVE_WEB_APP } from '../constants';
+import { LIVE_WEB_APP } from "../constants";
 
-const DEV_WEB_APP = 'https://dev.app.sherlo.io';
-const DEV_API_HOST = 'dev-api.sherlo.io';
+const DEV_WEB_APP = "https://dev.app.sherlo.io";
+const DEV_API_HOST = "dev-api.sherlo.io";
 
 function isDevApi(apiUrl: string): boolean {
   try {
@@ -25,12 +25,12 @@ function isDevApi(apiUrl: string): boolean {
 function getAppDomain(
   appUrl: string | undefined = process.env.SHERLO_APP_URL,
   apiUrl: string | undefined = process.env.SHERLO_API_URL,
-  bakedStage: string = require('@sherlo/sdk-client/dist/env.json').stage
+  bakedStage: string = require("@sherlo/sdk-client/dist/env.json").stage,
 ): string {
-  if (appUrl) return appUrl.replace(/\/+$/, '');
+  if (appUrl) return appUrl.replace(/\/+$/, "");
   if (apiUrl) return isDevApi(apiUrl) ? DEV_WEB_APP : LIVE_WEB_APP;
 
-  return bakedStage === 'dev' ? DEV_WEB_APP : LIVE_WEB_APP;
+  return bakedStage === "dev" ? DEV_WEB_APP : LIVE_WEB_APP;
 }
 
 export default getAppDomain;

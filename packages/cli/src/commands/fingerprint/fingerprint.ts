@@ -33,34 +33,34 @@
  * empty line, because a caller reading this digest decides whether to skip a
  * twenty-five-minute build and must never read silence as "nothing changed".
  */
-import fs from 'fs';
-import path from 'path';
-import { Platform } from '@sherlo/api-types';
+import fs from "fs";
+import path from "path";
+import { Platform } from "@sherlo/api-types";
 import {
   BASELINE_OPTION,
   DEFAULT_PROJECT_ROOT,
   LAYER_OPTION,
   VERBOSE_OPTION,
   WRITE_OPTION,
-} from '../../constants';
-import { PLATFORMS } from '../../constants';
+} from "../../constants";
+import { PLATFORMS } from "../../constants";
 import {
   computeBaseFingerprint,
   type BaseFingerprints,
   type BaseFingerprintResult,
   type FingerprintSourceDigest,
   throwError,
-} from '../../helpers';
+} from "../../helpers";
 import {
   computeAppSourceClosure,
   computeDependencyClosure,
   moduleManifestAppSourceInputs,
   moduleManifestFileName,
   readCliVersion,
-} from '../test/bundleSidecar';
-import { validateModuleManifestBuffer } from '../../seams';
-import { THIS_COMMAND } from './constants';
-import { diffFingerprintDocuments } from './diffFingerprintDocuments';
+} from "../test/bundleSidecar";
+import { validateModuleManifestBuffer } from "../../seams";
+import { THIS_COMMAND } from "./constants";
+import { diffFingerprintDocuments } from "./diffFingerprintDocuments";
 import {
   FINGERPRINT_DOCUMENT_FORMAT_VERSION,
   readFingerprintDocument,
@@ -68,8 +68,8 @@ import {
   type BaseLayer,
   type FingerprintDocument,
   type JsLayer,
-} from './fingerprintDocument';
-import { JS_NOT_COMPUTED_REASON, renderDelta, renderLayers } from './renderFingerprint';
+} from "./fingerprintDocument";
+import { JS_NOT_COMPUTED_REASON, renderDelta, renderLayers } from "./renderFingerprint";
 
 type FingerprintOptions = {
   projectRoot?: string;
@@ -90,12 +90,12 @@ type FingerprintOptions = {
  * computed per platform - there is no one base or js digest to hand back.
  */
 const LAYER_ARGUMENTS = [
-  'native',
-  'dependencies',
-  'base:android',
-  'base:ios',
-  'js:android',
-  'js:ios',
+  "native",
+  "dependencies",
+  "base:android",
+  "base:ios",
+  "js:android",
+  "js:ios",
 ] as const;
 
 type LayerArgument = (typeof LAYER_ARGUMENTS)[number];
@@ -112,14 +112,14 @@ async function fingerprint(options: FingerprintOptions): Promise<void> {
         layer: options.layer,
         projectRoot,
         bundleDir: options.bundleDir,
-      })
+      }),
     );
     return;
   }
 
   const document = await computeFingerprintDocument({ projectRoot, bundleDir: options.bundleDir });
 
-  console.log(renderLayers(document, { verbose: options.verbose ?? false }).join('\n'));
+  console.log(renderLayers(document, { verbose: options.verbose ?? false }).join("\n"));
 
   if (options.write) {
     writeFingerprintDocument(options.write, document);
@@ -136,7 +136,7 @@ async function fingerprint(options: FingerprintOptions): Promise<void> {
 
     const delta = diffFingerprintDocuments(baseline, document);
     console.log(`\nAgainst ${options.baseline}:`);
-    console.log(renderDelta(delta).join('\n'));
+    console.log(renderDelta(delta).join("\n"));
 
     // The exit CODE is the verdict; setting it (rather than exiting) lets the
     // process finish flushing as every other command does.
@@ -172,7 +172,7 @@ async function computeFingerprintDocument({
     cliVersion: readCliVersion(),
     native: {
       hash: native.nativeFingerprint ?? null,
-      ...(native.hash === null ? { reason: native.debugMessage ?? 'unknown reason' } : {}),
+      ...(native.hash === null ? { reason: native.debugMessage ?? "unknown reason" } : {}),
       sources: nativeSourcesOfEveryPlatform(fingerprints),
     },
     dependencies: {
@@ -193,7 +193,7 @@ function baseLayerOf(platformBase: BaseFingerprintResult): BaseLayer {
   return {
     hash: platformBase.hash,
     ...(platformBase.hash === null
-      ? { reason: platformBase.debugMessage ?? 'unknown reason' }
+      ? { reason: platformBase.debugMessage ?? "unknown reason" }
       : {}),
     workflow: platformBase.preimage?.workflow ?? null,
     lockfiles: platformBase.preimage?.lockfiles ?? [],
@@ -238,8 +238,8 @@ function computeJsLayers({
     throwError({
       message:
         `No module manifest found in ${bundleDir} ` +
-        `(expected ${PLATFORMS.map(moduleManifestFileName).join(' or ')}). ` +
-        'Produce the directory with `npx sherlo test --emit-bundle-dir <dir>`.',
+        `(expected ${PLATFORMS.map(moduleManifestFileName).join(" or ")}). ` +
+        "Produce the directory with `npx sherlo test --emit-bundle-dir <dir>`.",
     });
   }
 
@@ -270,8 +270,8 @@ function computeJsLayer({
     throwError({
       message:
         `The ${platform} module manifest at ${manifestPath} is not a valid manifest ` +
-        '(expected version, header, moduleHashes, storyClosures). ' +
-        'Re-emit the bundle directory with `npx sherlo test --emit-bundle-dir <dir>`.',
+        "(expected version, header, moduleHashes, storyClosures). " +
+        "Re-emit the bundle directory with `npx sherlo test --emit-bundle-dir <dir>`.",
     });
   }
 
@@ -305,30 +305,30 @@ async function computeOneLayerDigest({
     throwError({
       message:
         `Unknown layer "${layer}". ` +
-        `\`--${LAYER_OPTION}\` takes one of: ${LAYER_ARGUMENTS.join(', ')}.`,
+        `\`--${LAYER_OPTION}\` takes one of: ${LAYER_ARGUMENTS.join(", ")}.`,
     });
   }
 
-  if (layer === 'dependencies') {
+  if (layer === "dependencies") {
     // The dependency closure always resolves to a digest: a project with no
     // lockfile and no install hashes its declared ranges.
     return computeDependencyClosure(projectRoot).hash;
   }
 
-  if (layer === 'native' || layer === 'base:android' || layer === 'base:ios') {
+  if (layer === "native" || layer === "base:android" || layer === "base:ios") {
     // THIS_COMMAND is what makes this digest the same number `sherlo test`
     // computes - the reporting breadcrumb the cross-command determinism test
     // holds on to. Do not drop it.
     const fingerprints = await computeBaseFingerprint(projectRoot, { command: THIS_COMMAND });
     // The native fingerprint covers both platforms, so every platform's result carries it.
     const platformBase =
-      layer === 'native' ? fingerprints.android : fingerprints[layerPlatform(layer)];
-    const hash = layer === 'native' ? (platformBase.nativeFingerprint ?? null) : platformBase.hash;
+      layer === "native" ? fingerprints.android : fingerprints[layerPlatform(layer)];
+    const hash = layer === "native" ? (platformBase.nativeFingerprint ?? null) : platformBase.hash;
 
     if (hash === null) {
       throwError({
         message: `The ${layerName(layer)} layer could not be computed: ${
-          platformBase.debugMessage ?? 'unknown reason'
+          platformBase.debugMessage ?? "unknown reason"
         }`,
       });
     }
@@ -355,7 +355,7 @@ async function computeOneLayerDigest({
         `The js ${platform} layer could not be computed: ${bundleDir} holds no ${platform} ` +
         `module manifest (expected ${moduleManifestFileName(platform)}). ` +
         `Emit the bundle directory from a run that tests ${platform}: ` +
-        '`npx sherlo test --emit-bundle-dir <dir>`.',
+        "`npx sherlo test --emit-bundle-dir <dir>`.",
     });
   }
 
@@ -380,7 +380,7 @@ function refuseOptionsThatAlsoWriteToStdout(options: FingerprintOptions): void {
   throwError({
     message:
       `\`--${LAYER_OPTION}\` prints one digest and nothing else, so it cannot be combined with ` +
-      `${alsoAsked.join(' or ')}. Run them as separate commands.`,
+      `${alsoAsked.join(" or ")}. Run them as separate commands.`,
   });
 }
 
@@ -388,14 +388,14 @@ function isLayerArgument(layer: string): layer is LayerArgument {
   return (LAYER_ARGUMENTS as readonly string[]).includes(layer);
 }
 
-type PlatformLayerArgument = Exclude<LayerArgument, 'native' | 'dependencies'>;
+type PlatformLayerArgument = Exclude<LayerArgument, "native" | "dependencies">;
 
 /** `js:ios` -> `ios`, `base:android` -> `android`. */
 function layerPlatform(layer: PlatformLayerArgument): Platform {
-  return layer.split(':')[1] as Platform;
+  return layer.split(":")[1] as Platform;
 }
 
 /** The layer as the report names it: `base:ios` -> `base ios`, `native` -> `native`. */
 function layerName(layer: LayerArgument): string {
-  return layer.replace(':', ' ');
+  return layer.replace(":", " ");
 }

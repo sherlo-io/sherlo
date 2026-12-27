@@ -2,16 +2,16 @@
  * The staged road's questions to the service's gate, one call per tested platform
  * (see ./stagedRun for when it asks, and why it asks twice).
  */
-import type { Device, GateMetadata, Platform } from '@sherlo/api-types';
-import handleClientError from '../shared/handleClientError';
+import type { Device, GateMetadata, Platform } from "@sherlo/api-types";
+import handleClientError from "../shared/handleClientError";
 import {
   reporting,
   type GateMetadataInput,
   type BuildSettings,
   buildSettingsDigest,
-} from '../../helpers';
-import { serverCalls } from '../../seams';
-import type { StagedGateRefusal } from './stagedGateRefusal';
+} from "../../helpers";
+import { serverCalls } from "../../seams";
+import type { StagedGateRefusal } from "./stagedGateRefusal";
 
 /** What the gate answered for every platform: the ones it refused, and the test each stored app build came from. */
 export type GateAnswers = {
@@ -63,15 +63,15 @@ export async function checkGate({
   teamId: string;
 }): Promise<GateAnswers> {
   reporting.addBreadcrumb({
-    category: 'api',
-    message: 'Calling checkStagedGate API',
+    category: "api",
+    message: "Calling checkStagedGate API",
     data: { teamId, projectIndex, platforms: platformsToTest },
-    level: 'info',
+    level: "info",
   });
 
   const refusals: StagedGateRefusal[] = [];
-  const storedBuildIndexOf: GateAnswers['storedBuildIndexOf'] = {};
-  const sameCodeBuildIndexOf: GateAnswers['sameCodeBuildIndexOf'] = {};
+  const storedBuildIndexOf: GateAnswers["storedBuildIndexOf"] = {};
+  const sameCodeBuildIndexOf: GateAnswers["sameCodeBuildIndexOf"] = {};
 
   try {
     for (const platform of platformsToTest) {
@@ -82,7 +82,7 @@ export async function checkGate({
       const { outcome, diff, storedBase, storedBuildIndex, sameCodeBuildIndex } =
         await serverCalls().checkStagedGate({
           token,
-          baseFingerprint: baseFingerprints[platform] ?? '',
+          baseFingerprint: baseFingerprints[platform] ?? "",
           buildSettingsDigest: buildSettingsDigest(buildSettings, platform),
           gateMetadata: gateMetadata(platform) as GateMetadata,
           platform,
@@ -101,10 +101,10 @@ export async function checkGate({
         });
 
       if (storedBuildIndex !== undefined) storedBuildIndexOf[platform] = storedBuildIndex;
-      if (typeof sameCodeBuildIndex === 'number') {
+      if (typeof sameCodeBuildIndex === "number") {
         sameCodeBuildIndexOf[platform] = sameCodeBuildIndex;
       }
-      if (outcome !== 'fast') {
+      if (outcome !== "fast") {
         refusals.push({ outcome, platform, diff, ...(storedBase ? { storedBase } : {}) });
       }
     }

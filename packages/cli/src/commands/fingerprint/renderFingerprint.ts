@@ -4,47 +4,47 @@
  * line (they are the values to compare) and shortened everywhere they merely
  * name a file, since a 64-character digest per file would bury the file.
  */
-import { PLATFORMS } from '../../constants';
-import type { FingerprintDelta, DeltaEntry } from './diffFingerprintDocuments';
-import type { FingerprintDocument } from './fingerprintDocument';
+import { PLATFORMS } from "../../constants";
+import type { FingerprintDelta, DeltaEntry } from "./diffFingerprintDocuments";
+import type { FingerprintDocument } from "./fingerprintDocument";
 
 /** Wide enough for `dependencies`, the longest layer name, plus a gap. */
 const LAYER_COLUMN_WIDTH = 14;
 
-const DELTA_MARK: Record<DeltaEntry['kind'], string> = {
-  added: '+',
-  removed: '-',
-  changed: '~',
+const DELTA_MARK: Record<DeltaEntry["kind"], string> = {
+  added: "+",
+  removed: "-",
+  changed: "~",
 };
 
 /** The reason the `js` layer has nothing to show when no bundle was supplied. */
 export const JS_NOT_COMPUTED_REASON =
-  'needs a module manifest; pass --bundle-dir <dir> written by `npx sherlo test --emit-bundle-dir`';
+  "needs a module manifest; pass --bundle-dir <dir> written by `npx sherlo test --emit-bundle-dir`";
 
 export function renderLayers(
   document: FingerprintDocument,
-  { verbose }: { verbose: boolean }
+  { verbose }: { verbose: boolean },
 ): string[] {
   const lines: string[] = [];
 
-  lines.push(layerLine('native', document.native.hash, document.native.reason));
+  lines.push(layerLine("native", document.native.hash, document.native.reason));
   if (verbose) {
     for (const source of document.native.sources) {
-      lines.push(`  ${source.type.padEnd(8)} ${source.id}  ${short(source.hash ?? 'excluded')}`);
+      lines.push(`  ${source.type.padEnd(8)} ${source.id}  ${short(source.hash ?? "excluded")}`);
     }
   }
 
-  lines.push(layerLine('dependencies', document.dependencies.hash));
+  lines.push(layerLine("dependencies", document.dependencies.hash));
   if (verbose) {
     lines.push(`  source   ${document.dependencies.source}`);
     for (const pkg of document.dependencies.packages ?? []) {
-      lines.push(`  package  ${pkg.name}@${pkg.versions.join(', ')}`);
+      lines.push(`  package  ${pkg.name}@${pkg.versions.join(", ")}`);
     }
   }
 
-  const jsPlatforms = Object.keys(document.js).sort() as (keyof FingerprintDocument['js'])[];
+  const jsPlatforms = Object.keys(document.js).sort() as (keyof FingerprintDocument["js"])[];
   if (jsPlatforms.length === 0) {
-    lines.push(layerLine('js', null, JS_NOT_COMPUTED_REASON));
+    lines.push(layerLine("js", null, JS_NOT_COMPUTED_REASON));
   }
   for (const platform of jsPlatforms) {
     const js = document.js[platform];
@@ -62,7 +62,7 @@ export function renderLayers(
     const base = document.base[platform];
     lines.push(layerLine(`base ${platform}`, base.hash, base.reason));
     if (verbose) {
-      lines.push(`  workflow ${base.workflow ?? 'unknown'}`);
+      lines.push(`  workflow ${base.workflow ?? "unknown"}`);
       for (const lockfile of base.lockfiles) {
         lines.push(`  lockfile ${lockfile.file}  ${short(lockfile.digest)}`);
       }
@@ -80,7 +80,7 @@ export function renderDelta(delta: FingerprintDelta): string[] {
 
   for (const layer of delta.layers) {
     lines.push(
-      `${layer.layer.padEnd(LAYER_COLUMN_WIDTH)}${layer.changed ? 'changed' : 'unchanged'}`
+      `${layer.layer.padEnd(LAYER_COLUMN_WIDTH)}${layer.changed ? "changed" : "unchanged"}`,
     );
     if (!layer.changed) continue;
 
@@ -101,19 +101,19 @@ export function renderDelta(delta: FingerprintDelta): string[] {
 }
 
 function layerLine(layer: string, hash: string | null, reason?: string): string {
-  const value = hash ?? `not computed (${reason ?? 'unknown reason'})`;
+  const value = hash ?? `not computed (${reason ?? "unknown reason"})`;
   return `${layer.padEnd(LAYER_COLUMN_WIDTH)}${value}`;
 }
 
 function entryDetail({ kind, name, before, after }: DeltaEntry): string {
-  if (kind === 'added') return after === undefined ? name : `${name} ${short(after)}`;
-  if (kind === 'removed') return before === undefined ? name : `${name} ${short(before)}`;
+  if (kind === "added") return after === undefined ? name : `${name} ${short(after)}`;
+  if (kind === "removed") return before === undefined ? name : `${name} ${short(before)}`;
   if (before === undefined || after === undefined) return name;
   return `${name} ${short(before)} -> ${short(after)}`;
 }
 
 function describeDigest(hash: string | null): string {
-  return hash === null ? 'not computed' : short(hash);
+  return hash === null ? "not computed" : short(hash);
 }
 
 /**

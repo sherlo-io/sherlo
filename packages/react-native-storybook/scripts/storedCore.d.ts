@@ -6,7 +6,7 @@ export function storageReaderWith(
   options?: {
     fetchFromNetwork?: (url: string) => Promise<Response>;
     pauseBetweenTriesMs?: number;
-  }
+  },
 ): ReadStoredFile;
 
 export function describeFailure(error: unknown): string;

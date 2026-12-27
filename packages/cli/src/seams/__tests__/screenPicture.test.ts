@@ -3,9 +3,9 @@
  * that scrolls is put into one picture. The phone is a fake `adb`, the clock is stopped, and every
  * picture is built in memory.
  */
-import { PNG } from 'pngjs';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { openOutsideWorld } from '../../__tests__/outsideWorld';
+import { PNG } from "pngjs";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { openOutsideWorld } from "../../__tests__/outsideWorld";
 import {
   endingOfStillScreen,
   lookAtScreen,
@@ -15,9 +15,9 @@ import {
   stitchScrollParts,
   waitForStillScreen,
   type ScrollApp,
-} from '..';
+} from "..";
 
-const ANDROID = { platform: 'android', serial: 'emulator-5554' } as const;
+const ANDROID = { platform: "android", serial: "emulator-5554" } as const;
 
 let world: Awaited<ReturnType<typeof openOutsideWorld>>;
 
@@ -31,18 +31,18 @@ afterEach(async () => {
 
 const nodeOf = (attributes: Record<string, string>) =>
   `<node ${Object.entries({
-    class: 'android.widget.TextView',
-    package: 'com.example.chat',
+    class: "android.widget.TextView",
+    package: "com.example.chat",
     ...attributes,
   })
     .map(([name, value]) => `${name}="${value}"`)
-    .join(' ')} />`;
-const dumpOf = (...nodes: string[]) => `<hierarchy rotation="0">${nodes.join('')}</hierarchy>`;
+    .join(" ")} />`;
+const dumpOf = (...nodes: string[]) => `<hierarchy rotation="0">${nodes.join("")}</hierarchy>`;
 const text = (words: string) => nodeOf({ text: words });
-const spinner = nodeOf({ class: 'android.widget.ProgressBar' });
+const spinner = nodeOf({ class: "android.widget.ProgressBar" });
 
 /** From now on the phone's screen dumps as this. */
-const shows = (dump: string) => world.programs.on('adb', { stdout: dump });
+const shows = (dump: string) => world.programs.on("adb", { stdout: dump });
 
 /** Waits for a still screen, moving the stopped clock a second each time the wait sleeps. */
 async function watch({
@@ -54,11 +54,11 @@ async function watch({
   bundleLoaded?: () => Promise<boolean>;
   giveUpAt?: number;
 } = {}) {
-  world.clock.freeze('2026-11-01T09:00:00.000Z');
+  world.clock.freeze("2026-11-01T09:00:00.000Z");
   const stop = new AbortController();
   let ended = false;
   const waiting = waitForStillScreen(ANDROID, STILL_LIMIT, stop.signal, bundleLoaded).finally(
-    () => (ended = true)
+    () => (ended = true),
   );
   for (let second = 1; !ended; second++) {
     while (!ended && vi.getTimerCount() === 0) {
@@ -72,19 +72,19 @@ async function watch({
   return waiting;
 }
 
-describe('a screen that sits still', () => {
-  it('a screen is still only after matching frames', async () => {
-    shows(dumpOf(text('Login')));
-    expect(await watch()).toMatchObject({ afterMs: 10_000, look: { words: ['Login'] } });
+describe("a screen that sits still", () => {
+  it("a screen is still only after matching frames", async () => {
+    shows(dumpOf(text("Login")));
+    expect(await watch()).toMatchObject({ afterMs: 10_000, look: { words: ["Login"] } });
 
     // One that changes starts its wait again from the change.
-    shows(dumpOf(text('Splash')));
+    shows(dumpOf(text("Splash")));
     const changed = await watch({
-      eachSecond: (second) => second === 2 && shows(dumpOf(text('Login'))),
+      eachSecond: (second) => second === 2 && shows(dumpOf(text("Login"))),
     });
     // One second of the first screen, then ten of the second.
     expect(changed?.afterMs).toBe(11_000);
-    expect(changed?.look.words).toEqual(['Login']);
+    expect(changed?.look.words).toEqual(["Login"]);
 
     // One that never stops changing is never still.
     const moving = await watch({
@@ -94,24 +94,24 @@ describe('a screen that sits still', () => {
     expect(moving).toBeUndefined();
   });
 
-  it('a progress indicator gets the longer limit', async () => {
-    shows(dumpOf(text('Loading'), spinner));
+  it("a progress indicator gets the longer limit", async () => {
+    shows(dumpOf(text("Loading"), spinner));
 
     expect((await watch())?.afterMs).toBe(20_000);
   });
 
-  it('a look that fails is tried again', async () => {
-    shows('ERROR: could not get idle state.');
+  it("a look that fails is tried again", async () => {
+    shows("ERROR: could not get idle state.");
 
     const still = await watch({
-      eachSecond: (second) => second === 3 && shows(dumpOf(text('Login'))),
+      eachSecond: (second) => second === 3 && shows(dumpOf(text("Login"))),
     });
 
-    expect(still?.look.words).toEqual(['Login']);
+    expect(still?.look.words).toEqual(["Login"]);
   });
 
-  it('the wait starts only once the app has loaded its code', async () => {
-    shows(dumpOf(text('Loading from the bundler')));
+  it("the wait starts only once the app has loaded its code", async () => {
+    shows(dumpOf(text("Loading from the bundler")));
     let loaded = false;
 
     const still = await watch({
@@ -121,51 +121,51 @@ describe('a screen that sits still', () => {
 
     // The four seconds of the bundler's own screen are not counted against the app.
     expect(still?.afterMs).toBe(10_000);
-    expect(Date.now() - new Date('2026-11-01T09:00:00.000Z').getTime()).toBeGreaterThanOrEqual(
-      14_000
+    expect(Date.now() - new Date("2026-11-01T09:00:00.000Z").getTime()).toBeGreaterThanOrEqual(
+      14_000,
     );
   });
 
-  it('an iOS simulator is not asked', async () => {
-    const iPhone = { platform: 'ios', udid: 'SIM-1' } as const;
+  it("an iOS simulator is not asked", async () => {
+    const iPhone = { platform: "ios", udid: "SIM-1" } as const;
 
     expect(
-      await waitForStillScreen(iPhone, STILL_LIMIT, new AbortController().signal)
+      await waitForStillScreen(iPhone, STILL_LIMIT, new AbortController().signal),
     ).toBeUndefined();
     expect(await lookAtScreen(iPhone)).toBeUndefined();
     expect(world.programs.calls()).toEqual([]);
   });
 
   it.each([
-    ['blank', dumpOf(nodeOf({ class: 'android.view.ViewGroup' })), 'blank', ['a blank screen']],
+    ["blank", dumpOf(nodeOf({ class: "android.view.ViewGroup" })), "blank", ["a blank screen"]],
     [
-      'covered by a permission dialog',
+      "covered by a permission dialog",
       dumpOf(
         nodeOf({
-          text: 'Allow Chat to access your location?',
-          package: 'com.google.android.permissioncontroller',
-        })
+          text: "Allow Chat to access your location?",
+          package: "com.google.android.permissioncontroller",
+        }),
       ),
-      'covered',
-      ['the location permission dialog'],
+      "covered",
+      ["the location permission dialog"],
     ],
     [
-      'drawn',
-      dumpOf(text('Login'), text('Email'), text('Password'), text('Next')),
-      'on-another-screen',
-      ['Login', 'Email', 'Password'],
+      "drawn",
+      dumpOf(text("Login"), text("Email"), text("Password"), text("Next")),
+      "on-another-screen",
+      ["Login", "Email", "Password"],
     ],
-  ])('blank and covered screens are told apart from a drawn one: %s', async (_, dump, kind, on) => {
+  ])("blank and covered screens are told apart from a drawn one: %s", async (_, dump, kind, on) => {
     shows(dump);
 
     const look = (await lookAtScreen(ANDROID))!;
-    const ending = endingOfStillScreen('chat--open', { afterMs: 10_000, look });
+    const ending = endingOfStillScreen("chat--open", { afterMs: 10_000, look });
 
     expect(ending.stop?.kind).toBe(kind);
     expect(ending.stayedOn).toEqual(on);
-    expect(ending.permission).toBe(kind === 'covered' ? 'location' : undefined);
-    expect(world.programs.calls('adb')[0].args.join(' ')).toBe(
-      '-s emulator-5554 shell uiautomator dump /dev/tty'
+    expect(ending.permission).toBe(kind === "covered" ? "location" : undefined);
+    expect(world.programs.calls("adb")[0].args.join(" ")).toBe(
+      "-s emulator-5554 shell uiautomator dump /dev/tty",
     );
   });
 });
@@ -217,22 +217,22 @@ function scene(pageHeight: number | undefined, drift = 0) {
   return { app, asked, shoot, settleMs: 0 };
 }
 
-describe('a screen that scrolls', () => {
+describe("a screen that scrolls", () => {
   it.each([
-    ['a page three screens tall', 300, 0, range(0, 300), undefined],
-    ['a page that does not scroll', undefined, 0, range(0, SCREEN), undefined],
-    ['takes that differ', 300, 7, range(0, SCREEN), 'takes-differ'],
+    ["a page three screens tall", 300, 0, range(0, 300), undefined],
+    ["a page that does not scroll", undefined, 0, range(0, SCREEN), undefined],
+    ["takes that differ", 300, 7, range(0, SCREEN), "takes-differ"],
   ])(
-    'scroll parts cover the list with no row repeated or missing: %s',
+    "scroll parts cover the list with no row repeated or missing: %s",
     async (_, pageHeight, drift, rows, firstScreenOnly) => {
       const whole = await shootWholeScroll(scene(pageHeight, drift));
 
       expect(rowsOf(whole.picture)).toEqual(rows);
       expect(whole.firstScreenOnly).toBe(firstScreenOnly);
-    }
+    },
   );
 
-  it('is moved half a screen at a time, and given up on when it stops moving', async () => {
+  it("is moved half a screen at a time, and given up on when it stops moving", async () => {
     const page = scene(300);
     await shootScrollParts(page);
     expect(page.asked).toEqual([50, 100, 150, 200]);
@@ -247,7 +247,7 @@ describe('a screen that scrolls', () => {
     expect(asks).toBe(3);
   });
 
-  it('keeps a pinned header and footer once', () => {
+  it("keeps a pinned header and footer once", () => {
     // Rows 1000+ are pinned above the scrolling area, rows 2000+ below it.
     const screen = (offset: number) =>
       pictureOfRows([
@@ -258,7 +258,7 @@ describe('a screen that scrolls', () => {
 
     const joined = stitchScrollParts(
       [0, 30, 60].map((offset, index) => ({ png: screen(offset), offset, index })),
-      { x: 0, y: 20, width: WIDTH, height: 60 }
+      { x: 0, y: 20, width: WIDTH, height: 60 },
     );
 
     expect(rowsOf(joined)).toEqual([...range(1000, 1020), ...range(20, 140), ...range(2000, 2020)]);

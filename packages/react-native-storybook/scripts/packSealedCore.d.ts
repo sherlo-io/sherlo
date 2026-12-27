@@ -1,5 +1,5 @@
 /** Types for packSealedCore.js. Not published: neither is the script. */
-import type { ReadStoredFile } from './storedCore';
+import type { ReadStoredFile } from "./storedCore";
 
 export const LAID_PATHS: ReadonlyArray<{ stored: string; inSdk: string }>;
 

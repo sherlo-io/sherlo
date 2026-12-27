@@ -6,9 +6,9 @@
  * Shared across every management command (`project create`, `project list`, `team create`,
  * `team list`) and setup, so the refusal for a missing login is written once.
  */
-import { throwError, getEndpointUrl } from '../../helpers';
-import { savedLogins, type SavedLogin } from '../../seams';
-import { LOGIN_COMMAND } from '../../constants';
+import { throwError, getEndpointUrl } from "../../helpers";
+import { savedLogins, type SavedLogin } from "../../seams";
+import { LOGIN_COMMAND } from "../../constants";
 
 function resolveLogin(thisCommand: string): SavedLogin {
   const savedLogin = savedLogins().read(getEndpointUrl());

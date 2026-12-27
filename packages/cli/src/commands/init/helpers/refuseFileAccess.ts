@@ -1,13 +1,13 @@
-import fs from 'fs';
-import path from 'path';
-import { getCwd } from '../../../seams';
-import { throwError, foldersUpToRoot } from '../../../helpers';
+import fs from "fs";
+import path from "path";
+import { getCwd } from "../../../seams";
+import { throwError, foldersUpToRoot } from "../../../helpers";
 import {
   renderFileAccessFailed,
   type FailedInitStep,
   renderFailedInitStepLine,
-} from '../../../render';
-import printLines from './printLines';
+} from "../../../render";
+import printLines from "./printLines";
 
 /**
  * A file of the app the system would not let setup read or write: a folder where the file goes, a
@@ -26,7 +26,7 @@ function refuseFileAccess({
   error,
 }: {
   failedStep: FailedInitStep | null;
-  access: 'read' | 'write';
+  access: "read" | "write";
   /** The file's full path. */
   file: string;
   error: unknown;
@@ -40,8 +40,8 @@ function refuseFileAccess({
       file: path.relative(getCwd(), file),
       cause: blocker
         ? { blocker }
-        : { reason: (error as Error).message.replace(/, \w+ '[^']*'$/, '') },
-    })
+        : { reason: (error as Error).message.replace(/, \w+ '[^']*'$/, "") },
+    }),
   );
 }
 
@@ -54,7 +54,7 @@ export default refuseFileAccess;
 export function refuseBlockedPath(file: string): void {
   if (!whatBlocks(file)) return;
   // A blocker was found, so refuseFileAccess names it and shows none of this error's words.
-  refuseFileAccess({ failedStep: null, access: 'write', file, error: new Error('blocked') });
+  refuseFileAccess({ failedStep: null, access: "write", file, error: new Error("blocked") });
 }
 
 /**

@@ -9,15 +9,15 @@
  *
  * Reading the files is the seam's job (./coverageScan); this file only reads text.
  */
-import { parse } from '@babel/parser';
-import type * as babel from '@babel/types';
-import path from 'path';
-import { parseBabelProgram, walkNodes } from '../helpers';
-import type { CoverageFindings, CoverageGap } from '../render';
-import type { SourceFile } from './sourceFile';
-import { isExcludedStory, isStoryFile } from './storyPropValues';
+import { parse } from "@babel/parser";
+import type * as babel from "@babel/types";
+import path from "path";
+import { parseBabelProgram, walkNodes } from "../helpers";
+import type { CoverageFindings, CoverageGap } from "../render";
+import type { SourceFile } from "./sourceFile";
+import { isExcludedStory, isStoryFile } from "./storyPropValues";
 
-const EXTENSIONS = ['.ts', '.tsx', '.js', '.jsx'];
+const EXTENSIONS = [".ts", ".tsx", ".js", ".jsx"];
 export const NOT_APP_CODE = /\.(test|spec)\.[jt]sx?$|\.d\.ts$/;
 
 /** Where one exported name lives: the file that declares it and the name it has there. */
@@ -43,7 +43,7 @@ export type ParsedFile = {
 /** The gaps the most files import first; the same count in name order, so a run repeats itself. */
 export function rankGaps(findings: CoverageFindings): CoverageFindings {
   const gaps = [...findings.gaps].sort(
-    (a, b) => b.importedBy - a.importedBy || a.name.localeCompare(b.name)
+    (a, b) => b.importedBy - a.importedBy || a.name.localeCompare(b.name),
   );
   return { ...findings, gaps };
 }
@@ -69,9 +69,9 @@ export function componentGaps(params: {
     for (const [name, { isComponent, label }] of file.own) {
       if (
         isComponent &&
-        file.path.endsWith('.tsx') &&
+        file.path.endsWith(".tsx") &&
         /^[A-Z]/.test(label) &&
-        !label.endsWith('Provider')
+        !label.endsWith("Provider")
       ) {
         components.set(key({ file: file.path, name }), { file: file.path, name: label });
       }
@@ -124,11 +124,11 @@ export function parseFile(file: SourceFile): ParsedFile | undefined {
   const local = new Map<string, boolean>(); // top-level binding -> is a component
   for (const statement of program.body) {
     const declaration = unwrapExport(statement);
-    if (declaration?.type === 'FunctionDeclaration' && declaration.id) {
+    if (declaration?.type === "FunctionDeclaration" && declaration.id) {
       local.set(declaration.id.name, returnsJsx(declaration, local));
-    } else if (declaration?.type === 'VariableDeclaration') {
+    } else if (declaration?.type === "VariableDeclaration") {
       for (const item of declaration.declarations) {
-        if (item.id.type === 'Identifier' && item.init) {
+        if (item.id.type === "Identifier" && item.init) {
           local.set(item.id.name, returnsJsx(item.init, local));
         }
       }
@@ -136,47 +136,47 @@ export function parseFile(file: SourceFile): ParsedFile | undefined {
   }
 
   const own = new Map<string, OwnExport>();
-  const reExports: ParsedFile['reExports'] = [];
-  const imports: ParsedFile['imports'] = [];
-  const baseName = path.basename(file.path).replace(/\..*$/, '');
+  const reExports: ParsedFile["reExports"] = [];
+  const imports: ParsedFile["imports"] = [];
+  const baseName = path.basename(file.path).replace(/\..*$/, "");
   const exportLocal = (name: string) =>
     own.set(name, { isComponent: local.get(name) ?? false, label: name });
 
   for (const statement of program.body) {
-    if (statement.type === 'ImportDeclaration') {
+    if (statement.type === "ImportDeclaration") {
       imports.push({
         source: statement.source.value,
         names: importedNames(statement),
         locals: statement.specifiers.map((specifier) => specifier.local.name),
       });
-    } else if (statement.type === 'ExportAllDeclaration') {
-      reExports.push({ outer: '*', source: statement.source.value, inner: '*' });
-    } else if (statement.type === 'ExportNamedDeclaration') {
+    } else if (statement.type === "ExportAllDeclaration") {
+      reExports.push({ outer: "*", source: statement.source.value, inner: "*" });
+    } else if (statement.type === "ExportNamedDeclaration") {
       for (const specifier of statement.specifiers) {
-        if (specifier.type !== 'ExportSpecifier') continue;
+        if (specifier.type !== "ExportSpecifier") continue;
         const inner = specifier.local.name;
         const outer = nameOf(specifier.exported);
         if (statement.source) reExports.push({ outer, source: statement.source.value, inner });
         else own.set(outer, { isComponent: local.get(inner) ?? false, label: outer });
       }
       const declaration = statement.declaration;
-      if (declaration?.type === 'FunctionDeclaration' && declaration.id) {
+      if (declaration?.type === "FunctionDeclaration" && declaration.id) {
         exportLocal(declaration.id.name);
-      } else if (declaration?.type === 'VariableDeclaration') {
+      } else if (declaration?.type === "VariableDeclaration") {
         for (const item of declaration.declarations) {
-          if (item.id.type === 'Identifier') exportLocal(item.id.name);
+          if (item.id.type === "Identifier") exportLocal(item.id.name);
         }
       }
-    } else if (statement.type === 'ExportDefaultDeclaration') {
+    } else if (statement.type === "ExportDefaultDeclaration") {
       const value = statement.declaration;
       // A default export is listed under the name it was written with, else its file's name.
       const label =
-        (value.type === 'FunctionDeclaration' && value.id?.name) ||
-        (value.type === 'Identifier' && value.name) ||
+        (value.type === "FunctionDeclaration" && value.id?.name) ||
+        (value.type === "Identifier" && value.name) ||
         baseName;
       const isComponent =
-        value.type === 'Identifier' ? (local.get(value.name) ?? false) : returnsJsx(value, local);
-      own.set('default', { isComponent, label });
+        value.type === "Identifier" ? (local.get(value.name) ?? false) : returnsJsx(value, local);
+      own.set("default", { isComponent, label });
     }
   }
   imports.push(...lazyRequires(program));
@@ -189,18 +189,18 @@ export function parseFile(file: SourceFile): ParsedFile | undefined {
  * but it is the screen passed as a value, so each such read is recorded as a lazy import of the
  * member it takes; the re-export walk then carries it from the index file to the screen.
  */
-function lazyRequires(root: unknown): ParsedFile['imports'] {
-  const found: ParsedFile['imports'] = [];
+function lazyRequires(root: unknown): ParsedFile["imports"] {
+  const found: ParsedFile["imports"] = [];
   walkNodes(root, (node) => {
-    if (node.type !== 'MemberExpression' || node.computed) return;
+    if (node.type !== "MemberExpression" || node.computed) return;
     const { object, property } = node;
     if (
-      property.type === 'Identifier' &&
-      object.type === 'CallExpression' &&
-      object.callee.type === 'Identifier' &&
-      object.callee.name === 'require' &&
+      property.type === "Identifier" &&
+      object.type === "CallExpression" &&
+      object.callee.type === "Identifier" &&
+      object.callee.name === "require" &&
       object.arguments.length === 1 &&
-      object.arguments[0].type === 'StringLiteral'
+      object.arguments[0].type === "StringLiteral"
     ) {
       found.push({
         source: object.arguments[0].value,
@@ -214,33 +214,33 @@ function lazyRequires(root: unknown): ParsedFile['imports'] {
 }
 
 function unwrapExport(statement: babel.Statement): babel.Statement | babel.Declaration | undefined {
-  if (statement.type === 'ExportNamedDeclaration') return statement.declaration ?? undefined;
+  if (statement.type === "ExportNamedDeclaration") return statement.declaration ?? undefined;
   return statement;
 }
 
 function nameOf(node: babel.Identifier | babel.StringLiteral): string {
-  return node.type === 'Identifier' ? node.name : node.value;
+  return node.type === "Identifier" ? node.name : node.value;
 }
 
 function importedNames(statement: babel.ImportDeclaration): string[] {
   return statement.specifiers.map((specifier) => {
-    if (specifier.type === 'ImportDefaultSpecifier') return 'default';
-    if (specifier.type === 'ImportNamespaceSpecifier') return '*';
+    if (specifier.type === "ImportDefaultSpecifier") return "default";
+    if (specifier.type === "ImportNamespaceSpecifier") return "*";
     return nameOf(specifier.imported);
   });
 }
 
 /** True when the value is a function, `memo(...)` or `forwardRef(...)` that returns JSX. */
 function returnsJsx(value: babel.Node, local: Map<string, boolean>): boolean {
-  if (value.type === 'FunctionDeclaration') return hasJsx(value.body);
-  if (value.type === 'ArrowFunctionExpression' || value.type === 'FunctionExpression') {
+  if (value.type === "FunctionDeclaration") return hasJsx(value.body);
+  if (value.type === "ArrowFunctionExpression" || value.type === "FunctionExpression") {
     return hasJsx(value.body);
   }
-  if (value.type === 'CallExpression') {
-    const callee = value.callee.type === 'MemberExpression' ? value.callee.property : value.callee;
-    if (callee.type !== 'Identifier' || !['memo', 'forwardRef'].includes(callee.name)) return false;
+  if (value.type === "CallExpression") {
+    const callee = value.callee.type === "MemberExpression" ? value.callee.property : value.callee;
+    if (callee.type !== "Identifier" || !["memo", "forwardRef"].includes(callee.name)) return false;
     const [inner] = value.arguments;
-    if (inner?.type === 'Identifier') return local.get(inner.name) ?? false;
+    if (inner?.type === "Identifier") return local.get(inner.name) ?? false;
     return inner !== undefined && returnsJsx(inner, local);
   }
   return false;
@@ -249,7 +249,7 @@ function returnsJsx(value: babel.Node, local: Map<string, boolean>): boolean {
 export function hasJsx(node: unknown): boolean {
   let found = false;
   walkNodes(node, (visited) => {
-    if (visited.type === 'JSXElement' || visited.type === 'JSXFragment') found = true;
+    if (visited.type === "JSXElement" || visited.type === "JSXFragment") found = true;
   });
   return found;
 }
@@ -261,7 +261,7 @@ export function hasJsx(node: unknown): boolean {
 /** `(fromFile, source) -> the app file the import points at`, from relative paths, baseUrl and paths. */
 export function makeResolver(files: Set<string>, tsconfig?: string) {
   const options = tsconfig ? compilerOptions(tsconfig) : {};
-  const baseUrl = typeof options.baseUrl === 'string' ? options.baseUrl : undefined;
+  const baseUrl = typeof options.baseUrl === "string" ? options.baseUrl : undefined;
   const aliases = Object.entries((options.paths as Record<string, string[]>) ?? {});
 
   function find(base: string): string | undefined {
@@ -274,18 +274,18 @@ export function makeResolver(files: Set<string>, tsconfig?: string) {
   }
 
   return (from: string, source: string): string | undefined => {
-    if (source.startsWith('.')) return find(path.posix.join(path.posix.dirname(from), source));
+    if (source.startsWith(".")) return find(path.posix.join(path.posix.dirname(from), source));
 
     for (const [pattern, targets] of aliases) {
-      const star = pattern.indexOf('*');
+      const star = pattern.indexOf("*");
       const prefix = star < 0 ? pattern : pattern.slice(0, star);
-      const suffix = star < 0 ? '' : pattern.slice(star + 1);
+      const suffix = star < 0 ? "" : pattern.slice(star + 1);
       const fits =
         star < 0 ? source === pattern : source.startsWith(prefix) && source.endsWith(suffix);
       if (!fits) continue;
       const rest = source.slice(prefix.length, source.length - suffix.length);
       for (const target of targets) {
-        const found = find(path.posix.join(baseUrl ?? '.', target.replace('*', rest)));
+        const found = find(path.posix.join(baseUrl ?? ".", target.replace("*", rest)));
         if (found) return found;
       }
     }
@@ -305,34 +305,34 @@ function compilerOptions(text: string): Record<string, unknown> {
 }
 
 function parseJson(text: string): babel.Node {
-  const file = parse(`(${text})`, { sourceType: 'script' });
+  const file = parse(`(${text})`, { sourceType: "script" });
   return (file.program.body[0] as babel.ExpressionStatement).expression;
 }
 
 function toValue(node: babel.Node): unknown {
-  if (node.type === 'ObjectExpression') {
+  if (node.type === "ObjectExpression") {
     return Object.fromEntries(
       node.properties.flatMap((property) =>
-        property.type === 'ObjectProperty'
+        property.type === "ObjectProperty"
           ? [
               [
                 nameOf(property.key as babel.Identifier | babel.StringLiteral),
                 toValue(property.value),
               ],
             ]
-          : []
-      )
+          : [],
+      ),
     );
   }
-  if (node.type === 'ArrayExpression') return node.elements.map((e) => (e ? toValue(e) : null));
-  if (node.type === 'StringLiteral' || node.type === 'BooleanLiteral') return node.value;
+  if (node.type === "ArrayExpression") return node.elements.map((e) => (e ? toValue(e) : null));
+  if (node.type === "StringLiteral" || node.type === "BooleanLiteral") return node.value;
   return undefined;
 }
 
 /** What each import takes, followed through barrels only; exported is one name of one file. */
 export function makeExports(
   parsed: Map<string, ParsedFile>,
-  resolve: (from: string, source: string) => string | undefined
+  resolve: (from: string, source: string) => string | undefined,
 ) {
   function imported(file: ParsedFile): Export[] {
     return file.imports.flatMap(({ source, names }) => {
@@ -347,13 +347,13 @@ export function makeExports(
     if (!found || seen.has(visit)) return [];
     seen.add(visit);
 
-    const own = name === '*' ? [...found.own.keys()] : found.own.has(name) ? [name] : [];
+    const own = name === "*" ? [...found.own.keys()] : found.own.has(name) ? [name] : [];
     const direct = own.map((ownName) => ({ file, name: ownName }));
     const through = found.reExports
-      .filter((reExport) => reExport.outer === '*' || name === '*' || reExport.outer === name)
+      .filter((reExport) => reExport.outer === "*" || name === "*" || reExport.outer === name)
       .flatMap((reExport) => {
         const target = resolve(file, reExport.source);
-        const inner = reExport.outer === '*' ? name : reExport.inner;
+        const inner = reExport.outer === "*" ? name : reExport.inner;
         return target ? exported(target, inner, seen) : [];
       });
     return [...direct, ...through];

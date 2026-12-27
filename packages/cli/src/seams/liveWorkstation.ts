@@ -2,22 +2,22 @@
  * THE LIVE HALF OF THE WORKSTATION SEAM (./workstation): the shipped answers. The package manager
  * really runs, and the keyboard is really read.
  */
-import { execFile } from 'child_process';
-import { createRequire } from 'module';
-import path from 'path';
-import { runningAgent } from './runningAgent';
-import { version as cliVersion } from '../../package.json';
-import { hasCoreVersion, runExpoConfig, runShellCommand } from '../helpers';
+import { execFile } from "child_process";
+import { createRequire } from "module";
+import path from "path";
+import { runningAgent } from "./runningAgent";
+import { version as cliVersion } from "../../package.json";
+import { hasCoreVersion, runExpoConfig, runShellCommand } from "../helpers";
 import {
   decideScenesForProject,
   rememberedAgentSkillsFlag,
   rememberedScenesFlag,
   settleTeamFlags,
-} from './scenesFlag';
-import type { Workstation } from './workstationType';
-import { readAsyncStorageRelease } from './asyncStorageRelease';
-import { runInstall } from './liveInstall';
-import { installStorybookOnDisk } from './liveStorybookInstall';
+} from "./scenesFlag";
+import type { Workstation } from "./workstationType";
+import { readAsyncStorageRelease } from "./asyncStorageRelease";
+import { runInstall } from "./liveInstall";
+import { installStorybookOnDisk } from "./liveStorybookInstall";
 
 /** A package manager's setting or version prints at once; past this it is read as none. */
 const SETTING_READ_TIME_LIMIT_MS = 10_000;
@@ -26,7 +26,7 @@ const SETTING_READ_TIME_LIMIT_MS = 10_000;
 async function readSetting(
   command: string,
   projectRoot: string,
-  isValid: (printed: string) => boolean
+  isValid: (printed: string) => boolean,
 ): Promise<string | null> {
   const printed = await runShellCommand({
     command,
@@ -64,7 +64,7 @@ export const liveWorkstation: Workstation = {
   // `--` so a host starting with `-` is never read as an option.
   readSshHostName: (host) =>
     new Promise((resolve) => {
-      execFile('ssh', ['-G', '--', host], { timeout: 5000 }, (error, stdout) => {
+      execFile("ssh", ["-G", "--", host], { timeout: 5000 }, (error, stdout) => {
         resolve(error ? null : (/^hostname (\S+)$/m.exec(stdout)?.[1] ?? null));
       });
     }),
@@ -72,16 +72,16 @@ export const liveWorkstation: Workstation = {
   // `yarn config get npmMinimalAgeGate` prints the setting in minutes; null when Yarn fails or
   // prints no number.
   readYarnAgeGateMinutes: async (projectRoot) => {
-    const printed = await readSetting('yarn config get npmMinimalAgeGate', projectRoot, (text) =>
-      /^\d+$/.test(text)
+    const printed = await readSetting("yarn config get npmMinimalAgeGate", projectRoot, (text) =>
+      /^\d+$/.test(text),
     );
     return printed === null ? null : Number(printed);
   },
 
-  readPnpmVersion: (folder) => readSetting('pnpm --version', folder, hasCoreVersion),
+  readPnpmVersion: (folder) => readSetting("pnpm --version", folder, hasCoreVersion),
 
   storybookLoader: (projectRoot) =>
-    createRequire(path.join(projectRoot, 'package.json'))('storybook/internal/common'),
+    createRequire(path.join(projectRoot, "package.json"))("storybook/internal/common"),
 
   readExpoConfig: runExpoConfig,
 

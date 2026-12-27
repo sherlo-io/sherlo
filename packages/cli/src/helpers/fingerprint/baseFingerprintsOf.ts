@@ -1,10 +1,10 @@
-import type { Platform } from '@sherlo/api-types';
-import type { BaseFingerprints } from './baseFingerprint';
+import type { Platform } from "@sherlo/api-types";
+import type { BaseFingerprints } from "./baseFingerprint";
 
 /** The hash of each of `platforms` whose base fingerprint could be computed. */
 export function baseFingerprintsOf(
   fingerprints: BaseFingerprints,
-  platforms: Platform[]
+  platforms: Platform[],
 ): Partial<Record<Platform, string>> {
   const hashes: Partial<Record<Platform, string>> = {};
   for (const platform of platforms) {

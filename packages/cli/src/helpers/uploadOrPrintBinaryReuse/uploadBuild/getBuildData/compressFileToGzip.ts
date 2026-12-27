@@ -1,5 +1,5 @@
-import fs from 'fs';
-import zlib from 'zlib';
+import fs from "fs";
+import zlib from "zlib";
 
 async function compressFileToGzip(filePath: string): Promise<Buffer> {
   const fileContent = await fs.promises.readFile(filePath);

@@ -5,12 +5,12 @@
  * for in a package.json; else the newest long-term-support major that `engines.node` allows; else
  * nothing, and the workflow keeps its own default.
  */
-import fs from 'fs';
-import path from 'path';
-import { toPosixPath, readProjectJson } from '../../../helpers';
-import type { NodeSetup } from '../../../render';
+import fs from "fs";
+import path from "path";
+import { toPosixPath, readProjectJson } from "../../../helpers";
+import type { NodeSetup } from "../../../render";
 
-const NODE_PIN_FILES = ['.nvmrc', '.node-version'];
+const NODE_PIN_FILES = [".nvmrc", ".node-version"];
 
 /** The long-term-support majors setup-node serves, newest first. */
 const LTS_MAJORS = [24, 22, 20, 18];
@@ -31,7 +31,7 @@ export function readNodeSetup(place: AppPlace): NodeSetup | undefined {
     }
   }
 
-  const packageJsons = folders.map((folder) => readProjectJson(folder, 'package.json'));
+  const packageJsons = folders.map((folder) => readProjectJson(folder, "package.json"));
   for (const packageJson of packageJsons) {
     const major = majorOf(packageJson?.volta?.node) ?? majorOf(devEnginesNode(packageJson));
     if (major !== undefined) return { version: major };
@@ -39,7 +39,7 @@ export function readNodeSetup(place: AppPlace): NodeSetup | undefined {
   for (const packageJson of packageJsons) {
     const range = packageJson?.engines?.node;
     const major =
-      typeof range === 'string' ? LTS_MAJORS.find((lts) => majorIsInRange(lts, range)) : undefined;
+      typeof range === "string" ? LTS_MAJORS.find((lts) => majorIsInRange(lts, range)) : undefined;
     if (major !== undefined) return { version: major };
   }
   return undefined;
@@ -49,12 +49,12 @@ export function readNodeSetup(place: AppPlace): NodeSetup | undefined {
 function devEnginesNode(packageJson: any): unknown {
   const runtime = packageJson?.devEngines?.runtime;
   const runtimes: any[] = Array.isArray(runtime) ? runtime : [runtime];
-  return runtimes.find((entry) => entry?.name === 'node')?.version;
+  return runtimes.find((entry) => entry?.name === "node")?.version;
 }
 
 /** The major of a version a person wrote (`20.11.0`, `^20`, `>=20.1`), undefined for anything else. */
 function majorOf(version: unknown): number | undefined {
-  const major = typeof version === 'string' ? /\d+/.exec(version)?.[0] : undefined;
+  const major = typeof version === "string" ? /\d+/.exec(version)?.[0] : undefined;
   return major === undefined ? undefined : Number(major);
 }
 
@@ -64,24 +64,24 @@ function majorOf(version: unknown): number | undefined {
  * minor and patch of a bound are not compared, as one major serves every minor setup-node offers.
  */
 function majorIsInRange(major: number, range: string): boolean {
-  const withoutHyphens = range.replace(/(\S+)\s+-\s+(\S+)/g, '>=$1 <=$2');
+  const withoutHyphens = range.replace(/(\S+)\s+-\s+(\S+)/g, ">=$1 <=$2");
   // A comparison sign then spaces binds to the version after it, as npm reads `>= 22.11.0`.
-  const withoutSpaces = withoutHyphens.replace(/(>=|<=|>|<|=|\^|~)\s+/g, '$1');
-  return withoutSpaces.split('||').some((alternative) =>
+  const withoutSpaces = withoutHyphens.replace(/(>=|<=|>|<|=|\^|~)\s+/g, "$1");
+  return withoutSpaces.split("||").some((alternative) =>
     alternative
       .trim()
       .split(/\s+/)
       .every((comparator) => {
         const parts = /^(>=|<=|>|<|=|\^|~)?v?(\d+|x|\*)?(\.[^\s]*)?$/.exec(comparator);
-        if (!parts || parts[2] === undefined || parts[2] === 'x' || parts[2] === '*') return true;
-        const [, comparison = '', named, rest] = parts;
+        if (!parts || parts[2] === undefined || parts[2] === "x" || parts[2] === "*") return true;
+        const [, comparison = "", named, rest] = parts;
         const bound = Number(named);
         const namesMore = rest !== undefined && /\d/.test(rest);
-        if (comparison === '>=') return major >= bound;
-        if (comparison === '>') return namesMore ? major >= bound : major > bound;
-        if (comparison === '<=') return major <= bound;
-        if (comparison === '<') return namesMore ? major <= bound : major < bound;
+        if (comparison === ">=") return major >= bound;
+        if (comparison === ">") return namesMore ? major >= bound : major > bound;
+        if (comparison === "<=") return major <= bound;
+        if (comparison === "<") return namesMore ? major <= bound : major < bound;
         return major === bound;
-      })
+      }),
   );
 }

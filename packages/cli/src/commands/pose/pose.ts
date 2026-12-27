@@ -34,12 +34,12 @@
  * That is what lets the shipped code keep running into its own catch blocks without a single one
  * of them reaching a screen the real run would not have shown.
  */
-import fs from 'fs';
-import readline from 'readline';
-import { Console } from 'console';
-import { Writable } from 'stream';
-import chalk from 'chalk';
-import type { Command } from 'commander';
+import fs from "fs";
+import readline from "readline";
+import { Console } from "console";
+import { Writable } from "stream";
+import chalk from "chalk";
+import type { Command } from "commander";
 import {
   installProjectFiles,
   posedProjectFiles,
@@ -70,9 +70,9 @@ import {
   installSavedLogins,
   posedSavedLogins,
   type CommandPose,
-} from '../../seams';
-import { formatRefusals } from './poseProblems';
-import { readPoseDocument } from './readPose';
+} from "../../seams";
+import { formatRefusals } from "./poseProblems";
+import { readPoseDocument } from "./readPose";
 import {
   answeringAfterTheWait,
   holdTheRedrawsStill,
@@ -80,10 +80,10 @@ import {
   playingTheClock,
   writePlayCast,
   type PlayChunk,
-} from './playClock';
-import { maskScreen } from './maskScreen';
-import { flagValue, exitAfterOutput } from '../../helpers';
-import resolveConfigPath from '../shared/getValidatedCommandParams/getNormalizedConfig/resolveConfigPath';
+} from "./playClock";
+import { maskScreen } from "./maskScreen";
+import { flagValue, exitAfterOutput } from "../../helpers";
+import resolveConfigPath from "../shared/getValidatedCommandParams/getNormalizedConfig/resolveConfigPath";
 
 /**
  * The width a posed screen is drawn at.
@@ -153,7 +153,7 @@ export type PoseOptions = {
 export async function runPoseWith(
   start: CommandLine,
   commandPose: CommandPose,
-  { terminal, play, addMoreCommands }: PoseOptions = { terminal: true }
+  { terminal, play, addMoreCommands }: PoseOptions = { terminal: true },
 ): Promise<PosedScreen> {
   const playClock = play !== undefined ? playingTheClock() : undefined;
   const files = posedProjectFiles(commandPose.files, commandPose.workingFolder);
@@ -171,7 +171,7 @@ export async function runPoseWith(
   };
   const api = answeringAfterTheWait(
     posedServerCalls(commandPose.api, commandPose.stopsWhileWaiting ? stopTheRun : undefined),
-    playClock?.clock
+    playClock?.clock,
   );
   const world = posedSurroundings({
     env: commandPose.env,
@@ -186,7 +186,7 @@ export async function runPoseWith(
   const app = posedLetterbox(commandPose.letterbox);
   const socket = posedCaptureSocket(
     commandPose.capture,
-    commandPose.stopsWhileWaiting ? stopTheRun : undefined
+    commandPose.stopsWhileWaiting ? stopTheRun : undefined,
   );
   const scan = posedCoverageScan(commandPose.coverage);
   const loginBrowser = posedBrowser(commandPose.browser);
@@ -280,9 +280,9 @@ export async function runPoseWith(
 export async function poseWith(
   start: CommandLine,
   documentPath: string,
-  options: PoseOptions
+  options: PoseOptions,
 ): Promise<void> {
-  const document = documentPath === '-' ? readStdin() : fs.readFileSync(documentPath, 'utf8');
+  const document = documentPath === "-" ? readStdin() : fs.readFileSync(documentPath, "utf8");
 
   const posed = readPoseDocument(document);
   const { screen, exitCode, refusals, chunks } = await runPoseWith(start, posed, options);
@@ -310,7 +310,7 @@ class ExitSignal extends Error {
 
   constructor(code: number) {
     super(`the posed command exited with ${code}`);
-    this.name = 'ExitSignal';
+    this.name = "ExitSignal";
     this.code = code;
     // The shipped catch blocks report what they could not handle; a posed exit is not that.
     Object.assign(this, { skipReporting: true });
@@ -366,7 +366,7 @@ function captureBothStreams({
   const collector = () => {
     const stream = new Writable({
       write(chunk, _encoding, callback) {
-        collect(chunk.toString('utf8'));
+        collect(chunk.toString("utf8"));
         callback();
       },
     }) as Writable & { isTTY: boolean; columns: number | undefined };
@@ -384,16 +384,16 @@ function captureBothStreams({
   // subtly changed - an own property where there was none, and a different function object.
   const realWrites = [process.stdout, process.stderr].map((stream) => ({
     stream,
-    descriptor: Object.getOwnPropertyDescriptor(stream, 'write'),
+    descriptor: Object.getOwnPropertyDescriptor(stream, "write"),
   }));
   const restoreTerminal = terminal ? pretendTheStreamsAreATerminal() : pretendTheStreamsAreAPipe();
 
   const capturingWrite = (chunk: unknown, ...rest: unknown[]): boolean => {
-    collect(typeof chunk === 'string' ? chunk : Buffer.from(chunk as Uint8Array).toString('utf8'));
+    collect(typeof chunk === "string" ? chunk : Buffer.from(chunk as Uint8Array).toString("utf8"));
 
     // `write` takes an optional callback in either argument position; a caller that passed one is
     // waiting for it.
-    const callback = rest.find((argument) => typeof argument === 'function');
+    const callback = rest.find((argument) => typeof argument === "function");
     if (callback) (callback as () => void)();
 
     return true;
@@ -412,11 +412,11 @@ function captureBothStreams({
 
   return {
     chunks: () => timed,
-    screen: () => written.join(''),
+    screen: () => written.join(""),
     exitCode: () => firstExitCode,
     restore: () => {
       globalThis.console = realConsole;
-      for (const { stream, descriptor } of realWrites) restoreProperty(stream, 'write', descriptor);
+      for (const { stream, descriptor } of realWrites) restoreProperty(stream, "write", descriptor);
       process.exit = realExit;
       restoreTerminal();
     },
@@ -476,7 +476,7 @@ function pretendTheStreamsAreAPipe(): () => void {
 
 /** Put `answers` on both process streams for the length of the run; the returned function puts back what was there. */
 function answerForBothStreams(
-  answers: (stream: NodeJS.WriteStream) => Record<string, unknown>
+  answers: (stream: NodeJS.WriteStream) => Record<string, unknown>,
 ): () => void {
   const previous = [process.stdout, process.stderr].map((stream) => {
     const answersForThisStream = answers(stream);
@@ -506,7 +506,7 @@ function answerForBothStreams(
 function restoreProperty(
   host: object,
   name: string,
-  descriptor: PropertyDescriptor | undefined
+  descriptor: PropertyDescriptor | undefined,
 ): void {
   if (descriptor) Object.defineProperty(host, name, descriptor);
   else delete (host as Record<string, unknown>)[name];
@@ -515,7 +515,7 @@ function restoreProperty(
 /** The command line the routing parses: this tool's own name, then the pose's words. */
 function installArgv(argv: string[]): () => void {
   const previous = process.argv;
-  process.argv = [previous[0], 'sherlo', ...argv];
+  process.argv = [previous[0], "sherlo", ...argv];
   return () => {
     process.argv = previous;
   };
@@ -538,7 +538,7 @@ function setColour(level: 0 | 1): () => void {
  */
 function colourOnAPipe(env: Record<string, string>): 0 | 1 {
   const forced = env.FORCE_COLOR;
-  if (forced === undefined || forced === '0' || forced === 'false') return 0;
+  if (forced === undefined || forced === "0" || forced === "false") return 0;
   return 1;
 }
 
@@ -558,7 +558,7 @@ function colourOnAPipe(env: Record<string, string>): 0 | 1 {
 export function applyMasks(
   screen: string,
   commandPose: CommandPose,
-  machineOnly: { root: string; configPath: string; signedInAddresses?: string[] }
+  machineOnly: { root: string; configPath: string; signedInAddresses?: string[] },
 ): string {
   let masked = maskScreen(screen, {
     projectRoot: machineOnly.root,
@@ -588,18 +588,18 @@ function teamIdsTheRunKnew(commandPose: CommandPose): string[] {
       team?: { id?: string };
       teams?: Array<{ id?: string }>;
     } | null;
-    const created = scripted.call === 'createTeam' ? answer?.id : undefined;
+    const created = scripted.call === "createTeam" ? answer?.id : undefined;
     return [asked, created, answer?.team?.id, ...(answer?.teams ?? []).map((team) => team.id)];
   });
   const fromCommandLine = commandPose.argv.flatMap((arg, at, argv) => {
-    const typed = arg.includes('=') ? arg.slice(arg.indexOf('=') + 1) : argv[at + 1];
-    if (arg === '--team' || arg.startsWith('--team=')) return [typed];
-    if (arg === '--project' || arg.startsWith('--project=')) return [typed?.split('/')[0]];
+    const typed = arg.includes("=") ? arg.slice(arg.indexOf("=") + 1) : argv[at + 1];
+    if (arg === "--team" || arg.startsWith("--team=")) return [typed];
+    if (arg === "--project" || arg.startsWith("--project=")) return [typed?.split("/")[0]];
     return [];
   });
 
   return [...new Set([...fromServer, ...fromCommandLine])].filter(
-    (teamId): teamId is string => typeof teamId === 'string' && teamId !== ''
+    (teamId): teamId is string => typeof teamId === "string" && teamId !== "",
   );
 }
 
@@ -613,12 +613,12 @@ function teamIdsTheRunKnew(commandPose: CommandPose): string[] {
  */
 export function resolvedConfigPath(argv: string[]): string {
   return resolveConfigPath({
-    projectRoot: flagValue(argv, 'projectRoot'),
-    config: flagValue(argv, 'config'),
+    projectRoot: flagValue(argv, "projectRoot"),
+    config: flagValue(argv, "config"),
   });
 }
 
 /** Read the whole of stdin, for `sherlo pose -`. */
 function readStdin(): string {
-  return fs.readFileSync(0, 'utf8');
+  return fs.readFileSync(0, "utf8");
 }

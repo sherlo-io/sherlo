@@ -1,4 +1,4 @@
-import path from 'path';
+import path from "path";
 
 /**
  * The folder and each folder above it, nearest first, the disk's root last. A search that walks up

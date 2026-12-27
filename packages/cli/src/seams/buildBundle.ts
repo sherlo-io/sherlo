@@ -8,12 +8,12 @@
  * and constructs the per-platform GateMetadataInput that the openBuild
  * resolver compares against the registered base.
  */
-import crypto from 'crypto';
-import fs from 'fs';
-import path from 'path';
-import { exec } from 'child_process';
-import { Platform } from '@sherlo/api-types';
-import { HBC_MAGIC, deriveEngineClass, parseExpoUpdatesEnabledFromPlist } from './gateMetadata';
+import crypto from "crypto";
+import fs from "fs";
+import path from "path";
+import { exec } from "child_process";
+import { Platform } from "@sherlo/api-types";
+import { HBC_MAGIC, deriveEngineClass, parseExpoUpdatesEnabledFromPlist } from "./gateMetadata";
 import {
   type GateMetadataInput,
   type BundleFormat,
@@ -23,17 +23,17 @@ import {
   readProjectJson,
   getSizeInMB,
   type BuildSettings,
-} from '../helpers';
-import getPackageVersion from './getPackageVersion';
-import { buildEnvironment } from './appBuilder';
-import { readBundledSdkProtocolVersion } from './readBundledSdkProtocolVersion';
-import { makeProjectSherloFolder } from './projectSherloFolder';
-import { BUNDLER_SETUP_ERROR_LINE, BUNDLER_SETUP_ERROR_MARKERS } from '../constants';
+} from "../helpers";
+import getPackageVersion from "./getPackageVersion";
+import { buildEnvironment } from "./appBuilder";
+import { readBundledSdkProtocolVersion } from "./readBundledSdkProtocolVersion";
+import { makeProjectSherloFolder } from "./projectSherloFolder";
+import { BUNDLER_SETUP_ERROR_LINE, BUNDLER_SETUP_ERROR_MARKERS } from "../constants";
 import {
   deleteModuleManifestSidecar,
   readValidatedModuleManifest,
   type ValidatedModuleManifest,
-} from './readModuleManifest';
+} from "./readModuleManifest";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -55,7 +55,7 @@ export type BundleResult = {
   /** Sorted list of relative asset paths/names for gateMetadata.assetInventory. */
   assetInventory: string[];
   /** Which bundler was used. */
-  bundler: 'expo' | 'rn';
+  bundler: "expo" | "rn";
   /**
    * The validated module-manifest sidecar the serializer emitted for THIS build
    * (it feeds Diff Scope), or undefined when none was produced / it was invalid.
@@ -73,7 +73,7 @@ export type BundleResult = {
 const BUNDLE_SNIFF_BYTES = 12;
 
 /** Minimum React Native version for staged uploads. */
-const MIN_RN_VERSION = '0.71.0';
+const MIN_RN_VERSION = "0.71.0";
 
 /** Minimum Expo SDK version for staged uploads. */
 const MIN_EXPO_SDK = 50;
@@ -102,12 +102,12 @@ export async function buildBundleForPlatform({
   // 0. Version-floor refusal - guard before we shell out to a bundler
   //    that might not exist in ancient projects.
   // ------------------------------------------------------------------
-  const rnVersion = getPackageVersion('react-native');
+  const rnVersion = getPackageVersion("react-native");
   if (rnVersion && !isVersionGte(rnVersion, MIN_RN_VERSION)) {
     throw new Error(
       `React Native ${rnVersion} is below the minimum version ` +
         `(${MIN_RN_VERSION}) required for staged uploads.\n\n` +
-        'Upgrade react-native or use a full build instead.'
+        "Upgrade react-native or use a full build instead.",
     );
   }
 
@@ -116,7 +116,7 @@ export async function buildBundleForPlatform({
     throw new Error(
       `Expo SDK ${expoSdkVersion} is below the minimum version ` +
         `(${MIN_EXPO_SDK}) required for staged uploads.\n\n` +
-        'Upgrade expo or use a full build instead.'
+        "Upgrade expo or use a full build instead.",
     );
   }
 
@@ -125,16 +125,16 @@ export async function buildBundleForPlatform({
   //    expo export:embed blindly on bare-RN projects (triggers an
   //    interactive expo install and breaks the bare-RN fixture AC).
   // ------------------------------------------------------------------
-  let projectType: 'expo' | 'rn';
+  let projectType: "expo" | "rn";
   try {
     projectType = detectBundler(projectRoot);
   } catch {
     // detectBundler throws when it can't determine the project type.
     // Fall back to checking for expo in dependencies.
-    projectType = dependsOnExpo(projectRoot) ? 'expo' : 'rn';
+    projectType = dependsOnExpo(projectRoot) ? "expo" : "rn";
   }
 
-  const cacheDir = path.join(makeProjectSherloFolder(projectRoot), 'bundled');
+  const cacheDir = path.join(makeProjectSherloFolder(projectRoot), "bundled");
   fs.mkdirSync(cacheDir, { recursive: true });
 
   const entryFile = findEntryFile(projectRoot);
@@ -203,7 +203,7 @@ export function inspectBundleArtifacts({
 }: {
   bundlePath: string;
   assetsDest?: string;
-  bundler: 'expo' | 'rn';
+  bundler: "expo" | "rn";
   moduleManifest?: ValidatedModuleManifest;
 }): BundleResult {
   // 3. Verify the bundle file exists and is non-empty.
@@ -222,18 +222,18 @@ export function inspectBundleArtifacts({
 
   if (sniffBytes.length >= 8 && sniffBytes.subarray(0, 8).equals(HBC_MAGIC)) {
     throw new Error(
-      'Hermes bytecode (.hbc) bundle detected.\n\n' +
-        'Staged uploads require a plain-JS bundle (dev=false). ' +
-        'Your project is configured to emit Hermes bytecode instead of ' +
-        'plain JavaScript.\n\n' +
-        'To fix:\n' +
-        '  - Ensure --dev false is passed to the bundler (the CLI does ' +
-        'this automatically).\n' +
+      "Hermes bytecode (.hbc) bundle detected.\n\n" +
+        "Staged uploads require a plain-JS bundle (dev=false). " +
+        "Your project is configured to emit Hermes bytecode instead of " +
+        "plain JavaScript.\n\n" +
+        "To fix:\n" +
+        "  - Ensure --dev false is passed to the bundler (the CLI does " +
+        "this automatically).\n" +
         '  - Expo managed: "expo.jsEngine" must be "hermes" (not "jsc") - ' +
-        'expo export:embed with --dev=false produces plain-JS even with ' +
-        'Hermes.\n' +
-        '  - If using a custom Metro config, disable Hermes bytecode ' +
-        'precompilation for the staging build.'
+        "expo export:embed with --dev=false produces plain-JS even with " +
+        "Hermes.\n" +
+        "  - If using a custom Metro config, disable Hermes bytecode " +
+        "precompilation for the staging build.",
     );
   }
 
@@ -241,24 +241,24 @@ export function inspectBundleArtifacts({
   //    as checkRamBundle in gateMetadata.ts: the bundle file starts
   //    with __jac_ (RAM magic) or references require.unbundle /
   //    "magicMapping" in the first 4 KB.
-  const ramSniff = bundleBuffer.subarray(0, Math.min(4096, bundleBuffer.length)).toString('utf8');
+  const ramSniff = bundleBuffer.subarray(0, Math.min(4096, bundleBuffer.length)).toString("utf8");
   if (
-    ramSniff.startsWith('__jac_') ||
-    ramSniff.includes('require.unbundle') ||
+    ramSniff.startsWith("__jac_") ||
+    ramSniff.includes("require.unbundle") ||
     ramSniff.includes('"magicMapping"')
   ) {
     throw new Error(
-      'RAM/indexed bundle format detected.\n\n' +
-        'Staged uploads require a single-file plain-JS bundle. ' +
-        'Disable RAM bundling in your Metro config ' +
-        '(set "ramBundle" to false or remove the option).'
+      "RAM/indexed bundle format detected.\n\n" +
+        "Staged uploads require a single-file plain-JS bundle. " +
+        "Disable RAM bundling in your Metro config " +
+        '(set "ramBundle" to false or remove the option).',
     );
   }
 
   // 6. Compute bundle metadata.
   const bundleSizeMb = parseFloat(getSizeInMB({ bytes: bundleBuffer.length }));
-  const bundleHash = crypto.createHash('sha256').update(bundleBuffer).digest('hex');
-  const bundleFormat: BundleFormat = 'plain-js';
+  const bundleHash = crypto.createHash("sha256").update(bundleBuffer).digest("hex");
+  const bundleFormat: BundleFormat = "plain-js";
 
   // 7. Collect asset inventory from the Metro --assets-dest output.
   let assetsDestResult: string | undefined;
@@ -333,11 +333,11 @@ export async function buildGateMetadata({
 
   const requiredSdkProtocolVersion = readBundledSdkProtocolVersion(projectRoot);
 
-  const rnVersion = getPackageVersion('react-native');
+  const rnVersion = getPackageVersion("react-native");
   const expoSdkVer = getExpoSdkVersion(projectRoot);
 
   return {
-    derivedFrom: 'source',
+    derivedFrom: "source",
     engineClass,
     bundleFormat: bundleResult.bundleFormat,
     assetInventory: bundleResult.assetInventory,
@@ -346,7 +346,7 @@ export async function buildGateMetadata({
     buildMetadata: {
       ...(rnVersion ? { reactNativeVersion: rnVersion } : {}),
       ...(expoSdkVer !== null ? { expoSdkVersion: String(expoSdkVer) } : {}),
-      buildMode: 'release',
+      buildMode: "release",
     },
   };
 }
@@ -365,14 +365,14 @@ export async function buildGateMetadata({
  */
 async function execBundler(
   platform: Platform,
-  bundler: 'expo' | 'rn',
+  bundler: "expo" | "rn",
   opts: {
     projectRoot: string;
     entryFile: string;
     bundleOut: string;
     assetsDest: string;
     buildSettings: BuildSettings;
-  }
+  },
 ): Promise<void> {
   const { projectRoot, entryFile, bundleOut, assetsDest, buildSettings } = opts;
 
@@ -389,34 +389,34 @@ async function execBundler(
       easProfile: buildSettings.easProfile,
       buildEnv: buildSettings.env,
     }),
-    SHERLO_MODULE_MANIFEST: '1',
+    SHERLO_MODULE_MANIFEST: "1",
   };
 
   const command =
-    bundler === 'expo'
+    bundler === "expo"
       ? [
-          'npx expo export:embed',
+          "npx expo export:embed",
           `--platform=${platform}`,
           `--entry-file=${entryFile}`,
           `--bundle-output=${bundleOut}`,
           `--assets-dest=${assetsDest}`,
-          '--dev=false',
-          '--minify=false',
+          "--dev=false",
+          "--minify=false",
         ]
       : [
-          'npx react-native bundle',
+          "npx react-native bundle",
           `--platform ${platform}`,
-          '--dev false',
-          '--minify false',
+          "--dev false",
+          "--minify false",
           `--entry-file ${entryFile}`,
           `--bundle-output ${bundleOut}`,
           `--assets-dest ${assetsDest}`,
         ];
-  const bundlerName = bundler === 'expo' ? 'expo export:embed' : 'react-native bundle';
+  const bundlerName = bundler === "expo" ? "expo export:embed" : "react-native bundle";
 
   await new Promise<void>((resolve, reject) => {
     const child = exec(
-      command.join(' '),
+      command.join(" "),
       { cwd: projectRoot, env: bundlerEnv, maxBuffer: Infinity },
       (error, stdout, stderr) => {
         if (!error) return resolve();
@@ -427,10 +427,10 @@ async function execBundler(
             `${bundlerName} failed for ${platform}:\n` +
               // The cause is at the end: bundlers print warnings first and the failure last.
               `${detail.length > 2000 ? `...${detail.slice(-2000)}` : detail}\n` +
-              setupErrorLineFor(detail)
-          )
+              setupErrorLineFor(detail),
+          ),
         );
-      }
+      },
     );
     // Nobody can answer a bundler that asks something, so it reads the end of its input at once.
     child.stdin?.end();
@@ -447,7 +447,7 @@ async function execBundler(
  */
 function findEntryFile(projectRoot: string): string {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { findAppEntry } = require('../../../react-native-storybook/metro/launchTimeEntry.js') as {
+  const { findAppEntry } = require("../../../react-native-storybook/metro/launchTimeEntry.js") as {
     findAppEntry(projectRoot: string): string;
   };
   try {
@@ -463,7 +463,7 @@ function findEntryFile(projectRoot: string): string {
  */
 function setupErrorLineFor(bundlerOutput: string): string {
   const isSetupError = BUNDLER_SETUP_ERROR_MARKERS.some((marker) => bundlerOutput.includes(marker));
-  return isSetupError ? `${BUNDLER_SETUP_ERROR_LINE}\n` : '';
+  return isSetupError ? `${BUNDLER_SETUP_ERROR_LINE}\n` : "";
 }
 
 // ---------------------------------------------------------------------------
@@ -496,7 +496,7 @@ function collectAssetInventory(assetsDest: string): string[] {
     }
   }
 
-  walk(assetsDest, '');
+  walk(assetsDest, "");
   return results.sort();
 }
 
@@ -506,14 +506,14 @@ function collectAssetInventory(assetsDest: string): string[] {
 
 export function getExpoSdkVersion(projectRoot: string): number | null {
   // app.json / app.config.js written sdkVersion.
-  const sdk: unknown = readProjectJson(projectRoot, 'app.json')?.expo?.sdkVersion;
-  if (typeof sdk === 'string' || typeof sdk === 'number') {
+  const sdk: unknown = readProjectJson(projectRoot, "app.json")?.expo?.sdkVersion;
+  if (typeof sdk === "string" || typeof sdk === "number") {
     const num = parseInt(String(sdk), 10);
     if (!isNaN(num)) return num;
   }
 
   // Fall back to the expo package major version as a proxy.
-  const pkg = readProjectJson(projectRoot, 'package.json');
+  const pkg = readProjectJson(projectRoot, "package.json");
   const expoVersion = { ...pkg?.dependencies, ...pkg?.devDependencies }.expo;
   if (expoVersion) {
     const match = String(expoVersion).match(/(\d+)\./);
@@ -535,8 +535,8 @@ function isVersionGte(version: string, minVersion: string): boolean {
 
 function parseSemver(version: string): [number, number, number] {
   const parts = version
-    .replace(/[^0-9.]/g, '')
-    .split('.')
+    .replace(/[^0-9.]/g, "")
+    .split(".")
     .map(Number);
   return [parts[0] || 0, parts[1] || 0, parts[2] || 0];
 }
@@ -560,23 +560,23 @@ async function detectExpoUpdatesEnabled({
   platform: Platform;
 }): Promise<boolean> {
   // Check app config for updates.enabled.
-  const updates = readProjectJson(projectRoot, 'app.json')?.expo?.updates;
-  if (updates && typeof updates === 'object' && 'enabled' in updates) {
+  const updates = readProjectJson(projectRoot, "app.json")?.expo?.updates;
+  if (updates && typeof updates === "object" && "enabled" in updates) {
     return updates.enabled !== false;
   }
 
   // On Android with bare workflow, check AndroidManifest.xml for
   // expo-updates metadata.
-  if (platform === 'android') {
+  if (platform === "android") {
     const manifestPaths = [
-      path.join(projectRoot, 'android', 'app', 'src', 'main', 'AndroidManifest.xml'),
+      path.join(projectRoot, "android", "app", "src", "main", "AndroidManifest.xml"),
     ];
     for (const manifestPath of manifestPaths) {
       try {
-        const content = fs.readFileSync(manifestPath, 'utf8');
+        const content = fs.readFileSync(manifestPath, "utf8");
         if (
-          content.includes('expo.modules.updates.EXPO_RUNTIME_VERSION') ||
-          content.includes('expo.modules.updates.ENABLED')
+          content.includes("expo.modules.updates.EXPO_RUNTIME_VERSION") ||
+          content.includes("expo.modules.updates.ENABLED")
         ) {
           return true;
         }
@@ -587,11 +587,11 @@ async function detectExpoUpdatesEnabled({
   }
 
   // On iOS, check if EXUpdatesEnabled key is in the Expo.plist.
-  if (platform === 'ios') {
-    const plistPath = path.join(projectRoot, 'ios', 'Supporting', 'Expo.plist');
+  if (platform === "ios") {
+    const plistPath = path.join(projectRoot, "ios", "Supporting", "Expo.plist");
     try {
-      const content = fs.readFileSync(plistPath, 'utf8');
-      if (content.includes('EXUpdatesEnabled')) {
+      const content = fs.readFileSync(plistPath, "utf8");
+      if (content.includes("EXUpdatesEnabled")) {
         // Key present - use the same parser as gateMetadata.
         return parseExpoUpdatesEnabledFromPlist(content);
       }

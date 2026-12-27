@@ -1,2 +1,2 @@
-export { default } from './capture';
-export { captureCommandOptions } from './captureOptions';
+export { default } from "./capture";
+export { captureCommandOptions } from "./captureOptions";

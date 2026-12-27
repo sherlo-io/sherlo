@@ -2,15 +2,15 @@
  * Every command any message of the tool names is written the way a person types it:
  * `npx sherlo <command>`.
  */
-import fs from 'fs';
-import path from 'path';
-import { parse } from '@babel/parser';
-import { traverseFast } from '@babel/types';
-import type * as babel from '@babel/types';
-import { describe, expect, it } from 'vitest';
+import fs from "fs";
+import path from "path";
+import { parse } from "@babel/parser";
+import { traverseFast } from "@babel/types";
+import type * as babel from "@babel/types";
+import { describe, expect, it } from "vitest";
 
-describe('the commands named in messages', () => {
-  it('every command the tool names in its messages is written as npx sherlo', () => {
+describe("the commands named in messages", () => {
+  it("every command the tool names in its messages is written as npx sherlo", () => {
     // Every string the shipped source holds - refusals, hints, next steps, help - read off the
     // syntax tree, so a comment naming `sherlo login` is not a message and is not read.
     const unprefixedMentions = shippedSourceFiles()
@@ -18,7 +18,7 @@ describe('the commands named in messages', () => {
       .flatMap((file) =>
         stringsIn(file)
           .filter(({ text }) => namesACommandWithoutNpx(text))
-          .map(({ line, text }) => `${path.relative(CLI_SRC, file)}:${line}: ${text}`)
+          .map(({ line, text }) => `${path.relative(CLI_SRC, file)}:${line}: ${text}`),
       );
 
     expect(unprefixedMentions).toEqual([]);
@@ -27,8 +27,8 @@ describe('the commands named in messages', () => {
     // in front of it must be the `npx sherlo ` a person types.
     const unprefixedSubstitutions = shippedSourceFiles().flatMap((file) =>
       commandSubstitutionsWithoutNpx(file).map(
-        ({ line, text }) => `${path.relative(CLI_SRC, file)}:${line}: ${text}`
-      )
+        ({ line, text }) => `${path.relative(CLI_SRC, file)}:${line}: ${text}`,
+      ),
     );
 
     expect(unprefixedSubstitutions).toEqual([]);
@@ -39,7 +39,7 @@ describe('the commands named in messages', () => {
 /* The sweep                                                                  */
 /* ========================================================================== */
 
-const CLI_SRC = path.resolve(__dirname, '../../..');
+const CLI_SRC = path.resolve(__dirname, "../../..");
 
 /**
  * Templates that name a command without `npx` on purpose, each one named by its file and its
@@ -47,22 +47,22 @@ const CLI_SRC = path.resolve(__dirname, '../../..');
  */
 const UNPREFIXED_ON_PURPOSE: Array<{ file: string; text: string; reason: string }> = [
   {
-    file: 'commands/test/appBuild/easRun.ts',
-    text: '`sherlo ${EAS_BUILD_ON_COMPLETE_COMMAND}`',
+    file: "commands/test/appBuild/easRun.ts",
+    text: "`sherlo ${EAS_BUILD_ON_COMPLETE_COMMAND}`",
     reason:
       'The VALUE of the package.json script the refusal shows ("eas-build-on-complete": "sherlo eas-build-on-complete"). A package.json script runs with node_modules/.bin on its path, so it needs no npx; it is not a command a person types.',
   },
   {
-    file: 'commands/test/appBuild/easRun.ts',
+    file: "commands/test/appBuild/easRun.ts",
     text: '`"${script}": "${EAS_HOOK_COMMAND}"`',
     reason:
-      'The same package.json script line, shown whole in the refusal: EAS_HOOK_COMMAND is the script value above, not a command a person types.',
+      "The same package.json script line, shown whole in the refusal: EAS_HOOK_COMMAND is the script value above, not a command a person types.",
   },
   {
-    file: 'commands/test/appBuild/easRun.ts',
+    file: "commands/test/appBuild/easRun.ts",
     text: '`Expo\'s build runs "${EAS_HOOK_COMMAND}" when it finishes, and finds "${SHERLO_PACKAGE}" only in the app\'s node_modules. Add it:\\n`',
     reason:
-      'Names the package.json script value the Expo build runs on its own machine, where node_modules/.bin is on the path: it is not a command a person types.',
+      "Names the package.json script value the Expo build runs on its own machine, where node_modules/.bin is on the path: it is not a command a person types.",
   },
 ];
 
@@ -72,7 +72,7 @@ const UNPREFIXED_ON_PURPOSE: Array<{ file: string; text: string; reason: string 
  */
 const SOURCE_FOR_ANOTHER_TOOL: Array<{ file: string; reason: string }> = [
   {
-    file: 'seams/gradleInitScript.ts',
+    file: "seams/gradleInitScript.ts",
     reason:
       "The Gradle init script the Android build runs, held as one string; its comments say 'Written by sherlo', which names no command.",
   },
@@ -90,7 +90,7 @@ function isUnprefixedOnPurpose(file: string, templateText: string): boolean {
   const relativeFile = path.relative(CLI_SRC, file);
 
   return UNPREFIXED_ON_PURPOSE.some(
-    (exception) => exception.file === relativeFile && exception.text === templateText
+    (exception) => exception.file === relativeFile && exception.text === templateText,
   );
 }
 
@@ -98,9 +98,9 @@ function isUnprefixedOnPurpose(file: string, templateText: string): boolean {
 function shippedSourceFiles(folder = CLI_SRC): string[] {
   return fs.readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
     const entryPath = path.join(folder, entry.name);
-    if (entry.isDirectory()) return entry.name === '__tests__' ? [] : shippedSourceFiles(entryPath);
+    if (entry.isDirectory()) return entry.name === "__tests__" ? [] : shippedSourceFiles(entryPath);
 
-    return entry.name.endsWith('.ts') && !entry.name.endsWith('.d.ts') ? [entryPath] : [];
+    return entry.name.endsWith(".ts") && !entry.name.endsWith(".d.ts") ? [entryPath] : [];
   });
 }
 
@@ -110,7 +110,7 @@ function shippedSourceFiles(folder = CLI_SRC): string[] {
  */
 function stringsIn(file: string): Array<{ line: number; text: string }> {
   const pieces: Array<{ line: number; text: string }> = [];
-  const sourceText = fs.readFileSync(file, 'utf8');
+  const sourceText = fs.readFileSync(file, "utf8");
   const textOf = (node: babel.Node) => sourceText.slice(node.start ?? 0, node.end ?? 0);
 
   const keep = (node: babel.Node, text: string) => {
@@ -120,9 +120,9 @@ function stringsIn(file: string): Array<{ line: number; text: string }> {
   traverseFast(parseTypeScript(file).program, (node) => {
     if (isImportOrReExport(node)) return traverseFast.skip;
 
-    if (node.type === 'StringLiteral' || node.type === 'DirectiveLiteral') keep(node, node.value);
+    if (node.type === "StringLiteral" || node.type === "DirectiveLiteral") keep(node, node.value);
 
-    if (node.type === 'TemplateLiteral' && !isUnprefixedOnPurpose(file, textOf(node))) {
+    if (node.type === "TemplateLiteral" && !isUnprefixedOnPurpose(file, textOf(node))) {
       for (const piece of node.quasis) keep(piece, piece.value.cooked ?? piece.value.raw);
     }
   });
@@ -132,15 +132,15 @@ function stringsIn(file: string): Array<{ line: number; text: string }> {
 
 /** A file's syntax tree, read the way the compiler reads a `.ts` file. */
 function parseTypeScript(file: string): babel.File {
-  return parse(fs.readFileSync(file, 'utf8'), { sourceType: 'module', plugins: ['typescript'] });
+  return parse(fs.readFileSync(file, "utf8"), { sourceType: "module", plugins: ["typescript"] });
 }
 
 /** `import ... from`, `export ... from` and `export { ... }`: module plumbing, not text. */
 function isImportOrReExport(node: babel.Node): boolean {
   return (
-    node.type === 'ImportDeclaration' ||
-    node.type === 'ExportAllDeclaration' ||
-    (node.type === 'ExportNamedDeclaration' && !node.declaration)
+    node.type === "ImportDeclaration" ||
+    node.type === "ExportAllDeclaration" ||
+    (node.type === "ExportNamedDeclaration" && !node.declaration)
   );
 }
 
@@ -153,7 +153,7 @@ function namesACommandWithoutNpx(text: string): boolean {
 
   for (const mention of commandMentions) {
     const before = text.slice(0, mention.index);
-    if (!before.endsWith('npx ')) return true;
+    if (!before.endsWith("npx ")) return true;
   }
 
   return false;
@@ -169,24 +169,24 @@ function namesACommandWithoutNpx(text: string): boolean {
  * or a command's name put together (`${PROJECT_COMMAND} ${PROJECT_CREATE_SUBCOMMAND}`).
  */
 function commandSubstitutionsWithoutNpx(file: string): Array<{ line: number; text: string }> {
-  const sourceText = fs.readFileSync(file, 'utf8');
+  const sourceText = fs.readFileSync(file, "utf8");
   const textOf = (node: babel.Node) => sourceText.slice(node.start ?? 0, node.end ?? 0);
   const offenders: Array<{ line: number; text: string }> = [];
 
   traverseFast(parseTypeScript(file).program, (node) => {
-    if (node.type !== 'TemplateLiteral' || node.expressions.length === 0) return;
+    if (node.type !== "TemplateLiteral" || node.expressions.length === 0) return;
     if (isOnlyACommandName(node)) return;
     if (isUnprefixedOnPurpose(file, textOf(node))) return;
 
     node.expressions.forEach((expression, index) => {
-      const textInFront = node.quasis[index].value.cooked ?? '';
-      const constantName = textOf(expression).split('.').pop() ?? '';
+      const textInFront = node.quasis[index].value.cooked ?? "";
+      const constantName = textOf(expression).split(".").pop() ?? "";
       const namesACommand =
-        constantName.endsWith('COMMAND') &&
-        !constantName.endsWith('SUBCOMMAND') &&
-        constantName !== 'FULL_INIT_COMMAND';
+        constantName.endsWith("COMMAND") &&
+        !constantName.endsWith("SUBCOMMAND") &&
+        constantName !== "FULL_INIT_COMMAND";
 
-      if (namesACommand && !textInFront.endsWith('npx sherlo ')) {
+      if (namesACommand && !textInFront.endsWith("npx sherlo ")) {
         offenders.push({ line: expression.loc?.start.line ?? 0, text: textOf(node) });
       }
     });
@@ -198,8 +198,8 @@ function commandSubstitutionsWithoutNpx(file: string): Array<{ line: number; tex
 /** Is a template's own text only spaces, and at most one `<arg>` or `[arg]` placeholder? */
 function isOnlyACommandName(template: babel.TemplateLiteral): boolean {
   const literalText = template.quasis
-    .map((piece) => piece.value.cooked ?? '')
-    .join('')
+    .map((piece) => piece.value.cooked ?? "")
+    .join("")
     .trim();
 
   return /^(<[^<>]*>|\[[^[\]]*\])?$/.test(literalText);

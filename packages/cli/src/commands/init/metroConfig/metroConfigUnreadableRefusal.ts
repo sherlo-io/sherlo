@@ -1,6 +1,6 @@
-import { renderMetroConfigUnreadable } from '../../../render';
-import { STORYBOOKS_WITH_STORYBOOK_RE, readMetroConfigCode } from '../../../seams';
-import readMetroConfigModuleStyle from './readMetroConfigModuleStyle';
+import { renderMetroConfigUnreadable } from "../../../render";
+import { STORYBOOKS_WITH_STORYBOOK_RE, readMetroConfigCode } from "../../../seams";
+import readMetroConfigModuleStyle from "./readMetroConfigModuleStyle";
 
 /**
  * The refusal for a Metro config setup cannot wire, every part of it read from the file, so the

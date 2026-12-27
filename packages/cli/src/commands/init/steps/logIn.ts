@@ -7,18 +7,18 @@
  * NO PERSONAL TOKEN: personal tokens are hidden behind an admin switch, so setup works on the
  * login alone. How the login waits, and what it says while it waits, is `sherlo login`'s.
  */
-import ansiEscapes from 'ansi-escapes';
+import ansiEscapes from "ansi-escapes";
 import {
   renderLoginLink,
   type FailedInitStep,
   renderInitStepLine,
   renderSavedLoginRejected,
-} from '../../../render';
-import { getEndpointUrl } from '../../../helpers';
-import { savedLogins, type SavedLogin, printsToATerminal } from '../../../seams';
-import { logInThroughTheBrowser } from '../../login/login';
-import { printLines } from '../helpers';
-import refuseFailedServiceCall, { whyRefused } from '../project/refuseFailedServiceCall';
+} from "../../../render";
+import { getEndpointUrl } from "../../../helpers";
+import { savedLogins, type SavedLogin, printsToATerminal } from "../../../seams";
+import { logInThroughTheBrowser } from "../../login/login";
+import { printLines } from "../helpers";
+import refuseFailedServiceCall, { whyRefused } from "../project/refuseFailedServiceCall";
 
 /**
  * Who setup runs as. A login just made in the browser is known to work; a saved one is not until the
@@ -46,7 +46,7 @@ async function logIn(): Promise<Person> {
 export async function spendTheLogin<Answer>(
   person: Person,
   call: (login: SavedLogin) => Promise<Answer>,
-  failedStep: FailedInitStep
+  failedStep: FailedInitStep,
 ): Promise<{ answer: Answer; login: SavedLogin }> {
   try {
     const answer = await call(person.login);
@@ -56,14 +56,14 @@ export async function spendTheLogin<Answer>(
     const { token } = person.login;
     if (!person.isSaved) return refuseFailedServiceCall(error as Error, failedStep, token);
     // Told apart here, so the refusal below does not ask the team list again.
-    if ((await whyRefused(error, token)) !== 'dead-login') {
-      return refuseFailedServiceCall(error as Error, 'logging-in', null);
+    if ((await whyRefused(error, token)) !== "dead-login") {
+      return refuseFailedServiceCall(error as Error, "logging-in", null);
     }
   }
 
   const newLogin = await logInAgain();
   const answer = await call(newLogin).catch((error: Error) =>
-    refuseFailedServiceCall(error, failedStep, newLogin.token)
+    refuseFailedServiceCall(error, failedStep, newLogin.token),
   );
   return { answer, login: newLogin };
 }
@@ -91,10 +91,10 @@ async function logInAgain(): Promise<SavedLogin> {
 
 async function logInThroughTheBrowserStep(
   serviceAddress: string,
-  { linesAboveToErase }: { linesAboveToErase: number } = { linesAboveToErase: 0 }
+  { linesAboveToErase }: { linesAboveToErase: number } = { linesAboveToErase: 0 },
 ): Promise<SavedLogin> {
   // The login block stands apart from the list while it waits...
-  printLines(['']);
+  printLines([""]);
   const newLogin = await logInThroughTheBrowser(serviceAddress, { insideSetup: true });
 
   // ...and in a terminal, once Authorize is clicked, it gives way to one line like every other
@@ -115,7 +115,7 @@ async function logInThroughTheBrowserStep(
  * being logged in is where setup starts from, not work it did.
  */
 function printLoggedIn({ email }: SavedLogin): void {
-  printLines([renderInitStepLine({ step: 'logged-in', outcome: 'done', detail: email })]);
+  printLines([renderInitStepLine({ step: "logged-in", outcome: "done", detail: email })]);
 }
 
 export default logIn;
@@ -129,7 +129,7 @@ export default logIn;
  */
 function linesTheLoginPrinted(): number {
   const blankLineAbove = 1;
-  const linkBlock = renderLoginLink('').length;
+  const linkBlock = renderLoginLink("").length;
 
   return blankLineAbove + linkBlock;
 }

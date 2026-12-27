@@ -18,11 +18,11 @@ export class PoseRefusal extends Error {
 
   constructor(problems: string[]) {
     super(
-      'This is not a CommandPose (contracts/pose.contract.ts). ' +
-        `${problems.length} ${problems.length === 1 ? 'problem' : 'problems'}:\n` +
-        problems.map((problem) => `  - ${problem}`).join('\n')
+      "This is not a CommandPose (contracts/pose.contract.ts). " +
+        `${problems.length} ${problems.length === 1 ? "problem" : "problems"}:\n` +
+        problems.map((problem) => `  - ${problem}`).join("\n"),
     );
-    this.name = 'PoseRefusal';
+    this.name = "PoseRefusal";
     this.problems = problems;
   }
 }
@@ -30,9 +30,9 @@ export class PoseRefusal extends Error {
 /** The refusal block printed under the screen so far, when a posed run asked what its pose could not answer. */
 export function formatRefusals(refusals: Array<{ call: string; problem: string }>): string {
   return (
-    '\nTHE POSE COULD NOT ANSWER THIS RUN. The screen above is everything the command printed ' +
-    'before it asked:\n' +
-    refusals.map(({ call, problem }) => `  - \`${call}\`: ${problem}\n`).join('')
+    "\nTHE POSE COULD NOT ANSWER THIS RUN. The screen above is everything the command printed " +
+    "before it asked:\n" +
+    refusals.map(({ call, problem }) => `  - \`${call}\`: ${problem}\n`).join("")
   );
 }
 
@@ -42,7 +42,7 @@ export function formatRefusals(refusals: Array<{ call: string; problem: string }
  * the document itself, which has no field to name.
  */
 export function formatWhere(path: string): string {
-  if (path === '') return 'the document';
+  if (path === "") return "the document";
 
   const firstDot = indexOfTopLevelDot(path);
   if (firstDot === -1) return `\`${path}\``;
@@ -55,9 +55,9 @@ function indexOfTopLevelDot(path: string): number {
   let insideBrackets = false;
 
   for (let index = 0; index < path.length; index++) {
-    if (path[index] === '[') insideBrackets = true;
-    else if (path[index] === ']') insideBrackets = false;
-    else if (path[index] === '.' && !insideBrackets) return index;
+    if (path[index] === "[") insideBrackets = true;
+    else if (path[index] === "]") insideBrackets = false;
+    else if (path[index] === "." && !insideBrackets) return index;
   }
 
   return -1;
@@ -65,7 +65,7 @@ function indexOfTopLevelDot(path: string): number {
 
 /** The path of a field of the thing at `path`. */
 export function at(path: string, field: string): string {
-  return path === '' ? field : `${path}.${field}`;
+  return path === "" ? field : `${path}.${field}`;
 }
 
 /** The path of the entry `key` holds in the map at `path`. */
@@ -80,21 +80,21 @@ export function atIndex(path: string, index: number): string {
 
 /** How a wrong value is named back to the person who wrote it. */
 export function describe(value: unknown): string {
-  if (value === undefined) return 'nothing (the field is missing)';
-  if (value === null) return '`null`';
-  if (Array.isArray(value)) return 'an array';
-  if (typeof value === 'object') return 'an object';
+  if (value === undefined) return "nothing (the field is missing)";
+  if (value === null) return "`null`";
+  if (Array.isArray(value)) return "an array";
+  if (typeof value === "object") return "an object";
   return `\`${JSON.stringify(value)}\``;
 }
 
 export function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 export function asObject(
   value: unknown,
   path: string,
-  problems: string[]
+  problems: string[],
 ): Record<string, unknown> | undefined {
   if (isPlainObject(value)) return value;
   problems.push(`${formatWhere(path)}: expected an object, got ${describe(value)}`);
@@ -108,19 +108,19 @@ export function asArray(value: unknown, path: string, problems: string[]): unkno
 }
 
 export function expectString(value: unknown, path: string, problems: string[]): void {
-  if (typeof value !== 'string') {
+  if (typeof value !== "string") {
     problems.push(`${formatWhere(path)}: expected a string, got ${describe(value)}`);
   }
 }
 
 export function expectNumber(value: unknown, path: string, problems: string[]): void {
-  if (typeof value !== 'number' || !Number.isFinite(value)) {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
     problems.push(`${formatWhere(path)}: expected a number, got ${describe(value)}`);
   }
 }
 
 export function expectBoolean(value: unknown, path: string, problems: string[]): void {
-  if (typeof value !== 'boolean') {
+  if (typeof value !== "boolean") {
     problems.push(`${formatWhere(path)}: expected true or false, got ${describe(value)}`);
   }
 }
@@ -130,11 +130,11 @@ export function expectLiteral(
   value: unknown,
   literal: string | number | boolean,
   path: string,
-  problems: string[]
+  problems: string[],
 ): void {
   if (value !== literal) {
     problems.push(
-      `${formatWhere(path)}: expected \`${JSON.stringify(literal)}\`, got ${describe(value)}`
+      `${formatWhere(path)}: expected \`${JSON.stringify(literal)}\`, got ${describe(value)}`,
     );
   }
 }
@@ -143,12 +143,12 @@ export function expectOneOf(
   value: unknown,
   allowed: readonly string[],
   path: string,
-  problems: string[]
+  problems: string[],
 ): void {
-  if (typeof value !== 'string' || !allowed.includes(value)) {
+  if (typeof value !== "string" || !allowed.includes(value)) {
     problems.push(
-      `${formatWhere(path)}: expected one of ${allowed.map((one) => `\`${one}\``).join(', ')}, ` +
-        `got ${describe(value)}`
+      `${formatWhere(path)}: expected one of ${allowed.map((one) => `\`${one}\``).join(", ")}, ` +
+        `got ${describe(value)}`,
     );
   }
 }
@@ -160,9 +160,9 @@ export function expectStringArray(value: unknown, path: string, problems: string
   }
 
   value.forEach((entry, index) => {
-    if (typeof entry !== 'string') {
+    if (typeof entry !== "string") {
       problems.push(
-        `${formatWhere(atIndex(path, index))}: expected a string, got ${describe(entry)}`
+        `${formatWhere(atIndex(path, index))}: expected a string, got ${describe(entry)}`,
       );
     }
   });
@@ -173,7 +173,7 @@ export function reportWrongShape(
   value: unknown,
   shapes: string,
   path: string,
-  problems: string[]
+  problems: string[],
 ): void {
   problems.push(`${formatWhere(path)}: expected ${shapes}, got ${describe(value)}`);
 }
@@ -183,11 +183,11 @@ export function reportUnknownName(
   value: unknown,
   names: readonly string[],
   path: string,
-  problems: string[]
+  problems: string[],
 ): void {
   problems.push(
     `${formatWhere(path)}: ${describe(value)} is not one of ` +
-      names.map((one) => `\`${one}\``).join(', ')
+      names.map((one) => `\`${one}\``).join(", "),
   );
 }
 
@@ -196,7 +196,7 @@ export function reportUnknownFields(
   host: Record<string, unknown>,
   known: readonly string[],
   path: string,
-  problems: string[]
+  problems: string[],
 ): void {
   for (const field of Object.keys(host)) {
     if (known.includes(field)) continue;

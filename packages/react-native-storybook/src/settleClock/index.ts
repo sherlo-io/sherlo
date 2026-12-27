@@ -14,7 +14,7 @@
 // `performance.now` where the runtime has it (React Native and Node do): it never steps back.
 // Else `Date.now` as it was at load, which a later mock of `Date` does not reach.
 const readClockAtLoad: () => number =
-  typeof globalThis.performance?.now === 'function'
+  typeof globalThis.performance?.now === "function"
     ? globalThis.performance.now.bind(globalThis.performance)
     : Date.now;
 

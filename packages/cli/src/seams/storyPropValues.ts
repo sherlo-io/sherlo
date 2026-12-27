@@ -13,16 +13,16 @@
  * The allowed values come from the app's TypeScript types, which only the seam can read
  * (./coverageScan): it answers `ComponentTypes` from the app's own TypeScript program.
  */
-import type * as babel from '@babel/types';
-import path from 'path';
-import { parseBabelProgram, toPosixPath } from '../helpers';
+import type * as babel from "@babel/types";
+import path from "path";
+import { parseBabelProgram, toPosixPath } from "../helpers";
 import {
   type ComponentProps,
   type CoverageProps,
   type PropFinding,
   MAX_NAMED_VALUES,
-} from '../render';
-import type { SourceFile } from './sourceFile';
+} from "../render";
+import type { SourceFile } from "./sourceFile";
 
 /** One finite prop of a component: every value its type allows, each named as `literalName` names it. */
 type FiniteProp = { prop: string; values: string[] };
@@ -52,7 +52,7 @@ export function isStoryFile(file: string): boolean {
 
 /** How a literal value is named on both sides: `"xs"`, `2`, `true`. */
 function literalName(value: string | number | boolean): string {
-  return typeof value === 'string' ? JSON.stringify(value) : String(value);
+  return typeof value === "string" ? JSON.stringify(value) : String(value);
 }
 
 /** The prop values no story file sets, per component, from the app's story files. */
@@ -69,7 +69,7 @@ export function storyPropValues(params: {
     const component = params.types.componentAt(file.path, story.componentPosition);
     if (!component) continue;
 
-    const name = component.name === 'default' ? story.componentName : component.name;
+    const name = component.name === "default" ? story.componentName : component.name;
     const id = `${component.file}#${name}`;
     const entry = found.get(id) ?? { component: { ...component, name }, set: new Map() };
     for (const [prop, values] of story.set) {
@@ -118,8 +118,8 @@ function readStoryFile(text: string): StoryFileValues | undefined {
   if (!program) return undefined;
 
   const { meta, stories } = storyObjects(program);
-  const component = meta && objectMember(meta, 'component');
-  if (!meta || component?.type !== 'Identifier' || typeof component.start !== 'number') {
+  const component = meta && objectMember(meta, "component");
+  if (!meta || component?.type !== "Identifier" || typeof component.start !== "number") {
     return undefined;
   }
 
@@ -133,24 +133,24 @@ function readStoryFile(text: string): StoryFileValues | undefined {
   };
 
   for (const object of [meta, ...stories.filter((story) => !excluded.has(story))]) {
-    const args = objectMember(object, 'args');
-    if (args?.type !== 'ObjectExpression') continue;
+    const args = objectMember(object, "args");
+    if (args?.type !== "ObjectExpression") continue;
     for (const property of args.properties) {
-      if (property.type !== 'ObjectProperty') continue;
+      if (property.type !== "ObjectProperty") continue;
       const prop = keyName(property);
       if (prop) add(prop, literalOf(property.value));
     }
   }
 
   for (const element of openingElements(program, excluded)) {
-    if (element.name.type !== 'JSXIdentifier' || element.name.name !== component.name) continue;
+    if (element.name.type !== "JSXIdentifier" || element.name.name !== component.name) continue;
     for (const attribute of element.attributes) {
-      if (attribute.type !== 'JSXAttribute' || attribute.name.type !== 'JSXIdentifier') continue;
+      if (attribute.type !== "JSXAttribute" || attribute.name.type !== "JSXIdentifier") continue;
       const prop = attribute.name.name;
       const value = attribute.value;
       // `<Avatar isRound />` sets `true`.
       if (!value) add(prop, literalName(true));
-      else if (value.type === 'JSXExpressionContainer') add(prop, literalOf(value.expression));
+      else if (value.type === "JSXExpressionContainer") add(prop, literalOf(value.expression));
       else add(prop, literalOf(value));
     }
   }
@@ -162,9 +162,9 @@ function readStoryFile(text: string): StoryFileValues | undefined {
 function literalOf(node: babel.Node): string | undefined {
   const value = stripTypes(node);
   if (
-    value.type === 'StringLiteral' ||
-    value.type === 'NumericLiteral' ||
-    value.type === 'BooleanLiteral'
+    value.type === "StringLiteral" ||
+    value.type === "NumericLiteral" ||
+    value.type === "BooleanLiteral"
   ) {
     return literalName(value.value);
   }
@@ -174,12 +174,12 @@ function literalOf(node: babel.Node): string | undefined {
 /** Every JSX opening element in the file, render functions included, but none inside `skipped`. */
 function openingElements(node: unknown, skipped: Set<unknown>): babel.JSXOpeningElement[] {
   if (Array.isArray(node)) return node.flatMap((child) => openingElements(child, skipped));
-  if (typeof node !== 'object' || node === null || skipped.has(node)) return [];
-  const isOpening = (node as { type?: string }).type === 'JSXOpeningElement';
+  if (typeof node !== "object" || node === null || skipped.has(node)) return [];
+  const isOpening = (node as { type?: string }).type === "JSXOpeningElement";
   return [
     ...(isOpening ? [node as babel.JSXOpeningElement] : []),
     ...Object.entries(node).flatMap(([property, child]) =>
-      property === 'loc' || property === 'extra' ? [] : openingElements(child, skipped)
+      property === "loc" || property === "extra" ? [] : openingElements(child, skipped),
     ),
   ];
 }
@@ -207,12 +207,12 @@ function storyObjects(program: babel.Program): {
   let storyCount = 0;
 
   for (const statement of program.body) {
-    const isExported = statement.type === 'ExportNamedDeclaration';
+    const isExported = statement.type === "ExportNamedDeclaration";
     const declaration = isExported ? statement.declaration : statement;
-    if (declaration?.type === 'VariableDeclaration') {
+    if (declaration?.type === "VariableDeclaration") {
       for (const item of declaration.declarations) {
         const init = item.init && stripTypes(item.init);
-        if (item.id.type === 'Identifier' && init?.type === 'ObjectExpression') {
+        if (item.id.type === "Identifier" && init?.type === "ObjectExpression") {
           objects.set(item.id.name, init);
           if (isExported) stories.push(init);
         }
@@ -220,10 +220,10 @@ function storyObjects(program: babel.Program): {
       }
     } else if (isExported && declaration) {
       storyCount += 1;
-    } else if (statement.type === 'ExportDefaultDeclaration') {
+    } else if (statement.type === "ExportDefaultDeclaration") {
       const value = stripTypes(statement.declaration);
-      if (value.type === 'ObjectExpression') meta = value;
-      if (value.type === 'Identifier') meta = objects.get(value.name);
+      if (value.type === "ObjectExpression") meta = value;
+      if (value.type === "Identifier") meta = objects.get(value.name);
     }
   }
 
@@ -231,25 +231,25 @@ function storyObjects(program: babel.Program): {
 }
 
 function stripTypes(node: babel.Node): babel.Node {
-  return node.type === 'TSAsExpression' || node.type === 'TSSatisfiesExpression'
+  return node.type === "TSAsExpression" || node.type === "TSSatisfiesExpression"
     ? stripTypes(node.expression)
     : node;
 }
 
 /** True when an object has `parameters: { sherlo: { exclude: true } }`. */
 function excludes(object: babel.ObjectExpression): boolean {
-  const sherlo = ['parameters', 'sherlo'].reduce<babel.Node | undefined>(
+  const sherlo = ["parameters", "sherlo"].reduce<babel.Node | undefined>(
     (current, name) =>
-      current?.type === 'ObjectExpression' ? objectMember(current, name) : undefined,
-    object
+      current?.type === "ObjectExpression" ? objectMember(current, name) : undefined,
+    object,
   );
-  const exclude = sherlo?.type === 'ObjectExpression' ? objectMember(sherlo, 'exclude') : undefined;
-  return exclude?.type === 'BooleanLiteral' && exclude.value;
+  const exclude = sherlo?.type === "ObjectExpression" ? objectMember(sherlo, "exclude") : undefined;
+  return exclude?.type === "BooleanLiteral" && exclude.value;
 }
 
 function objectMember(object: babel.ObjectExpression, name: string): babel.Node | undefined {
   for (const property of object.properties) {
-    if (property.type === 'ObjectProperty' && keyName(property) === name) {
+    if (property.type === "ObjectProperty" && keyName(property) === name) {
       return stripTypes(property.value);
     }
   }
@@ -297,15 +297,15 @@ export type TypeReader<Sym> = {
 /** A literal type's value, from the flags of the API that made it; undefined for any other type. */
 export function literalValue(
   part: { flags: number; value?: unknown; intrinsicName?: string },
-  flags: { StringLiteral: number; NumberLiteral: number; BooleanLiteral: number }
+  flags: { StringLiteral: number; NumberLiteral: number; BooleanLiteral: number },
 ): Literal | undefined {
   if (part.flags & (flags.StringLiteral | flags.NumberLiteral)) {
-    return typeof part.value === 'string' || typeof part.value === 'number'
+    return typeof part.value === "string" || typeof part.value === "number"
       ? part.value
       : undefined;
   }
   if (part.flags & flags.BooleanLiteral) {
-    return part.value === true || part.intrinsicName === 'true';
+    return part.value === true || part.intrinsicName === "true";
   }
   return undefined;
 }
@@ -317,7 +317,7 @@ export function literalValue(
  */
 export function componentTypesFrom<Sym>(reader: TypeReader<Sym>, root: string): ComponentTypes {
   const isOwn = (file: string) =>
-    file.startsWith(root + path.sep) && !file.split(/[\\/]/).includes('node_modules');
+    file.startsWith(root + path.sep) && !file.split(/[\\/]/).includes("node_modules");
   const relative = (file: string) => toPosixPath(path.relative(root, file));
 
   return {
@@ -353,7 +353,7 @@ const MAX_TYPE_DEPTH = 20;
 function declaredOrder<Sym>(
   reader: TypeReader<Sym>,
   node: TypeNodeShape,
-  depth: number
+  depth: number,
 ): Literal[] {
   if (depth > MAX_TYPE_DEPTH) return [];
   if (node.types) {
@@ -372,7 +372,7 @@ function sortedLiterals(values: (Literal | undefined)[]): Literal[] {
   return values
     .flatMap((value) => (value === undefined ? [] : [value]))
     .sort((a, b) =>
-      typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b))
+      typeof a === "number" && typeof b === "number" ? a - b : String(a).localeCompare(String(b)),
     );
 }
 
@@ -380,9 +380,9 @@ function sortedLiterals(values: (Literal | undefined)[]): Literal[] {
 function keyName(property: babel.ObjectProperty): string | undefined {
   if (property.computed) return undefined;
   const { key } = property;
-  return key.type === 'Identifier'
+  return key.type === "Identifier"
     ? key.name
-    : key.type === 'StringLiteral'
+    : key.type === "StringLiteral"
       ? key.value
       : undefined;
 }

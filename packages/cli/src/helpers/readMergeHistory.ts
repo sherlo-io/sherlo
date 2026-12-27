@@ -1,4 +1,4 @@
-import type runShellCommandType from './runShellCommand';
+import type runShellCommandType from "./runShellCommand";
 
 /** The shell runner, handed in by getGitInfo, which owns the shell. */
 type RunShellCommand = typeof runShellCommandType;
@@ -11,7 +11,7 @@ export async function readParentWindows(
   runShellCommand: RunShellCommand,
   projectRoot: string,
   parents: string[],
-  limit: number
+  limit: number,
 ): Promise<string[][]> {
   const windows: string[][] = [];
   for (const parentSha of parents) {
@@ -20,7 +20,7 @@ export async function readParentWindows(
         command: `git rev-list --first-parent --skip=1 --max-count=${limit} ${parentSha}`,
         projectRoot,
       });
-      windows.push(out.split('\n').filter(Boolean));
+      windows.push(out.split("\n").filter(Boolean));
     } catch {
       windows.push([]);
     }
@@ -38,15 +38,15 @@ export async function readMergedParents(
   runShellCommand: RunShellCommand,
   projectRoot: string,
   tips: string[],
-  limit: number
+  limit: number,
 ): Promise<string[][]> {
   const out = await runShellCommand({
-    command: `git rev-list --parents --first-parent --max-count=${limit * tips.length} ${tips.join(' ')}`,
+    command: `git rev-list --parents --first-parent --max-count=${limit * tips.length} ${tips.join(" ")}`,
     projectRoot,
   });
   const merges: string[][] = [];
-  for (const line of out.split('\n')) {
-    const [hash, , ...otherParents] = line.trim().split(' ');
+  for (const line of out.split("\n")) {
+    const [hash, , ...otherParents] = line.trim().split(" ");
     if (hash && otherParents.length > 0) merges.push([hash, ...otherParents]);
   }
   return merges;

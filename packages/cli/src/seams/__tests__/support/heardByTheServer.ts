@@ -1,4 +1,4 @@
-import type WebSocket from 'ws';
+import type WebSocket from "ws";
 
 /**
  * Resolves once the server has heard what this socket sent before: a server reads its messages in
@@ -6,7 +6,7 @@ import type WebSocket from 'ws';
  */
 export default function heardByTheServer(socket: WebSocket): Promise<void> {
   return new Promise((answered) => {
-    socket.once('pong', () => answered());
+    socket.once("pong", () => answered());
     socket.ping();
   });
 }

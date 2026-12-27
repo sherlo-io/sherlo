@@ -1,6 +1,6 @@
-import { GITHUB_SESSION_PREFIX } from '../constants';
-import isBuildTicket from './isBuildTicket';
-import isPersonalToken from './isPersonalToken';
+import { GITHUB_SESSION_PREFIX } from "../constants";
+import isBuildTicket from "./isBuildTicket";
+import isPersonalToken from "./isPersonalToken";
 
 /**
  * Is this token opaque - a personal token, a build ticket or a GitHub session - so it is sent whole

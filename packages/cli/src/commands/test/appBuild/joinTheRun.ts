@@ -10,16 +10,16 @@
  * Used on both roads a job can take: the standard road after it built its platform, and the staged
  * road when its platform needed no build at all.
  */
-import type { Platform } from '@sherlo/api-types';
-import { getPlatformsToTest, throwError } from '../../../helpers';
-import handleClientError from '../../shared/handleClientError';
-import { emit, type OpenBuildRequest, serverCalls } from '../../../seams';
-import type { PlatformRow } from '../../../render';
-import type { Config, PushFactsPlatform } from '../../../types';
-import { rowsAbove, printPlatformRowInALog } from '../platformRows';
+import type { Platform } from "@sherlo/api-types";
+import { getPlatformsToTest, throwError } from "../../../helpers";
+import handleClientError from "../../shared/handleClientError";
+import { emit, type OpenBuildRequest, serverCalls } from "../../../seams";
+import type { PlatformRow } from "../../../render";
+import type { Config, PushFactsPlatform } from "../../../types";
+import { rowsAbove, printPlatformRowInALog } from "../platformRows";
 
 /** The service's refusal when this job built another commit than the run it joins. */
-const JOIN_MISMATCH_ERROR = 'resolvers:mutations:joinBuild:joinMismatch';
+const JOIN_MISMATCH_ERROR = "resolvers:mutations:joinBuild:joinMismatch";
 
 /** Join the run this job's CI run shares, and say what the run is waiting for. */
 export async function joinTheRun({
@@ -44,7 +44,7 @@ export async function joinTheRun({
    */
   platformRows: PlatformRow[];
   /** The config's whole device list (`CommandParams.testDevices`), used when the answer carries none. */
-  testDevices?: Config['devices'];
+  testDevices?: Config["devices"];
 }): Promise<{ build: { index: number }; waitingFor: Platform[] }> {
   const { build, waitingFor, startedRun } = await serverCalls()
     // This job's own platform's facts, never the whole push's that an `openBuild` request carries.
@@ -56,7 +56,7 @@ export async function joinTheRun({
 
   if (waitingFor.length > 0) {
     emit({
-      kind: 'run-waits-for-builds',
+      kind: "run-waits-for-builds",
       buildIndex: build.index,
       waitingFor: { otherJob: waitingFor[0] },
       rowsAbove: rowsAbove(platformRows),
@@ -70,10 +70,10 @@ export async function joinTheRun({
   const arrivedRows = getPlatformsToTest(startedRun?.devices ?? testDevices ?? [])
     .filter((otherPlatform) => otherPlatform !== platform)
     .map((otherPlatform) =>
-      printPlatformRowInALog({ platform: otherPlatform, appBuild: 'arrived-from-other-job' })
+      printPlatformRowInALog({ platform: otherPlatform, appBuild: "arrived-from-other-job" }),
     );
   emit({
-    kind: 'test-started',
+    kind: "test-started",
     buildIndex: build.index,
     ...startedRun,
     rowsAbove: rowsAbove([...platformRows, ...arrivedRows]),
@@ -86,7 +86,7 @@ export async function joinTheRun({
 function refuseJoinMismatch(): never {
   return throwError({
     message:
-      'Both jobs of one CI run must build the same commit\n\n' +
-      'This job joined a run opened on another commit. Make sure both jobs check out the same commit.',
+      "Both jobs of one CI run must build the same commit\n\n" +
+      "This job joined a run opened on another commit. Make sure both jobs check out the same commit.",
   });
 }

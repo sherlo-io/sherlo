@@ -1,7 +1,7 @@
 /** THE INSTALLED SDK - where its package.json is, and the version it is compared by. */
-import { existsSync } from 'fs';
-import { dirname, join } from 'path';
-import { SHERLO_REACT_NATIVE_STORYBOOK_PACKAGE_NAME } from '../constants';
+import { existsSync } from "fs";
+import { dirname, join } from "path";
+import { SHERLO_REACT_NATIVE_STORYBOOK_PACKAGE_NAME } from "../constants";
 
 /**
  * Matches a leading major.minor.patch triplet followed by a prerelease
@@ -27,7 +27,7 @@ export function findSdkPackageJsonPath(projectRoot: string): string | undefined 
 
     let currentDir = dirname(packagePath);
     for (;;) {
-      const candidate = join(currentDir, 'package.json');
+      const candidate = join(currentDir, "package.json");
       if (existsSync(candidate)) return candidate;
 
       const parentDir = dirname(currentDir);

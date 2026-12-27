@@ -1,18 +1,18 @@
-import fs from 'fs';
-import { DOCS_LINK, PROJECT_ROOT_OPTION } from '../../../../constants';
-import { InvalidatedConfig } from '../../../../types';
-import { reporting, throwError } from '../../../../helpers';
+import fs from "fs";
+import { DOCS_LINK, PROJECT_ROOT_OPTION } from "../../../../constants";
+import { InvalidatedConfig } from "../../../../types";
+import { reporting, throwError } from "../../../../helpers";
 
 function parseConfigFile(path: string): InvalidatedConfig {
   reporting.addBreadcrumb({
-    category: 'config',
-    message: 'Parsing config file',
+    category: "config",
+    message: "Parsing config file",
     data: { path },
-    level: 'info',
+    level: "info",
   });
 
   try {
-    const configText = fs.readFileSync(path, 'utf8');
+    const configText = fs.readFileSync(path, "utf8");
 
     const configWithReplacedDeprecatedProps = replaceDeprecatedProps(configText);
 
@@ -31,20 +31,20 @@ function parseConfigFile(path: string): InvalidatedConfig {
     const nodeError = error as NodeJS.ErrnoException;
 
     switch (nodeError.code) {
-      case 'ENOENT':
-        throwError(getError({ type: 'not_found', path }));
+      case "ENOENT":
+        throwError(getError({ type: "not_found", path }));
         break;
-      case 'EACCES':
-        throwError(getError({ type: 'no_access', path }));
+      case "EACCES":
+        throwError(getError({ type: "no_access", path }));
         break;
-      case 'EISDIR':
-        throwError(getError({ type: 'is_directory', path }));
+      case "EISDIR":
+        throwError(getError({ type: "is_directory", path }));
         break;
       default:
         if (error instanceof SyntaxError) {
-          throwError(getError({ type: 'invalid_json', path }));
+          throwError(getError({ type: "invalid_json", path }));
         } else {
-          throwError({ type: 'unexpected', error });
+          throwError({ type: "unexpected", error });
         }
     }
   }
@@ -58,15 +58,15 @@ function getError({
   type,
   path,
 }: {
-  type: 'not_found' | 'no_access' | 'is_directory' | 'invalid_json';
+  type: "not_found" | "no_access" | "is_directory" | "invalid_json";
   path: string;
 }) {
   const messages = {
     not_found:
       `Config file \`${path}\` not found` +
-      '\n\n' +
-      'Please:' +
-      '\n1. Make sure the config file exists in your project root' +
+      "\n\n" +
+      "Please:" +
+      "\n1. Make sure the config file exists in your project root" +
       `\n2. If your project root is different, use the \`--${PROJECT_ROOT_OPTION}\` option\n`,
 
     no_access: `Config file \`${path}\` cannot be accessed`,

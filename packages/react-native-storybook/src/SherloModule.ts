@@ -1,8 +1,8 @@
-import { NativeModules, Platform } from 'react-native';
-import isExpoGo from './isExpoGo';
-import { StorybookViewMode, InspectorData, ViewVisibility } from './types';
-import type { Config, LastState } from './sealedCore';
-import TurboModule, { Spec } from './specs';
+import { NativeModules, Platform } from "react-native";
+import isExpoGo from "./isExpoGo";
+import { StorybookViewMode, InspectorData, ViewVisibility } from "./types";
+import type { Config, LastState } from "./sealedCore";
+import TurboModule, { Spec } from "./specs";
 
 /**
  * One window of the phone and the labeled views it shows, in points. An alert or an action sheet
@@ -21,7 +21,7 @@ interface SherloConstants {
   /** The C core's version, read in testing mode only; null outside it, or with no usable C core. */
   compiledCoreVersion?: string | null;
   /** Who drives testing mode: the runner, or a capture; absent from an older native build. */
-  driver?: 'runner' | 'capture' | null;
+  driver?: "runner" | "capture" | null;
   /** Whether the launch asked for the native recorder; absent from an older native build. */
   recorder?: boolean;
   /**
@@ -78,7 +78,7 @@ type SherloModule = {
     x: number,
     y: number,
     holdMs: number,
-    windowIndex: number
+    windowIndex: number,
   ) => Promise<NativeTapAnswer | null>;
   /**
    * Drag a finger from (fromX, fromY) to (toX, toY), in points, over durationMs, then lift it. It
@@ -90,7 +90,7 @@ type SherloModule = {
     fromY: number,
     toX: number,
     toY: number,
-    durationMs: number
+    durationMs: number,
   ) => Promise<NativeTapAnswer | null>;
   getMode: () => StorybookViewMode;
   /** Throws when the runner handed no settings - use getConfigOrDefault where that is normal. */
@@ -110,7 +110,7 @@ type SherloModule = {
   sendNativeError: (
     errorCode: string,
     message: string,
-    data?: Record<string, string | null>
+    data?: Record<string, string | null>,
   ) => void;
   getInspectorData: () => Promise<InspectorData>;
   /** The labeled views of every window shown, topmost first; empty on Android (../specs). */
@@ -140,7 +140,7 @@ type SherloModule = {
     timeoutMs: number,
     saveScreenshots: boolean,
     threshold: number,
-    includeAA: boolean
+    includeAA: boolean,
   ) => Promise<boolean>;
   /**
    * Hold every animation that loops forever on its first frame before a picture (../specs).
@@ -155,7 +155,7 @@ type SherloModule = {
   scrollToCheckpoint: (
     index: number,
     offset: number,
-    maxIndex: number
+    maxIndex: number,
   ) => Promise<{
     reachedBottom: boolean;
     appliedIndex: number;
@@ -179,7 +179,7 @@ if (module !== null) {
 
   if (!isExpoGo) {
     console.warn(
-      '@sherlo/react-native-storybook: Sherlo native module is not accessible. Rebuild the app to link it on the native side.'
+      "@sherlo/react-native-storybook: Sherlo native module is not accessible. Rebuild the app to link it on the native side.",
     );
   }
 }
@@ -198,19 +198,19 @@ function createSherloModule(): SherloModule {
   const sherloModule: SherloModule = {
     isTurboModule: !!TurboModule,
     tap: async (x: number, y: number, holdMs: number) =>
-      typeof module.tap === 'function' ? module.tap(x, y, holdMs) : null,
+      typeof module.tap === "function" ? module.tap(x, y, holdMs) : null,
     tapInWindow: async (x, y, holdMs, windowIndex) =>
-      typeof module.tapInWindow === 'function'
+      typeof module.tapInWindow === "function"
         ? module.tapInWindow(x, y, holdMs, windowIndex)
         : null,
     swipe: async (fromX, fromY, toX, toY, durationMs) =>
-      typeof module.swipe === 'function' ? module.swipe(fromX, fromY, toX, toY, durationMs) : null,
+      typeof module.swipe === "function" ? module.swipe(fromX, fromY, toX, toY, durationMs) : null,
     getInspectorData: async () => {
       const inspectorDataString = await module.getInspectorData();
       return JSON.parse(inspectorDataString) as InspectorData;
     },
     getWindowViews: async () =>
-      typeof module.getWindowViews === 'function'
+      typeof module.getWindowViews === "function"
         ? (JSON.parse(await module.getWindowViews()) as WindowViews[])
         : [],
     getViewVisibility: async (testIDs: string[]) => {
@@ -223,7 +223,7 @@ function createSherloModule(): SherloModule {
       timeoutMs: number,
       saveScreenshots: boolean,
       threshold: number,
-      includeAA: boolean
+      includeAA: boolean,
     ) => {
       return module.stabilize(
         requiredMatches,
@@ -232,17 +232,17 @@ function createSherloModule(): SherloModule {
         timeoutMs,
         saveScreenshots,
         threshold,
-        includeAA
+        includeAA,
       );
     },
     holdAnimationsStill: async () =>
-      typeof module.holdAnimationsStill === 'function' ? module.holdAnimationsStill() : false,
+      typeof module.holdAnimationsStill === "function" ? module.holdAnimationsStill() : false,
     awaitFrameCommit: async (timeoutMs: number) => {
       // Graceful degradation: an OLD native binary paired with this newer JS may
       // not expose awaitFrameCommit. Treat its absence as "no barrier available"
       // (resolve false) so the capture flow continues best-effort rather than
       // throwing. The stability loop still runs afterwards.
-      if (typeof (module as any).awaitFrameCommit !== 'function') {
+      if (typeof (module as any).awaitFrameCommit !== "function") {
         return false;
       }
       return (module as any).awaitFrameCommit(timeoutMs);
@@ -258,17 +258,17 @@ function createSherloModule(): SherloModule {
     },
     fieldsTakeFocus: () => {
       const { fieldsTakeFocus, driver } = getConstants();
-      const runnerDrives = driver === 'runner' || driver === undefined;
-      return fieldsTakeFocus ?? !(Platform.OS === 'ios' && runnerDrives);
+      const runnerDrives = driver === "runner" || driver === undefined;
+      return fieldsTakeFocus ?? !(Platform.OS === "ios" && runnerDrives);
     },
     sendNativeError: (errorCode: string, message: string, data?: Record<string, string | null>) => {
-      module.sendNativeError(errorCode, message, data ? JSON.stringify(data) : '');
+      module.sendNativeError(errorCode, message, data ? JSON.stringify(data) : "");
     },
     getConfig: () => {
       const configString = getConstants().config;
       const config = JSON.parse(configString) as Config | undefined;
       if (!config) {
-        throw new Error('Config is undefined');
+        throw new Error("Config is undefined");
       }
       return config;
     },
@@ -296,14 +296,14 @@ function createSherloModule(): SherloModule {
     // convention sendNativeError's dataJson already uses - there is no separate optional-arg shape
     // to keep in sync between the JS side and the generated native one.
     openTesting: (storyId: string | undefined, config: Config) =>
-      module.openTesting(storyId ?? '', JSON.stringify(config)),
+      module.openTesting(storyId ?? "", JSON.stringify(config)),
     // A native build from before the connection has neither call: it cannot reload, and it
     // measures nothing.
     reloadJavaScript: () => {
-      if (typeof module.reloadJavaScript === 'function') module.reloadJavaScript();
+      if (typeof module.reloadJavaScript === "function") module.reloadJavaScript();
     },
     getMemoryMb: async () => {
-      if (typeof module.getMemoryMb !== 'function') return null;
+      if (typeof module.getMemoryMb !== "function") return null;
       const memoryMb = await module.getMemoryMb();
       return memoryMb < 0 ? null : memoryMb;
     },
@@ -311,7 +311,7 @@ function createSherloModule(): SherloModule {
     scrollToCheckpoint: (index: number, offset: number, maxIndex: number) =>
       module.scrollToCheckpoint(index, offset, maxIndex),
     notifyGetStorybookCalled: () => {
-      if (typeof (module as any).notifyGetStorybookCalled === 'function') {
+      if (typeof (module as any).notifyGetStorybookCalled === "function") {
         (module as any).notifyGetStorybookCalled();
       }
     },
@@ -328,11 +328,11 @@ function createDummySherloModule(): SherloModule {
     swipe: async () => null,
     getWindowViews: async () => [],
     getViewVisibility: async (testIDs: string[]) =>
-      Object.fromEntries(testIDs.map((testID) => [testID, 'absent' as const])),
+      Object.fromEntries(testIDs.map((testID) => [testID, "absent" as const])),
     getInspectorData: async () => ({
       viewHierarchy: {
         id: 1,
-        className: 'View',
+        className: "View",
         isVisible: true,
         x: 0,
         y: 0,
@@ -345,7 +345,7 @@ function createDummySherloModule(): SherloModule {
     // IMPORTANT: We should make sure that the mode is always 'default'
     // because if user doesn't want to supply native library in their production
     // build, this will be the value returned.
-    getMode: () => 'default',
+    getMode: () => "default",
     getNativeVersion: () => null,
     getCompiledCoreVersion: () => null,
     // With no native module nothing locks focus.
@@ -377,7 +377,7 @@ function createDummySherloModule(): SherloModule {
       _timeoutMs: number,
       _saveScreenshots: boolean,
       _threshold: number,
-      _includeAA: boolean
+      _includeAA: boolean,
     ) => true,
   };
 }

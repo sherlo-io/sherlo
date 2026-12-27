@@ -9,14 +9,14 @@
  * like any error's, so a command needs no check; only a place that must decide something
  * differently for a disabled account names it.
  */
-import { blankSecrets } from './blankSecrets';
-import labelled from './labelled';
+import { blankSecrets } from "./blankSecrets";
+import labelled from "./labelled";
 
-const ACCOUNT_DISABLED_ERROR_TYPE = 'AccountDisabled';
+const ACCOUNT_DISABLED_ERROR_TYPE = "AccountDisabled";
 
 /** The words for a disabled account, shared by the error, the top-level catch and the `--wait` loop. */
 export const ACCOUNT_DISABLED_MESSAGE =
-  'Your Sherlo account is disabled. Contact us at contact@sherlo.io.';
+  "Your Sherlo account is disabled. Contact us at contact@sherlo.io.";
 
 /**
  * The refusal itself: its message is the one signed line, worded as every refusal is, and it is
@@ -27,13 +27,13 @@ export class AccountDisabledError extends Error {
 
   constructor() {
     super(signedLine());
-    this.name = 'AccountDisabledError';
+    this.name = "AccountDisabledError";
   }
 }
 
 /** The line as `throwError` words any refusal. */
 function signedLine(): string {
-  return blankSecrets(labelled('ERROR', ACCOUNT_DISABLED_MESSAGE)) + '\n';
+  return blankSecrets(labelled("ERROR", ACCOUNT_DISABLED_MESSAGE)) + "\n";
 }
 
 function isAccountDisabled(errorTypes: Array<string | undefined>): boolean {

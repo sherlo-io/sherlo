@@ -2,9 +2,9 @@
  * A folder packed as a zip archive, the shape of an APK, by Node alone: a test needs no `zip`
  * program on the machine. Entries are stored as they are.
  */
-import fs from 'fs';
-import path from 'path';
-import { gzipSync } from 'zlib';
+import fs from "fs";
+import path from "path";
+import { gzipSync } from "zlib";
 
 /** 1 January 1980, the earliest date a zip entry can carry. */
 const DOS_DATE = 0x0021;
@@ -22,7 +22,7 @@ type ZipShape = {
 export function zipFolder(
   archive: string,
   folder: string,
-  { first, folderEntries = false }: ZipShape = {}
+  { first, folderEntries = false }: ZipShape = {},
 ): void {
   const names = namesIn(folder, folderEntries).sort();
   const leads = (name: string) => first !== undefined && name.startsWith(`${first}/`);
@@ -32,8 +32,8 @@ export function zipFolder(
   const directory: Buffer[] = [];
   let offset = 0;
   for (const name of ordered) {
-    const data = name.endsWith('/') ? Buffer.alloc(0) : fs.readFileSync(path.join(folder, name));
-    const nameBytes = Buffer.from(name, 'utf8');
+    const data = name.endsWith("/") ? Buffer.alloc(0) : fs.readFileSync(path.join(folder, name));
+    const nameBytes = Buffer.from(name, "utf8");
     const facts = factsOf(data, nameBytes);
 
     const local = Buffer.alloc(30);
@@ -80,7 +80,7 @@ function factsOf(data: Buffer, name: Buffer): Buffer {
  * What lies under a folder, as paths relative to it with forward slashes; with `folderEntries`,
  * each folder too, ending in a slash.
  */
-function namesIn(folder: string, folderEntries: boolean, under = ''): string[] {
+function namesIn(folder: string, folderEntries: boolean, under = ""): string[] {
   return fs.readdirSync(path.join(folder, under), { withFileTypes: true }).flatMap((entry) => {
     const name = under ? `${under}/${entry.name}` : entry.name;
     if (!entry.isDirectory()) return [name];

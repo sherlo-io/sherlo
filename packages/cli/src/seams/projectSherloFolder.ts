@@ -1,6 +1,6 @@
-import fs from 'fs';
-import path from 'path';
-import { SHERLO_TEMP_DATA_FILENAME, SHERLO_TEMP_DIRECTORY } from '../constants';
+import fs from "fs";
+import path from "path";
+import { SHERLO_TEMP_DATA_FILENAME, SHERLO_TEMP_DIRECTORY } from "../constants";
 
 /** What the project's `.sherlo/.gitignore` says: ignore everything but itself and `data.json`. */
 const SHERLO_FOLDER_GITIGNORE = `*\n!.gitignore\n!${SHERLO_TEMP_DATA_FILENAME}\n`;
@@ -14,7 +14,7 @@ export function makeProjectSherloFolder(projectRoot: string): string {
   const sherloFolder = path.join(projectRoot, SHERLO_TEMP_DIRECTORY);
   fs.mkdirSync(sherloFolder, { recursive: true });
 
-  const gitignorePath = path.join(sherloFolder, '.gitignore');
+  const gitignorePath = path.join(sherloFolder, ".gitignore");
   if (!fs.existsSync(gitignorePath)) fs.writeFileSync(gitignorePath, SHERLO_FOLDER_GITIGNORE);
 
   return sherloFolder;

@@ -1,4 +1,4 @@
-import { errorTypesOfClientError, isRefusalErrorType } from '../helpers';
+import { errorTypesOfClientError, isRefusalErrorType } from "../helpers";
 
 /**
  * Rethrow a service's refusal of the token as {@link ServiceRefusedTokenError}, any other error as
@@ -12,8 +12,8 @@ export function throwTokenRefusal(error: unknown): never {
 /** The service answered, and refused the token it was sent. */
 export class ServiceRefusedTokenError extends Error {
   constructor() {
-    super('Sherlo refused the token.');
-    this.name = 'ServiceRefusedTokenError';
+    super("Sherlo refused the token.");
+    this.name = "ServiceRefusedTokenError";
   }
 }
 

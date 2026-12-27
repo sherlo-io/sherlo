@@ -1,5 +1,5 @@
-import { throwError } from '../../../helpers';
-import { renderInvalidJson } from '../../../render';
+import { throwError } from "../../../helpers";
+import { renderInvalidJson } from "../../../render";
 
 /**
  * Setup's refusal of a file of the person's own that holds no valid JSON, naming it as `shownPath`.

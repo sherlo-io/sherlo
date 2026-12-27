@@ -12,87 +12,87 @@
  * and these screens are the same either way: a posed run states the answer, a real run gets it from
  * a bundler with an app attached, and neither changes a line of what is printed.
  */
-import chalk from 'chalk';
-import { moreLines } from './moreLines';
+import chalk from "chalk";
+import { moreLines } from "./moreLines";
 
 /** How a run of `sherlo open` ended, as the screen needs it. */
 export type OpenedStory =
-  | { kind: 'no-bundler'; port: number }
-  | { kind: 'no-app'; port: number }
-  | { kind: 'no-such-story'; storyId: string; known: string[] }
-  | { kind: 'opened'; storyId: string; waited: boolean }
+  | { kind: "no-bundler"; port: number }
+  | { kind: "no-app"; port: number }
+  | { kind: "no-such-story"; storyId: string; known: string[] }
+  | { kind: "opened"; storyId: string; waited: boolean }
   /**
    * The app painted the story and the story threw while it did. The error is the one the story
    * itself recorded, carried here word for word: the developer reading this is the one who has to
    * fix it, and a paraphrase would send them looking for words their app never printed.
    */
-  | { kind: 'painted-and-threw'; storyId: string; threw: { name: string; message: string } }
-  | { kind: 'timed-out'; storyId: string; seconds: number };
+  | { kind: "painted-and-threw"; storyId: string; threw: { name: string; message: string } }
+  | { kind: "timed-out"; storyId: string; seconds: number };
 
-const START_THE_APP = 'Start your app with the bundler running, then try again.';
+const START_THE_APP = "Start your app with the bundler running, then try again.";
 
 /** Every line `sherlo open` prints, in order. */
 export function renderOpenedStory(state: OpenedStory): string[] {
   switch (state.kind) {
-    case 'no-bundler':
+    case "no-bundler":
       return [
-        `${chalk.red('✖')}  No bundler on port ${chalk.bold(String(state.port))}`,
-        '',
+        `${chalk.red("✖")}  No bundler on port ${chalk.bold(String(state.port))}`,
+        "",
         chalk.dim(START_THE_APP),
-        '',
+        "",
       ];
 
-    case 'no-app':
+    case "no-app":
       return [
-        `${chalk.red('✖')}  A bundler is running on port ${chalk.bold(
-          String(state.port)
+        `${chalk.red("✖")}  A bundler is running on port ${chalk.bold(
+          String(state.port),
         )}, and no Sherlo app is attached to it`,
-        '',
-        chalk.dim('Open the app on a device or simulator, then try again.'),
-        '',
+        "",
+        chalk.dim("Open the app on a device or simulator, then try again."),
+        "",
       ];
 
-    case 'no-such-story':
+    case "no-such-story":
       return [
-        `${chalk.red('✖')}  No story ${chalk.bold(state.storyId)} in this app`,
-        '',
+        `${chalk.red("✖")}  No story ${chalk.bold(state.storyId)} in this app`,
+        "",
         ...suggestions(state.known),
-        '',
+        "",
       ];
 
-    case 'opened':
+    case "opened":
       return [
-        `${chalk.green('✔')}  ${chalk.bold(state.storyId)} is on screen`,
-        '',
+        `${chalk.green("✔")}  ${chalk.bold(state.storyId)} is on screen`,
+        "",
         chalk.dim(
           state.waited
-            ? 'Next: `npx sherlo capture` records it the way a test run would.'
-            : 'Next: `npx sherlo open --story <id> --wait` waits until the story has drawn.'
+            ? "Next: `npx sherlo capture` records it the way a test run would."
+            : "Next: `npx sherlo open --story <id> --wait` waits until the story has drawn.",
         ),
-        '',
+        "",
       ];
 
-    case 'painted-and-threw':
+    case "painted-and-threw":
       return [
-        `${chalk.red('✖')}  ${chalk.bold(
-          state.storyId
+        `${chalk.red("✖")}  ${chalk.bold(
+          state.storyId,
         )} is on screen, and it threw while rendering`,
-        '',
+        "",
         `  ${state.threw.name}: ${state.threw.message}`,
-        '',
-        chalk.dim('The app is showing that error in place of the story.'),
-        '',
+        "",
+        chalk.dim("The app is showing that error in place of the story."),
+        "",
       ];
 
-    case 'timed-out':
+    case "timed-out":
       return [
-        `${chalk.yellow('◦')}  ${chalk.bold(state.storyId)} was sent, and the app did not report ` +
+        `${chalk.yellow("◦")}  ${chalk.bold(state.storyId)} was sent, and the app did not report ` +
           `it within ${state.seconds}s`,
-        '',
+        "",
         chalk.dim(
-          'The app may still be loading it. `npx sherlo capture` records it once it has drawn.'
+          "The app may still be loading it. `npx sherlo capture` records it once it has drawn.",
         ),
-        '',
+        "",
       ];
   }
 }
@@ -107,13 +107,13 @@ export function renderOpenedStory(state: OpenedStory): string[] {
  * has four stories.
  */
 function suggestions(known: string[]): string[] {
-  if (known.length === 0) return [chalk.dim('This app lists no stories at all.')];
+  if (known.length === 0) return [chalk.dim("This app lists no stories at all.")];
 
   const shown = known.slice(0, 4);
   const rest = known.length - shown.length;
 
   return [
-    chalk.dim('This app has:'),
+    chalk.dim("This app has:"),
     ...shown.map((storyId) => `  ${storyId}`),
     ...moreLines(rest),
   ];

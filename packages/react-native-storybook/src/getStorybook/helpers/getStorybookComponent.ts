@@ -1,4 +1,4 @@
-import { StorybookParams, StorybookView } from '../../types';
+import { StorybookParams, StorybookView } from "../../types";
 
 function getStorybookComponent({
   params = {},
@@ -9,8 +9,8 @@ function getStorybookComponent({
 }): () => JSX.Element {
   if (!view?.getStorybookUI) {
     throw new Error(
-      'Storybook framework not found in the bundle. ' +
-        'Make sure the Metro withStorybook wrapper does not have "enabled" set to false.'
+      "Storybook framework not found in the bundle. " +
+        'Make sure the Metro withStorybook wrapper does not have "enabled" set to false.',
     );
   }
 

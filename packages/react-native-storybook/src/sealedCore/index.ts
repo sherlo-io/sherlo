@@ -1,1 +1,1 @@
-export * from './seam';
+export * from "./seam";

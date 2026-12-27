@@ -1,4 +1,4 @@
-import { PERSONAL_TOKEN_PREFIX } from '@sherlo/api-types';
+import { PERSONAL_TOKEN_PREFIX } from "@sherlo/api-types";
 
 /**
  * Is this string a PERSONAL token rather than a project token?

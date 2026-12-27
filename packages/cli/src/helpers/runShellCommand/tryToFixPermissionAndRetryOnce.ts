@@ -1,6 +1,6 @@
-import { exec } from 'child_process';
-import { existsSync } from 'fs';
-import { dirname } from 'path';
+import { exec } from "child_process";
+import { existsSync } from "fs";
+import { dirname } from "path";
 
 /**
  * Makes the file a permission error names executable, then throws the original error
@@ -12,7 +12,7 @@ async function tryToFixPermissionAndRetryOnce({
   error: Error & { stderr?: string };
   projectRoot: string;
 }): Promise<never> {
-  const filePath = extractFilePath(error.stderr || '');
+  const filePath = extractFilePath(error.stderr || "");
 
   if (filePath && isValidFilePath(filePath)) {
     await makeFileExecutable({ filePath, projectRoot });
@@ -40,7 +40,7 @@ function extractFilePath(errorMessage: string): string | null {
  */
 function isValidFilePath(path: string): boolean {
   // Basic validation: starts with / and parent directory exists
-  return path.startsWith('/') && existsSync(dirname(path));
+  return path.startsWith("/") && existsSync(dirname(path));
 }
 
 /**

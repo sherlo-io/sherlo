@@ -1,8 +1,8 @@
-import { MockDefinition, MockSet, ModuleExports } from './types';
+import { MockDefinition, MockSet, ModuleExports } from "./types";
 
 /** An object a story wrote as a literal: its parts can be merged, where a class instance's cannot. */
 export function isPlainObject(value: unknown): value is ModuleExports {
-  if (typeof value !== 'object' || value === null) return false;
+  if (typeof value !== "object" || value === null) return false;
   const prototype = Object.getPrototypeOf(value);
   return prototype === Object.prototype || prototype === null;
 }
@@ -20,11 +20,11 @@ function mergeParts(earlier: unknown, later: unknown): unknown {
       Object.defineProperty(
         merged,
         key,
-        named && 'value' in descriptor
+        named && "value" in descriptor
           ? { ...descriptor, value: mergeParts(merged[key], descriptor.value) }
-          : descriptor
+          : descriptor,
       );
-    })
+    }),
   );
   return merged;
 }
@@ -43,7 +43,7 @@ export function mergeMockSets(...sets: MockSet[]): MockSet {
   sets.forEach((set) =>
     Object.keys(set).forEach((key) => {
       merged[key] = key in merged ? mergeDefinitions(merged[key], set[key]) : set[key];
-    })
+    }),
   );
   return merged;
 }

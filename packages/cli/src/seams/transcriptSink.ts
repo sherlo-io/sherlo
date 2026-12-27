@@ -19,8 +19,8 @@
  * never swapped concurrently: {@link captureTranscript} installs and restores it
  * around a synchronous-in-spirit render, and nothing else writes it.
  */
-import { format } from 'util';
-import { renderSegment, type TranscriptSegment, type TranscriptSink } from '../render';
+import { format } from "util";
+import { renderSegment, type TranscriptSegment, type TranscriptSink } from "../render";
 
 /**
  * The shipped sink: one `console.log` / `console.warn` call per print entry,
@@ -30,7 +30,7 @@ import { renderSegment, type TranscriptSegment, type TranscriptSink } from '../r
 const consoleSink: TranscriptSink = (segment) => {
   const { stream, prints } = renderSegment(segment);
   for (const args of prints) {
-    if (stream === 'stderr') console.warn(...args);
+    if (stream === "stderr") console.warn(...args);
     else console.log(...args);
   }
 };
@@ -48,7 +48,7 @@ export function emit(segment: TranscriptSegment): void {
  * call it where they belong (and on every road out, so none is lost).
  */
 export async function readHoldingSegments<T>(
-  read: () => Promise<T>
+  read: () => Promise<T>,
 ): Promise<{ result: T; release: () => void }> {
   const held: TranscriptSegment[] = [];
   const previousSink = currentSink;
@@ -82,7 +82,7 @@ export type CapturedTranscript = { stdout: string; stderr: string };
  * refuses mid-render leaves the process printing normally.
  */
 export async function captureTranscript(body: () => Promise<void>): Promise<CapturedTranscript> {
-  const captured: CapturedTranscript = { stdout: '', stderr: '' };
+  const captured: CapturedTranscript = { stdout: "", stderr: "" };
   const previousSink = currentSink;
 
   currentSink = (segment) => {

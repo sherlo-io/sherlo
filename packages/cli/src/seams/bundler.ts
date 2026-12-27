@@ -9,9 +9,9 @@
  * exactly these two awaits, so a posed run prints that block in that order for the same reason a
  * real one does. What a pose replaces is the two answers, and nothing about the loop.
  */
-import { Platform } from '@sherlo/api-types';
-import type { GateMetadataInput, BuildSettings } from '../helpers';
-import { buildBundleForPlatform, buildGateMetadata, type BundleResult } from './buildBundle';
+import { Platform } from "@sherlo/api-types";
+import type { GateMetadataInput, BuildSettings } from "../helpers";
+import { buildBundleForPlatform, buildGateMetadata, type BundleResult } from "./buildBundle";
 
 /** The two awaits the bundling loop wraps its transcript around. */
 export type Bundler = {
@@ -22,12 +22,12 @@ export type Bundler = {
   bundleFor: (
     projectRoot: string,
     platform: Platform,
-    buildSettings: BuildSettings
+    buildSettings: BuildSettings,
   ) => Promise<BundleResult>;
   gateMetadataFor: (
     projectRoot: string,
     platform: Platform,
-    bundleResult: BundleResult
+    bundleResult: BundleResult,
   ) => Promise<GateMetadataInput>;
 };
 
@@ -59,8 +59,8 @@ export function installBundler(next: Bundler): () => void {
 export type PosedBundle = {
   bundlePath: string;
   bundleSizeMb: number;
-  bundleFormat: 'plain-js' | 'hermes-bytecode';
-  bundler: 'expo' | 'metro';
+  bundleFormat: "plain-js" | "hermes-bytecode";
+  bundler: "expo" | "metro";
   assets: string[];
   /**
    * The story-file source paths the bundler's module manifest closes over - what the plan's
@@ -101,18 +101,18 @@ export function posedBundler(bundles: Record<string, PosedBundle>): Bundler {
       if (!posed) {
         throw new Error(
           `This pose says nothing about bundling \`${platform}\`, and the command it poses reached ` +
-            'the bundler. Add a `bundles` entry for it.'
+            "the bundler. Add a `bundles` entry for it.",
         );
       }
 
       return {
         bundlePath: posed.bundlePath,
-        bundleFormat: posed.bundleFormat === 'hermes-bytecode' ? 'hbc' : 'plain-js',
+        bundleFormat: posed.bundleFormat === "hermes-bytecode" ? "hbc" : "plain-js",
         bundleSizeMb: posed.bundleSizeMb,
-        bundleHash: 'the hash this pose does not state',
-        assetsDest: posed.assets.length > 0 ? 'assets' : undefined,
+        bundleHash: "the hash this pose does not state",
+        assetsDest: posed.assets.length > 0 ? "assets" : undefined,
         assetInventory: posed.assets,
-        bundler: posed.bundler === 'metro' ? 'rn' : 'expo',
+        bundler: posed.bundler === "metro" ? "rn" : "expo",
         // `null` poses a bundle that came with no module map at all - the same shape a real
         // bundle carries when Metro is configured without Sherlo's wrapper.
         moduleManifest:
@@ -125,7 +125,7 @@ export function posedBundler(bundles: Record<string, PosedBundle>): Bundler {
     // The gate metadata a real bundle carries is derived from the binary identity of what was
     // built. Nothing a transcript shows reads it, so a pose does not state one and this answers
     // with the tool's own marker for "I know nothing about this bundle's identity".
-    gateMetadataFor: async () => ({ derivedFrom: 'none' }),
+    gateMetadataFor: async () => ({ derivedFrom: "none" }),
   };
 }
 
@@ -137,9 +137,9 @@ function moduleManifestOf({
   storyTitles,
   storyCounts,
   sceneIds,
-}: Pick<PosedBundle, 'storyTitles' | 'storyCounts' | 'sceneIds'> & {
+}: Pick<PosedBundle, "storyTitles" | "storyCounts" | "sceneIds"> & {
   storyClosureKeys: string[];
-}): BundleResult['moduleManifest'] {
+}): BundleResult["moduleManifest"] {
   const parsed = {
     version: 1,
     header: {},

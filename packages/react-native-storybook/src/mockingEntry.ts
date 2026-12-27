@@ -20,7 +20,7 @@ export {
   mockClock,
   startState,
   MOCK_DENY_LIST,
-} from './mocking';
+} from "./mocking";
 export type {
   MockDeclaration,
   ModuleMockDeclaration,
@@ -32,6 +32,6 @@ export type {
   RequestAnswer,
   RequestMatcher,
   StartState,
-} from './mocking';
-export { MOCKED_MODULE_KEY } from './mocking';
-export type { DeepPartial, MockDefinition, MockFactory, MockSet, ModuleExports } from './mocking';
+} from "./mocking";
+export { MOCKED_MODULE_KEY } from "./mocking";
+export type { DeepPartial, MockDefinition, MockFactory, MockSet, ModuleExports } from "./mocking";

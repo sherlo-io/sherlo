@@ -1,2 +1,2 @@
-export * from './NativeSherloModule';
-export { default } from './NativeSherloModule';
+export * from "./NativeSherloModule";
+export { default } from "./NativeSherloModule";

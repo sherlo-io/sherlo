@@ -7,7 +7,7 @@
  * Every field is named as the service names it. The document is the second copy of the service's
  * own query and is kept in step with it by hand, as the one of ./buildStatusRequest is.
  */
-import { postGraphql } from './graphqlRequest';
+import { postGraphql } from "./graphqlRequest";
 
 /** One check of a story's record: `name` is wholeTest, changedFiles or quickCheck. */
 type StoryDiffScopeCheck = {
@@ -66,7 +66,7 @@ export type StoriesOfDiffScopeOfPlatform = {
 export type StoriesDiffScopePage = {
   isCut: boolean;
   nextAfter?: string | null;
-  quickCheck?: 'NOT_NEEDED' | 'RUNNING' | 'FINISHED' | 'FAILED' | null;
+  quickCheck?: "NOT_NEEDED" | "RUNNING" | "FINISHED" | "FAILED" | null;
   stories: StoryOfDiffScope[];
 };
 
@@ -74,7 +74,7 @@ export type StoriesDiffScopeVariables = {
   teamId: string;
   projectIndex: number;
   buildIndex: number;
-  platform: 'android' | 'ios';
+  platform: "android" | "ios";
   after?: string;
 };
 
@@ -137,7 +137,7 @@ export async function fetchStoriesDiffScopePage(
   endpointUrl: string,
   apiToken: string,
   variables: StoriesDiffScopeVariables,
-  timeoutMs?: number
+  timeoutMs?: number,
 ): Promise<StoriesDiffScopePage | null> {
   const data = await postGraphql<{ getStoriesDiffScope: StoriesDiffScopePage | null }>({
     endpointUrl,

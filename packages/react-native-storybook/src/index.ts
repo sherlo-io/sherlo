@@ -1,8 +1,8 @@
-import checkSdkCompatibility from './checkSdkCompatibility';
-import { send, startTheLine } from './connection';
-import { JS_MODULE_VERSION } from './sdk-compatibility.json';
-import SherloModule from './SherloModule';
-import { loadSealedCore } from './coreLoading';
+import checkSdkCompatibility from "./checkSdkCompatibility";
+import { send, startTheLine } from "./connection";
+import { JS_MODULE_VERSION } from "./sdk-compatibility.json";
+import SherloModule from "./SherloModule";
+import { loadSealedCore } from "./coreLoading";
 
 export {
   isRunningVisualTests,
@@ -12,7 +12,7 @@ export {
   mockRequest,
   mockClock,
   startState,
-} from './publicCalls';
+} from "./publicCalls";
 export type {
   DeepPartial,
   HttpMethod,
@@ -28,7 +28,7 @@ export type {
   SocketRule,
   StartState,
   StorybookViewMode,
-} from './interface';
+} from "./interface";
 
 // The sealed core loads first, in every mode, so everything after it finds it installed. It never
 // throws: with no core, Sherlo's features are off and the rest of the SDK still works.
@@ -39,14 +39,14 @@ try {
 } catch {}
 
 function installSherloIntegration(): void {
-  const isTesting = SherloModule.getMode() === 'testing';
+  const isTesting = SherloModule.getMode() === "testing";
 
   // The line starts in every mode: a bundler's `sherlo open` and `sherlo capture` reach an app that
   // is not in testing mode over it. Starting it sends this JavaScript's `hello`, and nothing else.
   startTheLine();
 
   if (isTesting) {
-    send({ action: 'JS_EVAL_COMPLETE', jsVersion: JS_MODULE_VERSION });
+    send({ action: "JS_EVAL_COMPLETE", jsVersion: JS_MODULE_VERSION });
 
     // Run SDK compatibility check BEFORE sending WITHSTORYBOOK_APPLIED.
     // checkSdkCompatibility() is idempotent: a second call from getStorybook.tsx returns
@@ -60,12 +60,12 @@ function installSherloIntegration(): void {
     // compatibility error (NATIVE_ERROR) in place of a setup that looks in place.
     if ((global as any).__sherloWithStorybookApplied === true && isSdkCompatible !== false) {
       try {
-        send({ action: 'WITHSTORYBOOK_APPLIED' });
+        send({ action: "WITHSTORYBOOK_APPLIED" });
       } catch {}
     }
     if ((global as any).__sherloStorybookDisabledFlag === true) {
       try {
-        send({ action: 'WITHSTORYBOOK_DISABLED' });
+        send({ action: "WITHSTORYBOOK_DISABLED" });
       } catch {}
     }
   }
@@ -77,4 +77,4 @@ function installSherloIntegration(): void {
 // scene file the early-boot module requires, which imports this module back, finds every export
 // above already in place. It switches the scene on once, however many copies of the SDK the app
 // imports.
-import './sceneBootSlot';
+import "./sceneBootSlot";

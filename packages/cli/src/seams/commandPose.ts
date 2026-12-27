@@ -13,19 +13,19 @@
  * shape of its own answer, and the contract was a third hand-written copy that could go stale in
  * silence. Now there is one declaration per seam, one composition here, and two generated copies.
  */
-import type { PosedAppBuild } from './appBuilder';
-import type { PosedBrowser } from './browser';
-import type { PosedBundle } from './bundler';
-import type { PosedCapture } from './captureSocket';
-import type { PosedCoverage } from './coverageScan';
-import type { PosedLetterbox } from './letterbox';
-import type { PosedLocalServer } from './localServer';
-import type { PosedPush } from './nativeBuild';
-import type { PosedFiles } from './projectFiles';
-import type { PosedLogins } from './savedLogins';
-import type { ScriptedCall } from './serverCalls';
-import type { PosedGit } from './surroundings';
-import type { PosedWorkstation } from './workstation';
+import type { PosedAppBuild } from "./appBuilder";
+import type { PosedBrowser } from "./browser";
+import type { PosedBundle } from "./bundler";
+import type { PosedCapture } from "./captureSocket";
+import type { PosedCoverage } from "./coverageScan";
+import type { PosedLetterbox } from "./letterbox";
+import type { PosedLocalServer } from "./localServer";
+import type { PosedPush } from "./nativeBuild";
+import type { PosedFiles } from "./projectFiles";
+import type { PosedLogins } from "./savedLogins";
+import type { ScriptedCall } from "./serverCalls";
+import type { PosedGit } from "./surroundings";
+import type { PosedWorkstation } from "./workstation";
 
 /** The whole of what one command run needed in order to print what it printed. */
 export type CommandPose = {

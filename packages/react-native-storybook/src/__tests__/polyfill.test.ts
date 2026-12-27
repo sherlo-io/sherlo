@@ -3,18 +3,18 @@
  * app's JavaScript fails, and that it never breaks the app it runs in. It runs here over a fake
  * global holding what a phone gives it: ErrorUtils, the native module proxies, __d and __r.
  */
-import * as fs from 'fs';
-import * as path from 'path';
-import { normalizeStack } from '../normalizeStack';
+import * as fs from "fs";
+import * as path from "path";
+import { normalizeStack } from "../normalizeStack";
 
-const polyfillSource = fs.readFileSync(path.join(__dirname, '../../metro/polyfill.js'), 'utf8');
+const polyfillSource = fs.readFileSync(path.join(__dirname, "../../metro/polyfill.js"), "utf8");
 
 type Handler = (error: Error, isFatal: boolean) => void;
 type Factory = (...factoryArgs: any[]) => unknown;
 
 function runPolyfill(fakeGlobal: Record<string, any>) {
   // eslint-disable-next-line no-new-func
-  new Function('global', `"use strict";\n${polyfillSource}`)(fakeGlobal);
+  new Function("global", `"use strict";\n${polyfillSource}`)(fakeGlobal);
 }
 
 /** A phone: React Native's error handler and Metro's module definer, plus what a case lays on it. */
@@ -51,7 +51,7 @@ function aPhone(over: Record<string, any> = {}) {
 }
 
 const throughTurboModules = (nativeModule: object) => ({
-  __turboModuleProxy: (name: string) => (name === 'SherloModule' ? nativeModule : null),
+  __turboModuleProxy: (name: string) => (name === "SherloModule" ? nativeModule : null),
 });
 
 /** Run the polyfill on a phone, and let the bundle's first microtask install its error handler. */
@@ -81,7 +81,7 @@ function rootErrorBoundaryOfAnApp({ defineModule }: ReturnType<typeof aPhone>) {
     factoryArgs[5].AppRegistry = appRegistry;
   })();
 
-  appRegistry.registerComponent('App', () => function App() {});
+  appRegistry.registerComponent("App", () => function App() {});
   const RootOfTheApp = registerComponent.mock.calls[0][1]();
   const ErrorBoundary = RootOfTheApp({}).type;
   return new ErrorBoundary({});
@@ -95,13 +95,13 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-it('only the first uncaught error is sent, from either path, and the previous handler still runs', async () => {
-  for (const firstPath of ['a module factory', 'the error handler']) {
+it("only the first uncaught error is sent, from either path, and the previous handler still runs", async () => {
+  for (const firstPath of ["a module factory", "the error handler"]) {
     const reportEarlyJsError = vi.fn();
     const previousHandler = vi.fn();
     const phone = aPhone({
       // A mode JavaScript carries does not decide what is sent.
-      __sherloRuntimeMode_v1: 'default',
+      __sherloRuntimeMode_v1: "default",
       ...throughTurboModules({ reportEarlyJsError }),
     });
     runPolyfill(phone.phone);
@@ -109,8 +109,8 @@ it('only the first uncaught error is sent, from either path, and the previous ha
     phone.phone.ErrorUtils.setGlobalHandler(previousHandler);
     await Promise.resolve();
 
-    const first = new TypeError('the first failure');
-    const second = new Error('what followed from it');
+    const first = new TypeError("the first failure");
+    const second = new Error("what followed from it");
     const throwFromAModule = (error: Error) => {
       const load = phone.defineModule(() => {
         throw error;
@@ -118,7 +118,7 @@ it('only the first uncaught error is sent, from either path, and the previous ha
       expect(() => load()).toThrow(error);
     };
 
-    if (firstPath === 'a module factory') {
+    if (firstPath === "a module factory") {
       throwFromAModule(first);
       phone.raise(second, true);
       expect(previousHandler.mock.calls).toEqual([[second, true]]);
@@ -129,42 +129,42 @@ it('only the first uncaught error is sent, from either path, and the previous ha
     }
 
     expect(reportEarlyJsError.mock.calls).toEqual([
-      ['TypeError', 'the first failure', first.stack],
+      ["TypeError", "the first failure", first.stack],
     ]);
   }
 });
 
-it('a module factory that throws is reported and rethrown, and the root boundary reports render errors', async () => {
+it("a module factory that throws is reported and rethrown, and the root boundary reports render errors", async () => {
   const nativeModule = {
-    getSherloConstants: () => ({ mode: 'testing' }),
+    getSherloConstants: () => ({ mode: "testing" }),
     reportEarlyJsError: vi.fn(),
     sendMessage: vi.fn(),
     appendFile: vi.fn(),
   };
   const phone = await start(throughTurboModules(nativeModule));
 
-  const moduleError = new RangeError('the module threw');
+  const moduleError = new RangeError("the module threw");
   const load = phone.defineModule(() => {
     throw moduleError;
   });
   expect(() => load()).toThrow(moduleError);
   expect(nativeModule.reportEarlyJsError.mock.calls).toEqual([
-    ['RangeError', 'the module threw', moduleError.stack],
+    ["RangeError", "the module threw", moduleError.stack],
   ]);
 
   const boundary = rootErrorBoundaryOfAnApp(phone);
   nativeModule.sendMessage.mockClear();
-  const renderError = new TypeError('the root threw');
+  const renderError = new TypeError("the root threw");
   boundary.componentDidCatch(renderError, {});
 
   expect(nativeModule.sendMessage.mock.calls.map(([message]) => JSON.parse(message))).toEqual([
     {
-      action: 'JS_ERROR',
+      action: "JS_ERROR",
       data: {
-        name: 'TypeError',
-        message: 'the root threw',
+        name: "TypeError",
+        message: "the root threw",
         stack: renderError.stack,
-        componentStack: '',
+        componentStack: "",
       },
     },
   ]);
@@ -172,34 +172,34 @@ it('a module factory that throws is reported and rethrown, and the root boundary
   expect(nativeModule.appendFile).not.toHaveBeenCalled();
 });
 
-it('the polyfill never throws when native is missing or reporting fails', async () => {
+it("the polyfill never throws when native is missing or reporting fails", async () => {
   const report = vi.fn();
   const fail = () => {
-    throw new Error('native failed');
+    throw new Error("native failed");
   };
   const working = { reportEarlyJsError: report };
   const failing = {
-    getSherloConstants: () => ({ mode: 'testing' }),
+    getSherloConstants: () => ({ mode: "testing" }),
     reportEarlyJsError: fail,
     sendMessage: fail,
   };
   const phones: [string, Record<string, any>, number][] = [
-    ['no native module', {}, 0],
-    ['a send that throws', throughTurboModules(failing), 0],
-    ['the TurboModule proxy', throughTurboModules(working), 1],
-    ['the legacy proxy', { nativeModuleProxy: { SherloModule: working } }, 1],
+    ["no native module", {}, 0],
+    ["a send that throws", throughTurboModules(failing), 0],
+    ["the TurboModule proxy", throughTurboModules(working), 1],
+    ["the legacy proxy", { nativeModuleProxy: { SherloModule: working } }, 1],
     [
-      'a TurboModule proxy that throws',
+      "a TurboModule proxy that throws",
       { __turboModuleProxy: fail, nativeModuleProxy: { SherloModule: working } },
       1,
     ],
-    ['no React Native at all', { ErrorUtils: undefined, __d: undefined }, 0],
+    ["no React Native at all", { ErrorUtils: undefined, __d: undefined }, 0],
   ];
 
   for (const [name, over, reports] of phones) {
     report.mockClear();
     const phone = await start(over);
-    const appError = new Error('the app failed');
+    const appError = new Error("the app failed");
 
     expect(() => phone.raise(appError, true), name).not.toThrow();
     if (phone.phone.__d) {
@@ -208,7 +208,7 @@ it('the polyfill never throws when native is missing or reporting fails', async 
       });
       expect(() => load(), name).toThrow(appError);
     }
-    if (name === 'a send that throws') {
+    if (name === "a send that throws") {
       const boundary = rootErrorBoundaryOfAnApp(phone);
       expect(() => boundary.componentDidCatch(appError, {}), name).not.toThrow();
     }
@@ -217,7 +217,7 @@ it('the polyfill never throws when native is missing or reporting fails', async 
   }
 });
 
-it('a release bundle with no linked module never calls global.__r and raises no fatal error', async () => {
+it("a release bundle with no linked module never calls global.__r and raises no fatal error", async () => {
   // In a release bundle Metro's require takes a module name for an id it does not know, and
   // reports that as fatal instead of throwing.
   const phone = aPhone({ nativeModuleProxy: {} });
@@ -228,7 +228,7 @@ it('a release bundle with no linked module never calls global.__r and raises no 
   runPolyfill(phone.phone);
   await Promise.resolve();
 
-  phone.raise(new Error('the app failed'), true);
+  phone.raise(new Error("the app failed"), true);
   vi.advanceTimersByTime(10000);
 
   expect(metroRequire).not.toHaveBeenCalled();
@@ -237,25 +237,25 @@ it('a release bundle with no linked module never calls global.__r and raises no 
 
 it("stack paths lose the machine's folders", () => {
   const simulatorApp =
-    '/Users/jdoe/Library/Developer/CoreSimulator/Devices/DEV-UUID/data/Containers/Data/Application/APP-UUID/Library/Application Support/.expo-internal';
+    "/Users/jdoe/Library/Developer/CoreSimulator/Devices/DEV-UUID/data/Containers/Data/Application/APP-UUID/Library/Application Support/.expo-internal";
   const lines = [
     // An iOS development build.
     [
       `at CrashComponent (address at ${simulatorApp}/725082b41d5a6cfa0709c88b3206c4cf.bundle:1:792150)`,
-      'at CrashComponent (725082b41d5a6cfa0709c88b3206c4cf.bundle:1:792150)',
+      "at CrashComponent (725082b41d5a6cfa0709c88b3206c4cf.bundle:1:792150)",
     ],
     // An iOS preview build.
     [
       `at c (${simulatorApp}/bundle-91d66976-9a30-47d9-b752-57c97ac593c7.jsbundle:633:288)`,
-      'at c (bundle-91d66976-9a30-47d9-b752-57c97ac593c7.jsbundle:633:288)',
+      "at c (bundle-91d66976-9a30-47d9-b752-57c97ac593c7.jsbundle:633:288)",
     ],
     // Android.
     [
-      'at CrashComponent (address at /data/user/0/com.example.app/files/.expo-internal/253b9a00862a433a3d431bac5000eb82:1:794571)',
-      'at CrashComponent (253b9a00862a433a3d431bac5000eb82:1:794571)',
+      "at CrashComponent (address at /data/user/0/com.example.app/files/.expo-internal/253b9a00862a433a3d431bac5000eb82:1:794571)",
+      "at CrashComponent (253b9a00862a433a3d431bac5000eb82:1:794571)",
     ],
-    ['at Object.foo (<anonymous>)', 'at Object.foo (<anonymous>)'],
-    ['', ''],
+    ["at Object.foo (<anonymous>)", "at Object.foo (<anonymous>)"],
+    ["", ""],
   ];
 
   for (const [stack, expected] of lines) {
@@ -263,14 +263,14 @@ it("stack paths lose the machine's folders", () => {
   }
 });
 
-it('an app that never shows the Storybook wrapper in 10 seconds is reported in testing', async () => {
+it("an app that never shows the Storybook wrapper in 10 seconds is reported in testing", async () => {
   for (const wrapperShown of [false, true]) {
     const sendNativeError = vi.fn();
     const { phone } = await start(
       throughTurboModules({
-        getSherloConstants: () => ({ mode: 'testing' }),
+        getSherloConstants: () => ({ mode: "testing" }),
         sendNativeError,
-      })
+      }),
     );
     if (wrapperShown) phone.__sherloStorybookRendered = true;
 
@@ -283,11 +283,11 @@ it('an app that never shows the Storybook wrapper in 10 seconds is reported in t
         ? []
         : [
             [
-              'ERROR_STORYBOOK_NOT_DISPLAYED',
-              'Storybook did not appear within 10s of app launch',
-              '',
+              "ERROR_STORYBOOK_NOT_DISPLAYED",
+              "Storybook did not appear within 10s of app launch",
+              "",
             ],
-          ]
+          ],
     );
   }
 });

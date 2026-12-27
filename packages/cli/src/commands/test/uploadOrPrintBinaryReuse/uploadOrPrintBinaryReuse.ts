@@ -1,7 +1,7 @@
-import { PLATFORM_LABEL, PLATFORMS } from '../../../constants';
-import { BinariesInfo } from '../../../types';
-import { nativeBuild, uploadBuild, type BinaryUploadEffects } from '../../../seams';
-import { throwError } from '../../../helpers';
+import { PLATFORM_LABEL, PLATFORMS } from "../../../constants";
+import { BinariesInfo } from "../../../types";
+import { nativeBuild, uploadBuild, type BinaryUploadEffects } from "../../../seams";
+import { throwError } from "../../../helpers";
 
 /**
  * The per-platform binary block of a push: a fresh upload for each app build the backend has not
@@ -23,7 +23,7 @@ async function uploadOrPrintBinaryReuse(params: {
 
     if (!params[platform]) {
       throwError({
-        type: 'unexpected',
+        type: "unexpected",
         error: new Error(`${PLATFORM_LABEL[platform]} path is undefined`),
       });
     }

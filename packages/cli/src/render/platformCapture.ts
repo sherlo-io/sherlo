@@ -1,14 +1,14 @@
 /** ONE PLATFORM OF A TEST: how a line names it, and what the test captures on it. */
-import type { Platform } from '@sherlo/api-types';
-import { PLATFORM_LABEL } from '../constants';
-import type { PlatformDiffScope } from '../types';
+import type { Platform } from "@sherlo/api-types";
+import { PLATFORM_LABEL } from "../constants";
+import type { PlatformDiffScope } from "../types";
 
 /** `🤖 Android` / `🍎 iOS` - the one way a test names a platform beside a value. */
 export function platformWithEmoji(platform: Platform): string {
   return `${PLATFORM_EMOJI[platform]} ${PLATFORM_LABEL[platform]}`;
 }
 
-const PLATFORM_EMOJI: Record<Platform, string> = { android: '🤖', ios: '🍎' };
+const PLATFORM_EMOJI: Record<Platform, string> = { android: "🤖", ios: "🍎" };
 
 /**
  * What one platform's test captures, as openBuild recorded it: every story (`full`), or the

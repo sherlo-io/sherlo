@@ -1,4 +1,4 @@
-import { projectFiles } from './projectFiles';
+import { projectFiles } from "./projectFiles";
 
 /**
  * The folder the command runs against - what `sherlo init` and the EAS roads resolve their

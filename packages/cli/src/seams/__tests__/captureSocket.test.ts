@@ -3,26 +3,26 @@
  * server on a free port with the SDK's own line on it, the app is a pretend one on a socket of its
  * own, and the phone tools are fake programs.
  */
-import * as http from 'http';
-import type { AddressInfo } from 'net';
-import WebSocket, { WebSocketServer } from 'ws';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import * as http from "http";
+import type { AddressInfo } from "net";
+import WebSocket, { WebSocketServer } from "ws";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   attach,
   BUNDLER_STAMP,
   LINE_PATH,
   PROTOCOL_VERSION,
-} from '../../../../react-native-storybook/metro/sherloLine';
-import type { WebSocketServerClass } from '../../../../react-native-storybook/metro/sherloLine';
-import { openOutsideWorld } from '../../__tests__/outsideWorld';
-import { keptLeft, liveCaptureSocket, nameWhereItCrashed, STABILIZATION_SETTINGS } from '..';
-import heardByTheServer from './support/heardByTheServer';
+} from "../../../../react-native-storybook/metro/sherloLine";
+import type { WebSocketServerClass } from "../../../../react-native-storybook/metro/sherloLine";
+import { openOutsideWorld } from "../../__tests__/outsideWorld";
+import { keptLeft, liveCaptureSocket, nameWhereItCrashed, STABILIZATION_SETTINGS } from "..";
+import heardByTheServer from "./support/heardByTheServer";
 
-const STORY = 'components-button--primary';
-const OTHER_STORY = 'components-avatar--basic';
-const TREE = { primitive: 'RCTView', components: [], children: [] };
+const STORY = "components-button--primary";
+const OTHER_STORY = "components-avatar--basic";
+const TREE = { primitive: "RCTView", components: [], children: [] };
 const PLAIN_ANSWER = {
-  kind: 'captured',
+  kind: "captured",
   storyId: STORY,
   settled: { ms: 120, frames: 6 },
   tree: TREE,
@@ -34,26 +34,26 @@ const closers: (() => Promise<void>)[] = [];
 
 beforeEach(async () => {
   world = await openOutsideWorld();
-  platform = Object.getOwnPropertyDescriptor(process, 'platform')!;
-  Object.defineProperty(process, 'platform', { value: 'darwin' });
+  platform = Object.getOwnPropertyDescriptor(process, "platform")!;
+  Object.defineProperty(process, "platform", { value: "darwin" });
 });
 
 afterEach(async () => {
   while (closers.length) await closers.pop()!();
-  Object.defineProperty(process, 'platform', platform);
+  Object.defineProperty(process, "platform", platform);
   await world.close();
 });
 
 /** A bundler's server, closed with every connection when the test ends. */
 async function listen(server: http.Server, sockets: () => WebSocketServer): Promise<number> {
-  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+  await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
   closers.push(
     () =>
       new Promise<void>((closed) => {
         sockets().clients.forEach((client) => client.terminate());
         (server as { closeAllConnections?: () => void }).closeAllConnections?.();
         server.close(() => closed());
-      })
+      }),
   );
   return (server.address() as AddressInfo).port;
 }
@@ -64,10 +64,10 @@ function serveHttp(mappedFrames?: object[]) {
     const body =
       request.url === LINE_PATH
         ? { protocolVersion: PROTOCOL_VERSION }
-        : request.url === '/symbolicate' && mappedFrames
+        : request.url === "/symbolicate" && mappedFrames
           ? { stack: mappedFrames }
           : undefined;
-    response.writeHead(body ? 200 : 404, { 'Content-Type': 'application/json' });
+    response.writeHead(body ? 200 : 404, { "Content-Type": "application/json" });
     response.end(JSON.stringify(body ?? {}));
   };
 }
@@ -90,17 +90,17 @@ async function startBundler(mappedFrames?: object[]) {
 async function connectApp(port: number) {
   const socket = new WebSocket(`ws://127.0.0.1:${port}${LINE_PATH}`);
   const waiting: ((instruction: unknown) => void)[] = [];
-  socket.on('message', (data) => {
+  socket.on("message", (data) => {
     const { action, ...instruction } = JSON.parse(data.toString());
-    if (action === 'captureInstruction') waiting.shift()?.(instruction);
+    if (action === "captureInstruction") waiting.shift()?.(instruction);
   });
-  await new Promise((opened) => socket.once('open', opened));
+  await new Promise((opened) => socket.once("open", opened));
   const send = (message: object) => socket.send(JSON.stringify(message));
   const heard = () => heardByTheServer(socket);
   send({
-    action: 'hello',
+    action: "hello",
     protocolVersion: PROTOCOL_VERSION,
-    nativeVersion: 'test',
+    nativeVersion: "test",
     jsVersion: null,
   });
 
@@ -109,11 +109,11 @@ async function connectApp(port: number) {
     /** Says what the app recorded last and waits for the next instruction. */
     wait(answer: unknown = null, { stories = [STORY], codeStamp = BUNDLER_STAMP } = {}) {
       const instruction = new Promise((resolve) => waiting.push(resolve));
-      send({ action: 'waitForACapture', mode: 'testing', stories, answer, codeStamp });
+      send({ action: "waitForACapture", mode: "testing", stories, answer, codeStamp });
       return instruction;
     },
     async log(text: string) {
-      send({ action: 'log', line: text });
+      send({ action: "log", line: text });
       await heard();
     },
   };
@@ -131,7 +131,7 @@ const ask = (port: number, storyId = STORY) =>
 async function capture(
   { port, app }: Awaited<ReturnType<typeof startApp>>,
   recorded: unknown,
-  storyId = STORY
+  storyId = STORY,
 ) {
   const handed = app.wait(null, { stories: [storyId] });
   await app.heard();
@@ -141,13 +141,13 @@ async function capture(
   return asked;
 }
 
-describe('the answer of a running app', () => {
-  it('the bundler relay keeps nothing between captures', async () => {
+describe("the answer of a running app", () => {
+  it("the bundler relay keeps nothing between captures", async () => {
     const running = await startApp();
 
     for (const [storyId, primitive, ms] of [
-      [STORY, 'RCTView', 120],
-      [OTHER_STORY, 'RCTTextView', 340],
+      [STORY, "RCTView", 120],
+      [OTHER_STORY, "RCTTextView", 340],
     ] as const) {
       const handed = running.app.wait(null, { stories: [storyId] });
       await running.app.heard();
@@ -155,71 +155,71 @@ describe('the answer of a running app', () => {
       expect(await handed).toEqual({ storyId, settings: STABILIZATION_SETTINGS });
       const tree = { ...TREE, primitive };
       void running.app.wait(
-        { kind: 'captured', storyId, settled: { ms, frames: 6 }, tree },
-        { stories: [storyId] }
+        { kind: "captured", storyId, settled: { ms, frames: 6 }, tree },
+        { stories: [storyId] },
       );
 
-      expect(await asked).toEqual({ kind: 'captured', storyId, settled: { ms, frames: 6 }, tree });
+      expect(await asked).toEqual({ kind: "captured", storyId, settled: { ms, frames: 6 }, tree });
     }
   });
 
-  describe('it says why nothing came back', () => {
-    it('no bundler on the port', async () => {
+  describe("it says why nothing came back", () => {
+    it("no bundler on the port", async () => {
       const port = await startBundler();
       await closers.pop()!();
 
-      expect(await ask(port)).toEqual({ kind: 'no-bundler' });
+      expect(await ask(port)).toEqual({ kind: "no-bundler" });
     });
 
-    it('a bundler no app ever reached', async () => {
-      expect(await ask(await startBundler())).toEqual({ kind: 'no-app' });
+    it("a bundler no app ever reached", async () => {
+      expect(await ask(await startBundler())).toEqual({ kind: "no-app" });
     });
 
-    it('an app running code an earlier bundler served', async () => {
+    it("an app running code an earlier bundler served", async () => {
       const { port, app } = await startApp();
-      void app.wait(null, { codeStamp: 'an-earlier-bundler' });
+      void app.wait(null, { codeStamp: "an-earlier-bundler" });
       await app.heard();
 
-      expect(await ask(port)).toMatchObject({ kind: 'no-app', why: 'old-code' });
+      expect(await ask(port)).toMatchObject({ kind: "no-app", why: "old-code" });
     });
 
-    it('an app asking for its bundler on another port', async () => {
+    it("an app asking for its bundler on another port", async () => {
       world.project({
-        'app.json': JSON.stringify({ expo: { ios: { bundleIdentifier: 'com.example.chat' } } }),
+        "app.json": JSON.stringify({ expo: { ios: { bundleIdentifier: "com.example.chat" } } }),
       });
-      world.programs.on('xcrun', {
-        argsInclude: 'list',
-        stdout: JSON.stringify({ devices: { ios: [{ udid: 'UDID-1', state: 'Booted' }] } }),
+      world.programs.on("xcrun", {
+        argsInclude: "list",
+        stdout: JSON.stringify({ devices: { ios: [{ udid: "UDID-1", state: "Booted" }] } }),
       });
-      world.programs.on('xcrun', { argsInclude: 'get_app_container', stdout: '/apps/Chat.app\n' });
-      world.programs.on('xcrun', {
-        argsInclude: 'RCT_jsLocation',
+      world.programs.on("xcrun", { argsInclude: "get_app_container", stdout: "/apps/Chat.app\n" });
+      world.programs.on("xcrun", {
+        argsInclude: "RCT_jsLocation",
         code: 1,
-        stderr: 'no such pair',
+        stderr: "no such pair",
       });
-      world.programs.on('adb', { argsInclude: 'devices', stdout: 'List of devices attached\n' });
+      world.programs.on("adb", { argsInclude: "devices", stdout: "List of devices attached\n" });
       const { port, app } = await startApp();
-      void app.wait(null, { codeStamp: 'the-code-built-into-the-app' });
+      void app.wait(null, { codeStamp: "the-code-built-into-the-app" });
       await app.heard();
 
       expect(await ask(port)).toMatchObject({
-        kind: 'no-app',
-        appAsks: { platform: 'ios', port: 8081 },
+        kind: "no-app",
+        appAsks: { platform: "ios", port: 8081 },
       });
     });
 
-    it('a story the app does not have, with the stories it does have', async () => {
+    it("a story the app does not have, with the stories it does have", async () => {
       const answer = await capture(await startApp(), {
-        kind: 'no-such-story',
+        kind: "no-such-story",
         known: [OTHER_STORY, 7],
       });
 
-      expect(answer).toEqual({ kind: 'no-such-story', known: [OTHER_STORY] });
+      expect(answer).toEqual({ kind: "no-such-story", known: [OTHER_STORY] });
     });
   });
 
-  describe('every part of the app’s answer is read', () => {
-    it('brings back all a newer app sends', async () => {
+  describe("every part of the app’s answer is read", () => {
+    it("brings back all a newer app sends", async () => {
       const sent = {
         ...PLAIN_ANSWER,
         parts: 3,
@@ -227,44 +227,44 @@ describe('the answer of a running app', () => {
         density: 2.75,
         fontScale: 1.3,
         waited: {
-          metadata: { outcome: 'first-check', ms: 1 },
-          storyViews: { outcome: 'polled', ms: 200, rereads: 4 },
+          metadata: { outcome: "first-check", ms: 1 },
+          storyViews: { outcome: "polled", ms: 200, rereads: 4 },
         },
-        root: { at: 'story', nodeCount: 2 },
+        root: { at: "story", nodeCount: 2 },
         tree: {
-          primitive: 'RCTView',
-          components: ['Card', 7],
-          testID: 'card',
+          primitive: "RCTView",
+          components: ["Card", 7],
+          testID: "card",
           size: { width: 100, height: 40 },
           style: { opacity: 0.5 },
-          props: { placeholder: 'Email', numberOfLines: 2, accessibilityLabel: 'Card', other: 1 },
-          children: [{ primitive: 'RCTText', text: 'Hello', size: { width: 'wide' } }],
+          props: { placeholder: "Email", numberOfLines: 2, accessibilityLabel: "Card", other: 1 },
+          children: [{ primitive: "RCTText", text: "Hello", size: { width: "wide" } }],
         },
       };
 
       expect(await capture(await startApp(), sent)).toEqual({
         ...sent,
         tree: {
-          primitive: 'RCTView',
-          components: ['Card'],
+          primitive: "RCTView",
+          components: ["Card"],
           size: { width: 100, height: 40 },
           style: { opacity: 0.5 },
           props: {
-            testID: 'card',
-            placeholder: 'Email',
+            testID: "card",
+            placeholder: "Email",
             numberOfLines: 2,
-            accessibilityLabel: 'Card',
+            accessibilityLabel: "Card",
           },
-          children: [{ primitive: 'RCTText', components: [], text: 'Hello', children: [] }],
+          children: [{ primitive: "RCTText", components: [], text: "Hello", children: [] }],
         },
       });
     });
 
-    it('leaves out what an older app never sends', async () => {
+    it("leaves out what an older app never sends", async () => {
       const answer = await capture(await startApp(), PLAIN_ANSWER);
 
       expect(answer).toStrictEqual({
-        kind: 'captured',
+        kind: "captured",
         storyId: STORY,
         settled: { ms: 120, frames: 6 },
         tree: TREE,
@@ -273,198 +273,198 @@ describe('the answer of a running app', () => {
 
     const rootReasons: [string, object, object | undefined][] = [
       [
-        'nothing was published',
-        { cause: 'nothing-published', providerRenderedRelativeToPollMs: -5 },
-        { cause: 'nothing-published', providerRenderedRelativeToPollMs: -5 },
+        "nothing was published",
+        { cause: "nothing-published", providerRenderedRelativeToPollMs: -5 },
+        { cause: "nothing-published", providerRenderedRelativeToPollMs: -5 },
       ],
       [
-        'no reading named the story',
+        "no reading named the story",
         {
-          cause: 'story-unnamed',
+          cause: "story-unnamed",
           publishedAtPollStart: true,
           providerRenderedRelativeToPollMs: 12,
-          testIdsAtGiveUp: ['other', 3],
+          testIdsAtGiveUp: ["other", 3],
         },
         {
-          cause: 'story-unnamed',
+          cause: "story-unnamed",
           publishedAtPollStart: true,
           providerRenderedRelativeToPollMs: 12,
-          testIdsAtGiveUp: ['other'],
+          testIdsAtGiveUp: ["other"],
         },
       ],
       [
-        'an older app names no test ids',
-        { cause: 'story-unnamed' },
-        { cause: 'story-unnamed', publishedAtPollStart: false, testIdsAtGiveUp: [] },
+        "an older app names no test ids",
+        { cause: "story-unnamed" },
+        { cause: "story-unnamed", publishedAtPollStart: false, testIdsAtGiveUp: [] },
       ],
       [
-        'the story is broken',
-        { cause: 'story-broken', source: 'fallback-text', generation: 'live' },
-        { cause: 'story-broken', source: 'fallback-text', generation: 'live' },
+        "the story is broken",
+        { cause: "story-broken", source: "fallback-text", generation: "live" },
+        { cause: "story-broken", source: "fallback-text", generation: "live" },
       ],
-      ['a cause an older app used', { cause: 'no-metadata' }, undefined],
+      ["a cause an older app used", { cause: "no-metadata" }, undefined],
     ];
 
-    it.each(rootReasons)('says why the whole window was recorded: %s', async (_, reason, read) => {
-      const root = { at: 'window', nodeCount: 9 };
+    it.each(rootReasons)("says why the whole window was recorded: %s", async (_, reason, read) => {
+      const root = { at: "window", nodeCount: 9 };
       const answer = await capture(await startApp(), {
         ...PLAIN_ANSWER,
         root: { ...root, reason },
       });
 
-      expect(answer).toMatchObject({ kind: 'captured' });
+      expect(answer).toMatchObject({ kind: "captured" });
       expect((answer as { root?: unknown }).root).toStrictEqual(
-        read ? { ...root, reason: read } : root
+        read ? { ...root, reason: read } : root,
       );
     });
 
-    it('keeps in a scene’s record the fakes never used and the fields a partial fake missed', () => {
+    it("keeps in a scene’s record the fakes never used and the fields a partial fake missed", () => {
       expect(
         keptLeft({
           answerFindings: [
-            { kind: 'field-missing', operation: 'Chat', path: 'a.b', extra: 1 },
-            { kind: 'unheard-of' },
+            { kind: "field-missing", operation: "Chat", path: "a.b", extra: 1 },
+            { kind: "unheard-of" },
           ],
           loggedErrors: {
-            messages: [{ message: 'boom', times: 2 }, { message: 'no count' }],
+            messages: [{ message: "boom", times: 2 }, { message: "no count" }],
           },
-          unanswered: [{ method: 'GET', url: 'https://a.test/x', scope: 'story' }, { url: 'no' }],
-          stillReal: ['react-native-maps', 4],
-        })
+          unanswered: [{ method: "GET", url: "https://a.test/x", scope: "story" }, { url: "no" }],
+          stillReal: ["react-native-maps", 4],
+        }),
       ).toEqual({
-        answerFindings: [{ kind: 'field-missing', operation: 'Chat', path: 'a.b' }],
-        loggedErrors: { messages: [{ message: 'boom', times: 2 }], moreLeftOut: 0 },
-        unanswered: [{ method: 'GET', url: 'https://a.test/x', scope: 'story' }],
-        stillReal: ['react-native-maps'],
+        answerFindings: [{ kind: "field-missing", operation: "Chat", path: "a.b" }],
+        loggedErrors: { messages: [{ message: "boom", times: 2 }], moreLeftOut: 0 },
+        unanswered: [{ method: "GET", url: "https://a.test/x", scope: "story" }],
+        stillReal: ["react-native-maps"],
       });
     });
   });
 
-  describe('a broken or crashing app is reported', () => {
-    const error = { name: 'TypeError', message: 'undefined is not a function' };
+  describe("a broken or crashing app is reported", () => {
+    const error = { name: "TypeError", message: "undefined is not a function" };
 
     it.each([
       [
-        'story files that threw as they loaded',
+        "story files that threw as they loaded",
         {
-          kind: 'no-such-story',
+          kind: "no-such-story",
           known: [],
-          brokenFiles: [{ file: 'Button.stories.tsx', error }, { file: 7 }, 'nope'],
+          brokenFiles: [{ file: "Button.stories.tsx", error }, { file: 7 }, "nope"],
         },
-        { kind: 'no-such-story', known: [], brokenFiles: [{ file: 'Button.stories.tsx', error }] },
+        { kind: "no-such-story", known: [], brokenFiles: [{ file: "Button.stories.tsx", error }] },
       ],
       [
-        'views that never stopped changing',
-        { ...PLAIN_ANSWER, settled: 'timed-out', changing: ['Spinner'] },
-        { kind: 'captured', settled: 'timed-out', changing: ['Spinner'] },
+        "views that never stopped changing",
+        { ...PLAIN_ANSWER, settled: "timed-out", changing: ["Spinner"] },
+        { kind: "captured", settled: "timed-out", changing: ["Spinner"] },
       ],
       [
-        'real code and requests no mock answered',
+        "real code and requests no mock answered",
         {
           ...PLAIN_ANSWER,
-          stillReal: ['react-native-maps'],
-          unanswered: [{ method: 'GET', url: 'https://a.test/x' }],
+          stillReal: ["react-native-maps"],
+          unanswered: [{ method: "GET", url: "https://a.test/x" }],
         },
         {
-          stillReal: ['react-native-maps'],
-          unanswered: [{ method: 'GET', url: 'https://a.test/x' }],
+          stillReal: ["react-native-maps"],
+          unanswered: [{ method: "GET", url: "https://a.test/x" }],
         },
       ],
       [
-        'a red error screen, with its words',
+        "a red error screen, with its words",
         { ...PLAIN_ANSWER, threw: error },
-        { kind: 'captured', threw: error },
+        { kind: "captured", threw: error },
       ],
-      ['a crash as the app started', { kind: 'crashed', error }, { kind: 'crashed', error }],
-      ['a crash without words', { kind: 'crashed' }, { kind: 'crashed', storyId: STORY }],
-    ])('%s', async (_, recorded, expected) => {
+      ["a crash as the app started", { kind: "crashed", error }, { kind: "crashed", error }],
+      ["a crash without words", { kind: "crashed" }, { kind: "crashed", storyId: STORY }],
+    ])("%s", async (_, recorded, expected) => {
       const answer = await capture(await startApp(), recorded);
 
       expect(answer).toMatchObject(expected);
-      if (!('error' in expected)) expect(answer).not.toHaveProperty('error');
+      if (!("error" in expected)) expect(answer).not.toHaveProperty("error");
     });
 
-    it('a crash names the file and line in the app’s own code, and the data it was reading', async () => {
+    it("a crash names the file and line in the app’s own code, and the data it was reading", async () => {
       const mapped = [
-        { file: '/work/app/node_modules/react/index.js', lineNumber: 1, column: 1 },
-        { file: '/work/app/src/Profile.tsx', lineNumber: 12, column: 3 },
+        { file: "/work/app/node_modules/react/index.js", lineNumber: 1, column: 1 },
+        { file: "/work/app/src/Profile.tsx", lineNumber: 12, column: 3 },
       ];
       const running = await startApp(mapped);
       const frame = (column: number) =>
         `    at render (http://localhost:${running.port}/index.bundle?platform=ios:1:${column})`;
       const answer = await capture(running, {
-        kind: 'crashed',
+        kind: "crashed",
         error: {
-          name: 'TypeError',
+          name: "TypeError",
           message: "undefined is not an object (evaluating 'user.profile.name')",
-          componentStack: '   ',
-          stack: ['TypeError: boom', frame(100), frame(200)].join('\n'),
+          componentStack: "   ",
+          stack: ["TypeError: boom", frame(100), frame(200)].join("\n"),
         },
       });
-      if (answer.kind !== 'crashed') throw new Error(`not a crash: ${answer.kind}`);
+      if (answer.kind !== "crashed") throw new Error(`not a crash: ${answer.kind}`);
 
-      expect(await nameWhereItCrashed(answer.error!, running.port, '/work/app')).toEqual({
-        name: 'TypeError',
+      expect(await nameWhereItCrashed(answer.error!, running.port, "/work/app")).toEqual({
+        name: "TypeError",
         message: "undefined is not an object (evaluating 'user.profile.name')",
-        file: 'src/Profile.tsx',
+        file: "src/Profile.tsx",
         line: 12,
-        dataPath: 'user.profile.name',
+        dataPath: "user.profile.name",
       });
 
       // Hermes words the same crash another way, and may send no frame at all.
       const hermes = {
-        name: 'TypeError',
+        name: "TypeError",
         message: "Cannot read properties of undefined (reading 'name')",
       };
-      expect(await nameWhereItCrashed(hermes, running.port, '/work/app')).toEqual({
+      expect(await nameWhereItCrashed(hermes, running.port, "/work/app")).toEqual({
         ...hermes,
-        dataPath: 'name',
+        dataPath: "name",
       });
     });
   });
 
-  describe('app log lines are reported once', () => {
-    it('gives each line to the capture that saw it, and no field when there is none', async () => {
+  describe("app log lines are reported once", () => {
+    it("gives each line to the capture that saw it, and no field when there is none", async () => {
       const running = await startApp();
-      await running.app.log('12:00:00: storybook style');
-      await running.app.log('12:00:01: attempt to test story');
+      await running.app.log("12:00:00: storybook style");
+      await running.app.log("12:00:01: attempt to test story");
 
       const first = await capture(running, PLAIN_ANSWER);
       const second = await capture(running, PLAIN_ANSWER);
 
       expect(first).toMatchObject({
-        logs: ['12:00:00: storybook style', '12:00:01: attempt to test story'],
+        logs: ["12:00:00: storybook style", "12:00:01: attempt to test story"],
       });
-      expect(second).not.toHaveProperty('logs');
+      expect(second).not.toHaveProperty("logs");
     });
 
-    it('carries the lines of an app that crashed', async () => {
+    it("carries the lines of an app that crashed", async () => {
       const running = await startApp();
-      await running.app.log('12:00:00: paint barrier error');
+      await running.app.log("12:00:00: paint barrier error");
 
-      expect(await capture(running, { kind: 'crashed' })).toEqual({
-        kind: 'crashed',
+      expect(await capture(running, { kind: "crashed" })).toEqual({
+        kind: "crashed",
         storyId: STORY,
-        logs: ['12:00:00: paint barrier error'],
+        logs: ["12:00:00: paint barrier error"],
       });
     });
 
-    it('reads a log it cannot make out as silence', async () => {
+    it("reads a log it cannot make out as silence", async () => {
       const server = http.createServer(serveHttp());
       const sockets = new WebSocketServer({ server, path: LINE_PATH });
-      sockets.on('connection', (socket) => {
-        socket.on('message', (data) => {
+      sockets.on("connection", (socket) => {
+        socket.on("message", (data) => {
           const { action, askId } = JSON.parse(data.toString());
-          const reply = action === 'captureStory' ? PLAIN_ANSWER : { lines: 'not a list' };
-          socket.send(JSON.stringify({ action: 'reply', askId, reply }));
+          const reply = action === "captureStory" ? PLAIN_ANSWER : { lines: "not a list" };
+          socket.send(JSON.stringify({ action: "reply", askId, reply }));
         });
       });
       const port = await listen(server, () => sockets);
 
       const answer = await ask(port);
 
-      expect(answer).toMatchObject({ kind: 'captured', storyId: STORY });
-      expect(answer).not.toHaveProperty('logs');
+      expect(answer).toMatchObject({ kind: "captured", storyId: STORY });
+      expect(answer).not.toHaveProperty("logs");
     });
   });
 });

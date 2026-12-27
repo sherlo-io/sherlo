@@ -1,4 +1,4 @@
-import type { RefusedRequest } from '../../../react-native-storybook/src/mocking/refusedRequest';
+import type { RefusedRequest } from "../../../react-native-storybook/src/mocking/refusedRequest";
 
 /**
  * A request that no mock answered; the app lists it whether the story refused it or let it through.

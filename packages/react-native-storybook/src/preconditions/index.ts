@@ -1,12 +1,12 @@
-import type { MockDeclaration, StartState, StoryMocks } from '../mocking';
-import type { SceneDevice, SceneMember } from '../sceneDeviceTypes';
+import type { MockDeclaration, StartState, StoryMocks } from "../mocking";
+import type { SceneDevice, SceneMember } from "../sceneDeviceTypes";
 
 /**
  * Where a precondition was written: in the scene file itself, or in a file the team shares between
  * scene files. A fake the scene file itself lists must be reached by the scene; a shared one is a
  * default the scene may leave alone.
  */
-export type PreconditionOrigin = 'scene file' | 'shared';
+export type PreconditionOrigin = "scene file" | "shared";
 
 /**
  * What a scene starts from, as a plain function result the team writes once and imports into the
@@ -33,11 +33,11 @@ export type Precondition = PreconditionParts | MockDeclaration | StartState;
 export type Given = Precondition | Given[];
 
 function isFake(entry: Precondition): entry is MockDeclaration {
-  return 'kind' in entry;
+  return "kind" in entry;
 }
 
 function isStartState(entry: Precondition): entry is StartState {
-  return 'activate' in entry;
+  return "activate" in entry;
 }
 
 /**
@@ -54,14 +54,14 @@ export type SharedMark = boolean | SharedMark[];
 export function partsOf(
   list: Given,
   origin: PreconditionOrigin,
-  shared: SharedMark = false
+  shared: SharedMark = false,
 ): PreconditionParts[] {
   if (Array.isArray(list)) {
     return list.flatMap((entry, index) =>
-      partsOf(entry, origin, Array.isArray(shared) ? shared[index] : shared)
+      partsOf(entry, origin, Array.isArray(shared) ? shared[index] : shared),
     );
   }
-  const where = shared === true ? 'shared' : origin;
+  const where = shared === true ? "shared" : origin;
   if (isFake(list)) return [{ mocks: [list], origin: where }];
   if (isStartState(list)) return [{ startStates: [list], origin: where }];
   return [{ ...list, origin: list.origin ?? where }];
@@ -78,7 +78,7 @@ export function partsOf(
  * No options. The order is kept, and a later entry wins.
  */
 export function given(...parts: Given[]): PreconditionParts[] {
-  return partsOf(parts, 'shared');
+  return partsOf(parts, "shared");
 }
 
 /**
@@ -92,7 +92,7 @@ export function given(...parts: Given[]): PreconditionParts[] {
  * No options.
  */
 export function signedOut(): PreconditionParts {
-  return { member: 'signed-out' };
+  return { member: "signed-out" };
 }
 
 /**
@@ -106,5 +106,5 @@ export function signedOut(): PreconditionParts {
  * No options.
  */
 export function freshInstall(): PreconditionParts {
-  return { member: 'fresh-install' };
+  return { member: "fresh-install" };
 }

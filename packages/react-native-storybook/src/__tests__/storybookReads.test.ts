@@ -2,15 +2,15 @@
  * Reads of Storybook's own fields (../storybook/storybookReads): it is the one guarded file that
  * may read a field of Storybook's starting with an underscore.
  */
-import * as fs from 'node:fs';
-import * as path from 'node:path';
-import { parse } from '@babel/parser';
-import { traverseFast } from '@babel/types';
-import { describe, expect, it } from 'vitest';
+import * as fs from "node:fs";
+import * as path from "node:path";
+import { parse } from "@babel/parser";
+import { traverseFast } from "@babel/types";
+import { describe, expect, it } from "vitest";
 
 // src: this file is at src/__tests__/.
-const SDK_SOURCE_DIR = path.resolve(__dirname, '..');
-const GUARDED_FILE = path.join(SDK_SOURCE_DIR, 'storybook', 'storybookReads.ts');
+const SDK_SOURCE_DIR = path.resolve(__dirname, "..");
+const GUARDED_FILE = path.join(SDK_SOURCE_DIR, "storybook", "storybookReads.ts");
 
 /**
  * A field of Storybook's own that is not on its public face: one underscore and a name (`_preview`,
@@ -33,7 +33,7 @@ describe("reads of Storybook's own fields", () => {
 
     // The guarded file does read them, so the scan finds a read when there is one.
     expect(storybookFieldsReadIn(GUARDED_FILE)).toEqual(
-      expect.arrayContaining(['_channel', '_preview', '__STORYBOOK_ADDONS_CHANNEL__'])
+      expect.arrayContaining(["_channel", "_preview", "__STORYBOOK_ADDONS_CHANNEL__"]),
     );
   });
 });
@@ -45,8 +45,8 @@ function sdkSourceFiles(): string[] {
   const filesUnder = (dir: string): string[] =>
     fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
       const entryPath = path.join(dir, entry.name);
-      if (entry.isDirectory()) return entry.name === '__tests__' ? [] : filesUnder(entryPath);
-      return /\.tsx?$/.test(entry.name) && !entry.name.endsWith('.d.ts') ? [entryPath] : [];
+      if (entry.isDirectory()) return entry.name === "__tests__" ? [] : filesUnder(entryPath);
+      return /\.tsx?$/.test(entry.name) && !entry.name.endsWith(".d.ts") ? [entryPath] : [];
     });
   return filesUnder(SDK_SOURCE_DIR);
 }
@@ -56,9 +56,9 @@ function sdkSourceFiles(): string[] {
  * `{ _field } = a`.
  */
 function storybookFieldsReadIn(file: string): string[] {
-  const { program } = parse(fs.readFileSync(file, 'utf8'), {
-    sourceType: 'module',
-    plugins: file.endsWith('.tsx') ? ['typescript', 'jsx'] : ['typescript'],
+  const { program } = parse(fs.readFileSync(file, "utf8"), {
+    sourceType: "module",
+    plugins: file.endsWith(".tsx") ? ["typescript", "jsx"] : ["typescript"],
   });
   const fields: string[] = [];
   const keepIfStorybooks = (field: string) => {
@@ -66,17 +66,17 @@ function storybookFieldsReadIn(file: string): string[] {
   };
 
   traverseFast(program, (node) => {
-    if (node.type === 'MemberExpression' || node.type === 'OptionalMemberExpression') {
-      if (!node.computed && node.property.type === 'Identifier') {
+    if (node.type === "MemberExpression" || node.type === "OptionalMemberExpression") {
+      if (!node.computed && node.property.type === "Identifier") {
         keepIfStorybooks(node.property.name);
       }
-      if (node.computed && node.property.type === 'StringLiteral') {
+      if (node.computed && node.property.type === "StringLiteral") {
         keepIfStorybooks(node.property.value);
       }
     }
-    if (node.type === 'ObjectPattern') {
+    if (node.type === "ObjectPattern") {
       for (const property of node.properties) {
-        if (property.type === 'ObjectProperty' && property.key.type === 'Identifier') {
+        if (property.type === "ObjectProperty" && property.key.type === "Identifier") {
           keepIfStorybooks(property.key.name);
         }
       }

@@ -3,22 +3,22 @@
  * action and the docs say it runs: one job per platform, a sign-in through GitHub with no secret,
  * and only the inputs `action.yml` declares - an undeclared one makes GitHub warn "Unexpected input".
  */
-import fs from 'fs';
-import path from 'path';
-import { expect, it } from 'vitest';
-import { renderSherloWorkflow } from '..';
+import fs from "fs";
+import path from "path";
+import { expect, it } from "vitest";
+import { renderSherloWorkflow } from "..";
 
-const ACTION_FILE = path.resolve(__dirname, '..', '..', '..', '..', '..', 'action.yml');
+const ACTION_FILE = path.resolve(__dirname, "..", "..", "..", "..", "..", "action.yml");
 
 /** The keys one YAML block holds, read from the lines indented one level under its key line. */
 function keysUnder(lines: string[], keyLineIndex: number): string[] {
   const keyIndent = lines[keyLineIndex].search(/\S/);
   const blockEnd = lines.findIndex(
-    (line, index) => index > keyLineIndex && line.trim() !== '' && line.search(/\S/) <= keyIndent
+    (line, index) => index > keyLineIndex && line.trim() !== "" && line.search(/\S/) <= keyIndent,
   );
   const block = lines.slice(keyLineIndex + 1, blockEnd === -1 ? undefined : blockEnd);
   const childIndent = Math.min(
-    ...block.filter((line) => line.trim() !== '').map((line) => line.search(/\S/))
+    ...block.filter((line) => line.trim() !== "").map((line) => line.search(/\S/)),
   );
 
   return block.flatMap((line) => {
@@ -27,14 +27,14 @@ function keysUnder(lines: string[], keyLineIndex: number): string[] {
   });
 }
 
-const workflow = renderSherloWorkflow({ packageManager: 'yarn' });
+const workflow = renderSherloWorkflow({ packageManager: "yarn" });
 
-it('the workflow passes only inputs the action declares', () => {
-  const action = fs.readFileSync(ACTION_FILE, 'utf8').split('\n');
-  const declared = keysUnder(action, action.indexOf('inputs:'));
-  expect(declared).toContain('platform');
+it("the workflow passes only inputs the action declares", () => {
+  const action = fs.readFileSync(ACTION_FILE, "utf8").split("\n");
+  const declared = keysUnder(action, action.indexOf("inputs:"));
+  expect(declared).toContain("platform");
 
-  const lines = workflow.split('\n');
+  const lines = workflow.split("\n");
   const actionLine = lines.findIndex((line) => /uses: sherlo-io\/sherlo@/.test(line));
   const withLine = lines.findIndex((line, index) => index > actionLine && /^\s+with:$/.test(line));
   const passed = keysUnder(lines, withLine);
@@ -43,32 +43,32 @@ it('the workflow passes only inputs the action declares', () => {
   expect(passed.filter((input) => !declared.includes(input))).toEqual([]);
 });
 
-it('there is one job per platform', () => {
+it("there is one job per platform", () => {
   expect(workflow).toMatch(/- platform: android\n\s+runs-on: ubuntu-latest/);
   expect(workflow).toMatch(/- platform: ios\n\s+runs-on: macos-latest/);
-  expect(workflow).toContain('runs-on: ${{ matrix.runs-on }}');
+  expect(workflow).toContain("runs-on: ${{ matrix.runs-on }}");
   expect(workflow).toMatch(/with:\n\s+platform: \$\{\{ matrix\.platform \}\}/);
 });
 
-it('it asks for an ID token and uses no secrets', () => {
+it("it asks for an ID token and uses no secrets", () => {
   expect(workflow).toMatch(/permissions:\n\s+contents: read\n\s+id-token: write\n/);
-  expect(workflow).not.toContain('SHERLO_TOKEN');
-  expect(workflow).not.toContain('secrets.');
+  expect(workflow).not.toContain("SHERLO_TOKEN");
+  expect(workflow).not.toContain("secrets.");
 });
 
-it('it sets SHERLO_UNTIL_CONNECTED', () => {
+it("it sets SHERLO_UNTIL_CONNECTED", () => {
   // Until GitHub is connected a run ends on a notice, not a failure.
   expect(workflow).toMatch(/env:\n(\s+#.*\n)?\s+SHERLO_UNTIL_CONNECTED: notice\n/);
-  expect(workflow).toContain('Connect GitHub');
+  expect(workflow).toContain("Connect GitHub");
 });
 
-it('each package manager installs from its lockfile', () => {
+it("each package manager installs from its lockfile", () => {
   const rows = [
-    ['npm', 'npm ci', 'npm', false],
-    ['yarn', 'yarn install --frozen-lockfile', 'yarn', false],
-    ['yarn@berry', 'yarn install --immutable', null, true],
-    ['pnpm', 'pnpm install --frozen-lockfile', 'pnpm', false],
-    ['bun', 'bun install --frozen-lockfile', null, false],
+    ["npm", "npm ci", "npm", false],
+    ["yarn", "yarn install --frozen-lockfile", "yarn", false],
+    ["yarn@berry", "yarn install --immutable", null, true],
+    ["pnpm", "pnpm install --frozen-lockfile", "pnpm", false],
+    ["bun", "bun install --frozen-lockfile", null, false],
   ] as const;
 
   for (const [packageManager, install, cache, corepack] of rows) {
@@ -76,44 +76,44 @@ it('each package manager installs from its lockfile', () => {
     const installLine = /run: (.+)\n\n\s+- name: Run Sherlo/.exec(text)?.[1];
     expect.soft(installLine, packageManager).toBe(install);
     expect.soft(/ cache: (\S+)/.exec(text)?.[1] ?? null, packageManager).toBe(cache);
-    expect.soft(text.includes('corepack enable'), packageManager).toBe(corepack);
+    expect.soft(text.includes("corepack enable"), packageManager).toBe(corepack);
     expect.soft(text, packageManager).toMatch(/node-version: 22\n/);
   }
 
   // GitHub's machines lack pnpm and Bun, set up before Node; corepack comes after it.
-  const before = (packageManager: 'pnpm' | 'bun', action: string) => {
+  const before = (packageManager: "pnpm" | "bun", action: string) => {
     const text = renderSherloWorkflow({ packageManager });
     expect(text.indexOf(action)).toBeGreaterThan(-1);
-    expect(text.indexOf(action)).toBeLessThan(text.indexOf('actions/setup-node@'));
+    expect(text.indexOf(action)).toBeLessThan(text.indexOf("actions/setup-node@"));
   };
-  before('pnpm', 'pnpm/action-setup@');
-  before('bun', 'oven-sh/setup-bun@');
-  const berry = renderSherloWorkflow({ packageManager: 'yarn@berry' });
-  expect(berry.indexOf('npm install --global corepack@latest')).toBeGreaterThan(
-    berry.indexOf('actions/setup-node@')
+  before("pnpm", "pnpm/action-setup@");
+  before("bun", "oven-sh/setup-bun@");
+  const berry = renderSherloWorkflow({ packageManager: "yarn@berry" });
+  expect(berry.indexOf("npm install --global corepack@latest")).toBeGreaterThan(
+    berry.indexOf("actions/setup-node@"),
   );
 
   // A version is pinned only when package.json names no package manager.
-  expect(renderSherloWorkflow({ packageManager: 'pnpm' })).toMatch(
-    /pnpm\/action-setup@v6\n\n\s+- uses: actions\/setup-node@/
+  expect(renderSherloWorkflow({ packageManager: "pnpm" })).toMatch(
+    /pnpm\/action-setup@v6\n\n\s+- uses: actions\/setup-node@/,
   );
-  expect(renderSherloWorkflow({ packageManager: 'pnpm', pinnedVersion: '9.15.0' })).toMatch(
-    /pnpm\/action-setup@v6\n\s+with:\n\s+version: 9\.15\.0\n/
+  expect(renderSherloWorkflow({ packageManager: "pnpm", pinnedVersion: "9.15.0" })).toMatch(
+    /pnpm\/action-setup@v6\n\s+with:\n\s+version: 9\.15\.0\n/,
   );
-  expect(renderSherloWorkflow({ packageManager: 'bun', pinnedVersion: '1.3.9' })).toMatch(
-    /oven-sh\/setup-bun@v2\n\s+with:\n\s+bun-version: 1\.3\.9\n/
+  expect(renderSherloWorkflow({ packageManager: "bun", pinnedVersion: "1.3.9" })).toMatch(
+    /oven-sh\/setup-bun@v2\n\s+with:\n\s+bun-version: 1\.3\.9\n/,
   );
 
   // The app's own Node: its pin file, or the version package.json names.
-  expect(renderSherloWorkflow({ packageManager: 'npm', node: { file: '.nvmrc' } })).toMatch(
-    /node-version-file: \.nvmrc\n\s+cache: npm\n/
+  expect(renderSherloWorkflow({ packageManager: "npm", node: { file: ".nvmrc" } })).toMatch(
+    /node-version-file: \.nvmrc\n\s+cache: npm\n/,
   );
-  const named = renderSherloWorkflow({ packageManager: 'npm', node: { version: 20 } });
+  const named = renderSherloWorkflow({ packageManager: "npm", node: { version: 20 } });
   expect(named).toMatch(/node-version: 20\n\s+cache: npm\n/);
-  expect(named).not.toContain('node-version-file');
+  expect(named).not.toContain("node-version-file");
 });
 
-it('the workflow file imports nothing', () => {
-  const source = fs.readFileSync(path.resolve(__dirname, '..', 'initWorkflow.ts'), 'utf8');
-  expect(source.split('\n').filter((line) => line.startsWith('import'))).toEqual([]);
+it("the workflow file imports nothing", () => {
+  const source = fs.readFileSync(path.resolve(__dirname, "..", "initWorkflow.ts"), "utf8");
+  expect(source.split("\n").filter((line) => line.startsWith("import"))).toEqual([]);
 });

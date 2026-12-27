@@ -9,7 +9,7 @@
  * React.
  */
 
-import type { RenderedFiber, WalkedFiber } from '../sealedCore';
+import type { RenderedFiber, WalkedFiber } from "../sealedCore";
 
 /** The top of the app's story, or nothing before it has been rendered. */
 let storyOfTheApp: RenderedFiber | undefined;

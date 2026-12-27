@@ -10,9 +10,9 @@
  * code fetches by itself (an image view's own download, say), is not on the list. A socket is never
  * on it: a held socket stays connecting by design (./networkSocket).
  */
-import type { MockedRequest } from './networkRules';
+import type { MockedRequest } from "./networkRules";
 
-type RequestInFlight = Pick<MockedRequest, 'method' | 'url'>;
+type RequestInFlight = Pick<MockedRequest, "method" | "url">;
 
 const inFlight = new Set<{ request: RequestInFlight }>();
 

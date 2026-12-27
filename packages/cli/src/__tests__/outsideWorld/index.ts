@@ -9,14 +9,14 @@
  * It imports none of the tool's modules, so moving the tool's code never changes it. `git`, `tar`
  * and the file system stay real, inside a temp folder of the test's own.
  */
-import fs from 'fs';
-import os from 'os';
-import path from 'path';
-import { expect, vi } from 'vitest';
-import { fakePrograms } from './programs';
-import { createProject, type ProjectFiles } from './project';
-import { startService } from './service';
-import { fakeTerminal } from './terminal';
+import fs from "fs";
+import os from "os";
+import path from "path";
+import { expect, vi } from "vitest";
+import { fakePrograms } from "./programs";
+import { createProject, type ProjectFiles } from "./project";
+import { startService } from "./service";
+import { fakeTerminal } from "./terminal";
 
 export type OutsideWorld = Awaited<ReturnType<typeof openOutsideWorld>>;
 
@@ -44,9 +44,9 @@ export async function openOutsideWorld() {
   const environment = { ...process.env };
   const workingFolder = process.cwd();
   // The real path: a program started in it reports that one, and the system temp folder is a link.
-  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'outside-world-')));
-  const home = path.join(root, 'home');
-  const configHome = path.join(home, '.config');
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "outside-world-")));
+  const home = path.join(root, "home");
+  const configHome = path.join(home, ".config");
   fs.mkdirSync(configHome, { recursive: true });
 
   for (const name of Object.keys(process.env)) {
@@ -61,11 +61,11 @@ export async function openOutsideWorld() {
     HOME: home,
     XDG_CONFIG_HOME: configHome,
     SHERLO_API_URL: service.url,
-    SHERLO_SAVED_LOGIN_STORE: 'file',
+    SHERLO_SAVED_LOGIN_STORE: "file",
     PATH: `${programs.folder}${path.delimiter}${environment.PATH}`,
     ANDROID_HOME: programs.androidHome,
-    BROWSER: path.join(programs.folder, 'browser'),
-    OUTSIDE_WORLD_NPX: '1',
+    BROWSER: path.join(programs.folder, "browser"),
+    OUTSIDE_WORLD_NPX: "1",
   });
 
   const clock = {
@@ -73,7 +73,7 @@ export async function openOutsideWorld() {
     freeze(isoDate: string) {
       vi.useFakeTimers({
         now: new Date(isoDate),
-        toFake: ['Date', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'],
+        toFake: ["Date", "setTimeout", "clearTimeout", "setInterval", "clearInterval"],
       });
     },
     /** Moves the frozen clock on, running every wait that ends on the way. */
@@ -120,16 +120,16 @@ export async function openOutsideWorld() {
     /** Makes a project, stands in it, and gives its path. */
     project(files: ProjectFiles = {}, { git = false, gradlew = false } = {}): string {
       const projectRoot = createProject(root, files, { git });
-      if (gradlew) programs.placeIn(path.join(projectRoot, 'android'), 'gradlew');
+      if (gradlew) programs.placeIn(path.join(projectRoot, "android"), "gradlew");
       process.chdir(projectRoot);
       return projectRoot;
     },
 
     /** The logins kept on this machine, by the address of the service each was made against. */
     savedLogins(records: Record<string, { token: string; email: string }>) {
-      const folder = path.join(configHome, 'sherlo');
+      const folder = path.join(configHome, "sherlo");
       fs.mkdirSync(folder, { recursive: true, mode: 0o700 });
-      fs.writeFileSync(path.join(folder, 'credentials.json'), JSON.stringify(records), {
+      fs.writeFileSync(path.join(folder, "credentials.json"), JSON.stringify(records), {
         mode: 0o600,
       });
     },

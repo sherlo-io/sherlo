@@ -12,25 +12,25 @@
  * asks; a capture is a conversation - settings one way, a whole view tree the other - and the two
  * roads fail differently.
  */
-import type { BundleBuildFailure, CapturedView, UnansweredRequest } from '../render';
-import { readAppError } from './appError';
-import { withPortTheAppAsks } from './appBundlerPort';
-import { drainAppLog, keepStrings } from './appLog';
-import { askTheBundlerLine, STABILIZATION_SETTINGS } from './bundlerLine';
-import { readCapturedView } from './capturedViewReader';
+import type { BundleBuildFailure, CapturedView, UnansweredRequest } from "../render";
+import { readAppError } from "./appError";
+import { withPortTheAppAsks } from "./appBundlerPort";
+import { drainAppLog, keepStrings } from "./appLog";
+import { askTheBundlerLine, STABILIZATION_SETTINGS } from "./bundlerLine";
+import { readCapturedView } from "./capturedViewReader";
 import {
   captureLiveScene,
   noAppForItsCode,
   type SceneCaptureParams,
   type SceneCaptureResult,
-} from './liveScene';
-import { newsOf, stopNewsOf, type PosedSceneNews, type PosedStopNews } from './posedSceneNews';
-import { readStrings, readUnanswered } from './readAppAnswer';
-import { readParts, readRoot, readSettled, readWaited } from './captureAnswerReaders';
-import type { BrokenStoryFile, CaptureResult } from './captureOutcome';
-import { listLiveStories, type StoryListResult } from './storyList';
+} from "./liveScene";
+import { newsOf, stopNewsOf, type PosedSceneNews, type PosedStopNews } from "./posedSceneNews";
+import { readStrings, readUnanswered } from "./readAppAnswer";
+import { readParts, readRoot, readSettled, readWaited } from "./captureAnswerReaders";
+import type { BrokenStoryFile, CaptureResult } from "./captureOutcome";
+import { listLiveStories, type StoryListResult } from "./storyList";
 
-export type { CaptureResult } from './captureOutcome';
+export type { CaptureResult } from "./captureOutcome";
 
 /** Everything the tool asks of a running app down this road, and nothing else. */
 type CaptureSocket = {
@@ -64,29 +64,29 @@ async function askForTheStory({
   storyId,
   port,
   settings,
-}: Parameters<CaptureSocket['captureStory']>[0]): Promise<CaptureResult> {
+}: Parameters<CaptureSocket["captureStory"]>[0]): Promise<CaptureResult> {
   const answer = await askTheBundlerLine({
     port,
-    question: { action: 'captureStory', storyId, settings },
+    question: { action: "captureStory", storyId, settings },
     patienceMs: CAPTURE_PATIENCE_MS,
   });
 
-  if (answer.kind === 'nothing-on-the-port') return { kind: 'no-bundler' };
-  if (answer.kind === 'not-in-sherlos-words') return { kind: 'no-app' };
+  if (answer.kind === "nothing-on-the-port") return { kind: "no-bundler" };
+  if (answer.kind === "not-in-sherlos-words") return { kind: "no-app" };
   // A story is not captured from old code either: said as a scene says it.
-  if (answer.kind === 'old-code') return noAppForItsCode(answer.appStamp);
+  if (answer.kind === "old-code") return noAppForItsCode(answer.appStamp);
 
-  if (answer.kind === 'gave-up-waiting') {
+  if (answer.kind === "gave-up-waiting") {
     // The app was handed the story and then stopped answering - a fatal error, a native crash,
     // or the app being closed. The tree and the settle time are gone with it, but whatever it
     // logged on the way is not: it was already pushed to the bundler's own feed, live, before
     // whatever silenced the app had a chance to (see drainAppLog).
     const logs = await drainAppLog(port);
-    return { kind: 'crashed', storyId, ...(logs.length > 0 && { logs }) };
+    return { kind: "crashed", storyId, ...(logs.length > 0 && { logs }) };
   }
 
   const result = readCaptureAnswer(answer.reply, storyId);
-  if (result.kind === 'captured' || result.kind === 'crashed') {
+  if (result.kind === "captured" || result.kind === "crashed") {
     const logs = await drainAppLog(port);
     if (logs.length > 0) result.logs = logs;
   }
@@ -106,12 +106,12 @@ export function captureSocket(): CaptureSocket {
  * it does not have to answer it.
  */
 export function installCaptureSocket(
-  next: Omit<CaptureSocket, 'listStories'> & Partial<Pick<CaptureSocket, 'listStories'>>
+  next: Omit<CaptureSocket, "listStories"> & Partial<Pick<CaptureSocket, "listStories">>,
 ): () => void {
   const previous = installed;
   installed = {
     listStories: async () => {
-      throw new Error('this capture socket does not list stories');
+      throw new Error("this capture socket does not list stories");
     },
     ...next,
   };
@@ -146,20 +146,20 @@ export function readCaptureAnswer(said: unknown, storyId: string): CaptureResult
     root?: unknown;
   };
 
-  if (answer.kind === 'no-app') return { kind: 'no-app' };
+  if (answer.kind === "no-app") return { kind: "no-app" };
 
-  if (answer.kind === 'no-such-story') {
+  if (answer.kind === "no-such-story") {
     const brokenFiles = readBrokenFiles(answer.brokenFiles);
     const known = keepStrings(answer.known);
-    return { kind: 'no-such-story', known, ...(brokenFiles && { brokenFiles }) };
+    return { kind: "no-such-story", known, ...(brokenFiles && { brokenFiles }) };
   }
 
-  if (answer.kind === 'crashed') {
+  if (answer.kind === "crashed") {
     const error = readAppError(answer.error);
-    return { kind: 'crashed', storyId, ...(error && { error }) };
+    return { kind: "crashed", storyId, ...(error && { error }) };
   }
 
-  if (answer.kind === 'captured') {
+  if (answer.kind === "captured") {
     const threw = readAppError(answer.threw);
     const parts = readParts(answer.parts);
     const waited = readWaited(answer.waited);
@@ -168,7 +168,7 @@ export function readCaptureAnswer(said: unknown, storyId: string): CaptureResult
     const stillReal = readStrings(answer.stillReal);
     const unanswered = readUnanswered(answer.unanswered);
     return {
-      kind: 'captured',
+      kind: "captured",
       storyId,
       settled: readSettled(answer.settled),
       ...(changing && { changing }),
@@ -176,18 +176,18 @@ export function readCaptureAnswer(said: unknown, storyId: string): CaptureResult
       ...(unanswered && { unanswered }),
       ...(threw && { threw }),
       ...(parts !== undefined && { parts }),
-      ...(typeof answer.hasNetworkImage === 'boolean' && {
+      ...(typeof answer.hasNetworkImage === "boolean" && {
         hasNetworkImage: answer.hasNetworkImage,
       }),
-      ...(typeof answer.density === 'number' && { density: answer.density }),
-      ...(typeof answer.fontScale === 'number' && { fontScale: answer.fontScale }),
+      ...(typeof answer.density === "number" && { density: answer.density }),
+      ...(typeof answer.fontScale === "number" && { fontScale: answer.fontScale }),
       tree: readCapturedView(answer.tree),
       ...(waited && { waited }),
       ...(root && { root }),
     };
   }
 
-  return { kind: 'no-app' };
+  return { kind: "no-app" };
 }
 
 /** The files the app said threw as it loaded them, each with its error; a malformed entry is dropped. */
@@ -197,7 +197,7 @@ function readBrokenFiles(value: unknown): BrokenStoryFile[] | undefined {
   for (const entry of value) {
     const error = readAppError((entry as { error?: unknown } | null)?.error);
     const file = (entry as { file?: unknown } | null)?.file;
-    if (typeof file === 'string' && error) read.push({ file, error });
+    if (typeof file === "string" && error) read.push({ file, error });
   }
   return read.length > 0 ? read : undefined;
 }
@@ -221,9 +221,9 @@ function readBrokenFiles(value: unknown): BrokenStoryFile[] | undefined {
  */
 export type PosedCapture =
   /** No bundler on the address at all. */
-  | 'no-bundler'
+  | "no-bundler"
   /** A bundler is up, and no app carrying the SDK is attached to it. */
-  | 'no-app'
+  | "no-app"
   | {
       /** Every story the running app's Storybook knows, by id. */
       stories: string[];
@@ -243,7 +243,7 @@ export type PosedCapture =
       /** Every story the running app's Storybook knows, by id. */
       stories: string[];
       /** How the stabilization ended: settled after so long over so many frames, or gave up. */
-      settled: { ms: number; frames: number } | 'timed-out';
+      settled: { ms: number; frames: number } | "timed-out";
       /** The views still changing when the stabilization gave up. Absent prints no names. */
       changing?: string[];
       /** The app's own modules the story reached that no mock replaced. Absent prints no list. */
@@ -300,7 +300,7 @@ export type PosedCapture =
         | { tap: string; limitMs: number }
         | { longPress: string; limitMs: number }
         | { type: string; limitMs: number }
-        | { swipe: string; direction: 'left' | 'right' | 'up' | 'down'; limitMs: number };
+        | { swipe: string; direction: "left" | "right" | "up" | "down"; limitMs: number };
     }
   /** A scene run that came back with its record. */
   | ({
@@ -313,7 +313,7 @@ export type PosedCapture =
       /** The scene's play steps, all done. */
       play: PosedPlayStep[];
       /** How the stabilization ended: settled after so long over so many frames, or gave up. */
-      settled: { ms: number; frames: number } | 'timed-out';
+      settled: { ms: number; frames: number } | "timed-out";
       /** The views still changing when the stabilization gave up. Absent prints no names. */
       changing?: string[];
       /** The requests the scene made that no mock answered, a discover capture's result. */
@@ -344,7 +344,7 @@ type PosedRefused = {
  */
 type PosedSceneRun = {
   sceneId: string;
-  ending: 'captured' | 'never-settled' | 'never-reached' | 'crashed-at-boot';
+  ending: "captured" | "never-settled" | "never-reached" | "crashed-at-boot";
   /** How long the fresh boot took, for a scene that came up. */
   bootMs?: number;
   /** How long the stabilization took to settle, for a scene that held still. */
@@ -367,7 +367,7 @@ type PosedPlayStep =
   | { tap: string }
   | { longPress: string }
   | { type: string }
-  | { swipe: string; direction: 'left' | 'right' | 'up' | 'down' }
+  | { swipe: string; direction: "left" | "right" | "up" | "down" }
   | { open: string };
 
 /**
@@ -394,7 +394,7 @@ type PosedView = {
  */
 export function posedCaptureSocket(
   posed: PosedCapture | undefined,
-  stopTheRun?: () => Promise<never>
+  stopTheRun?: () => Promise<never>,
 ): CaptureSocket & { refusals(): { call: string; problem: string }[] } {
   const refusals: { call: string; problem: string }[] = [];
 
@@ -405,27 +405,27 @@ export function posedCaptureSocket(
       if (!posed && stopTheRun) return stopTheRun();
       if (!posed) {
         refusals.push({
-          call: 'captureStory',
+          call: "captureStory",
           problem:
-            'the pose states no `capture`, and the command asked for one - say what answered',
+            "the pose states no `capture`, and the command asked for one - say what answered",
         });
-        return { kind: 'no-bundler' };
+        return { kind: "no-bundler" };
       }
-      if (posed === 'no-bundler') return { kind: 'no-bundler' };
-      if (posed === 'no-app') return { kind: 'no-app' };
-      if (!('stories' in posed)) {
+      if (posed === "no-bundler") return { kind: "no-bundler" };
+      if (posed === "no-app") return { kind: "no-app" };
+      if (!("stories" in posed)) {
         refusals.push({
-          call: 'captureStory',
+          call: "captureStory",
           problem:
-            'the pose states a scene run, and the command asked for a story - state `stories`',
+            "the pose states a scene run, and the command asked for a story - state `stories`",
         });
-        return { kind: 'no-bundler' };
+        return { kind: "no-bundler" };
       }
       // A CRASH COMES FIRST: an app that died as it started never said which stories it had, so its empty
       // list must not read as a missing story.
-      if ('crashed' in posed) {
+      if ("crashed" in posed) {
         return {
-          kind: 'crashed',
+          kind: "crashed",
           storyId,
           ...(posed.crashed.name &&
             posed.crashed.message && {
@@ -433,16 +433,16 @@ export function posedCaptureSocket(
             }),
         };
       }
-      if ('brokenFiles' in posed || !posed.stories.includes(storyId)) {
+      if ("brokenFiles" in posed || !posed.stories.includes(storyId)) {
         return {
-          kind: 'no-such-story',
+          kind: "no-such-story",
           known: posed.stories,
-          ...('brokenFiles' in posed && { brokenFiles: posed.brokenFiles }),
+          ...("brokenFiles" in posed && { brokenFiles: posed.brokenFiles }),
         };
       }
 
       return {
-        kind: 'captured',
+        kind: "captured",
         storyId,
         settled: posed.settled,
         ...(posed.changing && { changing: posed.changing }),
@@ -456,53 +456,53 @@ export function posedCaptureSocket(
     },
 
     listStories: async () => {
-      if (posed === 'no-app') return { kind: 'no-app' };
-      if (posed && posed !== 'no-bundler' && 'stories' in posed) {
-        return { kind: 'listed', ids: posed.stories };
+      if (posed === "no-app") return { kind: "no-app" };
+      if (posed && posed !== "no-bundler" && "stories" in posed) {
+        return { kind: "listed", ids: posed.stories };
       }
-      if (posed !== 'no-bundler') {
+      if (posed !== "no-bundler") {
         refusals.push({
-          call: 'listStories',
-          problem: 'the pose states no `stories` of the app, and the command asked for them',
+          call: "listStories",
+          problem: "the pose states no `stories` of the app, and the command asked for them",
         });
       }
-      return { kind: 'no-bundler' };
+      return { kind: "no-bundler" };
     },
 
     captureScene: async ({ sceneId }) => {
       if (!posed && stopTheRun) return stopTheRun();
       if (!posed) {
         refusals.push({
-          call: 'captureScene',
+          call: "captureScene",
           problem:
-            'the pose states no `capture`, and the command asked for one - say what answered',
+            "the pose states no `capture`, and the command asked for one - say what answered",
         });
-        return { kind: 'no-bundler' };
+        return { kind: "no-bundler" };
       }
-      if (posed === 'no-bundler') return { kind: 'no-bundler' };
-      if (posed === 'no-app') return { kind: 'no-app', why: 'never-said-hello' };
-      if (!('scenes' in posed)) {
+      if (posed === "no-bundler") return { kind: "no-bundler" };
+      if (posed === "no-app") return { kind: "no-app", why: "never-said-hello" };
+      if (!("scenes" in posed)) {
         refusals.push({
-          call: 'captureScene',
+          call: "captureScene",
           problem:
-            'the pose states a story run, and the command asked for a scene - state `scenes`',
+            "the pose states a story run, and the command asked for a scene - state `scenes`",
         });
-        return { kind: 'no-bundler' };
+        return { kind: "no-bundler" };
       }
       if (!posed.scenes.includes(sceneId)) {
-        return { kind: 'no-such-scene', sceneId, known: posed.scenes };
+        return { kind: "no-such-scene", sceneId, known: posed.scenes };
       }
-      if ('everyScene' in posed) return posedSceneRun(posed.everyScene, sceneId);
-      if ('threwAtBoot' in posed) {
-        return { kind: 'crashed-at-boot', sceneId, error: posed.threwAtBoot };
+      if ("everyScene" in posed) return posedSceneRun(posed.everyScene, sceneId);
+      if ("threwAtBoot" in posed) {
+        return { kind: "crashed-at-boot", sceneId, error: posed.threwAtBoot };
       }
-      if ('bundleFailure' in posed) {
-        return { kind: 'bundle-does-not-build', sceneId, failure: posed.bundleFailure };
+      if ("bundleFailure" in posed) {
+        return { kind: "bundle-does-not-build", sceneId, failure: posed.bundleFailure };
       }
-      if ('stayedOn' in posed) {
+      if ("stayedOn" in posed) {
         const { ready, stayedOn, stillReal, unanswered } = posed;
         return {
-          kind: 'never-reached',
+          kind: "never-reached",
           sceneId,
           ready,
           stayedOn,
@@ -512,10 +512,10 @@ export function posedCaptureSocket(
           ...stopNewsOf(posed),
         };
       }
-      if ('targetMissing' in posed) {
+      if ("targetMissing" in posed) {
         const { limitMs, ...missing } = posed.targetMissing;
         return {
-          kind: 'play-target-missing',
+          kind: "play-target-missing",
           sceneId,
           route: posed.route,
           done: posed.playDone,
@@ -523,9 +523,9 @@ export function posedCaptureSocket(
           limitMs,
         };
       }
-      if (posed.settled === 'timed-out') {
+      if (posed.settled === "timed-out") {
         return {
-          kind: 'never-settled',
+          kind: "never-settled",
           sceneId,
           seconds: STABILIZATION_SETTINGS.timeoutMs / 1000,
           reached: { route: posed.route, ms: posed.reachedMs },
@@ -536,7 +536,7 @@ export function posedCaptureSocket(
         };
       }
       return {
-        kind: 'scene',
+        kind: "scene",
         sceneId,
         bootMs: posed.bootMs,
         reached: { route: posed.route, ms: posed.reachedMs },
@@ -553,14 +553,14 @@ export function posedCaptureSocket(
 /** What one scene of a posed run of every scene answers, built from the ending the pose states. */
 function posedSceneRun(runs: PosedSceneRun[], sceneId: string): SceneCaptureResult {
   const run = runs.find((one) => one.sceneId === sceneId);
-  if (!run) return { kind: 'no-such-scene', sceneId, known: runs.map((one) => one.sceneId) };
+  if (!run) return { kind: "no-such-scene", sceneId, known: runs.map((one) => one.sceneId) };
   const unanswered = run.unanswered && { unanswered: refusedEach(run.unanswered) };
-  const reached = { route: ['Home'], ms: run.reachedMs ?? 0 };
-  const tree = withChildren({ primitive: 'View' });
+  const reached = { route: ["Home"], ms: run.reachedMs ?? 0 };
+  const tree = withChildren({ primitive: "View" });
   switch (run.ending) {
-    case 'captured':
+    case "captured":
       return {
-        kind: 'scene',
+        kind: "scene",
         sceneId,
         bootMs: run.bootMs ?? 0,
         reached,
@@ -569,9 +569,9 @@ function posedSceneRun(runs: PosedSceneRun[], sceneId: string): SceneCaptureResu
         ...unanswered,
         tree,
       };
-    case 'never-settled':
+    case "never-settled":
       return {
-        kind: 'never-settled',
+        kind: "never-settled",
         sceneId,
         seconds: STABILIZATION_SETTINGS.timeoutMs / 1000,
         reached,
@@ -579,22 +579,22 @@ function posedSceneRun(runs: PosedSceneRun[], sceneId: string): SceneCaptureResu
         ...unanswered,
         tree,
       };
-    case 'never-reached':
+    case "never-reached":
       return {
-        kind: 'never-reached',
+        kind: "never-reached",
         sceneId,
-        ready: run.ready ?? 'ready',
-        stayedOn: ['Home'],
+        ready: run.ready ?? "ready",
+        stayedOn: ["Home"],
         ...unanswered,
       };
-    case 'crashed-at-boot':
+    case "crashed-at-boot":
       return {
-        kind: 'crashed-at-boot',
+        kind: "crashed-at-boot",
         sceneId,
         error: {
-          name: 'Error',
-          message: 'The app threw while it started',
-          file: 'App.tsx',
+          name: "Error",
+          message: "The app threw while it started",
+          file: "App.tsx",
           line: 1,
         },
       };
@@ -604,7 +604,7 @@ function posedSceneRun(runs: PosedSceneRun[], sceneId: string): SceneCaptureResu
 /** The refused requests a pose states, each repeated as many times as it says it was made. */
 function refusedEach(posed: PosedRefused[] | undefined): UnansweredRequest[] | undefined {
   return posed?.flatMap(({ times = 1, ...request }) =>
-    Array.from({ length: times }, () => ({ ...request }))
+    Array.from({ length: times }, () => ({ ...request })),
   );
 }
 

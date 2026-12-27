@@ -27,7 +27,7 @@ export type DeepPartial<T> = T extends readonly unknown[]
 export type MockSet = Record<string, MockDefinition>;
 
 /** The methods a rule may name. A matcher that names none matches whatever method was used. */
-export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD' | 'OPTIONS';
+export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | "OPTIONS";
 
 /**
  * Which requests a rule answers. Every field a matcher names has to match; a matcher that names
@@ -80,7 +80,7 @@ export interface SocketMatcher {
  * - `'refuse'`: the socket never opens. On the next tick it fires a `close` with code 1008, the
  *   same on every boot.
  */
-export type SocketAnswer = 'pending' | 'refuse';
+export type SocketAnswer = "pending" | "refuse";
 
 /**
  * One socket matcher and the answer it gives. `declaredAt` is the call-stack line of the
@@ -99,19 +99,19 @@ export interface SocketRule {
 export type NetworkMockDeclaration =
   | {
       /** @internal */
-      kind: 'network';
+      kind: "network";
       /** @internal */
       rule: NetworkRule;
     }
   | {
       /** @internal */
-      kind: 'network';
+      kind: "network";
       /** @internal */
       socket: SocketRule;
     }
   | {
       /** @internal */
-      kind: 'network';
+      kind: "network";
       /** @internal */
       passthrough: true;
     };
@@ -135,7 +135,7 @@ export type NetworkMockDeclaration =
  */
 export interface ModuleMockDeclaration {
   /** @internal */
-  kind: 'module';
+  kind: "module";
   /** @internal */
   moduleKey: () => Promise<string | undefined>;
   /** @internal */
@@ -209,7 +209,7 @@ export interface SherloParameters {
    * for that specific platform. By default, Sherlo tests all stories on all
    * platforms specified in sherlo.config.json.
    */
-  platform?: 'ios' | 'android';
+  platform?: "ios" | "android";
 }
 
 /**
@@ -223,7 +223,7 @@ export interface SherloParameters {
  * to render Storybook, and `isRunningVisualTests` (true only for `'testing'`) when
  * you need to disable animations or mock data during test runs.
  */
-export type StorybookViewMode = 'testing' | 'default' | 'storybook';
+export type StorybookViewMode = "testing" | "default" | "storybook";
 
 export type ModeFlags = {
   isRunningVisualTests: boolean;
@@ -283,7 +283,7 @@ export type MockCall = {
    */
   <M>(
     importModule: () => Promise<M>,
-    definition: DeepPartial<M> | ((original: M) => DeepPartial<M>)
+    definition: DeepPartial<M> | ((original: M) => DeepPartial<M>),
   ): ModuleMockDeclaration;
 };
 

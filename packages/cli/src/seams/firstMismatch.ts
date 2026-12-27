@@ -16,10 +16,10 @@
  */
 export default function firstMismatch(
   scripted: Record<string, unknown>,
-  asked: Record<string, unknown>
+  asked: Record<string, unknown>,
 ): string | undefined {
   for (const field of Object.keys(scripted)) {
-    if (field === 'platforms' && sameSetOfPlatforms(scripted[field], asked[field])) continue;
+    if (field === "platforms" && sameSetOfPlatforms(scripted[field], asked[field])) continue;
 
     const expected = JSON.stringify(scripted[field]);
     const actual = JSON.stringify(asked[field]);

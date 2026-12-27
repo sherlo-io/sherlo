@@ -1,4 +1,4 @@
-import { TEAM_COMMAND, TEAM_LIST_SUBCOMMAND } from '../../constants';
+import { TEAM_COMMAND, TEAM_LIST_SUBCOMMAND } from "../../constants";
 
 /** `team list` - what the user typed, for reporting and for error prose. */
 export const THIS_COMMAND = `${TEAM_COMMAND} ${TEAM_LIST_SUBCOMMAND}`;

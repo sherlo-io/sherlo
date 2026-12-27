@@ -1,1 +1,1 @@
-export { default } from './uploadOrPrintBinaryReuse';
+export { default } from "./uploadOrPrintBinaryReuse";

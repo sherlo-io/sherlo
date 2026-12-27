@@ -41,40 +41,40 @@ inputs:
       The platform this job tests: android or ios. Leave empty for one job that
       tests every platform the config names.
     required: false
-    default: ''
+    default: ""
   config:
-    description: 'Path to the Sherlo config file'
+    description: "Path to the Sherlo config file"
     required: false
-    default: 'sherlo.config.json'
+    default: "sherlo.config.json"
   project-root:
-    description: 'Root directory of the React Native project'
+    description: "Root directory of the React Native project"
     required: false
-    default: '.'
+    default: "."
   bundle-dir:
     description: >-
       Path to a prebuilt bundle directory produced by `emit-bundle-dir` (the CLI's
       `--bundle-dir`). Given one, this job runs NO bundler: the CLI checks the
       directory's sidecar against this checkout and the lockfile, then tests from it.
     required: false
-    default: ''
+    default: ""
   emit-bundle-dir:
     description: >-
       Bundle as usual, write the result to this path in the layout `bundle-dir`
       accepts, then exit (the CLI's `--emit-bundle-dir`). Uploads nothing and creates
       no build.
     required: false
-    default: ''
+    default: ""
   working-directory:
     description: >-
       Directory to run `sherlo test` in. Point it at the project root: it is both
       where the CLI is looked for (when the project has one installed) and where the
       config and the checkout are read from.
     required: false
-    default: '.'
+    default: "."
 
 outputs:
   url:
-    description: 'Review URL of the run this job opened or joined (empty when it opened none)'
+    description: "Review URL of the run this job opened or joined (empty when it opened none)"
     value: ${{ steps.sherlo.outputs.url }}
 
 runs:

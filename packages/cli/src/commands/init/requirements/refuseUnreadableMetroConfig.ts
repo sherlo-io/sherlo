@@ -1,7 +1,7 @@
-import path from 'path';
-import { getCwd, readMetroConfigState } from '../../../seams';
-import { throwError } from '../../../helpers';
-import metroConfigUnreadableRefusal from '../metroConfig/metroConfigUnreadableRefusal';
+import path from "path";
+import { getCwd, readMetroConfigState } from "../../../seams";
+import { throwError } from "../../../helpers";
+import metroConfigUnreadableRefusal from "../metroConfig/metroConfigUnreadableRefusal";
 
 /**
  * Refuses, before the login, the one Metro config the Metro step could not wire: a shape setup
@@ -16,7 +16,7 @@ async function refuseUnreadableMetroConfig(): Promise<void> {
       metroConfigUnreadableRefusal({
         path: path.relative(getCwd(), state.path),
         content: state.content,
-      })
+      }),
     );
   }
 }

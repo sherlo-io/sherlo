@@ -23,34 +23,34 @@
  * app's items wiped (./sceneDevice) - saved first and put back with the rest; any other scene, and
  * `open`, never reach it.
  */
-import fs from 'fs';
-import path from 'path';
-import { throwError } from '../helpers';
-import { cleanTheDevice, saveDeviceState } from './deviceStateSave';
-import { restoreDeviceState } from './deviceStateRestore';
-import { deviceState } from './deviceRunner';
-import type { DeviceState, NoTarget, SceneApp, SceneDevice, SceneTarget } from './deviceStateTypes';
-import { startRefusingProxy } from './refusingProxy';
-import type { RefusingProxy } from './refusingProxy';
-import { isEmulator, restoreSceneDevice, saveSceneDevice } from './sceneDevice';
-import type { PhoneToSet, SavedSceneDevice } from './sceneDevice';
+import fs from "fs";
+import path from "path";
+import { throwError } from "../helpers";
+import { cleanTheDevice, saveDeviceState } from "./deviceStateSave";
+import { restoreDeviceState } from "./deviceStateRestore";
+import { deviceState } from "./deviceRunner";
+import type { DeviceState, NoTarget, SceneApp, SceneDevice, SceneTarget } from "./deviceStateTypes";
+import { startRefusingProxy } from "./refusingProxy";
+import type { RefusingProxy } from "./refusingProxy";
+import { isEmulator, restoreSceneDevice, saveSceneDevice } from "./sceneDevice";
+import type { PhoneToSet, SavedSceneDevice } from "./sceneDevice";
 
-export { appIsInstalled, deviceState, installDeviceState, liveDeviceState } from './deviceRunner';
-export type { NoTarget, PhoneFound, SceneDevice, SceneTarget } from './deviceStateTypes';
+export { appIsInstalled, deviceState, installDeviceState, liveDeviceState } from "./deviceRunner";
+export type { NoTarget, PhoneFound, SceneDevice, SceneTarget } from "./deviceStateTypes";
 
 /** Whether the lookup found the phone to run on. */
 export function isTarget(answer: SceneTarget | NoTarget): answer is SceneTarget {
-  return 'device' in answer;
+  return "device" in answer;
 }
 
 /** An Android build that `run-as` will not open: it is not a debug build. */
 class NotDebuggableBuild extends Error {
   constructor() {
     super(
-      'This build is not a debug build, so Sherlo cannot read its data on the device. ' +
-        'Install a debug build of your app (the debug variant, not release) and run the command again.'
+      "This build is not a debug build, so Sherlo cannot read its data on the device. " +
+        "Install a debug build of your app (the debug variant, not release) and run the command again.",
     );
-    this.name = 'NotDebuggableBuild';
+    this.name = "NotDebuggableBuild";
   }
 }
 
@@ -79,12 +79,12 @@ export async function prepareCleanDevice(
   device: SceneDevice,
   app: SceneApp,
   phone?: PhoneToSet,
-  bundlerPort?: number
+  bundlerPort?: number,
 ): Promise<() => Promise<void>> {
   const folder = deviceState().makeSaveFolder(app);
 
   const setsProxy =
-    bundlerPort !== undefined && device.platform === 'android' && isEmulator(device.serial);
+    bundlerPort !== undefined && device.platform === "android" && isEmulator(device.serial);
   let saved: Awaited<ReturnType<typeof saveDeviceState>>;
   let sceneSaved: SavedSceneDevice | undefined;
   try {
@@ -98,9 +98,9 @@ export async function prepareCleanDevice(
     // with "package not debuggable"; a lost device or an unknown package says something else.
     const refusedByRunAs =
       error instanceof Error &&
-      error.message.includes('run-as') &&
-      error.message.includes('not debuggable');
-    if (device.platform === 'android' && refusedByRunAs) throw new NotDebuggableBuild();
+      error.message.includes("run-as") &&
+      error.message.includes("not debuggable");
+    if (device.platform === "android" && refusedByRunAs) throw new NotDebuggableBuild();
     throw error;
   }
 
@@ -118,36 +118,36 @@ export async function prepareCleanDevice(
       failures.push(...(await restoreSceneDevice(device, app, sceneSaved, folder)));
     }
     // Only now: a second Ctrl-C while the device is being put back must not cut the restore short.
-    process.off('SIGINT', onInterrupt);
-    process.off('SIGTERM', onTerminate);
+    process.off("SIGINT", onInterrupt);
+    process.off("SIGTERM", onTerminate);
     if (failures.length === 0) {
       fs.rmSync(folder, { recursive: true, force: true });
       return;
     }
     process.stderr.write(
-      `Sherlo could not put the device back as it was (${failures.join('; ')}). ` +
-        `What it saved is in ${folder}\n`
+      `Sherlo could not put the device back as it was (${failures.join("; ")}). ` +
+        `What it saved is in ${folder}\n`,
     );
   };
   // The signal's own exit codes, once the device is back: 128 + 2 for SIGINT, 128 + 15 for SIGTERM.
   const onInterrupt = () => {
     restore().then(
       () => process.exit(130),
-      () => process.exit(130)
+      () => process.exit(130),
     );
   };
   const onTerminate = () => {
     restore().then(
       () => process.exit(143),
-      () => process.exit(143)
+      () => process.exit(143),
     );
   };
-  process.on('SIGINT', onInterrupt);
-  process.on('SIGTERM', onTerminate);
+  process.on("SIGINT", onInterrupt);
+  process.on("SIGTERM", onTerminate);
 
   try {
     if (setsProxy && bundlerPort !== undefined) proxy = await startRefusingProxy(bundlerPort);
-    await cleanTheDevice(device, app, saved, phone?.member === 'signed-out', proxy?.port);
+    await cleanTheDevice(device, app, saved, phone?.member === "signed-out", proxy?.port);
   } catch (error) {
     await restore();
     throw error;
@@ -167,10 +167,10 @@ export async function saveScreenPicture(device: SceneDevice, file: string): Prom
   // The name keeps the extension, which simctl reads the picture's type from.
   const temporary = path.join(path.dirname(file), `.sherlo-${process.pid}-${path.basename(file)}`);
   try {
-    if (device.platform === 'ios') {
-      await deviceState().run('xcrun', ['simctl', 'io', device.udid, 'screenshot', temporary]);
+    if (device.platform === "ios") {
+      await deviceState().run("xcrun", ["simctl", "io", device.udid, "screenshot", temporary]);
     } else {
-      await deviceState().run('adb', ['-s', device.serial, 'exec-out', 'screencap', '-p'], {
+      await deviceState().run("adb", ["-s", device.serial, "exec-out", "screencap", "-p"], {
         stdoutTo: temporary,
       });
     }
@@ -206,10 +206,10 @@ function releaseTheHold(): void {
 /** The device a pose has: none, so no posed scene is given a clean device. */
 export function posedDeviceState(): DeviceState {
   const noDevice = (): never => {
-    throw new Error('A pose has no device: a posed scene is never given a clean device.');
+    throw new Error("A pose has no device: a posed scene is never given a clean device.");
   };
   return {
-    sceneTarget: async () => ({ cause: 'no-phone', found: [] }),
+    sceneTarget: async () => ({ cause: "no-phone", found: [] }),
     run: noDevice,
     simulatorFolder: noDevice,
     makeSaveFolder: noDevice,

@@ -1,14 +1,14 @@
 // An app whose JavaScript dies as it starts, before Sherlo's Storybook ever drew:
 // metro/polyfill.js is the earliest code in the bundle, so it is the one that says so over the
 // app's line, as one `start-failed` message, dialing the bundler first.
-import * as fs from 'fs';
-import * as path from 'path';
-import { describe, expect, it, vi } from 'vitest';
-import { BUNDLER_LINE_PATH } from '../constants';
+import * as fs from "fs";
+import * as path from "path";
+import { describe, expect, it, vi } from "vitest";
+import { BUNDLER_LINE_PATH } from "../constants";
 
-const polyfillSource = fs.readFileSync(path.join(__dirname, '../../metro/polyfill.js'), 'utf8');
+const polyfillSource = fs.readFileSync(path.join(__dirname, "../../metro/polyfill.js"), "utf8");
 
-type Mode = 'default' | 'storybook' | 'testing';
+type Mode = "default" | "storybook" | "testing";
 type Factory = (...args: any[]) => unknown;
 
 /**
@@ -18,7 +18,7 @@ type Factory = (...args: any[]) => unknown;
  */
 function aStartingApp({
   mode,
-  scriptURL = 'http://10.0.2.2:8081/index.bundle?platform=android',
+  scriptURL = "http://10.0.2.2:8081/index.bundle?platform=android",
 }: { mode?: Mode; scriptURL?: string } = {}) {
   const sherloModule = {
     sendMessage: vi.fn(),
@@ -46,7 +46,7 @@ function aStartingApp({
 
   // The polyfill runs as Metro runs it: plain script source, with the app's global handed in.
   // eslint-disable-next-line no-new-func
-  new Function('global', `"use strict";\n${polyfillSource}`)(fakeGlobal);
+  new Function("global", `"use strict";\n${polyfillSource}`)(fakeGlobal);
 
   return {
     fakeGlobal,
@@ -65,7 +65,7 @@ function aStartingApp({
         () => {},
         {},
         {},
-        []
+        [],
       ),
     /** Let the polyfill's deferred ErrorUtils handler install, as it does once the bundle ran. */
     finishTheBundle: () => Promise.resolve().then(() => undefined),
@@ -73,7 +73,7 @@ function aStartingApp({
     startFailedMessagesSent: () =>
       sherloModule.sendMessage.mock.calls
         .map(([json]) => JSON.parse(json))
-        .filter((message) => message.action === 'start-failed'),
+        .filter((message) => message.action === "start-failed"),
   };
 }
 
@@ -83,11 +83,11 @@ const throwing = (error: Error) => () => {
   throw error;
 };
 
-describe('an app that dies as it starts', () => {
-  it('a fatal error at start, before Storybook draws, is sent once as start-failed', async () => {
+describe("an app that dies as it starts", () => {
+  it("a fatal error at start, before Storybook draws, is sent once as start-failed", async () => {
     const moments: Array<[string, Mode | undefined, (app: App) => Promise<void>, Error]> = [
       [
-        'an entry module that throws',
+        "an entry module that throws",
         undefined,
         async (app) => {
           const error = new TypeError("undefined is not a function (near '...useStore...')");
@@ -100,36 +100,36 @@ describe('an app that dies as it starts', () => {
         new TypeError("undefined is not a function (near '...useStore...')"),
       ],
       [
-        'a fatal error after the bundle ran but before anything drew',
+        "a fatal error after the bundle ran but before anything drew",
         undefined,
         async (app) => {
           await app.finishTheBundle();
-          app.fatal(new RangeError('Maximum call stack size exceeded'));
+          app.fatal(new RangeError("Maximum call stack size exceeded"));
         },
-        new RangeError('Maximum call stack size exceeded'),
+        new RangeError("Maximum call stack size exceeded"),
       ],
       [
         // Storybook started by hand from the app's own root, three modules deep.
-        'an app that draws Storybook from its own root, in the default mode',
-        'default',
+        "an app that draws Storybook from its own root, in the default mode",
+        "default",
         async (app) => {
-          app.define(throwing(new Error('the Storybook entry throws as it loads')));
+          app.define(throwing(new Error("the Storybook entry throws as it loads")));
           app.define(() => app.requireModule(0));
           app.define(() => app.requireModule(1));
-          expect(() => app.requireModule(2)).toThrow('the Storybook entry throws');
+          expect(() => app.requireModule(2)).toThrow("the Storybook entry throws");
           await app.finishTheBundle();
         },
-        new Error('the Storybook entry throws as it loads'),
+        new Error("the Storybook entry throws as it loads"),
       ],
       [
-        'an app opened on Storybook by hand, before any capture reloaded it',
-        'storybook',
+        "an app opened on Storybook by hand, before any capture reloaded it",
+        "storybook",
         async (app) => {
-          app.define(throwing(new TypeError('Cannot read property of undefined')));
+          app.define(throwing(new TypeError("Cannot read property of undefined")));
           expect(() => app.requireModule(0)).toThrow(TypeError);
           await app.finishTheBundle();
         },
-        new TypeError('Cannot read property of undefined'),
+        new TypeError("Cannot read property of undefined"),
       ],
     ];
 
@@ -138,27 +138,27 @@ describe('an app that dies as it starts', () => {
       await die(app);
 
       expect(app.startFailedMessagesSent(), moment).toEqual([
-        { action: 'start-failed', name: error.name, message: error.message },
+        { action: "start-failed", name: error.name, message: error.message },
       ]);
       // The line is dialed first, at the bundler the bundle came from.
       expect(app.sherloModule.dialBundler, moment).toHaveBeenCalledWith(
-        `ws://10.0.2.2:8081${BUNDLER_LINE_PATH}`
+        `ws://10.0.2.2:8081${BUNDLER_LINE_PATH}`,
       );
       expect(app.sherloModule.dialBundler.mock.invocationCallOrder[0], moment).toBeLessThan(
-        app.sherloModule.sendMessage.mock.invocationCallOrder[0]
+        app.sherloModule.sendMessage.mock.invocationCallOrder[0],
       );
     }
   });
 
-  it('a clean start, a caught require, a later error and a store build send nothing', async () => {
+  it("a clean start, a caught require, a later error and a store build send nothing", async () => {
     const clean = aStartingApp();
     clean.define(() => ({ ok: true }));
     clean.requireModule(0);
     await clean.finishTheBundle();
     clean.fakeGlobal.__sherloStorybookRendered = true;
     // A fatal error once the Storybook drew is a story's, and a non-fatal one is no death at all.
-    clean.fatal(new Error('a story threw'));
-    clean.fatal(new Error('a warning'), false);
+    clean.fatal(new Error("a story threw"));
+    clean.fatal(new Error("a warning"), false);
     expect(clean.startFailedMessagesSent()).toEqual([]);
     expect(clean.sherloModule.dialBundler).not.toHaveBeenCalled();
 
@@ -178,16 +178,16 @@ describe('an app that dies as it starts', () => {
     expect(caught.startFailedMessagesSent()).toEqual([]);
 
     // Outside testing mode, a module a screen requires later is the app's own business.
-    const later = aStartingApp({ mode: 'default' });
+    const later = aStartingApp({ mode: "default" });
     later.define(() => ({ ok: true }));
     later.requireModule(0);
     await later.finishTheBundle();
-    later.define(throwing(new Error('a screen of the app threw')));
-    expect(() => later.requireModule(1)).toThrow('a screen of the app threw');
+    later.define(throwing(new Error("a screen of the app threw")));
+    expect(() => later.requireModule(1)).toThrow("a screen of the app threw");
     expect(later.startFailedMessagesSent()).toEqual([]);
 
     // A store build's bundle comes from the device: it is left untouched.
-    const store = aStartingApp({ mode: 'default', scriptURL: 'assets://index.android.bundle' });
+    const store = aStartingApp({ mode: "default", scriptURL: "assets://index.android.bundle" });
     await store.finishTheBundle();
     expect(store.fakeGlobal.__d).toBe(store.metrosOwnDefine);
     expect(store.fakeGlobal.ErrorUtils.getGlobalHandler()).toBeNull();
@@ -195,32 +195,32 @@ describe('an app that dies as it starts', () => {
   });
 
   it("the bundle's modules pass through, and a line that cannot send leaves the app's handler", async () => {
-    for (const mode of ['testing', 'default'] as const) {
+    for (const mode of ["testing", "default"] as const) {
       const app = aStartingApp({ mode });
       const factory = () => ({ ok: true });
       const factorySaw = vi.fn();
       const noop = () => {};
-      const factoryArguments = [{}, noop, noop, noop, { exports: {} }, {}, [7], 'extra'];
+      const factoryArguments = [{}, noop, noop, noop, { exports: {} }, {}, [7], "extra"];
 
-      app.fakeGlobal.__d(factory, 42, [7], 'src/App.tsx', 'a fifth argument');
-      app.fakeGlobal.__d(factorySaw, 43, [], 'src/Other.tsx');
+      app.fakeGlobal.__d(factory, 42, [7], "src/App.tsx", "a fifth argument");
+      app.fakeGlobal.__d(factorySaw, 43, [], "src/Other.tsx");
 
       const [wrappedFactory, ...rest] = app.defineCalls[0];
       expect(wrappedFactory, mode).not.toBe(factory);
-      expect(rest, mode).toEqual([42, [7], 'src/App.tsx', 'a fifth argument']);
+      expect(rest, mode).toEqual([42, [7], "src/App.tsx", "a fifth argument"]);
       (app.defineCalls[1][0] as Factory)(...factoryArguments);
       expect(factorySaw, mode).toHaveBeenCalledWith(...factoryArguments);
     }
 
     const app = aStartingApp();
     app.sherloModule.sendMessage.mockImplementation(() => {
-      throw new Error('the native module is gone');
+      throw new Error("the native module is gone");
     });
     const appsOwnHandler = vi.fn();
     app.fakeGlobal.ErrorUtils.setGlobalHandler(appsOwnHandler);
     await app.finishTheBundle();
 
-    const fatal = new Error('boom');
+    const fatal = new Error("boom");
     expect(() => app.fatal(fatal)).not.toThrow();
     expect(appsOwnHandler).toHaveBeenCalledWith(fatal, true);
   });

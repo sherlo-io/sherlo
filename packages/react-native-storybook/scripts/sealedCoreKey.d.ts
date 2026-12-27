@@ -17,10 +17,10 @@ export function stampPublicKey(publicKeyText: string, loaders?: Loaders): void;
 export function withPublicKeyStamped<Result>(
   publicKeyText: string,
   run: () => Result | Promise<Result>,
-  loaders?: Loaders
+  loaders?: Loaders,
 ): Promise<Result>;
 export function healStampedLoaders(loaders?: Loaders): string[];
 export function stampForRelease(
   env?: Record<string, string | undefined>,
-  loaders?: Loaders
+  loaders?: Loaders,
 ): boolean;

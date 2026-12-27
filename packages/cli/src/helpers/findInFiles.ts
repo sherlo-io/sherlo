@@ -1,5 +1,5 @@
-import fs from 'fs';
-import path from 'path';
+import fs from "fs";
+import path from "path";
 
 /**
  * THE FIRST RESULT A VISIT FINDS in the files below `folder`, walked in the order the system lists
@@ -10,7 +10,7 @@ import path from 'path';
 function findInFiles<Found>(
   folder: string,
   skipFolder: (folderPath: string) => boolean,
-  visit: (filePath: string) => Found | null
+  visit: (filePath: string) => Found | null,
 ): Found | null {
   for (const entry of fs.readdirSync(folder, { withFileTypes: true })) {
     const entryPath = path.join(folder, entry.name);

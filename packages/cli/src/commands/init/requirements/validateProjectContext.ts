@@ -1,24 +1,24 @@
-import fastGlob from 'fast-glob';
-import { existsSync } from 'fs';
-import { readFile } from 'fs/promises';
+import fastGlob from "fast-glob";
+import { existsSync } from "fs";
+import { readFile } from "fs/promises";
 // js-yaml ships no types of its own. Adding @types/js-yaml to devDependencies makes this
 // line go.
 // @ts-expect-error
-import { load } from 'js-yaml';
-import { dirname, join, relative } from 'path';
-import { REACT_NATIVE_PACKAGE_NAME } from '../../../constants';
-import { getCwd } from '../../../seams';
-import { throwError, declaredDependencies, readProjectJson } from '../../../helpers';
+import { load } from "js-yaml";
+import { dirname, join, relative } from "path";
+import { REACT_NATIVE_PACKAGE_NAME } from "../../../constants";
+import { getCwd } from "../../../seams";
+import { throwError, declaredDependencies, readProjectJson } from "../../../helpers";
 import {
   renderFileAccessFailed,
   renderMonorepoRoot,
   renderNotInAnApp,
   renderWorkspacesWrongShape,
-} from '../../../render';
-import { packageManagerCommand } from '../helpers';
-import refuseFileAccess from '../helpers/refuseFileAccess';
-import findPackageJsonPaths, { pnpmWorkspaceFile } from './findPackageJsonPaths';
-import hasDependency from './hasDependency';
+} from "../../../render";
+import { packageManagerCommand } from "../helpers";
+import refuseFileAccess from "../helpers/refuseFileAccess";
+import findPackageJsonPaths, { pnpmWorkspaceFile } from "./findPackageJsonPaths";
+import hasDependency from "./hasDependency";
 
 async function validateProjectContext(): Promise<void> {
   const { current, monorepoRoot } = await findPackageJsonPaths();
@@ -46,12 +46,12 @@ async function findAppFolders(rootFolder: string): Promise<string[]> {
   const workspaceFolders = await fastGlob(await workspacePatterns(rootFolder), {
     cwd: rootFolder,
     onlyDirectories: true,
-    ignore: ['**/node_modules/**'],
+    ignore: ["**/node_modules/**"],
   });
 
   const appFolders: string[] = [];
   for (const folder of workspaceFolders.sort()) {
-    const packageJson = readProjectJson(join(rootFolder, folder), 'package.json');
+    const packageJson = readProjectJson(join(rootFolder, folder), "package.json");
     if (REACT_NATIVE_PACKAGE_NAME in declaredDependencies(packageJson)) appFolders.push(folder);
   }
 
@@ -63,7 +63,7 @@ async function findAppFolders(rootFolder: string): Promise<string[]> {
  * no React Native app is in the workspace, sending the person to look for one that is there.
  */
 async function workspacePatterns(rootFolder: string): Promise<string[]> {
-  const { workspaces }: PackageJson = readProjectJson(rootFolder, 'package.json') ?? {};
+  const { workspaces }: PackageJson = readProjectJson(rootFolder, "package.json") ?? {};
   const packageJsonPatterns =
     workspaces === undefined
       ? []
@@ -73,12 +73,12 @@ async function workspacePatterns(rootFolder: string): Promise<string[]> {
           ? workspaces.packages
           : throwError(
               renderWorkspacesWrongShape({
-                file: relative(getCwd(), join(rootFolder, 'package.json')) || 'package.json',
+                file: relative(getCwd(), join(rootFolder, "package.json")) || "package.json",
                 value: workspaces,
                 // The workspaces' packages are linked at install, so the fixed list takes an
                 // install before setup can find the app in it.
-                installCommand: await packageManagerCommand('install'),
-              })
+                installCommand: await packageManagerCommand("install"),
+              }),
             );
 
   return [...packageJsonPatterns, ...(await pnpmWorkspacePatterns(rootFolder))];
@@ -91,9 +91,9 @@ async function pnpmWorkspacePatterns(rootFolder: string): Promise<string[]> {
 
   let text: string;
   try {
-    text = await readFile(file, 'utf-8');
+    text = await readFile(file, "utf-8");
   } catch (error) {
-    return refuseFileAccess({ failedStep: null, access: 'read', file, error });
+    return refuseFileAccess({ failedStep: null, access: "read", file, error });
   }
 
   let parsed: unknown;
@@ -104,20 +104,20 @@ async function pnpmWorkspacePatterns(rootFolder: string): Promise<string[]> {
     const { reason, mark } = error as { reason?: string; mark?: { line: number; column: number } };
     throwError(
       renderFileAccessFailed({
-        access: 'read',
+        access: "read",
         file: relative(getCwd(), file) || file,
         cause: {
           reason: mark
             ? `${reason} at line ${mark.line + 1}, column ${mark.column + 1}`
             : (error as Error).message,
         },
-      })
+      }),
     );
   }
 
   const { packages } = (parsed ?? {}) as { packages?: unknown };
   return Array.isArray(packages)
-    ? packages.filter((pattern): pattern is string => typeof pattern === 'string')
+    ? packages.filter((pattern): pattern is string => typeof pattern === "string")
     : [];
 }
 

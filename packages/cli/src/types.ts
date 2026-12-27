@@ -1,5 +1,5 @@
-import { DeviceID, DeviceTheme } from '@sherlo/api-types';
-import { PartialDeep } from 'type-fest';
+import { DeviceID, DeviceTheme } from "@sherlo/api-types";
+import { PartialDeep } from "type-fest";
 import {
   ANDROID_OPTION,
   CONFIG_OPTION,
@@ -26,7 +26,7 @@ import {
   WAIT_FOR_EAS_BUILD_OPTION,
   WAIT_OPTION,
   WAIT_TIMEOUT_OPTION,
-} from './constants';
+} from "./constants";
 
 /* === GENERAL === */
 
@@ -71,25 +71,25 @@ export type InvalidatedConfig = PartialDeep<Config, { recurseIntoArrays: true }>
 /* === OPTIONS === */
 
 export type Options<
-  C extends Command | 'any',
-  M extends OptionsMode = 'withoutDefaults',
-  F extends OptionsFormat = 'raw',
+  C extends Command | "any",
+  M extends OptionsMode = "withoutDefaults",
+  F extends OptionsFormat = "raw",
 > = CommonOptions<M, F> & CommandOptions[C];
 
-type OptionsMode = 'withoutDefaults' | 'withDefaults';
-type OptionsFormat = 'raw' | 'normalized';
+type OptionsMode = "withoutDefaults" | "withDefaults";
+type OptionsFormat = "raw" | "normalized";
 
 type CommonOptions<M extends OptionsMode, F extends OptionsFormat> = {
   [MESSAGE_OPTION]?: string;
   [GIT_BRANCH_OPTION]?: string;
-  [INCLUDE_OPTION]?: F extends 'raw' ? string : string[];
-  [EXCLUDE_OPTION]?: F extends 'raw' ? string : string[];
+  [INCLUDE_OPTION]?: F extends "raw" ? string : string[];
+  [EXCLUDE_OPTION]?: F extends "raw" ? string : string[];
   /** The config's `devices` JSON as typed; parsed, but checked only where the config's devices are. */
-  [DEVICES_OPTION]?: F extends 'raw' ? string : InvalidatedConfig['devices'];
-  [DIAGNOSTICS_OPTION]?: F extends 'raw' ? string : string[];
+  [DEVICES_OPTION]?: F extends "raw" ? string : InvalidatedConfig["devices"];
+  [DIAGNOSTICS_OPTION]?: F extends "raw" ? string : string[];
   [WAIT_OPTION]?: boolean;
-  [WAIT_TIMEOUT_OPTION]?: F extends 'raw' ? string : string;
-} & (M extends 'withDefaults'
+  [WAIT_TIMEOUT_OPTION]?: F extends "raw" ? string : string;
+} & (M extends "withDefaults"
   ? { [CONFIG_OPTION]: string; [PROJECT_ROOT_OPTION]: string }
   : { [CONFIG_OPTION]?: string; [PROJECT_ROOT_OPTION]?: string });
 
@@ -150,14 +150,14 @@ type CommandOptions = {
 
 /* === COMMAND PARAMS === */
 
-export type CommandParams<C extends Command | 'any' = 'any'> = Config &
-  Options<C, 'withDefaults', 'normalized'> & {
+export type CommandParams<C extends Command | "any" = "any"> = Config &
+  Options<C, "withDefaults", "normalized"> & {
     credential: PushCredential;
     /**
      * The config's whole device list. `devices` is cut to a `--platform` job's own platform, while
      * the test's row names every device of the test, whichever job started it.
      */
-    testDevices?: Config['devices'];
+    testDevices?: Config["devices"];
   };
 
 /**
@@ -174,7 +174,7 @@ export type PushCredential = ProjectTokenCredential | PersonCredential | GitHubS
 
 /** A project token: the token whole, and the three parts `getTokenParts` slices from it. */
 type ProjectTokenCredential = {
-  kind: 'projectToken';
+  kind: "projectToken";
   token: string;
   apiToken: string;
   teamId: string;
@@ -183,7 +183,7 @@ type ProjectTokenCredential = {
 
 /** The saved login, and the team and project the config's `projectId` names. */
 type PersonCredential = {
-  kind: 'person';
+  kind: "person";
   token: string;
   teamId: string;
   projectIndex: number;
@@ -191,19 +191,19 @@ type PersonCredential = {
 
 /** A GitHub Actions job's session, traded for its ID token: good for one repository and team. */
 type GitHubSessionCredential = {
-  kind: 'github-session';
+  kind: "github-session";
   token: string;
   teamId: string;
   projectIndex: number;
   repository: string;
 };
 
-export type InvalidatedCommandParams<C extends Command | 'any' = 'any'> = InvalidatedConfig &
-  Options<C, 'withDefaults', 'normalized'>;
+export type InvalidatedCommandParams<C extends Command | "any" = "any"> = InvalidatedConfig &
+  Options<C, "withDefaults", "normalized">;
 
 /* === OTHERS === */
 
-export type BuildType = 'preview' | 'development';
+export type BuildType = "preview" | "development";
 
 export type BinariesInfo = {
   android?: BinaryInfo;
@@ -255,7 +255,7 @@ export type DiffScopeNumbers = {
   storiesReused?: number | null;
   /** The paths of the files the change touched. */
   changedFiles?: string[];
-  quickCheck?: 'NOT_NEEDED' | 'RUNNING' | 'FINISHED' | 'FAILED';
+  quickCheck?: "NOT_NEEDED" | "RUNNING" | "FINISHED" | "FAILED";
   /** Why the quick check failed, when it did. */
   quickCheckFault?: string;
 };
@@ -278,7 +278,7 @@ export type FeedbackContext = {
   operatingSystem: string;
   /** The team and project number the config's token names; the service picks the sender's team from it. */
   project?: { teamId: string; projectIndex: number };
-  devices?: Config['devices'];
+  devices?: Config["devices"];
 };
 
 /**
@@ -308,13 +308,13 @@ export type BuildStatusPlatform = {
   /** Where the app build came from. `null` before the platform arrived. */
   appBuild?: {
     /** `uploaded`: this run sent an app build. `stored`: it took one Sherlo already held. */
-    from: 'uploaded' | 'stored';
+    from: "uploaded" | "stored";
     /** The test the stored app build was first uploaded in. Only with `from: stored`. */
     storedFromTest?: number | null;
     /** How the push made the app build it uploaded, as the push reported it. Only with `from: uploaded`. */
-    madeBy?: PushFactsPlatform['madeBy'] | null;
+    madeBy?: PushFactsPlatform["madeBy"] | null;
     /** Why a new app build was made, as the push reported it. */
-    why?: PushFactsPlatform['why'] | null;
+    why?: PushFactsPlatform["why"] | null;
     /** What changed natively since the stored app build, as the push reported it, with `why: native-changed`. */
     nativeChanges?: string[] | null;
   } | null;
@@ -340,9 +340,9 @@ export type PushFactsPlatform = {
    * made by the project's own build `command`, or by `eas`. Absent when the push sent no app build
    * (it took a stored one).
    */
-  madeBy?: 'compiled' | 'build-cache' | 'command' | 'eas';
+  madeBy?: "compiled" | "build-cache" | "command" | "eas";
   /** Why a new app build was made: `nothing-stored` for this platform yet, or `native-changed` since the stored one. */
-  why?: 'nothing-stored' | 'native-changed';
+  why?: "nothing-stored" | "native-changed";
   /** The native files and modules that changed since the stored app build, with `why: native-changed`. */
   nativeChanges?: string[];
   /** How many stories the pushed bundle holds. */

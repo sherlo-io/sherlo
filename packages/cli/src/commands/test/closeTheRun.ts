@@ -26,16 +26,16 @@ import {
   EXIT_TIMEOUT,
   exitAfterOutput,
   isSavedLoginCredential,
-} from '../../helpers';
+} from "../../helpers";
 import waitForBuildResult, {
   fetchServerBypassReason,
   printServerBypassCloser,
-} from './waitForBuildResult';
-import parseWaitTimeout from '../shared/parseWaitTimeout';
-import { emit, printsToATerminal } from '../../seams';
-import type { PlatformRow } from '../../render';
-import type { CommandParams } from '../../types';
-import type { THIS_COMMAND } from './constants';
+} from "./waitForBuildResult";
+import parseWaitTimeout from "../shared/parseWaitTimeout";
+import { emit, printsToATerminal } from "../../seams";
+import type { PlatformRow } from "../../render";
+import type { CommandParams } from "../../types";
+import type { THIS_COMMAND } from "./constants";
 
 export async function closeTheRun({
   commandParams,
@@ -107,7 +107,7 @@ export async function closeTheRun({
   }
 
   if (!endsOnNextStep) {
-    emit({ kind: 'results-url', url });
+    emit({ kind: "results-url", url });
     return;
   }
 
@@ -116,7 +116,7 @@ export async function closeTheRun({
   // runs on CI, and an agent's shell is told by setup.
   const suggestsPullRequests = hasCiToken === false && printsToATerminal();
   emit({
-    kind: 'results-url',
+    kind: "results-url",
     url,
     testIndex: buildIndex,
     ...(suggestsPullRequests ? { projectWithNoCiToken: { teamId, projectIndex } } : {}),
@@ -144,7 +144,7 @@ export function endAfterTheWait({
   if (exitCode === EXIT_ERROR) return;
 
   const waitingStopped = exitCode === EXIT_TIMEOUT || exitCode === EXIT_SIGINT;
-  emit(waitingStopped ? { kind: 'results-url', url, testIndex } : { kind: 'results-url', url });
+  emit(waitingStopped ? { kind: "results-url", url, testIndex } : { kind: "results-url", url });
 }
 
 /**
@@ -186,6 +186,6 @@ async function printBypassedCloser({
   }
   // A story that still waits needs the link; so does a read that gave no reason to print.
   if (storyWaits || !reason) {
-    emit({ kind: 'results-url', url });
+    emit({ kind: "results-url", url });
   }
 }

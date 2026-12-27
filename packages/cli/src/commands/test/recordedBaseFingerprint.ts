@@ -32,10 +32,10 @@
  * fingerprint has to be COMPUTED here, which needs the install, and the run says
  * so when it cannot.
  */
-import crypto from 'crypto';
-import fs from 'fs';
-import path from 'path';
-import { Platform } from '@sherlo/api-types';
+import crypto from "crypto";
+import fs from "fs";
+import path from "path";
+import { Platform } from "@sherlo/api-types";
 import {
   computeBaseFingerprint,
   type BaseFingerprintResult,
@@ -43,9 +43,9 @@ import {
   type BaseFingerprintPreimage,
   digestDirectory,
   sha256OfBuffer,
-} from '../../helpers';
-import type { RecordedBaseFingerprint } from './baseFingerprintRecord';
-import { parseBundleSidecar, sidecarFileName } from './bundleSidecar';
+} from "../../helpers";
+import type { RecordedBaseFingerprint } from "./baseFingerprintRecord";
+import { parseBundleSidecar, sidecarFileName } from "./bundleSidecar";
 
 /**
  * The app config files the resolved Expo config is evaluated from. Listed
@@ -53,12 +53,12 @@ import { parseBundleSidecar, sidecarFileName } from './bundleSidecar';
  * `contents` source, not the files it read.
  */
 const APP_CONFIG_FILES = [
-  'package.json',
-  'app.json',
-  'app.config.js',
-  'app.config.ts',
-  'app.config.cjs',
-  'app.config.mjs',
+  "package.json",
+  "app.json",
+  "app.config.js",
+  "app.config.ts",
+  "app.config.cjs",
+  "app.config.mjs",
 ];
 
 // ---------------------------------------------------------------------------
@@ -71,7 +71,7 @@ const APP_CONFIG_FILES = [
  */
 export function recordBaseFingerprint(
   fingerprint: BaseFingerprintResult,
-  projectRoot: string
+  projectRoot: string,
 ): RecordedBaseFingerprint | null {
   if (!fingerprint.hash || !fingerprint.nativeFingerprint || !fingerprint.preimage) return null;
 
@@ -91,8 +91,8 @@ function nativeInputPaths(preimage: BaseFingerprintPreimage, projectRoot: string
   const paths = new Set<string>();
 
   for (const source of preimage.nativeSources) {
-    if (source.type === 'contents') continue;
-    if (source.id.split(/[\\/]/).includes('node_modules')) continue;
+    if (source.type === "contents") continue;
+    if (source.id.split(/[\\/]/).includes("node_modules")) continue;
     paths.add(source.id);
   }
   for (const lockfile of preimage.lockfiles) {
@@ -117,13 +117,13 @@ export function digestNativeInputs({
   projectRoot: string;
   paths: string[];
 }): string {
-  const hash = crypto.createHash('sha256');
+  const hash = crypto.createHash("sha256");
 
   for (const inputPath of [...paths].sort()) {
     hash.update(`${inputPath}:${digestPath(path.resolve(projectRoot, inputPath))}\n`);
   }
 
-  return hash.digest('hex');
+  return hash.digest("hex");
 }
 
 function digestPath(absolutePath: string): string {
@@ -131,7 +131,7 @@ function digestPath(absolutePath: string): string {
   try {
     stat = fs.statSync(absolutePath);
   } catch {
-    return 'missing';
+    return "missing";
   }
 
   if (stat.isDirectory()) return digestDirectory(absolutePath);
@@ -182,16 +182,16 @@ export async function resolveBaseFingerprintForSuppliedBundle({
         hash: entry.hash,
         nativeFingerprint: entry.nativeFingerprint,
         debugMessage:
-          'base fingerprint taken from the supplied bundle: its native inputs are unchanged in this tree',
+          "base fingerprint taken from the supplied bundle: its native inputs are unchanged in this tree",
       };
     };
-    return { android: takenFromTheBundle('android'), ios: takenFromTheBundle('ios') };
+    return { android: takenFromTheBundle("android"), ios: takenFromTheBundle("ios") };
   }
 
   const computed = await computeBaseFingerprint(projectRoot, { command });
   const whyNotReused = platforms.some((platform) => !recorded[platform])
-    ? 'not every platform sidecar records one'
-    : 'the native inputs it was computed over have changed in this tree';
+    ? "not every platform sidecar records one"
+    : "the native inputs it was computed over have changed in this tree";
 
   const explained = (fingerprint: BaseFingerprintResult): BaseFingerprintResult =>
     fingerprint.hash
@@ -199,10 +199,10 @@ export async function resolveBaseFingerprintForSuppliedBundle({
       : {
           ...fingerprint,
           debugMessage:
-            `${fingerprint.debugMessage ?? 'the base fingerprint could not be computed'} ` +
-            '(the supplied bundle recorded no fingerprint this tree can reuse: ' +
+            `${fingerprint.debugMessage ?? "the base fingerprint could not be computed"} ` +
+            "(the supplied bundle recorded no fingerprint this tree can reuse: " +
             `${whyNotReused}, so it had to be computed here, ` +
-            'which needs the project installed)',
+            "which needs the project installed)",
         };
 
   return { android: explained(computed.android), ios: explained(computed.ios) };

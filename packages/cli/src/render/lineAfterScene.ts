@@ -2,11 +2,11 @@
  * THE LINE OF THE SCENE THAT JUST FINISHED, and what a run of every scene remembers after it
  * (./capturedAllScenes). Pure, like everything under ./.
  */
-import type { UnansweredRequest } from './unansweredRequest';
-import { streakAfter } from './sceneCause';
-import type { CauseStreak } from './sceneCause';
-import { explainRefusals } from './refusalExplanation';
-import type { SceneRunLine } from './sceneRunLine';
+import type { UnansweredRequest } from "./unansweredRequest";
+import { streakAfter } from "./sceneCause";
+import type { CauseStreak } from "./sceneCause";
+import { explainRefusals } from "./refusalExplanation";
+import type { SceneRunLine } from "./sceneRunLine";
 
 /** The answer fields a scene's line reads, whichever ending the answer is. */
 type SceneAnswer = {
@@ -30,12 +30,12 @@ export function lineAfterScene(
   answer: SceneAnswer,
   cause: string | undefined,
   remaining: number,
-  streak: CauseStreak
+  streak: CauseStreak,
 ): { line: SceneRunLine; streak: CauseStreak } {
   const next = streakAfter(streak, cause);
   const refusal =
-    answer.kind === 'never-reached' ? explainRefusals(answer.unanswered)?.causes[0] : undefined;
-  const sameCause: SceneRunLine['sameCause'] =
+    answer.kind === "never-reached" ? explainRefusals(answer.unanswered)?.causes[0] : undefined;
+  const sameCause: SceneRunLine["sameCause"] =
     cause !== undefined && remaining > 0 && next.warn
       ? {
           remaining,
@@ -53,7 +53,7 @@ export function lineAfterScene(
       ...(answer.changing && { changing: answer.changing }),
       ...(answer.ready !== undefined && { ready: answer.ready }),
       refused: answer.unanswered?.length ?? 0,
-      ...(answer.kind === 'never-settled' &&
+      ...(answer.kind === "never-settled" &&
         answer.unanswered && { refusedRequests: answer.unanswered }),
       sameCause,
     },

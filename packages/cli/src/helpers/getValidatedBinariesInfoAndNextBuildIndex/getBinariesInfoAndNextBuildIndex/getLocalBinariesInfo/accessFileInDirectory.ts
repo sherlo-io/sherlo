@@ -1,10 +1,10 @@
-import fs from 'fs';
-import path from 'path';
-import throwError from '../../../throwError';
+import fs from "fs";
+import path from "path";
+import throwError from "../../../throwError";
 
 type Options = ReadOptions | ExistsOptions;
-type ReadOptions = BaseOptions & { operation: 'read' };
-type ExistsOptions = BaseOptions & { operation: 'exists' };
+type ReadOptions = BaseOptions & { operation: "read" };
+type ExistsOptions = BaseOptions & { operation: "exists" };
 
 type BaseOptions = {
   directory: string;
@@ -21,19 +21,19 @@ async function accessFileInDirectory({
   const filePath = path.join(directory, file);
 
   try {
-    if (operation === 'exists') {
+    if (operation === "exists") {
       await fs.promises.access(filePath);
       return true;
     }
 
-    const content = await fs.promises.readFile(filePath, 'utf8');
+    const content = await fs.promises.readFile(filePath, "utf8");
     return content;
   } catch (error) {
-    if (operation === 'exists') return false;
+    if (operation === "exists") return false;
 
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
 
-    throwError({ type: 'unexpected', error });
+    throwError({ type: "unexpected", error });
   }
 }
 

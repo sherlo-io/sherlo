@@ -1,10 +1,10 @@
-import { readFile } from 'fs/promises';
-import { getErrorWithCustomMessage, throwError, declaredDependencies } from '../../../helpers';
-import findPackageJsonPaths from './findPackageJsonPaths';
+import { readFile } from "fs/promises";
+import { getErrorWithCustomMessage, throwError, declaredDependencies } from "../../../helpers";
+import findPackageJsonPaths from "./findPackageJsonPaths";
 
 async function hasDependency(
   packageJsonPath: string | null,
-  packageName: string
+  packageName: string,
 ): Promise<boolean> {
   if (!packageJsonPath) return false;
 
@@ -28,15 +28,15 @@ export async function isDeclared(packageName: string): Promise<boolean> {
 
 /** The declared dependencies (declaredDependencies) of the package.json at this path. */
 export async function readAllDependencies(
-  packageJsonPath: string
+  packageJsonPath: string,
 ): Promise<Record<string, string>> {
   let packageJson;
 
   try {
-    packageJson = JSON.parse(await readFile(packageJsonPath, 'utf-8'));
+    packageJson = JSON.parse(await readFile(packageJsonPath, "utf-8"));
   } catch (error) {
     throwError({
-      type: 'unexpected',
+      type: "unexpected",
       error: getErrorWithCustomMessage(error, `Invalid ${packageJsonPath}`),
     });
   }

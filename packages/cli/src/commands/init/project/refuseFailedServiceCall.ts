@@ -10,7 +10,7 @@
  * calls that name no team - the team list and a new team - are the login's; for the others the team
  * list tells them apart ({@link whyRefused}).
  */
-import { throwError, getEndpointUrl } from '../../../helpers';
+import { throwError, getEndpointUrl } from "../../../helpers";
 import {
   type InitRefusal,
   renderLoginRejected,
@@ -19,7 +19,7 @@ import {
   renderServiceUnreachable,
   type FailedInitStep,
   renderFailedInitStepLine,
-} from '../../../render';
+} from "../../../render";
 import {
   serverCalls,
   CreateProjectAuthError,
@@ -27,8 +27,8 @@ import {
   ListProjectsAuthError,
   CreateTeamAuthError,
   ListTeamsAuthError,
-} from '../../../seams';
-import { printLines } from '../helpers';
+} from "../../../seams";
+import { printLines } from "../helpers";
 
 /**
  * Whose refusal a failed call was: the login's (`dead-login`), or the team's or project's while the
@@ -40,19 +40,19 @@ import { printLines } from '../helpers';
  */
 export async function whyRefused(
   error: unknown,
-  personalToken: string
-): Promise<'dead-login' | 'no-access' | null> {
+  personalToken: string,
+): Promise<"dead-login" | "no-access" | null> {
   if (error instanceof ListTeamsAuthError || error instanceof CreateTeamAuthError) {
-    return 'dead-login';
+    return "dead-login";
   }
   if (!isRefusedCall(error)) return null;
 
   return serverCalls()
     .listTeams({ personalToken })
     .then(
-      () => 'no-access' as const,
+      () => "no-access" as const,
       (teamListError: unknown) =>
-        teamListError instanceof ListTeamsAuthError ? 'dead-login' : null
+        teamListError instanceof ListTeamsAuthError ? "dead-login" : null,
     );
 }
 
@@ -67,16 +67,16 @@ async function refuseFailedServiceCall(
   error: Error,
   failedStep: FailedInitStep,
   personalToken: string | null,
-  noAccessScreen?: () => Promise<InitRefusal>
+  noAccessScreen?: () => Promise<InitRefusal>,
 ): Promise<never> {
   // Asked BEFORE the red line: the question is a call of its own, and the line comes last.
   const refusal = personalToken === null ? null : await whyRefused(error, personalToken);
-  const noAccess = refusal === 'no-access' && noAccessScreen ? await noAccessScreen() : null;
+  const noAccess = refusal === "no-access" && noAccessScreen ? await noAccessScreen() : null;
 
   // LIKE EVERY STOP, the step that stopped is marked red above the error, whatever the error.
   printLines(renderFailedInitStepLine(failedStep));
 
-  if (refusal === 'dead-login') {
+  if (refusal === "dead-login") {
     throwError({ ...renderLoginRejected(), errorToReport: error });
   }
 
@@ -131,7 +131,7 @@ function isPassingFailure(error: Error): boolean {
   if (/^HTTP 5\d\d\b/.test(error.message)) return true;
   return raisedErrors(error).some((candidate) => {
     const { type, statusCode } = (candidate ?? {}) as { type?: unknown; statusCode?: unknown };
-    return type === 'request-timeout' || (typeof statusCode === 'number' && statusCode >= 500);
+    return type === "request-timeout" || (typeof statusCode === "number" && statusCode >= 500);
   });
 }
 
@@ -145,7 +145,7 @@ function isPassingFailure(error: Error): boolean {
 function networkErrorCode(error: Error): string | undefined {
   for (const candidate of raisedErrors(error)) {
     const { type, code } = (candidate ?? {}) as { type?: unknown; code?: unknown };
-    if (type === 'system' && typeof code === 'string') return code;
+    if (type === "system" && typeof code === "string") return code;
   }
   return undefined;
 }

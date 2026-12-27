@@ -1,4 +1,4 @@
-import { PROJECT_COMMAND, PROJECT_LIST_SUBCOMMAND } from '../../constants';
+import { PROJECT_COMMAND, PROJECT_LIST_SUBCOMMAND } from "../../constants";
 
 /** `project list` - what the user typed, for reporting and for error prose. */
 export const THIS_COMMAND = `${PROJECT_COMMAND} ${PROJECT_LIST_SUBCOMMAND}`;

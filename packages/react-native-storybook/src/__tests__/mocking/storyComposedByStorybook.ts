@@ -3,8 +3,8 @@
  *
  * Sherlo's annotation draws with React.
  */
-import { composeConfigs, composeStory } from 'storybook/internal/preview-api';
-import { sherloAnnotation } from '../../getStorybook';
+import { composeConfigs, composeStory } from "storybook/internal/preview-api";
+import { sherloAnnotation } from "../../getStorybook";
 
 /**
  * The story `exportName` of the file titled `title`, as Storybook composes it with the project's
@@ -16,7 +16,7 @@ export function storyAsStorybookComposesIt(
   title: string,
   exportName: string,
   mockable: { label: string },
-  labelsRendered: string[]
+  labelsRendered: string[],
 ) {
   return storyComposedFrom([sherloAnnotation], title, exportName, mockable, labelsRendered);
 }
@@ -31,7 +31,7 @@ export function storyComposedFrom(
   title: string,
   exportName: string,
   mockable: { label: string },
-  labelsRendered: string[]
+  labelsRendered: string[],
 ) {
   const rendersTheLabel = {
     render: () => {
@@ -44,6 +44,6 @@ export function storyComposedFrom(
     { title },
     composeConfigs([rendersTheLabel, ...annotationsHanded] as never[]),
     {},
-    exportName
+    exportName,
   );
 }

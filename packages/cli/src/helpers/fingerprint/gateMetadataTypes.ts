@@ -1,11 +1,11 @@
 /** The canonical per-platform `GateMetadataInput`, which matches the server's contract field for field. */
-import type { GateDerivation } from '@sherlo/api-types';
+import type { GateDerivation } from "@sherlo/api-types";
 
 /** Runtime JS engine class, derived from PROJECT CONFIG per platform. */
-export type EngineClass = 'hermes' | 'jsc';
+export type EngineClass = "hermes" | "jsc";
 
 /** Bundle format detected from the embedded bundle bytes. */
-export type BundleFormat = 'hbc' | 'plain-js' | 'ram';
+export type BundleFormat = "hbc" | "plain-js" | "ram";
 
 /**
  * How a probe's gate metadata was derived. Re-exported from the
@@ -50,5 +50,5 @@ export type GateMetadataInput = {
 export type BuildMetadata = {
   reactNativeVersion?: string;
   expoSdkVersion?: string;
-  buildMode: 'debug' | 'release';
+  buildMode: "debug" | "release";
 };

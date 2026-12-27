@@ -1,2 +1,2 @@
-export * from './loadSealedCore';
-export * from './sceneCalls';
+export * from "./loadSealedCore";
+export * from "./sceneCalls";

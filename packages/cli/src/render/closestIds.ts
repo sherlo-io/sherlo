@@ -14,7 +14,7 @@ export function editDistance(a: string, b: string): number {
       current[column] = Math.min(
         previous[column] + 1,
         current[column - 1] + 1,
-        previous[column - 1] + swap
+        previous[column - 1] + swap,
       );
     }
     previous = current;
@@ -33,7 +33,7 @@ export function closestStoryIds(asked: string, known: string[]): string[] {
     wordsOf(id).filter((word) => askedWords.includes(word)).length;
 
   return [...known].sort(
-    (a, b) => sharedWords(b) - sharedWords(a) || editDistance(asked, a) - editDistance(asked, b)
+    (a, b) => sharedWords(b) - sharedWords(a) || editDistance(asked, a) - editDistance(asked, b),
   );
 }
 
@@ -42,5 +42,5 @@ function wordsOf(storyId: string): string[] {
   return storyId
     .toLowerCase()
     .split(/[^a-z0-9]+/)
-    .filter((word) => word !== '');
+    .filter((word) => word !== "");
 }

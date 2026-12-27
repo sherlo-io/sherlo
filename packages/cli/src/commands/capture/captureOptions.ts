@@ -12,8 +12,8 @@ import {
   SCENE_OPTION,
   STORY_OPTION,
   TREE_OPTION,
-} from '../../constants';
-import { captureSceneOptions } from '../shared/sceneOptions';
+} from "../../constants";
+import { captureSceneOptions } from "../shared/sceneOptions";
 
 export type CaptureOptions = {
   [STORY_OPTION]?: string;

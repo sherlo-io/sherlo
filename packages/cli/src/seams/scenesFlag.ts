@@ -9,17 +9,17 @@
  * The answer is kept for the run and handed out through `workstation().scenesFlag()`, so a posed
  * run and a live one are asked the same way.
  */
-import type { TeamFeatureFlags } from '../render';
-import { savedLogins } from './savedLogins';
-import { serverCalls } from './serverCalls';
-import { getEndpointUrl, parseConfigProject } from '../helpers';
+import type { TeamFeatureFlags } from "../render";
+import { savedLogins } from "./savedLogins";
+import { serverCalls } from "./serverCalls";
+import { getEndpointUrl, parseConfigProject } from "../helpers";
 
 /** What the service answered for this run, once something has asked. */
 let answered: boolean | undefined;
-let answeredAgentSkills: 'on' | 'off' | undefined;
+let answeredAgentSkills: "on" | "off" | undefined;
 
 /** This run's answer in the words of the workstation seam; undefined while nobody has asked. */
-export function rememberedScenesFlag(): 'on' | 'off' | undefined {
+export function rememberedScenesFlag(): "on" | "off" | undefined {
   if (answered === undefined) return undefined;
 
   return flagWord(answered);
@@ -58,7 +58,7 @@ export async function decideScenesForProject(configProject: unknown): Promise<vo
 export async function readTeamFlags(
   configProject: unknown,
   listedFlags: TeamFeatureFlags | undefined,
-  personalToken: string
+  personalToken: string,
 ): Promise<TeamFeatureFlags> {
   if (listedFlags) return listedFlags;
 
@@ -69,12 +69,12 @@ export async function readTeamFlags(
 }
 
 /** A flag in the words of the workstation seam: off unless the service said `true`. */
-export function flagWord(flag: boolean | undefined): 'on' | 'off' {
-  return flag ? 'on' : 'off';
+export function flagWord(flag: boolean | undefined): "on" | "off" {
+  return flag ? "on" : "off";
 }
 
 /** What the service said about agent skills for this run; undefined while nobody has settled. */
-export function rememberedAgentSkillsFlag(): 'on' | 'off' | undefined {
+export function rememberedAgentSkillsFlag(): "on" | "off" | undefined {
   return answeredAgentSkills;
 }
 
@@ -82,7 +82,7 @@ export function rememberedAgentSkillsFlag(): 'on' | 'off' | undefined {
 export async function settleTeamFlags(
   configProject: string,
   listedFlags: TeamFeatureFlags | undefined,
-  personalToken: string
+  personalToken: string,
 ): Promise<void> {
   const flags = await readTeamFlags(configProject, listedFlags, personalToken);
 

@@ -9,8 +9,8 @@
  * An app with no React Navigation container, or a state that cannot be read, has no route: the
  * record then names none, never a guessed one.
  */
-import { currentAppFiber } from '../componentNames';
-import type { WalkedFiber } from '../sealedCore';
+import { currentAppFiber } from "../componentNames";
+import type { WalkedFiber } from "../sealedCore";
 
 type RouteParams = { screen?: unknown; params?: RouteParams };
 type RouteState = {
@@ -52,9 +52,9 @@ function isRoute(value: unknown): value is { name: string; key: string } {
   const route = value as { name?: unknown; key?: unknown } | null;
   return (
     !!route &&
-    typeof route.name === 'string' &&
-    typeof route.key === 'string' &&
-    route.key.startsWith(route.name + '-')
+    typeof route.name === "string" &&
+    typeof route.key === "string" &&
+    route.key.startsWith(route.name + "-")
   );
 }
 
@@ -62,7 +62,7 @@ function isRoute(value: unknown): value is { name: string; key: string } {
 type Container = { getRootState: () => RouteState | undefined };
 
 function isContainer(value: unknown): value is Container {
-  return typeof (value as Partial<Container> | null | undefined)?.getRootState === 'function';
+  return typeof (value as Partial<Container> | null | undefined)?.getRootState === "function";
 }
 
 /** The focused path of the app's outermost container, then of each container inside its screen. */
@@ -93,7 +93,7 @@ function focusedRoutesOf(container: Container): FocusedRoute[] {
 /** The first container from `from` on, in the order the app draws, that `wanted` takes. */
 function findContainer(
   from: WalkedFiber,
-  wanted: (fiber: WalkedFiber) => boolean
+  wanted: (fiber: WalkedFiber) => boolean,
 ): WalkedFiber | undefined {
   const pending: WalkedFiber[] = [from];
   for (let fiber = pending.pop(); fiber; fiber = pending.pop()) {
@@ -134,13 +134,13 @@ function focusedPath(state: RouteState | undefined): FocusedRoute[] {
 
 /** Where a navigator whose state names no index is focused: tabs and drawers on the first, a stack on the last. */
 function defaultFocus(state: RouteState): number {
-  return state.type === 'tab' || state.type === 'drawer' ? 0 : (state.routes?.length ?? 1) - 1;
+  return state.type === "tab" || state.type === "drawer" ? 0 : (state.routes?.length ?? 1) - 1;
 }
 
 /** The screens a route's params open inside a navigator not yet mounted, outermost first. */
 function pendingScreens(params: RouteParams | undefined): string[] {
   const names: string[] = [];
-  for (let current = params; typeof current?.screen === 'string'; current = current.params) {
+  for (let current = params; typeof current?.screen === "string"; current = current.params) {
     names.push(current.screen);
   }
   return names;

@@ -3,10 +3,10 @@
  * of the real one. It stands below the seam so that the staged upload (./uploadStagedArtifacts),
  * which the live half is made of, can send through the machine in force too.
  */
-import { Platform, StagedPlatformUploadUrls } from '@sherlo/api-types';
-import type { BaseFingerprints, GateMetadataInput, LocalBinariesInfo } from '../helpers';
-import type { BundleResult } from './buildBundle';
-import type { PhoneSide } from './phoneSide';
+import { Platform, StagedPlatformUploadUrls } from "@sherlo/api-types";
+import type { BaseFingerprints, GateMetadataInput, LocalBinariesInfo } from "../helpers";
+import type { BundleResult } from "./buildBundle";
+import type { PhoneSide } from "./phoneSide";
 
 export type StagedUploadKeys = {
   jsBundleS3Key: string;
@@ -31,12 +31,12 @@ export type NativeBuild = {
   readBinaryForUpload(
     buildPath: string,
     platform: Platform,
-    projectRoot: string
+    projectRoot: string,
   ): Promise<{ data: Buffer; sizeMb: string }>;
   /** PUT one binary to its presigned slot. */
   putBinary(
     uploadUrl: string,
-    data: Buffer
+    data: Buffer,
   ): Promise<{ ok: boolean; status: number; text: () => Promise<string> }>;
   /** Per platform, the hash over its native inputs that names the base this push registers. */
   computeFingerprint(projectRoot: string, command: string): Promise<BaseFingerprints>;

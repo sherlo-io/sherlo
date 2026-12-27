@@ -8,12 +8,12 @@
  *       (await import('<path>/__tests__/phoneTools')).withPhoneTools(load)
  *     );
  */
-import type * as ChildProcess from 'child_process';
-import { EventEmitter, once } from 'events';
-import type fs from 'fs';
-import { PassThrough, Writable } from 'stream';
-import { onTestFinished } from 'vitest';
-import type { DeviceTool } from '../seams';
+import type * as ChildProcess from "child_process";
+import { EventEmitter, once } from "events";
+import type fs from "fs";
+import { PassThrough, Writable } from "stream";
+import { onTestFinished } from "vitest";
+import type { DeviceTool } from "../seams";
 
 /** What one call prints, or with a code how it fails. */
 export type ToolSays = string | { stdout?: string; stderr?: string; code: number };
@@ -24,17 +24,17 @@ export type ToolCall = { line: string; args: string[]; stdinFrom?: string };
 type Phone = { told: string[]; answer: (call: ToolCall) => ToolSays };
 
 const PHONE_TOOLS: string[] = [
-  'xcrun',
-  'adb',
-  'applesimutils',
-  'plutil',
-  'sqlite3',
+  "xcrun",
+  "adb",
+  "applesimutils",
+  "plutil",
+  "sqlite3",
 ] satisfies DeviceTool[];
 
 let phone: Phone | undefined;
 
 /** From now to the end of the test every phone tool call is noted in `told` and answered. */
-export function fakePhoneTools(told: string[], answer: Phone['answer']): void {
+export function fakePhoneTools(told: string[], answer: Phone["answer"]): void {
   phone = { told, answer };
   onTestFinished(() => {
     phone = undefined;
@@ -56,7 +56,7 @@ export async function withPhoneTools(load: <Module>() => Promise<Module>) {
 
 /** A program that never starts: once its input is read it says what the phone answers, and exits. */
 function answered({ told, answer }: Phone, program: string, args: string[]) {
-  const call: ToolCall = { line: [program, ...args].join(' '), args };
+  const call: ToolCall = { line: [program, ...args].join(" "), args };
   told.push(call.line);
 
   const stdin = new Writable({ write: (_chunk, _encoding, done) => done() });
@@ -64,7 +64,7 @@ function answered({ told, answer }: Phone, program: string, args: string[]) {
   const stderr = new PassThrough();
   const child = Object.assign(new EventEmitter(), { stdin, stdout, stderr, kill: () => true });
 
-  stdin.on('pipe', (source: fs.ReadStream) => {
+  stdin.on("pipe", (source: fs.ReadStream) => {
     call.stdinFrom = String(source.path);
   });
   // The file the output is saved to, when the caller saves it.
@@ -72,19 +72,19 @@ function answered({ told, answer }: Phone, program: string, args: string[]) {
   const pipe = stdout.pipe.bind(stdout);
   stdout.pipe = ((to: fs.WriteStream) => pipe((saved = to))) as typeof stdout.pipe;
 
-  stdin.on('finish', async () => {
+  stdin.on("finish", async () => {
     try {
       const said = answer(call);
-      const reply = typeof said === 'string' ? { stdout: said, code: 0 } : said;
-      const read = Promise.all([once(stdout, 'end'), once(stderr, 'end')]);
-      stdout.end(reply.stdout ?? '');
-      stderr.end(reply.stderr ?? '');
+      const reply = typeof said === "string" ? { stdout: said, code: 0 } : said;
+      const read = Promise.all([once(stdout, "end"), once(stderr, "end")]);
+      stdout.end(reply.stdout ?? "");
+      stderr.end(reply.stderr ?? "");
       // A program outlasts the opening of its file; a file that cannot open fails the call.
-      if (saved?.pending) await once(saved, 'ready');
+      if (saved?.pending) await once(saved, "ready");
       await read;
-      child.emit('close', reply.code);
+      child.emit("close", reply.code);
     } catch (error) {
-      child.emit('error', error);
+      child.emit("error", error);
     }
   });
 

@@ -5,15 +5,15 @@
  * puts every import above a module's own statements, so a value the entry declared itself would
  * still be missing when the scene boot, which the entry imports last, imports the entry back.
  */
-import runningVisualTestsAtStart from './isRunningVisualTests';
-import storybookModeAtStart from './isStorybookMode';
-import openStorybookOnDevice from './openStorybook';
+import runningVisualTestsAtStart from "./isRunningVisualTests";
+import storybookModeAtStart from "./isStorybookMode";
+import openStorybookOnDevice from "./openStorybook";
 import {
   mock as declareModuleMock,
   mockRequest as declareNetworkMock,
   mockClock as declareClockMock,
   startState as declareStartState,
-} from './mocking';
+} from "./mocking";
 import type {
   MockCall,
   MockClockCall,
@@ -21,7 +21,7 @@ import type {
   ModeFlags,
   OpenStorybookCall,
   StartStateCall,
-} from './interface';
+} from "./interface";
 
 /**
  * `true` while Sherlo is testing the app, so that the app can turn off what would differ between two runs.
@@ -36,7 +36,7 @@ import type {
  *
  * No options. Read once, when the app starts.
  */
-export const isRunningVisualTests: ModeFlags['isRunningVisualTests'] = runningVisualTestsAtStart;
+export const isRunningVisualTests: ModeFlags["isRunningVisualTests"] = runningVisualTestsAtStart;
 
 /**
  * `true` while the app shows Storybook, so that the app can render it instead of itself. `false` in a normal start and while a scene is shown.
@@ -54,7 +54,7 @@ export const isRunningVisualTests: ModeFlags['isRunningVisualTests'] = runningVi
  *
  * No options. Read once, when the app starts.
  */
-export const isStorybookMode: ModeFlags['isStorybookMode'] = storybookModeAtStart;
+export const isStorybookMode: ModeFlags["isStorybookMode"] = storybookModeAtStart;
 
 export const openStorybook: OpenStorybookCall = openStorybookOnDevice;
 

@@ -1,11 +1,11 @@
-'use strict';
+"use strict";
 
 // The copy of the app entry a release bundle runs as its app side: the app entry's own file holds
 // the launch entry there (launchTimeEntry.js). Where the copy is written, and how its imports
 // resolve.
 
-var path = require('path');
-var sherloCacheFolder = require('./projectPaths').sherloCacheFolder;
+var path = require("path");
+var sherloCacheFolder = require("./projectPaths").sherloCacheFolder;
 
 /**
  * Where a release bundle's copy of the app's entry is written: beside the launch entry, in
@@ -16,7 +16,7 @@ var sherloCacheFolder = require('./projectPaths').sherloCacheFolder;
  * @returns {string}
  */
 function appEntryCopyPath(projectRoot, appEntry) {
-  return path.join(sherloCacheFolder(projectRoot), 'app-entry-original' + path.extname(appEntry));
+  return path.join(sherloCacheFolder(projectRoot), "app-entry-original" + path.extname(appEntry));
 }
 
 /**

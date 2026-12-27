@@ -22,12 +22,12 @@
  * "7 minutes ago" of a reused binary - and a fixed scripted state read against the real clock
  * would render different bytes tomorrow.
  */
-import { Platform } from '@sherlo/api-types';
-import { computeBaseFingerprint, getLocalBinariesInfo, type LocalBinariesInfo } from '../helpers';
-import { extractGateMetadata } from './gateMetadata';
-import { REAL_BINARY_UPLOAD_EFFECTS } from './uploadBuild';
-import uploadStagedArtifacts from './uploadStagedArtifacts';
-import { installedNativeBuild, type NativeBuild } from './nativeBuildInstalled';
+import { Platform } from "@sherlo/api-types";
+import { computeBaseFingerprint, getLocalBinariesInfo, type LocalBinariesInfo } from "../helpers";
+import { extractGateMetadata } from "./gateMetadata";
+import { REAL_BINARY_UPLOAD_EFFECTS } from "./uploadBuild";
+import uploadStagedArtifacts from "./uploadStagedArtifacts";
+import { installedNativeBuild, type NativeBuild } from "./nativeBuildInstalled";
 
 /** The shipped answers: the machine, read for real. */
 export const liveNativeBuild: NativeBuild = {
@@ -74,7 +74,7 @@ export type PosedBinary = {
   /** Whether a JS bundle sits at the platform-default path - a preview build has one, a development build does not. */
   hasEmbeddedBundle: boolean;
   /** The bundle's format, as the gate reads it off the embedded bundle's header. */
-  bundleFormat: 'plain-js' | 'hermes-bytecode' | 'ram';
+  bundleFormat: "plain-js" | "hermes-bytecode" | "ram";
   /** Whether expo-updates is enabled in the binary - an Android binary with it cannot be a base. */
   expoUpdatesEnabled: boolean;
   /** Whether the binary carries expo-dev-client. */
@@ -111,7 +111,7 @@ export function posedNativeBuild(push: PosedPush | undefined): PosedNativeBuild 
     if (!push) {
       throw refuse(
         call,
-        'the pose states no `push`, and the command read the machine - a real push needs one'
+        "the pose states no `push`, and the command read the machine - a real push needs one",
       );
     }
     return push;
@@ -128,19 +128,19 @@ export function posedNativeBuild(push: PosedPush | undefined): PosedNativeBuild 
   return {
     refusals: () => refusals,
 
-    now: () => new Date(stated('now').now),
+    now: () => new Date(stated("now").now),
 
     readBinaries: async ({ paths, platforms }) => {
       const info: LocalBinariesInfo = {};
       for (const platform of platforms) {
         const platformPath = paths[platform];
         if (!platformPath) continue;
-        const posed = binaryOf('readBinary', platform);
+        const posed = binaryOf("readBinary", platform);
         info[platform] = {
           hash: posed.hash,
           // THE SHIPPED READER'S OWN RULE: a binary that embeds a bundle is a preview build.
-          buildType: posed.hasEmbeddedBundle ? 'preview' : 'development',
-          fileName: platformPath.split('/').pop() ?? platformPath,
+          buildType: posed.hasEmbeddedBundle ? "preview" : "development",
+          fileName: platformPath.split("/").pop() ?? platformPath,
           sdkVersion: posed.sdkVersion ?? undefined,
           expoSdkVersion: posed.expoSdkVersion,
           hasExpoDevClient: posed.hasExpoDevClient,
@@ -152,31 +152,31 @@ export function posedNativeBuild(push: PosedPush | undefined): PosedNativeBuild 
 
     readBinaryForUpload: async (_buildPath, platform) => ({
       data: Buffer.alloc(0),
-      sizeMb: binaryOf('readBinary', platform).sizeMb,
+      sizeMb: binaryOf("readBinary", platform).sizeMb,
     }),
 
     // Nothing is sent: the slot a posed server hands out leads nowhere.
-    putBinary: async () => ({ ok: true, status: 200, text: async () => '' }),
+    putBinary: async () => ({ ok: true, status: 200, text: async () => "" }),
 
     // A pose states one fingerprint, and every platform's base is posed as it.
     computeFingerprint: async () => {
-      const fingerprint = stated('computeFingerprint').fingerprint;
+      const fingerprint = stated("computeFingerprint").fingerprint;
       const posed =
-        'hash' in fingerprint
+        "hash" in fingerprint
           ? { hash: fingerprint.hash, nativeFingerprint: fingerprint.hash }
           : { hash: null, nativeFingerprint: undefined, debugMessage: fingerprint.unavailable };
       return { android: posed, ios: posed };
     },
 
     extractGateMetadataFor: async ({ platform }) => {
-      const posed = binaryOf('extractGateMetadata', platform);
+      const posed = binaryOf("extractGateMetadata", platform);
       return {
-        derivedFrom: 'binary',
+        derivedFrom: "binary",
         hasEmbeddedBundle: posed.hasEmbeddedBundle,
-        bundleFormat: posed.bundleFormat === 'hermes-bytecode' ? 'hbc' : posed.bundleFormat,
+        bundleFormat: posed.bundleFormat === "hermes-bytecode" ? "hbc" : posed.bundleFormat,
         expoUpdatesEnabled: posed.expoUpdatesEnabled,
         ...(posed.expoSdkVersion
-          ? { buildMetadata: { expoSdkVersion: posed.expoSdkVersion, buildMode: 'release' } }
+          ? { buildMetadata: { expoSdkVersion: posed.expoSdkVersion, buildMode: "release" } }
           : {}),
       };
     },

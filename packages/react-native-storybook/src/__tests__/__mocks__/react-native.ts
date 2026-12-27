@@ -8,12 +8,12 @@
  * module resets (__getSentMessages, __getDialedAddresses). __emitMessageFromTheConnection plays a
  * message the connection brings, to whoever listens through NativeEventEmitter.
  */
-import { createElement, type ReactNode } from 'react';
-import { fakeSealedCoreSource, seamThisSdkSpeaks } from './fakeSealedCore';
+import { createElement, type ReactNode } from "react";
+import { fakeSealedCoreSource, seamThisSdkSpeaks } from "./fakeSealedCore";
 
 /** A View that draws as a host element named View, keeping its props for a test to read. */
 export function View(props: { children?: ReactNode } & Record<string, unknown>) {
-  return createElement('View', props);
+  return createElement("View", props);
 }
 
 export { fakeSealedCoreSource };
@@ -21,7 +21,7 @@ export { fakeSealedCoreSource };
 /** Every message the JavaScript sent over the connection, as sent (parsed from its JSON). */
 export function __getSentMessages(): Array<Record<string, any>> {
   return ((globalThis as any).__sherloTestSentMessages ?? []).map((json: string) =>
-    JSON.parse(json)
+    JSON.parse(json),
   );
 }
 
@@ -44,7 +44,7 @@ type EventListening = { eventName: string; listener: (messageJson: string) => vo
  */
 export function __emitMessageFromTheConnection(
   message: Record<string, unknown>,
-  eventName = 'SherloMessage'
+  eventName = "SherloMessage",
 ): void {
   const listenings: EventListening[] = (globalThis as any).__sherloTestMessageListeners ?? [];
   // A copy, as a real emitter has: a listener that stops itself must not skip the next one.
@@ -91,15 +91,15 @@ const _config = JSON.stringify({
  */
 export function nativePickOf(
   source: string | null,
-  origin: 'shipped' | 'override' = 'shipped',
-  version: string | null = null
+  origin: "shipped" | "override" = "shipped",
+  version: string | null = null,
 ): string {
   if (source === null) {
     return JSON.stringify({
       source: null,
-      origin: 'none',
+      origin: "none",
       version: null,
-      reason: 'no shipped core in the SDK',
+      reason: "no shipped core in the SDK",
     });
   }
   return JSON.stringify({ source, origin, version, reason: null });
@@ -135,10 +135,10 @@ const standardSherloModule = {
     return chosen ?? defaultLoadCore;
   },
   getConstants: () => ({
-    mode: 'default',
+    mode: "default",
     config: _config,
-    lastState: '',
-    nativeVersion: '2.0.0',
+    lastState: "",
+    nativeVersion: "2.0.0",
     compiledCoreVersion: null,
   }),
   sendMessage: (messageJson: string) => {
@@ -166,7 +166,7 @@ const standardSherloModule = {
       contentPx: 0,
     }),
   stabilize: () => Promise.resolve(true),
-  getInspectorData: () => Promise.resolve('{}'),
+  getInspectorData: () => Promise.resolve("{}"),
   notifyGetStorybookCalled: () => {},
 };
 
@@ -209,12 +209,12 @@ function phoneOf(setup: PhoneSetup): Record<string, any> {
     {
       ...Object.getOwnPropertyDescriptors(standardSherloModule),
       ...Object.getOwnPropertyDescriptors(setup.methods ?? {}),
-    }
+    },
   );
   const standardConstants = phone.getConstants;
   phone.getConstants = () => ({ ...standardConstants(), ...setup.constants });
   Object.keys(phone)
-    .filter((name) => name !== 'getConstants' && name !== 'loadCore')
+    .filter((name) => name !== "getConstants" && name !== "loadCore")
     .forEach((name) => {
       const method = phone[name];
       phone[name] = (...args: unknown[]) => {
@@ -252,7 +252,7 @@ export function __getWrapperComponentProvider(): (() => unknown) | undefined {
 }
 
 /** The phone: iOS, at the version its `Version` names, as React Native reads it from UIDevice. */
-export const Platform = { OS: 'ios', Version: '26.2' };
+export const Platform = { OS: "ios", Version: "26.2" };
 
 /** Linking.openURL: what a test makes of the link (reject for one no app takes). */
 let openURLImplementation: (url: string) => Promise<void> = async () => {};

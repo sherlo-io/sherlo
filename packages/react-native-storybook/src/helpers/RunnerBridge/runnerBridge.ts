@@ -1,7 +1,7 @@
-import { onMessage, send as sendOverTheLine } from '../../connection';
-import { log } from './actions';
-import type { LogFn, ScrollMessage, StoryMessage } from '../../sealedCore';
-import type { AppProtocolItem } from './types';
+import { onMessage, send as sendOverTheLine } from "../../connection";
+import { log } from "./actions";
+import type { LogFn, ScrollMessage, StoryMessage } from "../../sealedCore";
+import type { AppProtocolItem } from "./types";
 
 type RunnerBridge = {
   log: LogFn;
@@ -17,7 +17,7 @@ function send(protocolItem: AppProtocolItem): Promise<ScrollMessage | StoryMessa
   return new Promise((resolve) => {
     // Listen before sending, so an answer that comes back at once is not missed.
     const stopListening = onMessage((message) => {
-      if (message.action !== 'story' && message.action !== 'scroll') return;
+      if (message.action !== "story" && message.action !== "scroll") return;
       stopListening();
       resolve(message);
     });

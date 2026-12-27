@@ -3,22 +3,22 @@
  * build's declaration step walks into the SDK's source with it. A build must leave that source as
  * it found it: whatever it writes, it writes inside `packages/cli/`.
  */
-import { execFileSync } from 'child_process';
-import fs from 'fs';
-import path from 'path';
-import { describe, expect, it } from 'vitest';
+import { execFileSync } from "child_process";
+import fs from "fs";
+import path from "path";
+import { describe, expect, it } from "vitest";
 
-const cliFolder = path.resolve(__dirname, '../../..');
-const sdkSourceFolder = path.resolve(cliFolder, '../react-native-storybook/src');
+const cliFolder = path.resolve(__dirname, "../../..");
+const sdkSourceFolder = path.resolve(cliFolder, "../react-native-storybook/src");
 
-describe('building the CLI', () => {
+describe("building the CLI", () => {
   it("writes no file into the SDK's source folder", () => {
     // The build's declaration step (`tsc --emitDeclarationOnly`) on the one file that reaches the
     // SDK, under the CLI's own tsconfig: the same options, so the same places written.
     const bundlerLineOnlyConfig = path.join(cliFolder, `tsconfig.bundlerLine-${process.pid}.json`);
     fs.writeFileSync(
       bundlerLineOnlyConfig,
-      JSON.stringify({ extends: './tsconfig.json', include: ['src/seams/bundlerLine.ts'] })
+      JSON.stringify({ extends: "./tsconfig.json", include: ["src/seams/bundlerLine.ts"] }),
     );
     const filesBefore = listFiles(sdkSourceFolder);
 
@@ -26,12 +26,12 @@ describe('building the CLI', () => {
       execFileSync(
         process.execPath,
         [
-          path.join(path.dirname(require.resolve('typescript/package.json')), 'bin/tsc'),
-          '--project',
+          path.join(path.dirname(require.resolve("typescript/package.json")), "bin/tsc"),
+          "--project",
           bundlerLineOnlyConfig,
-          '--emitDeclarationOnly',
+          "--emitDeclarationOnly",
         ],
-        { cwd: cliFolder, stdio: 'pipe' }
+        { cwd: cliFolder, stdio: "pipe" },
       );
     } finally {
       fs.rmSync(bundlerLineOnlyConfig);

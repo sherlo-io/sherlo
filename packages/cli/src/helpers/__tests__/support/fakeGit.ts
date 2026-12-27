@@ -1,8 +1,8 @@
-import { execFileSync } from 'child_process';
-import fs from 'fs';
-import os from 'os';
-import path from 'path';
-import { afterAll } from 'vitest';
+import { execFileSync } from "child_process";
+import fs from "fs";
+import os from "os";
+import path from "path";
+import { afterAll } from "vitest";
 
 /**
  * macOS checks each new program file the first time it starts, which takes far longer than the
@@ -12,18 +12,18 @@ import { afterAll } from 'vitest';
 let scriptFolder: string | undefined;
 
 function writeScript(): string {
-  const realGit = execFileSync('which', ['git'], { encoding: 'utf8' }).trim();
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sherlo-fake-git-'));
+  const realGit = execFileSync("which", ["git"], { encoding: "utf8" }).trim();
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sherlo-fake-git-"));
   const script = [
-    '#!/bin/sh',
+    "#!/bin/sh",
     'if [ "$1" = "$FAKE_GIT_SUBCOMMAND" ]; then',
-    `  echo "$GIT_TERMINAL_PROMPT|$GIT_ASKPASS" > "${path.join(dir, 'env.log')}"`,
+    `  echo "$GIT_TERMINAL_PROMPT|$GIT_ASKPASS" > "${path.join(dir, "env.log")}"`,
     '  eval "$FAKE_GIT_ON"',
-    'fi',
+    "fi",
     `exec "${realGit}" "$@"`,
-    '',
-  ].join('\n');
-  fs.writeFileSync(path.join(dir, 'git'), script, { mode: 0o755 });
+    "",
+  ].join("\n");
+  fs.writeFileSync(path.join(dir, "git"), script, { mode: 0o755 });
   return dir;
 }
 
@@ -39,11 +39,11 @@ afterAll(() => {
  */
 export default function fakeGit(
   subcommand: string,
-  onSubcommand = ':'
+  onSubcommand = ":",
 ): { envLog: string; remove: () => void } {
   const savedPath = process.env.PATH;
   const dir = (scriptFolder ??= writeScript());
-  const envLog = path.join(dir, 'env.log');
+  const envLog = path.join(dir, "env.log");
   fs.rmSync(envLog, { force: true });
   process.env.FAKE_GIT_SUBCOMMAND = subcommand;
   process.env.FAKE_GIT_ON = onSubcommand;

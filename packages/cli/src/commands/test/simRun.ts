@@ -33,10 +33,10 @@
  * is fatal: the manifest and the world ARE the run - there is nothing to
  * degrade to without them.
  */
-import zlib from 'zlib';
-import { Platform } from '@sherlo/api-types';
-import chalk from 'chalk';
-import { Options } from '../../types';
+import zlib from "zlib";
+import { Platform } from "@sherlo/api-types";
+import chalk from "chalk";
+import { Options } from "../../types";
 import {
   exitAfterOutput,
   getBuildRunConfig,
@@ -44,22 +44,22 @@ import {
   reporting,
   throwError,
   type BuildFlags,
-} from '../../helpers';
+} from "../../helpers";
 import {
   getGitInfo,
   serverCalls,
   putBuffer,
   type StagedUploadUrlsWithManifest,
   type ValidatedModuleManifest,
-} from '../../seams';
-import getValidatedCommandParams from '../shared/getValidatedCommandParams';
-import handleClientError from '../shared/handleClientError';
-import { THIS_COMMAND } from './constants';
-import { splitRunKeyOf } from './appBuild/buildThenPush';
-import composeSimWorldFile from './composeSimWorldFile';
-import deriveSimManifest from './deriveSimManifest';
-import { readSimWorld } from './simWorld';
-import { openAndEndTheTest } from './startTheTest';
+} from "../../seams";
+import getValidatedCommandParams from "../shared/getValidatedCommandParams";
+import handleClientError from "../shared/handleClientError";
+import { THIS_COMMAND } from "./constants";
+import { splitRunKeyOf } from "./appBuild/buildThenPush";
+import composeSimWorldFile from "./composeSimWorldFile";
+import deriveSimManifest from "./deriveSimManifest";
+import { readSimWorld } from "./simWorld";
+import { openAndEndTheTest } from "./startTheTest";
 
 /**
  * The per-platform sim fields of the openBuild config.
@@ -83,7 +83,7 @@ type SimStagedKeys = {
 
 async function simRun(
   passedOptions: Options<THIS_COMMAND>,
-  simWorldDirPath: string
+  simWorldDirPath: string,
 ): Promise<{ url: string }> {
   // 1. The world tree - strict validation, every problem named at once.
   const world = readSimWorld(simWorldDirPath);
@@ -98,8 +98,8 @@ async function simRun(
   if (platformsToTest.length === 0) {
     console.log(
       chalk.yellow(
-        'No devices configured. Add devices in sherlo.config.json to test on specific platforms.'
-      )
+        "No devices configured. Add devices in sherlo.config.json to test on specific platforms.",
+      ),
     );
     await reporting.flush().finally(() => exitAfterOutput(1));
   }
@@ -146,7 +146,7 @@ async function simRun(
 
   for (const platform of platformsToTest) {
     const platformConfig = buildRunConfig[platform] as
-      | ((typeof buildRunConfig)['android'] & SimPlatformConfig)
+      | ((typeof buildRunConfig)["android"] & SimPlatformConfig)
       | undefined;
     const keys = simKeys[platform];
     if (!platformConfig || !keys) continue;
@@ -159,10 +159,10 @@ async function simRun(
 
   // 7. Open the build - the REAL openBuild, quota and queue included.
   reporting.addBreadcrumb({
-    category: 'api',
-    message: 'Calling openBuild API (sim)',
+    category: "api",
+    message: "Calling openBuild API (sim)",
     data: { teamId, projectIndex, command: THIS_COMMAND },
-    level: 'info',
+    level: "info",
   });
 
   // 8. The rest is the staged road's own code, not a copy of it (./startTheTest): the push facts,
@@ -214,10 +214,10 @@ async function uploadSimArtifacts({
   teamId: string;
 }): Promise<Partial<Record<Platform, SimStagedKeys>>> {
   reporting.addBreadcrumb({
-    category: 'api',
-    message: 'Calling getStagedUploadUrls API (sim)',
+    category: "api",
+    message: "Calling getStagedUploadUrls API (sim)",
     data: { teamId, projectIndex, platforms: platformsToTest },
-    level: 'info',
+    level: "info",
   });
 
   // Through the server seam (../../seams/serverCalls), so a pose answers this call instead of the
@@ -239,7 +239,7 @@ async function uploadSimArtifacts({
       throwError({
         message:
           `The server offered no ${platform} manifest upload slot, which sim mode requires - ` +
-          'the API this project points at is too old for sim mode.',
+          "the API this project points at is too old for sim mode.",
       });
     }
 
@@ -247,13 +247,13 @@ async function uploadSimArtifacts({
 
     await putBuffer({
       platform,
-      label: 'sim module manifest',
+      label: "sim module manifest",
       uploadUrl: urls.manifest.url,
       buffer: gzippedManifest,
     });
     await putBuffer({
       platform,
-      label: 'sim world',
+      label: "sim world",
       uploadUrl: urls.jsBundle.url,
       buffer: worldFile,
     });
@@ -270,7 +270,7 @@ async function uploadSimArtifacts({
 /** The one derived manifest, keyed under every tested platform for the capture plan. */
 function manifestForEveryPlatform(
   manifest: ValidatedModuleManifest,
-  platformsToTest: Platform[]
+  platformsToTest: Platform[],
 ): Partial<Record<Platform, ValidatedModuleManifest>> {
   const moduleManifests: Partial<Record<Platform, ValidatedModuleManifest>> = {};
   for (const platform of platformsToTest) {

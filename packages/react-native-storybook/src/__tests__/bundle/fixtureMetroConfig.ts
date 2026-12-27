@@ -1,16 +1,16 @@
-import * as fs from 'fs';
-import * as os from 'os';
-import * as path from 'path';
+import * as fs from "fs";
+import * as os from "os";
+import * as path from "path";
 
-import { enterBundlingProcess } from '../bundlingProcess';
+import { enterBundlingProcess } from "../bundlingProcess";
 
-const { getDefaultConfig } = require('metro-config');
-const withStorybook = require('../../../metro/withStorybook');
+const { getDefaultConfig } = require("metro-config");
+const withStorybook = require("../../../metro/withStorybook");
 
-const PACKAGE_ROOT = path.resolve(__dirname, '../../..');
+const PACKAGE_ROOT = path.resolve(__dirname, "../../..");
 
 /** Where a fixture project holds its copy of the SDK. */
-export const SDK_FOLDER_IN_FIXTURE = 'node_modules/@sherlo/react-native-storybook';
+export const SDK_FOLDER_IN_FIXTURE = "node_modules/@sherlo/react-native-storybook";
 
 /**
  * A new, empty fixture project folder in the OS temp folder, named from `namePrefix`. Its path has
@@ -32,12 +32,12 @@ export function createFixtureRoot(namePrefix: string): string {
  */
 export async function fixtureMetroConfig(root: string): Promise<any> {
   const config = await getDefaultConfig(root);
-  const metroRuntimeDir = path.dirname(require.resolve('metro-runtime/package.json'));
+  const metroRuntimeDir = path.dirname(require.resolve("metro-runtime/package.json"));
   const repoNodeModules = path.dirname(metroRuntimeDir);
-  const sdkMetroDir = path.resolve(__dirname, '../../../metro');
+  const sdkMetroDir = path.resolve(__dirname, "../../../metro");
 
   config.watchFolders = [root, metroRuntimeDir, sdkMetroDir];
-  config.resolver.nodeModulesPaths = [path.join(root, 'node_modules'), repoNodeModules];
+  config.resolver.nodeModulesPaths = [path.join(root, "node_modules"), repoNodeModules];
   config.resolver.useWatchman = false;
   // One worker, in this process: a fixture is a handful of files, and a pool of worker processes
   // started for each build cost more than the transforms. Measured in the SDK's full parallel run:
@@ -56,7 +56,7 @@ export function fixtureFileWriter(root: string): (relativePath: string, content:
   return (relativePath, content) => {
     const fullPath = path.join(root, relativePath);
     fs.mkdirSync(path.dirname(fullPath), { recursive: true });
-    fs.writeFileSync(fullPath, content, 'utf8');
+    fs.writeFileSync(fullPath, content, "utf8");
   };
 }
 
@@ -67,7 +67,7 @@ export function fixtureFileWriter(root: string): (relativePath: string, content:
  */
 export function writeSdkPackageJson(write: (relativePath: string, content: string) => void): void {
   const sdkPackageJson = JSON.parse(
-    fs.readFileSync(path.join(PACKAGE_ROOT, 'package.json'), 'utf8')
+    fs.readFileSync(path.join(PACKAGE_ROOT, "package.json"), "utf8"),
   );
   write(
     `${SDK_FOLDER_IN_FIXTURE}/package.json`,
@@ -75,7 +75,7 @@ export function writeSdkPackageJson(write: (relativePath: string, content: strin
       name: sdkPackageJson.name,
       main: sdkPackageJson.main,
       exports: sdkPackageJson.exports,
-    })
+    }),
   );
 }
 
@@ -87,9 +87,9 @@ export function writeStandInPackage(
   write: (relativePath: string, content: string) => void,
   name: string,
   version: string,
-  indexSource: string
+  indexSource: string,
 ): void {
-  write(`node_modules/${name}/package.json`, JSON.stringify({ name, version, main: 'index.js' }));
+  write(`node_modules/${name}/package.json`, JSON.stringify({ name, version, main: "index.js" }));
   write(`node_modules/${name}/index.js`, indexSource);
 }
 
@@ -103,27 +103,27 @@ export function writeStandInPackage(
 export function storybookWrapperStandInSource(wrapperName: string): string {
   return (
     "var path = require('path');\n" +
-    'function withStorybook(config, options) {\n' +
-    '  if (globalThis.__storybookWrapperCalls) {\n' +
-    '    globalThis.__storybookWrapperCalls.push({ wrapper: ' +
+    "function withStorybook(config, options) {\n" +
+    "  if (globalThis.__storybookWrapperCalls) {\n" +
+    "    globalThis.__storybookWrapperCalls.push({ wrapper: " +
     JSON.stringify(wrapperName) +
-    ', options: options });\n' +
-    '  }\n' +
-    '  if (!options || !options.enabled) return config;\n' +
+    ", options: options });\n" +
+    "  }\n" +
+    "  if (!options || !options.enabled) return config;\n" +
     "  var appEntry = path.join(path.dirname(options.configPath), 'index.js');\n" +
     "  var storybookEntry = path.join(options.configPath, 'index.js');\n" +
-    '  function resolveRequest(context, name, platform) {\n' +
-    '    var resolution = context.resolveRequest(context, name, platform);\n' +
-    '    if (resolution && resolution.filePath && path.resolve(resolution.filePath) === appEntry) {\n' +
+    "  function resolveRequest(context, name, platform) {\n" +
+    "    var resolution = context.resolveRequest(context, name, platform);\n" +
+    "    if (resolution && resolution.filePath && path.resolve(resolution.filePath) === appEntry) {\n" +
     "      return { type: 'sourceFile', filePath: storybookEntry };\n" +
-    '    }\n' +
-    '    return resolution;\n' +
-    '  }\n' +
-    '  return Object.assign({}, config, {\n' +
-    '    resolver: Object.assign({}, config.resolver, { resolveRequest: resolveRequest }),\n' +
-    '  });\n' +
-    '}\n' +
-    'module.exports = { withStorybook: withStorybook };\n'
+    "    }\n" +
+    "    return resolution;\n" +
+    "  }\n" +
+    "  return Object.assign({}, config, {\n" +
+    "    resolver: Object.assign({}, config.resolver, { resolveRequest: resolveRequest }),\n" +
+    "  });\n" +
+    "}\n" +
+    "module.exports = { withStorybook: withStorybook };\n"
   );
 }
 
@@ -137,11 +137,11 @@ export function storybookWrapperStandInSource(wrapperName: string): string {
 export async function sherloMetroConfig(
   root: string,
   bundlingProcess: { env: Record<string, string>; commandLine: string[] },
-  storybookOptions: Record<string, unknown>
+  storybookOptions: Record<string, unknown>,
 ): Promise<{ config: any; modulesOfLatestBuild: () => string[] }> {
   const leaveBundlingProcess = enterBundlingProcess(
     bundlingProcess.env,
-    bundlingProcess.commandLine
+    bundlingProcess.commandLine,
   );
   const savedCwd = process.cwd();
   try {

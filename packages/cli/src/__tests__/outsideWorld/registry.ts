@@ -9,10 +9,10 @@
  * and answers `world.service.route('GET', '/<package>', ...)`. Any other address that is not on this
  * machine is refused.
  */
-import type nodeFetch from 'node-fetch';
+import type nodeFetch from "node-fetch";
 
-const REGISTRY_HOST = 'registry.npmjs.org';
-const LOOPBACK_HOSTS = ['127.0.0.1', 'localhost', '[::1]'];
+const REGISTRY_HOST = "registry.npmjs.org";
+const LOOPBACK_HOSTS = ["127.0.0.1", "localhost", "[::1]"];
 
 /** `node-fetch`, with the registry's address sent to the faked service. */
 export function redirected<Module extends { default: typeof nodeFetch }>(module: Module): Module {
@@ -20,7 +20,7 @@ export function redirected<Module extends { default: typeof nodeFetch }>(module:
 
   const fetchOnThisMachine = async (
     address: Parameters<typeof nodeFetch>[0],
-    options?: Parameters<typeof nodeFetch>[1]
+    options?: Parameters<typeof nodeFetch>[1],
   ) => {
     const url = new URL(String(address));
     if (LOOPBACK_HOSTS.includes(url.hostname)) return realFetch(address, options);

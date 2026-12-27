@@ -214,9 +214,7 @@
       }
     },
     {
-      "files": [
-        "packages/cli/src/commands/test/bundleSidecar.ts"
-      ],
+      "files": ["packages/cli/src/commands/test/bundleSidecar.ts"],
       "rules": {
         "no-restricted-globals": [
           "error",

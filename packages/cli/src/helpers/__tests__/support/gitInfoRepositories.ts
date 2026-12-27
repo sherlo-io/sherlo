@@ -1,8 +1,8 @@
-import fs from 'fs';
-import os from 'os';
-import path from 'path';
-import { afterEach, beforeEach } from 'vitest';
-import GitFixture from './gitFixture';
+import fs from "fs";
+import os from "os";
+import path from "path";
+import { afterEach, beforeEach } from "vitest";
+import GitFixture from "./gitFixture";
 
 /**
  * WHAT EVERY getGitInfo TEST FILE SHARES: the repositories its cases read, a GitHub event payload
@@ -13,17 +13,17 @@ import GitFixture from './gitFixture';
 // getGitInfo reads env vars from several CI providers; neutralise all of them
 // so the suite is stable whether it runs locally or inside any CI environment.
 const GIT_ENV_KEYS = [
-  'GITHUB_HEAD_REF',
-  'GITHUB_REF_NAME',
-  'GITHUB_EVENT_PATH',
-  'SHERLO_BRANCH',
-  'BITRISE_GIT_BRANCH',
-  'CIRCLE_BRANCH',
-  'CI_COMMIT_REF_NAME',
-  'CM_BRANCH',
-  'BUILD_SOURCEBRANCH',
-  'SYSTEM_PULLREQUEST_SOURCEBRANCH',
-  'GIT_CONFIG_GLOBAL',
+  "GITHUB_HEAD_REF",
+  "GITHUB_REF_NAME",
+  "GITHUB_EVENT_PATH",
+  "SHERLO_BRANCH",
+  "BITRISE_GIT_BRANCH",
+  "CIRCLE_BRANCH",
+  "CI_COMMIT_REF_NAME",
+  "CM_BRANCH",
+  "BUILD_SOURCEBRANCH",
+  "SYSTEM_PULLREQUEST_SOURCEBRANCH",
+  "GIT_CONFIG_GLOBAL",
 ] as const;
 
 /**
@@ -32,10 +32,10 @@ const GIT_ENV_KEYS = [
  */
 function refusingHostConfig(): string {
   const file = path.join(
-    fs.mkdtempSync(path.join(os.tmpdir(), 'sherlo-refusing-host-')),
-    'gitconfig'
+    fs.mkdtempSync(path.join(os.tmpdir(), "sherlo-refusing-host-")),
+    "gitconfig",
   );
-  fs.writeFileSync(file, '[uploadpack]\n\tpackObjectsHook = false\n');
+  fs.writeFileSync(file, "[uploadpack]\n\tpackObjectsHook = false\n");
   return file;
 }
 
@@ -87,8 +87,8 @@ export function ownRepository(): GitFixture {
  * triggering event's JSON to a job). Removed when the case ends.
  */
 export function writeGitHubEvent(payload: unknown): string {
-  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'sherlo-gh-event-')), 'event.json');
-  fs.writeFileSync(file, JSON.stringify(payload), 'utf8');
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "sherlo-gh-event-")), "event.json");
+  fs.writeFileSync(file, JSON.stringify(payload), "utf8");
   eventFiles.push(file);
   return file;
 }
@@ -102,7 +102,7 @@ export function writeGitHubEvent(payload: unknown): string {
 /** One commit, `c1`, on main. */
 export function oneCommitRepository(): GitFixture {
   const repository = GitFixture.create();
-  repository.buildHistory([{ mark: 'c1', branch: 'main', message: 'c1', parents: [] }]);
+  repository.buildHistory([{ mark: "c1", branch: "main", message: "c1", parents: [] }]);
   return repository;
 }
 
@@ -116,8 +116,8 @@ export function shallowCloneOfBareOrigin(): { clone: GitFixture; remove: () => v
   const source = oneCommitRepository();
   const origin = source.bareClone();
   source.cleanup();
-  const clone = origin.shallowClone(1, 'main');
-  clone.git(['update-ref', '--no-deref', '-d', 'refs/remotes/origin/HEAD']);
+  const clone = origin.shallowClone(1, "main");
+  clone.git(["update-ref", "--no-deref", "-d", "refs/remotes/origin/HEAD"]);
   return {
     clone,
     remove: () => {

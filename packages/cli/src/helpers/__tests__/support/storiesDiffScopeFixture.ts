@@ -1,25 +1,25 @@
-import type { StoryOfDiffScope } from '../../storiesDiffScopeRequest';
+import type { StoryOfDiffScope } from "../../storiesDiffScopeRequest";
 
 /** A story that was captured: a changed file reaches it through a chain of files. */
 export const CAPTURED_STORY: StoryOfDiffScope = {
-  storyId: 'Button/Primary',
-  deviceId: 'iphone.15',
+  storyId: "Button/Primary",
+  deviceId: "iphone.15",
   hasDiffScopeData: true,
-  state: 'final',
+  state: "final",
   record: {
-    reason: 'looksDifferent',
+    reason: "looksDifferent",
     test: 7,
     comparedWithTest: 6,
-    changedFiles: ['src/Button.tsx'],
-    reachedThrough: ['src/Button.stories.tsx', 'src/Button.tsx'],
+    changedFiles: ["src/Button.tsx"],
+    reachedThrough: ["src/Button.stories.tsx", "src/Button.tsx"],
     checks: [
-      { name: 'wholeTest', answer: 'eachStoryOnItsOwn', tone: 'ok', isDeciding: false },
-      { name: 'changedFiles', answer: 'changedFilesReach', tone: 'warning', count: 1 },
-      { name: 'quickCheck', answer: 'linesDiffer', tone: 'warning', isDeciding: true },
+      { name: "wholeTest", answer: "eachStoryOnItsOwn", tone: "ok", isDeciding: false },
+      { name: "changedFiles", answer: "changedFilesReach", tone: "warning", count: 1 },
+      { name: "quickCheck", answer: "linesDiffer", tone: "warning", isDeciding: true },
     ],
     drawnLines: [
-      { kind: 'same', number: 1, text: '<View>' },
-      { kind: 'after', number: 2, text: '<Text>Save</Text>' },
+      { kind: "same", number: 1, text: "<View>" },
+      { kind: "after", number: 2, text: "<Text>Save</Text>" },
     ],
     obstacles: [],
   },
@@ -27,19 +27,19 @@ export const CAPTURED_STORY: StoryOfDiffScope = {
 
 /** A story that reused its last picture: no changed file reaches it. */
 export const REUSED_STORY: StoryOfDiffScope = {
-  storyId: 'Card/Default',
-  deviceId: 'iphone.15',
+  storyId: "Card/Default",
+  deviceId: "iphone.15",
   hasDiffScopeData: true,
-  state: 'final',
+  state: "final",
   record: {
-    reason: 'looksSame',
+    reason: "looksSame",
     test: 7,
     comparedWithTest: 6,
     changedFiles: [],
     checks: [
-      { name: 'wholeTest', answer: 'eachStoryOnItsOwn', tone: 'ok', isDeciding: false },
-      { name: 'changedFiles', answer: 'changedFilesDoNotReach', tone: 'ok', count: 0 },
-      { name: 'quickCheck', answer: 'drawnTheSame', tone: 'ok', isDeciding: true },
+      { name: "wholeTest", answer: "eachStoryOnItsOwn", tone: "ok", isDeciding: false },
+      { name: "changedFiles", answer: "changedFilesDoNotReach", tone: "ok", count: 0 },
+      { name: "quickCheck", answer: "drawnTheSame", tone: "ok", isDeciding: true },
     ],
   },
 };

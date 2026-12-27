@@ -3,8 +3,8 @@
  * place of the real ones. It stands below the seam so that ./savedLogins, which the live half is
  * reached from, can ask the clock in force too.
  */
-import type { GitInfo } from './getGitInfo';
-import type { FolderHistory } from '../render';
+import type { GitInfo } from "./getGitInfo";
+import type { FolderHistory } from "../render";
 
 /** What a command reads from outside its project folder. */
 export type Surroundings = {

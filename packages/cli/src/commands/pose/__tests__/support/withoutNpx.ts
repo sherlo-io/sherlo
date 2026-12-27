@@ -23,15 +23,15 @@
  * (`src/__tests__/outsideWorld`) sets it, and only it, having placed a script of its own named
  * `npx` first on `PATH`.
  */
-import { createRequire } from 'module';
+import { createRequire } from "module";
 
-const childProcess = createRequire(import.meta.url)('child_process') as Record<string, unknown>;
-const FAILS_AT_ONCE = '/usr/bin/false';
+const childProcess = createRequire(import.meta.url)("child_process") as Record<string, unknown>;
+const FAILS_AT_ONCE = "/usr/bin/false";
 
 const startsNpx = (file: unknown): boolean =>
-  process.env.OUTSIDE_WORLD_NPX !== '1' && (file === 'npx' || String(file).startsWith('npx '));
+  process.env.OUTSIDE_WORLD_NPX !== "1" && (file === "npx" || String(file).startsWith("npx "));
 
-for (const name of ['spawn', 'execFile'] as const) {
+for (const name of ["spawn", "execFile"] as const) {
   const original = childProcess[name] as (...args: unknown[]) => unknown;
 
   childProcess[name] = (file: unknown, ...rest: unknown[]) => {

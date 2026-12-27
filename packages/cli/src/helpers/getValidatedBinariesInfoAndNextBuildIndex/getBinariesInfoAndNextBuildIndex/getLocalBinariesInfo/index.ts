@@ -1,1 +1,1 @@
-export { default, type LocalBinariesInfo } from './getLocalBinariesInfo';
+export { default, type LocalBinariesInfo } from "./getLocalBinariesInfo";

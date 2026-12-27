@@ -2,27 +2,27 @@
  * A story capture as an app runs it: getStorybook() over a small Storybook, rendered by React, on a
  * fake phone, with a fake bundler line and a fake sealed core in the walk's place.
  */
-import React, { useState, useSyncExternalStore } from 'react';
-import { create } from 'react-test-renderer';
+import React, { useState, useSyncExternalStore } from "react";
+import { create } from "react-test-renderer";
 
-import { version } from '../../../package.json';
+import { version } from "../../../package.json";
 import {
   __emitMessageFromTheConnection,
   __resetConnection,
   __resetPhone,
   __setPhone,
-} from '../../__tests__/__mocks__/react-native';
+} from "../../__tests__/__mocks__/react-native";
 
-vi.mock('react-native', async (importOriginal) => ({
+vi.mock("react-native", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  useColorScheme: () => 'light',
+  useColorScheme: () => "light",
 }));
 // Storybook's theme package asks Node for React Native, which Node cannot read.
-vi.mock('@storybook/react-native-theming', () => ({
-  theme: { background: { content: 'white' } },
-  darkTheme: { background: { content: 'black' } },
+vi.mock("@storybook/react-native-theming", () => ({
+  theme: { background: { content: "white" } },
+  darkTheme: { background: { content: "black" } },
 }));
-vi.mock('react-native-safe-area-context', () => {
+vi.mock("react-native-safe-area-context", () => {
   const insets = { top: 47, right: 0, bottom: 34, left: 0 };
   return {
     SafeAreaProvider: ({ children }: { children: unknown }) => children,
@@ -33,8 +33,8 @@ vi.mock('react-native-safe-area-context', () => {
 // The flag React Native gives every bundle.
 (globalThis as { __DEV__?: boolean }).__DEV__ = true;
 
-const STORY = 'chat--list';
-const SAYING = { mode: 'testing', stories: [STORY], answer: null } as never;
+const STORY = "chat--list";
+const SAYING = { mode: "testing", stories: [STORY], answer: null } as never;
 
 const mounted: ReturnType<typeof create>[] = [];
 
@@ -43,37 +43,37 @@ const mounted: ReturnType<typeof create>[] = [];
  * With `bundler` the app's JavaScript came from one, and its line hands `captures` in turn.
  */
 async function appStarting(
-  mode: 'testing' | 'storybook',
-  { bundler = false, captures = [] as Record<string, unknown>[] } = {}
+  mode: "testing" | "storybook",
+  { bundler = false, captures = [] as Record<string, unknown>[] } = {},
 ) {
   __setPhone({
-    constants: { mode, config: '', lastState: '', nativeVersion: version },
+    constants: { mode, config: "", lastState: "", nativeVersion: version },
     methods: {
       sendMessage: (messageJson: string) => {
-        if (JSON.parse(messageJson).action !== 'waitForACapture') return;
+        if (JSON.parse(messageJson).action !== "waitForACapture") return;
         const capture = captures.shift();
         queueMicrotask(() =>
-          __emitMessageFromTheConnection({ action: 'captureInstruction', ...capture })
+          __emitMessageFromTheConnection({ action: "captureInstruction", ...capture }),
         );
       },
       awaitFrameCommit: () => new Promise((resolve) => setImmediate(() => resolve(true))),
     },
   });
   vi.resetModules();
-  const { NativeModules } = await import('react-native');
+  const { NativeModules } = await import("react-native");
   if (bundler) {
-    NativeModules.SourceCode = { scriptURL: 'http://localhost:8081/index.bundle' };
+    NativeModules.SourceCode = { scriptURL: "http://localhost:8081/index.bundle" };
   } else {
     delete NativeModules.SourceCode;
   }
   // The package's entry, which every app imports first: it opens the line.
-  await import('../..');
+  await import("../..");
   return {
-    ...(await import('..')),
-    ...(await import('../../mocking')),
-    ...(await import('../../runnerWalk')),
-    ...(await import('../../componentNames')),
-    ...(await import('../../coreLoading')),
+    ...(await import("..")),
+    ...(await import("../../mocking")),
+    ...(await import("../../runnerWalk")),
+    ...(await import("../../componentNames")),
+    ...(await import("../../coreLoading")),
   };
 }
 
@@ -95,7 +95,7 @@ function callsOfTheCore(method: string) {
  * A Storybook view and channel that draw a story the way React Native Storybook does: the story
  * picked stays mounted, with what it drew since, until the view is handed none.
  */
-function aStorybook(annotation: () => App['sherloAnnotation']) {
+function aStorybook(annotation: () => App["sherloAnnotation"]) {
   const listeners = new Map<string, Set<() => void>>();
   const redraws = new Set<() => void>();
   let drawn: string | null = null;
@@ -110,7 +110,7 @@ function aStorybook(annotation: () => App['sherloAnnotation']) {
   function ChatList() {
     const [banner, setBanner] = useState<string | null>(null);
     showBanner = setBanner;
-    return React.createElement('Text', { testID: 'chats' }, banner ?? 'Chats');
+    return React.createElement("Text", { testID: "chats" }, banner ?? "Chats");
   }
 
   function StoryView() {
@@ -119,7 +119,7 @@ function aStorybook(annotation: () => App['sherloAnnotation']) {
         redraws.add(redraw);
         return () => redraws.delete(redraw);
       },
-      () => drawn
+      () => drawn,
     );
     return storyId ? annotation().decorators[0](ChatList, { id: storyId }) : null;
   }
@@ -132,10 +132,10 @@ function aStorybook(annotation: () => App['sherloAnnotation']) {
       listeners.get(event)?.delete(listener);
     },
     emit: (event: string, { storyId }: { storyId: string }) => {
-      if (event !== 'setCurrentStory' && event !== 'forceRemount') return;
+      if (event !== "setCurrentStory" && event !== "forceRemount") return;
       selected = storyId;
       setStory({ id: storyId });
-      listeners.get('storyRendered')?.forEach((listener) => listener());
+      listeners.get("storyRendered")?.forEach((listener) => listener());
     },
   };
 
@@ -173,7 +173,7 @@ async function theStoryShowing(screen: ReturnType<typeof create>, text: string) 
 
 /** The road the SDK handed the core to walk captures on. */
 function theCaptureRoad() {
-  return callsOfTheCore('startCaptureTransport')[0].args[0].capture as {
+  return callsOfTheCore("startCaptureTransport")[0].args[0].capture as {
     waitForACapture: (saying: unknown) => Promise<{ storyId: string }>;
   };
 }
@@ -185,8 +185,8 @@ afterEach(() => {
   __resetPhone();
 });
 
-it('with no runner settings Storybook still shows and answers the capture', async () => {
-  const app = await appStarting('testing', {
+it("with no runner settings Storybook still shows and answers the capture", async () => {
+  const app = await appStarting("testing", {
     bundler: true,
     captures: [{ storyId: STORY, settings: {} }],
   });
@@ -196,12 +196,12 @@ it('with no runner settings Storybook still shows and answers the capture', asyn
   const capture = await theCaptureRoad().waitForACapture(SAYING);
   expect(capture).toEqual({ storyId: STORY, settings: {} });
 
-  storybook.channel.emit('setCurrentStory', { storyId: capture.storyId });
-  await theStoryShowing(screen, 'Chats');
+  storybook.channel.emit("setCurrentStory", { storyId: capture.storyId });
+  await theStoryShowing(screen, "Chats");
 });
 
-it('each capture starts from fresh app state', async () => {
-  const app = await appStarting('testing', {
+it("each capture starts from fresh app state", async () => {
+  const app = await appStarting("testing", {
     bundler: true,
     captures: [
       { storyId: STORY, settings: {} },
@@ -213,41 +213,41 @@ it('each capture starts from fresh app state', async () => {
   const screen = mount(app.default(storybook.view));
   const walk = async (shows: string) => {
     const { storyId } = await theCaptureRoad().waitForACapture(SAYING);
-    storybook.channel.emit('setCurrentStory', { storyId });
+    storybook.channel.emit("setCurrentStory", { storyId });
     return theStoryShowing(screen, shows);
   };
 
-  const firstTree = await walk('Chats');
-  storybook.showsABanner('Refreshing...');
-  await theStoryShowing(screen, 'Refreshing...');
+  const firstTree = await walk("Chats");
+  storybook.showsABanner("Refreshing...");
+  await theStoryShowing(screen, "Refreshing...");
 
   // A capture the line does not ask to start fresh keeps what the story drew.
-  await walk('Refreshing...');
+  await walk("Refreshing...");
 
-  expect(await walk('Chats')).toEqual(firstTree);
+  expect(await walk("Chats")).toEqual(firstTree);
 });
 
-it('leaving Storybook mode gives the real modules back', async () => {
-  const app = await appStarting('storybook');
+it("leaving Storybook mode gives the real modules back", async () => {
+  const app = await appStarting("storybook");
   const storybook = aStorybook(() => app.sherloAnnotation);
-  const mockable = app.createMockable('pkg/left-behind', { label: 'real' });
-  app.activateStoryMocks({ 'pkg/left-behind': { label: 'mocked' } });
+  const mockable = app.createMockable("pkg/left-behind", { label: "real" });
+  app.activateStoryMocks({ "pkg/left-behind": { label: "mocked" } });
 
   const screen = mount(app.default(storybook.view));
   await vi.waitFor(() => expect(storybook.getStorybookUI).toHaveBeenCalled());
   // Passive effects run after the commit: give them their turn before the screen is left.
   await new Promise((resolve) => setImmediate(resolve));
-  expect(mockable.label).toBe('mocked');
+  expect(mockable.label).toBe("mocked");
 
   mounted.splice(mounted.indexOf(screen), 1);
   screen.unmount();
 
-  await vi.waitFor(() => expect(mockable.label).toBe('real'));
-  expect(callsOfTheCore('stopOpenStoryChannel')).toHaveLength(1);
+  await vi.waitFor(() => expect(mockable.label).toBe("real"));
+  expect(callsOfTheCore("stopOpenStoryChannel")).toHaveLength(1);
 });
 
-it('Storybook is built once per boot, and not at all with no stories', async () => {
-  const app = await appStarting('testing', { bundler: true });
+it("Storybook is built once per boot, and not at all with no stories", async () => {
+  const app = await appStarting("testing", { bundler: true });
   const storybook = aStorybook(() => app.sherloAnnotation);
   const Entry = app.default(storybook.view);
 
@@ -258,7 +258,7 @@ it('Storybook is built once per boot, and not at all with no stories', async () 
   await new Promise((resolve) => setImmediate(resolve));
   expect(storybook.getStorybookUI).toHaveBeenCalledTimes(1);
 
-  const empty = await appStarting('testing', { bundler: true });
+  const empty = await appStarting("testing", { bundler: true });
   const emptyStorybook = aStorybook(() => empty.sherloAnnotation);
   empty.recordWhatStartWasHanded({ storyEntries: [] }, () => ({ index: { entries: {} } }));
 
@@ -267,13 +267,13 @@ it('Storybook is built once per boot, and not at all with no stories', async () 
   expect(emptyStorybook.getStorybookUI).not.toHaveBeenCalled();
 });
 
-it('a runner drives only without a bundler, and mocks are cleared even when capture throws', async () => {
+it("a runner drives only without a bundler, and mocks are cleared even when capture throws", async () => {
   for (const bundler of [false, true]) {
-    const app = await appStarting('testing', { bundler });
+    const app = await appStarting("testing", { bundler });
     const storybook = aStorybook(() => app.sherloAnnotation);
     const Entry = app.default(storybook.view);
-    const mockable = app.createMockable('pkg/walked', { label: 'real' });
-    app.activateStoryMocks({ 'pkg/walked': { label: 'mocked' } });
+    const mockable = app.createMockable("pkg/walked", { label: "real" });
+    app.activateStoryMocks({ "pkg/walked": { label: "mocked" } });
     const seenByTheWalk: string[] = [];
     theCore().testStory = vi.fn(async (story: any) => {
       seenByTheWalk.push(mockable.label);
@@ -288,33 +288,33 @@ it('a runner drives only without a bundler, and mocks are cleared even when capt
     await new Promise((resolve) => setImmediate(resolve));
 
     // A capture's boot (a bundler beside it) keeps the story's mocks on: nothing walks it here.
-    expect(seenByTheWalk, `bundler ${bundler}`).toEqual(bundler ? [] : ['mocked']);
+    expect(seenByTheWalk, `bundler ${bundler}`).toEqual(bundler ? [] : ["mocked"]);
     // Only a runner's launch starts a test session: there is none to answer a capture's.
-    expect(callsOfTheCore('startTestSession'), `bundler ${bundler}`).toHaveLength(bundler ? 0 : 1);
-    expect(mockable.label, `bundler ${bundler}`).toBe(bundler ? 'mocked' : 'real');
+    expect(callsOfTheCore("startTestSession"), `bundler ${bundler}`).toHaveLength(bundler ? 0 : 1);
+    expect(mockable.label, `bundler ${bundler}`).toBe(bundler ? "mocked" : "real");
     app.clearMocks();
   }
 
-  const app = await appStarting('testing');
-  const mockable = app.createMockable('pkg/thrown', { label: 'real' });
-  app.activateStoryMocks({ 'pkg/thrown': { label: 'mocked' } });
+  const app = await appStarting("testing");
+  const mockable = app.createMockable("pkg/thrown", { label: "real" });
+  app.activateStoryMocks({ "pkg/thrown": { label: "mocked" } });
   app.getSealedCore()!.testStory = async () => {
-    throw new Error('the walk failed');
+    throw new Error("the walk failed");
   };
 
   await expect(
     app.walkTheStoryForTheRunner({
       insets: { top: 0, bottom: 0 } as never,
       collectMetadata: () => undefined,
-    })
-  ).rejects.toThrow('the walk failed');
-  expect(mockable.label).toBe('real');
+    }),
+  ).rejects.toThrow("the walk failed");
+  expect(mockable.label).toBe("real");
 });
 
-it('route changes during a capture are recorded in order', async () => {
-  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'performance'] });
-  const app = await appStarting('testing');
-  let routes = ['Home'];
+it("route changes during a capture are recorded in order", async () => {
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "performance"] });
+  const app = await appStarting("testing");
+  let routes = ["Home"];
   app.rememberStoryOfTheApp({
     memoizedProps: {
       value: {
@@ -328,9 +328,9 @@ it('route changes during a capture are recorded in order', async () => {
   const startedAt = performance.now();
   app.getSealedCore()!.testStory = async () => {
     await vi.advanceTimersByTimeAsync(200);
-    routes = ['Home', 'Chat'];
+    routes = ["Home", "Chat"];
     await vi.advanceTimersByTimeAsync(300);
-    routes = ['Home', 'Chat', 'Modal'];
+    routes = ["Home", "Chat", "Modal"];
     await vi.advanceTimersByTimeAsync(150);
   };
 
@@ -340,10 +340,10 @@ it('route changes during a capture are recorded in order', async () => {
   });
 
   expect(
-    app.routeChangesSoFar().map(({ route, atMs }) => [route, Math.round(atMs - startedAt)])
+    app.routeChangesSoFar().map(({ route, atMs }) => [route, Math.round(atMs - startedAt)]),
   ).toEqual([
-    [['Home'], 0],
-    [['Chat'], 300],
-    [['Modal'], 600],
+    [["Home"], 0],
+    [["Chat"], 300],
+    [["Modal"], 600],
   ]);
 });

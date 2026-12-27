@@ -1,9 +1,9 @@
-import type { Platform } from '@sherlo/api-types';
-import { readBuildSettings } from '../../helpers';
-import { stageTheModuleMap } from './stageTheModuleMap';
-import { PLATFORM_LABEL } from '../../constants';
-import { bundler, logWarning } from '../../seams';
-import type { CommandParams } from '../../types';
+import type { Platform } from "@sherlo/api-types";
+import { readBuildSettings } from "../../helpers";
+import { stageTheModuleMap } from "./stageTheModuleMap";
+import { PLATFORM_LABEL } from "../../constants";
+import { bundler, logWarning } from "../../seams";
+import type { CommandParams } from "../../types";
 
 /**
  * THE MODULE MAP OF AN APP BUILT HERE WITH NO FINGERPRINT. Such an app is tested with the JS bundle
@@ -41,7 +41,7 @@ export async function stageModuleMapsOfBuiltApps({
   logWarning({
     message:
       `Fingerprint skipped - ${whyNoFingerprint(platforms[0])}. The app ` +
-      'this run built is tested with its own JS bundle, and it is not kept in the build cache.',
+      "this run built is tested with its own JS bundle, and it is not kept in the build cache.",
   });
 
   for (const platform of platforms) {

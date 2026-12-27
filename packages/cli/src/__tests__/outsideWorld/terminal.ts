@@ -1,7 +1,7 @@
 /** The terminal the tool runs in: what it prints, how it ends, and what a person types. */
-import { PassThrough } from 'stream';
-import { format, stripVTControlCharacters } from 'util';
-import { vi } from 'vitest';
+import { PassThrough } from "stream";
+import { format, stripVTControlCharacters } from "util";
+import { vi } from "vitest";
 
 type Run<Value> = {
   /** The code the program ends with. */
@@ -38,15 +38,15 @@ export function fakeTerminal() {
     ref: () => keyboard,
     unref: () => keyboard,
   });
-  setProperty(process, 'stdin', keyboard);
+  setProperty(process, "stdin", keyboard);
 
   const set = ({ isTTY, columns }: { isTTY: boolean; columns?: number }) => {
     keyboard.isTTY = isTTY;
     for (const stream of [process.stdout, process.stderr]) {
-      setProperty(stream, 'isTTY', isTTY);
-      if (columns !== undefined) setProperty(stream, 'columns', columns);
+      setProperty(stream, "isTTY", isTTY);
+      if (columns !== undefined) setProperty(stream, "columns", columns);
       // Only a real terminal's stream has these; a drawn screen is read off what is written.
-      for (const move of ['cursorTo', 'moveCursor', 'clearLine', 'clearScreenDown']) {
+      for (const move of ["cursorTo", "moveCursor", "clearLine", "clearScreenDown"]) {
         setProperty(stream, move, () => true);
       }
     }
@@ -64,30 +64,30 @@ export function fakeTerminal() {
 
     /** Runs a piece of the tool as a program: gathers what it prints and how it ends. */
     async run<Value>(program: () => Value | Promise<Value>): Promise<Run<Value>> {
-      let printed = '';
+      let printed = "";
       let exitCode: number | undefined;
       const exitCodeBefore = process.exitCode;
       const spies = [
-        ...(['log', 'info', 'warn', 'error'] as const).map((method) =>
+        ...(["log", "info", "warn", "error"] as const).map((method) =>
           vi.spyOn(console, method).mockImplementation((...args) => {
             printed += `${format(...args)}\n`;
-          })
+          }),
         ),
         ...[process.stdout, process.stderr].map((stream) =>
-          vi.spyOn(stream, 'write').mockImplementation((chunk: any, ...rest: any[]) => {
-            printed += typeof chunk === 'string' ? chunk : Buffer.from(chunk).toString('utf8');
-            rest.find((argument) => typeof argument === 'function')?.();
+          vi.spyOn(stream, "write").mockImplementation((chunk: any, ...rest: any[]) => {
+            printed += typeof chunk === "string" ? chunk : Buffer.from(chunk).toString("utf8");
+            rest.find((argument) => typeof argument === "function")?.();
             return true;
-          })
+          }),
         ),
-        vi.spyOn(process, 'exit').mockImplementation((code) => {
+        vi.spyOn(process, "exit").mockImplementation((code) => {
           // The first exit is the one that counts: a real one never comes back to the caller.
           exitCode ??= Number(code ?? process.exitCode ?? 0);
           throw new ProgramExit(exitCode);
         }),
       ];
 
-      const ended: Pick<Run<Value>, 'value' | 'error'> = {};
+      const ended: Pick<Run<Value>, "value" | "error"> = {};
       try {
         process.exitCode = undefined;
         ended.value = await program();

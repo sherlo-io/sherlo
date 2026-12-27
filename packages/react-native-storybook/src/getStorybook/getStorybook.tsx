@@ -1,31 +1,31 @@
-import React, { ReactElement, useEffect, useRef } from 'react';
-import SherloModule from '../SherloModule';
-import checkSdkCompatibility from '../checkSdkCompatibility';
-import type { InitialSelection } from '@storybook/react-native';
-import { StorybookParams, StorybookView } from '../types';
-import { TestingMode } from './components';
-import { getStorybookComponent } from './helpers';
-import { useHideSplashScreen } from './hooks';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { reportStorybookLoaded } from '../helpers';
+import React, { ReactElement, useEffect, useRef } from "react";
+import SherloModule from "../SherloModule";
+import checkSdkCompatibility from "../checkSdkCompatibility";
+import type { InitialSelection } from "@storybook/react-native";
+import { StorybookParams, StorybookView } from "../types";
+import { TestingMode } from "./components";
+import { getStorybookComponent } from "./helpers";
+import { useHideSplashScreen } from "./hooks";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+import { reportStorybookLoaded } from "../helpers";
 import {
   clearStorybooksStory,
   readStorybookChannel,
   readStorybooksCurrentStory,
-} from '../storybook';
-import { clearMocks } from '../mocking';
+} from "../storybook";
+import { clearMocks } from "../mocking";
 import {
   startOpenStoryChannel,
   stopOpenStoryChannel,
   whenStorybookShowsAStory,
-} from '../openStoryChannel';
-import { bundlerCapture, startCaptureTransport } from '../captureTransport';
-import type { CaptureTransport, StorybookChannel } from '../sealedCore';
-import type { CaptureInstructionOfTheLine } from '../../metro/sherloLine';
-import { getSealedCore } from '../coreLoading';
+} from "../openStoryChannel";
+import { bundlerCapture, startCaptureTransport } from "../captureTransport";
+import type { CaptureTransport, StorybookChannel } from "../sealedCore";
+import type { CaptureInstructionOfTheLine } from "../../metro/sherloLine";
+import { getSealedCore } from "../coreLoading";
 
 let isSdkCompatible = true;
-if (SherloModule.getMode() === 'testing') {
+if (SherloModule.getMode() === "testing") {
   isSdkCompatible = checkSdkCompatibility();
 }
 
@@ -56,7 +56,7 @@ function getStorybook(view: StorybookView, params?: StorybookParams): () => Reac
   // Sherlo's decorator, its render delay and the hold that installs each story's mocks were
   // handed to Storybook's start() as one annotation of Sherlo's (./sherloAnnotation), so there is
   // nothing to add to Storybook here. When the SDK is not compatible the component returns null.
-  if (mode === 'testing' && canWalkTheStories()) {
+  if (mode === "testing" && canWalkTheStories()) {
     // Attach the core's early STORY_RENDERED listener here - the earliest JS access to
     // the Storybook channel - so a story that renders before useTestStory mounts
     // is buffered, not missed. canWalkTheStories() above means the core is installed.
@@ -65,7 +65,7 @@ function getStorybook(view: StorybookView, params?: StorybookParams): () => Reac
     } catch {}
   }
 
-  if (mode === 'storybook') {
+  if (mode === "storybook") {
     let initialStoryId: string | undefined;
     try {
       const config = SherloModule.getConfig();
@@ -94,12 +94,12 @@ function getStorybook(view: StorybookView, params?: StorybookParams): () => Reac
   // This is the ONE thing Sherlo does in default mode, and it costs a store build nothing: a built
   // app's JavaScript came from a file on the device rather than from a bundler, so there is no
   // address to wait on and nothing starts (see openStoryChannel's `bundlerLetterbox`).
-  if (mode === 'default') {
+  if (mode === "default") {
     startWaitingOnTheLetterbox(view, false);
   }
 
-  const isTestingMode = mode === 'testing';
-  const isStorybookMode = mode === 'storybook';
+  const isTestingMode = mode === "testing";
+  const isStorybookMode = mode === "storybook";
 
   return function SherloStorybookEntry() {
     useHideSplashScreen();
@@ -186,7 +186,7 @@ const FRESH_START_TIMEOUT_MS = 5000;
 function startingEachStoryFresh(
   road: CaptureTransport,
   view: StorybookView,
-  channel: StorybookChannel
+  channel: StorybookChannel,
 ): CaptureTransport {
   return {
     waitForACapture: async (saying) => {
@@ -205,7 +205,7 @@ function startingEachStoryFresh(
 async function drawTheStoryAgain(
   view: StorybookView,
   channel: StorybookChannel,
-  storyId: string
+  storyId: string,
 ): Promise<void> {
   if (readStorybooksCurrentStory(view).value !== storyId) return;
   if (clearStorybooksStory(view).value !== true) return;
@@ -214,6 +214,6 @@ async function drawTheStoryAgain(
 
   await new Promise<void>((resolve) => {
     whenStorybookShowsAStory({ view, channel, timeoutMs: FRESH_START_TIMEOUT_MS }, resolve);
-    channel.emit('forceRemount', { storyId });
+    channel.emit("forceRemount", { storyId });
   });
 }

@@ -1,1 +1,1 @@
-export { default } from './getBinariesInfoAndNextBuildIndex';
+export { default } from "./getBinariesInfoAndNextBuildIndex";
