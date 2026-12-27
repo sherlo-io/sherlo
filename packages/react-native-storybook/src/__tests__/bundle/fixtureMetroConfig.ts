@@ -41,7 +41,7 @@ export async function fixtureMetroConfig(root: string): Promise<any> {
   config.resolver.useWatchman = false;
   // One worker, in this process: a fixture is a handful of files, and a pool of worker processes
   // started for each build cost more than the transforms. Measured in the SDK's full parallel run:
-  // buildContents.test.ts (four builds) went from 5.1s to 1.4s.
+  // bundle/realBundle.test.ts (four builds) went from 5.1s to 1.4s.
   config.maxWorkers = 1;
   config.cacheStores = [];
   config.resetCache = true;
@@ -162,7 +162,7 @@ export async function sherloMetroConfig(
  *
  * @returns a function that gives the modules of the latest build
  */
-export function recordBundledModules(config: any): () => string[] {
+function recordBundledModules(config: any): () => string[] {
   let modulesOfLatestBuild: string[] = [];
   config.serializer.createModuleIdFactory = () => {
     const modulesOfThisBuild: string[] = [];

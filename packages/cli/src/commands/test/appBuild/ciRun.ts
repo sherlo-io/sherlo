@@ -4,8 +4,8 @@
  *
  * Read from the CI service's own variables, the id every job of ONE pipeline run shares. Never the
  * attempt number: re-running a failed job keeps the run id and bumps the attempt, and a key with the
- * attempt in it would strand the re-run job in a test of its own (research of 2026-10-07, every
- * service's own documentation). The server takes the newer attempt's build for that platform.
+ * attempt in it would strand the re-run job in a test of its own (every
+ * service's own documentation says so). The server takes the newer attempt's build for that platform.
  *
  *     GitHub Actions   GITHUB_REPOSITORY + GITHUB_RUN_ID
  *     GitLab CI        CI_PIPELINE_ID (unique across the whole instance)

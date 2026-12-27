@@ -1,7 +1,7 @@
 /**
  * READING A STORED CORE, for the pin tool (pinCore.js) and the pack (packSealedCore.js).
  *
- * sherlo-runner builds every core and stores it in Sherlo's private package storage, in a folder
+ * The core build builds every core and stores it in Sherlo's private package storage, in a folder
  * named by the core's fingerprint: `cores/<fingerprint>/manifest.json` beside every file of the
  * core. A stored core is never overwritten, so a fingerprint always means the same bytes.
  *
@@ -122,7 +122,7 @@ function describeFailure(error) {
 }
 
 /**
- * The fingerprint of the core built from `sourceTree`, which sherlo-runner's core build writes at
+ * The fingerprint of the core built from `sourceTree`, which the core build writes at
  * `cores/by-source/<source tree>.json`, or an error saying no core is stored for that tree.
  */
 async function readFingerprintBySource(sourceTree, readStoredFile) {
@@ -131,7 +131,7 @@ async function readFingerprintBySource(sourceTree, readStoredFile) {
     throw new Error(
       "no core is stored for the source tree " +
         sourceTree +
-        ". sherlo-runner's core build writes it last; when it has not finished, wait for it and run again.",
+        ". The core build writes it last; when it has not finished, wait for it and run again.",
     );
   }
   return JSON.parse(lookupBytes.toString("utf8")).fingerprint;
@@ -144,7 +144,7 @@ async function readStoredManifest(fingerprint, readStoredFile) {
     throw new Error(
       "no core is stored under the fingerprint " +
         fingerprint +
-        ". sherlo-runner's core build prints the fingerprint it stored; when it has not finished, " +
+        ". The core build prints the fingerprint it stored; when it has not finished, " +
         "wait for it and run again.",
     );
   }
@@ -181,7 +181,6 @@ function sha256(bytes) {
 }
 
 module.exports = {
-  PACKAGE_TOKEN_NAME,
   packageTokenFrom,
   storageReaderWith,
   describeFailure,

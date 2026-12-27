@@ -10,11 +10,6 @@ export interface ClockDefinition {
   moment: string | number | Date;
 }
 
-/**
- * Declares the moment a story's clock should read.
- *
- *   mocks: [mockClock('2020-01-02T03:04:05.000Z')]
- */
 export function mockClock(moment: string | number | Date): ModuleMockDeclaration {
   return {
     // It rides the module-declaration channel, so it is one - see the note on the key above.

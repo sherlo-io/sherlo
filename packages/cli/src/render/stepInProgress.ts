@@ -5,7 +5,7 @@
  * readers: in a terminal they are the text of a spinner that the step's `✔` line replaces (or that
  * simply goes, when the step ends in no line of its own); anywhere else - a CI log, an agent's
  * shell - they are one plain line, printed once when the step starts, and kept. Which of the two a
- * run shows is decided by ONE check (../commands/shared/terminal), never here: this module only
+ * run shows is decided by ONE check (../seams/terminal), never here: this module only
  * says the words.
  *
  * A step of one platform starts with that platform's label, padded to the column its row's mark

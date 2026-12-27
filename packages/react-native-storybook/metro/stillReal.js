@@ -116,7 +116,7 @@ function withStillRealList(delegateSerializer, projectRoot, mockedModuleKeys) {
           listPreModule(paths, privateCopiesOf(graph.dependencies, mockedModuleKeys)),
         ]);
       }
-    } catch (_) {
+    } catch {
       // Never throw into a user's bundle: no list means nothing is watched.
     }
     return delegateSerializer(entryPoint, modules, graph, options);

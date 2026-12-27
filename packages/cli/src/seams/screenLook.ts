@@ -53,7 +53,7 @@ export async function lookAtScreen(device: SceneDevice): Promise<ScreenLook | un
 }
 
 /** The look a `uiautomator dump` holds; nothing when the dump holds no screen. */
-export function readUiDump(dump: string): ScreenLook | undefined {
+function readUiDump(dump: string): ScreenLook | undefined {
   const nodes = [...dump.matchAll(/<node\s[^>]*>/g)].map(([tag]) => attributesOf(tag));
   if (nodes.length === 0) return undefined;
 

@@ -9,8 +9,7 @@
 #   - LIBS_REF set: build them from sherlo-io/sherlo-api@LIBS_REF's own workspace instead
 #     (SHERLO_API_CLONE_TOKEN - a token with clone access to that private repo). For a PR
 #     whose S3 canon predates the lib/SDK changes it depends on (the "epic's CLI still
-#     links against pre-epic canon libs" composition gap) - see pr_checks.yml for when
-#     this is set. Same law as everywhere else this pattern is used: a missing/inaccessible
+#     links against pre-epic canon libs" composition gap) - the caller sets it. Same law as everywhere else this pattern is used: a missing/inaccessible
 #     ref or a broken build FAILS the script - it never falls back to the S3 canon, which
 #     would silently re-create the exact gap this branch exists to close.
 set -euo pipefail
@@ -42,7 +41,10 @@ if [ -n "${LIBS_REF:-}" ]; then
   # sherlo-api's own release workflows do before publishing to S3 canon.
   # --caller-restores is irrelevant here (this checkout is deleted regardless via the
   # trap above), but is the mode meant for an ephemeral caller, matching upstream usage.
-  (cd "$API_BUILD_DIR" && bash scripts/set-package-env.sh "$STAGE" --caller-restores)
+  # The committed env.json files are the local stage's; every other stage is written over them.
+  if [ "$STAGE" != local ]; then
+    (cd "$API_BUILD_DIR" && bash scripts/set-package-env.sh "$STAGE" --caller-restores)
+  fi
 
   # sherlo-api chooses its own Yarn - Classic (1.x) or Berry (4) - through its package.json
   # `packageManager` and its `yarnPath`, unrelated to this repo's yarn@4. Bare `yarn` run
@@ -71,6 +73,7 @@ if [ -n "${LIBS_REF:-}" ]; then
     touch "$dir/yarn.lock"
   done
 else
+  if [ "$STAGE" = local ]; then echo "Error: no local stage libraries are stored, they are built from source: set LIBS_REF" >&2; exit 1; fi
   if [ -z "${PACKAGE_TOKEN:-}" ] && [ -f .env ]; then source .env; fi
   if [ -z "${PACKAGE_TOKEN:-}" ]; then echo "Error: PACKAGE_TOKEN not set" >&2; exit 1; fi
 
@@ -88,14 +91,16 @@ fi
 # canon in BOTH modes above (a source-built libs run has no other source for it) when
 # PACKAGE_TOKEN is set. It is optional: a missing token or a tarball not published yet skips
 # it with a note, so the install never breaks; packages/cli's build copies it in when present.
+# The page is the same build for every stage, and none is stored for the local one.
+if [ "$STAGE" = local ]; then PAGE_STAGE=dev; else PAGE_STAGE="$STAGE"; fi
 if [ -n "${PACKAGE_TOKEN:-}" ]; then
-  if page_url=$(curl -sf "$API?token=$PACKAGE_TOKEN&objectKey=$STAGE/sherlo-local-page.tgz") \
+  if page_url=$(curl -sf "$API?token=$PACKAGE_TOKEN&objectKey=$PAGE_STAGE/sherlo-local-page.tgz") \
     && curl -sfL -o sherlo-lib/sherlo-local-page.tgz "$page_url"; then
     mkdir -p sherlo-lib/extracted/local-page
     tar -xzf sherlo-lib/sherlo-local-page.tgz -C sherlo-lib/extracted/local-page
   else
     rm -f sherlo-lib/sherlo-local-page.tgz
-    echo "Note: sherlo-local-page.tgz is not available for stage $STAGE - continuing without the local page" >&2
+    echo "Note: sherlo-local-page.tgz is not available for stage $PAGE_STAGE - continuing without the local page" >&2
   fi
 else
   echo "Note: PACKAGE_TOKEN is not set - continuing without the local page" >&2

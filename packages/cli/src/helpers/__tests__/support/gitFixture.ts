@@ -43,7 +43,7 @@ const fileEntry = (file: string, content: string) =>
   `M 100644 inline ${file}\n${dataBlock(content)}`;
 
 /** One commit of {@link GitFixture.buildHistory}. */
-export type HistoryStep = {
+type HistoryStep = {
   /** The name its SHA comes back under. */
   mark: string;
   /** The branch it is committed on. */

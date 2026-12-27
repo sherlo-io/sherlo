@@ -9,11 +9,16 @@ import os from 'os';
 import path from 'path';
 import type { Platform } from '@sherlo/api-types';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { captureTranscript } from '../../../helpers/transcriptSink';
-import { type AppBuilder, installAppBuilder } from '../../../seams/appBuilder';
-import { installNativeBuild, type NativeBuild } from '../../../seams/nativeBuild';
-import { installServerCalls, type ServerCalls } from '../../../seams/serverCalls';
-import build from '../build';
+import {
+  captureTranscript,
+  type AppBuilder,
+  installAppBuilder,
+  installNativeBuild,
+  type NativeBuild,
+  installServerCalls,
+  type ServerCalls,
+} from '../../../seams';
+import { build } from '../..';
 
 const FINGERPRINT = 'a067c443815d678ab7dbd35a9e4e3b62ff6ec2b7eb803af2e09255c94198cc5d';
 
@@ -101,15 +106,6 @@ function runBuild(options: { platform?: string } = {}) {
 }
 
 describe('sherlo build', () => {
-  it('sherlo build needs no token and calls no server', async () => {
-    const { builder } = installFakeMachine();
-
-    await runBuild();
-
-    expect(builder.compile).toHaveBeenCalled();
-    expect(serverCallsMade).toEqual([]);
-  });
-
   it('sherlo build builds every platform the config tests into the local build cache and pushes nothing', async () => {
     const { builder } = installFakeMachine();
 

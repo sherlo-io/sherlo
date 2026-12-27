@@ -33,7 +33,7 @@ public class SherloCoreLoader {
     private static String sentCoreSource = null;
     private static String sentCoreSignature = null;
 
-    // The seam this SDK speaks (SEAM_THIS_SDK_SPEAKS in src/sealedCore/loadSealedCore.ts). A core in
+    // The seam this SDK speaks (SEAM_THIS_SDK_SPEAKS in src/coreLoading/loadSealedCore.ts). A core in
     // the storage folder whose header names another seam is never run.
     private static final int SUPPORTED_SEAM = 3;
 

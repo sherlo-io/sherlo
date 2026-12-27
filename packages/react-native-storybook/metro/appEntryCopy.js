@@ -40,7 +40,7 @@ function appEntryCopyResolver(resolve, appEntry, appEntryCopy) {
     } catch (fromTheAppEntry) {
       try {
         return resolve(context, moduleName, platform);
-      } catch (_) {
+      } catch {
         // Neither folder has it: the app entry's error stands.
         throw fromTheAppEntry;
       }

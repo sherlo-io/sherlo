@@ -26,7 +26,7 @@ function readDeclaredImports(): DeclaredImports | undefined {
 }
 
 // What `storyFilePath` declares a mock for by import; none when the scan did not see the file.
-export function declaredImportsOf(storyFilePath: string): DeclaredImport[] {
+function declaredImportsOf(storyFilePath: string): DeclaredImport[] {
   return readDeclaredImports()?.storyFiles[storyFilePath] ?? [];
 }
 

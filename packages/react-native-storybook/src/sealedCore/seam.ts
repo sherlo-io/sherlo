@@ -2,12 +2,12 @@
  * THE SEAM: the one open contract between the SDK and its sealed cores.
  *
  * The JS core imports nothing. Everything it reaches, it reaches through the host the SDK hands its
- * `install`, and this file is where that host is typed. sherlo-runner keeps a copy of this file,
+ * `install`, and this file is where that host is typed. The side that builds the cores keeps a copy,
  * byte for byte, and types the core's source against it: the seam hash a core is stored under is
  * the sha256 of this file. So this file imports nothing either, and every type it names is
  * declared here. A change here is a change of the seam: it needs a new core built against it, and
  * a change of shape raises the seam number on both sides (SEAM_THIS_SDK_SPEAKS in
- * ./loadSealedCore, the seam number each core states, and SUPPORTED_SEAM in both native loaders).
+ * ../coreLoading/loadSealedCore, the seam number each core states, and SUPPORTED_SEAM in both native loaders).
  *
  * The SDK's own modules import these types from here; they do not declare them again. So does
  * every party to the app's connection: each message that crosses it is typed here, once.
@@ -806,7 +806,7 @@ export interface StoryMeta {
    */
   importPath?: string;
   /**
-   * Module Mocking (SHERLO-1735): the story's mocks, already merged per module across
+   * Module Mocking: the story's mocks, already merged per module across
    * global/meta/story parameters (precedence story > meta > global - see mergeStoryMocks).
    * Computed from the three RAW `parameters.sherlo.mocks` levels, not from `parameters`
    * above - that field is a shallow spread of all three levels, so a story's
@@ -941,13 +941,12 @@ export type WindowReason =
    * then been withdrawn (unmounted) before the poll ever started - `undefined` is that it never
    * rendered at all.
    *
-   * SPLIT FROM A SINGLE `'no-metadata'` CAUSE THAT USED TO COVER THIS AND `'story-unnamed'` BOTH
-   * (sherlo-capture-the-reading-never-names-the-first-story). A capture measured on a real device
+   * SPLIT FROM A SINGLE `'no-metadata'` CAUSE THAT USED TO COVER THIS AND `'story-unnamed'` BOTH.
+   * A capture measured on a real device
    * found the app's own reading published and ANSWERING, seconds before its poll even started, and
    * still never naming the first story of the boot - a state the old single cause could not tell
-   * apart from "nothing published at all", which is why ten rounds of this epic kept aiming fixes at
-   * the wrong target. The two are different failures with different next steps: this one asks why
-   * MetadataProvider never rendered (or was torn down); `'story-unnamed'` below asks why a reading
+   * apart from "nothing published at all". The two are different failures with different next steps:
+   * this one asks why MetadataProvider never rendered (or was torn down); `'story-unnamed'` below asks why a reading
    * that DID exist never grew this story's testID.
    */
   | {
@@ -1245,8 +1244,8 @@ export type BundlerLetterbox = {
 
 /**
  * Every `native` method of android/.../CompiledCore.java. The C core binds its JNI entry points by
- * name (Java_io_sherlo_storybookreactnative_CompiledCore_<method>), so the C core sherlo-runner
- * builds must answer to exactly these.
+ * name (Java_io_sherlo_storybookreactnative_CompiledCore_<method>), so the C core that is built
+ * must answer to exactly these.
  */
 export const COMPILED_CORE_NATIVE_METHODS = [
   'nativeAbi',

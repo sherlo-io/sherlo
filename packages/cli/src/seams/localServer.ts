@@ -39,8 +39,7 @@ export type Site = {
 /**
  * A server that is up. `stopped` settles when it ends: Ctrl+C was pressed, or `stop()` ran.
  * `opened` settles once the page has opened: it read its report a second time. The page reads it
- * once as it opens and then every second (sherlo-frontend apps/local-report/src/pages/index.tsx),
- * so the second read means the first was drawn. It also settles when no page opened in a minute.
+ * once as it opens and then every second, so the second read means the first was drawn. It also settles when no page opened in a minute.
  */
 export type RunningServer = {
   address: string;
@@ -52,7 +51,7 @@ export type RunningServer = {
 /** How long `opened` waits for a page that never opens, so a run that waits on it still ends. */
 const OPENED_LIMIT_MS = 60_000;
 
-export type LocalServer = {
+type LocalServer = {
   /** The folder the review page is shipped in, or nothing when this CLI was built without it. */
   pageFolder(): string | undefined;
   /** Whether a person watches the run in a terminal, who can press Ctrl+C to stop the server. */
@@ -234,7 +233,7 @@ export type PosedLocalServer = {
 };
 
 /** An act the pose could not answer, and the reason - recorded the way an unscripted call is. */
-export type UnansweredLocalServer = { call: string; problem: string };
+type UnansweredLocalServer = { call: string; problem: string };
 
 /**
  * The server a pose declares. Nothing listens; it answers at once and its `stopped` and `opened`

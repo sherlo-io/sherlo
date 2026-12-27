@@ -5,7 +5,7 @@ static NSString *const LOG_TAG = @"SherloModule:SherloCoreLoader";
 
 static NSString *const HEADER_PREFIX = @"// sherlo-core ";
 
-// The seam this SDK speaks (SEAM_THIS_SDK_SPEAKS in src/sealedCore/loadSealedCore.ts). A sent core
+// The seam this SDK speaks (SEAM_THIS_SDK_SPEAKS in src/coreLoading/loadSealedCore.ts). A sent core
 // whose header names another seam is never run.
 static const NSInteger SUPPORTED_SEAM = 3;
 
