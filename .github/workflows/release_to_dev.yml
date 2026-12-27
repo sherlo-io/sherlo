@@ -119,6 +119,8 @@ jobs:
             const sdk = JSON.parse(fs.readFileSync('packages/react-native-storybook/package.json', 'utf8'));
             sdk.name = '@sherlo-io/react-native-storybook';
             sdk.version = '${DEV_VERSION}';
+            // The CLI it needs goes out under the name above, so an app finds it only through this alias.
+            sdk.dependencies.sherlo = 'npm:@sherlo-io/cli@${DEV_VERSION}';
             sdk.publishConfig = { registry: 'https://npm.pkg.github.com', access: 'restricted' };
             fs.writeFileSync('packages/react-native-storybook/package.json', JSON.stringify(sdk, null, 2) + '\n');
           "
