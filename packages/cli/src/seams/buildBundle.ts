@@ -137,9 +137,7 @@ export async function buildBundleForPlatform({
   const cacheDir = path.join(makeProjectSherloFolder(projectRoot), 'bundled');
   fs.mkdirSync(cacheDir, { recursive: true });
 
-  // Absolute: in a monorepo Metro's server root is the workspace root, and expo export:embed
-  // resolves a relative entry against it, not against the app.
-  const entryFile = path.resolve(projectRoot, detectEntryFile(projectRoot));
+  const entryFile = findEntryFile(projectRoot);
   const bundleOut = path.join(cacheDir, `bundle.${platform}.js`);
   const assetsDest = path.join(cacheDir, `assets.${platform}`);
 
@@ -437,6 +435,26 @@ async function execBundler(
     // Nobody can answer a bundler that asks something, so it reads the end of its input at once.
     child.stdin?.end();
   });
+}
+
+/**
+ * The app's entry file for the bundler, found as the SDK finds it: a file of the project, or a
+ * package's file that `main` names (`expo-router/entry`, which every new Expo app has).
+ *
+ * Absolute: in a monorepo Metro's server root is the workspace root, and expo export:embed resolves
+ * a relative entry against it, not against the app. An app with no entry gets the path its
+ * package.json names, and the bundler says what is missing.
+ */
+function findEntryFile(projectRoot: string): string {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { findAppEntry } = require('../../../react-native-storybook/metro/launchTimeEntry.js') as {
+    findAppEntry(projectRoot: string): string;
+  };
+  try {
+    return findAppEntry(projectRoot);
+  } catch {
+    return path.resolve(projectRoot, detectEntryFile(projectRoot));
+  }
 }
 
 /**

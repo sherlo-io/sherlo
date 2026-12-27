@@ -1,5 +1,6 @@
 import fs from 'fs';
 import { Build } from '@sherlo/api-types';
+import { SHERLO_TEMP_DIRECTORY } from '../constants';
 import {
   deepenShallowClone,
   getDefaultBranch,
@@ -79,6 +80,13 @@ export type GitInfo = Build['gitInfo'] & {
 
 /** Maximum number of ancestor SHAs captured per ancestry window. */
 const ANCESTOR_LIMIT = 200;
+
+/**
+ * What a test run itself writes in the project before git is asked, as git's own patterns: the
+ * `.sherlo/` folder and the story list Storybook generates on every bundle. They never make the
+ * tree dirty: a dirty test gives no baseline, so the approvals of a project's first test were lost.
+ */
+const WRITTEN_BY_THE_RUN = [`**/${SHERLO_TEMP_DIRECTORY}/**`, '**/storybook.requires.*'];
 
 // ---------------------------------------------------------------------------
 // Internal helpers
@@ -355,7 +363,7 @@ async function getAdditionalGitInfo(
 
     safe(async () => {
       const status = await runShellCommand({
-        command: 'git status --porcelain',
+        command: `git status --porcelain -- ":/" ${WRITTEN_BY_THE_RUN.map((files) => `":(top,exclude,glob)${files}"`).join(' ')}`,
         projectRoot,
       });
       additional.isDirty = status.trim().length > 0;
