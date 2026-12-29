@@ -60,6 +60,11 @@
           { "name": "Typography - Dense", "status": "unchanged", "baseline": { "buildIndex": 6 } }
         ]
       }
+    },
+    {
+      "call": "getBuildReview",
+      "with": { "buildIndex": 7 },
+      "answer": { "stories": [] }
     }
   ],
   "masks": {}

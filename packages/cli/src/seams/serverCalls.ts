@@ -28,6 +28,9 @@ import {
   fetchStoriesDiffScopePage,
   type StoriesDiffScopePage,
   type StoriesDiffScopeVariables,
+  fetchBuildReview,
+  type BuildReview,
+  type BuildReviewVariables,
   authTokenFor,
   errorOfScriptedType,
   errorTypesOfClientError,
@@ -105,6 +108,9 @@ export type ServerCalls = {
   getStoriesDiffScope(
     request: StoriesDiffScopeVariables & { token: string }
   ): Promise<StoriesDiffScopePage | null>;
+
+  /** What people said about one test's stories; `null` when the service does not know the test. */
+  getBuildReview(request: BuildReviewVariables & { token: string }): Promise<BuildReview | null>;
 
   createProject(request: {
     name: string;
@@ -322,6 +328,9 @@ export const liveServerCalls: ServerCalls = {
       variables,
       SINGLE_READ_TIMEOUT_MS
     ),
+
+  getBuildReview: ({ token, ...variables }) =>
+    fetchBuildReview(getEndpointUrl(), authTokenFor(token), variables, SINGLE_READ_TIMEOUT_MS),
 
   createProject: (request) => createProjectRequest(request),
   createTeam: (request) => createTeamRequest(request),
@@ -597,6 +606,11 @@ export type ScriptedCall =
       call: 'getStoriesDiffScope';
       with: { buildIndex: number; platform: 'android' | 'ios'; after?: string };
       answer: StoriesDiffScopePage | null | ApiError;
+    }
+  | {
+      call: 'getBuildReview';
+      with: { buildIndex: number };
+      answer: BuildReview | null | ApiError;
     }
   | {
       call: 'createProject';
@@ -875,6 +889,9 @@ export function posedServerCalls(
         platform,
         after,
       }) as StoriesDiffScopePage | null,
+
+    getBuildReview: async ({ buildIndex }) =>
+      answerFor('getBuildReview', { buildIndex }) as BuildReview | null,
 
     createProject: async ({ name, teamId }) =>
       answerFor('createProject', { teamId, name }) as ProjectCreated,

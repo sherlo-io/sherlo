@@ -178,6 +178,17 @@ it('--json --wait prints one whole record', async () => {
   expect(run.exitCode).toBe(0);
 });
 
+it('--json, with --wait too, puts the review on each story', async () => {
+  const stories = [{ name: 'Feed - Failed', status: 'rejected', baseline: null }];
+  world.service.answer('getBuildStatus', { ...FINISHED, stories });
+  world.service.answer('getBuildReview', { stories: [] });
+
+  for (const run of [await runView('7', { json: true }), await viewAndWait({ json: true })]) {
+    expect(JSON.parse(run.output).stories).toMatchObject([{ comments: [] }]);
+  }
+  expect(world.service.requests('getBuildReview')).toHaveLength(2);
+});
+
 it('--json lists stories per platform', async () => {
   const story = { storyId: 'Button/Primary', deviceId: 'iphone.15', state: 'final' };
   world.service.answer('getStoriesDiffScope', { isCut: false, stories: [story] });

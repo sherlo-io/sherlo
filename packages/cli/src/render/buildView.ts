@@ -7,7 +7,12 @@
  * like.
  */
 import chalk from 'chalk';
-import type { BuildStatus, StoriesOfDiffScopeOfPlatform } from '../helpers';
+import type {
+  BuildStatus,
+  ReviewComment,
+  ReviewPicture,
+  StoriesOfDiffScopeOfPlatform,
+} from '../helpers';
 import {
   storyStatusWord,
   renderVerdictNoChanges,
@@ -120,15 +125,22 @@ export type ViewStory = {
   reason?: string | null;
   /** `null` is a row the wire sent with nothing to say - distinct from absent (an older API). */
   candidates?: { buildIndex: number }[] | null;
+  /**
+   * What people wrote on the story, oldest first (`getBuildReview`, not `getBuildStatus`). `[]`
+   * when nobody commented; absent when the review was not read.
+   */
+  comments?: ReviewComment[];
+  /** The story's pictures per device, only on a story that was rejected or commented on. */
+  pictures?: ReviewPicture[];
 };
 
 /**
  * THE WHOLE `sherlo view <n> --json` RECORD - one read-back for everything about a test. Every key is one the JSON prints under its own
  * name, in this order, and agents read them, so a name never changes once shipped.
  *
- * A FIELD LIFT OFF `getBuildStatus` (commands/view/printBuildView's `viewJsonOf`), never a
- * translation: absent means the service did not say (an older API), `null` means it said "none",
- * and nothing is ever filled in as a zero.
+ * A FIELD LIFT OFF `getBuildStatus`, with each story's review beside it
+ * (commands/view/printBuildView's `viewJsonOf`), never a translation: absent means the service
+ * did not say (an older API), `null` means it said "none", and nothing is ever filled in as a zero.
  */
 export type ViewJson = {
   runStatus: string;
@@ -166,6 +178,12 @@ export type ViewJson = {
     android?: NonNullable<BuildStatus['platforms']>['android'] & StoriesOfDiffScopeOfPlatform;
     ios?: NonNullable<BuildStatus['platforms']>['ios'] & StoriesOfDiffScopeOfPlatform;
   } | null;
+  /**
+   * Present when the review could not be read: the cause as a short code (`authRefused`,
+   * `http<status>`, the service's own error type, `requestFailed`). No story then carries
+   * `comments` or `pictures`.
+   */
+  reviewIncomplete?: string;
 };
 
 /**

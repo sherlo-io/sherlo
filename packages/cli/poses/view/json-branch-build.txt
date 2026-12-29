@@ -38,21 +38,24 @@
         {
           "buildIndex": 4
         }
-      ]
+      ],
+      "comments": []
     },
     {
       "name": "Typography - Dense",
       "status": "unchanged",
       "baseline": {
         "buildIndex": 1
-      }
+      },
+      "comments": []
     },
     {
       "name": "Sanity/Hello - Basic",
       "status": "unchanged",
       "baseline": {
         "buildIndex": 1
-      }
+      },
+      "comments": []
     }
   ],
   "platforms": {

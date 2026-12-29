@@ -1,0 +1,56 @@
+{
+  "runStatus": "finished",
+  "buildIndex": 7,
+  "stories": [
+    {
+      "name": "Feed - Failed",
+      "status": "rejected",
+      "baseline": {
+        "buildIndex": 6
+      },
+      "comments": [
+        {
+          "id": "comment-1",
+          "message": "The retry button is missing.",
+          "author": null,
+          "createdAt": "2026-01-10T10:00:00.000Z",
+          "updatedAt": null,
+          "buildIndex": 6
+        },
+        {
+          "id": "comment-2",
+          "message": "Still missing.",
+          "author": "Sam",
+          "createdAt": "2026-01-12T09:30:00.000Z",
+          "updatedAt": null,
+          "buildIndex": 7
+        }
+      ],
+      "pictures": [
+        {
+          "device": {
+            "id": "iphone.15",
+            "osVersion": "17",
+            "osTheme": "light",
+            "osLocale": "en_US",
+            "osFontScale": "1"
+          },
+          "status": "rejected",
+          "snapshotUrl": "https://pictures.example.com/snapshot.png",
+          "baselineUrl": "https://pictures.example.com/baseline.png",
+          "comparisonUrl": null
+        }
+      ]
+    },
+    {
+      "name": "Feed - Empty",
+      "status": "approved",
+      "baseline": {
+        "buildIndex": 6
+      },
+      "comments": []
+    }
+  ]
+}
+
+[exit 0]

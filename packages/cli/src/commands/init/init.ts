@@ -4,6 +4,7 @@
  * The person's one act is clicking Authorize in the browser, so an AI agent can run the whole setup.
  * Each step prints one line, and a step the project already has says so, so a rerun picks up where
  * a failed run stopped. The run ends with the next steps, and the feedback line.
+ * A web app of a team with web apps on gets the agent skill alone (./steps/webOnlyGuide).
  */
 import fs from 'fs';
 import path from 'path';
@@ -43,6 +44,7 @@ import hasStoriesOfItsOwn from './steps/hasStoriesOfItsOwn';
 import { readStorybookRootName } from './steps/storybookRootName';
 import storybookSetup from './steps/storybookSetup';
 import teamAndProject from './steps/teamAndProject';
+import webOnlyGuide, { isWebOnlyApp } from './steps/webOnlyGuide';
 import { EXPO_ROUTER_PACKAGE_NAME, PROJECT_OPTION, TEAM_OPTION } from '../../constants';
 import getDeclaredPackageVersion from './requirements/getDeclaredPackageVersion';
 
@@ -53,6 +55,8 @@ async function init(options: Options<THIS_COMMAND>) {
   printLines(renderSetupIntro());
 
   try {
+    if (await isWebOnlyApp()) return await webOnlyGuide();
+
     const project = await checkProject(options[PROJECT_OPTION]);
     await trackProgress({ event: '1_requirements', sessionId });
 

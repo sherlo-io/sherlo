@@ -118,6 +118,24 @@ it('lets nothing a drawn page does reach a server', async () => {
   expect(gotThrough.filter(Boolean)).toEqual([]);
 });
 
+it('opens a route with no file on index.html, and still fails a fetch of one', async () => {
+  const scene = { id: 'spa', name: 'Path/Spa', mocks: [], play: [] };
+  const routed = await drawWebScene(browser, {
+    siteDir,
+    scene: { ...scene, open: '/inbox?road=none', ready: 'done' },
+    target: 'desktop',
+  });
+  expect(routed.error).toBeUndefined();
+
+  await writeFile(join(siteDir, 'asks.html'), `<script>fetch('/api/items')</script>`);
+  const { error } = await drawWebScene(browser, {
+    siteDir,
+    scene: { ...scene, open: '/asks', ready: 'x' },
+    target: 'desktop',
+  });
+  expect(error?.message).toBe('no mock answers GET https://site.test/api/items');
+});
+
 it('fails the scene, not the run, on a path no file can have', async () => {
   await writeFile(
     join(siteDir, 'odd.html'),

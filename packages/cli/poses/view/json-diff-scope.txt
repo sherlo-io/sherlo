@@ -28,14 +28,16 @@
       "status": "changed",
       "baseline": {
         "buildIndex": 6
-      }
+      },
+      "comments": []
     },
     {
       "name": "Typography - Dense",
       "status": "not-captured",
       "baseline": {
         "buildIndex": 6
-      }
+      },
+      "comments": []
     }
   ],
   "diffScope": {

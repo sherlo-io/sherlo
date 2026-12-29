@@ -90,8 +90,12 @@ function statOf(path: string): Stats | undefined {
   }
 }
 
-/** The file of the site that answers a path; none when there is none or the path leaves the site. */
-function siteFile(siteDir: string, pathname: string): string | undefined {
+/**
+ * The file of the site that answers a path; none when there is none or the path leaves the site.
+ * A `navigation` to a path without an extension that has no file gets the root `index.html`, where
+ * a single-page app routes it.
+ */
+function siteFile(siteDir: string, pathname: string, navigation: boolean): string | undefined {
   const root = resolve(siteDir);
   let asked: string;
   try {
@@ -105,11 +109,13 @@ function siteFile(siteDir: string, pathname: string): string | undefined {
     (path) => inside(path) && statOf(path)?.isFile()
   );
   if (found || !inside(asked) || extname(asked)) return found;
+  const appPage = join(root, 'index.html');
+  const fallback = navigation && statOf(appPage)?.isFile() ? appPage : undefined;
   // A Next.js export keeps one page for every value of a path's last part, as "[name].html".
   const folder = dirname(asked);
-  if (!statOf(folder)?.isDirectory()) return undefined;
+  if (!statOf(folder)?.isDirectory()) return fallback;
   const page = readdirSync(folder).find((name) => /^\[[^\]]+\]\.html$/.test(name));
-  return page && join(folder, page);
+  return page ? join(folder, page) : fallback;
 }
 
 /** The GraphQL operation a request names, in its JSON body or its query. */
@@ -244,7 +250,7 @@ export async function drawWebScene(
       if (mock) return answer(route, mock).catch(gone);
       const url = new URL(request.url());
       if (url.origin === SITE_ORIGIN && ['GET', 'HEAD'].includes(request.method())) {
-        const path = siteFile(siteDir, url.pathname);
+        const path = siteFile(siteDir, url.pathname, request.isNavigationRequest());
         if (path) return route.fulfill({ path }).catch(gone);
       }
       if (url.pathname === '/favicon.ico') return route.fulfill({ status: 404 }).catch(gone);

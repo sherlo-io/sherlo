@@ -58,6 +58,7 @@ export {
   renderFailedInitStepLine,
   renderInitStepLine,
   renderNoGithubWorkflowLine,
+  renderNothingToSetUp,
   renderPnpmSettingsLine,
   renderRunningInstallStep,
   renderSavedLoginRejected,

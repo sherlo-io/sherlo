@@ -57,6 +57,11 @@
       }
     },
     {
+      "call": "getBuildReview",
+      "with": { "buildIndex": 7 },
+      "answer": { "stories": [] }
+    },
+    {
       "call": "getStoriesDiffScope",
       "with": { "buildIndex": 7, "platform": "ios" },
       "answer": {

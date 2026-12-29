@@ -23,12 +23,15 @@ import handleClientError from '../shared/handleClientError';
 import { THIS_COMMAND } from './constants';
 import { openAndEndTheTest } from './startTheTest';
 
-const WEB_DEVICES: WebBuildRunConfig['devices'] = ['web.mobile', 'web.desktop'].map((id) => ({
-  id,
-  osVersion: '1',
-  osTheme: 'light',
-  osLocale: 'en_US',
-}));
+/** The two fixed devices of every browser run. */
+export const WEB_DEVICES: WebBuildRunConfig['devices'] = ['web.mobile', 'web.desktop'].map(
+  (id) => ({
+    id,
+    osVersion: '1',
+    osTheme: 'light',
+    osLocale: 'en_US',
+  })
+);
 
 async function webRun(passedOptions: Options<THIS_COMMAND>): Promise<{ url: string }> {
   const commandParams = await getValidatedCommandParams({

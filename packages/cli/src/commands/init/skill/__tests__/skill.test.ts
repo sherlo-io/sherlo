@@ -16,16 +16,19 @@ const STORIES_POINTER =
 const SCENES_POINTER =
   'For finding untested screens or writing Sherlo stories or scenes, use the sherlo-tests skill first';
 
-/** The guide as the CLI package ships it, holding both versions. */
+/** The guide as the CLI package ships it, holding every version. */
 const SOURCE = fs.readFileSync(
   path.join(__dirname, '..', '..', '..', '..', '..', 'skill', 'SKILL.md'),
   'utf8'
 );
 
-/** The text of every block the source keeps between `<!-- name -->` and `<!-- /name -->`. */
-function blocksOf(name: 'scenes' | 'stories'): string[] {
-  const pattern = new RegExp(`^<!-- ${name} -->\\n([\\s\\S]*?)\\n<!-- /${name} -->$`, 'gm');
-  return [...SOURCE.matchAll(pattern)].map((match) => match[1]!);
+/** Every block of the source between a marker and its closing one, with the readers that keep it. */
+function sourceBlocks(): { readers: string[]; text: string }[] {
+  const pattern = /^<!-- ([a-z ]+) -->\n([\s\S]*?)\n<!-- \/\1 -->$/gm;
+  return [...SOURCE.matchAll(pattern)].map((match) => ({
+    readers: match[1]!.split(' '),
+    text: match[2]!,
+  }));
 }
 
 let world: OutsideWorld;
@@ -45,6 +48,14 @@ afterEach(async () => {
 async function teamHasScenes(scenes: boolean): Promise<void> {
   world.service.answer('listTeams', [{ id: 'tm000001', featureFlags: { scenes } }]);
   await settleTeamFlags('tm000001/1', undefined, 'a-token');
+}
+
+/** A project listing `@sherlo/web`, logged in, of a team with web apps on. */
+function projectTakesTheBrowserRoad(): void {
+  write('package.json', JSON.stringify({ dependencies: { '@sherlo/web': '*' } }));
+  write('sherlo.config.json', JSON.stringify({ projectId: 'tm000001/1' }));
+  world.savedLogins({ [world.service.url]: { token: 'a-token', email: 'team@sherlo.io' } });
+  world.service.answer('listTeams', [{ id: 'tm000001', featureFlags: { webApps: true } }]);
 }
 
 function read(file: string): string {
@@ -125,23 +136,48 @@ describe('the skill setup writes', () => {
     );
   });
 
+  it('points a web project at scenes alone, in the line a rerun replaces', async () => {
+    write('AGENTS.md', section(`${SCENES_POINTER}.`));
+    projectTakesTheBrowserRoad();
+
+    await skill(root);
+
+    expect(read('AGENTS.md')).toBe(
+      section(
+        'For finding untested screens or writing Sherlo scenes, use the sherlo-tests skill first.'
+      )
+    );
+  });
+
   it.each([
-    ['off', false, 'stories', 'scenes', 'npx sherlo capture --story <id>'],
-    ['on', true, 'scenes', 'stories', 'npx sherlo capture --scene <id>'],
+    ['stories', 'npx sherlo capture --story <id>', /@sherlo\/web|\b(web|browser|desktop)\b/i],
+    ['scenes', 'npx sherlo capture --scene <id>', /@sherlo\/web|\b(web|browser|desktop)\b/i],
+    [
+      'web',
+      'npx sherlo capture --scene <id>',
+      /storybook|simulator|suggest|--story|open --scene|--discover/i,
+    ],
   ] as const)(
-    "with the team's scenes %s the guide keeps that version whole and none of the other",
-    async (_switch, scenes, kept, dropped, command) => {
-      await teamHasScenes(scenes);
+    "the %s reader's guide keeps its blocks whole, and no word meant for others",
+    async (reader, command, othersWords) => {
+      if (reader === 'web') projectTakesTheBrowserRoad();
+      else await teamHasScenes(reader === 'scenes');
 
       await skill(root);
       const guide = read(`${GUIDE_FOLDERS[0]}/SKILL.md`);
 
       expect(guide).toMatch(/^---\nname: sherlo-tests\ndescription: /);
-      expect(guide).not.toMatch(/<!-- \/?(scenes|stories) -->/);
-      expect(blocksOf(kept).length).toBeGreaterThan(0);
-      for (const block of blocksOf(kept)) expect(guide).toContain(block);
-      for (const block of blocksOf(dropped)) expect(guide).not.toContain(block);
+      expect(guide.match(/^description: /gm)).toHaveLength(1);
+      expect(guide).not.toMatch(/<!-- \/?(stories|scenes|web)\b/);
+      const blocks = sourceBlocks();
+      expect(blocks.filter((block) => block.readers.includes(reader)).length).toBeGreaterThan(0);
+      for (const block of blocks) {
+        if (block.readers.includes(reader)) expect(guide).toContain(block.text);
+        else expect(guide).not.toContain(block.text);
+      }
       expect(guide).toContain(command);
+      expect(guide).toContain('npx sherlo view <build number> --json');
+      expect(guide).not.toMatch(othersWords);
     }
   );
 
@@ -153,10 +189,16 @@ describe('the skill setup writes', () => {
     expect(read(`${GUIDE_FOLDERS[0]}/SKILL.md`)).not.toMatch(/scene/i);
   });
 
-  it('ships a guide that closes every version block it opens', () => {
-    expect(SOURCE.match(/^<!-- (scenes|stories) -->$/gm)?.length).toBe(
-      SOURCE.match(/^<!-- \/(scenes|stories) -->$/gm)?.length
+  it('ships a guide whose block markers name known readers and close in turn, never nested', () => {
+    const markers = SOURCE.split('\n').filter((line) => /^<!-- \/?[a-z ]+ -->$/.test(line));
+    const opening = markers.filter((_, index) => index % 2 === 0);
+
+    expect(markers).toEqual(
+      opening.flatMap((marker) => [marker, marker.replace('<!-- ', '<!-- /')])
     );
+    for (const marker of opening) {
+      expect(marker).toMatch(/^<!-- (stories|scenes|web)( (stories|scenes|web))* -->$/);
+    }
   });
 
   it("walks a signed-in screen through the app's own mocks, with a logged-in user", async () => {

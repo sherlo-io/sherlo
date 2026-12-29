@@ -119,6 +119,14 @@ export {
   type StoriesOfDiffScopeOfPlatform,
   type StoryOfDiffScope,
 } from './storiesDiffScopeRequest';
+export {
+  fetchBuildReview,
+  type BuildReview,
+  type BuildReviewVariables,
+  type ReviewComment,
+  type ReviewPicture,
+  type StoryReview,
+} from './buildReviewRequest';
 export { default as stripAnsi } from './stripAnsi';
 export { default as throwError } from './throwError';
 export { default as toPosixPath } from './toPosixPath';
