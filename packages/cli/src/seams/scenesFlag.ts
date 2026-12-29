@@ -17,6 +17,7 @@ import { getEndpointUrl, parseConfigProject } from '../helpers';
 /** What the service answered for this run, once something has asked. */
 let answered: boolean | undefined;
 let answeredAgentSkills: 'on' | 'off' | undefined;
+let answeredWebApps: boolean | undefined;
 
 /** This run's answer in the words of the workstation seam; undefined while nobody has asked. */
 export function rememberedScenesFlag(): 'on' | 'off' | undefined {
@@ -31,22 +32,65 @@ export function rememberedScenesFlag(): 'on' | 'off' | undefined {
  */
 export async function decideScenesForProject(configProject: unknown): Promise<void> {
   try {
-    const login = savedLogins().read(getEndpointUrl());
-    // A `--token` run with no saved login lands here and reads off: no service call answers the
-    // flag for a project token (only `listTeams` does, and it takes a personal token). So such a
-    // run is refused for an app with no Storybook, even when the team has scenes on.
-    if (!login) {
+    // A `--token` run with no saved login reads off: no service call answers the flag for a project
+    // token (only `listTeams` does, and it takes a personal token). So such a run is refused for an
+    // app with no Storybook, even when the team has scenes on.
+    const token = savedToken();
+    if (!token) {
       answered = false;
       return;
     }
 
-    const flags = await readTeamFlags(configProject, undefined, login.token);
+    const flags = await readTeamFlags(configProject, undefined, token);
 
     answered = flags.scenes === true;
   } catch {
     // A malformed project, a failed call or an error answer are all "not known": off, said nowhere.
     answered = false;
   }
+}
+
+/** Whether this run was told the team of the project has web apps on. */
+export function webAppsOn(): boolean {
+  return answeredWebApps === true;
+}
+
+/**
+ * Whether the team of `configProject` has web apps on, asked once in a run and in its own request:
+ * a service without the field refuses the whole query, which must not take another flag with it.
+ * No login, no project, a refusal or a failed call are all off.
+ */
+export async function decideWebAppsForProject(configProject: unknown): Promise<boolean> {
+  if (answeredWebApps !== undefined) return answeredWebApps;
+
+  try {
+    const token = savedToken();
+    const flags = token
+      ? await flagsOfProjectTeam(configProject, () =>
+          serverCalls().listTeamsWebApps({ personalToken: token })
+        )
+      : undefined;
+    answeredWebApps = flags?.webApps === true;
+  } catch {
+    answeredWebApps = false;
+  }
+  return answeredWebApps;
+}
+
+/** The token of the login saved on this computer, if any. */
+function savedToken(): string | undefined {
+  return savedLogins().read(getEndpointUrl())?.token;
+}
+
+/** The flags of the row of the project's team in what `listTeams` answers; undefined when not listed. */
+async function flagsOfProjectTeam<Flags>(
+  configProject: unknown,
+  listTeams: () => Promise<{ teams: { id: string; featureFlags?: Flags }[] }>
+): Promise<Flags | undefined> {
+  const { teamId } = parseConfigProject(configProject);
+  const { teams } = await listTeams();
+
+  return teams.find((team) => team.id === teamId)?.featureFlags;
 }
 
 /**
@@ -62,10 +106,11 @@ export async function readTeamFlags(
 ): Promise<TeamFeatureFlags> {
   if (listedFlags) return listedFlags;
 
-  const { teamId } = parseConfigProject(configProject);
-  const { teams } = await serverCalls().listTeams({ personalToken });
+  const flags = await flagsOfProjectTeam(configProject, () =>
+    serverCalls().listTeams({ personalToken })
+  );
 
-  return teams.find((team) => team.id === teamId)?.featureFlags ?? {};
+  return flags ?? {};
 }
 
 /** A flag in the words of the workstation seam: off unless the service said `true`. */
@@ -94,4 +139,5 @@ export async function settleTeamFlags(
 export function forgetScenesFlag(): void {
   answered = undefined;
   answeredAgentSkills = undefined;
+  answeredWebApps = undefined;
 }

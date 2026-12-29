@@ -32,6 +32,8 @@ jobs:
             dir: packages/cli
           - name: react-native-storybook
             dir: packages/react-native-storybook
+          - name: web
+            dir: packages/web
 
     steps:
       - uses: actions/checkout@v4
@@ -135,6 +137,11 @@ jobs:
             echo "a pack carries core source"
             exit 1
           fi
+
+      - name: Install the browser the tests drive
+        if: matrix.package.name == 'web'
+        working-directory: ${{ matrix.package.dir }}
+        run: yarn playwright-core install --with-deps chromium
 
       - name: Unit tests
         working-directory: ${{ matrix.package.dir }}

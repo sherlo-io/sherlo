@@ -12,10 +12,12 @@
  * as it was given, because the folder's name has the id cleaned (`Inbox/Full` is `Inbox-Full` there).
  */
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { EXIT_SIGINT, EXIT_SIGTERM } from '../helpers';
 import { type SceneLeft, ENDING_WORDS } from '../render';
 import type { LocalDevice } from './localDevice';
+import type { WebDevice } from './webApp';
 
 export const CAPTURES_FOLDER = path.join('.sherlo', 'captures');
 const RECORD_FILE = 'record.json';
@@ -40,8 +42,13 @@ export type KeptCapture = {
   screenPath?: string;
   /** The frame a scene that stopped ended on, when one was kept: shown, never compared. */
   endedPath?: string;
-  device?: LocalDevice;
+  device?: LocalDevice | WebDevice;
 };
+
+/** A folder outside the project for a picture of a capture that is not kept; the caller removes it. */
+export function makeScratchFolder(): string {
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'sherlo-web-'));
+}
 
 /**
  * Make the folder one capture is kept in, and mark it as being captured: the marker is a file,
@@ -66,7 +73,7 @@ export function newCapture(root: string, id: string, now = new Date()): NewCaptu
  */
 export function keepCapture(
   capture: NewCapture,
-  kept: { record: unknown; device?: LocalDevice }
+  kept: { record: unknown; device?: LocalDevice | WebDevice }
 ): void {
   const write = (file: string, value: unknown) =>
     fs.writeFileSync(path.join(capture.folder, file), `${JSON.stringify(value, null, 2)}\n`);
@@ -180,7 +187,7 @@ export function readKeptCaptures(root: string): KeptCapture[] {
             ...(fs.existsSync(screenPath) && { screenPath }),
             ...(fs.existsSync(endedPath) && { endedPath }),
             ...(fs.existsSync(path.join(folder, DEVICE_FILE)) && {
-              device: read(DEVICE_FILE) as LocalDevice,
+              device: read(DEVICE_FILE) as LocalDevice | WebDevice,
             }),
           },
         ];

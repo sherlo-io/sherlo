@@ -46,7 +46,11 @@ import listProjectsRequest, {
   TeamNotFoundError,
 } from './listProjectsRequest';
 import whoAmIRequest from './whoAmIRequest';
-import listTeamsRequest, { ListTeamsAuthError } from './listTeamsRequest';
+import listTeamsRequest, {
+  ListTeamsAuthError,
+  listTeamsWebAppsRequest,
+  type TeamsWebApps,
+} from './listTeamsRequest';
 import type {
   ProjectCreated,
   ProjectList,
@@ -110,6 +114,9 @@ export type ServerCalls = {
   createTeam(request: { name: string; personalToken: string }): Promise<TeamCreated>;
 
   listTeams(request: { personalToken: string }): Promise<TeamList>;
+
+  /** The web apps flag of each team, asked apart from `listTeams` (./listTeamsRequest). */
+  listTeamsWebApps(request: { personalToken: string }): Promise<TeamsWebApps>;
 
   /**
    * Who the personal token belongs to: the name they signed up with, and their email. Setup names
@@ -311,6 +318,7 @@ export const liveServerCalls: ServerCalls = {
   createProject: (request) => createProjectRequest(request),
   createTeam: (request) => createTeamRequest(request),
   listTeams: (request) => listTeamsRequest(request),
+  listTeamsWebApps: (request) => listTeamsWebAppsRequest(request),
   listProjects: (request) => listProjectsRequest(request),
 
   whoAmI: (request) => whoAmIRequest(request),
@@ -864,6 +872,8 @@ export function posedServerCalls(
     createTeam: async ({ name }) => answerFor('createTeam', { name }) as TeamCreated,
 
     listTeams: async () => answerFor('listTeams', {}) as TeamList,
+    // A pose states nothing about web apps: they are off, and no call is scripted for it.
+    listTeamsWebApps: async () => ({ teams: [] }),
 
     whoAmI: async () => answerFor('whoAmI', {}) as PersonOfToken,
 

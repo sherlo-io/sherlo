@@ -44,6 +44,24 @@ export class ListTeamsAuthError extends Error {
 }
 
 /**
+ * The web apps flag, asked apart from the query above: a service without the field refuses the
+ * whole query it is in. `listTeams` stays the first field, as above.
+ */
+const LIST_TEAMS_WEB_APPS_QUERY = `
+  query listTeams {
+    listTeams {
+      id
+      featureFlags {
+        webApps
+      }
+    }
+  }
+`;
+
+/** Each team of the caller with its web apps flag. */
+export type TeamsWebApps = { teams: { id: string; featureFlags?: { webApps?: boolean } }[] };
+
+/**
  * The effects this request is made of, injected so a contract test can assert
  * the exact payload without a network. The default is the real thing.
  */
@@ -102,6 +120,20 @@ async function listTeamsRequest(
       }),
     })),
   };
+}
+
+export async function listTeamsWebAppsRequest(
+  { personalToken }: { personalToken: string },
+  effects: ListTeamsEffects = REAL_LIST_TEAMS_EFFECTS
+): Promise<TeamsWebApps> {
+  const data = await postSetupGraphql<{ listTeams?: TeamsWebApps['teams'] | null }>({
+    effects,
+    personalToken,
+    query: LIST_TEAMS_WEB_APPS_QUERY,
+    authError: (message) => new ListTeamsAuthError(message),
+  });
+
+  return { teams: data?.listTeams ?? [] };
 }
 
 export default listTeamsRequest;

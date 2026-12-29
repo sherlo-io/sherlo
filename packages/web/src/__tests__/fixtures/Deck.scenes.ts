@@ -1,0 +1,74 @@
+// A tiny deck served by node:http. Inside a project the import is "@sherlo/web/scenes".
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { appendFileSync } from 'node:fs';
+import { type GivenPart, given, scenes } from '../../scenes.js';
+
+const PAGE = `<!doctype html><meta charset="utf-8"><title>Deck</title>
+<style>body { font: 24px sans-serif; margin: 40px }</style>
+<h1>First slide</h1>
+<input data-testid="name" placeholder="Your name">
+<button onclick="document.querySelector('h1').textContent = 'Second slide'">Next</button>
+<button data-testid="break" onclick="setTimeout(() => { throw new Error('boom') })">Break</button>
+<button>Twin</button>
+<button>Twin</button>`;
+
+const server: GivenPart = {
+  title: 'the deck is served',
+  start: async (context) => {
+    const started: Server = createServer((_, response) => {
+      response.setHeader('content-type', 'text/html');
+      response.end(PAGE);
+    });
+    await new Promise<void>((resolve) => started.listen(0, '127.0.0.1', resolve));
+    context.server = started;
+    return { address: `http://127.0.0.1:${(started.address() as AddressInfo).port}` };
+  },
+  stop: ({ server: started }) => {
+    started.closeAllConnections();
+    started.close();
+  },
+};
+
+/** Writes its name down when it stops, so a test can read the order. */
+const noted = (title: string): GivenPart => ({
+  title,
+  start: () => {},
+  stop: () => {
+    if (process.env.STOPS_FILE) appendFileSync(process.env.STOPS_FILE, `${title}\n`);
+  },
+});
+
+export default scenes({
+  scenes: {
+    FirstSlide: { given: server, ready: { text: 'First slide' } },
+    SecondSlide: {
+      given: server,
+      play: [{ type: { testID: 'name', text: 'Plum' } }, { tap: { text: 'Next' } }],
+      ready: { text: 'Second slide' },
+    },
+    TwoTwins: {
+      given: given(noted('first'), server, noted('last')),
+      play: [{ tap: { text: 'Twin' } }],
+      ready: { text: 'Second slide' },
+    },
+    NeverThere: {
+      given: server,
+      ready: { text: 'Third slide', timeoutMs: 300, requestsIdle: false },
+    },
+    Broken: {
+      given: server,
+      play: [{ tap: 'break' }],
+      ready: { requestsIdle: true },
+    },
+    NoServer: {
+      given: given(noted('first'), {
+        title: 'the server fails',
+        start: () => {
+          throw new Error('port taken');
+        },
+      }),
+      ready: 'deck',
+    },
+  },
+});

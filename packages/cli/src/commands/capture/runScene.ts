@@ -231,15 +231,25 @@ export function openCapture(id: string): NewCapture | undefined {
 }
 
 /** Keep the record and the device the capture ran on beside the picture; false when nothing could be kept. */
-export async function keepTheCapture(
+export function keepTheCapture(
   keptFolder: NewCapture | undefined,
   record: unknown,
   target: SceneTarget | NoTarget | undefined
 ): Promise<boolean> {
+  return keepRecord(keptFolder, record, async () =>
+    target && isTarget(target) ? readLocalDevice(target.device) : undefined
+  );
+}
+
+/** Keep the record and its device; a capture that cannot be kept is dropped and reads false. */
+export async function keepRecord(
+  keptFolder: NewCapture | undefined,
+  record: unknown,
+  readDevice: () => Promise<Parameters<typeof keepCapture>[1]['device']>
+): Promise<boolean> {
   if (!keptFolder) return false;
   try {
-    const device = target && isTarget(target) ? await readLocalDevice(target.device) : undefined;
-    keepCapture(keptFolder, { record, device });
+    keepCapture(keptFolder, { record, device: await readDevice() });
     return true;
   } catch {
     // A capture that could not be kept leaves no half-made folder (and no marker) behind.

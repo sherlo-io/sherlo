@@ -1,0 +1,132 @@
+/**
+ * `sherlo capture` on a web project, with a pretend `@sherlo/web` in the project: the flag that
+ * opens the road, a scene kept, a scene that stops, and the review page's report of both.
+ */
+import fs from 'fs';
+import path from 'path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { openOutsideWorld, type OutsideWorld } from '../../../__tests__/outsideWorld';
+import { forgetScenesFlag, takesBrowserRoad } from '../../../seams';
+import preview from '../../preview';
+import { decideScenesBeforeCommands } from '../../shared/sceneOptions';
+import capture from '..';
+
+const PRETEND_PACKAGE = `
+import fs from 'fs';
+
+const device = { browser: 'chromium', browserVersion: '1', screenWidth: 800, screenHeight: 600, scale: 1 };
+
+export const listScenes = async () => [{ id: 'cart--full' }, { id: 'cart--broken' }];
+export const captureScene = async ({ sceneId, pngPath }) => {
+  fs.writeFileSync(pngPath, sceneId);
+  return sceneId === 'cart--full'
+    ? { kind: 'scene', device, words: ['Pay'] }
+    : { kind: 'play-failed', message: 'tap "Buy" found nothing', device };
+};
+export const closeBrowser = async () => {};
+`;
+
+let world: OutsideWorld;
+
+beforeEach(async () => {
+  world = await openOutsideWorld();
+  forgetScenesFlag();
+  world.savedLogins({ [world.service.url]: { token: 'token', email: 'team@sherlo.io' } });
+});
+
+afterEach(async () => {
+  forgetScenesFlag();
+  await world.close();
+});
+
+function webProject(): string {
+  return world.project({
+    'package.json': { dependencies: { '@sherlo/web': '*' } },
+    'sherlo.config.json': { projectId: 'k3j9x2ab/4' },
+    'node_modules/@sherlo/web/package.json': JSON.stringify({
+      type: 'module',
+      exports: { '.': { default: './index.js' } },
+    }),
+    'node_modules/@sherlo/web/index.js': PRETEND_PACKAGE,
+  });
+}
+
+const flag = (webApps: boolean) =>
+  world.service.answer('listTeams', [{ id: 'k3j9x2ab', featureFlags: { webApps } }]);
+
+describe('the web apps flag', () => {
+  it('opens the browser road only when it is on', async () => {
+    const root = webProject();
+    flag(true);
+    expect(await takesBrowserRoad(root)).toBe(true);
+
+    forgetScenesFlag();
+    flag(false);
+    expect(await takesBrowserRoad(root)).toBe(false);
+  });
+
+  it('reads off when the service refuses the question', async () => {
+    const root = webProject();
+    world.service.refuse('listTeams', { errorType: 'ValidationError', message: 'no webApps' });
+
+    expect(await takesBrowserRoad(root)).toBe(false);
+  });
+
+  it('is not asked for a React Native project', async () => {
+    world.project({
+      'package.json': { dependencies: { 'react-native': '*' } },
+      'sherlo.config.json': { projectId: 'k3j9x2ab/4' },
+    });
+    flag(true);
+
+    await world.run(() => decideScenesBeforeCommands(['capture']));
+
+    // The one request is the scenes flag's, as before.
+    expect(world.service.requests('listTeams')).toHaveLength(1);
+  });
+});
+
+describe('sherlo capture on a web project', () => {
+  it('lists the scenes', async () => {
+    webProject();
+    flag(true);
+
+    const run = await world.run(() => capture({ list: true, json: true }));
+
+    expect(JSON.parse(run.output)).toEqual(['cart--full', 'cart--broken']);
+  });
+
+  it('keeps a scene and saves its picture', async () => {
+    const root = webProject();
+    flag(true);
+
+    const run = await world.run(() => capture({ scene: 'cart--full', png: 'out.png' }));
+
+    expect(run.error).toBeUndefined();
+    expect(run.exitCode).toBe(0);
+    expect(fs.readFileSync(path.join(root, 'out.png'), 'utf8')).toBe('cart--full');
+    const report = await world.run(() => preview({ json: true }));
+    expect(JSON.parse(report.output).captures).toMatchObject([
+      {
+        id: 'cart--full',
+        device: { browser: 'chromium', screenWidth: 800 },
+        record: { ending: { kind: 'captured' } },
+      },
+    ]);
+  });
+
+  it('runs every scene and ends on a block when one stops', async () => {
+    webProject();
+    flag(true);
+
+    const run = await world.run(() => capture({ allScenes: true }));
+
+    expect(run.exitCode).not.toBe(0);
+    expect(run.output).toContain('tap "Buy" found nothing');
+    const report = await world.run(() => preview({ json: true }));
+    expect(JSON.parse(report.output).summary).toMatchObject({
+      capturedCount: 1,
+      notCapturedCount: 1,
+    });
+  });
+});

@@ -115,6 +115,7 @@ export {
   keepCapture,
   type KeptCapture,
   lastRunOf,
+  makeScratchFolder,
   newCapture,
   type NewCapture,
   pictureKeptFor,
@@ -193,7 +194,8 @@ export {
   type SceneDeviceField,
   sceneIdsOfApp,
 } from './sceneDevice';
-export { forgetScenesFlag, settleTeamFlags } from './scenesFlag';
+export { forgetScenesFlag, settleTeamFlags, webAppsOn } from './scenesFlag';
+export * from './webApp';
 export { lookAtScreen } from './screenLook';
 export {
   type ScrollApp,
