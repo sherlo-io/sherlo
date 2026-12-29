@@ -46,6 +46,7 @@ import listProjectsRequest, {
   TeamNotFoundError,
 } from './listProjectsRequest';
 import whoAmIRequest from './whoAmIRequest';
+import webUploadUrlsRequest, { type StagedWebUploadUrls } from './webUploadUrlsRequest';
 import listTeamsRequest, {
   ListTeamsAuthError,
   listTeamsWebAppsRequest,
@@ -158,6 +159,13 @@ export type ServerCalls = {
   getStagedUploadUrls(
     request: StagedUploadUrlsRequest & { token: string }
   ): Promise<StagedUploadUrlsAnswer>;
+
+  /** The browser road's own slots, asked apart (./webUploadUrlsRequest). */
+  getStagedWebUploadUrls(request: {
+    token: string;
+    projectIndex: number;
+    teamId: string;
+  }): Promise<StagedWebUploadUrls | undefined>;
 
   /** The staged road's gate: can this commit reuse the base registered under this fingerprint? Asked per platform. */
   checkStagedGate(
@@ -334,6 +342,8 @@ export const liveServerCalls: ServerCalls = {
   getNextBuildInfo: ({ token, ...request }) => clientFor(token).getNextBuildInfo(request),
 
   getStagedUploadUrls: ({ token, ...request }) => clientFor(token).getStagedUploadUrls(request),
+
+  getStagedWebUploadUrls: (request) => webUploadUrlsRequest(request),
 
   trackCliInit: ({ token, ...request }) => clientFor(token).trackCliInit(request),
 
@@ -943,6 +953,9 @@ export function posedServerCalls(
 
       return stagedUploadUrlsAnswerOf(request.platforms);
     },
+    // No pose draws a browser run; one that reaches this call is refused as unscripted.
+    getStagedWebUploadUrls: async () =>
+      answerFor('getStagedWebUploadUrls', {}) as StagedWebUploadUrls,
 
     // The gate is asked per platform with the base fingerprint the tool computed; the pose states
     // both, so a pose cannot answer a question about a base the run never measured.

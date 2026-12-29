@@ -1,6 +1,7 @@
 // The steps of a scene and its ready rules, carried out on its screen.
+import { messageOf } from './givenParts.js';
+import type { Found, Screen } from './pageScreen.js';
 import type { ReadyRule, Step, Target } from './scenes.js';
-import type { Found, Screen } from './webScreen.js';
 
 const FIND_MS = 5_000;
 const POLL_MS = 100;
@@ -141,6 +142,54 @@ export async function perform(
   }
   screen.restartIdle();
   screen.check();
+}
+
+/** A message with every text the scene types left out: a browser's own error may quote it. */
+export const withoutTyped = (message: string, play: Step[]): string =>
+  play.reduce(
+    (text, step) =>
+      'type' in step && step.type.text !== '' ? text.replaceAll(step.type.text, '<typed>') : text,
+    message
+  );
+
+/**
+ * A loaded screen's play, then its ready rule, then its picture and words. A failure names its
+ * step. `onPhase` says which of the two is under way; no ready rule waits past `endBy`.
+ */
+export async function playToPicture(
+  screen: Screen,
+  { play = [], ready }: { play?: Step[]; ready: string | ReadyRule },
+  onPhase: (phase: 'play' | 'ready') => void,
+  endBy = Infinity
+): Promise<{ picture: Buffer; words: string[] }> {
+  const capped = (value: string | ReadyRule): ReadyRule => {
+    const rule = ruleOf(value);
+    const left = Math.max(0, Math.ceil((endBy - Date.now()) / 1_000) * 1_000);
+    return { ...rule, timeoutMs: Math.min(rule.timeoutMs ?? READY_MS, left) };
+  };
+  let during = '';
+  try {
+    onPhase('play');
+    // A step that only waits changes nothing, so the guard belongs to the last one that acts.
+    const lastAct = play.findLastIndex((step) => !('ready' in step));
+    for (const [index, step] of play.entries()) {
+      during = `Step ${index + 1} of ${play.length} (${stepTitle(step)}): `;
+      const next = 'ready' in step ? { ready: capped(step.ready) } : step;
+      await perform(screen, next, async () => {
+        if (index === lastAct) await refuseHeld(screen, ready);
+      });
+    }
+
+    onPhase('ready');
+    // A page fault can show only after the last step's own check, so a later failure names that step.
+    if (during) during = `After ${during.charAt(0).toLowerCase()}${during.slice(1)}`;
+    await waitReady(screen, capped(ready));
+    const seen = await screen.capture();
+    screen.check();
+    return seen;
+  } catch (thrown) {
+    throw new Error(`${during}${messageOf(thrown)}`);
+  }
 }
 
 /** A step as a failure names it. It never holds typed text. */

@@ -158,7 +158,8 @@ export async function putBuffer({
   uploadUrl,
   buffer,
 }: {
-  platform: Platform;
+  /** Left out by an upload that belongs to no app platform: `label` alone names it. */
+  platform?: Platform;
   label: string;
   uploadUrl: string;
   buffer: Buffer;
@@ -173,7 +174,7 @@ export async function putBuffer({
   // The machine IN FORCE, not a fetch of its own - a posed run installs its own
   // (./nativeBuild), so a posed sim/staged upload sends nothing real.
   await putWithRetries({
-    what: `${PLATFORM_LABEL[platform]} ${label}`,
+    what: platform ? `${PLATFORM_LABEL[platform]} ${label}` : label,
     uploadUrl,
     buildData: buffer,
     effects: installedNativeBuild() ?? REAL_BINARY_UPLOAD_EFFECTS,

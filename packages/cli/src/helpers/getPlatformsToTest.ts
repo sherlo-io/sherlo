@@ -8,7 +8,8 @@ function getPlatformsToTest(configDevices: Config['devices']): Platform[] {
   configDevices.forEach((deviceConfig) => {
     const device = DEVICES[deviceConfig.id];
 
-    if (device) platforms.add(device.os);
+    // A web id in a config is no platform; the config's validation refuses it.
+    if (device?.os === 'android' || device?.os === 'ios') platforms.add(device.os);
   });
 
   return Array.from(platforms);

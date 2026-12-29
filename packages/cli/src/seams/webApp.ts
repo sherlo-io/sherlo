@@ -46,13 +46,22 @@ export type WebPackage = {
   }): Promise<{ id: string; file: string; screen: string; name: string }[]>;
   captureScene(options: { cwd: string; sceneId: string; pngPath: string }): Promise<WebCapture>;
   closeBrowser(): Promise<void>;
+  /** Every scene of the project, with the pages they open, as the two files a run uploads. */
+  packScenes(options: {
+    cwd: string;
+    siteDir?: string;
+  }): Promise<{ scenesJson: string; siteTarGz: Buffer; sceneNames: string[] }>;
 };
 
 /** Whether the project in `root` lists `@sherlo/web` and its team has web apps on. */
-export async function takesBrowserRoad(root: string): Promise<boolean> {
+export async function takesBrowserRoad(
+  root: string,
+  configPath = path.join(root, DEFAULT_CONFIG_FILENAME)
+): Promise<boolean> {
   if (!(WEB_PACKAGE in declaredDependencies(readProjectJson(root, 'package.json')))) return false;
 
-  return decideWebAppsForProject(readProjectJson(root, DEFAULT_CONFIG_FILENAME)?.projectId);
+  const config = readProjectJson(path.dirname(configPath), path.basename(configPath));
+  return decideWebAppsForProject(config?.projectId);
 }
 
 /** The project's `@sherlo/web`, or undefined when the project does not take the browser road. */

@@ -31,7 +31,8 @@ function validateDevices(config: InvalidatedConfig, where: DevicesSource = 'conf
 
     const sherloDevice = DEVICES[id];
 
-    if (!sherloDevice) {
+    // A catalog entry whose os is web is no device of an app: a config that names one is refused.
+    if (!sherloDevice || (sherloDevice.os as string) === 'web') {
       throwError(getError(where, { type: 'unknownDeviceId', id }));
     }
 

@@ -1,0 +1,88 @@
+// A small project with a built site, made in a temporary folder: a page that signs in from
+// storage and asks another host for two GraphQL answers.
+import { mkdir, mkdtemp, symlink, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const PAGE = `<!doctype html><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body { font: 16px sans-serif; margin: 24px; color: #123 }
+  main { display: grid; gap: 16px }
+  @media (min-width: 800px) { main { grid-template-columns: 1fr 1fr } }
+  section { border: 1px solid #bcd; border-radius: 8px; padding: 16px; background: #f5f8fb }
+</style>
+<h1>Signed out</h1><main></main><p></p>
+<script>
+  const tokens = JSON.parse(localStorage.getItem('cognitoAuthTokens'));
+  const ask = async (operationName) => {
+    const response = await fetch('https://api.test/graphql', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: 'Bearer ' + tokens.idToken },
+      body: JSON.stringify({ operationName, query: '' }),
+    });
+    return (await response.json()).data;
+  };
+  (async () => {
+    if (!tokens) return;
+    document.querySelector('h1').textContent = 'Signed in';
+    const [build, team] = await Promise.all([ask('getBuild'), ask('getTeam')]);
+    document.querySelector('main').innerHTML =
+      '<section>' + build.title + '</section><section>' + team.name + '</section>';
+    document.querySelector('p').textContent =
+      new Date().toISOString() + ' ' + Math.random().toFixed(6);
+    document.querySelector('main').dataset.testid = 'build-review';
+  })();
+</script>`;
+
+const SCENES = `import { browserStorage, mockRequest, scenes } from '@sherlo/web/scenes';
+
+const signedIn = browserStorage({ local: { cognitoAuthTokens: { idToken: 'fake' } } });
+const answer = (operationName: string, data: object) =>
+  mockRequest({ url: 'https://api.test/graphql', method: 'POST', operationName, json: { data } });
+const getBuild = answer('getBuild', { title: 'Build 12: one change waiting' });
+const getTeam = answer('getTeam', { name: 'Team Plum' });
+
+export default scenes({
+  scenes: {
+    Waiting: {
+      open: '/build?id=12',
+      mocks: [signedIn, getTeam, getBuild],
+      ready: { testID: 'build-review' },
+    },
+    NoTeam: {
+      open: '/build',
+      mocks: [signedIn, getBuild],
+      ready: { testID: 'build-review' },
+    },
+    OneFile: { open: { html: () => '<h1>Map</h1>' }, ready: { text: 'Map' } },
+  },
+});
+`;
+
+async function write(root: string, files: Record<string, string>): Promise<void> {
+  for (const [path, content] of Object.entries(files)) {
+    await mkdir(dirname(join(root, path)), { recursive: true });
+    await writeFile(join(root, path), content);
+  }
+}
+
+/** The project's folder. It takes the built package, as an installed project does. */
+export async function openProject(): Promise<string> {
+  const root = await mkdtemp(join(tmpdir(), 'sherlo-open-'));
+  await write(root, {
+    'package.json': '{ "name": "open-project" }',
+    'sherlo.config.json': '{ "web": { "site": "out" } }',
+    'out/build.html': PAGE,
+    'out/app.js.map': '{}',
+    'out/.env': 'A=1',
+    'src/App.scenes.ts': SCENES,
+  });
+  await mkdir(join(root, 'node_modules/@sherlo'), { recursive: true });
+  await symlink(
+    fileURLToPath(new URL('../../..', import.meta.url)),
+    join(root, 'node_modules/@sherlo/web')
+  );
+  return root;
+}

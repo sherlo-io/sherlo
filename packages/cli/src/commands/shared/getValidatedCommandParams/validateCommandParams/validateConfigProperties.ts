@@ -15,8 +15,9 @@ function validateConfigProperties(config: InvalidatedConfig): void {
     throwError(renderBinaryPathFlagGone());
   }
 
+  // `web` (web.site) is accepted but not listed: web pages are for our own teams only.
   const unsupportedProperties = Object.keys(config).filter(
-    (property) => !supportedProperties.includes(property)
+    (property) => property !== 'web' && !supportedProperties.includes(property)
   );
 
   unsupportedProperties.forEach((property) => {

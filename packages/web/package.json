@@ -15,6 +15,10 @@
       "types": "./dist/scenes.d.ts",
       "default": "./dist/scenes.js"
     },
+    "./draw": {
+      "types": "./dist/drawWebScene.d.ts",
+      "default": "./dist/drawWebScene.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [
