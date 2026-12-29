@@ -1,4 +1,5 @@
 // The browser of a local capture, and the screen of a scene whose given parts serve its address.
+import { createRequire } from 'node:module';
 import { type Browser, chromium } from 'playwright-core';
 import { WEB_DEVICES, type WebTarget } from './drawWebScene.js';
 import { pageScreen, type Screen } from './pageScreen.js';
@@ -11,6 +12,11 @@ export type WebDevice = {
   scale: number;
 };
 
+const { version } = createRequire(import.meta.url)('playwright-core/package.json');
+
+/** Names the version: another one installs another Chromium, and the capture would still find none. */
+const NOT_INSTALLED = `Chromium is not installed. Run: npx playwright-core@${version} install --only-shell chromium`;
+
 /** One for the whole process, until `closeBrowser`. */
 let launched: Promise<Browser> | undefined;
 
@@ -20,7 +26,7 @@ export function launchBrowser(): Promise<Browser> {
     .launch({ handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false })
     .catch((thrown) => {
       launched = undefined;
-      throw thrown;
+      throw /Executable doesn't exist/.test(String(thrown)) ? new Error(NOT_INSTALLED) : thrown;
     });
   return launched;
 }

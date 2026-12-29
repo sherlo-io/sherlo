@@ -266,7 +266,7 @@ From the code of that page, write down:
 
 ## 3. Write the scene
 
-Create `<Screen>.scenes.ts` beside the page, or in a `scenes` folder outside `src` when the app's own typecheck would trip over it. A `.tsx` file is not found. The scene id is the file name before `.scenes`, a double dash, and the scene name, all lowercase with dashes: `Inbox.scenes.ts` with a scene `Full` has the id `inbox--full`.
+Create `<Screen>.scenes.ts` beside the page, or in a `scenes` folder outside `src` when the app's own typecheck would trip over it. `<Screen>` is the page's name as a person would say it: `Inbox` for a component named `InboxPage`. Put data that several scene files share in one file beside them, such as `scene-data.ts`. A `.tsx` file is not found. The scene id is the file name before `.scenes`, a double dash, and the scene name, all lowercase with dashes: `Inbox.scenes.ts` with a scene `Full` has the id `inbox--full`.
 
 ```ts
 import { mockClock, mockRequest, scenes } from '@sherlo/web/scenes';
@@ -301,12 +301,18 @@ import { browserStorage } from '@sherlo/web/scenes';
 export const signedIn = browserStorage({ local: { authTokens: { idToken: 'made-up-token' } } });
 ```
 
-- `open` is a path of the built site, with the site's folder named as `web.site` in `sherlo.config.json` (a path with no file of its own gets the site's `index.html`, as a single-page app needs), or `{ html: () => ... }`, which returns one self-contained page. Use `open` for every scene you will push: a scene built with `given` starts something on your machine, which the cloud cannot do, and one such scene refuses the whole run.
+When `open` is a path, name the folder the site is built into in `sherlo.config.json`, relative to that file, and keep what else the file holds:
+
+```json
+{ "web": { "site": "dist" } }
+```
+
+- `open` is a path of the built site (a path with no file of its own gets the site's `index.html`, as a single-page app needs), or `{ html: () => ... }`, which returns one self-contained page. Use `open` for every scene you will push: a scene built with `given` starts something on your machine, which the cloud cannot do, and one such scene refuses the whole run.
 - Mock every request the page makes beyond the site's own files. `url` is a path on the site, a full address, the start of one ending in `*`, or a RegExp; one that does not end in `*` must match the whole address, the query included. `mockRequest` also takes `method`, `operationName`, `status`, `headers`, `json` or `body`, and `delayMs`. An answer is data, never a function. The first mock that matches wins, so put the narrow one first; for GraphQL on one address write one mock for each `operationName`.
-- Sign in with `browserStorage({ local, session, cookies })`, writing the key the page reads, not by playing the login form in every scene.
-- The page's clock is already held at 2026-01-15 12:00 UTC; `mockClock` picks another moment. Only an `html` function, which runs on your machine outside that clock, needs fixed dates passed in.
+- Sign in with `browserStorage({ local, session, cookies })`, writing the key the page reads, not by playing the login form in every scene. A text is stored as it is, anything else as its JSON. Give the session an end date after the page's clock.
+- The page's clock is already held at 2026-01-15 12:00 UTC; `mockClock` picks another moment. Give it when your data holds dates, so both stand in one place. Only an `html` function, which runs on your machine outside that clock, needs fixed dates passed in.
 - `play` steps are `{ tap }`, `{ longPress }`, `{ type: { testID, text } }`, `{ swipe: { testID, direction } }`, `{ open: '/path' }` and `{ ready }`. A target is a `data-testid` string, or `{ testID }`, `{ text }` or `{ label }`, with `index` (from 0) when several things match. `text` is the whole text of an element. `label` is its `aria-label`, `alt` or form label. `type` and `swipe` find their target by testID only, so give the field a `data-testid`.
-- `ready` is a testID string or `{ testID, text, label, gone, timeoutMs, requestsIdle }`. Name something that exists only after the last `play` step, when the data is drawn. Put a `play` and `ready` that several scenes repeat in one helper.
+- `ready` is a testID string or `{ testID, text, label, gone, timeoutMs, requestsIdle }`. Name something that exists only after the last `play` step, when the data is drawn. When the page sends more than one request, add `requestsIdle: true` beside that name: the name proves only the part it stands in, and this waits until no request is still running. Never give it alone. Put a `play` and `ready` that several scenes repeat in one helper.
 - `text` does not see words drawn inside an SVG: wait for words in the HTML, and tap by `label`, giving the element an `aria-label` when it has none.
 - The picture is the first view only, not the whole page: 1280 by 800 on desktop, 390 by 844 on mobile. Bring the state into view on both.
 - A scene has 15 seconds in all, and WebSockets are closed without an error: keep `play` short and give live data through a mocked request.
@@ -346,23 +352,26 @@ Run `npx sherlo capture --story <id>`. It puts the story on screen the way a tes
 
 ## 4. Capture and fix what it prints
 
-When `open` is a path, build the site first. Then:
+When `open` is a path, build the site first with the project's own build command, and again after every change to the app: the capture draws the built site, not the source. A change to a scene file needs no build. Then:
 
 ```bash
 npx sherlo capture --list
-npx sherlo capture --scene <id> --png <file>
+npx sherlo capture --scene <id>
 npx sherlo capture --all-scenes
 ```
 
 | What the capture prints                     | What to do                                                                 |
 | ------------------------------------------- | -------------------------------------------------------------------------- |
 | `no mock answers` with a method and address | Add that mock. Only the first one is named: capture again until none is    |
+| ... at `https://site.test`                  | Your own site, so no mock: build it, then check `web.site` and the path    |
 | `nothing visible matches`                   | Fix the target of the step. `--tree` lists the words on the screen         |
 | `matches N elements: add index`             | Add `index` to the target                                                  |
 | `Ready already held`                        | `ready` is true before the last step. Name something only that step brings |
 | `not ready after`                           | Look at what it waited for: a missing mock, sign-in or `play` step         |
 | `page error:`                               | The page threw. This does not fail a scene: read these after every capture |
 | `no-browser`                                | Chromium could not start. Follow the message it prints                     |
+
+A `page error:` with a blank picture means the app itself is broken: read the error, tell the person what is broken, and do not change the scene to hide it.
 
 The scene's line ends with `captured` when it was drawn. The capture on your machine draws the desktop size.
 
@@ -491,4 +500,4 @@ Then run `npx sherlo test` again and hand over the new link, with one line for e
 
 ## When it is stuck
 
-If a capture fails twice with the same gap, stop and tell the person what you tried and the exact lines the capture printed. Do not go around the tool.
+If a capture fails twice with the same gap, stop and tell the person what you tried and the exact lines the capture printed. A new gap each time is progress: go on while each capture gets further than the one before. Do not go around the tool.

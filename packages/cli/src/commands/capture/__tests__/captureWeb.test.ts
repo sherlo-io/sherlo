@@ -65,10 +65,33 @@ describe('the web apps flag', () => {
     expect(await takesBrowserRoad(root)).toBe(false);
   });
 
-  it('reads off when the service refuses the question', async () => {
+  it('says nothing when the team has it off', async () => {
+    const root = webProject();
+    flag(false);
+
+    const run = await world.run(async () => void (await takesBrowserRoad(root)));
+
+    expect(run.output).toBe('');
+  });
+
+  it('reads off and says why when the service refuses the question', async () => {
     const root = webProject();
     world.service.refuse('listTeams', { errorType: 'ValidationError', message: 'no webApps' });
 
+    const run = await world.run(async () => void (await takesBrowserRoad(root)));
+
+    expect(run.output).toContain('Web scenes are off for this run: ');
+    expect(await takesBrowserRoad(root)).toBe(false);
+  });
+
+  it('reads off and names the login when nobody is logged in', async () => {
+    const root = webProject();
+    world.savedLogins({});
+    flag(true);
+
+    const run = await world.run(async () => void (await takesBrowserRoad(root)));
+
+    expect(run.output).toContain('Run `npx sherlo login`');
     expect(await takesBrowserRoad(root)).toBe(false);
   });
 

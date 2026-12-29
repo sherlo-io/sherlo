@@ -58,23 +58,32 @@ export function webAppsOn(): boolean {
 /**
  * Whether the team of `configProject` has web apps on, asked once in a run and in its own request:
  * a service without the field refuses the whole query, which must not take another flag with it.
- * No login, no project, a refusal or a failed call are all off.
+ * No login, no project, a refusal or a failed call are all off, and the reason is said: only a
+ * project that lists the web package is asked, and it would otherwise be told about native apps.
  */
 export async function decideWebAppsForProject(configProject: unknown): Promise<boolean> {
   if (answeredWebApps !== undefined) return answeredWebApps;
 
+  let unknownBecause: string | undefined;
   try {
     const token = savedToken();
-    const flags = token
-      ? await flagsOfProjectTeam(configProject, () =>
-          serverCalls().listTeamsWebApps({ personalToken: token })
-        )
-      : undefined;
-    answeredWebApps = flags?.webApps === true;
-  } catch {
+    if (!token) unknownBecause = 'you are not logged in. Run `npx sherlo login`';
+    else if (!configProject) unknownBecause = 'sherlo.config.json has no `projectId`';
+    else {
+      const flags = await flagsOfProjectTeam(configProject, () =>
+        serverCalls().listTeamsWebApps({ personalToken: token })
+      );
+      answeredWebApps = flags?.webApps === true;
+    }
+  } catch (error) {
+    unknownBecause = (error as Error).message;
+  }
+
+  if (unknownBecause) {
+    process.stderr.write(`Web scenes are off for this run: ${unknownBecause}\n`);
     answeredWebApps = false;
   }
-  return answeredWebApps;
+  return answeredWebApps === true;
 }
 
 /** The token of the login saved on this computer, if any. */
