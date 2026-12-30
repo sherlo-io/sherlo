@@ -69,49 +69,53 @@ async function devServer() {
 }
 
 describe.concurrent('a scene held open', { timeout: 20_000 }, () => {
-  it('runs on the dev server, tells each gap once and plays again after a reload', { repeats: 40, timeout: 400_000 }, async () => {
-    const server = await devServer();
-    const cwd = await project({
-      'sherlo.config.json': JSON.stringify({ web: { devServer: server.url } }),
-      'App.scenes.ts': APP_SCENES,
-    });
-    const live = await open(cwd, 'app--signed-in');
-    expect(live.scene).toMatchObject({ kind: 'opened', address: `${server.url}/home` });
-    const seen = () => server.asked.filter((each) => each.startsWith('GET /seen'));
-    expect(seen()).toEqual(['GET /seen?fake|who=me|1|Ada|Plum']);
-    expect(live.shown()).toBe(1);
-    expect(live.said('problem')).toEqual([]);
-    // With no built site, all that the page fetches of the dev server is told.
-    const gaps = [
-      `no mock answers GET ${server.url}/reload`,
-      `no mock answers POST ${server.url}/api/save`,
-      'no mock answers GET https://other.test/x',
-      `no mock answers GET ${server.url}/seen?fake%7Cwho%3Dme%7C1%7CAda%7CPlum`,
-    ];
-    expect(live.said('gap')).toEqual(gaps);
-    expect(server.asked.filter((each) => each.startsWith('POST'))).toEqual([]);
+  it(
+    'runs on the dev server, tells each gap once and plays again after a reload',
+    { repeats: 40, timeout: 400_000 },
+    async () => {
+      const server = await devServer();
+      const cwd = await project({
+        'sherlo.config.json': JSON.stringify({ web: { devServer: server.url } }),
+        'App.scenes.ts': APP_SCENES,
+      });
+      const live = await open(cwd, 'app--signed-in');
+      expect(live.scene).toMatchObject({ kind: 'opened', address: `${server.url}/home` });
+      const seen = () => server.asked.filter((each) => each.startsWith('GET /seen'));
+      expect(seen()).toEqual(['GET /seen?fake|who=me|1|Ada|Plum']);
+      expect(live.shown()).toBe(1);
+      expect(live.said('problem')).toEqual([]);
+      // With no built site, all that the page fetches of the dev server is told.
+      const gaps = [
+        `no mock answers GET ${server.url}/reload`,
+        `no mock answers POST ${server.url}/api/save`,
+        'no mock answers GET https://other.test/x',
+        `no mock answers GET ${server.url}/seen?fake%7Cwho%3Dme%7C1%7CAda%7CPlum`,
+      ];
+      expect(live.said('gap')).toEqual(gaps);
+      expect(server.asked.filter((each) => each.startsWith('POST'))).toEqual([]);
 
-    server.state.reload = 'reload';
-    // With the problems, so that a drawing that failed says why.
-    await until(() => expect([live.shown(), live.said('problem')]).toEqual([2, []]));
-    expect(seen()[1]).toBe('GET /seen?fake|who=me|1|Ada|Plum');
-    expect(live.said('gap')).toEqual(gaps);
+      server.state.reload = 'reload';
+      // With the problems, so that a drawing that failed says why.
+      await until(() => expect([live.shown(), live.said('problem')]).toEqual([2, []]));
+      expect(seen()[1]).toBe('GET /seen?fake|who=me|1|Ada|Plum');
+      expect(live.said('gap')).toEqual(gaps);
 
-    // Sent to its own address by its own script, the page loads and nothing is played.
-    const loads = () => server.asked.filter((each) => each === 'GET /home').length;
-    const before = loads();
-    server.state.reload = 'href';
-    await until(() => expect(loads()).toBe(before + 1));
-    server.state.reload = 'reload';
-    await until(() =>
-      expect([live.shown(), live.said('problem'), server.asked.slice(-12)]).toEqual([
-        3,
-        [],
-        expect.anything(),
-      ])
-    );
-    expect(seen()).toHaveLength(3);
-  });
+      // Sent to its own address by its own script, the page loads and nothing is played.
+      const loads = () => server.asked.filter((each) => each === 'GET /home').length;
+      const before = loads();
+      server.state.reload = 'href';
+      await until(() => expect(loads()).toBe(before + 1));
+      server.state.reload = 'reload';
+      await until(() =>
+        expect([live.shown(), live.said('problem'), server.asked.slice(-12)]).toEqual([
+          3,
+          [],
+          expect.anything(),
+        ])
+      );
+      expect(seen()).toHaveLength(3);
+    }
+  );
 
   it('makes an html page again on an edit, and draws it only when it changed', async () => {
     const cwd = await project({
