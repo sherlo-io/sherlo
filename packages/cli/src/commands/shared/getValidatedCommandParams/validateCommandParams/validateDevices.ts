@@ -1,5 +1,5 @@
 import { DeviceTheme, Platform } from '@sherlo/api-types';
-import { DEVICE_OS_FONT_SCALE, DEVICES, getPlatformFromDeviceId } from '@sherlo/shared';
+import { DEVICE_OS_FONT_SCALE, DEVICES } from '@sherlo/shared';
 import { DEVICES_OPTION_LABEL, DOCS_LINK, PLATFORM_LABEL } from '../../../../constants';
 import { InvalidatedConfig } from '../../../../types';
 import { logWarning } from '../../../../seams';
@@ -32,7 +32,7 @@ function validateDevices(config: InvalidatedConfig, where: DevicesSource = 'conf
     const sherloDevice = DEVICES[id];
 
     // A catalog entry whose os is web is no device of an app: a config that names one is refused.
-    if (!sherloDevice || (sherloDevice.os as string) === 'web') {
+    if (!sherloDevice || sherloDevice.os === 'web') {
       throwError(getError(where, { type: 'unknownDeviceId', id }));
     }
 
@@ -77,7 +77,7 @@ function validateDevices(config: InvalidatedConfig, where: DevicesSource = 'conf
       });
     }
 
-    const platform = getPlatformFromDeviceId(id);
+    const platform = sherloDevice.os;
     const deviceFontScaleLevels = DEVICE_OS_FONT_SCALE[platform]
       ? Object.keys(DEVICE_OS_FONT_SCALE[platform]).sort((a, b) => {
           // Convert to numbers for proper ordering
