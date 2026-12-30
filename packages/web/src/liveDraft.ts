@@ -102,9 +102,10 @@ export function sceneDrafts(cwd: string, sceneId: string): () => Promise<Draft |
     if (!last?.unchanged()) {
       last = { scene, unchanged: unchangedSince(since, sources, lookedFor) };
     }
-    const { mocks = [], play = [], ready } = last.scene;
-    // A page is made by what was loaded now: the function may load files of its own.
-    const { open } = typeof scene.open === 'string' ? last.scene : scene;
+    // A page is made by what was loaded now, as its function may load files of its own: its mocks and
+    // steps are then of the same load.
+    const drawn = typeof scene.open === 'string' ? last.scene : scene;
+    const { mocks = [], play = [], ready, open } = drawn;
     if (open === undefined) {
       return refused(
         `Scene ${title} takes given parts: only a scene with "open" can be held open for now`

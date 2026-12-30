@@ -174,6 +174,69 @@ export default scenes({
   }
 });
 
+it('takes the scene again once a folder within one it lists, or a file it only asks about, is another', async () => {
+  const root = await project({
+    'package.json': JSON.stringify({ type: 'module' }),
+    'sherlo.config.json': config({ devServer: 'http://localhost:3000' }),
+    'users/new/ada.json': '"Ada"',
+    'teams/core.json': '"Core"',
+  });
+  const at = (path: string) => JSON.stringify(join(root, path));
+  await write(
+    root,
+    'Home.scenes.ts',
+    `import { lstatSync, opendirSync, readdirSync } from 'node:fs';
+import { access, stat } from 'node:fs/promises';
+import { mockRequest, scenes } from '@sherlo/web/scenes';
+const users = readdirSync(${at('users')}, { recursive: true });
+const teams = opendirSync(${at('teams')});
+const names = [teams.readSync()?.name, teams.readSync()?.name];
+teams.closeSync();
+const isThere = (asked) => asked.then(() => true, () => false);
+const asked = [await isThere(access(${at('one.json')})), await isThere(stat(${at('two.json')}))];
+const linked = lstatSync(${at('three.json')}, { throwIfNoEntry: false }) !== undefined;
+const json = { users, names, asked, linked, at: performance.now() };
+export default scenes({
+  scenes: { Home: { open: '/home', mocks: [mockRequest({ url: '/me', json })], ready: 'home' } },
+});
+`
+  );
+  const draft = sceneDrafts(root, 'home--home');
+  const mocks = async () => ((await draft()) as Draft).mocks;
+  await mocks();
+  let kept = await mocks();
+  expect(await mocks()).toEqual(kept);
+
+  for (const file of [
+    'users/new/bo.json',
+    'teams/web.json',
+    'one.json',
+    'two.json',
+    'three.json',
+  ]) {
+    await write(root, file, '"Bo"');
+    expect(await mocks()).not.toEqual(kept);
+    // What was written just before a draft may still count as changed.
+    kept = await mocks();
+    expect(await mocks()).toEqual(kept);
+  }
+});
+
+it('draws a page of its own with the mocks of the same load', async () => {
+  const root = await project({
+    'Home.scenes.ts': `import { mockRequest, scenes } from '@sherlo/web/scenes';
+const id = String(Math.random());
+const mocks = [mockRequest({ url: '/users/' + id, json: {} })];
+export default scenes({ scenes: { Home: { open: { html: () => id }, mocks, ready: 'home' } } });
+`,
+  });
+  const draft = sceneDrafts(root, 'home--home');
+  for (let load = 0; load < 3; load += 1) {
+    const { html, mocks } = (await draft()) as Draft;
+    expect(JSON.stringify(mocks)).toContain(html);
+  }
+});
+
 it('refuses an address without its scheme, and says how it is written', async () => {
   const root = await project({
     'name.ts': `export const name = 'Ada';`,

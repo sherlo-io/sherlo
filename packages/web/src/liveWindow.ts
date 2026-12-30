@@ -62,8 +62,8 @@ function asksData(request: Request): boolean {
       // webpack's hot reload asks for this after each edit.
       return !pathname.endsWith('.hot-update.json');
     case 'eventsource':
-      // Its hot reload again, at "/__webpack_hmr" or "/_next/webpack-hmr".
-      return !/webpack[-_]hmr$/.test(pathname);
+      // Its hot reload again: "/__webpack_hmr", "/__webpack_hmr/client", "/_next/webpack-hmr".
+      return !/webpack[-_]hmr(\/|$)/.test(pathname);
     case 'image':
     case 'media':
       // One with an extension may be an asset, which the built site has under another name.

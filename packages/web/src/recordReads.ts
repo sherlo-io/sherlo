@@ -31,7 +31,22 @@ export function kindOf(path: string): Kind {
   }
 }
 
-function note(how: keyof Reads, path: unknown): void {
+// As `statSync` above.
+const { readdirSync } = fs;
+
+/** The folder and each one in it, but for the packages. */
+function foldersIn(folder: string): string[] {
+  try {
+    const inside = readdirSync(folder, { withFileTypes: true }).filter(
+      (each) => each.isDirectory() && each.name !== 'node_modules'
+    );
+    return [folder, ...inside.flatMap(({ name }) => foldersIn(join(folder, name)))];
+  } catch {
+    return [folder];
+  }
+}
+
+function note(how: keyof Reads, path: unknown, options: unknown): void {
   const into = reads.getStore();
   // A number is a file already opened.
   if (!into || typeof path === 'number') return;
@@ -39,14 +54,16 @@ function note(how: keyof Reads, path: unknown): void {
   // The loader's own cache: it is written anew as sources are loaded.
   if (file.startsWith(join(tmpdir(), 'tsx-'))) return;
   if (file.split(sep).includes('node_modules')) return;
-  if (how === 'read') into.read.add(file);
-  else if (!into.lookedFor.has(file)) into.lookedFor.set(file, kindOf(file));
+  if (how === 'read') {
+    const isDeep = (options as { recursive?: boolean } | undefined)?.recursive;
+    for (const each of isDeep ? foldersIn(file) : [file]) into.read.add(each);
+  } else if (!into.lookedFor.has(file)) into.lookedFor.set(file, kindOf(file));
 }
 
 function tellOf(holder: any, name: string, how: keyof Reads): void {
   const original = holder[name];
   holder[name] = function (this: unknown, path: unknown, ...rest: unknown[]) {
-    note(how, path);
+    note(how, path, rest[0]);
     return original.call(this, path, ...rest);
   };
 }
@@ -57,11 +74,16 @@ let isTelling = false;
 export function recordReads<T>(into: Reads, run: () => Promise<T>): Promise<T> {
   if (!isTelling) {
     isTelling = true;
-    for (const name of ['readFileSync', 'readFile', 'readdirSync', 'readdir']) {
-      tellOf(fs, name, 'read');
+    const [reading, looking] = [
+      ['readFile', 'readdir', 'opendir'],
+      ['stat', 'lstat', 'access'],
+    ];
+    for (const holder of [fs, fs.promises]) {
+      for (const name of reading) tellOf(holder, name, 'read');
+      for (const name of looking) tellOf(holder, name, 'lookedFor');
     }
-    for (const name of ['readFile', 'readdir']) tellOf(fs.promises, name, 'read');
-    for (const name of ['existsSync', 'statSync']) tellOf(fs, name, 'lookedFor');
+    for (const name of reading) tellOf(fs, `${name}Sync`, 'read');
+    for (const name of [...looking, 'exists']) tellOf(fs, `${name}Sync`, 'lookedFor');
     // For code that imports these by name.
     syncBuiltinESMExports();
   }

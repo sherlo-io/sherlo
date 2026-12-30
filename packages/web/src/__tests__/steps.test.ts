@@ -26,15 +26,14 @@ function screenOf({ texts, onSettle }: { texts: string[]; onSettle?: () => void 
 describe('a message with what was typed left out', () => {
   const typed = (text: string) => [{ type: { target: 'field', text } }];
 
-  it('keeps the sizes and counts a typed number is only a part of', () => {
+  it('keeps what tells two pictures apart whole', () => {
     const size = '1200 pixels still change, by up to 12 of 255, within 12x9 at 40,12';
-    expect(withoutTyped(size, typed('12'))).toBe(
-      '1200 pixels still change, by up to <typed> of 255, within 12x9 at 40,<typed>'
-    );
+    expect(withoutTyped(`PIN 12: ${size}`, typed('12'))).toBe(`PIN <typed>: ${size}`);
   });
 
-  it('leaves out any other text wherever it is', () => {
+  it('leaves out any other text wherever it is, the longest first', () => {
     expect(withoutTyped('a7x9-key, xa7x9y', typed('a7x9'))).toBe('<typed>-key, x<typed>y');
+    expect(withoutTyped('code 00481x', [...typed('48'), ...typed('0481')])).toBe('code 0<typed>x');
   });
 });
 

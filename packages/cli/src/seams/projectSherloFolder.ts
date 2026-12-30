@@ -22,7 +22,8 @@ const GITIGNORES_WITHOUT_SCENES = [HIDDEN_FOLDER_GITIGNORE, ALL_BUT_DATA_IGNORED
  * of both. Everything in it is a run's own output, save `data.json` and the project's scenes.
  *
  * Without a `.sherlo/scenes/` folder, `gitignoreWhenMissing` is laid only when there is no
- * `.gitignore`: one that is there is never written over.
+ * `.gitignore`. One that is there is left alone, but for Sherlo's own that hides the whole folder:
+ * a command that needs `data.json` to reach EAS brings it over.
  */
 export function makeProjectSherloFolder(
   projectRoot: string,
@@ -34,7 +35,10 @@ export function makeProjectSherloFolder(
   const gitignorePath = path.join(sherloFolder, '.gitignore');
   if (fs.existsSync(path.join(sherloFolder, 'scenes'))) {
     keepScenesCommitted(gitignorePath);
-  } else if (!fs.existsSync(gitignorePath)) {
+  } else if (
+    !fs.existsSync(gitignorePath) ||
+    fs.readFileSync(gitignorePath, 'utf8') === HIDDEN_FOLDER_GITIGNORE
+  ) {
     fs.writeFileSync(gitignorePath, gitignoreWhenMissing);
   }
 

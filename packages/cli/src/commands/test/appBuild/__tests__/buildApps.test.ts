@@ -540,12 +540,12 @@ it("the CLI's ignore file keeps the scenes, and a person's own lines stay", asyn
   const gitignore = path.join(projectRoot, '.sherlo/.gitignore');
   const own = '*\n!.gitignore\n!data.json\n!/scenes/\n!/scenes/**\n';
 
-  // Without a scenes folder the file says nothing of scenes, and one that is there is left alone.
+  // Without a scenes folder the file says nothing of scenes, and a person's own is left alone.
   await build(['android']);
   expect(fs.readFileSync(gitignore, 'utf8')).toBe('*\n!.gitignore\n!data.json\n');
-  fs.writeFileSync(gitignore, '*\n');
+  fs.writeFileSync(gitignore, '*\n!mine\n');
   await build(['android'], { hash: 'a'.repeat(64) });
-  expect(fs.readFileSync(gitignore, 'utf8')).toBe('*\n');
+  expect(fs.readFileSync(gitignore, 'utf8')).toBe('*\n!mine\n');
 
   fs.mkdirSync(path.join(projectRoot, '.sherlo/scenes'));
   fs.rmSync(gitignore);

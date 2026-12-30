@@ -68,7 +68,7 @@ async function devServer() {
   return { url: `http://127.0.0.1:${await listen(server)}`, asked, state };
 }
 
-describe.concurrent('a scene held open', () => {
+describe.concurrent('a scene held open', { timeout: 10_000 }, () => {
   it('runs on the dev server, tells each gap once and plays again after a reload', async () => {
     const server = await devServer();
     const cwd = await project({

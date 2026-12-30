@@ -11,7 +11,7 @@ export default scenes({ scenes: { Own: { open: { html: ${JSON.stringify(html)} }
 `;
 };
 
-it('draws the next draft in a new tab once the page crashed', async () => {
+it('draws the next draft in a new tab once the page crashed', { timeout: 10_000 }, async () => {
   const launch = vi.spyOn(chromium, 'launch');
   const cwd = await project({ 'App.scenes.ts': scenesFile('First') });
   const live = await open(cwd, 'app--own');

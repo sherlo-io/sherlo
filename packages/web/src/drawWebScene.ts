@@ -310,6 +310,7 @@ export async function drawWebScene(
       },
     });
 
+    const pageErrors = () => screen.pageErrors.map((each) => withoutTyped(each, scene.play));
     let kind: SceneError['kind'] = 'page-failed';
     try {
       const endBy = Date.now() + SCENE_MS;
@@ -328,19 +329,14 @@ export async function drawWebScene(
         })(),
         `the scene took over ${SCENE_MS} ms`
       );
-      return { png: picture, words, pageErrors: screen.pageErrors };
+      return { png: picture, words, pageErrors: pageErrors() };
     } catch (thrown) {
       const error: SceneError = unmocked
         ? { kind: 'unmocked-request', message: unmocked }
         : { kind, message: withoutTyped(messageOf(thrown), scene.play) };
       const png = await screen.picture().catch(() => blankPicture(browser, target));
       const words = await screen.words().catch(() => undefined);
-      return {
-        png,
-        error,
-        words,
-        pageErrors: screen.pageErrors.map((each) => withoutTyped(each, scene.play)),
-      };
+      return { png, error, words, pageErrors: pageErrors() };
     }
   } finally {
     await within(5_000, context.close(), 'the page does not close').catch(() => {});

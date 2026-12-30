@@ -110,6 +110,7 @@ export default scenes({ scenes: { Site: { open: '/', ready } } });
     const { url, asked } = await pageServer(`<!doctype html><p></p><script>
 new EventSource('/api/events');
 new EventSource('/_next/webpack-hmr');
+new EventSource('/__webpack_hmr/client');
 new Image().src = '/avatar';
 new Image().src = '/logo.png';
 Promise.all(['/api/me', '/kept.txt', '/app.1f.hot-update.json'].map((path) => fetch(path)))
@@ -128,7 +129,7 @@ export default scenes({ scenes: { Open: { open: '/', ready } } });
     );
     expect(live.shown()).toBe(1);
     expect(live.said('gap').sort()).toEqual(told);
-    expect(asked).toHaveLength(8);
+    expect(asked).toHaveLength(9);
   });
 
   it('gives up a delayed answer once the window is closing', async () => {

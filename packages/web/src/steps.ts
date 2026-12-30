@@ -144,17 +144,26 @@ export async function perform(
   screen.check();
 }
 
+/** How far apart two pictures are, in our own words and numbers (`pictureDifference`). */
+const DIFFERENCE = /(\d+ pixels still change, by up to \d+ of 255, within \d+x\d+ at \d+,\d+)/;
+
 /**
- * A message with every text the scene types left out: a browser's own error may quote it. A typed
- * number stays where it is only a part of a longer one or of a size ("17x9"), which are ours.
+ * A message with every text the scene types left out: a browser's own error may quote it. Only what
+ * tells two pictures apart stays whole, whatever number was typed.
  */
-export const withoutTyped = (message: string, play: Step[]): string =>
-  play.reduce((text, step) => {
-    if (!('type' in step) || step.type.text === '') return text;
-    const typed = step.type.text;
-    if (!/^\d+$/.test(typed)) return text.replaceAll(typed, '<typed>');
-    return text.replace(new RegExp(`(?<!\\d|\\dx)${typed}(?!\\d|x\\d)`, 'g'), '<typed>');
-  }, message);
+export const withoutTyped = (message: string, play: Step[]): string => {
+  const typed = play.flatMap((step) => ('type' in step && step.type.text ? [step.type.text] : []));
+  // The longest first: a shorter one may be a part of it.
+  typed.sort((a, b) => b.length - a.length);
+  return message
+    .split(DIFFERENCE)
+    .map((part) =>
+      DIFFERENCE.test(part)
+        ? part
+        : typed.reduce((text, each) => text.replaceAll(each, '<typed>'), part)
+    )
+    .join('');
+};
 
 /**
  * A loaded screen's play, then its ready rule, then `finish`. A failure names its step. `onPhase`
