@@ -3,6 +3,7 @@
  *
  *     .sherlo/captures/<ISO time>_<id>/record.json   the record `--json` prints, as it is
  *                                      screen.png    the picture, when there is one
+ *                                      screen.inspector.json  a web picture's elements, when read
  *                                      ended-on.png  the frame a stopped scene ended on, never a picture of it
  *                                      device.json   the device the capture ran on, when it is known
  *                                      capturing     a marker while the capture runs; it holds the id

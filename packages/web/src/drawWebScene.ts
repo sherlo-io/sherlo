@@ -7,6 +7,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import type { Browser, Page, Request, Route } from 'playwright-core';
 import { messageOf } from './givenParts.js';
 import { pageScreen } from './pageScreen.js';
+import type { InspectorData } from './readTree.js';
 import type { ReadyRule, Step } from './scenes.js';
 import { playToPicture, withoutTyped } from './steps.js';
 import { within } from './within.js';
@@ -91,6 +92,8 @@ export type DrawnScene = {
   png: Buffer;
   error?: SceneError;
   words?: string[];
+  /** Of the picture; none of a failed scene, or when it could not be read in time. */
+  inspectorData?: InspectorData;
   pageErrors: string[];
 };
 
@@ -314,7 +317,7 @@ export async function drawWebScene(
     let kind: SceneError['kind'] = 'page-failed';
     try {
       const endBy = Date.now() + SCENE_MS;
-      const { picture, words } = await within(
+      const { picture, ...read } = await within(
         SCENE_MS + GRACE_MS,
         (async () => {
           await screen.load();
@@ -329,7 +332,7 @@ export async function drawWebScene(
         })(),
         `the scene took over ${SCENE_MS} ms`
       );
-      return { png: picture, words, pageErrors: pageErrors() };
+      return { png: picture, ...read, pageErrors: pageErrors() };
     } catch (thrown) {
       const error: SceneError = unmocked
         ? { kind: 'unmocked-request', message: unmocked }

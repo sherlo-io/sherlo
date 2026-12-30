@@ -1,4 +1,5 @@
 // What is read from the page itself: the elements a target names, or the lines of the visible text.
+import type { Corner, PageWalk } from './pageWalk.js';
 
 /** One line of the screen's words, and where it is on the page. */
 export interface Line {
@@ -10,80 +11,19 @@ export interface Line {
 export type PageAsk = { testID?: string; text?: string; label?: string } | 'lines';
 
 /**
- * Runs inside the page, so it is whole in itself and uses nothing of this module. Both asks look
- * through open shadow roots and same-origin frames. For a target it gives the visible matches, the
- * topmost first, then the leftmost; of elements holding the same text only the innermost count.
+ * Runs inside the page (see `inPage`), so it uses nothing of this module. Both asks look through
+ * open shadow roots and same-origin frames. For a target it gives the visible matches, the topmost
+ * first, then the leftmost; of elements holding the same text only the innermost count.
  *
  * For "lines" it gives one line per nearest block element, in page order. An input counts by its
  * value, else its placeholder, a password never; a checkbox or a radio as "[x]", "[ ]" or "[-]".
  * The text of ::before and ::after counts, unless its CSS calls it decoration by an empty
  * alternative (`"x" / ""`).
  */
-export function readPage(ask: PageAsk): HTMLElement[] | Line[] {
+export function readPage(walk: PageWalk, ask: PageAsk): HTMLElement[] | Line[] {
   const oneSpaced = (text: string): string => text.replace(/\s+/g, ' ').trim();
-  const styleOf = (element: Element): CSSStyleDeclaration => getComputedStyle(element);
-  /** The parent as the page is drawn: a slotted node is in its slot, a shadow root in its host. */
-  const parentOf = (node: Element | Text): Element | null =>
-    node.assignedSlot ?? node.parentElement ?? (node.parentNode as ShadowRoot | null)?.host ?? null;
-  const boxedOf = (element: Element): Element => {
-    const parent = parentOf(element);
-    return parent && styleOf(element).display === 'contents' ? boxedOf(parent) : element;
-  };
-  const isShown = (element: Element): boolean =>
-    boxedOf(element).checkVisibility({ checkVisibilityCSS: true, checkOpacity: true });
-
-  const isOutside = (start: number, end: number, from: number, to: number): boolean =>
-    (start < from && end <= from) || start >= to;
-  /** Whether a reader can bring the box into view: it is on the page, or a list scrolls to it. */
-  const isReachable = (element: Element, rect: DOMRect): boolean => {
-    const { scrollingElement, documentElement, defaultView } = element.ownerDocument;
-    const page = scrollingElement ?? documentElement;
-    const { scrollX, scrollY } = defaultView!;
-    if (
-      !isOutside(rect.left + scrollX, rect.right + scrollX, 0, page.scrollWidth) &&
-      !isOutside(rect.top + scrollY, rect.bottom + scrollY, 0, page.scrollHeight)
-    ) {
-      return true;
-    }
-    for (let list: Element | null = element; list; list = parentOf(list)) {
-      if (!/auto|scroll/.test(styleOf(list).overflow)) continue;
-      const box = list.getBoundingClientRect();
-      const x = list.scrollLeft - box.left - list.clientLeft;
-      const y = list.scrollTop - box.top - list.clientTop;
-      // A list laid out in reverse scrolls below zero.
-      const fromX = list.clientWidth - list.scrollWidth;
-      const fromY = list.clientHeight - list.scrollHeight;
-      if (
-        !isOutside(rect.left + x, rect.right + x, fromX, list.scrollWidth) &&
-        !isOutside(rect.top + y, rect.bottom + y, fromY, list.scrollHeight)
-      ) {
-        const around = parentOf(list);
-        return around !== null && isReachable(around, box);
-      }
-    }
-    return false;
-  };
-
-  /** What an element holds as the page is drawn. */
-  const nodesIn = (element: Element): Iterable<Node> => {
-    if (element.shadowRoot) return element.shadowRoot.childNodes;
-    const slotted =
-      element.localName === 'slot' ? (element as HTMLSlotElement).assignedNodes() : [];
-    return slotted.length > 0 ? slotted : element.childNodes;
-  };
-  /** Where a frame's window starts in the page's own. */
-  type Corner = { x: number; y: number };
-  /** The body of a visible frame of the same origin. */
-  const frameIn = (
-    frame: HTMLIFrameElement,
-    corner: Corner
-  ): { body: HTMLElement; corner: Corner } | undefined => {
-    const box = frame.getBoundingClientRect();
-    const body = frame.contentDocument?.body;
-    if (!body || !isShown(frame) || !isReachable(frame, box)) return undefined;
-    const x = corner.x + box.left + frame.clientLeft;
-    return { body, corner: { x, y: corner.y + box.top + frame.clientTop } };
-  };
+  const { styleOf, parentOf, boxedOf, isShown, isReachable, nodesIn, frameIn } = walk;
+  const { pageCorner, placedAt } = walk;
 
   if (ask !== 'lines') {
     const nameOf = (element: HTMLElement): string | null | undefined => {
@@ -108,7 +48,7 @@ export function readPage(ask: PageAsk): HTMLElement[] | Line[] {
         else collect(element, corner);
       }
     };
-    collect(document.body, { x: 0, y: 0 });
+    collect(document.body, pageCorner);
     const visible = all.filter(({ element }) => {
       if (ask.testID !== undefined) {
         if (element.dataset.testid !== ask.testID) return false;
@@ -130,8 +70,8 @@ export function readPage(ask: PageAsk): HTMLElement[] | Line[] {
     return visible
       .filter(({ element }) => !around.has(element))
       .map(({ element, corner }) => {
-        const { left, top } = element.getBoundingClientRect();
-        return { element, left: left + corner.x, top: top + corner.y };
+        const { left, top } = placedAt(element.getBoundingClientRect(), corner);
+        return { element, left, top };
       })
       .sort((a, b) => a.top - b.top || a.left - b.left)
       .map(({ element }) => element);
@@ -146,9 +86,7 @@ export function readPage(ask: PageAsk): HTMLElement[] | Line[] {
   const lines: { block: Element; text: string; rects: DOMRect[] }[] = [];
   const add = (element: Element, text: string, rects: DOMRect[], corner: Corner): void => {
     const block = blockOf(element);
-    const placed = rects.map(
-      ({ x, y, width, height }) => new DOMRect(x + corner.x, y + corner.y, width, height)
-    );
+    const placed = rects.map((rect) => placedAt(rect, corner));
     const last = lines.at(-1);
     if (last?.block === block) {
       last.text += text;
@@ -233,13 +171,8 @@ export function readPage(ask: PageAsk): HTMLElement[] | Line[] {
     addGenerated(element, '::after', corner);
   };
 
-  // An endless animation is read at its start, as the picture is taken: a blink hides no word.
-  const endless = document
-    .getAnimations()
-    .filter(({ effect }) => effect?.getComputedTiming().endTime === Infinity);
-  for (const animation of endless) animation.cancel();
-  read(document.body, { x: 0, y: 0 });
-  for (const animation of endless) animation.play();
+  // So a blink hides no word.
+  walk.asPictured(() => read(document.body, pageCorner));
 
   return lines.flatMap(({ text, rects }) => {
     if (oneSpaced(text) === '' || rects.length === 0) return [];

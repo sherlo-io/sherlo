@@ -20,14 +20,24 @@ const NOT_INSTALLED = `Chromium is not installed. Run: npx playwright-core@${ver
 /** Signals are the command's to handle: it must stop its own parts before the process ends. */
 const NO_SIGNALS = { handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false };
 
-/** A part drawn again over an old one comes out a shade off, so each part is drawn whole. */
-const WHOLE_PARTS = '--disable-partial-raster';
+/**
+ * A part drawn again over an old one comes out a shade off, so each part is drawn whole. Chromium
+ * draws a page in squares, and a big blurred shape shows a thin dark line where two of them meet:
+ * a square larger than the screen has no such edge. The cloud's browser gets the same.
+ */
+const DRAWING_ARGS = [
+  '--disable-partial-raster',
+  '--default-tile-width=4096',
+  '--default-tile-height=4096',
+  '--max-untiled-layer-width=4096',
+  '--max-untiled-layer-height=4096',
+];
 
 /** One for the whole process, until `closeBrowser`. */
 let launched: Promise<Browser> | undefined;
 
 export function launchBrowser(): Promise<Browser> {
-  launched ??= chromium.launch({ args: [WHOLE_PARTS], ...NO_SIGNALS }).catch((thrown) => {
+  launched ??= chromium.launch({ args: DRAWING_ARGS, ...NO_SIGNALS }).catch((thrown) => {
     launched = undefined;
     throw /Executable doesn't exist/.test(String(thrown)) ? new Error(NOT_INSTALLED) : thrown;
   });
@@ -50,7 +60,7 @@ export const deviceOf = (browser: Browser, target: WebTarget = 'desktop'): WebDe
  * Playwright's Chromium, or else the installed Google Chrome.
  */
 export async function launchWindow(headless: boolean): Promise<Browser> {
-  const options = { ...NO_SIGNALS, headless, args: ['--window-size=1280,880', WHOLE_PARTS] };
+  const options = { ...NO_SIGNALS, headless, args: ['--window-size=1280,880', ...DRAWING_ARGS] };
   try {
     return await chromium.launch(options);
   } catch (thrown) {

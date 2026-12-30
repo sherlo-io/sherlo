@@ -74,7 +74,9 @@ it('draws a window a person watches as it draws a picture', async () => {
   const launch = vi.spyOn(chromium, 'launch').mockResolvedValue({} as never);
   try {
     await launchWindow(true);
-    expect(launch.mock.calls[0][0]!.args).toContain('--disable-partial-raster');
+    expect(launch.mock.calls[0][0]!.args).toEqual(
+      expect.arrayContaining(['--disable-partial-raster', '--default-tile-width=4096'])
+    );
   } finally {
     launch.mockRestore();
   }

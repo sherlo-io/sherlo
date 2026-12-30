@@ -1,13 +1,14 @@
 // One scene, from its given parts or its mocks to the picture of its screen.
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, parse } from 'node:path';
 import type { Browser } from 'playwright-core';
 import { drawWebScene, type WebTarget } from './drawWebScene.js';
 import { givenParts, messageOf, onSignal } from './givenParts.js';
 import { loadScenes, sceneId as idOf, scenesFiles } from './listScenes.js';
 import { type FoundScene, stageScenes } from './packScenes.js';
 import type { Screen } from './pageScreen.js';
+import type { InspectorData } from './readTree.js';
 import type { GivenPart, Scene } from './scenes.js';
 import { playToPicture, withoutTyped } from './steps.js';
 import { closeBrowser, deviceOf, launchBrowser, openScreen, type WebDevice } from './webScreen.js';
@@ -23,7 +24,7 @@ export type WebCapture = {
   pageErrors?: string[];
 };
 
-type Outcome = { capture: WebCapture; picture?: Buffer };
+type Outcome = { capture: WebCapture; picture?: Buffer; inspectorData?: InspectorData };
 
 /** Loads only the files whose ids can be the one asked for, and adds what they load to `sources`. */
 export async function findScene(
@@ -63,6 +64,7 @@ async function runGivenScene(
   let failure: WebCapture['kind'] = 'given-failed';
   let capture: WebCapture;
   let picture: Buffer | undefined;
+  let inspectorData: InspectorData | undefined;
   try {
     await parts.start();
     const { address } = parts.context;
@@ -77,7 +79,7 @@ async function runGivenScene(
     const seen = await playToPicture(screen, scene, (phase) => {
       failure = phase === 'play' ? 'play-failed' : 'never-reached';
     });
-    picture = seen.picture;
+    ({ picture, inspectorData } = seen);
     capture = { kind: 'scene', words: seen.words };
   } catch (thrown) {
     capture = { kind: failure, message: withoutTyped(messageOf(thrown), play) };
@@ -99,7 +101,7 @@ async function runGivenScene(
   // A signal ends the process: nothing is kept and no other scene starts.
   if (signal.interrupted()) await new Promise(() => {});
   signal.release();
-  return { capture, picture };
+  return { capture, picture, inspectorData };
 }
 
 /** An `open` scene, drawn the way a cloud run draws it. */
@@ -117,7 +119,7 @@ async function runOpenScene(
       return { capture: { kind: 'given-failed', message: problems.join('. '), device } };
     }
     const drawn = await drawWebScene(browser, { siteDir, scene: scenes[0], target });
-    const { png, error, words, pageErrors } = drawn;
+    const { png, error, words, inspectorData, pageErrors } = drawn;
     const capture: WebCapture = {
       kind: !error ? 'scene' : error.kind === 'play-failed' ? 'play-failed' : 'never-reached',
       ...(error && { message: error.message }),
@@ -125,11 +127,15 @@ async function runOpenScene(
       ...(words && { words }),
       pageErrors,
     };
-    return { capture, picture: png };
+    return { capture, picture: png, inspectorData };
   } finally {
     await rm(siteDir, { recursive: true, force: true });
   }
 }
+
+/** What the website's Inspector shows of a picture, kept beside it. */
+const inspectorPathOf = (pngPath: string): string =>
+  join(dirname(pngPath), `${parse(pngPath).name}.inspector.json`);
 
 export async function captureScene({
   cwd,
@@ -154,13 +160,17 @@ export async function captureScene({
   }
 
   const { scene } = found;
-  const { capture, picture } =
+  const { capture, picture, inspectorData } =
     scene.open === undefined
       ? await runGivenScene(browser, scene)
       : await runOpenScene(browser, cwd, found, target);
   if (picture) {
     await mkdir(dirname(pngPath), { recursive: true });
     await writeFile(pngPath, picture);
+    const inspectorPath = inspectorPathOf(pngPath);
+    if (inspectorData) await writeFile(inspectorPath, JSON.stringify(inspectorData));
+    // One left by an earlier run is of another picture.
+    else await rm(inspectorPath, { force: true });
   }
   return capture;
 }
