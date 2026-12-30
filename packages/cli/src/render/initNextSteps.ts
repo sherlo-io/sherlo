@@ -310,10 +310,7 @@ export function renderWebNextSteps({
     ...(hasSite ? [] : [nameSiteStep]),
     {
       title: FIRST_TEST_TITLE,
-      content: [
-        ...(buildCommand ? [chalk.cyan(buildCommand)] : []),
-        chalk.cyan('npx sherlo test'),
-      ],
+      content: [...(buildCommand ? [chalk.cyan(buildCommand)] : []), chalk.cyan('npx sherlo test')],
     },
   ]);
 }
