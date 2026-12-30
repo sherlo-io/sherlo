@@ -26,6 +26,9 @@ import { within } from './within.js';
 const MOST_RELOADS = 5;
 const RELOADS_MS = 10_000;
 
+/** Leaving the old page is tried again this often when the page's own moves interrupt it. */
+const MOST_LEAVES = 5;
+
 const SERVED_BY = ['origin', 'devServer', 'hotReload'] as const;
 
 /** Past the browser's own limit on a navigation, so that one is told in its own words. */
@@ -213,12 +216,15 @@ export async function openWindow(
     const cookies = storages.flatMap((mock) => mock.cookies);
     const clock = mocks.find((mock) => mock.kind === 'clock');
     // The old page is left first: what it stores on its way out is then cleared too.
-    const leave = () => moving(() => opening.goto('about:blank'));
-    // The reload that asked for this drawing may still land first, and then the move is given up.
-    await leave().catch((thrown) => {
-      if (!/interrupted by another navigation/.test(messageOf(thrown))) throw thrown;
-      return leave();
-    });
+    const leave = (triesLeft: number): Promise<void> =>
+      moving(() => opening.goto('about:blank')).catch((thrown) => {
+        // The reload that asked for this drawing may land first, and then a move given up on may
+        // land in place of the next one: only a move that ends has nothing left behind it.
+        const interrupted = /interrupted by another navigation/.test(messageOf(thrown));
+        if (!interrupted || triesLeft === 0) throw thrown;
+        return leave(triesLeft - 1);
+      });
+    await leave(MOST_LEAVES);
     await context.clock.setFixedTime(new Date(clock?.now ?? DEFAULT_NOW));
     await context.clearCookies();
     for (const each of origins) {
