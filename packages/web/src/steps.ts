@@ -144,25 +144,12 @@ export async function perform(
   screen.check();
 }
 
-/** How far apart two pictures are, in our own words and numbers (`pictureDifference`). */
-const DIFFERENCE = /(\d+ pixels still change, by up to \d+ of 255, within \d+x\d+ at \d+,\d+)/;
-
-/**
- * A message with every text the scene types left out: a browser's own error may quote it. Only what
- * tells two pictures apart stays whole, whatever number was typed.
- */
+/** A message with every text the scene types left out: a browser's own error may quote it. */
 export const withoutTyped = (message: string, play: Step[]): string => {
   const typed = play.flatMap((step) => ('type' in step && step.type.text ? [step.type.text] : []));
   // The longest first: a shorter one may be a part of it.
   typed.sort((a, b) => b.length - a.length);
-  return message
-    .split(DIFFERENCE)
-    .map((part) =>
-      DIFFERENCE.test(part)
-        ? part
-        : typed.reduce((text, each) => text.replaceAll(each, '<typed>'), part)
-    )
-    .join('');
+  return typed.reduce((text, each) => text.replaceAll(each, '<typed>'), message);
 };
 
 /**

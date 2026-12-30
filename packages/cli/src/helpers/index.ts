@@ -120,6 +120,7 @@ export {
   type StoriesOfDiffScopeOfPlatform,
   type StoryOfDiffScope,
 } from './storiesDiffScopeRequest';
+export { sendCommentAnswer, type AnswerCommentVariables } from './answerCommentRequest';
 export {
   fetchBuildReview,
   type BuildReview,
@@ -127,6 +128,17 @@ export {
   type ReviewComment,
   type ReviewPicture,
 } from './buildReviewRequest';
+export {
+  fetchScreensToReview,
+  sendScreensReview,
+  MAX_STORY_NAMES_PER_READ,
+  type PictureToReview,
+  type ReviewedScreen,
+  type ReviewScreensAnswer,
+  type ReviewScreensVariables,
+  type ScreensToReview,
+  type ScreensToReviewVariables,
+} from './reviewScreensRequest';
 export {
   fetchNewestBuild,
   type NewestBuild,

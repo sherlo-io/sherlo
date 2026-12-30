@@ -100,8 +100,7 @@ async function spendGitHubIdToken(config: InvalidatedConfig): Promise<PushCreden
   const trade = await serverCalls().tradeGitHubIdToken({ repository, teamId });
 
   if (trade.status === 'not-connected') {
-    // The workflow setup writes asks for a green job and one notice until GitHub is connected
-    // (../../../../render/initWorkflow); a workflow written by hand fails as it always did.
+    // Honor the explicit opt-in in older workflows. New workflows fail on missing connections.
     if (process.env.SHERLO_UNTIL_CONNECTED === 'notice') {
       emit({ kind: 'until-connected-notice', repository, teamName: trade.teamName });
       await exitAfterOutput(0);

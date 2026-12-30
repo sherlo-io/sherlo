@@ -103,7 +103,7 @@ export async function stageScenes({
   }
 
   for (const { id, screen, name, scene } of found) {
-    const { open, mocks = [], play = [], ready } = scene;
+    const { open, mocks = [], play = [], ready, figmaUrl } = scene;
     const title = `${screen}/${name}`;
     if (open === undefined) {
       problems.push(`Scene ${title} takes given parts: only a scene with "open" can be sent`);
@@ -123,7 +123,8 @@ export async function stageScenes({
         continue;
       }
     }
-    scenes.push({ id, name: title, open: path, mocks, play, ready });
+    // JSON leaves out a `figmaUrl` that is not set.
+    scenes.push({ id, name: title, open: path, mocks, play, ready, figmaUrl });
   }
   return { scenes, problems };
 }

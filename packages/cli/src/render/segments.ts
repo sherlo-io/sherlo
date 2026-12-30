@@ -27,6 +27,8 @@ import type { IosConfigurationSource } from './appBuild';
 import type { BundleFormat } from '../helpers';
 import type { Config, FeedbackContext } from '../types';
 import type { ViewJson, ViewStory } from './buildView';
+import type { AnswerRecord } from './answer';
+import type { ReviewRecord, ReviewWaitingRecord } from './review';
 import type { ProjectCreatedLines } from './projectCreated';
 import type { TeamCreated } from './teamCreated';
 import type { ProjectList } from './projectList';
@@ -386,6 +388,18 @@ export type TranscriptSegment =
    * per story with its status and baseline. See ./buildView.
    */
   | { kind: 'build-view-stories-table'; stories: ViewStory[] }
+  /** The whole success output of `sherlo review`. See ./review. */
+  | { kind: 'review-result'; record: ReviewRecord }
+  /** `sherlo review --json`'s whole output: the record and nothing around it. See ./review. */
+  | { kind: 'review-json'; record: ReviewRecord }
+  /** `sherlo review` with no decision: the screens that wait. See ./review. */
+  | { kind: 'review-waiting'; record: ReviewWaitingRecord }
+  /** The same listing with `--json`: the record and nothing around it. */
+  | { kind: 'review-waiting-json'; record: ReviewWaitingRecord }
+  /** What `sherlo answer` wrote. See ./answer. */
+  | { kind: 'answer-result'; record: AnswerRecord }
+  /** The same answer with `--json`: the record and nothing around it. */
+  | { kind: 'answer-json'; record: AnswerRecord }
   /* ---------------------------------------------------------------------- *
    * PROJECT MANAGEMENT - what `sherlo project create` prints. See           *
    * ./projectCreated for why this segment carries three named fields rather *

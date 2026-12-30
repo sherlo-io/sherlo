@@ -3,8 +3,7 @@
  *
  * WHERE THE CODE LIVES DECIDES, NOT WHICH CI RUNS: it is written whenever any remote is on GitHub,
  * whenever there is no remote yet (most new apps end up there; a CI file of another host proves
- * nothing about where the code will live), and whenever a remote's host cannot be told. It ends
- * green until GitHub is connected, and the web app's Connect GitHub needs it. It is skipped only
+ * nothing about where the code will live), and whenever a remote's host cannot be told. It is skipped only
  * when every remote is known to live elsewhere, where GitHub never runs it. A workflow already in
  * place is left as it is.
  *
@@ -204,6 +203,9 @@ async function githubWorkflow(
   }
 
   const packageManager = await workflowPackageManager(workspaceRoot);
+  const defaultBranch = findGitRoot(repositoryRoot)
+    ? await workstation().readDefaultBranch(repositoryRoot)
+    : undefined;
 
   // The package manager's version comes from package.json's `packageManager` field, which the
   // workflow's own steps read. Only a pnpm app without that field has the developer's own version
@@ -218,6 +220,7 @@ async function githubWorkflow(
     fs.writeFileSync(
       workflowFile,
       renderSherloWorkflow({
+        defaultBranch,
         packageManager,
         pinnedVersion: pnpmVersion ?? undefined,
         installFolder: path.relative(repositoryRoot, workspaceRoot),

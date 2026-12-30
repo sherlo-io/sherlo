@@ -1,0 +1,61 @@
+{
+  "pose": 1,
+  "argv": ["review", "7", "--approve-all"],
+  "files": {
+    "sherlo.config.json": { "projectId": "tm000001/7" }
+  },
+  "env": { "SKIP_INTRO": "true", "SHERLO_API_URL": "https://api.sherlo.io/graphql" },
+  "git": "none",
+  "bundles": {},
+  "api": [
+    {
+      "call": "getBuildStatus",
+      "with": { "buildIndex": 7 },
+      "answer": {
+        "runStatus": "finished",
+        "stories": [{ "name": "Button - Primary", "status": "unreviewed", "baseline": null }]
+      }
+    },
+    {
+      "call": "getScreensToReview",
+      "with": { "buildIndex": 7, "storyNames": ["Button - Primary"] },
+      "answer": {
+        "stories": [
+          {
+            "viewId": "view-1",
+            "name": "Button - Primary",
+            "pictures": [
+              {
+                "targetId": "target-1",
+                "status": "unreviewed",
+                "isWaiting": true,
+                "isInherited": false
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "call": "reviewScreens",
+      "with": {
+        "buildIndex": 7,
+        "status": "approved",
+        "screens": [{ "viewId": "view-1", "targetId": "target-1" }]
+      },
+      "answer": {
+        "reviewedCount": 1,
+        "notReviewed": [],
+        "waitingCount": 0,
+        "status": "approved"
+      }
+    }
+  ],
+  "masks": {},
+  "logins": {
+    "https://api.sherlo.io/graphql": {
+      "email": "anna@example.com",
+      "token": "sht_poselogintoken00000000000000000"
+    }
+  }
+}
