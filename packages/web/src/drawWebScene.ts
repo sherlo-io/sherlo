@@ -14,7 +14,7 @@ import { within } from './within.js';
 export const SITE_ORIGIN = 'https://site.test';
 export const DEFAULT_NOW = '2026-01-15T12:00:00.000Z';
 /** All of one scene's steps together. */
-const SCENE_MS = 15_000;
+const SCENE_MS = 25_000;
 /** Left for a step to say what it waited for before the scene is cut off. */
 const GRACE_MS = 2_000;
 
