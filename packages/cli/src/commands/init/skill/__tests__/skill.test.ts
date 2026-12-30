@@ -143,9 +143,7 @@ describe('the skill setup writes', () => {
     await skill(root);
 
     expect(read('AGENTS.md')).toBe(
-      section(
-        'For finding untested screens or writing Sherlo scenes, use the sherlo-tests skill first.'
-      )
+      section('For writing Sherlo scenes, use the sherlo-tests skill first.')
     );
   });
 

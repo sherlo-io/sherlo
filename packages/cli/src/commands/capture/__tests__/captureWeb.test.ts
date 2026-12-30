@@ -142,6 +142,37 @@ describe('sherlo capture on a web project', () => {
     expect(run.error?.message).toContain('this project has no React Native app to test');
   });
 
+  it.each([{}, { story: 'cart--full' }])('asks for a scene when given %o', async (options) => {
+    webProject();
+    flag(true);
+
+    const run = await world.run(() => capture(options));
+
+    expect(run.error?.message).toContain('needs the scene to capture: `--scene <id>`');
+    expect(run.error?.message).toContain('npx sherlo capture --list');
+  });
+
+  it.each([
+    ['--logs', { logs: true }],
+    ['--port', { port: '8082' }],
+  ])('refuses %s, which is about an app', async (option, passed) => {
+    webProject();
+    flag(true);
+
+    const run = await world.run(() => capture({ scene: 'cart--full', ...passed }));
+
+    expect(run.error?.message).toContain(`\`${option}\` does not apply to a run in a browser.`);
+  });
+
+  it('still asks a React Native project for a story', async () => {
+    world.project({ 'package.json': { dependencies: { 'react-native': '*' } } });
+
+    const run = await world.run(() => capture({}));
+
+    expect(run.error?.message).toContain('needs the story to capture: `--story <id>`');
+    expect(world.service.requests()).toEqual([]);
+  });
+
   it('lists the scenes', async () => {
     webProject();
     flag(true);

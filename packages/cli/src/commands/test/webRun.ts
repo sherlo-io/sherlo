@@ -20,6 +20,7 @@ import type { WebBuildRunConfig } from '../../seams/webUploadUrlsRequest';
 import type { Options } from '../../types';
 import getValidatedCommandParams from '../shared/getValidatedCommandParams';
 import handleClientError from '../shared/handleClientError';
+import refuseInBrowser from '../shared/refuseInBrowser';
 import { THIS_COMMAND } from './constants';
 import { openAndEndTheTest } from './startTheTest';
 
@@ -107,15 +108,13 @@ function refuseAppOptions(passedOptions: Options<THIS_COMMAND>, simulation?: str
     emitBundleDir?: string;
     devices?: unknown;
   };
-  const refused = [
-    platform !== undefined && '`--platform`',
-    bundleDir !== undefined && '`--bundle-dir`',
-    emitBundleDir !== undefined && '`--emit-bundle-dir`',
-    devices !== undefined && '`--devices`',
-    simulation !== undefined && '`simulation` in the config file',
-  ].find(Boolean);
-
-  if (refused) throwError({ message: `${refused} does not apply to a run in a browser.` });
+  refuseInBrowser({
+    '`--platform`': platform,
+    '`--bundle-dir`': bundleDir,
+    '`--emit-bundle-dir`': emitBundleDir,
+    '`--devices`': devices,
+    '`simulation` in the config file': simulation,
+  });
 }
 
 /** The two files to upload, packed by the project's own `@sherlo/web`, which keeps the limits. */

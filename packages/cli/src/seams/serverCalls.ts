@@ -899,8 +899,8 @@ export function posedServerCalls(
     createTeam: async ({ name }) => answerFor('createTeam', { name }) as TeamCreated,
 
     listTeams: async () => answerFor('listTeams', {}) as TeamList,
-    // A pose states nothing about web apps: they are off, and no call is scripted for it.
-    listTeamsWebApps: async () => ({ teams: [] }),
+    // Asked only for a project that lists `@sherlo/web`.
+    listTeamsWebApps: async () => answerFor('listTeamsWebApps', {}) as TeamsWebApps,
 
     whoAmI: async () => answerFor('whoAmI', {}) as PersonOfToken,
 

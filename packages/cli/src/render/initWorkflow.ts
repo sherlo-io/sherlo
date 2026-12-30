@@ -28,6 +28,10 @@
  * `sherlo test` to end such a job green with one notice saying where GitHub is connected, instead of
  * failing every pull request. A workflow written by hand leaves it out, and a missing connection
  * fails there as it always did.
+ *
+ * A WEB APP THAT IS NO REACT NATIVE APP gets one job on `ubuntu-latest` and no `platform`: its
+ * scenes are photographed in a browser. `sherlo test` uploads the built site and never builds it,
+ * so a clean machine builds it in a step of its own.
  */
 
 /** Where the workflow goes in the repository - one name for the step that writes it and the lines that name it. */
@@ -126,6 +130,11 @@ function nodeVersionLine(node: NodeSetup | undefined): string {
   return `node-version: ${node?.version ?? 22}`;
 }
 
+/** The line that runs the project's own `build` script, which makes the site a web app tests. */
+export function renderSiteBuildCommand(packageManager: PackageManager): string {
+  return `${packageManager === 'yarn@berry' ? 'yarn' : packageManager} run build`;
+}
+
 /**
  * AN APP INSIDE A MONOREPO: the file sits in the repository's root (the only place GitHub reads
  * workflows from), `installFolder` is the workspace's root and `appFolder` the app's, both relative
@@ -137,12 +146,15 @@ export function renderSherloWorkflow({
   installFolder = '',
   appFolder = '',
   node,
+  web,
 }: {
   packageManager: PackageManager;
   pinnedVersion?: string;
   installFolder?: string;
   appFolder?: string;
   node?: NodeSetup;
+  /** Set for a web app; `buildSite` adds the step that builds the site before Sherlo runs. */
+  web?: { buildSite: boolean };
 }): string {
   const cache = SETUP_NODE_CACHE[packageManager];
   const lockFile = LOCK_FILE[packageManager];
@@ -157,32 +169,32 @@ export function renderSherloWorkflow({
     ? `\n          # The app's folder inside the repository.\n          working-directory: ${appFolder}`
     : '';
   const setup = packageManagerSetup(packageManager, pinnedVersion);
-  return `# Sherlo visual tests, added by \`npx sherlo init\`.
-#
-# Sherlo photographs your app's Storybook stories on a device and shows what changed, for review.
-# It needs no secret: once you click Connect GitHub in your Sherlo project's settings
-# (https://app.sherlo.io), this job signs in through GitHub. Docs: https://sherlo.io/docs/integrations/github
-
-name: Sherlo
-
-on:
-  # Every pull request: its UI changes are reviewed next to the code that made them. Sherlo works
-  # out which stories the change can affect and photographs only those, so this run is quick.
-  pull_request:
-
-  # Every push to the branch your pull requests merge into (see the job's \`if\` below): Sherlo
+  // What a React Native app's file and a web app's file say differently; the rest is one text.
+  const app = web
+    ? {
+        photographs: "your app's scenes in a browser",
+        pullRequest:
+          '  # Every pull request: its UI changes are reviewed next to the code that made them.',
+        push: `  # Every push to the branch your pull requests merge into (see the job's \`if\` below), which
+  # is your project's main branch. It catches a change that reached it without a pull request.`,
+        job: `    name: Sherlo
+    runs-on: ubuntu-latest`,
+        buildStep: web.buildSite
+          ? `
+      - name: Build your site
+        run: ${renderSiteBuildCommand(packageManager)}${appFolder ? `\n        working-directory: ${appFolder}` : ''}
+`
+          : '',
+        inputs: appFolderLine && `\n        with:${appFolderLine}`,
+      }
+    : {
+        photographs: "your app's Storybook stories on a device",
+        pullRequest: `  # Every pull request: its UI changes are reviewed next to the code that made them. Sherlo works
+  # out which stories the change can affect and photographs only those, so this run is quick.`,
+        push: `  # Every push to the branch your pull requests merge into (see the job's \`if\` below): Sherlo
   # photographs every story there, because it is your project's main branch. It catches a change
-  # that reached the branch without a pull request, and any story a pull request's run missed.
-  push:
-
-jobs:
-  sherlo:
-    # THE BRANCH YOUR PULL REQUESTS MERGE INTO - your development branch, not the one you release
-    # from. This is the repository's default branch; if most pull requests merge into another one
-    # (for example \`dev\`), put its name here in place of github.event.repository.default_branch,
-    # and set it as the main branch in your Sherlo project's settings too.
-    if: github.event_name == 'pull_request' || github.ref_name == github.event.repository.default_branch
-    name: Sherlo (\${{ matrix.platform }})
+  # that reached the branch without a pull request, and any story a pull request's run missed.`,
+        job: `    name: Sherlo (\${{ matrix.platform }})
     # One job per platform: iOS builds only on macOS. The two jobs join into one test.
     strategy:
       fail-fast: false
@@ -192,7 +204,33 @@ jobs:
             runs-on: ubuntu-latest
           - platform: ios
             runs-on: macos-latest
-    runs-on: \${{ matrix.runs-on }}
+    runs-on: \${{ matrix.runs-on }}`,
+        buildStep: '',
+        inputs: `\n        with:\n          platform: \${{ matrix.platform }}${appFolderLine}`,
+      };
+  return `# Sherlo visual tests, added by \`npx sherlo init\`.
+#
+# Sherlo photographs ${app.photographs} and shows what changed, for review.
+# It needs no secret: once you click Connect GitHub in your Sherlo project's settings
+# (https://app.sherlo.io), this job signs in through GitHub. Docs: https://sherlo.io/docs/integrations/github
+
+name: Sherlo
+
+on:
+${app.pullRequest}
+  pull_request:
+
+${app.push}
+  push:
+
+jobs:
+  sherlo:
+    # THE BRANCH YOUR PULL REQUESTS MERGE INTO - your development branch, not the one you release
+    # from. This is the repository's default branch; if most pull requests merge into another one
+    # (for example \`dev\`), put its name here in place of github.event.repository.default_branch,
+    # and set it as the main branch in your Sherlo project's settings too.
+    if: github.event_name == 'pull_request' || github.ref_name == github.event.repository.default_branch
+${app.job}
     # id-token lets the job sign in to Sherlo through GitHub, with no secret to save.
     permissions:
       contents: read
@@ -209,10 +247,8 @@ ${setup.beforeNode}
 ${setup.afterNode}
       - name: Install packages
         run: ${INSTALL_COMMAND[packageManager]}${installFolderLine}
-
+${app.buildStep}
       - name: Run Sherlo
-        uses: sherlo-io/sherlo@v3
-        with:
-          platform: \${{ matrix.platform }}${appFolderLine}
+        uses: sherlo-io/sherlo@v3${app.inputs}
 `;
 }

@@ -145,8 +145,23 @@ it.each<{ case: string; files: ProjectFiles; expo?: string; phone: typeof ANDROI
   expect(written().devices).toEqual(phone);
 });
 
-function runConfigStep() {
-  return world.run(() => config({ sessionId: null, projectId: PROJECT }));
+it('a web app gets no devices, a rerun leaves its file, and devices it has stay', async () => {
+  world.project();
+  await runConfigStep({ needsDevices: false });
+  expect(written()).toEqual({ projectId: PROJECT });
+
+  const layout = fs.readFileSync(CONFIG_FILE, 'utf8');
+  const again = await runConfigStep({ needsDevices: false });
+  expect(again.output).toContain('(already done)');
+  expect(fs.readFileSync(CONFIG_FILE, 'utf8')).toBe(layout);
+
+  world.project({ [CONFIG_FILE]: { projectId: 'k3j9x2ab/2', devices: ANDROID_14_PHONE } });
+  await runConfigStep({ needsDevices: false });
+  expect(written()).toEqual({ projectId: PROJECT, devices: ANDROID_14_PHONE });
+});
+
+function runConfigStep(options: { needsDevices?: boolean } = {}) {
+  return world.run(() => config({ sessionId: null, projectId: PROJECT, ...options }));
 }
 
 function written(): Record<string, unknown> {

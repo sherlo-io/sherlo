@@ -73,12 +73,7 @@ export async function decideWebAppsForProject(configProject: unknown): Promise<b
     if (!token && hasCiCredential()) answeredWebApps = true;
     else if (!token) unknownBecause = 'you are not logged in. Run `npx sherlo login`';
     else if (!configProject) unknownBecause = 'sherlo.config.json has no `projectId`';
-    else {
-      const flags = await flagsOfProjectTeam(configProject, () =>
-        serverCalls().listTeamsWebApps({ personalToken: token })
-      );
-      answeredWebApps = flags?.webApps === true;
-    }
+    else await settleWebApps(configProject, token);
   } catch (error) {
     unknownBecause = (error as Error).message;
   }
@@ -88,6 +83,21 @@ export async function decideWebAppsForProject(configProject: unknown): Promise<b
     answeredWebApps = false;
   }
   return answeredWebApps === true;
+}
+
+/**
+ * Ask the service, with `personalToken`, whether the team of `configProject` has web apps on, and
+ * remember the answer for the rest of the run. A failed call rejects.
+ */
+export async function settleWebApps(
+  configProject: unknown,
+  personalToken: string
+): Promise<boolean> {
+  const flags = await flagsOfProjectTeam(configProject, () =>
+    serverCalls().listTeamsWebApps({ personalToken })
+  );
+  answeredWebApps = flags?.webApps === true;
+  return answeredWebApps;
 }
 
 /** The token of the login saved on this computer, if any. */

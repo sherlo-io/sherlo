@@ -1,0 +1,94 @@
+{
+  "pose": 1,
+  "argv": ["init"],
+  "files": {
+    "package-lock.json": {
+      "name": "acme-web",
+      "version": "1.0.0",
+      "lockfileVersion": 3,
+      "requires": true,
+      "packages": {}
+    },
+    "package.json": {
+      "name": "acme-web",
+      "version": "1.0.0",
+      "private": true,
+      "scripts": {
+        "build": "vite build"
+      },
+      "devDependencies": {
+        "@sherlo/web": "3.0.0-alpha.0"
+      }
+    },
+    "sherlo.config.json": {
+      "projectId": "k7m2p9qx/1",
+      "web": {
+        "site": "dist"
+      }
+    },
+    "src/Home.scenes.ts": "import { scenes } from '@sherlo/web/scenes';\n\nexport default scenes({\n  scenes: { Default: { open: '/', ready: { text: 'Welcome' } } },\n});\n"
+  },
+  "env": {
+    "SHERLO_API_URL": "https://api.sherlo.io/graphql"
+  },
+  "git": {
+    "branch": "main",
+    "commit": "4f3a9c1d2e5b6a7c8d9e0f1a2b3c4d5e6f7a8b9c",
+    "dirty": false,
+    "remotes": ["git@github.com:acme/acme-web.git"]
+  },
+  "bundles": {},
+  "api": [
+    {
+      "call": "trackCliInit",
+      "with": {
+        "event": "0_init"
+      },
+      "answer": {
+        "sessionId": "init-session-1"
+      }
+    },
+    {
+      "call": "listProjects",
+      "with": { "teamId": "k7m2p9qx" },
+      "answer": {
+        "team": { "name": "Harbor Apps", "id": "k7m2p9qx" },
+        "projects": [{ "index": 1, "name": "Acme Web", "buildCount": 0, "mainBranch": null }]
+      }
+    },
+    {
+      "call": "trackCliInit",
+      "with": { "event": "5_config" },
+      "answer": { "sessionId": "init-session-1" }
+    },
+    {
+      "call": "listTeamsWebApps",
+      "with": {},
+      "answer": {
+        "teams": [{ "id": "k7m2p9qx", "featureFlags": { "webApps": true } }]
+      }
+    },
+    {
+      "call": "listTeams",
+      "with": {},
+      "answer": {
+        "teams": [
+          {
+            "id": "k7m2p9qx",
+            "name": "Harbor Apps",
+            "projectCount": 1,
+            "role": "owner",
+            "featureFlags": { "webApps": true, "agentSkills": true }
+          }
+        ]
+      }
+    }
+  ],
+  "masks": {},
+  "logins": {
+    "https://api.sherlo.io/graphql": {
+      "email": "anna@example.com",
+      "token": "sht_poselogintoken00000000000000000"
+    }
+  }
+}

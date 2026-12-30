@@ -36,6 +36,7 @@ import {
   captureSocket,
   deviceState,
   isTarget,
+  isWebOnlyProject,
   CAPTURES_FOLDER,
   guardCapture,
   pictureKeptFor,
@@ -67,8 +68,14 @@ async function capture(passedOptions: CaptureOptions): Promise<void> {
 
   refuseClashingOptions(passedOptions);
 
-  // A web project lists and captures its scenes in a browser (./captureWeb).
-  if (sceneId || passedOptions[LIST_OPTION] || passedOptions[ALL_SCENES_OPTION]) {
+  // A web project lists and captures its scenes in a browser, and is asked for one (./captureWeb).
+  if (
+    sceneId ||
+    passedOptions[LIST_OPTION] ||
+    passedOptions[ALL_SCENES_OPTION] ||
+    !storyId ||
+    isWebOnlyProject(getCwd())
+  ) {
     const web = await webPackageOf(getCwd());
     if (web) return captureWeb(web, passedOptions);
     refuseWebAppOffTheBrowserRoad(getCwd());
