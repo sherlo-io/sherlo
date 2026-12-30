@@ -1,4 +1,5 @@
 // The id of a scene, one rule for every platform: `<file>--<name>`, as `sign-in--menu-open`.
+// The web and phone players do not run this package yet: each still makes ids with its own code.
 import { sameId } from './words.js';
 
 /** Every file name a scene file may have ends with one of these. The id is the same with each. */

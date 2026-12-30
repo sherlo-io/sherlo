@@ -71,6 +71,14 @@ it('a scene that could not run is refused with what is wrong', () => {
     [{ play: { tap: 'x' } }, 'has a "play" that is an object, where a list belongs.'],
     [{ play: ['x'] }, 'has a "play" step that is a string, where an object belongs.'],
     [
+      { play: [{}] },
+      'has a "play" step with no key, where one of tap, longPress, type, swipe, open, ready belongs.',
+    ],
+    [
+      { play: [{ tap: 'x', open: 'a://b' }] },
+      'has a "play" step with the keys tap, open, where one of tap, longPress, type, swipe, open, ready belongs.',
+    ],
+    [
       { play: [{ press: 'x' }] },
       'has a "play" step "press", which is no step (tap, longPress, type, swipe, open, ready).',
     ],

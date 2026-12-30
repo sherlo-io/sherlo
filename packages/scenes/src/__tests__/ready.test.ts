@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import type { CaseScreen } from '../cases.js';
 import { waitReady } from '../ready.js';
 import type { ReadyState } from '../screen.js';
-import type { Ready } from '../types.js';
+import type { PlayStep, Ready } from '../types.js';
 import { fakeScreen } from './fakeScreen.js';
 import type { FakeScreen } from './fakeScreen.js';
 
@@ -100,7 +100,7 @@ it('a view that showed and left is told from one that never showed', async () =>
 it('what the scene typed is kept out of a fault', async () => {
   const screen = fakeScreen({ views: [] }, 'mobile');
   screen.fault = async () => ({ ending: 'page-failed', name: 'Error', message: 'bad hunter2' });
-  const play = [{ type: 'hunter2', into: 'Password' }];
+  const play: PlayStep[] = [{ type: { testID: 'Password', text: 'hunter2' } }];
   const result = await waitReady(screen, 'a--b', 'Home', { play });
   expect(result).toMatchObject({ outcome: 'fault' });
   expect(JSON.stringify(result)).not.toContain('hunter2');

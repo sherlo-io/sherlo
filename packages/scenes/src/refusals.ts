@@ -2,6 +2,7 @@
 //
 // A reader hands over the file's values. One that runs the file has them all; one that only parses
 // it (Metro) puts COMPUTED where the source holds more than a literal, and that passes.
+// The web and phone players do not run this package yet: neither refuses by this table.
 import { namesAView } from './ready.js';
 import { ruleOf } from './types.js';
 import type { Ready } from './types.js';
@@ -111,6 +112,16 @@ export const SCENE_RULES: readonly SceneRule[] = [
       firstOf(Array.isArray(play) ? play : [], (step) =>
         mustBe(step, ['an object'], 'a "play" step')
       ),
+  },
+  {
+    rule: 'a step has one key',
+    wrong: ({ play }) =>
+      firstOf(Array.isArray(play) ? play.filter(isObject) : [], (step) => {
+        const keys = Object.keys(step);
+        if (keys.length === 1) return undefined;
+        const has = keys.length === 0 ? 'no key' : `the keys ${keys.join(', ')}`;
+        return `has a "play" step with ${has}, where one of ${STEPS.join(', ')} belongs`;
+      }),
   },
   {
     rule: 'a step is one the player knows',

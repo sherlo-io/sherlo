@@ -73,7 +73,7 @@ export async function decideWebAppsForProject(configProject: unknown): Promise<b
     if (!token && hasCiCredential()) answeredWebApps = true;
     else if (!token) unknownBecause = 'you are not logged in. Run `npx sherlo login`';
     else if (!configProject) unknownBecause = 'sherlo.config.json has no `projectId`';
-    else await settleWebApps(configProject, token);
+    else await settleWebApps(parseConfigProject(configProject).teamId, token);
   } catch (error) {
     unknownBecause = (error as Error).message;
   }
@@ -86,16 +86,11 @@ export async function decideWebAppsForProject(configProject: unknown): Promise<b
 }
 
 /**
- * Ask the service, with `personalToken`, whether the team of `configProject` has web apps on, and
- * remember the answer for the rest of the run. A failed call rejects.
+ * Ask the service, with `personalToken`, whether the team `teamId` has web apps on, and remember
+ * the answer for the rest of the run. A failed call rejects.
  */
-export async function settleWebApps(
-  configProject: unknown,
-  personalToken: string
-): Promise<boolean> {
-  const flags = await flagsOfProjectTeam(configProject, () =>
-    serverCalls().listTeamsWebApps({ personalToken })
-  );
+export async function settleWebApps(teamId: string, personalToken: string): Promise<boolean> {
+  const flags = await flagsOfTeam(teamId, () => serverCalls().listTeamsWebApps({ personalToken }));
   answeredWebApps = flags?.webApps === true;
   return answeredWebApps;
 }
@@ -105,12 +100,11 @@ function savedToken(): string | undefined {
   return savedLogins().read(getEndpointUrl())?.token;
 }
 
-/** The flags of the row of the project's team in what `listTeams` answers; undefined when not listed. */
-async function flagsOfProjectTeam<Flags>(
-  configProject: unknown,
+/** The flags of the team's row in what `listTeams` answers; undefined when not listed. */
+async function flagsOfTeam<Flags>(
+  teamId: string,
   listTeams: () => Promise<{ teams: { id: string; featureFlags?: Flags }[] }>
 ): Promise<Flags | undefined> {
-  const { teamId } = parseConfigProject(configProject);
   const { teams } = await listTeams();
 
   return teams.find((team) => team.id === teamId)?.featureFlags;
@@ -129,9 +123,8 @@ export async function readTeamFlags(
 ): Promise<TeamFeatureFlags> {
   if (listedFlags) return listedFlags;
 
-  const flags = await flagsOfProjectTeam(configProject, () =>
-    serverCalls().listTeams({ personalToken })
-  );
+  const { teamId } = parseConfigProject(configProject);
+  const flags = await flagsOfTeam(teamId, () => serverCalls().listTeams({ personalToken }));
 
   return flags ?? {};
 }

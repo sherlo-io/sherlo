@@ -81,16 +81,20 @@ describe.concurrent('a scene held open', () => {
     expect(seen()).toEqual(['GET /seen?fake|who=me|1|Ada|Plum']);
     expect(live.shown()).toBe(1);
     expect(live.said('problem')).toEqual([]);
-    expect(live.said('gap')).toEqual([
+    // With no built site, all that the page fetches of the dev server is told.
+    const gaps = [
+      `no mock answers GET ${server.url}/reload`,
       `no mock answers POST ${server.url}/api/save`,
       'no mock answers GET https://other.test/x',
-    ]);
+      `no mock answers GET ${server.url}/seen?fake%7Cwho%3Dme%7C1%7CAda%7CPlum`,
+    ];
+    expect(live.said('gap')).toEqual(gaps);
     expect(server.asked.filter((each) => each.startsWith('POST'))).toEqual([]);
 
     server.state.reload = 'reload';
     await until(() => expect(live.shown()).toBe(2));
     expect(seen()[1]).toBe('GET /seen?fake|who=me|1|Ada|Plum');
-    expect(live.said('gap')).toHaveLength(2);
+    expect(live.said('gap')).toEqual(gaps);
 
     // Sent to its own address by its own script, the page loads and nothing is played.
     const loads = () => server.asked.filter((each) => each === 'GET /home').length;

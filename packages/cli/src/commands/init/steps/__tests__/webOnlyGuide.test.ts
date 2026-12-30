@@ -151,6 +151,8 @@ describe('the first setup of a web app', () => {
     expect(error?.message).toContain("Web apps are not on for this project's team.");
     expect(`${output}${error?.message}`).not.toContain('React Native');
     expect(isSetUp(root)).toBe(false);
+    expect(world.service.requests('createProject')).toEqual([]);
+    expect(fs.existsSync(path.join(root, 'sherlo.config.json'))).toBe(false);
   });
 });
 

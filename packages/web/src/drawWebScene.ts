@@ -3,6 +3,7 @@
 // Node modules only, so it can be packed alone.
 import { readdirSync, statSync, type Stats } from 'node:fs';
 import { dirname, extname, join, resolve, sep } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import type { Browser, Page, Request, Route } from 'playwright-core';
 import { messageOf } from './givenParts.js';
 import { pageScreen } from './pageScreen.js';
@@ -160,8 +161,9 @@ export function matches(
     : asked === new URL(url.exact, origin).href;
 }
 
-export async function answer(route: Route, mock: RequestMock): Promise<void> {
-  if (mock.delayMs) await new Promise((done) => setTimeout(done, mock.delayMs));
+/** An aborted `signal` ends a delayed answer unsent, and its timer with it. */
+export async function answer(route: Route, mock: RequestMock, signal?: AbortSignal): Promise<void> {
+  if (mock.delayMs) await delay(mock.delayMs, undefined, { signal });
   const { origin } = route.request().headers();
   await route.fulfill({
     status: mock.status,

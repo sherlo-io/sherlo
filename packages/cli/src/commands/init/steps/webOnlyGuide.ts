@@ -3,8 +3,8 @@
  * way every setup does them, then the GitHub workflow, the agent skill and the next steps. The rest
  * of setup is React Native's own.
  *
- * WHETHER WEB APPS ARE ON IS ASKED OF THE TEAM SETUP SETTLED: on a first setup there is no login and
- * no project to ask with before that.
+ * WHETHER WEB APPS ARE ON IS ASKED AS SOON AS SETUP KNOWS THE TEAM, before a project is made or a
+ * config written: on a first setup there is no login to ask with before that.
  */
 import fastGlob from 'fast-glob';
 import {
@@ -44,20 +44,22 @@ async function webOnlyGuide({
   const { place, buildSite, buildCommand } = await checkTheWebApp(projectFlag);
 
   const person = await logIn();
+  const unreadFlagsRefusal = (token: string) => (error: Error) =>
+    refuseFailedServiceCall(error, 'reading-team-features', token);
   const { projectId, listedFlags, personalToken } = await teamAndProject(person, {
     teamFlag,
     projectFlag,
+    checkTeam: async (teamId, token) => {
+      if (!(await settleWebApps(teamId, token).catch(unreadFlagsRefusal(token)))) {
+        throwError({ message: WEB_APPS_OFF_MESSAGE });
+      }
+    },
   });
   await config({ sessionId, projectId, needsDevices: false });
 
-  const refuseUnreadFlags = (error: Error) =>
-    refuseFailedServiceCall(error, 'reading-team-features', personalToken);
-  if (!(await settleWebApps(projectId, personalToken).catch(refuseUnreadFlags))) {
-    throwError({ message: WEB_APPS_OFF_MESSAGE });
-  }
   await workstation()
     .settleTeamFlags(projectId, listedFlags, personalToken)
-    .catch(refuseUnreadFlags);
+    .catch(unreadFlagsRefusal(personalToken));
 
   await githubWorkflow(place, { buildSite });
   await agentSkill(place?.repositoryRoot ?? findGitRoot(projectRoot) ?? projectRoot);

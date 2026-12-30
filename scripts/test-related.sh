@@ -17,6 +17,12 @@ for package in cli react-native-storybook scenes web; do
         # A deleted file has nothing to reach from.
         if [ -f "$root/packages/$package/$inside" ]; then files+=("$inside"); fi
         ;;
+      packages/scenes/src/*)
+        # The phone's player tests also run the player packages/scenes holds.
+        if [ "$package" = react-native-storybook ]; then
+          files+=(src/__tests__/sharedPlayer.test.ts)
+        fi
+        ;;
     esac
   done
   if [ "${#files[@]}" -eq 0 ]; then continue; fi

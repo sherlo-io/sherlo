@@ -1,4 +1,5 @@
 // Everything a scene may notice of the platform it runs on. What is not here is the same on all.
+// The web and phone players do not run this package yet: each still plays with its own code.
 
 export type Platform = 'mobile' | 'web';
 

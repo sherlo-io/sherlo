@@ -23,6 +23,8 @@ export type Draft = {
   html?: string;
   /** Of a scene opened on the built site. */
   siteDir?: string;
+  /** The built site's folder, when a dev server serves the page and `web.site` names one too. */
+  builtSite?: string;
   mocks: WebMock[];
   play: Step[];
   ready: string | ReadyRule;
@@ -107,7 +109,10 @@ export function sceneDrafts(
         return refused(`Scene ${title} did not give its page: ${messageOf(thrown)}`);
       }
     }
-    if (devServer) return { ...common, origin: new URL(devServer).origin, path: open };
+    if (devServer) {
+      const builtSite = site ? resolve(cwd, site) : undefined;
+      return { ...common, origin: new URL(devServer).origin, path: open, builtSite };
+    }
     if (!site) {
       return refused(
         `A scene opens a path: name the project's dev server as web.devServer, or the built site's folder as web.site, in ${CONFIG}`

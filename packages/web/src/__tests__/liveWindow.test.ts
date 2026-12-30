@@ -1,8 +1,23 @@
 import { symlink } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
-import { listen, open, pageServer, project, until } from './liveProject.js';
+import { EventEmitter } from 'node:events';
+import type { BrowserContext, Page } from 'playwright-core';
+import { describe, expect, it, vi } from 'vitest';
+import { pageScreen } from '../pageScreen.js';
+import { listen, open, pageServer, project, until, write } from './liveProject.js';
+
+/** The answers the window holds back, as it makes them. */
+const delayed = vi.hoisted(() => [] as Promise<void>[]);
+vi.mock('../drawWebScene.js', async (actual) => {
+  const real = await actual<typeof import('../drawWebScene.js')>();
+  const answer: typeof real.answer = (...args) => {
+    const answering = real.answer(...args);
+    if (args[1].delayMs) delayed.push(answering);
+    return answering;
+  };
+  return { ...real, answer };
+});
 
 /** Takes sockets, and keeps the paths they asked for. */
 async function socketServer() {
@@ -89,6 +104,78 @@ export default scenes({ scenes: { Site: { open: '/', ready } } });
     const live = await open(cwd, 'app--site');
     expect([live.shown(), live.said('problem')]).toEqual([1, []]);
     expect(live.said('gap')).toHaveLength(3);
+  });
+
+  it('tells what the dev server answers that a picture would refuse', async () => {
+    const { url, asked } = await pageServer(`<!doctype html><p></p><script>
+Promise.all(['/api/me', '/kept.txt', '/app.1f.hot-update.json'].map((path) => fetch(path)))
+  .then(() => (document.querySelector('p').textContent = 'Asked'));</script>`);
+    const cwd = await project({
+      'sherlo.config.json': JSON.stringify({ web: { devServer: url, site: 'site' } }),
+      'site/kept.txt': 'kept',
+      'App.scenes.ts': `import { scenes } from '@sherlo/web/scenes';
+const ready = { text: 'Asked', requestsIdle: false };
+export default scenes({ scenes: { Open: { open: '/', ready } } });
+`,
+    });
+    const live = await open(cwd, 'app--open');
+    expect([live.shown(), live.said('gap')]).toEqual([1, [`no mock answers GET ${url}/api/me`]]);
+    expect(asked).toHaveLength(4);
+  });
+
+  it('opens anew with nothing kept in IndexedDB or Cache storage', async () => {
+    const page = `<!doctype html><p></p><script>
+(async () => {
+  const kept = [...(await caches.keys()), ...(await indexedDB.databases())].length;
+  await caches.open('cache');
+  await new Promise((done) => (indexedDB.open('base').onsuccess = done));
+  document.querySelector('p').textContent = 'Kept ' + kept;
+})();</script>`;
+    const scenesFile = `import { scenes } from '@sherlo/web/scenes';
+const ready = { text: 'Kept 0', requestsIdle: false };
+const open = { html: ${JSON.stringify(page)} };
+export default scenes({ scenes: { Own: { open, ready } } });
+`;
+    const cwd = await project({ 'App.scenes.ts': scenesFile });
+    const live = await open(cwd, 'app--own');
+    // The same page with one more word of it, so that it is drawn again.
+    await write(cwd, 'App.scenes.ts', scenesFile.replace('</p>', '</p><br>'));
+    await until(() => expect([live.shown(), live.said('problem')]).toEqual([2, []]));
+  });
+
+  it('gives up a delayed answer once the window is closing', async () => {
+    const page = `<h1>Waiting</h1><script>fetch('/slow')</script>`;
+    const cwd = await project({
+      'App.scenes.ts': `import { mockRequest, scenes } from '@sherlo/web/scenes';
+const mocks = [mockRequest({ url: '/slow', delayMs: 60_000, body: 'late' })];
+const ready = { text: 'Waiting', requestsIdle: false };
+const open = { html: ${JSON.stringify(page)} };
+export default scenes({ scenes: { Own: { open, mocks, ready } } });
+`,
+    });
+    const live = await open(cwd, 'app--own');
+    await until(() => expect(delayed).toHaveLength(1));
+    if (live.scene.kind === 'opened') await live.scene.close();
+    await expect(delayed[0]).rejects.toThrow('aborted');
+  });
+
+  it("no longer waits for a replaced tab's requests", () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const context = Object.assign(new EventEmitter(), {
+      setDefaultTimeout: () => {},
+      setDefaultNavigationTimeout: () => {},
+    });
+    const screen = pageScreen(context as unknown as BrowserContext, () => ({}) as Page, {
+      address: 'http://example.test',
+      fullPage: false,
+      check: () => {},
+    });
+    context.emit('request', { url: () => 'http://example.test/hung' });
+    vi.advanceTimersByTime(60_000);
+    expect(screen.requestsIdle()).toBe(false);
+    screen.forgetRequests();
+    expect(screen.requestsIdle()).toBe(true);
+    vi.useRealTimers();
   });
 
   it("lets a socket through to the hot reload's own port, and to no other", async () => {

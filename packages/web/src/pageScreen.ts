@@ -39,6 +39,8 @@ export interface Screen {
   requestsIdle(): boolean;
   /** Starts the requests' quiet period again: what a step asks for may come a moment later. */
   restartIdle(): void;
+  /** For a tab that was replaced: what it still asked for may never be reported as over. */
+  forgetRequests(): void;
   /**
    * Waits until the requests are idle and the picture has been the same for a second. A page
    * that never rests is left as it is after five seconds.
@@ -219,6 +221,7 @@ export function pageScreen(
     restartIdle: () => {
       quietSince = Date.now();
     },
+    forgetRequests: () => inFlight.clear(),
     settle: async () => {
       const deadline = Date.now() + SETTLE_MS;
       let last: Buffer | undefined;
