@@ -17,6 +17,8 @@ export type SceneRunLine = {
   readyMs?: number;
   /** The views still changing, for a scene that never settled. */
   changing?: string[];
+  /** A web scene: its mocks fake no module, so the way to still a moving part is not told. */
+  web?: true;
   /** The ready view a scene never showed, for a scene that never got ready. */
   ready?: string;
   /** How many requests no mock answered, each named in the scene's record. */
@@ -57,7 +59,7 @@ export function renderSceneRunLine(line: SceneRunLine): string[] {
   const { sameCause } = line;
   return [
     `${markOf(outcome)}  ${chalk.bold(line.sceneId)} ${words[outcome]}${chalk.dim(`${launch}${ready}${settled}${refused}`)}`,
-    ...(outcome === 'never-settled'
+    ...(outcome === 'never-settled' && !line.web
       ? [...neverSettledLines(line.refusedRequests, line.changing), '']
       : []),
     ...(sameCause

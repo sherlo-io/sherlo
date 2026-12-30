@@ -49,6 +49,7 @@ import {
   sceneCameUp,
   type KeptCapture,
   type LocalDevice,
+  stillMovingIn,
   type WebDevice,
   type WebRecord,
 } from '../../seams';
@@ -397,8 +398,10 @@ function webReading(
     stopped({ kind: 'scene-failed', stage, error: said.message ?? '' });
 
   switch (said.kind) {
-    case 'scene':
-      return stopped({ kind: 'captured' });
+    case 'scene': {
+      const stillMoving = stillMovingIn(said);
+      return stopped(stillMoving ? { kind: 'never-settled', stillMoving } : { kind: 'captured' });
+    }
     case 'never-reached':
       return failedAt('ready');
     case 'play-failed':

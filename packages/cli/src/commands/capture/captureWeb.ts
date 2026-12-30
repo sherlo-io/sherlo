@@ -22,6 +22,7 @@ import {
   CAPTURES_FOLDER,
   guardCapture,
   makeScratchFolder,
+  stillMovingIn,
   type WebCapture,
   type WebPackage,
   type WebRecord,
@@ -85,7 +86,7 @@ async function captureOne(web: WebPackage, sceneId: string, passedOptions: Captu
   }
 
   // Said before the exit: closing the browser after it would never run.
-  if (record.kind !== 'scene') {
+  if (endingOf(record) !== 'scene') {
     await web.closeBrowser();
     await exitAfterOutput(EXIT_BLOCK);
   }
@@ -107,7 +108,7 @@ async function captureAll(web: WebPackage, passedOptions: CaptureOptions) {
   };
   for (const sceneId of ids) {
     const { record } = await runWebScene(web, sceneId);
-    counts[outcomeOf(record.kind)] += 1;
+    counts[outcomeOf(endingOf(record))] += 1;
     if (asJson) scenes.push({ sceneId, record });
     else printScene(record, passedOptions);
     // With no browser every scene ends the same way: it is said once.
@@ -127,7 +128,7 @@ async function captureAll(web: WebPackage, passedOptions: CaptureOptions) {
       },
     });
   }
-  if (counts.failed + counts['never-reached'] > 0) {
+  if (counts.failed + counts['never-reached'] + counts['never-settled'] > 0) {
     await web.closeBrowser();
     await exitAfterOutput(EXIT_BLOCK);
   }
@@ -185,11 +186,22 @@ function runWebScene(web: WebPackage, sceneId: string, pngPath?: string) {
   });
 }
 
+/** How the scene ended, in a phone's words: one still moving never settled, picture or not. */
+function endingOf(record: WebRecord): string {
+  return stillMovingIn(record) ? 'never-settled' : record.kind;
+}
+
 /** The scene's line, as a run of every scene prints it, and what stands under it. */
 function printScene(record: WebRecord, passedOptions: CaptureOptions, pngError?: string) {
   emit({
     kind: 'scene-run-line',
-    line: { sceneId: record.sceneId, ending: record.kind, refused: 0 },
+    line: {
+      sceneId: record.sceneId,
+      ending: endingOf(record),
+      changing: stillMovingIn(record),
+      web: true,
+      refused: 0,
+    },
   });
   const details = renderWebCaptureDetails({
     message: record.message,

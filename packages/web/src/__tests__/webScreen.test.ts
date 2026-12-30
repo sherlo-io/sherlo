@@ -92,7 +92,7 @@ it('names the port of an address in full, so that a proxy leaves no other port a
   expect(newContext.mock.calls[0][0].proxy.bypass).toBe('<-loopback>,localhost:80');
 });
 
-it('waits for a picture that comes to rest late, and says what still changes in one that never does', async () => {
+it('waits for a picture that comes to rest late, and flags one that never does, with where it moves', async () => {
   script = `
     const box = document.body.appendChild(document.createElement('div'));
     box.style.cssText = 'position: fixed; left: 40px; top: 30px; width: 20px; height: 10px';
@@ -105,9 +105,13 @@ it('waits for a picture that comes to rest late, and says what still changes in 
   try {
     await screen.load();
     await expect.poll(() => screen.words()).toEqual(['done']);
-    await expect(screen.capture(Date.now())).rejects.toThrow(
-      /^The screen does not come to rest: 200 pixels still change, by up to \d+ of 255, within 20x10 at 40,30$/
-    );
+    const moving = await screen.capture(Date.now());
+    expect(moving).toMatchObject({
+      words: ['done'],
+      hasMovingElement: true,
+      movingArea: { x: 40, y: 30, width: 20, height: 10 },
+    });
+    expect(PNG.sync.read(moving.picture).width).toBe(1280);
   } finally {
     await screen.close();
   }
@@ -117,13 +121,16 @@ it('waits for a picture that comes to rest late, and says what still changes in 
   try {
     await late.load();
     await expect.poll(() => late.words()).toEqual(['done']);
-    expect((await late.capture()).words).toEqual(['done']);
+    const rested = await late.capture();
+    expect(rested.words).toEqual(['done']);
+    expect(rested).not.toHaveProperty('hasMovingElement');
+    expect(rested).not.toHaveProperty('movingArea');
   } finally {
     await late.close();
   }
 });
 
-it('says what still changes while there is time to, when each picture is slow', async () => {
+it('keeps the last picture while there is time to, when each picture is slow', async () => {
   vi.useFakeTimers({ toFake: ['Date'] });
   try {
     const mainFrame = { evaluate: async () => {} };
@@ -131,6 +138,7 @@ it('says what still changes while there is time to, when each picture is slow', 
     const page = {
       frames: () => [mainFrame],
       mainFrame: () => mainFrame,
+      evaluate: async () => [],
       screenshot: async () => {
         vi.advanceTimersByTime(4_000);
         const picture = new PNG({ width: 1, height: 1 });
@@ -145,7 +153,9 @@ it('says what still changes while there is time to, when each picture is slow', 
       check: () => {},
     });
     const endBy = Date.now() + 14_000;
-    await expect(screen.capture(endBy)).rejects.toThrow('does not come to rest');
+    const { picture, hasMovingElement } = await screen.capture(endBy);
+    expect(hasMovingElement).toBe(true);
+    expect(PNG.sync.read(picture).data[0]).toBe(3);
     // Three pictures: a fourth would end after the scene is cut off.
     expect(endBy - Date.now()).toBe(2_000);
   } finally {
