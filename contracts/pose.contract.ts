@@ -1444,7 +1444,9 @@ export type StartedRun = {
       | 'pixel.7a'
       | 'pixel.8'
       | 'pixel.8.pro'
-      | 'pixel.tablet';
+      | 'pixel.tablet'
+      | 'web.desktop'
+      | 'web.mobile';
     osVersion: string;
     theme: 'dark' | 'light';
     locale: string;
