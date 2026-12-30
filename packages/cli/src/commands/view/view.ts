@@ -53,6 +53,7 @@ import {
 } from '../../seams';
 import { Options } from '../../types';
 import { refuseRejectedLogin } from '../shared';
+import resolveBuildIndex from '../shared/resolveBuildIndex';
 import { endAfterTheWait } from '../test/closeTheRun';
 import { THIS_COMMAND } from './constants';
 import { printBuildView, refuseBuildNotFound, type NewestPick } from './printBuildView';
@@ -66,7 +67,7 @@ async function view(
   if (passedOptions[JSON_OPTION] !== true) printTheLogoInATerminal();
 
   const branch = passedOptions[BRANCH_OPTION];
-  const givenIndex = resolveBuildIndex(buildArgument, branch);
+  const givenIndex = resolveGivenIndex(buildArgument, branch);
 
   // A web project's config names no devices, exactly as on `sherlo test` (../test/webRun).
   const { projectRoot, config } = getOptionsWithDefaults(passedOptions);
@@ -264,7 +265,7 @@ async function printWhatEndedWithoutAPicture(test: {
  * The number that was given, or `undefined` for the newest test. A number names one test, so it
  * is refused beside `--branch`, which picks one.
  */
-function resolveBuildIndex(
+function resolveGivenIndex(
   buildArgument: string | undefined,
   branch: string | undefined
 ): number | undefined {
@@ -277,13 +278,5 @@ function resolveBuildIndex(
     throwError({ message: "Give either a test's number or `--branch`, not both." });
   }
 
-  const buildIndex = Number(buildArgument);
-
-  if (!Number.isInteger(buildIndex) || buildIndex < 1) {
-    throwError({
-      message: `\`${buildArgument}\` is not a build index. Pass the build's number, e.g. \`npx sherlo view 7\`.`,
-    });
-  }
-
-  return buildIndex;
+  return resolveBuildIndex(buildArgument, THIS_COMMAND);
 }

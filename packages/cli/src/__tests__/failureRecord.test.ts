@@ -98,6 +98,12 @@ describe('what is left behind when something fails', () => {
     expect(readLastCommand()).toEqual({ command: 'test', exitCode: 1, errorLines });
     expect(fs.readFileSync(path.join(project, '.sherlo', '.gitignore'), 'utf8')).toBe('*\n');
 
+    // The person's words are left out: the record says only that they were given.
+    await command('review', { reject: ['Feed'], comment: 'Our launch slipped' }, 1, () => {});
+    expect(JSON.parse(recordFile()).flags).toEqual({ reject: ['Feed'], comment: '[hidden]' });
+    await command('answer', { message: 'Our launch slipped', resolve: true }, 1, () => {});
+    expect(JSON.parse(recordFile()).flags).toEqual({ message: '[hidden]', resolve: true });
+
     // A command that refuses by ending the process itself is recorded too.
     await command('test', {}, 2, () => {
       process.stderr.write('No devices in the config\n');

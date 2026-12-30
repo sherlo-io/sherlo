@@ -158,7 +158,8 @@ function withReview(stories: BuildStatus['stories'], review: BuildReview): ViewJ
   return stories?.map((story) => {
     const said = reviewed.get(story.name);
     if (!said) return { ...story, comments: [] };
-    return { ...story, comments: said.comments, pictures: said.pictures };
+    const { viewId, comments, pictures } = said;
+    return { ...story, ...(viewId && { viewId }), comments, pictures };
   });
 }
 

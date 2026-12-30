@@ -141,6 +141,8 @@ export type ViewStory = {
    * when nobody commented; absent when the review was not read.
    */
   comments?: ReviewComment[];
+  /** Names the story to `sherlo answer`; there when a comment of the story can be answered. */
+  viewId?: string;
   /** The story's pictures per device, only on a story that was rejected or commented on. */
   pictures?: ReviewPicture[];
 };

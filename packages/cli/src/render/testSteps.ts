@@ -60,6 +60,11 @@ export function renderFailedTestStep(doing: string): string[] {
   return renderFailedStepLine(`${doing} failed`);
 }
 
+/** The name the web app shows for a device; undefined for one this CLI does not know. */
+export function deviceName(id: string): string | undefined {
+  return DEVICES[id as keyof typeof DEVICES]?.displayName;
+}
+
 /**
  * `on 2 devices (Pixel 7, iPhone 15)` - the devices a test runs on, by the names the web app
  * shows. A device this CLI does not know is left out of the names, never the count.
@@ -67,7 +72,7 @@ export function renderFailedTestStep(doing: string): string[] {
 function describeDevices(devices: Config['devices']): string {
   const count = devices.length === 1 ? '1 device' : `${devices.length} devices`;
   const names = devices
-    .map(({ id }) => DEVICES[id as keyof typeof DEVICES]?.displayName)
+    .map(({ id }) => deviceName(id))
     .filter((name): name is string => Boolean(name));
 
   return names.length > 0 ? `on ${count} (${names.join(', ')})` : `on ${count}`;

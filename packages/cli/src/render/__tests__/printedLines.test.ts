@@ -2107,6 +2107,197 @@ const PINS: Pin[] = [
     stream: 'stdout',
     prints: [[`${ESC}[32m✔${ESC}[39m  All 120 components have a story of their own`], ['']],
   },
+  {
+    kind: 'review-result',
+    what: '`sherlo review` - what was reviewed, what was left out and why, what still waits, and the test',
+    segment: {
+      kind: 'review-result',
+      record: {
+        test: 1,
+        url: 'https://app.sherlo.io/build?t=tm000001&p=7&b=1',
+        decision: 'approved',
+        reviewedCount: 2,
+        notReviewed: ['Card - Empty'],
+        waitingCount: 1,
+        status: 'unreviewed',
+        leftOut: { carriedOver: 1, failedScreens: 2 },
+      },
+    },
+    stream: 'stdout',
+    prints: [
+      [''],
+      [`${ESC}[32m✔${ESC}[39m  Approved 2 pictures`],
+      ['   Left out 1 picture carried over from an earlier test:'],
+      ['   approve those screens by name.'],
+      ['   Left out 2 screens that failed: look at the Review link,'],
+      ['   then approve by name what is right.'],
+      [`${ESC}[33m!  Not reviewed: "Card - Empty"${ESC}[39m`],
+      ['   Run `npx sherlo review 1` and name those that still wait.'],
+      ['   1 picture still waits. Test status: unreviewed'],
+      [''],
+      [`🔗 Review: ${ESC}[36mhttps://app.sherlo.io/build?t=tm000001&p=7&b=1${ESC}[39m`],
+      [''],
+    ],
+  },
+  {
+    kind: 'review-json',
+    what: '`sherlo review --json` - the record and nothing else',
+    segment: {
+      kind: 'review-json',
+      record: {
+        test: 1,
+        url: 'https://app.sherlo.io/build?t=tm000001&p=7&b=1',
+        decision: 'rejected',
+        reviewedCount: 1,
+        notReviewed: [],
+        waitingCount: 0,
+        status: 'reported',
+        leftOut: { carriedOver: 0, failedScreens: 0 },
+      },
+    },
+    stream: 'stdout',
+    prints: [
+      [
+        [
+          '{',
+          '  "test": 1,',
+          '  "url": "https://app.sherlo.io/build?t=tm000001&p=7&b=1",',
+          '  "decision": "rejected",',
+          '  "reviewedCount": 1,',
+          '  "notReviewed": [],',
+          '  "waitingCount": 0,',
+          '  "status": "reported",',
+          '  "leftOut": {',
+          '    "carriedOver": 0,',
+          '    "failedScreens": 0',
+          '  }',
+          '}',
+        ].join('\n'),
+      ],
+    ],
+  },
+  {
+    kind: 'review-waiting',
+    what: '`sherlo review` with no decision - the screens that wait, their devices and how to go on',
+    segment: {
+      kind: 'review-waiting',
+      record: {
+        test: 1,
+        url: 'https://app.sherlo.io/build?t=tm000001&p=7&b=1',
+        waiting: [
+          {
+            name: 'Card - Empty',
+            pictures: [
+              {
+                device: {
+                  id: 'pixel.7',
+                  osVersion: '13',
+                  osTheme: 'light',
+                  osLocale: 'en_US',
+                  osFontScale: 'M',
+                },
+                isInherited: true,
+                snapshotUrl: null,
+                baselineUrl: null,
+                comparisonUrl: null,
+                status: 'unreviewed',
+              },
+            ],
+          },
+        ],
+        failedScreens: 1,
+      },
+    },
+    stream: 'stdout',
+    prints: [
+      [''],
+      ['1 screen waits for a review:'],
+      [''],
+      ['   Card - Empty: Pixel 7 (13, light, en_US, M) [carried over]'],
+      [''],
+      ['   1 screen that failed is not listed: look at it at the Review link first.'],
+      [''],
+      ['   Look at every picture first: `npx sherlo review 1 --json` links to them.'],
+      ['   Then: npx sherlo review 1 --approve "<screen>" ...'],
+      ['   Or:   npx sherlo review 1 --reject "<screen>" ... --comment "what is wrong"'],
+      [''],
+      [`🔗 Review: ${ESC}[36mhttps://app.sherlo.io/build?t=tm000001&p=7&b=1${ESC}[39m`],
+      [''],
+    ],
+  },
+  {
+    kind: 'review-waiting-json',
+    what: '`sherlo review --json` with no decision - the listing and nothing else',
+    segment: {
+      kind: 'review-waiting-json',
+      record: {
+        test: 1,
+        url: 'https://app.sherlo.io/build?t=tm000001&p=7&b=1',
+        waiting: [],
+        failedScreens: 0,
+      },
+    },
+    stream: 'stdout',
+    prints: [
+      [
+        [
+          '{',
+          '  "test": 1,',
+          '  "url": "https://app.sherlo.io/build?t=tm000001&p=7&b=1",',
+          '  "waiting": [],',
+          '  "failedScreens": 0',
+          '}',
+        ].join('\n'),
+      ],
+    ],
+  },
+  {
+    kind: 'answer-result',
+    what: '`sherlo answer` - what was written and the test',
+    segment: {
+      kind: 'answer-result',
+      record: {
+        test: 1,
+        url: 'https://app.sherlo.io/build?t=tm000001&p=7&b=1',
+        commentId: 'c1',
+        resolved: true,
+      },
+    },
+    stream: 'stdout',
+    prints: [
+      [''],
+      [`${ESC}[32m✔${ESC}[39m  Answered and resolved the comment`],
+      [''],
+      [`🔗 Review: ${ESC}[36mhttps://app.sherlo.io/build?t=tm000001&p=7&b=1${ESC}[39m`],
+      [''],
+    ],
+  },
+  {
+    kind: 'answer-json',
+    what: '`sherlo answer --json` - the record and nothing else',
+    segment: {
+      kind: 'answer-json',
+      record: {
+        test: 1,
+        url: 'https://app.sherlo.io/build?t=tm000001&p=7&b=1',
+        commentId: 'c1',
+        resolved: false,
+      },
+    },
+    stream: 'stdout',
+    prints: [
+      [
+        [
+          '{',
+          '  "test": 1,',
+          '  "url": "https://app.sherlo.io/build?t=tm000001&p=7&b=1",',
+          '  "commentId": "c1",',
+          '  "resolved": false',
+          '}',
+        ].join('\n'),
+      ],
+    ],
+  },
 ];
 
 /**

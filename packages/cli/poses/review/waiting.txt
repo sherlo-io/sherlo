@@ -1,0 +1,13 @@
+
+1 screen waits for a review:
+
+   Button - Primary: Pixel 7 (13, light, en_US, M)
+
+   Look at every picture first: `npx sherlo review 7 --json` links to them.
+   Then: npx sherlo review 7 --approve "<screen>" ...
+   Or:   npx sherlo review 7 --reject "<screen>" ... --comment "what is wrong"
+
+🔗 Review: [36mhttps://<WEB_APP_HOST>/build?t=<TEAM_ID>&p=7&b=<BUILD_ID>[39m
+
+
+[exit 0]
