@@ -200,11 +200,8 @@ export function preparePage({
 }: {
   origin: string;
   storage: Pick<StorageMock, 'local' | 'session'>;
-  /**
-   * Of a scene held open: names this opening of it. A new one, or a reload, puts the storage and
-   * these cookies back as the scene says.
-   */
-  opening?: { id: string; cookies: StorageMock['cookies'] };
+  /** Of a scene held open: names this opening of it. A new one starts from the scene's storage. */
+  opening?: string;
 }): void {
   let seed = 1;
   // mulberry32
@@ -218,22 +215,14 @@ export function preparePage({
   delete (window as any).webkitRTCPeerConnection;
   window.open = () => null;
   if (location.origin !== origin) return;
-  // Not asked of `performance`: the faked clock empties its entries.
-  const reloaded =
-    !!opening &&
-    window === window.top &&
-    (window as any).navigation?.activation?.navigationType === 'reload';
-  // Once a tab, so in a picture a reload keeps what the page itself has changed since.
+  // Once an opening, so a page loaded again keeps what it has itself changed since.
   const prepared = sessionStorage.getItem('__sherlo');
-  if (!reloaded && (opening ? prepared === opening.id : prepared)) return;
+  if (opening ? prepared === opening : prepared) return;
   if (opening) {
     localStorage.clear();
     sessionStorage.clear();
-    for (const { name, value, path } of opening.cookies) {
-      document.cookie = `${name}=${value}; path=${path}`;
-    }
   }
-  sessionStorage.setItem('__sherlo', opening?.id ?? '1');
+  sessionStorage.setItem('__sherlo', opening ?? '1');
   for (const [key, value] of Object.entries(storage.local)) localStorage.setItem(key, value);
   for (const [key, value] of Object.entries(storage.session)) sessionStorage.setItem(key, value);
 }

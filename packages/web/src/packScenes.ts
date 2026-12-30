@@ -29,14 +29,16 @@ const MOST_UNPACKED = 300 * 1024 * 1024;
 export type FoundScene = { id: string; screen: string; name: string; scene: Scene };
 
 /** Neither links, nor hidden files (.env among them), nor source maps, nor installed packages. */
-async function isPacked(path: string): Promise<boolean> {
+export async function isPacked(path: string): Promise<boolean> {
   const name = basename(path);
   if (name.startsWith('.') || name.endsWith('.map') || name === 'node_modules') return false;
   return !(await lstat(path)).isSymbolicLink();
 }
 
 /** What `sherlo.config.json` says of the web project. */
-export async function webConfig(cwd: string): Promise<{ site?: string; devServer?: string }> {
+export async function webConfig(
+  cwd: string
+): Promise<{ site?: string; devServer?: string; hotReload?: string }> {
   const text = await readFile(join(cwd, CONFIG), 'utf8').catch(() => undefined);
   if (text === undefined) return {};
   try {

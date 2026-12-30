@@ -2,7 +2,7 @@
 import { resolve } from 'node:path';
 import type { Browser } from 'playwright-core';
 import { messageOf } from './givenParts.js';
-import { type Draft, draftScene, type Refusal, watchDraft } from './liveDraft.js';
+import { type Draft, type Refusal, sceneDrafts, watchDraft } from './liveDraft.js';
 import { openWindow } from './liveWindow.js';
 import { oneAtATime } from './oneAtATime.js';
 import { launchWindow } from './webScreen.js';
@@ -42,8 +42,9 @@ export async function openLiveScene({
   let refusal: Refusal | undefined;
   let held: Awaited<ReturnType<typeof openWindow>> | undefined;
 
+  const draftScene = sceneDrafts(root, sceneId);
   const remake = oneAtATime(async () => {
-    const made = await draftScene(root, sceneId);
+    const made = await draftScene(files.onlyCode());
     if ('message' in made) {
       // The last good page stays.
       if (draft) tell({ kind: 'problem', message: made.message });

@@ -1,56 +1,8 @@
-import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
-import { createServer, type Server } from 'node:http';
+import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { afterAll, describe, expect, it, vi } from 'vitest';
-import { type LiveScene, type LiveSceneNews, openLiveScene } from '../openLiveScene.js';
+import { describe, expect, it } from 'vitest';
+import { closeAll, listen, open, project, until, write } from './liveProject.js';
 
-const projects: string[] = [];
-const servers: Server[] = [];
-const opened: Extract<LiveScene, { kind: 'opened' }>[] = [];
-afterAll(async () => {
-  await Promise.all(opened.map((scene) => scene.close()));
-  for (const server of servers) server.close().closeAllConnections();
-  await Promise.all(projects.map((root) => rm(root, { recursive: true, force: true })));
-});
-
-const write = async (root: string, path: string, content: string): Promise<void> => {
-  await mkdir(dirname(join(root, path)), { recursive: true });
-  await writeFile(join(root, path), content);
-};
-
-/** A project that takes the built package, as an installed one does. */
-async function project(files: Record<string, string>): Promise<string> {
-  const root = await mkdtemp(join(tmpdir(), 'sherlo-live-'));
-  projects.push(root);
-  const all = { 'package.json': '{ "name": "live-project" }', ...files };
-  for (const [path, content] of Object.entries(all)) await write(root, path, content);
-  await mkdir(join(root, 'node_modules/@sherlo'), { recursive: true });
-  await symlink(
-    fileURLToPath(new URL('../..', import.meta.url)),
-    join(root, 'node_modules/@sherlo/web')
-  );
-  return root;
-}
-
-async function open(cwd: string, sceneId: string) {
-  const news: LiveSceneNews[] = [];
-  const scene = await openLiveScene({
-    cwd,
-    sceneId,
-    tell: (each) => news.push(each),
-    headless: true,
-  });
-  if (scene.kind === 'opened') opened.push(scene);
-  const shown = () => news.filter((each) => each.kind === 'shown').length;
-  const said = (kind: 'gap' | 'problem') =>
-    news.flatMap((each) => (each.kind === kind ? [each.message] : []));
-  return { scene, shown, said };
-}
-
-const until = (check: () => void) => vi.waitFor(check, { timeout: 3_000, interval: 25 });
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 // Counts its loads in storage, so a reload that kept storage would say 2.
@@ -73,7 +25,9 @@ const APP = `<!doctype html><meta charset="utf-8"><h1>Signed out</h1>
     document.querySelector('main').innerHTML = '<p data-testid="panel">' + words + '</p>';
   };
   const poll = async () => {
-    if ((await (await fetch('/reload')).text()) === 'yes') location.reload();
+    const how = await (await fetch('/reload')).text();
+    if (how === 'reload') location.reload();
+    else if (how === 'href') location.href = location.href;
     else setTimeout(poll, 50);
   };
   poll();
@@ -100,21 +54,18 @@ export default scenes({
 /** A dev server that keeps what it was asked. */
 async function devServer() {
   const asked: string[] = [];
-  const state = { reload: false };
+  const state: { reload: 'no' | 'reload' | 'href' } = { reload: 'no' };
   const server = createServer((request, response) => {
     asked.push(`${request.method} ${decodeURIComponent(request.url!)}`);
     if (request.url === '/reload') {
-      response.end(state.reload ? 'yes' : 'no');
-      state.reload = false;
+      response.end(state.reload);
+      state.reload = 'no';
     } else {
       response.setHeader('content-type', 'text/html');
       response.end(APP);
     }
   });
-  servers.push(server);
-  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
-  const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  return { url, asked, state };
+  return { url: `http://127.0.0.1:${await listen(server)}`, asked, state };
 }
 
 describe.concurrent('a scene held open', () => {
@@ -136,10 +87,19 @@ describe.concurrent('a scene held open', () => {
     ]);
     expect(server.asked.filter((each) => each.startsWith('POST'))).toEqual([]);
 
-    server.state.reload = true;
+    server.state.reload = 'reload';
     await until(() => expect(live.shown()).toBe(2));
     expect(seen()[1]).toBe('GET /seen?fake|who=me|1|Ada|Plum');
     expect(live.said('gap')).toHaveLength(2);
+
+    // Sent to its own address by its own script, the page loads and nothing is played.
+    const loads = () => server.asked.filter((each) => each === 'GET /home').length;
+    const before = loads();
+    server.state.reload = 'href';
+    await until(() => expect(loads()).toBe(before + 1));
+    server.state.reload = 'reload';
+    await until(() => expect(live.shown()).toBe(3));
+    expect(seen()).toHaveLength(3);
   });
 
   it('makes an html page again on an edit, and draws it only when it changed', async () => {
@@ -179,6 +139,22 @@ export default scenes({ scenes: { Words: { open: { html: page }, ready } } });
     expect(live.shown()).toBe(2);
   });
 
+  it('draws again on an edit of a file its scene imports', async () => {
+    const server = await devServer();
+    const scenes = APP_SCENES.replace("name: 'Ada'", 'name: who');
+    const cwd = await project({
+      'sherlo.config.json': JSON.stringify({ web: { devServer: server.url } }),
+      'who.ts': `export const who = 'Ada';`,
+      'App.scenes.ts': "import { who } from './who';\n" + scenes,
+    });
+    const live = await open(cwd, 'app--signed-in');
+    expect(live.shown()).toBe(1);
+
+    await write(cwd, 'who.ts', `export const who = 'Bo';`);
+    await until(() => expect(live.shown()).toBe(2));
+    expect(server.asked).toContain('GET /seen?fake|who=me|1|Bo|Plum');
+  });
+
   it('says what stands in the way', async () => {
     const unanswered = createServer();
     await new Promise<void>((done) => unanswered.listen(0, '127.0.0.1', done));
@@ -213,7 +189,7 @@ export default scenes({ scenes: { Plain: { open: { html: '<h1>Plain</h1>' }, rea
   });
   const resources = (): string[] => (process as any).getActiveResourcesInfo();
   const watches = () => resources().filter((each) => /FSEvent/.test(each)).length;
-  await Promise.all(opened.map((scene) => scene.close()));
+  await closeAll();
   // A closed watch is still counted for a moment.
   let before: number;
   do {

@@ -20,17 +20,17 @@ const NOT_INSTALLED = `Chromium is not installed. Run: npx playwright-core@${ver
 /** Signals are the command's to handle: it must stop its own parts before the process ends. */
 const NO_SIGNALS = { handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false };
 
+/** A part drawn again over an old one comes out a shade off, so each part is drawn whole. */
+const WHOLE_PARTS = '--disable-partial-raster';
+
 /** One for the whole process, until `closeBrowser`. */
 let launched: Promise<Browser> | undefined;
 
 export function launchBrowser(): Promise<Browser> {
-  launched ??= chromium
-    // A part drawn again over an old one comes out a shade off, so each part is drawn whole.
-    .launch({ args: ['--disable-partial-raster'], ...NO_SIGNALS })
-    .catch((thrown) => {
-      launched = undefined;
-      throw /Executable doesn't exist/.test(String(thrown)) ? new Error(NOT_INSTALLED) : thrown;
-    });
+  launched ??= chromium.launch({ args: [WHOLE_PARTS], ...NO_SIGNALS }).catch((thrown) => {
+    launched = undefined;
+    throw /Executable doesn't exist/.test(String(thrown)) ? new Error(NOT_INSTALLED) : thrown;
+  });
   return launched;
 }
 
@@ -50,7 +50,7 @@ export const deviceOf = (browser: Browser, target: WebTarget = 'desktop'): WebDe
  * Playwright's Chromium, or else the installed Google Chrome.
  */
 export async function launchWindow(headless: boolean): Promise<Browser> {
-  const options = { ...NO_SIGNALS, headless, args: ['--window-size=1280,880'] };
+  const options = { ...NO_SIGNALS, headless, args: ['--window-size=1280,880', WHOLE_PARTS] };
   try {
     return await chromium.launch(options);
   } catch (thrown) {
@@ -69,6 +69,12 @@ export async function closeBrowser(): Promise<void> {
   await (await browser)?.close();
 }
 
+/** What a proxy is told to leave alone: a host written without its port means every port. */
+export function hostAndPort(address: string | URL): string {
+  const { protocol, hostname, port } = new URL(address);
+  return `${hostname}:${port || (/^(https|wss):$/.test(protocol) ? 443 : 80)}`;
+}
+
 /** A screen for `address`, in a context of its own. */
 export async function openScreen(browser: Browser, address: string): Promise<Screen> {
   const { host } = new URL(address);
@@ -77,7 +83,7 @@ export async function openScreen(browser: Browser, address: string): Promise<Scr
     ...BROWSER_SETTINGS,
     // Routes do not see everything a page sends (a redirect, a worker's WebSocket): what goes to
     // another host goes to a proxy that is not there. The last rule wins, so the host comes last.
-    proxy: { server: 'http://127.0.0.1:1', bypass: `<-loopback>,${host}` },
+    proxy: { server: 'http://127.0.0.1:1', bypass: `<-loopback>,${hostAndPort(address)}` },
   });
 
   const faultOf = (request: Request): string | undefined => {

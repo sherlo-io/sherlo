@@ -1,7 +1,14 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { afterAll, beforeAll, expect, it } from 'vitest';
-import { closeBrowser, launchBrowser, openScreen } from '../webScreen.js';
+import { chromium } from 'playwright-core';
+import { afterAll, beforeAll, expect, it, vi } from 'vitest';
+import {
+  closeBrowser,
+  hostAndPort,
+  launchBrowser,
+  launchWindow,
+  openScreen,
+} from '../webScreen.js';
 
 /** What a server was asked, as "METHOD /path". */
 const asked: string[] = [];
@@ -60,6 +67,26 @@ async function run(code: string): Promise<{ asked: string[]; fault?: string }> {
     await screen.close();
   }
 }
+
+it('draws a window a person watches as it draws a picture', async () => {
+  const launch = vi.spyOn(chromium, 'launch').mockResolvedValue({} as never);
+  try {
+    await launchWindow(true);
+    expect(launch.mock.calls[0][0]!.args).toContain('--disable-partial-raster');
+  } finally {
+    launch.mockRestore();
+  }
+});
+
+it('names the port of an address in full, so that a proxy leaves no other port alone', async () => {
+  expect(
+    ['http://app.test/a', 'https://app.test', 'wss://app.test', 'ws://[::1]:3000'].map(hostAndPort)
+  ).toEqual(['app.test:80', 'app.test:443', 'app.test:443', '[::1]:3000']);
+
+  const newContext = vi.fn().mockRejectedValue(new Error('enough'));
+  await expect(openScreen({ newContext } as never, 'http://localhost')).rejects.toThrow('enough');
+  expect(newContext.mock.calls[0][0].proxy.bypass).toBe('<-loopback>,localhost:80');
+});
 
 it('lets the page read from its own address', async () => {
   expect(await run(`await fetch('/items'); await fetch('/items', { method: 'HEAD' })`)).toEqual({
