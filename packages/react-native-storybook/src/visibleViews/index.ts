@@ -81,7 +81,7 @@ export function nameOf(target: TapTarget): string {
 }
 
 /** The text a host Text view shows: every string rendered under it, in order. */
-function textOf(fiber: WalkedFiber): string {
+export function textOf(fiber: WalkedFiber): string {
   let text = '';
   const pending: WalkedFiber[] = fiber.child ? [fiber.child] : [];
   for (let node = pending.pop(); node; node = pending.pop()) {

@@ -14,14 +14,14 @@ import {
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { promisify } from 'node:util';
-import type { WebScene } from './drawWebScene.js';
+import { PAGES, type WebScene } from './drawWebScene.js';
 import { messageOf } from './givenParts.js';
 import { loadScenes, sceneId, scenesFiles } from './listScenes.js';
 import type { Scene } from './scenes.js';
+import { within } from './within.js';
 
 const CONFIG = 'sherlo.config.json';
-/** Where the html pages of scenes are put in the site. */
-const PAGES = '__sherlo';
+const HTML_MS = 30_000;
 const MOST_SCENES = 100;
 const MOST_PACKED = 100 * 1024 * 1024;
 const MOST_UNPACKED = 300 * 1024 * 1024;
@@ -29,21 +29,29 @@ const MOST_UNPACKED = 300 * 1024 * 1024;
 export type FoundScene = { id: string; screen: string; name: string; scene: Scene };
 
 /** Neither links, nor hidden files (.env among them), nor source maps, nor installed packages. */
-async function isPacked(path: string): Promise<boolean> {
+export async function isPacked(path: string): Promise<boolean> {
   const name = basename(path);
   if (name.startsWith('.') || name.endsWith('.map') || name === 'node_modules') return false;
   return !(await lstat(path)).isSymbolicLink();
 }
 
-/** The site folder `sherlo.config.json` names; none when it names none. */
-async function configuredSite(cwd: string): Promise<string | undefined> {
+/** What `sherlo.config.json` says of the web project. */
+export async function webConfig(
+  cwd: string
+): Promise<{ site?: string; devServer?: string; hotReload?: string }> {
   const text = await readFile(join(cwd, CONFIG), 'utf8').catch(() => undefined);
-  if (text === undefined) return undefined;
+  if (text === undefined) return {};
   try {
-    return JSON.parse(text).web?.site;
+    return JSON.parse(text).web ?? {};
   } catch (thrown) {
     throw new Error(`${CONFIG} is not JSON: ${messageOf(thrown)}`);
   }
+}
+
+/** The page a scene makes itself. */
+export async function htmlOf({ html }: Exclude<Scene['open'], string | undefined>) {
+  if (typeof html !== 'function') return html;
+  return within(HTML_MS, html(), `its html function did not finish in ${HTML_MS / 1_000} s`);
 }
 
 /** Copies the site's files into `folder`; gives what stands in the way. */
@@ -52,7 +60,7 @@ async function copySite(
   folder: string,
   siteDir?: string
 ): Promise<string | undefined> {
-  const named = siteDir ?? (await configuredSite(cwd));
+  const named = siteDir ?? (await webConfig(cwd)).site;
   if (!named) {
     return `A scene opens a path: name the built site's folder as web.site in ${CONFIG}`;
   }
@@ -106,7 +114,7 @@ export async function stageScenes({
       path = open;
     } else {
       try {
-        const html = typeof open.html === 'function' ? await open.html() : open.html;
+        const html = await htmlOf(open);
         path = `/${PAGES}/${pages++}.html`;
         await mkdir(join(folder, PAGES), { recursive: true });
         await writeFile(join(folder, path), html);

@@ -139,6 +139,11 @@ export {
   type ScreensToReview,
   type ScreensToReviewVariables,
 } from './reviewScreensRequest';
+export {
+  fetchNewestBuild,
+  type NewestBuild,
+  type NewestBuildVariables,
+} from './newestBuildRequest';
 export { default as stripAnsi } from './stripAnsi';
 export { default as throwError } from './throwError';
 export { default as toPosixPath } from './toPosixPath';

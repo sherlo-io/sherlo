@@ -6,7 +6,21 @@ import path from 'path';
 const slotCpus = Number(process.env.BRAIN_SLOT_CPUS);
 const maxWorkers = slotCpus > 0 ? slotCpus : undefined;
 
+const mockingEngine = path.resolve(__dirname, 'mocking-engine/index.js');
+
 export default defineConfig({
+  plugins: [
+    {
+      // The mocking engine is built CommonJS, and a require() in it goes to Node, past the alias
+      // below, to the real react-native. As an import it gets the stub the rest of the SDK gets.
+      name: 'mocking-engine-gets-the-react-native-stub',
+      transform(code, id) {
+        if (id.split('?')[0] !== mockingEngine) return null;
+        const engine = code.replaceAll('require("react-native")', 'reactNativeStub');
+        return { code: `import * as reactNativeStub from 'react-native';\n${engine}`, map: null };
+      },
+    },
+  ],
   resolve: {
     alias: {
       // react-native/index.js uses Flow syntax (`import typeof`) that Vite/Rollup

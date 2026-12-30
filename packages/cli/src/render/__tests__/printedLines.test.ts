@@ -1304,6 +1304,13 @@ const PINS: Pin[] = [
     prints: [[`${ESC}[32mTest 7${ESC}[39m · running`]],
   },
   {
+    kind: 'build-view-newest',
+    what: 'which test was picked for a branch, when no number was given',
+    segment: { kind: 'build-view-newest', buildIndex: 7, branch: 'main', askedByBranch: true },
+    stream: 'stdout',
+    prints: [['Newest test on branch main: Test 7']],
+  },
+  {
     kind: 'build-view-tally',
     what: "the review tally - dim, each count before its plain name, in a fixed order that is NOT the wire's alphabetical one",
     segment: {

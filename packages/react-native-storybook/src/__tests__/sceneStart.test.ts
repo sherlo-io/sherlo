@@ -132,9 +132,9 @@ async function appModuleAndItsMock() {
     storyFiles: { './src/chat.scenes.tsx': [{ specifier: '../api', moduleKey: 'src/api' }] },
     mockedModules: ['src/api'],
   };
-  const { createMockable, mock, startState } = await import('../mocking');
-  const api = createMockable('src/api', { whoAmI: () => 'real' });
-  const other = createMockable('src/other', { whoAmI: () => 'real' });
+  const { createLazyMockable, mock, startState } = await import('../mocking');
+  const api = createLazyMockable('src/api', () => ({ whoAmI: () => 'real' }));
+  const other = createLazyMockable('src/other', () => ({ whoAmI: () => 'real' }));
   const client = { token: null as string | null };
   // The import never settles, so only a mock installed with no import waited for can be in effect.
   const given = [

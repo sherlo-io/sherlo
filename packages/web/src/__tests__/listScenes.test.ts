@@ -16,7 +16,8 @@ beforeAll(async () => {
   await put('Card.scenes.ts', file);
   await put('admin/Deck.scenes.ts', file);
   await put('shop/Deck.scenes.ts', file);
-  for (const skipped of ['node_modules/x', 'dist', '.hidden']) {
+  await put('.sherlo/scenes/home/Home.scenes.ts', file);
+  for (const skipped of ['node_modules/x', 'dist', '.hidden', '.sherlo/captures']) {
     await put(`${skipped}/Skipped.scenes.ts`, file);
   }
 });
@@ -26,6 +27,7 @@ describe('the scenes of a project', () => {
   it('go by screen and name, the folder in front where two screens share a name', async () => {
     const listed = await listScenes({ cwd });
     expect(listed.map(({ id, file, screen }) => [id, file, screen])).toEqual([
+      ['home--first-slide', '.sherlo/scenes/home/Home.scenes.ts', 'Home'],
       ['card--first-slide', 'Card.scenes.ts', 'Card'],
       ['admin-deck--first-slide', 'admin/Deck.scenes.ts', 'admin/Deck'],
       ['shop-deck--first-slide', 'shop/Deck.scenes.ts', 'shop/Deck'],

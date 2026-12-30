@@ -235,6 +235,48 @@ it('a release bundle with no linked module never calls global.__r and raises no 
   expect(phone.phone.ErrorUtils.reportFatalError).not.toHaveBeenCalled();
 });
 
+describe('the still-real watcher, left on a global by the script before the polyfill', () => {
+  const appGlobal = globalThis as { __sherloInstallWatcher?: unknown };
+  const inMode = (mode: string) => throughTurboModules({ getSherloConstants: () => ({ mode }) });
+
+  afterEach(() => {
+    delete appGlobal.__sherloInstallWatcher;
+  });
+
+  it('is taken off the global in every mode, and installed once, only in testing', async () => {
+    for (const [mode, installs] of [
+      ['testing', 1],
+      ['default', 0],
+      ['storybook', 0],
+    ] as const) {
+      const watchModuleExports = vi.fn();
+      const installWatcher = vi.fn(() => watchModuleExports);
+      appGlobal.__sherloInstallWatcher = installWatcher;
+
+      const phone = await start(inMode(mode));
+
+      expect('__sherloInstallWatcher' in appGlobal, mode).toBe(false);
+      expect(installWatcher, mode).toHaveBeenCalledTimes(installs);
+      if (installs) {
+        expect(installWatcher).toHaveBeenCalledWith(mode, phone.phone, expect.any(Function));
+      }
+
+      phone.defineModule(() => {})();
+      expect(watchModuleExports, mode).toHaveBeenCalledTimes(installs);
+      if (installs) expect(watchModuleExports).toHaveBeenCalledWith(0, expect.any(Object));
+    }
+  });
+
+  it('is not needed: without it a module still loads', async () => {
+    const phone = await start(inMode('testing'));
+    const factory = vi.fn();
+
+    phone.defineModule(factory)();
+
+    expect(factory).toHaveBeenCalledTimes(1);
+  });
+});
+
 it("stack paths lose the machine's folders", () => {
   const simulatorApp =
     '/Users/jdoe/Library/Developer/CoreSimulator/Devices/DEV-UUID/data/Containers/Data/Application/APP-UUID/Library/Application Support/.expo-internal';

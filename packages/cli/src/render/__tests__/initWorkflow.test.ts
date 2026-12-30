@@ -50,6 +50,25 @@ it('there is one job per platform', () => {
   expect(workflow).toMatch(/with:\n\s+platform: \$\{\{ matrix\.platform \}\}/);
 });
 
+it('a web app gets one job with no platform', () => {
+  const plain = renderSherloWorkflow({ packageManager: 'npm', web: { buildSite: false } });
+  expect(plain).toContain('runs-on: ubuntu-latest');
+  expect(plain).not.toMatch(/matrix|platform|with:\n\s+working-directory|run build/);
+  expect(plain).toMatch(/uses: sherlo-io\/sherlo@v3\n$/);
+  expect(plain).toContain('SHERLO_UNTIL_CONNECTED: notice');
+  expect(plain).not.toMatch(/Storybook|stories|device|iOS/);
+
+  const nested = renderSherloWorkflow({
+    packageManager: 'yarn@berry',
+    appFolder: 'apps/web',
+    web: { buildSite: true },
+  });
+  expect(nested).toMatch(/run: yarn run build\n\s+working-directory: apps\/web\n/);
+  expect(nested).toMatch(
+    /uses: sherlo-io\/sherlo@v3\n\s+with:\n\s+#.*\n\s+working-directory: apps\/web\n$/
+  );
+});
+
 it('it asks for an ID token and uses no secrets', () => {
   expect(workflow).toMatch(/permissions:\n\s+contents: read\n\s+id-token: write\n/);
   expect(workflow).not.toContain('SHERLO_TOKEN');

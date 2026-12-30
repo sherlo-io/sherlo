@@ -8,6 +8,8 @@ import com.facebook.react.bridge.ReactApplicationContext;
 import com.facebook.react.bridge.Promise;
 import com.facebook.react.bridge.WritableMap;
 
+import io.sherlo.mocking.SherloRequestAnswers;
+
 /**
  * This implementation works with the New Architecture as a TurboModule.
  * This class needs to match the JS spec in NativeSherloModule.ts

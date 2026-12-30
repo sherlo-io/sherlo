@@ -1,6 +1,6 @@
 import refuseRejectedLogin, { refuseWrongProject } from './refuseRejectedLogin';
 import { printLink, getEndpointUrl, getAppDomain, throwError } from '../../helpers';
-import { savedLogins, serverCalls } from '../../seams';
+import { savedLogins, serverCalls, WEB_APPS_OFF_MESSAGE } from '../../seams';
 
 /**
  * `token` is the one the failed request was sent with. When it is the login saved on this
@@ -47,7 +47,7 @@ async function handleClientError(error: any, token?: string): Promise<never> {
 
   // Web apps are the one such feature a push can ask for.
   if (error.message?.includes('featureNotEnabledForTeam')) {
-    throwError({ type: 'default', message: "Web apps are not on for this project's team." });
+    throwError({ type: 'default', message: WEB_APPS_OFF_MESSAGE });
   }
 
   throwError({ type: 'unexpected', error });

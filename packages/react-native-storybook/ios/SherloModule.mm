@@ -4,13 +4,10 @@
 #import <React/RCTBridge.h>
 #import "SherloModuleCore.h"
 #import "SherloIOSExceptionHandler.h"
-#import "SherloRequestAnswers.h"
+#import "SherloLine.h"
+#import <SherloMocking/SherloRequestAnswers.h>
 
-@implementation SherloModule
-
-RCT_EXPORT_MODULE(SherloModule)
-
-/** The event raised for each request native code met that no rule matches (src/mocking/networkNative). */
+/** The event raised for each request native code met that no rule matches. */
 static NSString * const SHERLO_UNANSWERED_REQUEST_EVENT = @"SherloUnansweredRequest";
 
 static SherloModuleCore *core;
@@ -18,15 +15,38 @@ static SherloModuleCore *core;
 /** The module whose JavaScript listens for the connection's messages now, if any. */
 static __weak SherloModule *listeningModule = nil;
 
+/** What the prebuilt request answering needs from the SDK: when to install, and who is told. */
+@interface SherloAnswersHost : NSObject <SherloMockingHost>
+@end
+
+@implementation SherloAnswersHost
+
+/**
+ * Before any app code runs, as an image library makes its session at start. The prebuilt answering
+ * cannot tell a debug app from a release one; SherloLine is compiled in the app and can. No mode is
+ * read yet at load: a launch outside default mode installs it when its JavaScript hands rules over.
+ */
++ (void)load {
+  [SherloRequestAnswers installWhereARunCanFollow:[SherloLine runCanFollowInDefaultMode:YES]];
+}
+
+- (void)emitUnansweredRequest:(NSString *)requestJson {
+  [listeningModule sendEventWithName:SHERLO_UNANSWERED_REQUEST_EVENT body:requestJson];
+}
+
+@end
+
+@implementation SherloModule
+
+RCT_EXPORT_MODULE(SherloModule)
+
 // This runs automatically when the dynamic library is loaded
 __attribute__((constructor))
 static void SherloEarlyInit(void) {
   [SherloModuleCore setMessageReceiver:^(NSString *messageJson) {
     [listeningModule sendEventWithName:SHERLO_MESSAGE_EVENT body:messageJson];
   }];
-  [SherloRequestAnswers setUnansweredReceiver:^(NSString *requestJson) {
-    [listeningModule sendEventWithName:SHERLO_UNANSWERED_REQUEST_EVENT body:requestJson];
-  }];
+  [SherloRequestAnswers setHost:[SherloAnswersHost new]];
   core = [[SherloModuleCore alloc] init];
   if ([[SherloModuleCore currentMode] isEqualToString:@"testing"]) {
     [SherloIOSExceptionHandler install];

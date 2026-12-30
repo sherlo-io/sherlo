@@ -10,8 +10,9 @@
 // capture. Only what the source writes out as a literal is judged: a value the team computes (a
 // name, a call) is left to the type checker.
 
+var mockingHelpers = require('@sherlo-io/mocking/bundler/helpers');
+
 var givenReader = require('./givenReader');
-var mockScan = require('./mockScan');
 
 var keyName = givenReader.keyName;
 
@@ -20,7 +21,7 @@ var DIRECTIONS = ['left', 'right', 'up', 'down'];
 
 // What the source writes at `node`: the kind of literal, or 'computed' for anything else.
 function literalKindOf(node) {
-  node = mockScan.unwrapExpression(node);
+  node = mockingHelpers.unwrapExpression(node);
   switch (node.type) {
     case 'StringLiteral':
       return 'a string';
@@ -66,7 +67,7 @@ function refuseWrongInputs(fileName, sceneName, sceneValue) {
 
   // A literal object `node` must hold each name in `required`, and a string for each in `strings`.
   function mustHold(node, step, required, strings) {
-    node = mockScan.unwrapExpression(node);
+    node = mockingHelpers.unwrapExpression(node);
     if (node.type !== 'ObjectExpression') return;
     required.forEach(function (name) {
       if (!valueOf(node, name)) refuse('has a "' + step + '" step with no "' + name + '"');
@@ -77,7 +78,7 @@ function refuseWrongInputs(fileName, sceneName, sceneValue) {
     });
   }
 
-  var sceneNode = mockScan.unwrapExpression(sceneValue);
+  var sceneNode = mockingHelpers.unwrapExpression(sceneValue);
   if (literalKindOf(sceneNode) === 'computed') return;
   if (sceneNode.type !== 'ObjectExpression') {
     refuse('is ' + literalKindOf(sceneNode) + ', where an object of given, play and ready belongs');
@@ -101,7 +102,7 @@ function refuseWrongInputs(fileName, sceneName, sceneValue) {
   var play = valueOf(sceneNode, 'play');
   if (!play) return;
   mustBe(play, ['a list'], 'a "play"');
-  play = mockScan.unwrapExpression(play);
+  play = mockingHelpers.unwrapExpression(play);
   if (play.type !== 'ArrayExpression') return;
   play.elements.forEach(function (step) {
     if (!step || step.type === 'SpreadElement') return;
@@ -110,7 +111,7 @@ function refuseWrongInputs(fileName, sceneName, sceneValue) {
 
   function refuseWrongStep(step) {
     mustBe(step, ['an object'], 'a "play" step');
-    step = mockScan.unwrapExpression(step);
+    step = mockingHelpers.unwrapExpression(step);
     if (step.type !== 'ObjectExpression') return;
     step.properties.forEach(function (prop) {
       var kind = prop.type === 'ObjectProperty' ? keyName(prop) : null;
@@ -141,10 +142,10 @@ function refuseWrongInputs(fileName, sceneName, sceneValue) {
   }
 
   function checkDirection(swipe) {
-    swipe = mockScan.unwrapExpression(swipe);
+    swipe = mockingHelpers.unwrapExpression(swipe);
     if (swipe.type !== 'ObjectExpression') return;
     var direction = valueOf(swipe, 'direction');
-    var node = direction && mockScan.unwrapExpression(direction);
+    var node = direction && mockingHelpers.unwrapExpression(direction);
     if (node && node.type === 'StringLiteral' && DIRECTIONS.indexOf(node.value) === -1) {
       refuse(
         'has a "swipe" step with the direction "' + node.value + '" (' + DIRECTIONS.join(', ') + ')'

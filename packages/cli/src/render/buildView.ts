@@ -56,6 +56,17 @@ export function renderBuildViewHeader(buildIndex: number, runStatus: string): st
   return `${chalk.green(`Test ${buildIndex}`)} · ${runStatusWord(runStatus)}`;
 }
 
+/** Which test a `view` given no number picked. */
+export function renderBuildViewNewest(
+  buildIndex: number,
+  branch: string | null,
+  askedByBranch: boolean
+): string {
+  if (askedByBranch) return `Newest test on branch ${branch}: Test ${buildIndex}`;
+  const onBranch = branch ? `, on branch ${branch}` : '';
+  return `Newest test of the project: Test ${buildIndex}${onBranch}`;
+}
+
 /** `0 approved · 0 reported · 3 unreviewed · 41 no changes` - the four review counts, in one dim line. */
 export function renderBuildViewTally(counts: ReviewCounts): string {
   return chalk.dim(
@@ -147,6 +158,11 @@ export type ViewStory = {
 export type ViewJson = {
   runStatus: string;
   buildIndex: number;
+  /**
+   * Present when no number was given and the newest test was picked: its branch (`null` when the
+   * service did not say) and its link.
+   */
+  newest?: { branch: string | null; url: string };
   /** The build's frozen git identity. `dirty`: the push sent uncommitted changes. */
   commit?: { sha: string; branch: string; dirty?: boolean | null };
   /** `true`: the build shows only what its own branch changed against the main line. */

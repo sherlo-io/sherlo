@@ -10,7 +10,7 @@ import fs from 'fs';
 import path from 'path';
 import { COMMENT_OPTION, MESSAGE_OPTION, SHERLO_TEMP_DIRECTORY } from '../../constants';
 import { INTRO_HEADER, INTRO_TAGLINE } from '../../render';
-import { projectFiles } from '../../seams';
+import { HIDDEN_FOLDER_GITIGNORE, makeProjectSherloFolder, projectFiles } from '../../seams';
 import type { FeedbackContext } from '../../types';
 import { blankSecrets, stripAnsi } from '../../helpers';
 
@@ -112,14 +112,11 @@ function recordPath(): string {
 
 function writeRecord(file: string, record: CommandRecord) {
   try {
-    const folder = path.dirname(file);
+    const projectRoot = path.dirname(path.dirname(file));
     // A project folder gone by the time the process ends (a posed run's, removed after it) gets no record.
-    if (!fs.existsSync(path.dirname(folder))) return;
-    fs.mkdirSync(folder, { recursive: true });
-
+    if (!fs.existsSync(projectRoot)) return;
     // So the record never marks the next run's `git status` dirty.
-    const gitignore = path.join(folder, '.gitignore');
-    if (!fs.existsSync(gitignore)) fs.writeFileSync(gitignore, '*\n');
+    makeProjectSherloFolder(projectRoot, HIDDEN_FOLDER_GITIGNORE);
 
     fs.writeFileSync(file, JSON.stringify(record, null, 2));
   } catch {

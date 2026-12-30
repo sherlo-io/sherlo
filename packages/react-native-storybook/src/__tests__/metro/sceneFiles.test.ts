@@ -27,6 +27,16 @@ const declare = (names: string[]) =>
 
 const cacheFolderOf = (root: string) => path.join(root, 'node_modules', '.cache', 'sherlo');
 
+it("finds the scenes kept in .sherlo/scenes, and nothing in a run's own output", () => {
+  const root = createProject({
+    '.sherlo/scenes/home/Home.scenes.tsx': declare(['Full']),
+    '.sherlo/captures/one/Kept.scenes.tsx': declare(['Kept']),
+    '.sherlo/bundled/Built.scenes.js': declare(['Built']),
+  });
+
+  expect(sceneFiles.readSceneIds(root)).toEqual(['home--full']);
+});
+
 it('scene files of any source extension get ids and names as Storybook gives them, in declared order', () => {
   const root = createProject({
     'src/signin/SignIn.scenes.tsx': declare(['Empty']),

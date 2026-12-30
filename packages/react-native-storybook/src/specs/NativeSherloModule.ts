@@ -19,7 +19,7 @@ export interface Spec extends TurboModule {
   sendNativeError: (errorCode: string, message: string, dataJson: string) => void;
   reportEarlyJsError: (name: string, message: string, stack: string) => boolean;
   /**
-   * Put a story's request rules in effect in native code, as JSON (src/mocking/networkNative).
+   * Put a story's request rules in effect in native code, as JSON (src/mocking/engine).
    * Synchronous, so they are in before the story renders and its first native download starts.
    */
   setNativeRequestAnswers: (rulesJson: string) => boolean;

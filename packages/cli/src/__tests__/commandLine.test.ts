@@ -62,9 +62,10 @@ describe('the command line', () => {
   it('lists test, build and eas-build-on-complete, and no removed command', async () => {
     const help = await helpOf();
 
-    for (const command of ['test', 'eas-build-on-complete', 'suggest', 'preview', 'review']) {
+    for (const command of ['test', 'eas-build-on-complete', 'suggest', 'open', 'review']) {
       expect(help, command).toMatch(row(command));
     }
+    expect(help).not.toMatch(row('preview'));
     // Its build is optional at the parser, so the command can refuse in its own words.
     expect(help).toMatch(/^\s+view\b.*\[build\]/m);
     for (const removed of [
@@ -124,16 +125,16 @@ describe('the command line', () => {
     expect(posedRun.output).toMatch(row('mask'));
   });
 
-  it('view takes a build and the wait options only', async () => {
+  it('view takes a build or a branch, and the wait options only', async () => {
     const view = await helpOf('view');
 
+    expect(view).toContain('--branch <name>');
     expect(view).toContain('--wait');
     expect(view).toContain('--wait-timeout <minutes>');
     expect(view).toContain('default: 45)');
     expect(view).toContain('--json');
     for (const absent of [
       'more pictures',
-      '--branch',
       '--metadata',
       '--token',
       '--android',
@@ -343,9 +344,19 @@ describe('the command line', () => {
       }
     });
 
+    it('the top-level help says nothing of scenes or web apps, and asks nobody', async () => {
+      const help = await helpOf();
+
+      expect(help).toContain('With `--story` it puts the app');
+      expect(help).not.toMatch(/scene|web app/i);
+      expect(world.service.requests()).toEqual([]);
+    });
+
     it('with scenes on, open lists --scene and capture lists its scene options', async () => {
       teamAnswers(true);
-      expect(await helpOf('open')).toContain('--scene');
+      const open = await helpOf('open');
+      expect(open).toContain('With `--story` or `--scene` it puts the app');
+      expect(open).toMatch(/^ +--scene /m);
 
       const capture = await helpOf('capture');
       for (const option of ['--scene', '--all-scenes', '--discover', '--png']) {

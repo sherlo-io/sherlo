@@ -171,9 +171,9 @@ export type CommandPose = {
    */
   browser?: PosedBrowser;
   /**
-   * The port the review page's server answered on, for `sherlo preview`, the one command that
-   * serves a page. Refused for any other; a `preview` with no `localServer` is refused at run
-   * time. Nothing listens on a posed run. `--json` serves nothing and states none.
+   * The port the review page's server answered on, for `sherlo open` with no story or scene, the
+   * one run that serves a page. Refused for any other command; such a run with no `localServer` is
+   * refused at run time. Nothing listens on a posed run. `--json` serves nothing and states none.
    */
   localServer?: PosedLocalServer;
   /**
@@ -394,6 +394,25 @@ export type ScriptedCall =
         | null;
     }
   | {
+      /** `null` answers as a service older than the query does. */
+      call: 'getNewestBuild';
+      with: {
+        branchName?: string;
+      };
+      answer:
+        | ApiError
+        | {
+            /** `null` when no searched test matches. */
+            buildIndex: number | null;
+            /**
+             * Nothing matched among the newest tests the service searches, and older ones were left
+             * unread.
+             */
+            olderBuildsNotSearched: boolean;
+          }
+        | null;
+    }
+  | {
       call: 'createProject';
       with: {
         teamId: string;
@@ -441,6 +460,21 @@ export type ScriptedCall =
               featureFlags?: {
                 scenes?: boolean;
                 agentSkills?: boolean;
+              };
+            }>;
+          };
+    }
+  | {
+      /** Asked only for a project that lists `@sherlo/web`; a team with no `webApps` has it off. */
+      call: 'listTeamsWebApps';
+      with: Record<string, never>;
+      answer:
+        | ApiError
+        | {
+            teams: Array<{
+              id: string;
+              featureFlags?: {
+                webApps?: boolean;
               };
             }>;
           };

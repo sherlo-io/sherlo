@@ -153,12 +153,10 @@ export const POSE_COMMAND = 'pose';
  * screen a live run printed. Hidden behind the same gate, for the same reason.
  */
 export const MASK_COMMAND = 'mask';
-/** `sherlo open --story <id>` - put the running app on one named story. A primary flow, so a verb. */
+/** `sherlo open` - the captures page, one scene live, or one story. A primary flow, so a verb. */
 export const OPEN_COMMAND = 'open';
 /** `sherlo capture --story <id>` - record one story the way a test run does, on the running app. */
 export const CAPTURE_COMMAND = 'capture';
-/** `sherlo preview` - open the review page over the captures kept on this computer. */
-export const PREVIEW_COMMAND = 'preview';
 /** `sherlo suggest` - rank what to test next, from code and git. */
 export const SUGGEST_COMMAND = 'suggest';
 /** `sherlo suggest --all` - list every item, not the top 10. */
@@ -277,6 +275,8 @@ export const PORT_OPTION = 'port';
  */
 export const TIMEOUT_OPTION = 'timeout';
 export const WAIT_TIMEOUT_OPTION = 'waitTimeout';
+/** `sherlo view --branch <name>` - the newest test on that branch. */
+export const BRANCH_OPTION = 'branch';
 /** `sherlo capture --json`, `sherlo view --json` - print the whole record as JSON instead of a screen. */
 export const JSON_OPTION = 'json';
 /** `sherlo review`: the decision (exactly one of the first three) and its comment. */

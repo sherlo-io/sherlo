@@ -85,6 +85,37 @@ it('packs, uploads and opens the test on the two browser devices', async () => {
   });
 });
 
+it.each([
+  [
+    'more scenes than a run takes',
+    `throw new Error('101 scenes: a run takes at most 100');`,
+    '101 scenes: a run takes at most 100',
+  ],
+  [
+    'no scenes',
+    `return { scenesJson: '{}', siteTarGz: Buffer.from(''), sceneNames: [] };`,
+    'No scenes were found in this project.',
+  ],
+])('refuses a project with %s before any upload', async (_case, packing, refusal) => {
+  world.project(
+    {
+      'package.json': { dependencies: { '@sherlo/web': '1.0.0' } },
+      'sherlo.config.json': { projectId: 'k3j9x2ab/4', web: { site: 'out' } },
+      ...WEB_PACKAGE_FILES,
+      'node_modules/@sherlo/web/index.js': `export async function packScenes() { ${packing} }
+export async function closeBrowser() {}
+`,
+    },
+    { git: true }
+  );
+
+  const run = await world.run(() => test({}));
+
+  expect(run.error?.message).toContain(refusal);
+  expect(world.service.requests('getStagedUploadUrls')).toEqual([]);
+  expect(world.service.uploads).toEqual([]);
+});
+
 it('takes a project token with no saved login, and says it when the service refuses web', async () => {
   world.project(
     {

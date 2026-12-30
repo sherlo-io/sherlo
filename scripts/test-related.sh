@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Runs the unit tests of packages/cli, packages/react-native-storybook and packages/web that reach
-# the files handed in (paths from the repository root, or absolute). A package none of the files is in runs
-# nothing. Each package's own runner does the work, in its related mode.
+# Runs the unit tests of packages/cli, packages/react-native-storybook, packages/scenes and
+# packages/web that reach the files handed in (paths from the repository root, or absolute). A
+# package none of the files is in runs nothing. Each package's own runner does the work, in its
+# related mode.
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-for package in cli react-native-storybook web; do
+for package in cli react-native-storybook scenes web; do
   files=()
   for file in "$@"; do
     relative="${file#"$root"/}"
@@ -15,6 +16,12 @@ for package in cli react-native-storybook web; do
         inside="${relative#packages/"$package"/}"
         # A deleted file has nothing to reach from.
         if [ -f "$root/packages/$package/$inside" ]; then files+=("$inside"); fi
+        ;;
+      packages/scenes/src/*)
+        # The phone's player tests also run the player packages/scenes holds.
+        if [ "$package" = react-native-storybook ]; then
+          files+=(src/__tests__/sharedPlayer.test.ts)
+        fi
         ;;
     esac
   done

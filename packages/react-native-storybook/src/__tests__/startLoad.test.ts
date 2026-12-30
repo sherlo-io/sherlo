@@ -9,12 +9,14 @@ import { describe, expect, it } from 'vitest';
 import { importedModules } from './importedModules';
 
 const SRC = path.join(__dirname, '..');
-const EXTENSIONS = ['', '.ts', '.tsx', '/index.ts', '/index.tsx', '.js', '.json'];
+const sdkPackage = JSON.parse(fs.readFileSync(path.join(SRC, '..', 'package.json'), 'utf8'));
+const EXTENSIONS = ['', '.ts', '.tsx', '/index.ts', '/index.tsx', '.js', '/index.js', '.json'];
 
 describe('what an app loads', () => {
   it("the SDK's entry reaches exactly these files and packages", () => {
     expect(reachedFrom('index.ts')).toEqual({
       files: [
+        '../mocking-engine/index.js',
         'SherloModule.ts',
         'appMetadata/index.ts',
         'bundledScenes.ts',
@@ -46,39 +48,17 @@ describe('what an app loads', () => {
         'isRunningVisualTests.ts',
         'isStorybookMode/index.ts',
         'loggedErrors/index.ts',
-        'mocking/activateStoryMocks.ts',
-        'mocking/clock.ts',
-        'mocking/createMockable.ts',
-        'mocking/declaredImports.ts',
-        'mocking/denyList.ts',
-        'mocking/graphqlAnswerCheck.ts',
-        'mocking/graphqlQueryText.ts',
+        'mocking/engine.ts',
         'mocking/index.ts',
-        'mocking/mergeDefinitions.ts',
         'mocking/mergeMocks.ts',
-        'mocking/mockDeclaration.ts',
-        'mocking/network.ts',
-        'mocking/networkDeclaration.ts',
-        'mocking/networkFetch.ts',
-        'mocking/networkNative.ts',
-        'mocking/networkRequestText.ts',
-        'mocking/networkRules.ts',
-        'mocking/networkSocket.ts',
-        'mocking/networkXhr.ts',
-        'mocking/overlay.ts',
-        'mocking/refusedRequest.ts',
-        'mocking/registry.ts',
-        'mocking/requestsInFlight.ts',
-        'mocking/startState.ts',
-        'mocking/stillReal.ts',
         'mocking/storyMocksOf.ts',
-        'mocking/types.ts',
         'mocking/unusedFakeLine.ts',
         'nativeRecording/index.ts',
         'nativeTouch/index.ts',
         'neverSettled/index.ts',
         'openStorybook.ts',
         'playSteps/index.ts',
+        'playSteps/touch.ts',
         'publicCalls.ts',
         'reachedScreen/index.ts',
         'runnerWalk/index.ts',
@@ -103,14 +83,12 @@ describe('what an app loads', () => {
         'visibleViews/index.ts',
       ],
       packages: [
-        'base-64',
         'expo-constants',
         'react-native',
         'react-native-safe-area-context',
         'react-native/Libraries/Components/TextInput/AndroidTextInputNativeComponent',
         'react-native/Libraries/Components/TextInput/RCTMultilineTextInputNativeComponent',
         'react-native/Libraries/Components/TextInput/RCTSingelineTextInputNativeComponent',
-        'utf8',
       ],
     });
   });
@@ -118,6 +96,7 @@ describe('what an app loads', () => {
   it("Storybook's entry reaches exactly these files and packages", () => {
     expect(reachedFrom('getStorybook/index.ts')).toEqual({
       files: [
+        '../mocking-engine/index.js',
         'SherloModule.ts',
         'appMetadata/index.ts',
         'bundledScenes.ts',
@@ -166,33 +145,10 @@ describe('what an app loads', () => {
         'localScroll/index.ts',
         'loggedErrors/index.ts',
         'metadata/index.tsx',
-        'mocking/activateStoryMocks.ts',
-        'mocking/clock.ts',
-        'mocking/createMockable.ts',
-        'mocking/declaredImports.ts',
-        'mocking/denyList.ts',
-        'mocking/graphqlAnswerCheck.ts',
-        'mocking/graphqlQueryText.ts',
+        'mocking/engine.ts',
         'mocking/index.ts',
-        'mocking/mergeDefinitions.ts',
         'mocking/mergeMocks.ts',
-        'mocking/mockDeclaration.ts',
-        'mocking/network.ts',
-        'mocking/networkDeclaration.ts',
-        'mocking/networkFetch.ts',
-        'mocking/networkNative.ts',
-        'mocking/networkRequestText.ts',
-        'mocking/networkRules.ts',
-        'mocking/networkSocket.ts',
-        'mocking/networkXhr.ts',
-        'mocking/overlay.ts',
-        'mocking/refusedRequest.ts',
-        'mocking/registry.ts',
-        'mocking/requestsInFlight.ts',
-        'mocking/startState.ts',
-        'mocking/stillReal.ts',
         'mocking/storyMocksOf.ts',
-        'mocking/types.ts',
         'mocking/unusedFakeLine.ts',
         'nativeRecording/index.ts',
         'nativeTouch/index.ts',
@@ -200,6 +156,7 @@ describe('what an app loads', () => {
         'normalizeStack/index.ts',
         'openStoryChannel.ts',
         'playSteps/index.ts',
+        'playSteps/touch.ts',
         'reachedScreen/index.ts',
         'reloadAfterEdit/index.ts',
         'runnerWalk/index.ts',
@@ -225,7 +182,6 @@ describe('what an app loads', () => {
       ],
       packages: [
         '@storybook/react-native-theming',
-        'base-64',
         'deepmerge',
         'expo-constants',
         'expo-splash-screen',
@@ -238,7 +194,6 @@ describe('what an app loads', () => {
         'react-native/Libraries/Components/TextInput/AndroidTextInputNativeComponent',
         'react-native/Libraries/Components/TextInput/RCTMultilineTextInputNativeComponent',
         'react-native/Libraries/Components/TextInput/RCTSingelineTextInputNativeComponent',
-        'utf8',
       ],
     });
   });
@@ -250,6 +205,20 @@ describe('what an app loads', () => {
 
     expect(screens).toEqual([]);
   });
+
+  it("'.' and './mocking' load the same engine file", () => {
+    // Two engines would keep two registries: a mock declared in one would never reach the other.
+    for (const [subpath, entry] of [
+      ['.', 'index.ts'],
+      ['./mocking', 'mockingEntry.ts'],
+    ]) {
+      const compiled = `./dist/${entry.replace(/\.ts$/, '.js')}`;
+      expect(sdkPackage.exports[subpath]['react-native'], subpath).toBe(compiled);
+
+      const engines = reachedFrom(entry).files.filter((file) => file.includes('mocking-engine'));
+      expect(engines, subpath).toEqual(['../mocking-engine/index.js']);
+    }
+  });
 });
 
 function reachedFrom(entry: string): { files: string[]; packages: string[] } {
@@ -258,7 +227,7 @@ function reachedFrom(entry: string): { files: string[]; packages: string[] } {
 
   // A Set's iteration also visits what is added to it on the way.
   for (const file of files) {
-    if (!/\.tsx?$/.test(file)) {
+    if (!/\.(tsx?|js)$/.test(file)) {
       continue;
     }
 

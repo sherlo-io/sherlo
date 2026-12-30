@@ -15,9 +15,9 @@
  * precedence mergeStoryMocks keeps.
  */
 import { readStorybookFacts } from '../storybook';
+import type { MockDeclaration, StoryMocks } from '../interface';
 import type { StorybookAnnotations } from '../sealedCore';
 import { mergeStoryMocks } from './mergeMocks';
-import type { StoryMocks } from './mockDeclaration';
 
 type StoryLevelParameters = { parameters?: Record<string, any> };
 
@@ -28,7 +28,10 @@ type StoryLevelParameters = { parameters?: Record<string, any> };
  * reaching nothing. A story its index does not hold has none, and a story whose file is not among
  * the story files has no own part.
  */
-export function storyMockLevelsOf(storyId: string): { project: StoryMocks; own?: StoryMocks } {
+export function storyMockLevelsOf(storyId: string): {
+  project: StoryMocks;
+  own?: MockDeclaration[];
+} {
   const facts = readStorybookFacts();
   const indexEntry = facts?.storyIndex[storyId];
   if (!facts || !indexEntry) return { project: {} };

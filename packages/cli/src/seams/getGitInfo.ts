@@ -85,8 +85,10 @@ const ANCESTOR_LIMIT = 200;
  * What a test run itself writes in the project before git is asked, as git's own patterns: the
  * `.sherlo/` folder and the story list Storybook generates on every bundle. They never make the
  * tree dirty: a dirty test gives no baseline, so the approvals of a project's first test were lost.
+ * The scenes in `.sherlo/scenes/` are the project's own, and are asked about on their own.
  */
 const WRITTEN_BY_THE_RUN = [`**/${SHERLO_TEMP_DIRECTORY}/**`, '**/storybook.requires.*'];
+const PROJECT_SCENES = `**/${SHERLO_TEMP_DIRECTORY}/scenes/**`;
 
 // ---------------------------------------------------------------------------
 // Internal helpers
@@ -363,7 +365,7 @@ async function getAdditionalGitInfo(
 
     safe(async () => {
       const status = await runShellCommand({
-        command: `git status --porcelain -- ":/" ${WRITTEN_BY_THE_RUN.map((files) => `":(top,exclude,glob)${files}"`).join(' ')}`,
+        command: `git status --porcelain -- ":/" ${WRITTEN_BY_THE_RUN.map((files) => `":(top,exclude,glob)${files}"`).join(' ')} && git status --porcelain -- ":(top,glob)${PROJECT_SCENES}"`,
         projectRoot,
       });
       additional.isDirty = status.trim().length > 0;

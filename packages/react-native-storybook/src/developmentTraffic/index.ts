@@ -2,7 +2,7 @@
  * THE APP'S OWN DEVELOPMENT TRAFFIC - the connections a debug app opens itself, which are never a
  * screen's requests: loopback on the bundler's port, or on React DevTools' port. This file has no
  * React Native import, so the CLI reads the same names as the app (bundlerOrigin.ts uses them for
- * the socket hold; Android's SherloRequestKind.java names the same port).
+ * the socket hold; the mocking engine lets the same port through on Android).
  */
 
 /** The names this machine goes by: itself, and the Android emulator's address for its host. */

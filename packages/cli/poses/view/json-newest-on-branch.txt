@@ -1,0 +1,15 @@
+{
+  "runStatus": "finished",
+  "buildIndex": 7,
+  "newest": {
+    "branch": "feature/checkout",
+    "url": "https://<WEB_APP_HOST>/build?t=<TEAM_ID>&p=7&b=<BUILD_ID>
+  },
+  "commit": {
+    "sha": "<COMMIT_SHA>",
+    "branch": "feature/checkout",
+    "dirty": false
+  }
+}
+
+[exit 0]

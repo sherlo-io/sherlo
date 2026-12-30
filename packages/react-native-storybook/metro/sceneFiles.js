@@ -8,14 +8,15 @@
 // `scenes({ scenes: { Conversation: {...}, Empty: {...} } })`, and each key of the inner object is
 // one scene. The build lists every scene with an id of the file's name and the scene's name
 // (`chat--conversation`), the way Storybook ids a story. Nothing is evaluated and no Storybook is
-// read: the file is parsed shallowly, as mockScan.js parses a story.
+// read: the file is parsed shallowly, as the mock scan parses a story.
 
 var fs = require('fs');
 var path = require('path');
 
+var mockingHelpers = require('@sherlo-io/mocking/bundler/helpers');
+
 var givenReader = require('./givenReader');
 var refuseWrongInputs = require('./sceneInputs').refuseWrongInputs;
-var mockScan = require('./mockScan');
 var sourceFiles = require('./sourceFiles');
 var toRelativePath = require('./projectPaths').toRelativePath;
 // The same rule that turns a story's title into the first part of its id.
@@ -103,10 +104,10 @@ function refuseOldKeys(fileName, object, where) {
 // Calls `visit(name, sceneValue, definition)` for each scene one file's source declares, in order:
 // the scene's key, its value node and the object the file handed to `scenes()`.
 function eachSceneOf(fileName, source, visit) {
-  var ast = mockScan.parseScanTarget(source);
+  var ast = mockingHelpers.parseScanTarget(source);
   if (!ast) return;
 
-  mockScan.walkNodes(ast.program || ast, function (node) {
+  mockingHelpers.walkNodes(ast.program || ast, function (node) {
     if (!isScenesCall(node)) return;
     var definition = (node.arguments || [])[0];
     if (!definition || definition.type !== 'ObjectExpression') return;
@@ -197,13 +198,21 @@ function scenesOfSource(fileName, source) {
 
 /**
  * Absolute paths of every scene file under `projectRoot`, skipping the folders no first-party
- * source sits in. An unreadable folder is skipped, never an error.
+ * source sits in. An unreadable folder is skipped, never an error. In a `.sherlo` folder only
+ * `scenes` holds sources: the other folders hold a run's own output (captures, builds, bundles).
  *
  * @param {string} projectRoot
  * @returns {string[]}
  */
 function findSceneFiles(projectRoot) {
-  return mockScan.findFiles(projectRoot, sourceFiles.isSceneFile).sort();
+  return mockingHelpers
+    .findFiles(projectRoot, function (filePath) {
+      var folders = path.relative(projectRoot, filePath).split(path.sep);
+      var sherloFolder = folders.lastIndexOf('.sherlo');
+      if (sherloFolder !== -1 && folders[sherloFolder + 1] !== 'scenes') return false;
+      return sourceFiles.isSceneFile(filePath);
+    })
+    .sort();
 }
 
 /**

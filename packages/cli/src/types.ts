@@ -32,6 +32,7 @@ import {
   TEST_COMMAND,
   TEST_EAS_CLOUD_BUILD_COMMAND,
   VIEW_COMMAND,
+  BRANCH_OPTION,
   WAIT_FOR_EAS_BUILD_OPTION,
   WAIT_OPTION,
   WAIT_TIMEOUT_OPTION,
@@ -137,11 +138,13 @@ type CommandOptions = {
     [EMIT_BUNDLE_DIR_OPTION]?: string;
   };
   /**
-   * `sherlo view` takes its build as a POSITIONAL argument (see commands/view). Its own option is
-   * `--json`, the whole record for a program to read; everything else it accepts - the
-   * config, `--wait`, `--wait-timeout` - is common to every command.
+   * `sherlo view` takes its build as a POSITIONAL argument (see commands/view). Its own options are
+   * `--branch`, which picks the newest test of a branch, and `--json`, the whole record for a
+   * program to read; everything else it accepts - the config, `--wait`, `--wait-timeout` - is
+   * common to every command.
    */
   [VIEW_COMMAND]: {
+    [BRANCH_OPTION]?: string;
     [JSON_OPTION]?: boolean;
   };
   /** `sherlo review` takes its test as a POSITIONAL argument (see commands/review). */

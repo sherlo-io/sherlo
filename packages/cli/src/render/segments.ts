@@ -354,6 +354,8 @@ export type TranscriptSegment =
    * ---------------------------------------------------------------------- */
   /** `Test 7 · finished` - the line `sherlo view` opens with. */
   | { kind: 'build-view-header'; buildIndex: number; runStatus: string }
+  /** `Newest test on branch main: Test 12` - which test a `view` given no number picked. */
+  | { kind: 'build-view-newest'; buildIndex: number; branch: string | null; askedByBranch: boolean }
   /** `5 approved · 0 reported · 0 unreviewed · 39 no changes` - the review tally. */
   | {
       kind: 'build-view-tally';

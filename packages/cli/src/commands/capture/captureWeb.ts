@@ -9,7 +9,9 @@ import {
   DISCOVER_OPTION,
   JSON_OPTION,
   LIST_OPTION,
+  LOGS_OPTION,
   PNG_OPTION,
+  PORT_OPTION,
   SCENE_OPTION,
   TREE_OPTION,
 } from '../../constants';
@@ -25,6 +27,7 @@ import {
   type WebRecord,
 } from '../../seams';
 import { outcomeOf, renderWebCaptureDetails, type SceneOutcome } from '../../render';
+import refuseInBrowser from '../shared/refuseInBrowser';
 import { keepRecord, openCapture } from './runScene';
 import type { CaptureOptions } from './captureOptions';
 
@@ -32,6 +35,11 @@ export async function captureWeb(web: WebPackage, passedOptions: CaptureOptions)
   if (passedOptions[DISCOVER_OPTION]) {
     throwError({ message: `\`--${DISCOVER_OPTION}\` is not available for a web scene.` });
   }
+  refuseInBrowser({
+    [`\`--${LOGS_OPTION}\``]: passedOptions[LOGS_OPTION],
+    [`\`--${PORT_OPTION}\``]: passedOptions[PORT_OPTION],
+  });
+
   if (passedOptions[LIST_OPTION]) {
     const ids = await sceneIds(web);
     process.stdout.write(
@@ -41,9 +49,20 @@ export async function captureWeb(web: WebPackage, passedOptions: CaptureOptions)
     );
     return;
   }
+
+  const sceneId = passedOptions[SCENE_OPTION];
+  if (!sceneId && !passedOptions[ALL_SCENES_OPTION]) {
+    throwError({
+      message:
+        `\`npx sherlo capture\` needs the scene to capture: \`--${SCENE_OPTION} <id>\`.\n` +
+        '\n' +
+        `  \`npx sherlo capture --${LIST_OPTION}\` lists them.`,
+    });
+  }
+
   try {
-    if (passedOptions[ALL_SCENES_OPTION]) await captureAll(web, passedOptions);
-    else await captureOne(web, passedOptions[SCENE_OPTION]!, passedOptions);
+    if (sceneId) await captureOne(web, sceneId, passedOptions);
+    else await captureAll(web, passedOptions);
   } finally {
     await web.closeBrowser();
   }

@@ -4,14 +4,15 @@ var fs = require('fs');
 var path = require('path');
 var crypto = require('crypto');
 
+var withMocking = require('@sherlo-io/mocking/bundler').withMocking;
+
 var getBabelParser = require('./babelParser');
-var mockShims = require('./mockShims');
+var DECLARING_PACKAGES = require('./mockSpecifierTransformer').DECLARING_PACKAGES;
 var writeMockSpecifierTransformer =
   require('./mockSpecifierTransformer').writeMockSpecifierTransformer;
 var sherloLine = require('./sherloLine');
 var watchBuildErrors = require('./bundleBuildFailure').watchBuildErrors;
 var storyTitleReader = require('./storyTitleReader');
-var stillReal = require('./stillReal');
 var stableStringify = require('./stableStringify');
 var readSceneIds = require('./sceneFiles').readSceneIds;
 var findSceneFiles = require('./sceneFiles').findSceneFiles;
@@ -711,7 +712,8 @@ function emitModuleManifestSidecar(graph, projectRoot, cacheDir, entryPoint) {
 
 /**
  * Returns Metro's built-in default serializer (baseJSBundle + bundleToString).
- * Used when there is no pre-existing customSerializer to delegate to.
+ * Used for the module manifest when neither the project nor the mocks set a customSerializer:
+ * Storybook turned off, and no package mocked.
  * Returns null if Metro internals cannot be resolved (non-fatal, just skip wrapping).
  */
 function getMetroDefaultSerializer() {
@@ -955,87 +957,61 @@ function applySherloTransforms(result, opts, incoming) {
   // Creates cacheDir too.
   generateWrapper(wrapperPath, readFileTitles(projectRoot, opts));
 
+  var baseResult = result || {};
+  var storybookIsOff = Boolean(opts && opts.enabled === false);
+
   // ---- Module Mocking ----
   // Installed for every project, with no option to name: the scan reads the modules the
-  // project's stories declare, one shim is emitted per module, and the resolver redirects
-  // those imports to their shims. A project that declares none gets no shim, no resolver
-  // redirect and no mocks directory, so it pays nothing - and the `./mocking` runtime stays
-  // unreachable from its bundle. This is INDEPENDENT of `opts.enabled`, which gates the
-  // storybook-disabled polyfill path below and must not influence mocking either way.
-  var mockSetup = mockShims.setupMocks({
+  // project's stories declare, one stand-in is written per module, and the resolver redirects
+  // those imports to their stand-ins. A project that declares none gets no stand-in, no redirect
+  // and no mocks directory, so it pays nothing - and the `./mocking` runtime stays unreachable
+  // from its bundle. The stand-ins are INDEPENDENT of `opts.enabled`; with Storybook off only the
+  // early scripts and the list of the app's modules a capture watches are left out, because no
+  // capture reads them.
+  // Everything below is laid over this config, so its steps run inside Sherlo's own. Its watcher is
+  // handed over to metro/polyfill.js, which must come right after it (callerTakesWatcher).
+  var withMocks = withMocking(baseResult, {
+    enabled: true,
+    standInsOnly: storybookIsOff,
     projectRoot: projectRoot,
-    cacheDir: cacheDir,
     mockModules: opts && opts.mockModules,
-    metroConfig: result,
+    declaringPackages: DECLARING_PACKAGES,
+    engineImportPath: '@sherlo/react-native-storybook/mocking',
+    callerTakesWatcher: true,
   });
-  var mocksDir = mockSetup.mocksDir;
-  var mockedPathToShim = mockSetup.mockedPathToShim;
 
-  // True when a module path lives inside the emitted mocks directory. Requests
-  // originating from a shim must NEVER be redirected back into a shim, otherwise
-  // the shim's own require(real) would loop onto itself.
-  function isShimPath(absPath) {
-    return mockShims.isInsideFolder(absPath, mocksDir);
-  }
-
-  var delegateResolve = resolveThroughConfig(result);
+  var resolveUnmocked = resolveThroughConfig(baseResult);
+  var resolveMocked = resolveThroughConfig(withMocks);
 
   function resolveRequest(context, moduleName, platform) {
     // The SDK runs on a phone's native side, which a web bundle does not have. Expo also makes a web
     // bundle inside a phone's release build, to list the routes of an app with a web server, and
     // runs it in Node: the real SDK there would end the whole build.
     if (platform === 'web') {
-      return delegateResolve(context, withStandInForSdk(moduleName), platform);
+      return resolveUnmocked(context, withStandInForSdk(moduleName), platform);
     }
 
     if (context.originModulePath === wrapperPath) {
-      return delegateResolve(context, moduleName, platform);
+      return resolveUnmocked(context, moduleName, platform);
     }
 
     if (moduleName === '@storybook/react-native') {
       return { type: 'sourceFile', filePath: wrapperPath };
     }
 
-    var resolution = delegateResolve(context, moduleName, platform);
-
-    // Delegate-first mock redirect: once the real request has resolved, redirect
-    // to the shim when the resolved absolute path belongs to a mocked module and
-    // the importer is not itself a shim, which must reach the real module it wraps.
-    if (
-      mockedPathToShim.size > 0 &&
-      resolution &&
-      resolution.type === 'sourceFile' &&
-      resolution.filePath &&
-      !isShimPath(context.originModulePath)
-    ) {
-      var shimPath = mockShims.shimForRequest(mockSetup, moduleName, resolution.filePath);
-      if (shimPath && shimPath !== resolution.filePath) {
-        return { type: 'sourceFile', filePath: shimPath };
-      }
-    }
-
-    return resolution;
+    return resolveMocked(context, moduleName, platform);
   }
 
-  var polyfillPath = path.join(__dirname, 'polyfill.js');
-  var sherloPolyfills =
-    opts && opts.enabled === false
-      ? [writeDisabledFlagPolyfill(cacheDir)] // minimal only
-      : [polyfillPath]; // full polyfill for enabled: true
-  // What the mock scan saw, for the run-time check that fails a story whose mock did not take
-  // effect (src/mocking/declaredImports.ts).
-  if (!(opts && opts.enabled === false) && mockSetup.declaredImportsPolyfill) {
-    sherloPolyfills.unshift(mockSetup.declaredImportsPolyfill);
-  }
+  var sherloPolyfill = storybookIsOff
+    ? writeDisabledFlagPolyfill(cacheDir) // minimal only
+    : path.join(__dirname, 'polyfill.js');
 
-  var existingGetPolyfills =
-    result && result.serializer && typeof result.serializer.getPolyfills === 'function'
-      ? result.serializer.getPolyfills
-      : null;
+  var getPolyfillsBefore = withMocks.serializer && withMocks.serializer.getPolyfills;
 
+  // Sherlo's own polyfill comes last: it takes the watcher the script before it left on a global.
   function getPolyfills(ctx) {
-    var base = existingGetPolyfills ? existingGetPolyfills(ctx) : [];
-    return base.concat(sherloPolyfills);
+    var base = getPolyfillsBefore ? getPolyfillsBefore(ctx) : [];
+    return base.concat([sherloPolyfill]);
   }
 
   // ---- Diff Scope module manifest sidecar ----
@@ -1049,27 +1025,18 @@ function applySherloTransforms(result, opts, incoming) {
     process.env.SHERLO_MODULE_MANIFEST === '1' || fs.existsSync(handOverFilePath(projectRoot));
 
   // Off the bundling path the manifest is never emitted, so there is nothing for
-  // the serializer wrapper to do. Skip installing it entirely - Sherlo does not
-  // touch the user's result.serializer.customSerializer slot and never forces
-  // Metro's default serializer to load. We only wrap (or install) a serializer
-  // when moduleManifestEnabled is true and we can safely delegate to something:
-  // the user's existing customSerializer if present, else Metro's default; if
-  // that also fails to load we skip the wrapper rather than risk corrupting the
-  // bundle (bail-open).
+  // this wrapper to do, and the serializer the config has stays as it is. We only
+  // wrap (or install) a serializer when moduleManifestEnabled is true and we can
+  // safely delegate to something: the config's customSerializer if present, else
+  // Metro's default; if that also fails to load we skip the wrapper rather than
+  // risk corrupting the bundle (bail-open).
   var sherloCustomSerializer = null;
-  // A project that mocks a bare package needs the wrapper too: the end of the bundle is where a
-  // mock that no import reached gets reported.
-  // The list of the app's own modules a capture watches (stillReal.js): only a served bundle has it.
-  var stillRealList =
-    opts && opts.enabled === false
-      ? null
-      : stillReal.listForServedBundles(projectRoot, mockSetup.mockedModuleKeys);
-  if (moduleManifestEnabled || mockSetup.bareKeyShims.size > 0 || stillRealList) {
-    var existingCustomSerializer =
-      result && result.serializer && typeof result.serializer.customSerializer === 'function'
-        ? result.serializer.customSerializer
-        : null;
-    var delegateSerializer = existingCustomSerializer || getMetroDefaultSerializer();
+  if (moduleManifestEnabled) {
+    var customSerializerBefore = withMocks.serializer && withMocks.serializer.customSerializer;
+    var delegateSerializer =
+      typeof customSerializerBefore === 'function'
+        ? customSerializerBefore
+        : getMetroDefaultSerializer();
 
     if (delegateSerializer) {
       sherloCustomSerializer = function sherloSerializer(entryPoint, preModules, graph, options) {
@@ -1079,15 +1046,11 @@ function applySherloTransforms(result, opts, incoming) {
           return delegateSerializer(entryPoint, preModules, graph, options);
         }
         // Emit the manifest as a pure side-effect; never affects bundle output.
-        if (moduleManifestEnabled) {
-          var serializerProjectRoot = (options && options.projectRoot) || projectRoot;
-          emitModuleManifestSidecar(graph, serializerProjectRoot, cacheDir, entryPoint);
-        }
-        mockShims.warnUnreachedMocks(mockSetup);
+        var serializerProjectRoot = (options && options.projectRoot) || projectRoot;
+        emitModuleManifestSidecar(graph, serializerProjectRoot, cacheDir, entryPoint);
         // Delegate to the original serializer and return its output unchanged.
         return delegateSerializer(entryPoint, preModules, graph, options);
       };
-      if (stillRealList) sherloCustomSerializer = stillRealList.wrap(sherloCustomSerializer);
     }
   }
 
@@ -1098,19 +1061,16 @@ function applySherloTransforms(result, opts, incoming) {
   // never adds anything for it to be there.
   var bundlerLine = mountTheLineOnTheBundler(projectRoot, opts);
 
-  var existingEnhanceMiddleware =
-    result && result.server && typeof result.server.enhanceMiddleware === 'function'
-      ? result.server.enhanceMiddleware
-      : null;
+  var enhanceMiddlewareBefore = withMocks.server && withMocks.server.enhanceMiddleware;
 
   function enhanceMiddleware(metroMiddleware, metroServer) {
     bundlerLine.followMetro(metroServer);
-    var enhanced = existingEnhanceMiddleware
-      ? existingEnhanceMiddleware(metroMiddleware, metroServer)
-      : metroMiddleware;
+    var enhanced =
+      typeof enhanceMiddlewareBefore === 'function'
+        ? enhanceMiddlewareBefore(metroMiddleware, metroServer)
+        : metroMiddleware;
 
     return function sherloMiddleware(request, response, next) {
-      if (stillRealList) stillRealList.bundlerServes();
       // Sherlo's address first, everything else untouched behind it.
       return bundlerLine.middleware(request, response, function () {
         return enhanced(request, response, next);
@@ -1118,9 +1078,7 @@ function applySherloTransforms(result, opts, incoming) {
     };
   }
 
-  var baseResult = result || {};
-
-  var serializer = Object.assign({}, baseResult.serializer, {
+  var serializer = Object.assign({}, withMocks.serializer, {
     getPolyfills: getPolyfills,
   });
   if (sherloCustomSerializer) {
@@ -1130,7 +1088,7 @@ function applySherloTransforms(result, opts, incoming) {
   // Metro's reporter, when the config has one, goes on as it was, and the line hears each build's end.
   var watchedReporter = bundlerLine.watchReporter(baseResult.reporter);
 
-  return Object.assign({}, baseResult, watchedReporter ? { reporter: watchedReporter } : {}, {
+  return Object.assign({}, withMocks, watchedReporter ? { reporter: watchedReporter } : {}, {
     // unstable_allowRequireContext: sb8/sb9 withStorybook(enabled:false) omits this flag, but
     // storybook.requires.ts still uses require.context(). Without this, Metro 0.81.x embeds a
     // throwing stub for r.context, crashing the app before any Sherlo error handling fires.
@@ -1146,10 +1104,10 @@ function applySherloTransforms(result, opts, incoming) {
           : baseResult
       ),
     }),
-    resolver: Object.assign({}, baseResult.resolver, {
+    resolver: Object.assign({}, withMocks.resolver, {
       resolveRequest: resolveRequest,
     }),
-    server: Object.assign({}, baseResult.server, {
+    server: Object.assign({}, withMocks.server, {
       enhanceMiddleware: enhanceMiddleware,
     }),
     serializer: serializer,
@@ -1350,4 +1308,3 @@ module.exports.generateWrapper = generateWrapper;
 module.exports.aStoryOrSceneFileChangedSince = aStoryOrSceneFileChangedSince;
 module.exports.resolveThroughConfig = resolveThroughConfig;
 module.exports.withStandInForSdk = withStandInForSdk;
-module.exports.isInsideFolder = mockShims.isInsideFolder;

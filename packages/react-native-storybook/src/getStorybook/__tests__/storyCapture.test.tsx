@@ -12,6 +12,7 @@ import {
   __resetPhone,
   __setPhone,
 } from '../../__tests__/__mocks__/react-native';
+import { storyRunsOf } from '../../__tests__/mocking/storyRuns';
 
 vi.mock('react-native', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -68,9 +69,11 @@ async function appStarting(
   }
   // The package's entry, which every app imports first: it opens the line.
   await import('../..');
+  const mocking = await import('../../mocking');
   return {
     ...(await import('..')),
-    ...(await import('../../mocking')),
+    ...mocking,
+    ...storyRunsOf(mocking),
     ...(await import('../../runnerWalk')),
     ...(await import('../../componentNames')),
     ...(await import('../../coreLoading')),
@@ -230,8 +233,8 @@ it('each capture starts from fresh app state', async () => {
 it('leaving Storybook mode gives the real modules back', async () => {
   const app = await appStarting('storybook');
   const storybook = aStorybook(() => app.sherloAnnotation);
-  const mockable = app.createMockable('pkg/left-behind', { label: 'real' });
-  app.activateStoryMocks({ 'pkg/left-behind': { label: 'mocked' } });
+  const mockable = app.standIn('pkg/left-behind', { label: 'real' });
+  app.activate({ 'pkg/left-behind': { label: 'mocked' } });
 
   const screen = mount(app.default(storybook.view));
   await vi.waitFor(() => expect(storybook.getStorybookUI).toHaveBeenCalled());
@@ -272,8 +275,8 @@ it('a runner drives only without a bundler, and mocks are cleared even when capt
     const app = await appStarting('testing', { bundler });
     const storybook = aStorybook(() => app.sherloAnnotation);
     const Entry = app.default(storybook.view);
-    const mockable = app.createMockable('pkg/walked', { label: 'real' });
-    app.activateStoryMocks({ 'pkg/walked': { label: 'mocked' } });
+    const mockable = app.standIn('pkg/walked', { label: 'real' });
+    app.activate({ 'pkg/walked': { label: 'mocked' } });
     const seenByTheWalk: string[] = [];
     theCore().testStory = vi.fn(async (story: any) => {
       seenByTheWalk.push(mockable.label);
@@ -296,8 +299,8 @@ it('a runner drives only without a bundler, and mocks are cleared even when capt
   }
 
   const app = await appStarting('testing');
-  const mockable = app.createMockable('pkg/thrown', { label: 'real' });
-  app.activateStoryMocks({ 'pkg/thrown': { label: 'mocked' } });
+  const mockable = app.standIn('pkg/thrown', { label: 'real' });
+  app.activate({ 'pkg/thrown': { label: 'mocked' } });
   app.getSealedCore()!.testStory = async () => {
     throw new Error('the walk failed');
   };

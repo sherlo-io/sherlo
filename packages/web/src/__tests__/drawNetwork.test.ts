@@ -1,5 +1,5 @@
 import { createSocket, type Socket } from 'node:dgram';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { createServer, type Server } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -134,6 +134,18 @@ it('opens a route with no file on index.html, and still fails a fetch of one', a
     target: 'desktop',
   });
   expect(error?.message).toBe('no mock answers GET https://site.test/api/items');
+});
+
+it('reads a page a scene makes itself as the text it is, with no charset named in it', async () => {
+  await mkdir(join(siteDir, '__sherlo'));
+  await writeFile(join(siteDir, '__sherlo/0.html'), '<h1>Zażółć gęślą</h1>');
+  const scene = { id: 'own', name: 'Path/Own', open: '/__sherlo/0.html', mocks: [], play: [] };
+  const { error } = await drawWebScene(browser, {
+    siteDir,
+    scene: { ...scene, ready: { text: 'Zażółć gęślą' } },
+    target: 'desktop',
+  });
+  expect(error).toBeUndefined();
 });
 
 it('fails the scene, not the run, on a path no file can have', async () => {
