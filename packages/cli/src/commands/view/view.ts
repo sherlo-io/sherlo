@@ -59,7 +59,12 @@ import {
   type StoriesOfDiffScopeByPlatform,
 } from './readStoriesDiffScope';
 import { readBuildReview, type BuildReviewRead } from './readBuildReview';
-import { emit, printTheLogoInATerminal, takesBrowserRoad } from '../../seams';
+import {
+  emit,
+  printTheLogoInATerminal,
+  refuseWebAppOffTheBrowserRoad,
+  takesBrowserRoad,
+} from '../../seams';
 import { Options } from '../../types';
 import { refuseRejectedLogin } from '../shared';
 import { endAfterTheWait } from '../test/closeTheRun';
@@ -78,6 +83,7 @@ async function view(
   // A web project's config names no devices, exactly as on `sherlo test` (../test/webRun).
   const { projectRoot, config } = getOptionsWithDefaults(passedOptions);
   const isWeb = await takesBrowserRoad(projectRoot, resolveConfigPath({ projectRoot, config }));
+  if (!isWeb) refuseWebAppOffTheBrowserRoad(projectRoot);
 
   const commandParams = await getValidatedCommandParams({
     command: THIS_COMMAND,

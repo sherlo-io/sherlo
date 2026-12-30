@@ -28,7 +28,7 @@
  * belongs to this project and is not stale.
  */
 import { throwError } from '../../helpers';
-import { takesBrowserRoad } from '../../seams';
+import { refuseWebAppOffTheBrowserRoad, takesBrowserRoad } from '../../seams';
 import { Options } from '../../types';
 import resolveConfigPath from '../shared/getValidatedCommandParams/getNormalizedConfig/resolveConfigPath';
 import getOptionsWithDefaults from '../shared/getValidatedCommandParams/getOptionsWithDefaults';
@@ -45,6 +45,7 @@ async function test(passedOptions: Options<THIS_COMMAND>): Promise<{ url: string
   if (await takesBrowserRoad(projectRoot, resolveConfigPath({ projectRoot, config }))) {
     return webRun(passedOptions);
   }
+  refuseWebAppOffTheBrowserRoad(projectRoot);
 
   // A `--platform` job whose config tests nothing on that platform ends here, green, before any
   // road: it joins no run, so the other job's run never waits for it (./platformNotInConfig).

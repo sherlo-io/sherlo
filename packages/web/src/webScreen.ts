@@ -1,7 +1,7 @@
 // The browser of a local capture, and the screen of a scene whose given parts serve its address.
 import { createRequire } from 'node:module';
-import { type Browser, chromium } from 'playwright-core';
-import { WEB_DEVICES, type WebTarget } from './drawWebScene.js';
+import { type Browser, chromium, type Request } from 'playwright-core';
+import { BROWSER_SETTINGS, WEB_DEVICES, type WebTarget } from './drawWebScene.js';
 import { pageScreen, type Screen } from './pageScreen.js';
 
 export type WebDevice = {
@@ -52,23 +52,29 @@ export async function closeBrowser(): Promise<void> {
 export async function openScreen(browser: Browser, address: string): Promise<Screen> {
   const { host } = new URL(address);
   const context = await browser.newContext({
-    viewport: WEB_DEVICES.desktop.viewport,
-    deviceScaleFactor: WEB_DEVICES.desktop.deviceScaleFactor,
-    locale: 'en-US',
-    timezoneId: 'UTC',
-    colorScheme: 'light',
-    reducedMotion: 'reduce',
+    ...WEB_DEVICES.desktop,
+    ...BROWSER_SETTINGS,
+    // Routes do not see everything a page sends (a redirect, a worker's WebSocket): what goes to
+    // another host goes to a proxy that is not there. The last rule wins, so the host comes last.
+    proxy: { server: 'http://127.0.0.1:1', bypass: `<-loopback>,${host}` },
   });
 
-  let fault: string | undefined;
-  context.on('request', (request) => {
+  const faultOf = (request: Request): string | undefined => {
     const url = new URL(request.url());
-    if (!/^https?:$/.test(url.protocol)) return;
-    if (url.host !== host) {
-      fault ??= `the page asked a host that is not the address's: ${url.host}`;
-    } else if (request.method() !== 'GET') {
-      fault ??= `the page sent a request that is not GET: ${request.method()} ${url.pathname}`;
-    }
+    if (!/^https?:$/.test(url.protocol)) return undefined;
+    if (url.host !== host) return `the page asked a host that is not the address's: ${url.host}`;
+    if (['GET', 'HEAD'].includes(request.method())) return undefined;
+    return `the page sent a request that is not GET: ${request.method()} ${url.pathname}`;
+  };
+  let fault: string | undefined;
+  // Told here, not in the route: a redirect never gets there.
+  context.on('request', (request) => {
+    fault ??= faultOf(request);
+  });
+  await context.route('**/*', (route) => {
+    const sent = faultOf(route.request()) ? route.abort() : route.continue();
+    // The context can close while the request is held.
+    return sent.catch(() => {});
   });
 
   await context.newPage();

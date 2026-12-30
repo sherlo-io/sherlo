@@ -45,6 +45,16 @@ describe('setting up a web app', () => {
     expect(await isWebOnlyApp()).toBe(webOnly);
   });
 
+  it('stops on a CI credential alone: setup needs a saved login', async () => {
+    app({ '@sherlo/web': '*' });
+    world.savedLogins({});
+    process.env.SHERLO_TOKEN = 'a-project-token';
+
+    await expect(isWebOnlyApp()).rejects.toThrow(
+      '`npx sherlo init` needs you to be logged in. Run `npx sherlo login`.'
+    );
+  });
+
   it('writes the web guide for the coding agent', async () => {
     const root = app({ '@sherlo/web': '*' });
 

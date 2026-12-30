@@ -24,6 +24,7 @@ export {
   getEndpointUrl,
   SINGLE_READ_TIMEOUT_MS,
 } from './buildStatusRequest';
+export * from './ciCredential';
 export { default as deepenShallowClone } from './deepenShallowClone';
 export { default as detectBundler, detectEntryFile } from './detectBundler';
 export { default as exitAfterOutput } from './exitAfterOutput';

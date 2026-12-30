@@ -41,6 +41,7 @@ import {
   pictureKeptFor,
   sceneCameUp,
   webPackageOf,
+  refuseWebAppOffTheBrowserRoad,
   type CaptureResult,
   type SceneCaptureResult,
 } from '../../seams';
@@ -70,6 +71,7 @@ async function capture(passedOptions: CaptureOptions): Promise<void> {
   if (sceneId || passedOptions[LIST_OPTION] || passedOptions[ALL_SCENES_OPTION]) {
     const web = await webPackageOf(getCwd());
     if (web) return captureWeb(web, passedOptions);
+    refuseWebAppOffTheBrowserRoad(getCwd());
   }
 
   if (passedOptions[LIST_OPTION]) return listStories(passedOptions);

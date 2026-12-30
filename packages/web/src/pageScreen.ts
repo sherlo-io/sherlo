@@ -98,6 +98,16 @@ export function pageScreen(
       (line) => line.text
     );
 
+  /** Playwright clicks an element of a frame at the right place only by a handle of that frame. */
+  const inItsFrame = async (
+    element: ElementHandle<HTMLElement>
+  ): Promise<ElementHandle<HTMLElement>> => {
+    const frame = await element.ownerFrame();
+    if (!frame || frame === tab().mainFrame()) return element;
+    const own = await frame.evaluateHandle((same) => same, element);
+    return own.asElement() as ElementHandle<HTMLElement>;
+  };
+
   const foundOf = (element: ElementHandle<HTMLElement>): Found => {
     const pressAtCentre = async () => {
       await element.scrollIntoViewIfNeeded();
@@ -145,7 +155,8 @@ export function pageScreen(
       const list = await answered(tab().evaluateHandle(readPage, target));
       const entries = [...(await answered(list.getProperties())).values()];
       await answered(list.dispose());
-      return entries.map((entry) => foundOf(entry.asElement() as ElementHandle<HTMLElement>));
+      const elements = entries.map((entry) => entry.asElement() as ElementHandle<HTMLElement>);
+      return (await answered(Promise.all(elements.map(inItsFrame)))).map(foundOf);
     },
     open: async (path) => {
       const below = new URL(path.replace(/^\//, ''), base.replace(/\/?$/, '/'));

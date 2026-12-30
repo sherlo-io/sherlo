@@ -142,10 +142,12 @@ describe('the config file and the command line', () => {
     });
     expect(warnings()).toEqual([]);
 
-    await read({ devices: [pixel], staged: {}, bogus: true });
+    // `web` is known to a browser run alone (../../commands/test/__tests__/webRun.test.ts).
+    await read({ devices: [pixel], staged: {}, bogus: true, web: { site: 'out' } });
     expect(warnings()).toEqual([
       expect.stringContaining('Unsupported property `staged` in config file'),
       expect.stringContaining('Unsupported property `bogus` in config file'),
+      expect.stringContaining('Unsupported property `web` in config file'),
     ]);
     expect(warnings()[1]).toContain('`include`, `exclude`');
   });

@@ -34,7 +34,7 @@ async function getValidatedCommandParams<C extends Command>({
   const commandParams = { ...getCommandParams(options, config), credential };
 
   if (webDevices) {
-    validateConfigProperties(config);
+    validateConfigProperties(config, true);
     return { ...commandParams, devices: webDevices } as unknown as CommandParams<C>;
   }
 

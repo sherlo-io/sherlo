@@ -12,7 +12,7 @@
 import type { TeamFeatureFlags } from '../render';
 import { savedLogins } from './savedLogins';
 import { serverCalls } from './serverCalls';
-import { getEndpointUrl, parseConfigProject } from '../helpers';
+import { getEndpointUrl, hasCiCredential, parseConfigProject } from '../helpers';
 
 /** What the service answered for this run, once something has asked. */
 let answered: boolean | undefined;
@@ -60,6 +60,9 @@ export function webAppsOn(): boolean {
  * a service without the field refuses the whole query, which must not take another flag with it.
  * No login, no project, a refusal or a failed call are all off, and the reason is said: only a
  * project that lists the web package is asked, and it would otherwise be told about native apps.
+ *
+ * With a CI credential and no saved login the answer is on, unasked: no call answers the flag for
+ * that credential, and the service itself refuses the push of a team without web apps.
  */
 export async function decideWebAppsForProject(configProject: unknown): Promise<boolean> {
   if (answeredWebApps !== undefined) return answeredWebApps;
@@ -67,7 +70,8 @@ export async function decideWebAppsForProject(configProject: unknown): Promise<b
   let unknownBecause: string | undefined;
   try {
     const token = savedToken();
-    if (!token) unknownBecause = 'you are not logged in. Run `npx sherlo login`';
+    if (!token && hasCiCredential()) answeredWebApps = true;
+    else if (!token) unknownBecause = 'you are not logged in. Run `npx sherlo login`';
     else if (!configProject) unknownBecause = 'sherlo.config.json has no `projectId`';
     else {
       const flags = await flagsOfProjectTeam(configProject, () =>

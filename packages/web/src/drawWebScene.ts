@@ -35,6 +35,16 @@ export const WEB_DEVICES = {
   },
 } as const;
 
+/** What every scene's browser context is set to, whichever way the scene is made. */
+export const BROWSER_SETTINGS = {
+  locale: 'en-US',
+  timezoneId: 'UTC',
+  colorScheme: 'light',
+  reducedMotion: 'reduce',
+  // Routes do not see what a service worker asks for.
+  serviceWorkers: 'block',
+} as const;
+
 export type StorageMock = {
   kind: 'storage';
   local: Record<string, string>;
@@ -200,11 +210,7 @@ export async function drawWebScene(
 ): Promise<DrawnScene> {
   const context = await browser.newContext({
     ...WEB_DEVICES[target],
-    locale: 'en-US',
-    timezoneId: 'UTC',
-    colorScheme: 'light',
-    reducedMotion: 'reduce',
-    serviceWorkers: 'block',
+    ...BROWSER_SETTINGS,
     acceptDownloads: false,
     // Routes do not see everything a page sends (a worker's WebSocket, WebTransport): whatever they
     // miss goes to a proxy that is not there. Playwright sends loopback addresses through it too.

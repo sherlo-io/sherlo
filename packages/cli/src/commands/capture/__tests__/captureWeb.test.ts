@@ -95,6 +95,29 @@ describe('the web apps flag', () => {
     expect(await takesBrowserRoad(root)).toBe(false);
   });
 
+  it.each([
+    ['a project token', 'SHERLO_TOKEN', 'a-project-token'],
+    ['GitHub Actions', 'GITHUB_ACTIONS', 'true'],
+  ])('is left to the service on %s with no saved login', async (_case, variable, value) => {
+    const root = webProject();
+    world.savedLogins({});
+    process.env[variable] = value;
+
+    const run = await world.run(async () => void (await takesBrowserRoad(root)));
+
+    expect(run.output).toBe('');
+    expect(await takesBrowserRoad(root)).toBe(true);
+    expect(world.service.requests('listTeams')).toEqual([]);
+  });
+
+  it('is still asked with a saved login beside a project token', async () => {
+    const root = webProject();
+    process.env.SHERLO_TOKEN = 'a-project-token';
+    flag(false);
+
+    expect(await takesBrowserRoad(root)).toBe(false);
+  });
+
   it('is not asked for a React Native project', async () => {
     world.project({
       'package.json': { dependencies: { 'react-native': '*' } },
@@ -110,6 +133,15 @@ describe('the web apps flag', () => {
 });
 
 describe('sherlo capture on a web project', () => {
+  it('says web scenes are off, not a native error, with web apps off', async () => {
+    webProject();
+    flag(false);
+
+    const run = await world.run(() => capture({ scene: 'cart--full' }));
+
+    expect(run.error?.message).toContain('this project has no React Native app to test');
+  });
+
   it('lists the scenes', async () => {
     webProject();
     flag(true);

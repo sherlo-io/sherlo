@@ -85,6 +85,46 @@ it('packs, uploads and opens the test on the two browser devices', async () => {
   });
 });
 
+it('takes a project token with no saved login, and says it when the service refuses web', async () => {
+  world.project(
+    {
+      'package.json': { dependencies: { '@sherlo/web': '1.0.0' } },
+      'sherlo.config.json': { projectId: 'k3j9x2ab/4', web: { site: 'out' } },
+      ...WEB_PACKAGE_FILES,
+    },
+    { git: true }
+  );
+  world.savedLogins({});
+  process.env.SHERLO_TOKEN = `${'b'.repeat(32)}k3j9x2ab4`;
+  world.service.refuse('getStagedUploadUrls', {
+    errorType: 'Error',
+    message: 'featureNotEnabledForTeam',
+  });
+
+  const run = await world.run(() => test({}));
+
+  expect(`${run.output}${run.error}`).toContain("Web apps are not on for this project's team.");
+  expect(`${run.output}${run.error}`).not.toContain('UNEXPECTED');
+  expect(world.service.requests('getStagedUploadUrls')).toHaveLength(1);
+  expect(world.service.requests('listTeams')).toEqual([]);
+});
+
+it('refuses a web app of a team with web apps off, with no word about devices', async () => {
+  world.project(
+    {
+      'package.json': { dependencies: { '@sherlo/web': '1.0.0' } },
+      'sherlo.config.json': { projectId: 'k3j9x2ab/4' },
+    },
+    { git: true }
+  );
+  world.service.answer('listTeams', [{ id: 'k3j9x2ab', featureFlags: { webApps: false } }]);
+
+  const run = await world.run(() => test({}));
+
+  expect(`${run.output}${run.error}`).toContain('Web scenes are off for this run');
+  expect(`${run.output}${run.error}`).not.toContain('devices');
+});
+
 it('never takes a React Native project, and refuses a web device in its config', async () => {
   world.project(
     {

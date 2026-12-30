@@ -1,5 +1,6 @@
 import { type Browser, chromium, type Page } from 'playwright-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { pageScreen } from '../pageScreen.js';
 import { type Line, type PageAsk, readPage } from '../readWords.js';
 
 let browser: Browser;
@@ -120,5 +121,32 @@ describe('the matches of a target', () => {
     const transparent = '<button style="opacity: 0">Pay</button>';
     const away = `<button style="${FAR_LEFT}">Pay</button>`;
     expect(await matchesOf(shown + transparent + away, { text: 'Pay' })).toBe(1);
+  });
+
+  it('finds, taps and presses what is in an open shadow root or a frame', async () => {
+    const button = (name: string) =>
+      `<button onpointerup="top.document.title += '${name},'">Pay</button>`;
+    const inFrame = button('frame').replaceAll('"', '&quot;');
+    await page.setContent(`<!doctype html><title></title>${button('page')}<x-pay></x-pay>
+      <iframe style="position: absolute; left: 300px; top: 900px; border: 7px solid"
+        srcdoc="<!doctype html><p>Total</p>${inFrame}"></iframe>`);
+    const inShadow = `<div style="margin-top: 40px"><b id=sum>Sum</b>${button('shadow')}
+      <i aria-labelledby=sum>5</i></div>`;
+    await page.evaluate((html) => {
+      document.querySelector('x-pay')!.attachShadow({ mode: 'open' }).innerHTML = html;
+    }, inShadow);
+
+    const screen = pageScreen(page.context(), () => page, {
+      address: 'about:blank',
+      fullPage: false,
+      check: () => {},
+    });
+    const found = await screen.find({ text: 'Pay' });
+    expect(found).toHaveLength(3);
+    for (const each of found) await each.tap();
+    expect(await page.title()).toBe('page,shadow,frame,');
+    await found[2]!.longPress();
+    expect(await page.title()).toBe('page,shadow,frame,frame,');
+    expect(await screen.find({ label: 'Sum' })).toHaveLength(1);
   });
 });

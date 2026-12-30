@@ -10,14 +10,14 @@ export interface Line {
 export type PageAsk = { testID?: string; text?: string; label?: string } | 'lines';
 
 /**
- * Runs inside the page, so it is whole in itself and uses nothing of this module. For a target it
- * gives the visible matches, the topmost first, then the leftmost; of elements holding the same
- * text only the innermost count.
+ * Runs inside the page, so it is whole in itself and uses nothing of this module. Both asks look
+ * through open shadow roots and same-origin frames. For a target it gives the visible matches, the
+ * topmost first, then the leftmost; of elements holding the same text only the innermost count.
  *
- * For "lines" it gives one line per nearest block element, in page order, through open shadow
- * roots and same-origin frames. An input counts by its value, else its placeholder, a password
- * never; a checkbox or a radio as "[x]", "[ ]" or "[-]". The text of ::before and ::after counts,
- * unless its CSS calls it decoration by an empty alternative (`"x" / ""`).
+ * For "lines" it gives one line per nearest block element, in page order. An input counts by its
+ * value, else its placeholder, a password never; a checkbox or a radio as "[x]", "[ ]" or "[-]".
+ * The text of ::before and ::after counts, unless its CSS calls it decoration by an empty
+ * alternative (`"x" / ""`).
  */
 export function readPage(ask: PageAsk): HTMLElement[] | Line[] {
   const oneSpaced = (text: string): string => text.replace(/\s+/g, ' ').trim();
@@ -64,6 +64,27 @@ export function readPage(ask: PageAsk): HTMLElement[] | Line[] {
     return false;
   };
 
+  /** What an element holds as the page is drawn. */
+  const nodesIn = (element: Element): Iterable<Node> => {
+    if (element.shadowRoot) return element.shadowRoot.childNodes;
+    const slotted =
+      element.localName === 'slot' ? (element as HTMLSlotElement).assignedNodes() : [];
+    return slotted.length > 0 ? slotted : element.childNodes;
+  };
+  /** Where a frame's window starts in the page's own. */
+  type Corner = { x: number; y: number };
+  /** The body of a visible frame of the same origin. */
+  const frameIn = (
+    frame: HTMLIFrameElement,
+    corner: Corner
+  ): { body: HTMLElement; corner: Corner } | undefined => {
+    const box = frame.getBoundingClientRect();
+    const body = frame.contentDocument?.body;
+    if (!body || !isShown(frame) || !isReachable(frame, box)) return undefined;
+    const x = corner.x + box.left + frame.clientLeft;
+    return { body, corner: { x, y: corner.y + box.top + frame.clientTop } };
+  };
+
   if (ask !== 'lines') {
     const nameOf = (element: HTMLElement): string | null | undefined => {
       const labelledBy = element.getAttribute('aria-labelledby');
@@ -71,11 +92,24 @@ export function readPage(ask: PageAsk): HTMLElement[] | Line[] {
         element.getAttribute('aria-label') ??
         element.getAttribute('alt') ??
         (labelledBy
-          ? document.getElementById(labelledBy)?.innerText
+          ? (element.getRootNode() as Document | ShadowRoot).getElementById(labelledBy)?.innerText
           : (element as HTMLInputElement).labels?.[0]?.innerText)
       );
     };
-    const visible = [...document.body.querySelectorAll<HTMLElement>('*')].filter((element) => {
+    const all: { element: HTMLElement; corner: Corner }[] = [];
+    const collect = (parent: Element, corner: Corner): void => {
+      for (const node of nodesIn(parent)) {
+        if (node.nodeType !== Node.ELEMENT_NODE) continue;
+        const element = node as HTMLElement;
+        all.push({ element, corner });
+        const inner =
+          element.localName === 'iframe' && frameIn(element as HTMLIFrameElement, corner);
+        if (inner) collect(inner.body, inner.corner);
+        else collect(element, corner);
+      }
+    };
+    collect(document.body, { x: 0, y: 0 });
+    const visible = all.filter(({ element }) => {
       if (ask.testID !== undefined) {
         if (element.dataset.testid !== ask.testID) return false;
       } else {
@@ -87,16 +121,20 @@ export function readPage(ask: PageAsk): HTMLElement[] | Line[] {
       const box = element.getBoundingClientRect();
       return box.width > 0 && box.height > 0 && isShown(element) && isReachable(element, box);
     });
-    const innermost =
-      ask.text === undefined
-        ? visible
-        : visible.filter(
-            (element) => !visible.some((other) => other !== element && element.contains(other))
-          );
-    return innermost.sort((one, other) => {
-      const [a, b] = [one.getBoundingClientRect(), other.getBoundingClientRect()];
-      return a.top - b.top || a.left - b.left;
-    });
+    const around = new Set<Element>();
+    if (ask.text !== undefined) {
+      for (const { element } of visible) {
+        for (let outer = parentOf(element); outer; outer = parentOf(outer)) around.add(outer);
+      }
+    }
+    return visible
+      .filter(({ element }) => !around.has(element))
+      .map(({ element, corner }) => {
+        const { left, top } = element.getBoundingClientRect();
+        return { element, left: left + corner.x, top: top + corner.y };
+      })
+      .sort((a, b) => a.top - b.top || a.left - b.left)
+      .map(({ element }) => element);
   }
 
   const blockOf = (element: Element): Element => {
@@ -105,8 +143,6 @@ export function readPage(ask: PageAsk): HTMLElement[] | Line[] {
       ? blockOf(parent)
       : element;
   };
-  /** Where a frame's window starts in the page's own. */
-  type Corner = { x: number; y: number };
   const lines: { block: Element; text: string; rects: DOMRect[] }[] = [];
   const add = (element: Element, text: string, rects: DOMRect[], corner: Corner): void => {
     const block = blockOf(element);
@@ -177,31 +213,20 @@ export function readPage(ask: PageAsk): HTMLElement[] | Line[] {
     return checked ? '[x]' : '[ ]';
   };
 
-  /** What an element holds as the page is drawn. */
-  const nodesIn = (element: Element): Iterable<Node> => {
-    if (element.shadowRoot) return element.shadowRoot.childNodes;
-    const slotted =
-      element.localName === 'slot' ? (element as HTMLSlotElement).assignedNodes() : [];
-    return slotted.length > 0 ? slotted : element.childNodes;
-  };
   const read = (node: Node, corner: Corner): void => {
     if (node.nodeType === Node.TEXT_NODE) return addText(node as Text, corner);
     if (node.nodeType !== Node.ELEMENT_NODE) return;
     const element = node as Element;
     if (element.localName === 'br') return add(parentOf(element)!, ' ', [], corner);
-    if (isField(element) || element.localName === 'iframe') {
+    if (element.localName === 'iframe') {
+      const inner = frameIn(element as HTMLIFrameElement, corner);
+      return inner && read(inner.body, inner.corner);
+    }
+    if (isField(element)) {
       const box = element.getBoundingClientRect();
       if (!isShown(element) || !isReachable(element, box)) return;
-      if (isField(element)) {
-        if (['password', 'hidden'].includes(element.type)) return;
-        return add(element, ` ${shownBy(element)} `, [box], corner);
-      }
-      const inner = (element as HTMLIFrameElement).contentDocument?.body;
-      if (!inner) return;
-      return read(inner, {
-        x: corner.x + box.left + element.clientLeft,
-        y: corner.y + box.top + element.clientTop,
-      });
+      if (['password', 'hidden'].includes(element.type)) return;
+      return add(element, ` ${shownBy(element)} `, [box], corner);
     }
     addGenerated(element, '::before', corner);
     for (const inner of nodesIn(element)) read(inner, corner);
