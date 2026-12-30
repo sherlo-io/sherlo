@@ -69,7 +69,7 @@ async function devServer() {
 }
 
 describe.concurrent('a scene held open', { timeout: 20_000 }, () => {
-  it('runs on the dev server, tells each gap once and plays again after a reload', async () => {
+  it('runs on the dev server, tells each gap once and plays again after a reload', { repeats: 40, timeout: 400_000 }, async () => {
     const server = await devServer();
     const cwd = await project({
       'sherlo.config.json': JSON.stringify({ web: { devServer: server.url } }),
@@ -103,7 +103,13 @@ describe.concurrent('a scene held open', { timeout: 20_000 }, () => {
     server.state.reload = 'href';
     await until(() => expect(loads()).toBe(before + 1));
     server.state.reload = 'reload';
-    await until(() => expect(live.shown()).toBe(3));
+    await until(() =>
+      expect([live.shown(), live.said('problem'), server.asked.slice(-12)]).toEqual([
+        3,
+        [],
+        expect.anything(),
+      ])
+    );
     expect(seen()).toHaveLength(3);
   });
 
