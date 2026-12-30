@@ -313,7 +313,7 @@ export type MockRequestCall = {
    * | `headers` | none | Response headers |
    * | `body` | none | The body. Anything but text is sent as JSON with `content-type: application/json` |
    * | `delayMs` | none | Waits this long before answering |
-   * | `bodyBase64` | none | Bytes for requests that native code makes, such as an image. `fetch` gets them as text. `body` wins when both are set |
+   * | `bodyBase64` | none | The body as bytes, such as an image. `body` wins when both are set |
    *
    * When two rules match, the later one wins. A story's rules come after its component's, and those after the app's.
    *

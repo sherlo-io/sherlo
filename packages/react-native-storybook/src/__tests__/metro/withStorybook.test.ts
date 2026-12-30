@@ -838,6 +838,11 @@ it('story-file mocks are handed their module name and their file, and other file
       'const b = Sherlo.mock(function () { return import(\'./push\'); }, (real) => real, "./push", "./.rnstorybook/preview.tsx");\n'
   );
 
+  const inParentheses = "mock(() => import('./a'), (({ a: 1 }) ),\n);\n";
+  expect(markMockSpecifiers('src/A.stories.ts', inParentheses)).toBe(
+    'mock(() => import(\'./a\'), (({ a: 1 }) ), "./a", "./src/A.stories.ts",\n);\n'
+  );
+
   const unchanged: [string, string][] = [
     ['src/mocks.ts', "export const declared = mock(() => import('./x'), { a: 1 });\n"],
     ['src/A.stories.ts', 'mock(() => import(name), { a: 1 });\n'],

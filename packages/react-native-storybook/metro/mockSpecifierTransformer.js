@@ -62,8 +62,11 @@ function markMockSpecifiers(filename, source) {
 
     var specifier = mockingHelpers.soleImportedSpecifier(node.arguments[0]);
     if (specifier === null) return;
+    // A definition written in parentheses of its own ends before their closing ones.
+    var definitionEnd = node.arguments[1].end;
+    var closingParentheses = /^(?:\s*\))*/.exec(source.slice(definitionEnd, node.end - 1))[0];
     insertions.push({
-      at: node.arguments[1].end,
+      at: definitionEnd + closingParentheses.length,
       text: ', ' + JSON.stringify(specifier) + ', ' + JSON.stringify(declaredIn),
     });
   });
