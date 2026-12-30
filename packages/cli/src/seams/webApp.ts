@@ -20,7 +20,7 @@ const WEB_PACKAGE = '@sherlo/web';
  * Installs or updates the web package. It is published under another name than the one it is
  * imported by, and `dev` is the tag every publish moves (.github/workflows/release_to_dev.yml).
  */
-export const INSTALL_WEB_PACKAGE_COMMAND = `npm install --save-dev ${WEB_PACKAGE}@npm:@sherlo-io/web@dev`;
+export const WEB_PACKAGE_INSTALL_LINE = `npm install --save-dev ${WEB_PACKAGE}@npm:@sherlo-io/web@dev`;
 
 /** What is said to a team that has web apps off. */
 export const WEB_APPS_OFF_MESSAGE = "Web apps are not on for this project's team.";
@@ -121,7 +121,7 @@ export async function webPackageOf(root: string): Promise<WebPackage | undefined
     return throwError({
       message:
         `\`${WEB_PACKAGE}\` could not be loaded from this project: ${error.message}\n\n` +
-        `If it is not installed, run:\n  \`${INSTALL_WEB_PACKAGE_COMMAND}\``,
+        `If it is not installed, run:\n  \`${WEB_PACKAGE_INSTALL_LINE}\``,
     });
   }
 }

@@ -37,17 +37,9 @@ import {
   type OpenSceneResult,
 } from '../../seams';
 import type { OpenedStory, OpenedScene } from '../../render';
+import type { OpenOptions } from './openOptions';
 import openPage from './openPage';
 import { openWeb } from './openWeb';
-
-export type OpenOptions = {
-  [STORY_OPTION]?: string;
-  [SCENE_OPTION]?: string;
-  [JSON_OPTION]?: boolean;
-  [WAIT_OPTION]?: boolean;
-  [PORT_OPTION]?: string;
-  [TIMEOUT_OPTION]?: string;
-};
 
 /** How long `--wait` waits before it says the app never reported the story. */
 const DEFAULT_TIMEOUT_SECONDS = 30;

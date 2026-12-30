@@ -6,7 +6,7 @@ import fs from 'fs';
 import path from 'path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openOutsideWorld, type OutsideWorld } from '../../../__tests__/outsideWorld';
-import { forgetScenesFlag, INSTALL_WEB_PACKAGE_COMMAND } from '../../../seams';
+import { forgetScenesFlag, WEB_PACKAGE_INSTALL_LINE } from '../../../seams';
 import { decideScenesBeforeCommands, openSceneOptions } from '../../shared/sceneOptions';
 import open from '..';
 
@@ -113,7 +113,7 @@ describe('sherlo open --scene on a web project', () => {
     const run = await world.run(() => open({ scene: 'cart--full' }));
 
     expect(run.error?.message).toContain('too old to open a scene');
-    expect(run.error?.message).toContain(INSTALL_WEB_PACKAGE_COMMAND);
+    expect(run.error?.message).toContain(WEB_PACKAGE_INSTALL_LINE);
   });
 
   it('says how to install a package that is listed and not installed', async () => {
@@ -125,11 +125,11 @@ describe('sherlo open --scene on a web project', () => {
     const run = await world.run(() => open({ scene: 'cart--full' }));
 
     expect(run.error?.message).toContain('could not be loaded from this project');
-    expect(run.error?.message).toContain(INSTALL_WEB_PACKAGE_COMMAND);
+    expect(run.error?.message).toContain(WEB_PACKAGE_INSTALL_LINE);
   });
 
   it('installs the published package under the name it is imported by', () => {
-    expect(INSTALL_WEB_PACKAGE_COMMAND).toBe(
+    expect(WEB_PACKAGE_INSTALL_LINE).toBe(
       'npm install --save-dev @sherlo/web@npm:@sherlo-io/web@dev'
     );
   });

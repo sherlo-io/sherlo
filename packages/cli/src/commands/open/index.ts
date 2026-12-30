@@ -1,2 +1,2 @@
 export { default } from './open';
-export type { OpenOptions } from './open';
+export type { OpenOptions } from './openOptions';

@@ -15,13 +15,13 @@ import { EXIT_BLOCK, EXIT_SIGINT, EXIT_SIGTERM, exitAfterOutput, throwError } fr
 import {
   emit,
   getCwd,
-  INSTALL_WEB_PACKAGE_COMMAND,
   type LiveScene,
+  WEB_PACKAGE_INSTALL_LINE,
   type WebPackage,
 } from '../../seams';
 import type { LiveSceneNews } from '../../render';
 import refuseInBrowser from '../shared/refuseInBrowser';
-import type { OpenOptions } from './open';
+import type { OpenOptions } from './openOptions';
 
 export async function openWeb(web: WebPackage, passedOptions: OpenOptions): Promise<void> {
   refuseInBrowser({
@@ -45,7 +45,7 @@ export async function openWeb(web: WebPackage, passedOptions: OpenOptions): Prom
     throwError({
       message:
         'This project has a `@sherlo/web` too old to open a scene. Update it:\n' +
-        `  \`${INSTALL_WEB_PACKAGE_COMMAND}\``,
+        `  \`${WEB_PACKAGE_INSTALL_LINE}\``,
     });
   }
 

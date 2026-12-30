@@ -28,7 +28,7 @@ import {
   renderReportPageMissing,
 } from '../../render';
 import { buildReport } from './buildReport';
-import type { OpenOptions } from './open';
+import type { OpenOptions } from './openOptions';
 
 async function openPage(passedOptions: OpenOptions): Promise<void> {
   const refused = ([WAIT_OPTION, TIMEOUT_OPTION, PORT_OPTION] as const).find(
