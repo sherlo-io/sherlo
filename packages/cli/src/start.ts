@@ -582,7 +582,8 @@ function addViewCommand(program: Command) {
   commandInstance.addOption(
     new Option(
       `--${JSON_OPTION}`,
-      'Print the whole record as JSON, for scripts; with --wait, after the test finishes'
+      "Print the whole record as JSON, with each story's review comments, for scripts; " +
+        'with --wait, after the test finishes'
     )
   );
 

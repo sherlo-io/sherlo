@@ -34,14 +34,14 @@ import {
   getEndpointUrl,
   exitAfterOutput,
   getTokenParts,
+  isGitHubActions,
   isPersonalToken,
   isValidToken,
   parseConfigProject,
+  PROJECT_TOKEN_ENV_VAR,
+  projectTokenOfRun,
   throwError,
 } from '../../../../helpers';
-
-/** The variable CI keeps the project token in. */
-const PROJECT_TOKEN_ENV_VAR = 'SHERLO_TOKEN';
 
 async function resolvePushCredential(
   command: string,
@@ -56,15 +56,15 @@ async function resolvePushCredential(
     throwError(renderTokenGone(command));
   }
 
-  const projectToken = process.env[PROJECT_TOKEN_ENV_VAR];
+  const projectToken = projectTokenOfRun();
 
-  if (projectToken?.trim()) {
+  if (projectToken !== undefined) {
     return spendProjectToken(projectToken, config);
   }
 
   // The second credential: GitHub's ID token, only inside GitHub Actions. A job that was not
   // granted `id-token: write` has no ACTIONS_ID_TOKEN_REQUEST_URL and is refused there.
-  if (process.env.GITHUB_ACTIONS === 'true') {
+  if (isGitHubActions()) {
     return spendGitHubIdToken(config);
   }
 

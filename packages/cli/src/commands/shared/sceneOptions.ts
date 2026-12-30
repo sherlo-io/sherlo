@@ -17,7 +17,7 @@ import {
   SCENE_OPTION,
   SUGGEST_COMMAND,
 } from '../../constants';
-import { projectFiles, workstation } from '../../seams';
+import { projectFiles, takesBrowserRoad, webAppsOn, workstation } from '../../seams';
 import { readProjectJson } from '../../helpers';
 
 /** The scene options as `--help` words them; `start.ts` lists them only when scenes are on. */
@@ -45,7 +45,9 @@ export function openSceneOptions(): string[] {
 
 /** The scene options `capture` takes (`--png` only goes with a scene): none with scenes off. */
 export function captureSceneOptions(): string[] {
-  return !scenesOn() ? [] : [SCENE_OPTION, ALL_SCENES_OPTION, DISCOVER_OPTION, PNG_OPTION];
+  if (!scenesOn() && !webAppsOn()) return [];
+
+  return [SCENE_OPTION, ALL_SCENES_OPTION, DISCOVER_OPTION, PNG_OPTION];
 }
 
 /** Ask for the team of the project the config in the working folder names, if a command needs it. */
@@ -55,4 +57,7 @@ export async function decideScenesBeforeCommands(args: string[]): Promise<void> 
 
   const configProject = readProjectJson(projectFiles().root(), DEFAULT_CONFIG_FILENAME)?.projectId;
   await workstation().askScenesFlag(configProject);
+
+  // A web project takes the scene options of `capture` even with scenes off; asked only for one.
+  if (args.includes(CAPTURE_COMMAND)) await takesBrowserRoad(projectFiles().root());
 }

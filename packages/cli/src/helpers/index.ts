@@ -24,6 +24,7 @@ export {
   getEndpointUrl,
   SINGLE_READ_TIMEOUT_MS,
 } from './buildStatusRequest';
+export * from './ciCredential';
 export { default as deepenShallowClone } from './deepenShallowClone';
 export { default as detectBundler, detectEntryFile } from './detectBundler';
 export { default as exitAfterOutput } from './exitAfterOutput';
@@ -119,6 +120,14 @@ export {
   type StoriesOfDiffScopeOfPlatform,
   type StoryOfDiffScope,
 } from './storiesDiffScopeRequest';
+export {
+  fetchBuildReview,
+  type BuildReview,
+  type BuildReviewVariables,
+  type ReviewComment,
+  type ReviewPicture,
+  type StoryReview,
+} from './buildReviewRequest';
 export { default as stripAnsi } from './stripAnsi';
 export { default as throwError } from './throwError';
 export { default as toPosixPath } from './toPosixPath';

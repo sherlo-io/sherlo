@@ -5,6 +5,7 @@ import getNormalizedConfig from './getNormalizedConfig';
 import getNormalizedOptions from './getNormalizedOptions';
 import getOptionsWithDefaults from './getOptionsWithDefaults';
 import validateCommandParams from './validateCommandParams';
+import validateConfigProperties from './validateCommandParams/validateConfigProperties';
 import resolvePushCredential from './validateCommandParams/resolvePushCredential';
 import validateRequiredOptions from './validateRequiredOptions';
 
@@ -12,11 +13,14 @@ async function getValidatedCommandParams<C extends Command>({
   command,
   passedOptions,
   resolvedCredential,
+  webDevices,
 }: {
   command: C;
   passedOptions: Options<C>;
   /** A credential this run already resolved: reused, so a run never trades GitHub's ID token twice. */
   resolvedCredential?: PushCredential;
+  /** A browser run's fixed devices: the config's are neither read nor checked. */
+  webDevices?: { id: string }[];
 }): Promise<CommandParams<C>> {
   validateRequiredOptions({ command, passedOptions });
 
@@ -28,6 +32,11 @@ async function getValidatedCommandParams<C extends Command>({
   const credential = resolvedCredential ?? (await resolvePushCredential(command, config, options));
 
   const commandParams = { ...getCommandParams(options, config), credential };
+
+  if (webDevices) {
+    validateConfigProperties(config, true);
+    return { ...commandParams, devices: webDevices } as unknown as CommandParams<C>;
+  }
 
   validateCommandParams(
     commandParams,

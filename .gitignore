@@ -14,6 +14,7 @@ packages/react-native-storybook/android/src/main/jniLibs
 .yarn/*
 !.yarn/releases
 .local-data/
+.packed/
 
 dist/
 dist-metro/

@@ -40,9 +40,12 @@ import {
   guardCapture,
   pictureKeptFor,
   sceneCameUp,
+  webPackageOf,
+  refuseWebAppOffTheBrowserRoad,
   type CaptureResult,
   type SceneCaptureResult,
 } from '../../seams';
+import { captureWeb } from './captureWeb';
 import { keepTheCapture, openCapture, runScene, savePicture } from './runScene';
 import {
   type PortTheAppAsks,
@@ -62,27 +65,17 @@ async function capture(passedOptions: CaptureOptions): Promise<void> {
   const storyId = passedOptions[STORY_OPTION];
   const sceneId = passedOptions[SCENE_OPTION];
 
-  if (passedOptions[LIST_OPTION]) {
-    if (sceneId || storyId || passedOptions[ALL_SCENES_OPTION]) {
-      throwError({ message: listRefusal() });
-    }
-    return listStories(passedOptions);
+  refuseClashingOptions(passedOptions);
+
+  // A web project lists and captures its scenes in a browser (./captureWeb).
+  if (sceneId || passedOptions[LIST_OPTION] || passedOptions[ALL_SCENES_OPTION]) {
+    const web = await webPackageOf(getCwd());
+    if (web) return captureWeb(web, passedOptions);
+    refuseWebAppOffTheBrowserRoad(getCwd());
   }
-  if (passedOptions[ALL_SCENES_OPTION]) {
-    if (sceneId || storyId || passedOptions[PNG_OPTION] || passedOptions[DISCOVER_OPTION]) {
-      throwError({ message: allScenesRefusal() });
-    }
-    return captureEveryScene(passedOptions);
-  }
-  if (sceneId && storyId) {
-    throwError({ message: sceneWithStoryRefusal('capture') });
-  }
-  if (passedOptions[PNG_OPTION] && !sceneId) {
-    throwError({ message: pngWithoutSceneRefusal() });
-  }
-  if (passedOptions[DISCOVER_OPTION] && (!sceneId || passedOptions[PNG_OPTION])) {
-    throwError({ message: discoverRefusal() });
-  }
+
+  if (passedOptions[LIST_OPTION]) return listStories(passedOptions);
+  if (passedOptions[ALL_SCENES_OPTION]) return captureEveryScene(passedOptions);
   if (sceneId) return captureScene(sceneId, passedOptions);
 
   if (!storyId) {
@@ -137,6 +130,36 @@ async function capture(passedOptions: CaptureOptions): Promise<void> {
 }
 
 export default capture;
+
+/* ========================================================================== */
+
+/** End the command on options that do not go together. */
+function refuseClashingOptions(passedOptions: CaptureOptions): void {
+  const storyId = passedOptions[STORY_OPTION];
+  const sceneId = passedOptions[SCENE_OPTION];
+
+  if (passedOptions[LIST_OPTION]) {
+    if (sceneId || storyId || passedOptions[ALL_SCENES_OPTION]) {
+      throwError({ message: listRefusal() });
+    }
+    return;
+  }
+  if (passedOptions[ALL_SCENES_OPTION]) {
+    if (sceneId || storyId || passedOptions[PNG_OPTION] || passedOptions[DISCOVER_OPTION]) {
+      throwError({ message: allScenesRefusal() });
+    }
+    return;
+  }
+  if (sceneId && storyId) {
+    throwError({ message: sceneWithStoryRefusal('capture') });
+  }
+  if (passedOptions[PNG_OPTION] && !sceneId) {
+    throwError({ message: pngWithoutSceneRefusal() });
+  }
+  if (passedOptions[DISCOVER_OPTION] && (!sceneId || passedOptions[PNG_OPTION])) {
+    throwError({ message: discoverRefusal() });
+  }
+}
 
 /* ========================================================================== */
 

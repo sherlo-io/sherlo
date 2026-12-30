@@ -9,14 +9,15 @@ import { throwError } from '../../../../helpers';
 // either: they are Sherlo 2 binary paths, refused below.
 const supportedProperties = ['projectId', 'devices', 'include', 'exclude', 'simulation', 'build'];
 
-function validateConfigProperties(config: InvalidatedConfig): void {
+function validateConfigProperties(config: InvalidatedConfig, isWebRun = false): void {
   // The same words as `--android` and `--ios`: a leftover path never looks like the app tested.
   if (config.android !== undefined || config.ios !== undefined) {
     throwError(renderBinaryPathFlagGone());
   }
 
+  // `web` (web.site) is read by a browser run alone, and never listed: it is for our own teams only.
   const unsupportedProperties = Object.keys(config).filter(
-    (property) => !supportedProperties.includes(property)
+    (property) => !(isWebRun && property === 'web') && !supportedProperties.includes(property)
   );
 
   unsupportedProperties.forEach((property) => {

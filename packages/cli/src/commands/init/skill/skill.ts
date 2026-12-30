@@ -1,6 +1,13 @@
 import fs from 'fs';
 import path from 'path';
-import { getCwd, pointerFor, shippedSkillText, workstation } from '../../../seams';
+import {
+  getCwd,
+  pointerFor,
+  shippedSkillText,
+  takesBrowserRoad,
+  workstation,
+  type GuideReader,
+} from '../../../seams';
 import { readTextIfThere } from '../../../helpers';
 
 /** Where the guide is written: `.agents/skills` reaches most coding agents, `.claude/skills` Claude Code. */
@@ -15,8 +22,8 @@ const IMPORTS_AGENTS_FILE = /^@AGENTS\.md[ \t]*$/m;
 /**
  * The file's text with this app folder's pointer in the marked section, added at the end when there
  * is none. ONE LINE PER APP FOLDER SET UP: in a monorepo a second app's run keeps the first app's
- * line, so an agent working on either app is sent to its own folder. This folder's line, with
- * scenes on or off, is replaced where it stands; a rerun in the same folder changes no byte.
+ * line, so an agent working on either app is sent to its own folder. This folder's line, for any
+ * reader, is replaced where it stands; a rerun in the same folder changes no byte.
  */
 function withMarkedSection(existing: string, pointer: string, appFolder: string): string {
   const start = existing.indexOf(SECTION_START);
@@ -25,7 +32,9 @@ function withMarkedSection(existing: string, pointer: string, appFolder: string)
     const section = `${SECTION_START}\n${pointer}\n${SECTION_END}`;
     return existing === '' ? `${section}\n` : `${existing.replace(/\n*$/, '\n\n')}${section}\n`;
   }
-  const thisFolderLines = [pointerFor(true, appFolder), pointerFor(false, appFolder)];
+  const thisFolderLines = (['stories', 'scenes', 'web'] as const).map((reader) =>
+    pointerFor(reader, appFolder)
+  );
   const lines = existing
     .slice(start + SECTION_START.length, end)
     .split('\n')
@@ -38,10 +47,11 @@ function withMarkedSection(existing: string, pointer: string, appFolder: string)
 }
 
 /**
- * Leaves the person's coding agent the Sherlo guide, with scenes only when the team has them on: the
- * same file in both skill folders, and a marked section pointing at it in AGENTS.md (made when
- * missing) and in CLAUDE.md when it exists and does not import AGENTS.md. A second run replaces the
- * guide and its own app folder's line between the markers only. It prints nothing.
+ * Leaves the person's coding agent the Sherlo guide, for a web app when the project takes the
+ * browser road, else with scenes only when the team has them on: the same file in both skill
+ * folders, and a marked section pointing at it in AGENTS.md (made when missing) and in CLAUDE.md
+ * when it exists and does not import AGENTS.md. A second run replaces the guide and its own app
+ * folder's line between the markers only. It prints nothing.
  *
  * AT THE REPOSITORY'S ROOT, where the GitHub workflow goes: a coding agent started there finds no
  * guide in an app's subfolder (Codex looks for skills only from where it starts up to the root, and
@@ -49,14 +59,18 @@ function withMarkedSection(existing: string, pointer: string, appFolder: string)
  * in the app's folder, where sherlo.config.json is, so in a subfolder the pointer names it.
  */
 async function skill(repositoryRoot: string): Promise<void> {
-  const scenesAreOn = workstation().scenesFlag() === 'on';
+  const reader: GuideReader = (await takesBrowserRoad(getCwd()))
+    ? 'web'
+    : workstation().scenesFlag() === 'on'
+      ? 'scenes'
+      : 'stories';
   const appFolder = path.relative(repositoryRoot, getCwd());
-  const pointer = pointerFor(scenesAreOn, appFolder);
+  const pointer = pointerFor(reader, appFolder);
 
   for (const folder of SKILL_FOLDERS) {
     const file = path.join(repositoryRoot, folder, 'SKILL.md');
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, shippedSkillText(scenesAreOn));
+    fs.writeFileSync(file, shippedSkillText(reader));
   }
 
   const agentsFile = path.join(repositoryRoot, 'AGENTS.md');

@@ -39,6 +39,7 @@ import {
   reporting,
   throwError,
   AuthError,
+  type BuildStatus,
   type BuildStatusAnswer,
   isSavedLoginCredential,
   EXIT_ERROR,
@@ -46,11 +47,24 @@ import {
   exitAfterOutput,
 } from '../../helpers';
 import getValidatedCommandParams from '../shared/getValidatedCommandParams';
+import resolveConfigPath from '../shared/getValidatedCommandParams/getNormalizedConfig/resolveConfigPath';
+import getOptionsWithDefaults from '../shared/getValidatedCommandParams/getOptionsWithDefaults';
 import waitForBuildResult, { readBuildStatus, waitForTest } from '../test/waitForBuildResult';
+import { WEB_DEVICES } from '../test/webRun';
 import { JSON_OPTION } from '../../constants';
 import parseWaitTimeout from '../shared/parseWaitTimeout';
-import { isAnyListIncomplete, readStoriesDiffScope } from './readStoriesDiffScope';
-import { emit, printTheLogoInATerminal } from '../../seams';
+import {
+  isAnyListIncomplete,
+  readStoriesDiffScope,
+  type StoriesOfDiffScopeByPlatform,
+} from './readStoriesDiffScope';
+import { readBuildReview, type BuildReviewRead } from './readBuildReview';
+import {
+  emit,
+  printTheLogoInATerminal,
+  refuseWebAppOffTheBrowserRoad,
+  takesBrowserRoad,
+} from '../../seams';
 import { Options } from '../../types';
 import { refuseRejectedLogin } from '../shared';
 import { endAfterTheWait } from '../test/closeTheRun';
@@ -66,7 +80,16 @@ async function view(
 
   const buildIndex = resolveBuildIndex(buildArgument);
 
-  const commandParams = await getValidatedCommandParams({ command: THIS_COMMAND, passedOptions });
+  // A web project's config names no devices, exactly as on `sherlo test` (../test/webRun).
+  const { projectRoot, config } = getOptionsWithDefaults(passedOptions);
+  const isWeb = await takesBrowserRoad(projectRoot, resolveConfigPath({ projectRoot, config }));
+  if (!isWeb) refuseWebAppOffTheBrowserRoad(projectRoot);
+
+  const commandParams = await getValidatedCommandParams({
+    command: THIS_COMMAND,
+    passedOptions,
+    ...(isWeb && { webDevices: WEB_DEVICES }),
+  });
 
   // On a project token the team and project come from the token; on a person's credential, from
   // the config's `projectId` - both resolved before any request (getValidatedCommandParams).
@@ -128,11 +151,11 @@ async function view(
     // still running. A test that never appeared has no record to print.
     // The stories are read now, after the wait: a test that ended in time is final, so no story
     // is still waiting for its quick check.
-    const storiesOfDiffScope = lastRead
-      ? await readStoriesDiffScope({ token, buildIndex, projectIndex, teamId }, lastRead)
-      : {};
+    let storiesOfDiffScope: StoriesOfDiffScopeByPlatform = {};
     if (lastRead) {
-      printBuildView({ build: lastRead, buildIndex, url, printJson: true, storiesOfDiffScope });
+      const record = await readForTheRecord({ token, buildIndex, projectIndex, teamId }, lastRead);
+      storiesOfDiffScope = record.storiesOfDiffScope;
+      printBuildView({ build: lastRead, buildIndex, url, printJson: true, ...record });
     }
 
     // The exit code is the wait's, exactly as on `--wait` alone - or an error when a list of
@@ -187,19 +210,38 @@ async function view(
     refuseBuildNotFound(buildIndex);
   }
 
-  // The stories of each platform are read for `--json` only: the words a person reads stay as
-  // they were, and so does the number of reads behind them.
-  const storiesOfDiffScope = printJson
-    ? await readStoriesDiffScope({ token, buildIndex, projectIndex, teamId }, build)
-    : {};
-  printBuildView({ build, buildIndex, url, printJson, storiesOfDiffScope });
+  // The stories of each platform and their review are read for `--json` only: the words a person
+  // reads stay as they were, and so does the number of reads behind them.
+  const record = printJson
+    ? await readForTheRecord({ token, buildIndex, projectIndex, teamId }, build)
+    : undefined;
+  printBuildView({ build, buildIndex, url, printJson, ...record });
 
-  if (isAnyListIncomplete(storiesOfDiffScope)) process.exitCode = EXIT_ERROR;
+  if (record && isAnyListIncomplete(record.storiesOfDiffScope)) process.exitCode = EXIT_ERROR;
 }
 
 export default view;
 
 /* ========================================================================== */
+
+/**
+ * What `--json` reads beside the test itself, side by side: what people said about its stories,
+ * and the stories of each platform. A test with no stories has nothing to review.
+ */
+async function readForTheRecord(
+  test: { token: string; buildIndex: number; projectIndex: number; teamId: string },
+  build: BuildStatus
+): Promise<{
+  reviewRead: BuildReviewRead | undefined;
+  storiesOfDiffScope: StoriesOfDiffScopeByPlatform;
+}> {
+  const [reviewRead, storiesOfDiffScope] = await Promise.all([
+    build.stories?.length ? readBuildReview(test) : undefined,
+    readStoriesDiffScope(test, build),
+  ]);
+
+  return { reviewRead, storiesOfDiffScope };
+}
 
 /**
  * Under the verdict: the screens that ended with no picture, or why the run failed. The wait loop

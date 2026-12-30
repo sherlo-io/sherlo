@@ -323,6 +323,45 @@ export type ScriptedCall =
         | null;
     }
   | {
+      call: 'getBuildReview';
+      with: {
+        buildIndex: number;
+      };
+      answer:
+        | ApiError
+        | {
+            stories: Array<{
+              name: string;
+              /** Oldest first. */
+              comments: Array<{
+                id: string;
+                message: string;
+                /** The display name, `null` when unknown; never an email. */
+                author: string | null;
+                createdAt: string;
+                updatedAt: string | null;
+                /** The test it was written on: lower than the test read means it was carried over. */
+                buildIndex: number;
+              }>;
+              pictures: Array<{
+                device: {
+                  id: string;
+                  osVersion: string;
+                  osTheme: string;
+                  osLocale: string;
+                  osFontScale: string;
+                };
+                /** The words of the story's own status, for this device alone. */
+                status: string;
+                snapshotUrl: string | null;
+                baselineUrl: string | null;
+                comparisonUrl: string | null;
+              }>;
+            }>;
+          }
+        | null;
+    }
+  | {
       call: 'createProject';
       with: {
         teamId: string;
@@ -1405,7 +1444,9 @@ export type StartedRun = {
       | 'pixel.7a'
       | 'pixel.8'
       | 'pixel.8.pro'
-      | 'pixel.tablet';
+      | 'pixel.tablet'
+      | 'web.desktop'
+      | 'web.mobile';
     osVersion: string;
     theme: 'dark' | 'light';
     locale: string;

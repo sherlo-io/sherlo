@@ -1,0 +1,51 @@
+{
+  "name": "@sherlo/web",
+  "version": "3.0.0-alpha.0",
+  "private": true,
+  "type": "module",
+  "description": "Sherlo scenes for web apps - internal, never on public npm",
+  "license": "MIT",
+  "author": "Sherlo",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sherlo-io/sherlo.git",
+    "directory": "packages/web"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./scenes": {
+      "types": "./dist/scenes.d.ts",
+      "default": "./dist/scenes.js"
+    },
+    "./draw": {
+      "types": "./dist/drawWebScene.d.ts",
+      "default": "./dist/drawWebScene.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "rm -rf dist && tsc",
+    "lint": "yarn run -T oxlint -c ../../.oxlintrc.json src && yarn run -T oxfmt --check 'src/**/*.ts'",
+    "test": "../../scripts/require-test-exec-optin.sh && vitest run"
+  },
+  "dependencies": {
+    "fast-glob": "^3.3.3",
+    "playwright-core": "1.58.2",
+    "tsx": "^4.20.0"
+  },
+  "devDependencies": {
+    "@sherlo-io/time-limits": "^1.4.0",
+    "@types/node": "^16.11.7",
+    "typescript": "7.0.2",
+    "vitest": "^5.0.4"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

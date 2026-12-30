@@ -32,6 +32,7 @@
  *     { sherloDeviceId }                                            a Sherlo device ("iphone.15.pro"): drawn in its frame
  *     { model, platform, osVersion, screenWidth, screenHeight,      a local simulator Sherlo has no
  *       screenSizeInInches }                                        device for: drawn bare, rounded corners
+ *     { browser, browserVersion, screenWidth, screenHeight, scale }  a web capture: a browser window
  *
  * THE SCENE RECORD IS TODAY'S SHAPE. `record` is made of the fields the kept record.json carries
  * now; what it does not carry is left empty (no fakes, no start params, no stored data, no signed-in
@@ -48,6 +49,8 @@ import {
   sceneCameUp,
   type KeptCapture,
   type LocalDevice,
+  type WebDevice,
+  type WebRecord,
 } from '../../seams';
 
 type Report = { captures: Capture[]; summary: ReportSummary };
@@ -72,7 +75,7 @@ type Capture = {
   previousPicture?: string;
 };
 
-type CaptureDevice = { sherloDeviceId: string } | LocalSimulator;
+type CaptureDevice = { sherloDeviceId: string } | LocalSimulator | WebDevice;
 
 type LocalSimulator = {
   model: string;
@@ -106,7 +109,9 @@ type Ending =
   | { kind: 'never-settled'; stillMoving: string[] }
   | { at: string; error: string; kind: 'crashed-at-boot' }
   | { error: string; kind: 'crashed-mid-capture' }
-  | { kind: 'play-target-missing'; step: string };
+  | { kind: 'play-target-missing'; step: string }
+  /** A scene that says its own failure: `error` is printed as it is. */
+  | { kind: 'scene-failed'; stage: 'given' | 'play' | 'ready'; error: string };
 
 /** What building the report needs from the outside: the clock-free facts, and how to tell two pictures apart. */
 type ReportInput = {
@@ -161,7 +166,7 @@ export function buildReport({
     return {
       id: capture.id,
       kind: reported?.kind ?? 'scene',
-      device: captureDevice(capture.device, reported?.screen),
+      device: captureDevice(capture.device, reported!),
       // A stopped scene has no picture of its own: the page shows the frame the app ended on instead.
       picture: capture.screenPath
         ? pictureOf(capture, 'screen')
@@ -218,22 +223,22 @@ function clockTime(iso: string, timeZone: string | undefined): string {
 
 /** One scene on one device: the key its captures are told apart by. */
 function sceneKey(capture: KeptCapture): string {
-  return `${capture.id}\n${deviceKey(capture.device)}`;
+  // A web scene has one browser, so a browser update or a capture that opened none is the same one.
+  return `${capture.id}\n${reading(capture)?.web ? 'web' : deviceKey(capture.device)}`;
 }
 
-function deviceKey(device: LocalDevice | undefined): string {
+function deviceKey(device: KeptCapture['device']): string {
   return JSON.stringify(device ?? null);
 }
 
-/** `deviceId` names a Sherlo device; any other device is a local simulator, drawn bare. */
-function captureDevice(
-  device: LocalDevice | undefined,
-  screen: { width: number; height: number } | undefined
-): CaptureDevice {
-  if (device && 'deviceId' in device) return { sherloDeviceId: device.deviceId };
-  const system = device?.os ?? '';
+/** `deviceId` names a Sherlo device; a browser is itself; any other is a local simulator, drawn bare. */
+function captureDevice(device: KeptCapture['device'], { web, screen }: Reading): CaptureDevice {
+  if (web) return device as WebDevice;
+  const phone = device as LocalDevice | undefined;
+  if (phone && 'deviceId' in phone) return { sherloDeviceId: phone.deviceId };
+  const system = phone?.os ?? '';
   return {
-    model: device && 'local' in device ? device.model : 'Unknown device',
+    model: phone && 'local' in phone ? phone.model : 'Unknown device',
     ...(system.startsWith('Android') && { platform: 'android' as const }),
     ...(system.startsWith('iOS') && { platform: 'ios' as const }),
     osVersion: system.replace(/^\S+\s*/, ''),
@@ -251,6 +256,7 @@ type Reading = {
   kind: 'scene' | 'story';
   record: SceneDetailsRecord;
   screen?: { width: number; height: number };
+  web?: true;
 };
 
 const SEPARATOR = ' › ';
@@ -269,6 +275,9 @@ function reading(capture: KeptCapture): Reading | undefined {
     | null;
   const sceneId = capture.id;
   const empty = { fakes: [], sceneId, start: { params: [], route: '', storedData: [] } };
+
+  const webRecord = capture.record as WebRecord | null;
+  if (webRecord?.web) return webReading(webRecord, empty);
 
   if (sceneCameUp(said)) {
     const route = said.reached.route.join(SEPARATOR);
@@ -360,6 +369,42 @@ function reading(capture: KeptCapture): Reading | undefined {
         },
       };
     }
+    default:
+      return undefined;
+  }
+}
+
+/**
+ * A web capture's record in the page's words; nothing for one that never had a scene to show (no
+ * such scene, no browser). A given part that failed stopped the scene before its page opened.
+ */
+function webReading(
+  said: WebRecord,
+  empty: Pick<SceneDetailsRecord, 'fakes' | 'sceneId' | 'start'>
+): Reading | undefined {
+  const stopped = (ending: Ending): Reading => ({
+    kind: 'scene',
+    web: true,
+    record: {
+      ...empty,
+      ending,
+      play: [],
+      ready: { ok: ending.kind === 'captured', reached: '', rule: '' },
+      timings: {},
+    },
+  });
+  const failedAt = (stage: 'given' | 'play' | 'ready') =>
+    stopped({ kind: 'scene-failed', stage, error: said.message ?? '' });
+
+  switch (said.kind) {
+    case 'scene':
+      return stopped({ kind: 'captured' });
+    case 'never-reached':
+      return failedAt('ready');
+    case 'play-failed':
+      return failedAt('play');
+    case 'given-failed':
+      return failedAt('given');
     default:
       return undefined;
   }

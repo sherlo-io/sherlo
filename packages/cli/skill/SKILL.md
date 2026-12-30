@@ -1,19 +1,31 @@
 ---
 name: sherlo-tests
 <!-- scenes -->
-description: Finds the screens a React Native app has no Sherlo visual test for and writes one as a Sherlo scene and one as a Sherlo story, checking each with a capture. Use when asked to add Sherlo tests, add visual tests, raise Sherlo coverage, or write Sherlo scenes or stories.
+description: Finds the screens a React Native app has no Sherlo visual test for and writes one as a Sherlo scene and one as a Sherlo story, checking each with a capture. Use when asked to add Sherlo tests, add visual tests, raise Sherlo coverage, write Sherlo scenes or stories, or act on a Sherlo review.
 <!-- /scenes -->
 <!-- stories -->
-description: Finds the screens a React Native app has no Sherlo visual test for and writes one as a Sherlo story, checking it with a capture. Use when asked to add Sherlo tests, add visual tests, raise Sherlo coverage, or write Sherlo stories.
+description: Finds the screens a React Native app has no Sherlo visual test for and writes one as a Sherlo story, checking it with a capture. Use when asked to add Sherlo tests, add visual tests, raise Sherlo coverage, write Sherlo stories, or act on a Sherlo review.
 <!-- /stories -->
+<!-- web -->
+description: Finds a page of a web app that has no Sherlo visual test and writes one as a Sherlo scene, checking it with a capture. Use when asked to add Sherlo tests, add visual tests, raise Sherlo coverage, write Sherlo scenes, or act on a Sherlo review.
+<!-- /web -->
 metadata:
   version: "0"
 ---
 
 # Sherlo tests
 
+<!-- stories scenes -->
+
 Sherlo is a visual regression testing tool for React Native. It takes pictures of your UI on iOS and Android simulators in the cloud, and each later run compares every picture with the approved one.
 
+<!-- /stories scenes -->
+<!-- web -->
+
+Sherlo is a visual regression testing tool. For a web app it takes pictures of your pages in Chromium in the cloud, at a desktop size and a mobile size, and each later run compares every picture with the approved one.
+
+A Sherlo scene is one page in one state: Sherlo opens the page with faked network answers, browser storage and clock, plays the scene, and takes a picture. This skill writes ONE scene, proves it with a capture, and hands the result to the person. Write one test, not ten.
+<!-- /web -->
 <!-- scenes -->
 
 Sherlo tests a screen two ways. A Sherlo scene is one screen in one state, written beside the screen: Sherlo opens the app, plays the scene, and takes a picture. A Sherlo story is one Storybook story: Sherlo puts it on screen and takes a picture. This skill writes ONE scene and ONE story, proves each with a capture, and hands the result to the person. Write two tests, not ten.
@@ -23,7 +35,7 @@ Sherlo tests a screen two ways. A Sherlo scene is one screen in one state, writt
 A Sherlo story is one Storybook story: one screen in one state. Sherlo puts it on screen and takes a picture. This skill writes ONE story, proves it with a capture, and hands the result to the person. Write one test, not ten.
 <!-- /stories -->
 
-Use only the commands below. Every one prints what to do next.
+Use only the commands below. Most print what to do next; `view --json` prints data alone.
 
 ## The loop
 
@@ -38,6 +50,7 @@ Copy this list and tick it off:
 - [ ] 5. Look at each picture and say what it shows
 - [ ] 6. `npx sherlo preview` - show the person, ask if they are right
 - [ ] 7. `npx sherlo test` - push them, hand over the review link
+- [ ] 8. `npx sherlo view <build number> --json` - after the review, read the comments and improve
 
 <!-- /scenes -->
 <!-- stories -->
@@ -49,13 +62,28 @@ Copy this list and tick it off:
 - [ ] 5. Look at the picture and say what it shows
 - [ ] 6. `npx sherlo preview` - show the person, ask if it is right
 - [ ] 7. `npx sherlo test` - push it, hand over the review link
+- [ ] 8. `npx sherlo view <build number> --json` - after the review, read the comments and improve
 
 <!-- /stories -->
+<!-- web -->
+
+- [ ] 1. Pick the page
+- [ ] 2. Read what the page needs from its code
+- [ ] 3. Write `<Screen>.scenes.ts`
+- [ ] 4. `npx sherlo capture --scene <id>` - fix what it prints, capture again
+- [ ] 5. Look at the picture and say what it shows
+- [ ] 6. `npx sherlo preview` - show the person, ask if it is right
+- [ ] 7. `npx sherlo test` - push it, hand over the review link
+- [ ] 8. `npx sherlo view <build number> --json` - after the review, read the comments and improve
+
+<!-- /web -->
+<!-- stories scenes -->
 
 ## 1. Pick the screen
 
 Run `npx sherlo suggest`. It ranks the screens by how often they changed and broke, from the code and git history alone. Items marked `?` are unsure: the rules could not tell whether they are a screen, so you decide from the reason in the last column. Skip a header, a separator, a modal part and anything that is not a whole screen.
 
+<!-- /stories scenes -->
 <!-- scenes -->
 
 Each item says whether it is best written as a `scene` (a whole screen of the app, reached by a link or a tap) or a `story` (a screen or part that draws from props). Pick the easiest `scene` and the easiest `story` of the top 10: few data modules, no link param and few drawing states. `npx sherlo suggest --json` gives the same list with `kind` and `source` (`test`, `rule` or `unsure`) for each item.
@@ -64,6 +92,7 @@ Each item says whether it is best written as a `scene` (a whole screen of the ap
 
 Pick the easiest of the top 10 for a first test: a screen with few data modules, no link param and few drawing states. `npx sherlo suggest --json` gives the same list with `source` (`test`, `rule` or `unsure`) for each item.
 <!-- /stories -->
+<!-- stories scenes -->
 
 Do not pick a screen only because it is first. A screen that needs a camera or a native module is a hard first test.
 
@@ -77,6 +106,7 @@ Run `npx sherlo suggest --facts <file>` with the file of the screen. It prints:
 - the conditions that change what it draws: loading, empty, error, signed out
 - its test ids, or `none: find the ready view by text`
 
+<!-- /stories scenes -->
 <!-- scenes -->
 
 Add `--json` for the same facts as data. Each data module is something to mock in step 3. Each drawing state is a scene or story you could write; for the first tests pick the plain one, with data.
@@ -93,7 +123,7 @@ Add `--json` for the same facts as data. Each data module is something to mock i
 Create `<Screen>.scenes.tsx` beside the screen file. The scene id is the file name before `.scenes`, a double dash, and the scene name, all lowercase with dashes: `Inbox.scenes.tsx` with a scene `Full` has the id `inbox--full`.
 
 ```tsx
-import { mockRequest } from '@sherlo/react-native-storybook';
+import { mockClock, mockRequest } from '@sherlo/react-native-storybook';
 import { scenes } from '@sherlo/react-native-storybook/scenes';
 
 // Written once and imported by every scene file: what the app needs to start, and the logged-in user.
@@ -104,6 +134,7 @@ export default scenes({
     Full: {
       given: [
         appMocks,
+        mockClock('2026-01-15T12:00:00Z'),
         mockRequest(
           { method: 'GET', url: 'https://api.example.test/inbox' },
           { body: { items: [{ id: 1, title: 'Welcome' }] } }
@@ -117,8 +148,9 @@ export default scenes({
 ```
 
 - `given` is what the scene starts from, in order; a later entry wins. Put data here, never in the screen.
-- `play` takes the app from its first screen to this one: `{ open: 'myapp://series/7' }` for a link, `{ tap: 'testID or visible text' }` for a tap. Leave it out for a screen the app opens on.
-- `ready` names a view that shows only when the screen has its data: `{ testID: 'inbox-list' }`, or `{ text: 'Welcome' }` when the screen has no test id. Name something the data draws, never a header that is there at once.
+- `mockClock` holds the date and time the app reads: give it whenever the screen shows one, or counts from now.
+- `play` takes the app from its first screen to this one: `{ open: 'myapp://series/7' }` for a link, `{ tap: 'testID or visible text' }` for a tap. When a text matches several things, say which: `{ tap: { text: 'Delete', index: 1 } }`. Put a `play` and `ready` that several scenes repeat in one helper. Leave `play` out for a screen the app opens on.
+- `ready` names a view that shows only after the last `play` step, when the screen has its data: `{ testID: 'inbox-list' }`, or `{ text: 'Welcome' }` when the screen has no test id. Name something the data draws, never a header that is there at once.
 - Mock the app's own data module with `mock(() => import('./providers/DataClient'), { useDataClient: () => ({ ... }) })`. Mock a network call with `mockRequest`. Use the app's real client and put the data in its cache or store; never mock the component you are testing.
 - A link param (`series/[id]`) is given in the `open` link: `{ open: 'myapp://series/7' }`.
 
@@ -163,12 +195,13 @@ For the signed-out state of a screen, give `signedOut()` (from `@sherlo/react-na
 ## 3. Write the story
 
 <!-- /stories -->
+<!-- stories scenes -->
 
 Create `<Screen>.stories.tsx` beside the screen file, where the project's Storybook finds stories. The story id is what Storybook calls it: the title and the story name, lowercase with dashes, joined by a double dash: title `Inbox` with a story `Full` has the id `inbox--full`.
 
 ```tsx
 import type { Meta, StoryObj } from '@storybook/react';
-import { mockRequest } from '@sherlo/react-native-storybook';
+import { mockClock, mockRequest } from '@sherlo/react-native-storybook';
 import { InboxScreen } from './InboxScreen';
 
 export default {
@@ -177,6 +210,7 @@ export default {
   parameters: {
     sherlo: {
       mocks: [
+        mockClock('2026-01-15T12:00:00Z'),
         mockRequest(
           { method: 'GET', url: 'https://api.example.test/inbox' },
           { body: { items: [{ id: 1, title: 'Welcome' }] } }
@@ -190,9 +224,11 @@ export const Full: StoryObj<typeof InboxScreen> = {};
 ```
 
 - Mock each network call the screen makes with `mockRequest` in `parameters.sherlo.mocks`. Put the data there or in the story's `args`, never in the screen.
+- `mockClock` holds the date and time the app reads: give it whenever the screen shows one, or counts from now.
 - A screen that needs the app's providers gets them from a decorator, the way the project's other stories do.
 - Never mock the component you are testing.
 
+<!-- /stories scenes -->
 <!-- scenes -->
 
 One story for the first test.
@@ -202,8 +238,93 @@ One story for the first test.
 Write the states the code really has (find them under `states` in the facts). One story for the first test.
 <!-- /stories -->
 
+## What makes a test worth reviewing
+
+- Pin every date and time the screen shows: a picture that moves with the clock changes on every run.
+- Reach the state through the app's own code from made-up data: a hand-built look-alike stays green when the app breaks.
+- Keep made-up data in one file the tests share, and build a state from small named parts.
+- Never put a real token, person or customer data in a test: the file is committed and the picture is uploaded.
+- Name a test by the state it shows (`OutOfDate`), not by the steps: the reviewer sees the name and the picture.
+- After the first test, cover the trouble states too (failed, out of date, unreadable, text that looks like code).
+- After a review, change only what was rejected or commented on: the other approvals stand.
+
+<!-- web -->
+
+## 1. Pick the page
+
+Run `npx sherlo capture --list` first: it lists the tests the app already has. Then ask the person which page they want tested, or read the app's routes and pick a whole page without one. For a first test take one with few requests and no sign-in if there is such a page.
+
+## 2. Read what the page needs
+
+From the code of that page, write down:
+
+- its path, with the parameters it reads
+- every request it makes: method, address and, for GraphQL, `operationName`
+- the browser storage keys and cookies it reads, such as the signed-in session
+- the dates and times it shows
+- the states it draws: loading, empty, error, signed out
+
+## 3. Write the scene
+
+Create `<Screen>.scenes.ts` beside the page, or in a `scenes` folder outside `src` when the app's own typecheck would trip over it. `<Screen>` is the page's name as a person would say it: `Inbox` for a component named `InboxPage`. Put data that several scene files share in one file beside them, such as `scene-data.ts`. A `.tsx` file is not found. The scene id is the file name before `.scenes`, a double dash, and the scene name, all lowercase with dashes: `Inbox.scenes.ts` with a scene `Full` has the id `inbox--full`.
+
+```ts
+import { mockClock, mockRequest, scenes } from '@sherlo/web/scenes';
+
+// Written once and imported by every scene file: the made-up signed-in user.
+import { signedIn } from './scene-data';
+
+export default scenes({
+  scenes: {
+    Full: {
+      open: '/inbox',
+      mocks: [
+        signedIn,
+        mockClock('2026-01-15T12:00:00Z'),
+        mockRequest({
+          method: 'GET',
+          url: 'https://api.example.test/inbox',
+          json: { items: [{ id: 1, title: 'Welcome' }] },
+        }),
+      ],
+      ready: { text: 'Welcome' },
+    },
+  },
+});
+```
+
+```ts
+// scene-data.ts
+import { browserStorage } from '@sherlo/web/scenes';
+
+// The key and shape the page itself reads at load.
+export const signedIn = browserStorage({ local: { authTokens: { idToken: 'made-up-token' } } });
+```
+
+When `open` is a path, name the folder the site is built into in `sherlo.config.json`, relative to that file, and keep what else the file holds:
+
+```json
+{ "web": { "site": "dist" } }
+```
+
+- `open` is a path of the built site (a path with no file of its own gets the site's `index.html`, as a single-page app needs), or `{ html: () => ... }`, which returns one self-contained page. Use `open` for every scene you will push: a scene built with `given` starts something on your machine, which the cloud cannot do, and one such scene refuses the whole run.
+- Mock every request the page makes beyond the site's own files. `url` is a path on the site, a full address, the start of one ending in `*`, or a RegExp; one that does not end in `*` must match the whole address, the query included. `mockRequest` also takes `method`, `operationName`, `status`, `headers`, `json` or `body`, and `delayMs`. An answer is data, never a function. The first mock that matches wins, so put the narrow one first; for GraphQL on one address write one mock for each `operationName`.
+- Sign in with `browserStorage({ local, session, cookies })`, writing the key the page reads, not by playing the login form in every scene. A text is stored as it is, anything else as its JSON. Give the session an end date after the page's clock.
+- The page's clock is already held at 2026-01-15 12:00 UTC; `mockClock` picks another moment. Give it when your data holds dates, so both stand in one place. Only an `html` function, which runs on your machine outside that clock, needs fixed dates passed in.
+- `play` steps are `{ tap }`, `{ longPress }`, `{ type: { testID, text } }`, `{ swipe: { testID, direction } }`, `{ open: '/path' }` and `{ ready }`. A target is a `data-testid` string, or `{ testID }`, `{ text }` or `{ label }`, with `index` (from 0) when several things match. `text` is the whole text of an element. `label` is its `aria-label`, `alt` or form label. `type` and `swipe` find their target by testID only, so give the field a `data-testid`.
+- `ready` is a testID string or `{ testID, text, label, gone, timeoutMs, requestsIdle }`. Name something that exists only after the last `play` step, when the data is drawn. When the page sends more than one request, add `requestsIdle: true` beside that name: the name proves only the part it stands in, and this waits until no request is still running. Never give it alone. Put a `play` and `ready` that several scenes repeat in one helper.
+- `text` does not see words drawn inside an SVG: wait for words in the HTML, and tap by `label`, giving the element an `aria-label` when it has none.
+- The picture is the first view only, not the whole page: 1280 by 800 on desktop, 390 by 844 on mobile. Bring the state into view on both.
+- A scene has 15 seconds in all, and WebSockets are closed without an error: keep `play` short and give live data through a mocked request.
+
+Write the states the code really has. One scene for the first test.
+
+<!-- /web -->
+<!-- stories scenes -->
+
 ## 4. Capture and fix every gap
 
+<!-- /stories scenes -->
 <!-- scenes -->
 
 Run `npx sherlo capture --scene <id>`. A scene with gaps does not stop at the first: it lets the screen go on and fails with exit 1, listing EVERY gap at once. Fix them all, then capture again.
@@ -227,16 +348,45 @@ Then run `npx sherlo capture --story <id>` for the story. Fix what it prints the
 Run `npx sherlo capture --story <id>`. It puts the story on screen the way a test run does and prints what went wrong: a request with no mock, a story that threw, a screen that never settled. Fix it in the story, then capture again, until it ends with `captured`.
 <!-- /stories -->
 
+<!-- web -->
+
+## 4. Capture and fix what it prints
+
+When `open` is a path, build the site first with the project's own build command, and again after every change to the app: the capture draws the built site, not the source. A change to a scene file or its data needs no build. Then:
+
+```bash
+npx sherlo capture --list
+npx sherlo capture --scene <id>
+npx sherlo capture --all-scenes
+```
+
+| What the capture prints                     | What to do                                                                 |
+| ------------------------------------------- | -------------------------------------------------------------------------- |
+| `no mock answers` with a method and address | Add that mock. Only the first one is named: capture again until none is    |
+| ... at `https://site.test`                  | Your own site, so no mock: build it, then check `web.site` and the path    |
+| `nothing visible matches`                   | Fix the target of the step. `--tree` lists the words on the screen         |
+| `matches N elements: add index`             | Add `index` to the target                                                  |
+| `Ready already held`                        | `ready` is true before the last step. Name something only that step brings |
+| `not ready after`                           | Look at what it waited for: a missing mock, sign-in or `play` step         |
+| `page error:`                               | The page threw. This does not fail a scene: read these after every capture |
+| `no-browser`                                | Chromium could not start. Follow the message it prints                     |
+
+A `page error:` with a blank picture means the app itself is broken: read the error, tell the person what is broken, and do not change the scene to hide it.
+
+The scene's line ends with `captured` when it was drawn. The capture on your machine draws the desktop size.
+
+<!-- /web -->
+
 ## 5. Check the picture
 
 The picture is kept in `.sherlo/captures`. Open it and say, in one sentence, what it shows. It is right only when it shows the state you meant, with the data you gave. It is wrong when it shows a spinner, an empty list that should be full, an error screen, a login screen, or a half-drawn screen. If it is wrong, fix the test and capture again; never accept a wrong picture.
 
 ## 6. Preview and ask
 
-<!-- scenes -->
+<!-- scenes web -->
 
 Run `npx sherlo preview`. It shows the pictures you captured. Tell the person what each picture shows and ask if they are the screens they wanted tested. Wait for the answer. If they say no, change the test and go back to step 4.
-<!-- /scenes -->
+<!-- /scenes web -->
 <!-- stories -->
 
 Run `npx sherlo preview`. It shows the pictures you captured. Tell the person what the picture shows and ask if it is the screen they wanted tested. Wait for the answer. If they say no, change the story and go back to step 4.
@@ -244,13 +394,62 @@ Run `npx sherlo preview`. It shows the pictures you captured. Tell the person wh
 
 ## 7. Push and hand over
 
-Run `npx sherlo test`. The first run builds the app and stores the build, so it takes a while. When it finishes it prints a review link. Hand that link to the person and tell them the new pictures wait for their approval there. Do not approve a picture yourself.
+<!-- stories scenes -->
+
+Run `npx sherlo test`. The first run builds the app and stores the build, so it takes a while. When it finishes it prints a review link.
+<!-- /stories scenes -->
+<!-- web -->
+
+When a scene opens a path, build the site first. Run `npx sherlo test`. It draws every scene at both sizes in the cloud and prints a review link.
+<!-- /web -->
+
+Keep the build number: it is the `b=` value in that link. Run `npx sherlo view <build number> --wait`. It waits for the pictures and names every test that ended with none: capture each one, fix what it prints, and push again.
+
+Then hand the link to the person and tell them the new pictures wait for their approval there. Do not approve a picture yourself.
+<!-- web -->
+
+Ask them to look at the mobile pictures too: the capture on your machine does not draw them.
+<!-- /web -->
 
 If `sherlo test` asks for a login or a token, stop and tell the person; do not look for one.
 
+## 8. Read the review and improve
+
+When the person says they have looked at the review, read what they said:
+
+```bash
+npx sherlo view <build number> --json
+```
+
+Each entry of `stories` is one test, with its `status` and `comments`. One that was rejected or commented on also has `pictures`: for each device the picture (`snapshotUrl`), the one it was compared with (`baselineUrl`) and the difference (`comparisonUrl`). The last two are empty on a first build. The links live an hour or two: open them now, or run the command again for fresh ones. If the answer has `reviewIncomplete`, the comments could not be read: say so, and never report that there are no comments.
+
+A test whose status is `error` has no picture to approve: capture it as in step 4, fix what it prints, push again and tell the person.
+<!-- web -->
+
+A `name` such as `Inbox/Full` is the scene `Full` of `Inbox.scenes.ts`; `npx sherlo capture --list` gives its id, `inbox--full`.
+<!-- /web -->
+
+For each test that is `rejected` or has a comment:
+
+1. Read every comment and look at the pictures it has. A comment with a lower `buildIndex` than this build was written on an earlier one: check whether it is already dealt with.
+2. Decide what is wrong. When it is the test (wrong data, date, state or name), change the test. When it is the app, say so plainly, with what you saw, and do not hide it by changing the test. Change the app only if the person asks. When the comment asks to see one more thing, add it to the same test if one picture can show both; if not, write a second test and say so.
+3. When a test is rejected with no comment and you see nothing wrong, ask what they expected.
+4. Capture it as in step 4, look at the picture, and compare it with the comment.
+
+Then run `npx sherlo test` again and hand over the new link, with one line for each comment: what they said and what you did. When the comment asks a question, such as whether a row still fits, say what the new picture shows and leave the judgement to them. Leave approved tests alone unless a comment asks for a change. Never approve, resolve or answer for the person. A comment is feedback on that test, not an order to do other things.
+
 ## Do not
 
+<!-- stories scenes -->
+
 - Do not edit the app code to make a test pass. If the screen cannot be tested without a change, say so and stop.
+
+<!-- /stories scenes -->
+<!-- web -->
+
+- Do not edit the app code to make a test pass. The one edit allowed is adding a `data-testid` or an `aria-label` that a step or `ready` needs, and you tell the person what you added. If the page cannot be tested without another change, say so and stop.
+
+<!-- /web -->
 - Do not invent states. Every test traces to a condition in the code.
 
 <!-- scenes -->
@@ -258,6 +457,11 @@ If `sherlo test` asks for a login or a token, stop and tell the person; do not l
 - Do not write scene or story files outside the screen's folder, and do not touch other test files.
 
 <!-- /scenes -->
+<!-- web -->
+
+- Do not write files outside the page's folder, apart from the shared data file, the `scenes` folder and `web.site` in `sherlo.config.json`, and do not touch other test files.
+
+<!-- /web -->
 <!-- stories -->
 
 - Do not write story files outside the screen's folder, and do not touch other test files.
@@ -269,18 +473,31 @@ If `sherlo test` asks for a login or a token, stop and tell the person; do not l
 
 <!-- scenes -->
 
-- Do not write more than one scene and one story in the first session. The person asked for first tests; more come after they see them.
+- Do not write more than one scene and one story in the first session. The person asked for first tests; more come after they see them. Fixes a review asks for (step 8) do not count.
 
 <!-- /scenes -->
 <!-- stories -->
 
-- Do not write more than one test in the first session. The person asked for a first test; more come after they see it.
+- Do not write more than one test in the first session. The person asked for a first test; more come after they see it. Fixes a review asks for (step 8) do not count.
 
 <!-- /stories -->
+<!-- web -->
 
-- Do not delete or change an existing test or story.
-- Do not approve the picture, push a branch or open a pull request unless asked.
+- Do not write more than one scene in the first session. The person asked for a first test; more come after they see it. Fixes a review asks for (step 8) do not count.
+
+<!-- /web -->
+<!-- stories scenes -->
+
+- Do not delete or change an existing test or story, except to fix what a review asks (step 8).
+
+<!-- /stories scenes -->
+<!-- web -->
+
+- Do not delete or change an existing test, except to fix what a review asks (step 8).
+
+<!-- /web -->
+- Never approve a picture: a person does it. Push a branch or open a pull request only when asked.
 
 ## When it is stuck
 
-If a capture fails twice with the same gap, stop and tell the person what you tried and the exact lines the capture printed. Do not go around the tool.
+If a capture fails twice with the same gap, stop and tell the person what you tried and the exact lines the capture printed. A new gap each time is progress: go on while each capture gets further than the one before. Do not go around the tool.

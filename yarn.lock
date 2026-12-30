@@ -3289,6 +3289,20 @@ __metadata:
   languageName: node
   linkType: soft
 
+"@sherlo/web@workspace:packages/web":
+  version: 0.0.0-use.local
+  resolution: "@sherlo/web@workspace:packages/web"
+  dependencies:
+    "@sherlo-io/time-limits": "npm:^1.4.0"
+    "@types/node": "npm:^16.11.7"
+    fast-glob: "npm:^3.3.3"
+    playwright-core: "npm:1.58.2"
+    tsx: "npm:^4.20.0"
+    typescript: "npm:7.0.2"
+    vitest: "npm:^5.0.4"
+  languageName: unknown
+  linkType: soft
+
 "@sigstore/bundle@npm:^4.0.0":
   version: 4.0.0
   resolution: "@sigstore/bundle@npm:4.0.0"
@@ -9807,6 +9821,15 @@ __metadata:
   dependencies:
     find-up: "npm:^4.0.0"
   checksum: 10/9863e3f35132bf99ae1636d31ff1e1e3501251d480336edb1c211133c8d58906bed80f154a1d723652df1fda91e01c7442c2eeaf9dc83157c7ae89087e43c8d6
+  languageName: node
+  linkType: hard
+
+"playwright-core@npm:1.58.2":
+  version: 1.58.2
+  resolution: "playwright-core@npm:1.58.2"
+  bin:
+    playwright-core: cli.js
+  checksum: 10/8a98fcf122167e8703d525db2252de0e3da4ab9110ab6ea9951247e52d846310eb25ea2c805e1b7ccb54b4010c44e5adc3a76aae6da02f34324ccc3e76683bb1
   languageName: node
   linkType: hard
 

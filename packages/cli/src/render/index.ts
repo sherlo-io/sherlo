@@ -58,6 +58,7 @@ export {
   renderFailedInitStepLine,
   renderInitStepLine,
   renderNoGithubWorkflowLine,
+  renderNothingToSetUp,
   renderPnpmSettingsLine,
   renderRunningInstallStep,
   renderSavedLoginRejected,
@@ -97,6 +98,7 @@ export { type PlatformRow, renderTestStarted, type RowsAbove } from './runRows';
 export { type CauseStreak, sceneCauseOf } from './sceneCause';
 export * from './sceneOutcome';
 export { renderSceneRunLine } from './sceneRunLine';
+export { renderWebCaptureDetails } from './webCaptureLines';
 export * from './sceneStop';
 export * from './sceneTypes';
 export type { TranscriptSegment, TranscriptSink } from './segments';

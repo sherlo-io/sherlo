@@ -12,7 +12,7 @@ on:
 jobs:
   package-checks:
     name: package-checks (${{ matrix.package.name }})
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.package.runner || 'ubuntu-latest' }}
     timeout-minutes: 30
     env:
       # Whether this run gets the package token: a pull request from a fork or from Dependabot gets
@@ -32,6 +32,10 @@ jobs:
             dir: packages/cli
           - name: react-native-storybook
             dir: packages/react-native-storybook
+          - name: web
+            dir: packages/web
+            # The pinned Playwright has no Chromium for the Ubuntu 26.04 behind ubuntu-latest.
+            runner: ubuntu-24.04
 
     steps:
       - uses: actions/checkout@v4
@@ -135,6 +139,17 @@ jobs:
             echo "a pack carries core source"
             exit 1
           fi
+
+      # The tests open the package the way an app does, so they read its built `dist`.
+      - name: Build the web package the tests open
+        if: matrix.package.name == 'web'
+        working-directory: ${{ matrix.package.dir }}
+        run: yarn build
+
+      - name: Install the browser the tests drive
+        if: matrix.package.name == 'web'
+        working-directory: ${{ matrix.package.dir }}
+        run: yarn playwright-core install --with-deps chromium
 
       - name: Unit tests
         working-directory: ${{ matrix.package.dir }}

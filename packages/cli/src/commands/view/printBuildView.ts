@@ -1,7 +1,8 @@
-import { throwError, type BuildStatus } from '../../helpers';
+import { throwError, type BuildReview, type BuildStatus } from '../../helpers';
 import { emit } from '../../seams';
 import type { ViewJson } from '../../render';
 import type { StoriesOfDiffScopeByPlatform } from './readStoriesDiffScope';
+import type { BuildReviewRead } from './readBuildReview';
 import { countNoPicture } from '../test/sparseBuildVerdict';
 import { readBuildScreenKind } from '../test/waitForBuildResult';
 
@@ -31,6 +32,7 @@ export function printBuildView({
   url,
   printJson,
   storiesOfDiffScope = {},
+  reviewRead,
 }: {
   build: BuildStatus;
   buildIndex: number;
@@ -39,9 +41,12 @@ export function printBuildView({
   printJson: boolean;
   /** The stories of each platform, read for `--json` only; the human view never shows them. */
   storiesOfDiffScope?: StoriesOfDiffScopeByPlatform;
+  /** What people said, read for `--json` only, and only for a test that has stories. */
+  reviewRead?: BuildReviewRead;
 }): void {
   if (printJson) {
-    emit({ kind: 'build-view-json', json: viewJsonOf(build, buildIndex, storiesOfDiffScope) });
+    const json = viewJsonOf(build, buildIndex, storiesOfDiffScope, reviewRead);
+    emit({ kind: 'build-view-json', json });
     return;
   }
 
@@ -86,7 +91,7 @@ function isStillRunning(runStatus: string): boolean {
 }
 
 /**
- * `sherlo view --json`'s record, lifted off the one build read - every value copied as it arrived,
+ * `sherlo view --json`'s record, lifted off the build and review reads - every value copied as is,
  * nothing defaulted, derived or filled in, so an absent field stays absent and a `null` stays
  * `null`. Written out rather than spread so a reader sees exactly which of `getBuildStatus`'s
  * fields the record speaks about, in the order it prints them. The two renames are the record's
@@ -96,7 +101,8 @@ function isStillRunning(runStatus: string): boolean {
 function viewJsonOf(
   build: BuildStatus,
   buildIndex: number,
-  storiesOfDiffScope: StoriesOfDiffScopeByPlatform = {}
+  storiesOfDiffScope: StoriesOfDiffScopeByPlatform,
+  reviewRead: BuildReviewRead | undefined
 ): ViewJson {
   return {
     runStatus: build.runStatus,
@@ -116,7 +122,10 @@ function viewJsonOf(
       : undefined,
     devices: build.devices,
     viewStatusesCount: build.viewStatusesCount,
-    stories: build.stories,
+    stories:
+      reviewRead && 'review' in reviewRead
+        ? withReview(build.stories, reviewRead.review)
+        : build.stories,
     diffScope: build.diffScope,
     platforms: build.platforms
       ? {
@@ -128,7 +137,19 @@ function viewJsonOf(
           }),
         }
       : build.platforms,
+    ...(reviewRead && 'reviewIncomplete' in reviewRead && reviewRead),
   };
+}
+
+/** Each story with what people said about it, matched by name. */
+function withReview(stories: BuildStatus['stories'], review: BuildReview): ViewJson['stories'] {
+  const reviewed = new Map(review.stories.map((story) => [story.name, story]));
+
+  return stories?.map((story) => {
+    const said = reviewed.get(story.name);
+    if (!said) return { ...story, comments: [] };
+    return { ...story, comments: said.comments, pictures: said.pictures };
+  });
 }
 
 /**

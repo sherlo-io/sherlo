@@ -1,0 +1,16 @@
+{
+  "runStatus": "finished",
+  "buildIndex": 7,
+  "stories": [
+    {
+      "name": "Feed - Failed",
+      "status": "rejected",
+      "baseline": {
+        "buildIndex": 6
+      }
+    }
+  ],
+  "reviewIncomplete": "requestFailed"
+}
+
+[exit 0]

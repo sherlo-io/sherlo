@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Runs the unit tests of packages/cli and packages/react-native-storybook that reach the files
-# handed in (paths from the repository root, or absolute). A package none of the files is in runs
+# Runs the unit tests of packages/cli, packages/react-native-storybook and packages/web that reach
+# the files handed in (paths from the repository root, or absolute). A package none of the files is in runs
 # nothing. Each package's own runner does the work, in its related mode.
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-for package in cli react-native-storybook; do
+for package in cli react-native-storybook web; do
   files=()
   for file in "$@"; do
     relative="${file#"$root"/}"

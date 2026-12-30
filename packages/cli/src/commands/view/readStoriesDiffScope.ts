@@ -1,25 +1,18 @@
 import { PLATFORMS } from '../../constants';
 import { serverCalls } from '../../seams';
 import {
-  AuthError,
   type BuildStatus,
   CodedRequestError,
   type StoriesOfDiffScopeOfPlatform,
   type StoryOfDiffScope,
 } from '../../helpers';
+import causeCodeOf from './causeCodeOf';
 
 /** The code of {@link StoriesOfDiffScopeOfPlatform}'s `diffScopeStoriesNotAvailable`. */
 const STORIES_NOT_AVAILABLE_CODE = 'noDiffScopeViewer';
 
 /** The code of a list the service cut without saying where it goes on. */
 const NO_NEXT_PAGE_CODE = 'noNextPage';
-
-/** The code a failed page is reported by: the service's own where it gave one. */
-function causeCodeOf(error: unknown): string {
-  if (error instanceof AuthError) return 'authRefused';
-  if (error instanceof CodedRequestError) return error.code;
-  return 'requestFailed';
-}
 
 /** The stories of each platform the test ran on. */
 export type StoriesOfDiffScopeByPlatform = Partial<

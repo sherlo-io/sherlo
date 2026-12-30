@@ -28,6 +28,9 @@ import {
   fetchStoriesDiffScopePage,
   type StoriesDiffScopePage,
   type StoriesDiffScopeVariables,
+  fetchBuildReview,
+  type BuildReview,
+  type BuildReviewVariables,
   authTokenFor,
   errorOfScriptedType,
   errorTypesOfClientError,
@@ -46,7 +49,12 @@ import listProjectsRequest, {
   TeamNotFoundError,
 } from './listProjectsRequest';
 import whoAmIRequest from './whoAmIRequest';
-import listTeamsRequest, { ListTeamsAuthError } from './listTeamsRequest';
+import webUploadUrlsRequest, { type StagedWebUploadUrls } from './webUploadUrlsRequest';
+import listTeamsRequest, {
+  ListTeamsAuthError,
+  listTeamsWebAppsRequest,
+  type TeamsWebApps,
+} from './listTeamsRequest';
 import type {
   ProjectCreated,
   ProjectList,
@@ -101,6 +109,9 @@ export type ServerCalls = {
     request: StoriesDiffScopeVariables & { token: string }
   ): Promise<StoriesDiffScopePage | null>;
 
+  /** What people said about one test's stories; `null` when the service does not know the test. */
+  getBuildReview(request: BuildReviewVariables & { token: string }): Promise<BuildReview | null>;
+
   createProject(request: {
     name: string;
     teamId: string;
@@ -110,6 +121,9 @@ export type ServerCalls = {
   createTeam(request: { name: string; personalToken: string }): Promise<TeamCreated>;
 
   listTeams(request: { personalToken: string }): Promise<TeamList>;
+
+  /** The web apps flag of each team, asked apart from `listTeams` (./listTeamsRequest). */
+  listTeamsWebApps(request: { personalToken: string }): Promise<TeamsWebApps>;
 
   /**
    * Who the personal token belongs to: the name they signed up with, and their email. Setup names
@@ -151,6 +165,13 @@ export type ServerCalls = {
   getStagedUploadUrls(
     request: StagedUploadUrlsRequest & { token: string }
   ): Promise<StagedUploadUrlsAnswer>;
+
+  /** The browser road's own slots, asked apart (./webUploadUrlsRequest). */
+  getStagedWebUploadUrls(request: {
+    token: string;
+    projectIndex: number;
+    teamId: string;
+  }): Promise<StagedWebUploadUrls | undefined>;
 
   /** The staged road's gate: can this commit reuse the base registered under this fingerprint? Asked per platform. */
   checkStagedGate(
@@ -308,9 +329,13 @@ export const liveServerCalls: ServerCalls = {
       SINGLE_READ_TIMEOUT_MS
     ),
 
+  getBuildReview: ({ token, ...variables }) =>
+    fetchBuildReview(getEndpointUrl(), authTokenFor(token), variables, SINGLE_READ_TIMEOUT_MS),
+
   createProject: (request) => createProjectRequest(request),
   createTeam: (request) => createTeamRequest(request),
   listTeams: (request) => listTeamsRequest(request),
+  listTeamsWebApps: (request) => listTeamsWebAppsRequest(request),
   listProjects: (request) => listProjectsRequest(request),
 
   whoAmI: (request) => whoAmIRequest(request),
@@ -326,6 +351,8 @@ export const liveServerCalls: ServerCalls = {
   getNextBuildInfo: ({ token, ...request }) => clientFor(token).getNextBuildInfo(request),
 
   getStagedUploadUrls: ({ token, ...request }) => clientFor(token).getStagedUploadUrls(request),
+
+  getStagedWebUploadUrls: (request) => webUploadUrlsRequest(request),
 
   trackCliInit: ({ token, ...request }) => clientFor(token).trackCliInit(request),
 
@@ -579,6 +606,11 @@ export type ScriptedCall =
       call: 'getStoriesDiffScope';
       with: { buildIndex: number; platform: 'android' | 'ios'; after?: string };
       answer: StoriesDiffScopePage | null | ApiError;
+    }
+  | {
+      call: 'getBuildReview';
+      with: { buildIndex: number };
+      answer: BuildReview | null | ApiError;
     }
   | {
       call: 'createProject';
@@ -858,12 +890,17 @@ export function posedServerCalls(
         after,
       }) as StoriesDiffScopePage | null,
 
+    getBuildReview: async ({ buildIndex }) =>
+      answerFor('getBuildReview', { buildIndex }) as BuildReview | null,
+
     createProject: async ({ name, teamId }) =>
       answerFor('createProject', { teamId, name }) as ProjectCreated,
 
     createTeam: async ({ name }) => answerFor('createTeam', { name }) as TeamCreated,
 
     listTeams: async () => answerFor('listTeams', {}) as TeamList,
+    // A pose states nothing about web apps: they are off, and no call is scripted for it.
+    listTeamsWebApps: async () => ({ teams: [] }),
 
     whoAmI: async () => answerFor('whoAmI', {}) as PersonOfToken,
 
@@ -933,6 +970,9 @@ export function posedServerCalls(
 
       return stagedUploadUrlsAnswerOf(request.platforms);
     },
+    // No pose draws a browser run; one that reaches this call is refused as unscripted.
+    getStagedWebUploadUrls: async () =>
+      answerFor('getStagedWebUploadUrls', {}) as StagedWebUploadUrls,
 
     // The gate is asked per platform with the base fingerprint the tool computed; the pose states
     // both, so a pose cannot answer a question about a base the run never measured.

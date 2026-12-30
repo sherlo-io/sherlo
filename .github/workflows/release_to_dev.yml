@@ -123,10 +123,20 @@ jobs:
             sdk.dependencies.sherlo = 'npm:@sherlo-io/cli@${DEV_VERSION}';
             sdk.publishConfig = { registry: 'https://npm.pkg.github.com', access: 'restricted' };
             fs.writeFileSync('packages/react-native-storybook/package.json', JSON.stringify(sdk, null, 2) + '\n');
+
+            // A web app takes it as '@sherlo/web': 'npm:@sherlo-io/web@<version>', the name the CLI looks for.
+            const web = JSON.parse(fs.readFileSync('packages/web/package.json', 'utf8'));
+            web.name = '@sherlo-io/web';
+            web.version = '${DEV_VERSION}';
+            // The mark that keeps it off public npm also stops this publish.
+            delete web.private;
+            web.publishConfig = { registry: 'https://npm.pkg.github.com', access: 'restricted' };
+            fs.writeFileSync('packages/web/package.json', JSON.stringify(web, null, 2) + '\n');
           "
 
           cd packages/cli && npm publish --tag "$STAGE"
           cd ../react-native-storybook && npm publish --ignore-scripts --tag "$STAGE"
+          cd ../web && npm publish --tag "$STAGE"
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # The prepack fetches the pinned core from package storage with it.

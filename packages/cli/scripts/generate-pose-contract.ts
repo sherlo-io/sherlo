@@ -147,7 +147,11 @@ function main(): void {
   const staleLines = stale.map(({ file, name, fresh }) => {
     const freshCopy = path.join(scratch, path.basename(file));
     fs.writeFileSync(freshCopy, fresh);
-    return `  - ${name}\n    diff it against ${freshCopy}`;
+    // Printed, not only pointed at: on GitHub the fresh copy is gone with the machine.
+    const { stdout } = spawnSync('git', ['diff', '--no-index', '--unified=2', file, freshCopy], {
+      encoding: 'utf8',
+    });
+    return `  - ${name}\n    diff it against ${freshCopy}\n${stdout}`;
   });
 
   console.error(

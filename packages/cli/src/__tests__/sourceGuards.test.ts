@@ -227,6 +227,11 @@ const ALLOWED_ADDITIONAL_IMPORTERS: { file: string; of: string; reason: string }
       'calls putBuffer, which itself PUTs through nativeBuild().putBinary - a posed sim run sends nothing real',
   },
   {
+    file: 'commands/test/webRun.ts',
+    of: 'seams/uploadStagedArtifacts.ts',
+    reason: 'calls putBuffer, which itself PUTs through nativeBuild().putBinary, as simRun does',
+  },
+  {
     file: 'commands/test/stageTheModuleMap.ts',
     of: 'seams/uploadStagedArtifacts.ts',
     reason:
