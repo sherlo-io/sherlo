@@ -1,6 +1,6 @@
 {
   "name": "@sherlo/scenes",
-  "version": "0.0.0",
+  "version": "3.0.0-alpha.0",
   "private": true,
   "type": "module",
   "description": "What a scene is and how it is played, shared by every platform - internal, never on public npm",

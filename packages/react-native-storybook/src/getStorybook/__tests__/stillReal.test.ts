@@ -7,12 +7,26 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { __resetPhone, __setPhone } from '../../__tests__/__mocks__/react-native';
+import { storyRunsOf } from '../../__tests__/mocking/storyRuns';
 import { runSource } from '../../__tests__/runSource';
 
-const METRO = path.join(__dirname, '../../../metro');
-const stillRealBundler = require(path.join(METRO, 'stillReal.js'));
-const applySherloTransforms = require(path.join(METRO, 'applySherloTransforms.js'));
-const polyfillSource = fs.readFileSync(path.join(METRO, 'polyfill.js'), 'utf8');
+const applySherloTransforms = require('../../../metro/applySherloTransforms');
+
+/** What the bundler runs before the app's first module, in its order. */
+const earlyScripts = earlyScriptsOfABundle();
+
+function earlyScriptsOfABundle(): string[] {
+  const project = fs.mkdtempSync(path.join(os.tmpdir(), 'sherlo-early-scripts-'));
+  try {
+    const { serializer } = applySherloTransforms(
+      { projectRoot: project, resolver: {} },
+      { enabled: true }
+    );
+    return serializer.getPolyfills({}).map((file: string) => fs.readFileSync(file, 'utf8'));
+  } finally {
+    fs.rmSync(project, { recursive: true, force: true });
+  }
+}
 
 afterEach(() => {
   delete (globalThis as any).__sherloStillReal;
@@ -30,7 +44,9 @@ async function appStarting(paths: Record<string, string>, mode = 'testing') {
     __d: define,
     __sherloStillRealPaths: paths,
   };
-  runSource(`"use strict";\n${polyfillSource}`, { global: bundle });
+  earlyScripts.forEach((source) =>
+    runSource(`"use strict";\n${source}`, { global: bundle, globalThis: bundle })
+  );
   (globalThis as any).__sherloStillReal = bundle.__sherloStillReal;
 
   __setPhone({ constants: { mode } });
@@ -40,6 +56,7 @@ async function appStarting(paths: Record<string, string>, mode = 'testing') {
 
   return {
     ...mocking,
+    ...storyRunsOf(mocking),
     activateMocksForStory,
     watching: bundle.__sherloStillReal,
     load(id: number, moduleExports: any): any {
@@ -73,8 +90,7 @@ it('a captured story lists each app module it called once, never a mocked one', 
   const unlisted = { a: 1 };
   expect(app.load(9, unlisted)).toBe(unlisted);
 
-  app.activateMocks({ './src/api': { get: () => 'faked' } } as any);
-  app.startStillRealStory();
+  app.activate({ './src/api': { get: () => 'faked' } });
   client.send();
   client.send();
   client.other();
@@ -101,7 +117,7 @@ it('the list starts empty for each story, and for the same story again', async (
   const chat = app.load(1, real);
   // Read while the app starts, before any story: not the story's doing.
   expect(chat.send).toBe(real.send);
-  app.startStillRealStory();
+  app.activate({});
   expect(app.stillRealModulesOfStory()).toEqual([]);
 
   await app.activateMocksForStory('chat--default');
@@ -117,7 +133,7 @@ it('nothing is watched in an ordinary launch or a cloud run', async () => {
     const ordinary = await appStarting({ '1': 'src/chat.ts' }, mode);
     const real = { send: () => 'sent' };
     expect(ordinary.load(1, real)).toBe(real);
-    ordinary.startStillRealStory();
+    ordinary.activate({});
     expect(ordinary.watching).toBeUndefined();
     expect(ordinary.stillRealModulesOfStory()).toEqual([]);
   }
@@ -156,61 +172,12 @@ it('nothing is watched in an ordinary launch or a cloud run', async () => {
   const cloud = await appStarting(bundleGlobals.__sherloStillRealPaths);
   const chat = { send: () => 'sent' };
   expect(cloud.load(1, chat)).toBe(chat);
-  cloud.startStillRealStory();
+  cloud.activate({});
   chat.send();
   expect(cloud.stillRealModulesOfStory()).toEqual([]);
 });
 
-it('the bundle names only the project’s own modules and libraries with their own copy of a mocked package', () => {
-  const ids = new Map<string, number>();
-  const createModuleId = (file: string) => ids.get(file) ?? (ids.set(file, ids.size), ids.size - 1);
-  const served = (files: string[], mockKeys: string[]) => {
-    let added: any[] = [];
-    const serializer = stillRealBundler.withStillRealList(
-      (_entry: string, preModules: any[]) => (added = preModules),
-      '/app',
-      mockKeys
-    );
-    const graph = { dependencies: new Map(files.map((file) => [file, {}])) };
-    serializer('index.js', [], graph, { createModuleId, projectRoot: '/app' });
-    expect(added).toHaveLength(1);
-    const globals: Record<string, any> = {};
-    runSource(added[0].output[0].data.code, { globalThis: globals });
-    return globals;
-  };
-
-  const own = served(
-    [
-      '/app/src/chat/client.ts',
-      '/app/node_modules/react/index.js',
-      '/app/node_modules/@sherlo/react-native-storybook/dist/x.js',
-      '/app/src/Chat.stories.tsx',
-      '/app/.rnstorybook/storybook.requires.ts',
-      '/app/.sherlo/mocks/a.js',
-      '/other/outside.ts',
-      '/app/src/logo.png',
-    ],
-    ['react']
-  );
-  expect(Object.values(own.__sherloStillRealPaths)).toEqual(['src/chat/client.ts']);
-  expect(own.__sherloPrivateCopies).toBeUndefined();
-
-  const copies = served(
-    [
-      '/app/node_modules/pkg/index.js',
-      '/app/node_modules/amp-lib/node_modules/pkg/index.js',
-      '/app/node_modules/other-lib/node_modules/pkg/dist/a.js',
-      '/app/node_modules/amp-lib/node_modules/@scope/kit/index.js',
-    ],
-    ['pkg/analytics', '@scope/kit/deep', 'amp-lib', 'unrelated']
-  );
-  // Told under each mock's key as it is written, a subpath found by its package.
-  expect(copies.__sherloPrivateCopies).toEqual({
-    'pkg/analytics': ['amp-lib', 'other-lib'],
-    '@scope/kit/deep': ['amp-lib'],
-  });
-
-  // The list comes with Sherlo's bundler settings, and not at all when Sherlo is turned off.
+it('the list comes with Sherlo’s bundler settings, and not at all when Sherlo is off', () => {
   const project = fs.mkdtempSync(path.join(os.tmpdir(), 'sherlo-still-real-'));
   try {
     const configFor = (enabled: boolean) =>

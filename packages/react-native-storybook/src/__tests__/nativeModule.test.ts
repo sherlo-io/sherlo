@@ -129,7 +129,9 @@ it('a missing or old native version fails once, and an SDK older than the instal
       recursive: true,
       filter: (file) => !file.endsWith('__tests__'),
     });
-    symlinkSync(path.resolve(SRC, '../node_modules'), path.join(installed, 'node_modules'));
+    for (const folder of ['node_modules', 'mocking-engine']) {
+      symlinkSync(path.resolve(SRC, '..', folder), path.join(installed, folder));
+    }
     writeFileSync(
       path.join(installed, 'src/sdk-compatibility.json'),
       JSON.stringify({ REQUIRED_MIN_NATIVE_VERSION: '3.0.0', JS_MODULE_VERSION: '3.1.0' })

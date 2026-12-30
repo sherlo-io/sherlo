@@ -15,6 +15,7 @@
 import { Alert } from 'react-native';
 
 import type {
+  ClockMockDeclaration,
   DeepPartial,
   ModuleMockDeclaration,
   NetworkMockDeclaration,
@@ -59,8 +60,8 @@ export function mock<M>(
 ): ModuleMockDeclaration {
   return {
     kind: 'module',
-    moduleKey: () => Promise.resolve(undefined),
-    definition: definition as ModuleMockDeclaration['definition'],
+    moduleKey: '',
+    fakes: definition as ModuleMockDeclaration['fakes'],
   };
 }
 
@@ -68,27 +69,26 @@ export function mockRequest<Body = unknown>(
   matcher: RequestMatcher,
   answer: RequestAnswer<Body>
 ): NetworkMockDeclaration {
-  return { kind: 'network', rule: { matcher, answer } };
+  return { kind: 'request', rule: { matcher, answer } };
 }
 
-mockRequest.passthrough = (): NetworkMockDeclaration => ({ kind: 'network', passthrough: true });
-
-mockRequest.socket = (matcher: SocketMatcher, answer: SocketAnswer): NetworkMockDeclaration => ({
-  kind: 'network',
-  socket: { matcher, answer },
+mockRequest.passthrough = (): NetworkMockDeclaration => ({
+  kind: 'request',
+  rule: { passthrough: true },
 });
 
-export function mockClock(moment: string | number | Date): ModuleMockDeclaration {
-  return {
-    kind: 'module',
-    moduleKey: () => Promise.resolve(undefined),
-    definition: { moment } as ModuleMockDeclaration['definition'],
-  };
+mockRequest.socket = (matcher: SocketMatcher, answer: SocketAnswer): NetworkMockDeclaration => ({
+  kind: 'socket',
+  rule: { matcher, answer },
+});
+
+export function mockClock(time: string | number | Date): ClockMockDeclaration {
+  return { kind: 'clock', time };
 }
 
 // Nothing starts in a build without Sherlo: the precondition is shaped like one and never read.
 export function startState<T extends object>(_target: T, _fields: DeepPartial<T>): StartState {
-  return { activate: () => undefined };
+  return { kind: 'start-state', state: undefined };
 }
 
 // The typecheck keeps this file's exports the SDK's own: a name the SDK exports and this file

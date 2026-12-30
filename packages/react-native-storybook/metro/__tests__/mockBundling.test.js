@@ -8,12 +8,10 @@ import * as os from 'os';
 import * as path from 'path';
 import * as vm from 'vm';
 
-import { MOCK_DENY_LIST } from '../../src/mocking';
 import * as mockingEntry from '../../src/mockingEntry';
 
 const applySherloTransforms = require('../applySherloTransforms');
-const mockShims = require('../mockShims');
-const { createResolveLikeMetro } = require('../resolveLikeMetro');
+const { resolve: resolveAsMetro } = require('metro-resolver');
 
 const MOCKING_SPECIFIER = '@sherlo/react-native-storybook/mocking';
 
@@ -76,17 +74,86 @@ function mocksFolderOf(root) {
   return path.join(root, 'node_modules', '.cache', 'sherlo', 'mocks');
 }
 
+function fileSystemLookup(candidate) {
+  const stat = fs.statSync(candidate, { throwIfNoEntry: false });
+  if (!stat) return { exists: false };
+  return {
+    exists: true,
+    type: stat.isDirectory() ? 'd' : 'f',
+    realPath: fs.realpathSync(candidate),
+  };
+}
+
+function getPackage(packageJsonPath) {
+  return fs.existsSync(packageJsonPath)
+    ? JSON.parse(fs.readFileSync(packageJsonPath, 'utf8'))
+    : null;
+}
+
+// The closest package.json at or above the module, never past a node_modules folder.
+function getPackageForModule(modulePath) {
+  let folder = path.dirname(modulePath);
+  while (true) {
+    const packageJson = getPackage(path.join(folder, 'package.json'));
+    if (packageJson) {
+      return {
+        packageJson,
+        rootPath: folder,
+        packageRelativePath: path.relative(folder, modulePath),
+      };
+    }
+    const parent = path.dirname(folder);
+    if (parent === folder || path.basename(folder) === 'node_modules') return null;
+    folder = parent;
+  }
+}
+
+// The file Metro's own resolver finds for an import, or null: Metro's answer before Sherlo's.
+function fileMetroFinds(name, importer, extraNodeModules = null) {
+  const context = {
+    allowHaste: false,
+    assetExts: new Set(),
+    customResolverOptions: {},
+    dev: true,
+    disableHierarchicalLookup: false,
+    doesFileExist: (candidate) => fileSystemLookup(candidate).exists,
+    extraNodeModules,
+    fileSystemLookup,
+    getPackage,
+    getPackageForModule,
+    mainFields: ['react-native', 'browser', 'main'],
+    nodeModulesPaths: [],
+    originModulePath: importer,
+    preferNativePlatform: true,
+    redirectModulePath: (modulePath) => modulePath,
+    resolveAsset: () => null,
+    resolveHasteModule: () => undefined,
+    resolveHastePackage: () => undefined,
+    resolveRequest: null,
+    sourceExts: ['js', 'jsx', 'json', 'ts', 'tsx', 'cjs', 'mjs'],
+    unstable_conditionNames: ['require', 'import'],
+    unstable_conditionsByPlatform: { ios: ['react-native'], android: ['react-native'] },
+    unstable_enablePackageExports: false,
+    unstable_logWarning: () => {},
+  };
+  try {
+    const resolution = resolveAsMetro(context, name, 'ios');
+    return resolution.type === 'sourceFile' ? resolution.filePath : null;
+  } catch {
+    return null;
+  }
+}
+
 // The project's Metro config with Sherlo in it, and what Metro would hand an import written in a file.
 function bundle(root, { resolver = {}, serializer, options } = {}) {
   const config = applySherloTransforms({ projectRoot: root, resolver, serializer }, options);
-  const resolveLikeMetro = createResolveLikeMetro({ resolver }, root);
   const resolveFrom = (name, importer) =>
     config.resolver.resolveRequest(
       {
         originModulePath: importer,
         resolveRequest: (context, moduleName) => ({
           type: 'sourceFile',
-          filePath: resolveLikeMetro(moduleName, context.originModulePath),
+          filePath: fileMetroFinds(moduleName, context.originModulePath, resolver.extraNodeModules),
         }),
       },
       name,
@@ -414,10 +481,6 @@ describe('mocks at bundle time', () => {
     const { resolveFrom } = bundle(root);
     expect(fs.existsSync(mocksFolderOf(root))).toBe(false);
     expect(resolveFrom('alpha', app)).toBe(path.join(root, 'node_modules', 'alpha', 'index.js'));
-  });
-
-  it('the bundler and the app deny the same names', () => {
-    expect(mockShims.MOCK_DENY_LIST).toEqual([...MOCK_DENY_LIST]);
   });
 
   it('the bundler prints the names it mocked', () => {

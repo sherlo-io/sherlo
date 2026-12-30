@@ -15,7 +15,8 @@
 var fs = require('fs');
 var path = require('path');
 
-var mockScan = require('./mockScan');
+var mockingHelpers = require('@sherlo-io/mocking/bundler/helpers');
+
 var sourceFiles = require('./sourceFiles');
 
 // What the interpreter cannot work out: it carries no phone setting.
@@ -56,7 +57,7 @@ function moduleAt(filePath, source) {
   var cached = modules[filePath];
   if (cached && cached.text === text) return cached;
 
-  var ast = mockScan.parseScanTarget(text);
+  var ast = mockingHelpers.parseScanTarget(text);
   if (!ast) return null;
   var record = { text: text, filePath: filePath, bindings: {}, exports: {}, values: {} };
   (ast.program || ast).body.forEach(function (statement) {
@@ -241,7 +242,7 @@ function evaluateArray(node, scope, depth) {
 
 function evaluate(node, scope, depth) {
   if (depth > DEPTH_LIMIT) return OPAQUE;
-  node = mockScan.unwrapExpression(node);
+  node = mockingHelpers.unwrapExpression(node);
   switch (node.type) {
     case 'StringLiteral':
     case 'NumericLiteral':
@@ -360,7 +361,7 @@ function phoneSettingsOfGiven(givenNode, filePath, source, where) {
 function sharedMarkOf(node, record, depth) {
   depth = depth || 0;
   if (depth > DEPTH_LIMIT) return false;
-  node = mockScan.unwrapExpression(node);
+  node = mockingHelpers.unwrapExpression(node);
   if (node.type === 'ArrayExpression') {
     return node.elements.map(function (element) {
       if (!element) return false;
@@ -370,17 +371,17 @@ function sharedMarkOf(node, record, depth) {
       return sharedMarkOf(element, record, depth + 1);
     });
   }
-  var head = node.type === 'CallExpression' ? mockScan.unwrapExpression(node.callee) : node;
-  while (head.type === 'MemberExpression') head = mockScan.unwrapExpression(head.object);
+  var head = node.type === 'CallExpression' ? mockingHelpers.unwrapExpression(node.callee) : node;
+  while (head.type === 'MemberExpression') head = mockingHelpers.unwrapExpression(head.object);
   if (head.type !== 'Identifier') return false;
   var binding = record.bindings[head.name];
   if (!binding) return false;
   if (binding.from) return Boolean(fileOfImport(record.filePath, binding.from));
 
-  var held = mockScan.unwrapExpression(binding.init);
+  var held = mockingHelpers.unwrapExpression(binding.init);
   if (isFunctionNode(held)) {
     var isCallOfIt =
-      node.type === 'CallExpression' && mockScan.unwrapExpression(node.callee) === head;
+      node.type === 'CallExpression' && mockingHelpers.unwrapExpression(node.callee) === head;
     return isCallOfIt ? sharedMarkOfResult(held, record, depth + 1) : false;
   }
   return node === head ? sharedMarkOf(held, record, depth + 1) : false;

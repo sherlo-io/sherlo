@@ -14,8 +14,8 @@ Pod::Spec.new do |s|
 
   s.source       = { :git => "https://github.com/sherlo-io/sherlo.git", :tag => "v#{s.version}" }
   s.source_files  = "ios/**/*.{h,m,mm}"
-  # The C core's header comes with its vendored xcframework below, not as a source file.
-  s.exclude_files = "ios/SherloCore.xcframework/**"
+  # The headers of the vendored xcframeworks below come with them, not as source files.
+  s.exclude_files = "ios/SherloCore.xcframework/**", "ios/SherloMocking.xcframework/**"
   # CompiledCore.h imports sherlo_core.h, which only this pod's own build can find (see
   # HEADER_SEARCH_PATHS below). Kept private, it stays out of the umbrella header an app built with
   # frameworks compiles.
@@ -31,10 +31,14 @@ Pod::Spec.new do |s|
   # slice is a dynamic SherloCore.framework, so CocoaPods embeds it in the app as
   # Frameworks/SherloCore.framework, where a check can swap the core without a rebuild. Its one header,
   # sherlo_core.h, is inside each slice's framework; the glue finds it through the device slice.
-  s.vendored_frameworks = "ios/SherloCore.xcframework"
+  #
+  # The request answering is a prebuilt static library. CocoaPods adds its headers to this pod's
+  # search paths and links it exactly once: into the app when this pod is static, into this pod's own
+  # framework when it is dynamic. So it takes no flag below: one more link would load its classes twice.
+  s.vendored_frameworks = "ios/SherloCore.xcframework", "ios/SherloMocking.xcframework"
   # With use_frameworks! :linkage => :dynamic this pod is a framework of its own, and CocoaPods does
-  # not link it against the framework it vendors: the glue names the core itself. A static pod
-  # target ignores the flag.
+  # not link it against the dynamic framework it vendors: the glue names the core itself. A static
+  # pod target ignores the flag.
   s.pod_target_xcconfig = {
     "HEADER_SEARCH_PATHS" => "\"${PODS_TARGET_SRCROOT}/ios/SherloCore.xcframework/ios-arm64/SherloCore.framework/Headers\"",
     "OTHER_LDFLAGS" => "$(inherited) -framework \"SherloCore\""

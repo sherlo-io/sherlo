@@ -3,14 +3,18 @@ import { parse } from '@babel/parser';
 import { traverseFast } from '@babel/types';
 
 /**
- * Every module a TypeScript file names, as the compiler reads them: each `import ... from`,
+ * Every module a TypeScript or JavaScript file names, as the compiler reads them: each `import ... from`,
  * `export ... from`, `import()` and `require()`, in the order they are written. With `skipTypeOnly`,
  * the `import type` and `export type` lines are left out, as the compiled file drops them.
  */
 export function importedModules(file: string, options?: { skipTypeOnly?: boolean }): string[] {
   const { program } = parse(fs.readFileSync(file, 'utf8'), {
     sourceType: 'module',
-    plugins: file.endsWith('.tsx') ? ['typescript', 'jsx'] : ['typescript'],
+    plugins: file.endsWith('.js')
+      ? []
+      : file.endsWith('.tsx')
+        ? ['typescript', 'jsx']
+        : ['typescript'],
   });
   const modules: string[] = [];
 

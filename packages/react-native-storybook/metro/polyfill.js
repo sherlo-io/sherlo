@@ -97,6 +97,12 @@
   } catch {
     // Probe threw - conservative default: continue (run full body).
   }
+
+  // The still-real watcher's install function, left on a global by the script the bundler puts right
+  // before this one. It is taken off the global in every mode, so nothing of it stays in the app.
+  var installWatcher = globalThis.__sherloInstallWatcher;
+  delete globalThis.__sherloInstallWatcher;
+
   if (_outsideTesting) {
     watchOnlyTheStart();
     return;
@@ -106,80 +112,25 @@
   //
   // Only in a capture: testing mode (the gate above has returned for 'default' and 'storybook', and
   // no store build carries this file) in a bundle that lists the app's own modules in
-  // __sherloStillRealPaths, which only a bundle the bundler served does (metro/stillReal.js). A
-  // cloud test run reports testing mode too, and its bundle has no list. The list is a script that
-  // runs after this polyfill, so it is read on first use. A listed module's exports are replaced,
-  // right after its factory ran, by a Proxy that notes which exports are read - it hands back the
-  // very value; the SDK reads the notes per story (src/mocking/stillReal.ts). All of it guarded.
-  var stillReal = {
-    isTesting: typeof _gateMode !== 'undefined' && _gateMode === 'testing',
-    paths: global.__sherloStillRealPaths || null,
-    entries: {},
-  };
-  if (stillReal.isTesting) global.__sherloStillReal = stillReal;
+  // __sherloStillRealPaths, which only a bundle the bundler served does. A cloud test run reports
+  // testing mode too, and its bundle has no list. A listed module's exports are replaced, right
+  // after its factory ran, by a Proxy that notes which exports are read - it hands back the very
+  // value; the mocking engine reads the notes per story.
+  var watchModuleExports =
+    typeof installWatcher === 'function'
+      ? installWatcher(_gateMode, global, isObjectOrFunction)
+      : function () {};
   try {
     // Only a launch that asked for it records (native constant `recorder`); with none, nothing does.
-    if (stillReal.isTesting && _gateC && _gateC.recorder === true) installNativeRecorder();
+    if (_gateMode === 'testing' && _gateC.recorder === true) installNativeRecorder();
   } catch {
     // Recording never stops the app: a recorder that cannot be installed leaves the run unrecorded.
   }
-  stillReal.isCapture = function () {
-    if (!stillReal.paths) stillReal.paths = global.__sherloStillRealPaths || null;
-    return stillReal.isTesting && !!stillReal.paths;
-  };
 
   // A value only an object or a function is: one held by reference, which a Proxy may wrap.
   function isObjectOrFunction(value) {
     return value !== null && (typeof value === 'object' || typeof value === 'function');
   }
-
-  function watchModuleExports(moduleId, moduleObj) {
-    if (!stillReal.isCapture()) return;
-    var modulePath = stillReal.paths[moduleId];
-    if (!modulePath || !moduleObj || typeof Proxy !== 'function') return;
-    var target = moduleObj.exports;
-    if (!isObjectOrFunction(target)) return;
-
-    var entry = { path: modulePath, used: null };
-    var note = function (name) {
-      var used = entry.used || (entry.used = {});
-      used[name] = 1;
-    };
-    var handler = {
-      get: function (t, key) {
-        if (typeof key === 'string' && key !== '__esModule' && key !== 'then') note(key);
-        return t[key];
-      },
-    };
-    if (typeof target === 'function') {
-      handler.apply = function (t, thisArg, args) {
-        note('(call)');
-        return Reflect.apply(t, thisArg, args);
-      };
-      handler.construct = function (t, args, newTarget) {
-        note('(new)');
-        return Reflect.construct(t, args, newTarget === undefined ? t : newTarget);
-      };
-    }
-    stillReal.entries[moduleId] = entry;
-    moduleObj.exports = new Proxy(target, handler);
-  }
-
-  stillReal.startStory = function () {
-    for (var id in stillReal.entries) stillReal.entries[id].used = null;
-  };
-
-  stillReal.readStory = function () {
-    var modules = [];
-    for (var id in stillReal.entries) {
-      var entry = stillReal.entries[id];
-      if (entry.used) modules.push({ module: entry.path, exports: Object.keys(entry.used).sort() });
-    }
-    modules.sort(function (a, b) {
-      return a.module < b.module ? -1 : a.module > b.module ? 1 : 0;
-    });
-    return modules;
-  };
 
   function getSherloNativeModule() {
     // Each attempt is isolated: a throw in one does not block the next.
@@ -1129,7 +1080,7 @@
 
     // Sherlo's own messages are the SDK talking, not the app. The polyfill runs before any module,
     // so it cannot import their names: the same names as src/connection/appLine.ts (MESSAGE_EVENT)
-    // and src/mocking/networkNative.ts (UNANSWERED_EVENT), held to them by the recorder's test.
+    // and the mocking engine's event for a request nothing answered, held to them by the recorder's test.
     var SHERLO_OWN_DEVICE_EVENTS = { SherloMessage: true, SherloUnansweredRequest: true };
     var isSherloOwnCall = function (moduleName, methodName, args) {
       return (
