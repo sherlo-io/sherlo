@@ -10,6 +10,8 @@ const NAVIGATION_MS = 30_000;
 const FRAME_MS = 200;
 /** How long no request is in flight before the requests count as idle. */
 const IDLE_MS = 500;
+/** One picture: a machine with no graphics card draws a large page of blurs and blends slowly. */
+const PICTURE_MS = 15_000;
 const PICTURE_TRIES = 5;
 /** How long a settled page's picture has been the same, and the most a page is given to settle. */
 const REST_MS = 1_000;
@@ -136,7 +138,12 @@ export function pageScreen(
         : within(FRAME_MS, holding, 'the frame did not answer').catch(() => {});
     });
     await Promise.all(held);
-    return tab().screenshot({ fullPage, animations: 'disabled', caret: 'hide' });
+    return tab().screenshot({
+      fullPage,
+      animations: 'disabled',
+      caret: 'hide',
+      timeout: PICTURE_MS,
+    });
   };
   const words = async (): Promise<string[]> =>
     ((await answered(tab().evaluate(readPage, 'lines' as const))) as Line[]).map(
