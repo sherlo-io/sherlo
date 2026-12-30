@@ -49,6 +49,11 @@ describe('a scene opened on a built site', () => {
     const size = (png: Buffer) => [png.readUInt32BE(16), png.readUInt32BE(20)];
     expect(size(await picture('waiting-mobile'))).toEqual([780, 1688]);
     expect(size(await picture('waiting-desktop'))).toEqual([1280, 800]);
+    const elements = await readFile(join(cwd, 'waiting-mobile.inspector.json'), 'utf8');
+    expect(JSON.parse(elements)).toMatchObject({
+      density: 2,
+      viewHierarchy: { className: 'html', width: 780, height: 1688 },
+    });
   });
 
   it('fails a request no mock answers, naming it', async () => {

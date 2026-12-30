@@ -1,6 +1,6 @@
 // The steps of a scene and its ready rules, carried out on its screen.
 import { messageOf } from './givenParts.js';
-import type { Found, Screen } from './pageScreen.js';
+import type { Captured, Found, Screen } from './pageScreen.js';
 import type { ReadyRule, Step, Target } from './scenes.js';
 
 const FIND_MS = 5_000;
@@ -213,13 +213,13 @@ export async function playScene<Seen>(
   }
 }
 
-/** A scene played to its picture and words. */
+/** A scene played to its picture and what is read with it. */
 export const playToPicture = (
   screen: Screen,
   scene: { play?: Step[]; ready: string | ReadyRule },
   onPhase: (phase: 'play' | 'ready') => void,
   endBy?: number
-): Promise<{ picture: Buffer; words: string[] }> =>
+): Promise<Captured> =>
   playScene(screen, scene, {
     onPhase,
     endBy,

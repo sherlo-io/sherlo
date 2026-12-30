@@ -1,6 +1,7 @@
 import { type Browser, chromium, type Page } from 'playwright-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { pageScreen } from '../pageScreen.js';
+import { inPage } from '../pageWalk.js';
 import { type Line, type PageAsk, readPage } from '../readWords.js';
 
 let browser: Browser;
@@ -13,13 +14,13 @@ afterAll(() => browser?.close(), 60_000);
 
 const linesOf = async (html: string): Promise<Line[]> => {
   await page.setContent(`<!doctype html><style>body { margin: 0 }</style>${html}`);
-  return (await page.evaluate(readPage, 'lines' as const)) as Line[];
+  return await page.evaluate<Line[]>(inPage(readPage, 'lines'));
 };
 const wordsOf = async (html: string): Promise<string[]> =>
   (await linesOf(html)).map(({ text }) => text);
 const matchesOf = async (html: string, ask: PageAsk): Promise<number> => {
   await linesOf(html);
-  return page.evaluate(readPage, ask).then((found) => found.length);
+  return page.evaluate<unknown[]>(inPage(readPage, ask)).then((found) => found.length);
 };
 
 const FAR_LEFT = 'position: absolute; left: -9999px';
@@ -93,7 +94,7 @@ describe('the words of a page', () => {
         <p>Newest</p><p style="height: 2000px; flex: none">Oldest</p></div>
       <p style="margin-top: 1500px">Below the fold</p>`);
     await page.evaluate('list.scrollTop = 1e6; scrollTo(0, 300)');
-    const lines = (await page.evaluate(readPage, 'lines' as const)) as Line[];
+    const lines = await page.evaluate<Line[]>(inPage(readPage, 'lines'));
     expect(lines.map(({ text }) => text)).toEqual([
       'First',
       'Last',
@@ -109,7 +110,7 @@ describe('the words of a page', () => {
       <p style="animation: blink 1s steps(1) infinite -0.6s">Hurry</p>`);
     const opacity = () => page.evaluate("getComputedStyle(document.querySelector('p')).opacity");
     await expect.poll(opacity).toBe('0');
-    const lines = (await page.evaluate(readPage, 'lines' as const)) as Line[];
+    const lines = await page.evaluate<Line[]>(inPage(readPage, 'lines'));
     expect(lines.map(({ text }) => text)).toEqual(['Hurry']);
     await expect.poll(opacity).toBe('0');
   });

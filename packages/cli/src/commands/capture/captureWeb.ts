@@ -162,7 +162,12 @@ function runWebScene(web: WebPackage, sceneId: string, pngPath?: string) {
             pngError = error.message;
           }
         }
-        if (keptFolder && fs.existsSync(shot)) fs.renameSync(shot, keptFolder.screenPath);
+        for (const ending of ['.png', '.inspector.json']) {
+          const written = shot.replace(/\.png$/, ending);
+          if (keptFolder && fs.existsSync(written)) {
+            fs.renameSync(written, keptFolder.screenPath.replace(/\.png$/, ending));
+          }
+        }
       }
     } finally {
       if (scratch) fs.rmSync(scratch, { recursive: true, force: true });
