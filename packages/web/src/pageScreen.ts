@@ -47,6 +47,29 @@ export interface Screen {
   close(): Promise<void>;
 }
 
+/**
+ * Holds each endless animation an SVG makes by itself (a spinner) at the same moment for every
+ * picture: Playwright's `animations: 'disabled'` stops only those of CSS and of scripts. One that
+ * ends is left to end. Runs in the page, so it is whole in itself.
+ */
+function holdSvgAnimations(): void {
+  // A minute in, what plays once beside a spinner is over.
+  const HELD_AT_SECONDS = 60;
+  const ENDLESS = '[repeatCount="indefinite"], [repeatDur="indefinite"], [begin*=".end"]';
+  const holdIn = (root: Document | ShadowRoot): void => {
+    for (const svg of root.querySelectorAll('svg')) {
+      // An svg inside another one runs on the clock of the outer one.
+      if (svg.ownerSVGElement || !svg.querySelector(ENDLESS)) continue;
+      svg.pauseAnimations();
+      svg.setCurrentTime(HELD_AT_SECONDS);
+    }
+    for (const element of root.querySelectorAll('*')) {
+      if (element.shadowRoot) holdIn(element.shadowRoot);
+    }
+  };
+  holdIn(document);
+}
+
 /** For the calls Playwright puts no time limit on: a page stuck in a loop never answers them. */
 const answered = <Value>(work: Promise<Value>): Promise<Value> =>
   within(STEP_MS, work, `the page did not answer within ${STEP_MS} ms`);
@@ -91,8 +114,14 @@ export function pageScreen(
   });
 
   const requestsIdle = () => inFlight.size === 0 && Date.now() - quietSince >= IDLE_MS;
-  const picture = (): Promise<Buffer> =>
-    tab().screenshot({ fullPage, animations: 'disabled', caret: 'hide' });
+  const picture = async (): Promise<Buffer> => {
+    // A frame can go away while it is asked.
+    const held = tab()
+      .frames()
+      .map((frame) => frame.evaluate(holdSvgAnimations).catch(() => {}));
+    await answered(Promise.all(held));
+    return tab().screenshot({ fullPage, animations: 'disabled', caret: 'hide' });
+  };
   const words = async (): Promise<string[]> =>
     ((await answered(tab().evaluate(readPage, 'lines' as const))) as Line[]).map(
       (line) => line.text

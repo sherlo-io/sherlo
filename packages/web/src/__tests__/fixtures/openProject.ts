@@ -14,6 +14,16 @@ const PAGE = `<!doctype html><meta charset="utf-8">
   section { border: 1px solid #bcd; border-radius: 8px; padding: 16px; background: #f5f8fb }
 </style>
 <h1>Signed out</h1><main></main><p></p>
+<svg width="80" height="40">
+  <path d="M20 4a16 16 0 0 1 16 16" stroke="#123" fill="none" stroke-width="4">
+    <animateTransform attributeName="transform" type="rotate" from="0 20 20" to="360 20 20"
+      dur="0.7s" repeatCount="indefinite"/>
+  </path>
+  <circle cx="60" cy="20" r="4">
+    <animate id="grow" attributeName="r" values="4;12" dur="0.4s" begin="0;shrink.end"/>
+    <animate id="shrink" attributeName="r" values="12;4" dur="0.4s" begin="grow.end"/>
+  </circle>
+</svg>
 <script>
   const tokens = JSON.parse(localStorage.getItem('cognitoAuthTokens'));
   const ask = async (operationName) => {
