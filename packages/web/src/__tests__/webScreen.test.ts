@@ -88,6 +88,37 @@ it('names the port of an address in full, so that a proxy leaves no other port a
   expect(newContext.mock.calls[0][0].proxy.bypass).toBe('<-loopback>,localhost:80');
 });
 
+it('waits for a picture that comes to rest late, and says what still changes in one that never does', async () => {
+  script = `
+    const box = document.body.appendChild(document.createElement('div'));
+    box.style.cssText = 'position: fixed; left: 40px; top: 30px; width: 20px; height: 10px';
+    let shade = 0;
+    window.changing = setInterval(() => {
+      box.style.background = 'rgb(' + (shade = (shade + 1) % 256) + ', 0, 0)';
+    }, 5);
+    window.stop = () => clearInterval(window.changing);`;
+  const screen = await openScreen(await launchBrowser(), app);
+  try {
+    await screen.load();
+    await expect.poll(() => screen.words()).toEqual(['done']);
+    await expect(screen.capture(Date.now())).rejects.toThrow(
+      /^The screen does not come to rest: 200 pixels still change, by up to \d+ of 255, within 20x10 at 40,30$/
+    );
+  } finally {
+    await screen.close();
+  }
+
+  script += 'setTimeout(window.stop, 1_500);';
+  const late = await openScreen(await launchBrowser(), app);
+  try {
+    await late.load();
+    await expect.poll(() => late.words()).toEqual(['done']);
+    expect((await late.capture()).words).toEqual(['done']);
+  } finally {
+    await late.close();
+  }
+});
+
 it('lets the page read from its own address', async () => {
   expect(await run(`await fetch('/items'); await fetch('/items', { method: 'HEAD' })`)).toEqual({
     asked: ['GET /items', 'HEAD /items'],

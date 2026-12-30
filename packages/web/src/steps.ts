@@ -212,7 +212,7 @@ export const playToPicture = (
     endBy,
     beforeLastAct: () => refuseHeld(screen, scene.ready),
     finish: async () => {
-      const seen = await screen.capture();
+      const seen = await screen.capture(endBy);
       screen.check();
       return seen;
     },

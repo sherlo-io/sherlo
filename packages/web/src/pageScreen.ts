@@ -1,5 +1,6 @@
 // A scene's screen over a browser's page: what its steps and ready rules act on.
 import type { BrowserContext, ElementHandle, Page } from 'playwright-core';
+import { pictureDifference } from './pictureDifference.js';
 import { type Line, readPage } from './readWords.js';
 import type { Target } from './scenes.js';
 import { within } from './within.js';
@@ -12,7 +13,9 @@ const FRAME_MS = 200;
 const IDLE_MS = 500;
 /** One picture: a machine with no graphics card draws a large page of blurs and blends slowly. */
 const PICTURE_MS = 15_000;
+/** A screen still changing is given up on after this many pictures and this long, both. */
 const PICTURE_TRIES = 5;
+const CAPTURE_MS = 8_000;
 /** How long a settled page's picture has been the same, and the most a page is given to settle. */
 const REST_MS = 1_000;
 const SETTLE_MS = 5_000;
@@ -48,8 +51,11 @@ export interface Screen {
   settle(): Promise<void>;
   picture(): Promise<Buffer>;
   words(): Promise<string[]>;
-  /** Waits for two pictures in a row with the same bytes, then reads the words. */
-  capture(): Promise<{ picture: Buffer; words: string[] }>;
+  /**
+   * Waits for two pictures in a row with the same bytes, then reads the words. Throws how the
+   * last two differ once a screen went on changing for eight seconds, or until `endBy`.
+   */
+  capture(endBy?: number): Promise<{ picture: Buffer; words: string[] }>;
   close(): Promise<void>;
 }
 
@@ -237,14 +243,18 @@ export function pageScreen(
     },
     picture,
     words,
-    capture: async () => {
+    capture: async (endBy = Infinity) => {
+      const deadline = Math.min(Date.now() + CAPTURE_MS, endBy);
       let before = await picture();
-      for (let taken = 1; taken < PICTURE_TRIES; taken += 1) {
+      for (let taken = 2; ; taken += 1) {
         const now = await picture();
         if (now.equals(before)) return { picture: now, words: await words() };
+        if (taken >= PICTURE_TRIES && Date.now() >= deadline) {
+          throw new Error(`The screen does not come to rest: ${pictureDifference(before, now)}`);
+        }
         before = now;
+        await new Promise((resolve) => setTimeout(resolve, POLL_MS));
       }
-      throw new Error('The screen does not come to rest');
     },
     close: () => context.close(),
   };

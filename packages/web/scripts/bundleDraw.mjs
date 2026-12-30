@@ -15,11 +15,15 @@ await build({
   format: 'esm',
   platform: 'node',
   target: 'node20',
-  packages: 'external',
+  // The shooter brings its own browser driver. All else goes in, as its zip holds only this file.
+  external: ['playwright-core'],
   banner: {
     js: [
       '// WORKAROUND: a built copy, because @sherlo/web is never published. Do not edit.',
       '// Built from sherlo packages/web by: node packages/web/scripts/bundleDraw.mjs <this file>',
+      // pngjs asks for Node's own modules with `require`, which a module does not have.
+      "import { createRequire as __createRequire } from 'node:module';",
+      'const require = __createRequire(import.meta.url);',
     ].join('\n'),
   },
 });

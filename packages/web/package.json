@@ -37,11 +37,13 @@
   "dependencies": {
     "fast-glob": "^3.3.3",
     "playwright-core": "1.58.2",
+    "pngjs": "^7.0.0",
     "tsx": "^4.20.0"
   },
   "devDependencies": {
     "@sherlo-io/time-limits": "^1.4.0",
     "@types/node": "^16.11.7",
+    "@types/pngjs": "^6.0.5",
     "typescript": "7.0.2",
     "vitest": "^5.0.4"
   },
