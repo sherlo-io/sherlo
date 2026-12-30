@@ -59,9 +59,9 @@ type StoryRun = {
   // first imports a mocked module as it renders, so only from then on is a fake no read reached one
   // that reached nothing.
   settled: boolean;
-  // The names the fakes of the story or its file are installed under. A fake of the project is a
-  // default most stories never read, so reaching nothing fails the story only for these.
-  declaredByStory: Set<string>;
+  // The fakes of the story or its file. A fake of the project is a default most stories never read,
+  // so reaching nothing fails the story only for these.
+  own: ModuleMockDeclaration[];
   // The fields already logged as read of a partial fake, each once a run.
   loggedPartialReads: Set<string>;
 };
@@ -111,33 +111,24 @@ export function startStoryRun({
   logPartialReads();
 
   const sameScreen = lastOnScreen?.storyId === storyId;
-  const declaredByStory = new Set<string>();
-  const ownDeclarations = new Set<MockDeclaration | StartState>(own);
-  const run = mocking.start(
-    declarations.map((declaration) =>
-      declaration.kind === 'module' && ownDeclarations.has(declaration)
-        ? tellingItsKeyTo(declaredByStory, declaration)
-        : declaration
-    ),
-    {
-      // Only a story with a network fake has its requests answered, so only its are held.
-      unanswered:
-        discover && declarations.some(({ kind }) => kind === 'request' || kind === 'socket')
-          ? 'held'
-          : 'refused',
-      sockets: isACapture() ? 'listed' : 'real',
-      declaredIn: filePath,
-      sameScreen,
-      onRefusal: recordError,
-    }
-  );
+  const run = mocking.start(declarations, {
+    // Only a story with a network fake has its requests answered, so only its are held.
+    unanswered:
+      discover && declarations.some(({ kind }) => kind === 'request' || kind === 'socket')
+        ? 'held'
+        : 'refused',
+    sockets: isACapture() ? 'listed' : 'real',
+    declaredIn: filePath,
+    sameScreen,
+    onRefusal: recordError,
+  });
 
   const started: StoryRun = {
     storyId,
     run,
     installed: run.installed === null,
     settled: sameScreen && lastOnScreen?.settled === true,
-    declaredByStory,
+    own: own.filter((declaration) => declaration.kind === 'module'),
     loggedPartialReads: new Set(),
   };
   active = started;
@@ -195,9 +186,10 @@ export function rulesInstalledProof(storyId: string): RulesInstalledProof {
  * socket rule nothing matched.
  */
 export function rulesNeverMatched(): string[] {
+  const declaredByStory = keysDeclaredByStory();
   const modules = findingsOnceInstalled().flatMap((finding) =>
     isModuleFinding(finding) &&
-    active?.declaredByStory.has(finding.installedKey) &&
+    declaredByStory.has(finding.installedKey) &&
     // A module whose real import threw was read.
     !finding.message.includes(' could not be mocked: its real import threw ')
       ? [`module ${finding.moduleKey}`]
@@ -220,7 +212,7 @@ export function rulesNeverMatched(): string[] {
  */
 export function mockFailureOf(storyId: string): StoryError | undefined {
   if (active?.storyId !== storyId) return undefined;
-  const { declaredByStory } = active;
+  const declaredByStory = keysDeclaredByStory();
   const judged = screenWasJudged(active);
 
   const sentences = findingsOnceInstalled()
@@ -230,9 +222,7 @@ export function mockFailureOf(storyId: string): StoryError | undefined {
         kind === 'mock-failed' || (judged && declaredByStory.has(installedKey))
     )
     // The engine knows no story, so the story is named here.
-    .map(({ message }) =>
-      message.replace(/: nothing imported it$/, ': nothing in the story imported it')
-    );
+    .map(({ message }) => message.replace(/: nothing read it$/, ': nothing in the story read it'));
   if (sentences.length === 0) return undefined;
 
   return {
@@ -252,7 +242,7 @@ export function mockFailureOf(storyId: string): StoryError | undefined {
 export function logUnusedFakes(): void {
   logPartialReads();
   if (!active || !screenWasJudged(active)) return;
-  const { declaredByStory } = active;
+  const declaredByStory = keysDeclaredByStory();
   findingsOnceInstalled().forEach((finding) => {
     if (finding.kind !== 'unreached-mock') return;
     const layer = layerOfMock(finding.installedKey, declaredByStory);
@@ -315,31 +305,13 @@ function screenWasJudged({ settled }: StoryRun): boolean {
   return settled || SherloModule.getMode() !== 'testing';
 }
 
-// `declaration`, adding the name its fake is installed under to `keys`: the one its import answers
-// with, or its own when it names no import or the import answers none.
-function tellingItsKeyTo(
-  keys: Set<string>,
-  declaration: ModuleMockDeclaration
-): ModuleMockDeclaration {
-  const { importedKey, moduleKey } = declaration;
-  if (!importedKey) {
-    keys.add(moduleKey);
-    return declaration;
-  }
-  return {
-    ...declaration,
-    importedKey: () =>
-      importedKey().then(
-        (key) => {
-          keys.add(key ?? moduleKey);
-          return key;
-        },
-        () => {
-          keys.add(moduleKey);
-          return undefined;
-        }
-      ),
-  };
+// The names the fakes of the story or its file are installed under.
+function keysDeclaredByStory(): Set<string> {
+  if (!active) return new Set();
+  const { own, run } = active;
+  return new Set(
+    own.map((declaration) => run.installedKeyOf(declaration) ?? declaration.moduleKey)
+  );
 }
 
 // Logs each field a partial fake was read for and lacks, once a run, so a run finds every field the

@@ -277,7 +277,7 @@ export type MockCall = {
    * - While bundling: `[Sherlo] Skipping mock key "<key>" in <file>: react, react-native, @storybook/*, and @sherlo/* cannot be mocked directly. Create a wrapper module in your own code that re-exports what you need from "<key>", then mock the wrapper's path instead.`
    * - While bundling: `[Sherlo] Skipping mock key "<key>" in <file>: it did not resolve to a real module. Check for a typo, confirm the package is installed, or write the path relative to the project root (with or without a leading "./").`
    * - The story fails: `<name> could not be mocked: its real import threw "<message>"`
-   * - The story fails: `the mock of <name> did not apply: nothing in the story imported it`. Other forms of this message say that the bundler had not seen the module when it started, that another package has its own copy of it, or that the module was built before the mock was on.
+   * - The story fails: `the mock of <name> did not apply: nothing in the story read it`. Other forms of this message say that the bundler had not seen the module when it started, that another package has its own copy of it, or that the module was built before the mock was on.
    *
    * A mock for the whole app or a component that a story does not use does not fail the story.
    */

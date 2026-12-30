@@ -144,7 +144,7 @@ it("a later scene fake wins, and only the scene's own unused fake fails it", asy
   markStorySettled();
   expect(mockFailureOf('chat--conversation')).toMatchObject({
     name: 'MockedModuleError',
-    message: 'the mock of app/own did not apply: nothing in the story imported it',
+    message: 'the mock of app/own did not apply: nothing in the story read it',
   });
 });
 

@@ -477,7 +477,7 @@ it('an error during the wait wins over the timeout, and a mock failure is judged
   expect(mocked.stabilized).not.toHaveBeenCalled();
   mocked.visibility.now = { 'chat.list': 'visible' };
   await answered(judged, 200);
-  expect(mocked.host.causeOfCrash(SCENE_ID).message).toContain('nothing in the story imported it');
+  expect(mocked.host.causeOfCrash(SCENE_ID).message).toContain('nothing in the story read it');
 });
 
 it('an auto-focused field is waited for, and one that cannot take focus is not', async () => {

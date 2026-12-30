@@ -18,7 +18,7 @@ const RECEIPTS = 'components/provider/Chat/receipts';
 
 const NOT_APPLIED = (name: string) => `the mock of ${name} did not apply:`;
 const RESTART = 'the bundler had not seen this module when it started - restart the bundler';
-const NOT_IMPORTED = 'nothing in the story imported it';
+const NOT_IMPORTED = 'nothing in the story read it';
 const THREW = `${PUSH} could not be mocked: its real import threw "push native module is not linked"`;
 
 type DeclaredImport = { specifier: string; moduleKey: string | null };
@@ -116,7 +116,7 @@ it('a mock that did nothing fails its story with the advice for why', async () =
       },
     },
     {
-      why: 'nothing in the story imported it',
+      why: 'nothing in the story read it',
       message: `${NOT_APPLIED('pkg/never-used')} ${NOT_IMPORTED}`,
       capture: (app) => {
         bundlerStartedHaving(['pkg/never-used']);
