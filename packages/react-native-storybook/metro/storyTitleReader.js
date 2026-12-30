@@ -78,7 +78,7 @@ function readFileOrNull(absPath) {
 
 // Strip TypeScript-only expression wrappers so we can see the ObjectExpression
 // underneath `x satisfies T`, `x as T`, `<T>x`, `x!`, and `(x)`. Same set
-// mockScan.js unwraps.
+// the mock scan unwraps.
 function unwrapExpression(node) {
   while (
     node &&

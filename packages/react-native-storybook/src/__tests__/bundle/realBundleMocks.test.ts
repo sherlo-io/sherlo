@@ -228,7 +228,7 @@ function createAppWithAStory(declaresMock: boolean): string {
   write(`${SDK_FOLDER_IN_FIXTURE}/dist/index.js`, 'exports.mock = function () {};\n');
   write(
     `${SDK_FOLDER_IN_FIXTURE}/dist/mockingEntry.js`,
-    'exports.createMockable = function createMockable(key, real) { return real; };\n'
+    'exports.createLazyMockable = function (key, load) { return load(); };\n'
   );
   return root;
 }
@@ -264,18 +264,20 @@ describe('mocks in a real bundle', () => {
     };
 
     const declared = await buildApp(true);
-    expect(declared.code).toContain('createMockable');
+    expect(declared.code).toContain('createLazyMockable("mocked-lib"');
     // The real module is still there: the shim requires it.
     expect(declared.code).toContain('MOCKED_LIB_REAL_MODULE');
-    // The story's mock is handed the module its import names, as the story wrote it.
-    expect(declared.code).toMatch(/greeting: 'mocked'\s*\},\s*"mocked-lib"\)/);
+    // The story's mock is handed the module its import names, as the story wrote it, and its file.
+    expect(declared.code).toMatch(
+      /greeting: 'mocked'\s*\},\s*"mocked-lib",\s*"\.\/src\/Widget\.stories\.js"\)/
+    );
     expect(
       fs.readdirSync(declared.mocksFolder).filter((file) => file.startsWith('mock-'))
     ).toHaveLength(1);
 
     const none = await buildApp(false);
     expect(none.code).toContain('MOCKED_LIB_REAL_MODULE');
-    expect(none.code).not.toContain('createMockable');
+    expect(none.code).not.toContain('createLazyMockable');
     expect(none.code).not.toContain(MOCKS_FOLDER);
     expect(fs.existsSync(none.mocksFolder)).toBe(false);
   });

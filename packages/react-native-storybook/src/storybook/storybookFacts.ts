@@ -133,7 +133,7 @@ function loadStoryFiles(
       } catch (thrown) {
         const error = thrown as { name?: unknown; message?: unknown } | null;
         brokenFiles.push({
-          // Named by its project path, as the still-real list names files (metro/stillReal.js).
+          // Named by its project path, as the still-real list names files.
           file: file.startsWith('./') ? file.slice(2) : file,
           error: {
             name: typeof error?.name === 'string' ? error.name : 'Error',

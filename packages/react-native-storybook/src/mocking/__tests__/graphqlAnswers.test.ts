@@ -3,6 +3,7 @@
  * schema is read and no value is recorded: what is wrong is named by its operation and path.
  */
 import { __resetPhone, __setPhone } from '../../__tests__/__mocks__/react-native';
+import { storyRunsOf } from '../../__tests__/mocking/storyRuns';
 
 const URL = 'https://mocking.sherlo.invalid/graphql';
 const realFetch = globalThis.fetch;
@@ -17,15 +18,16 @@ async function appStarting() {
   vi.resetModules();
   globalThis.fetch = async () => new Response('from the network');
   const app = await import('..');
+  const { activate } = storyRunsOf(app);
 
   /** What is found wrong when the app asks `url` for `init` and a fake answers `body`. */
   return async function findingsOf(body: unknown, init?: RequestInit, url = URL) {
-    app.activateNetworkMocks(app.networkMocksOf([app.mockRequest({}, { body })]), () => {});
+    activate([app.mockRequest({}, { body })]);
     await fetch(url, init);
     // An app that polls gets the same answer again, which adds no second copy of a finding.
     await fetch(url, init);
     const findings = app.answerFindings();
-    app.clearNetworkMocks();
+    app.clearMocks();
     return findings;
   };
 }

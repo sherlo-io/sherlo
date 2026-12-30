@@ -24,8 +24,8 @@ var projectTransformerFile = require('./projectPaths').projectTransformerFile;
 var firstExistingSourceFile = require('./sourceFiles').firstExistingSourceFile;
 var isExistingFile = require('./sourceFiles').isExistingFile;
 var findSceneFiles = require('./sceneFiles').findSceneFiles;
-var realFilePath = require('./mockShims').realFilePath;
-var resolvesToFile = require('./mockShims').resolvesToFile;
+var realFilePath = require('@sherlo-io/mocking/bundler/helpers').realFilePath;
+var resolvesToFile = require('@sherlo-io/mocking/bundler/helpers').resolvesToFile;
 var BUNDLER_STAMP = require('./sherloLine').BUNDLER_STAMP;
 
 // The global the served launch entry sets to the bundler's stamp (src/appMetadata/index.ts reads it).

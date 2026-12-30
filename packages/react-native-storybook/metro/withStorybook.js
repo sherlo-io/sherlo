@@ -16,7 +16,8 @@ var keepSceneListCurrent = require('./sceneFiles').keepSceneListCurrent;
 var fileWatcherOfMetro = require('./sceneFiles').fileWatcherOfMetro;
 var projectRootOf = require('./projectPaths').projectRootOf;
 var sherloCacheFolder = require('./projectPaths').sherloCacheFolder;
-var resolvesToFile = require('./mockShims').resolvesToFile;
+var isInsideFolder = require('@sherlo-io/mocking/bundler/helpers').isInsideFolder;
+var resolvesToFile = require('@sherlo-io/mocking/bundler/helpers').resolvesToFile;
 
 var SDK_PACKAGE_NAME = '@sherlo/react-native-storybook';
 
@@ -121,7 +122,7 @@ function withoutSherloOrStorybook(config, opts, storybookWrapper) {
     var isInsideStorybookConfigDir =
       resolution &&
       resolution.type === 'sourceFile' &&
-      applySherloTransforms.isInsideFolder(resolution.filePath, storybookConfigDir);
+      isInsideFolder(resolution.filePath, storybookConfigDir);
     return isInsideStorybookConfigDir ? { type: 'empty' } : resolution;
   }
 

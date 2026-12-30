@@ -191,7 +191,7 @@ async function settleOnceReady<
     }
     return settled;
   } finally {
-    // The screen is judged: every read the scene's render makes is in (./mocking/activateStoryMocks).
+    // The screen is judged: every read the scene's render makes is in (../mocking/engine).
     markStorySettled();
   }
 }

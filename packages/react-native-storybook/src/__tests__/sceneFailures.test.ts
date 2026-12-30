@@ -350,7 +350,7 @@ it('a lazily mocked module first imported by a step does not draw the app’s ro
     }
   );
 
-  // Metro's own module runtime, with the store's stand-in as metro/mockShims.js writes it.
+  // Metro's own module runtime, with the store's stand-in as the bundler writes it.
   globals.ErrorUtils = { reportFatalError: () => {} };
   const runtime = fs.readFileSync(
     require.resolve('metro-runtime/src/polyfills/require.js'),

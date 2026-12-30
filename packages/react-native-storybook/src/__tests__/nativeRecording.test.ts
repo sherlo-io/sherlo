@@ -1416,7 +1416,7 @@ describe('what the app records for each story', () => {
     const app = startAppIn('testing', 'new', { nativeLogger: Math.max });
     runFile(app, FABRIC_RENDERER, rendererSource);
     // Sherlo's own globals are the SDK's, not the app's.
-    expect(app.fakeGlobal.__sherloStillReal).toBeDefined();
+    expect(app.fakeGlobal.__sherloWithStorybookApplied).toBe(true);
 
     // A global native code installed is recorded in place of its name.
     const atStart = globalsAtStart(
