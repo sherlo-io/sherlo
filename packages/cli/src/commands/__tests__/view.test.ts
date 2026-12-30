@@ -55,7 +55,7 @@ const reads = () => world.service.requests('getBuildStatus');
 it('a bad or unknown test number is refused', async () => {
   for (const argument of ['abc', '0', '-3', '2.5', '']) {
     const { error } = await runView(argument);
-    expect.soft(error?.message, argument).toContain(`\`${argument}\` is not a build index.`);
+    expect.soft(error?.message, argument).toContain(`\`${argument}\` is not a test number.`);
   }
   expect(reads()).toHaveLength(0);
 

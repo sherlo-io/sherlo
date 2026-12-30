@@ -57,7 +57,7 @@ function refusalSentences(buildIndex: number) {
       'Agents cannot review this project: a member turns on "Allow agent reviews" in the project\'s settings.',
     buildNotFound: `Test ${buildIndex} is not in this project: check the number and the \`projectId\` in sherlo.config.json.`,
     buildNotFinished: `Test ${buildIndex} has not finished: wait with \`npx sherlo view ${buildIndex} --wait\`, then review it.`,
-    buildNotReviewable: `Test ${buildIndex} can no longer be reviewed: review a newer test of this project.`,
+    buildNotReviewable: `Test ${buildIndex} cannot be reviewed: review a newer test of this project.`,
     screensNotWaiting: `Some of these screens no longer wait for a review: \`npx sherlo review ${buildIndex}\` lists those that do.`,
     commentRequired: COMMENT_REQUIRED,
     commentTooLong: 'The comment is too long: shorten it to 2048 characters and run again.',

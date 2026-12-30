@@ -8,9 +8,9 @@ function resolveBuildIndex(buildArgument: string | undefined, thisCommand: strin
   if (buildArgument === undefined) {
     throwError({
       message:
-        `\`npx sherlo ${thisCommand}\` needs a build number, e.g. \`npx sherlo ${thisCommand} 7\`.\n` +
-        '  It is the `b=` value of the build URL, which `npx sherlo test` prints. For the newest\n' +
-        '  build, run `npx sherlo view`.',
+        `\`npx sherlo ${thisCommand}\` needs a test number, e.g. \`npx sherlo ${thisCommand} 7\`.\n` +
+        '  It is the `b=` value of the Review link, which `npx sherlo test` prints. For the newest\n' +
+        '  test, run `npx sherlo view`.',
     });
   }
 
@@ -18,7 +18,7 @@ function resolveBuildIndex(buildArgument: string | undefined, thisCommand: strin
 
   if (!Number.isInteger(buildIndex) || buildIndex < 1) {
     throwError({
-      message: `\`${buildArgument}\` is not a build index. Pass the build's number, e.g. \`npx sherlo ${thisCommand} 7\`.`,
+      message: `\`${buildArgument}\` is not a test number. Pass the test's number, e.g. \`npx sherlo ${thisCommand} 7\`.`,
     });
   }
 

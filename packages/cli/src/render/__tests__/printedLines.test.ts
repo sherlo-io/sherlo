@@ -2132,7 +2132,7 @@ const PINS: Pin[] = [
       ['   Left out 2 screens that failed: look at the Review link,'],
       ['   then approve by name what is right.'],
       [`${ESC}[33m!  Not reviewed: "Card - Empty"${ESC}[39m`],
-      ['   Someone else got there first, or the writing stopped: name them again.'],
+      ['   Run `npx sherlo review 1` and name those that still wait.'],
       ['   1 picture still waits. Test status: unreviewed'],
       [''],
       [`🔗 Review: ${ESC}[36mhttps://app.sherlo.io/build?t=tm000001&p=7&b=1${ESC}[39m`],

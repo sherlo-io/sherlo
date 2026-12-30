@@ -221,8 +221,8 @@ const COMMAND_DESCRIPTION = {
     '  project allows agent reviews, and a person can undo it.',
   [ANSWER_COMMAND]:
     'Answer a comment on a test, as the person logged in, and resolve it if asked.\n' +
-    '  `sherlo view <test> --json` gives each comment its `id`, `buildIndex` (the test to\n' +
-    "  name here) and its story's `viewId`.",
+    '  `npx sherlo view <test> --json` gives each comment its `id`, `buildIndex` (the test\n' +
+    "  to name here) and its story's `viewId`.",
   // Asked when the command is added: by then it is decided whether scenes are on.
   get [OPEN_COMMAND]() {
     const naming = scenesOrWebAppsConfirmed()

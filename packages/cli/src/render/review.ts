@@ -58,7 +58,7 @@ export function renderReviewResult(record: ReviewRecord): string[] {
   if (notReviewed.length > 0) {
     lines.push(
       chalk.yellow(`!  Not reviewed: ${quotedNames(notReviewed)}`),
-      '   Someone else got there first, or the writing stopped: name them again.'
+      `   Run \`npx sherlo review ${record.test}\` and name those that still wait.`
     );
   }
 

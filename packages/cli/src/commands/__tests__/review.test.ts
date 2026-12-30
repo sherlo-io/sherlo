@@ -167,7 +167,7 @@ it('a test whose run ended without finishing is not told to wait for it', async 
 
   const run = await runReview({ approveAll: true });
 
-  expect(run.error?.message).toContain('can no longer be reviewed');
+  expect(run.error?.message).toContain('cannot be reviewed');
 });
 
 it('a picture left unreviewed is named and exits 2, as an incomplete result', async () => {

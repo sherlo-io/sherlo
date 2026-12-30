@@ -331,7 +331,7 @@ export type ScriptedCall =
         | ApiError
         | {
             stories: Array<{
-              /** Names the story to `sherlo answer`. */
+              /** Names the story to `sherlo answer`; there when a comment of the story can be answered. */
               viewId?: string;
               name: string;
               /** Oldest first. */
@@ -344,6 +344,7 @@ export type ScriptedCall =
                 updatedAt: string | null;
                 /** The test it was written on: lower than the test read means it was carried over. */
                 buildIndex: number;
+                /** An agent wrote it from the command line, as the author. */
                 isByAgent?: boolean;
                 /** The elements the message names as `[n name]`. */
                 tags?: Array<{
@@ -364,11 +365,13 @@ export type ScriptedCall =
                   osTheme: string;
                   osLocale: string;
                   osFontScale: string;
+                  /** Set for a browser size only. */
                   windowWidth?: number;
                   windowHeight?: number;
                 }>;
                 /** The comment this one answers. */
                 replyToId?: string;
+                /** On a comment that answers none. */
                 isResolved?: boolean;
                 resolvedAt?: string;
                 /** The display name of who last resolved or reopened it. */
@@ -392,6 +395,77 @@ export type ScriptedCall =
             }>;
           }
         | null;
+    }
+  | {
+      call: 'getScreensToReview';
+      with: {
+        buildIndex: number;
+        storyNames: string[];
+      };
+      answer:
+        | ApiError
+        | {
+            stories: Array<{
+              viewId: string;
+              name: string;
+              pictures: Array<{
+                /** Names the device to the review. */
+                targetId: string;
+                status: string;
+                /** Nobody reviewed it yet, this branch caused its difference and its story did not fail. */
+                isWaiting: boolean;
+                /** Not this test's own finding: carried over from an earlier one. */
+                isInherited: boolean;
+                device?: {
+                  id: string;
+                  osVersion: string;
+                  osTheme: string;
+                  osLocale: string;
+                  osFontScale: string;
+                };
+                snapshotUrl?: string | null;
+                baselineUrl?: string | null;
+                comparisonUrl?: string | null;
+              }>;
+            }>;
+          }
+        | null;
+    }
+  | {
+      call: 'reviewScreens';
+      with: {
+        buildIndex: number;
+        status: 'approved' | 'reported';
+        screens: Array<{
+          viewId: string;
+          targetId: string;
+        }>;
+        comment?: string;
+      };
+      answer:
+        | ApiError
+        | {
+            reviewedCount: number;
+            /** Named and still not reviewed: somebody else got there first, or the writing stopped. */
+            notReviewed: Array<{
+              viewId: string;
+              targetId: string;
+            }>;
+            waitingCount: number;
+            /** The test's status after this review. */
+            status: string;
+          };
+    }
+  | {
+      call: 'answerComment';
+      with: {
+        buildIndex: number;
+        viewId: string;
+        commentId: string;
+        message: string;
+        isResolved: boolean;
+      };
+      answer: ApiError | Record<string, never>;
     }
   | {
       /** `null` answers as a service older than the query does. */
@@ -665,64 +739,6 @@ export type ScriptedCall =
             email: string;
             token: string;
           };
-    }
-  | {
-      /** `sherlo review` reads which pictures of the named stories wait, 50 names at a time. */
-      call: 'getScreensToReview';
-      with: {
-        buildIndex: number;
-        storyNames: string[];
-      };
-      answer:
-        | ApiError
-        | {
-            stories: Array<{
-              viewId: string;
-              name: string;
-              pictures: Array<{
-                /** Names the device to the review. */
-                targetId: string;
-                status: string;
-                /** Nobody reviewed it yet, this branch caused its difference and its story did not fail. */
-                isWaiting: boolean;
-                /** Not this test's own finding: carried over from an earlier one. */
-                isInherited: boolean;
-              }>;
-            }>;
-          }
-        | null;
-    }
-  | {
-      /** `sherlo review` writes an agent's review of the named pictures. */
-      call: 'reviewScreens';
-      with: {
-        buildIndex: number;
-        status: 'approved' | 'reported';
-        screens: Array<{ viewId: string; targetId: string }>;
-        comment?: string;
-      };
-      answer:
-        | ApiError
-        | {
-            reviewedCount: number;
-            /** Named and still not reviewed: somebody else got there first, or the writing stopped. */
-            notReviewed: Array<{ viewId: string; targetId: string }>;
-            waitingCount: number;
-            /** The test's status after this review. */
-            status: string;
-          };
-    }
-  | {
-      /** `sherlo answer` writes an agent's answer to a comment. */
-      call: 'answerComment';
-      with: {
-        buildIndex: number;
-        viewId: string;
-        commentId: string;
-        message: string;
-        isResolved: boolean;
-      };
-      answer: ApiError | Record<string, never>;
     }
   | {
       /** `sherlo logout` ends the saved login on the service. An error is a service it could not reach. */
