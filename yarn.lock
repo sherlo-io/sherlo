@@ -3186,13 +3186,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@sherlo-io/mocking@npm:0.3.0":
-  version: 0.3.0
-  resolution: "@sherlo-io/mocking@npm:0.3.0::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40sherlo-io%2Fmocking%2F0.3.0%2Fbc4690c171c79812d408d13b291c6d265739a276"
+"@sherlo-io/mocking@npm:0.3.1":
+  version: 0.3.1
+  resolution: "@sherlo-io/mocking@npm:0.3.1::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40sherlo-io%2Fmocking%2F0.3.1%2F7d33e36e217df534d6ccef5815a4fc0b10b81fe7"
   peerDependencies:
     react: "*"
     react-native: "*"
-  checksum: 10/75c010e5136c192eac5dbe3d037955a8b17f8afbadf5a0b6d732639a1c7062d3c238e1209c385ce20bc7d94bbeb6be1100aa37fee34be51eec067c6398bfd011
+  checksum: 10/9c69c68ca9b2354abf5db206e0444b1119b274c6f3f5c84d03db076ecae6882275239373e69a630395ba948b2c0e9848688c7685319fa845088278ad7c6fe3a9
   languageName: node
   linkType: hard
 
@@ -3229,7 +3229,7 @@ __metadata:
   dependencies:
     "@babel/parser": "npm:^7.29.3"
     "@babel/types": "npm:^7.29.0"
-    "@sherlo-io/mocking": "npm:0.3.0"
+    "@sherlo-io/mocking": "npm:0.3.1"
     "@sherlo-io/time-limits": "npm:^1.4.0"
     "@storybook/react-native": "npm:9.1.4"
     "@types/react": "npm:^18.2.0"
