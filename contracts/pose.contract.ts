@@ -362,6 +362,25 @@ export type ScriptedCall =
         | null;
     }
   | {
+      /** `null` answers as a service older than the query does. */
+      call: 'getNewestBuild';
+      with: {
+        branchName?: string;
+      };
+      answer:
+        | ApiError
+        | {
+            /** `null` when no searched test matches. */
+            buildIndex: number | null;
+            /**
+             * Nothing matched among the newest tests the service searches, and older ones were left
+             * unread.
+             */
+            olderBuildsNotSearched: boolean;
+          }
+        | null;
+    }
+  | {
       call: 'createProject';
       with: {
         teamId: string;

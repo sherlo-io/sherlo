@@ -127,6 +127,11 @@ export {
   type ReviewComment,
   type ReviewPicture,
 } from './buildReviewRequest';
+export {
+  fetchNewestBuild,
+  type NewestBuild,
+  type NewestBuildVariables,
+} from './newestBuildRequest';
 export { default as stripAnsi } from './stripAnsi';
 export { default as throwError } from './throwError';
 export { default as toPosixPath } from './toPosixPath';

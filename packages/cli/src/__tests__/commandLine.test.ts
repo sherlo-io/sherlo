@@ -124,16 +124,16 @@ describe('the command line', () => {
     expect(posedRun.output).toMatch(row('mask'));
   });
 
-  it('view takes a build and the wait options only', async () => {
+  it('view takes a build or a branch, and the wait options only', async () => {
     const view = await helpOf('view');
 
+    expect(view).toContain('--branch <name>');
     expect(view).toContain('--wait');
     expect(view).toContain('--wait-timeout <minutes>');
     expect(view).toContain('default: 45)');
     expect(view).toContain('--json');
     for (const absent of [
       'more pictures',
-      '--branch',
       '--metadata',
       '--token',
       '--android',

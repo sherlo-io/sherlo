@@ -31,6 +31,9 @@ import {
   fetchBuildReview,
   type BuildReview,
   type BuildReviewVariables,
+  fetchNewestBuild,
+  type NewestBuild,
+  type NewestBuildVariables,
   authTokenFor,
   errorOfScriptedType,
   errorTypesOfClientError,
@@ -111,6 +114,9 @@ export type ServerCalls = {
 
   /** What people said about one test's stories; `null` when the service does not know the test. */
   getBuildReview(request: BuildReviewVariables & { token: string }): Promise<BuildReview | null>;
+
+  /** The newest test of a project or of one branch; `null` from a service without the query. */
+  getNewestBuild(request: NewestBuildVariables & { token: string }): Promise<NewestBuild | null>;
 
   createProject(request: {
     name: string;
@@ -331,6 +337,9 @@ export const liveServerCalls: ServerCalls = {
 
   getBuildReview: ({ token, ...variables }) =>
     fetchBuildReview(getEndpointUrl(), authTokenFor(token), variables, SINGLE_READ_TIMEOUT_MS),
+
+  getNewestBuild: ({ token, ...variables }) =>
+    fetchNewestBuild(getEndpointUrl(), authTokenFor(token), variables, SINGLE_READ_TIMEOUT_MS),
 
   createProject: (request) => createProjectRequest(request),
   createTeam: (request) => createTeamRequest(request),
@@ -611,6 +620,12 @@ export type ScriptedCall =
       call: 'getBuildReview';
       with: { buildIndex: number };
       answer: BuildReview | null | ApiError;
+    }
+  | {
+      /** `null` answers as a service older than the query does. */
+      call: 'getNewestBuild';
+      with: { branchName?: string };
+      answer: NewestBuild | null | ApiError;
     }
   | {
       call: 'createProject';
@@ -898,6 +913,9 @@ export function posedServerCalls(
 
     getBuildReview: async ({ buildIndex }) =>
       answerFor('getBuildReview', { buildIndex }) as BuildReview | null,
+
+    getNewestBuild: async ({ branchName }) =>
+      answerFor('getNewestBuild', { branchName }) as NewestBuild | null,
 
     createProject: async ({ name, teamId }) =>
       answerFor('createProject', { teamId, name }) as ProjectCreated,

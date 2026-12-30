@@ -80,6 +80,7 @@ import {
   TOKEN_OPTION,
   VERBOSE_OPTION,
   VIEW_COMMAND,
+  BRANCH_OPTION,
   OPEN_COMMAND,
   CAPTURE_COMMAND,
   PREVIEW_COMMAND,
@@ -198,7 +199,8 @@ const COMMAND_DESCRIPTION = {
   [VIEW_COMMAND]:
     'Look at a build without touching it: its run status, its review tally, the same\n' +
     '  status sentence the GitHub check posts, and its link. Opens nothing and uploads\n' +
-    `  nothing. \`--${WAIT_OPTION}\` blocks until the build is terminal and exits under the\n` +
+    '  nothing. Without a build number it reads the newest test of the project, or of\n' +
+    `  one branch with \`--${BRANCH_OPTION}\`. \`--${WAIT_OPTION}\` blocks until the build is terminal and exits under the\n` +
     `  same contract as \`test --${WAIT_OPTION}\`; without it the exit code is 0 whatever the\n` +
     '  build says.',
   [OPEN_COMMAND]:
@@ -560,9 +562,8 @@ function addBuildCommand(program: Command) {
 /**
  * `sherlo view [build]` takes its build as a POSITIONAL argument, so it is
  * registered by hand rather than through `addCommand` - which only knows how to
- * wire options. The argument is OPTIONAL at the parser so the command can refuse
- * in its own words, with the reason there is no default yet (see
- * ./commands/view); commander's bare "missing required argument" would say less.
+ * wire options. The argument is optional: without it the command reads the newest
+ * test (see ./commands/view).
  */
 function addViewCommand(program: Command) {
   const commandInstance = program
@@ -570,6 +571,11 @@ function addViewCommand(program: Command) {
     .description(COMMAND_DESCRIPTION[VIEW_COMMAND]);
 
   addOptionsToCommand(commandInstance, [CONFIG_OPTION, PROJECT_ROOT_OPTION, WAIT_OPTION]);
+
+  commandInstance.option(
+    `--${BRANCH_OPTION} <name>`,
+    'Look at the newest test on this branch; give it instead of a build number'
+  );
 
   // Its own help: unlike a test, a view does not size the wait by pictures, so it waits 45 minutes.
   commandInstance.option(
