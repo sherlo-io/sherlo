@@ -6,6 +6,8 @@ import { within } from './within.js';
 
 const STEP_MS = 5_000;
 const NAVIGATION_MS = 30_000;
+/** The most a frame inside the page is waited for before a picture. */
+const FRAME_MS = 200;
 /** How long no request is in flight before the requests count as idle. */
 const IDLE_MS = 500;
 const PICTURE_TRIES = 5;
@@ -57,9 +59,18 @@ function holdSvgAnimations(): void {
   const HELD_AT_SECONDS = 60;
   const ENDLESS = '[repeatCount="indefinite"], [repeatDur="indefinite"], [begin*=".end"]';
   const holdIn = (root: Document | ShadowRoot): void => {
+    // A drawing shown with `use` runs on the clock of the svg that shows it.
+    const showsEndless = (use: SVGUseElement): boolean => {
+      const shown = root.getElementById(use.href.baseVal.replace(/^#/, ''));
+      return !!shown && (shown.matches(ENDLESS) || !!shown.querySelector(ENDLESS));
+    };
+    // Each svg has a clock of its own, one inside another svg too.
     for (const svg of root.querySelectorAll('svg')) {
-      // An svg inside another one runs on the clock of the outer one.
-      if (svg.ownerSVGElement || !svg.querySelector(ENDLESS)) continue;
+      if (!svg.querySelector(ENDLESS) && ![...svg.querySelectorAll('use')].some(showsEndless)) {
+        continue;
+      }
+      // Set again, the same moment is drawn anew, a shade off here and there.
+      if (svg.animationsPaused() && svg.getCurrentTime() === HELD_AT_SECONDS) continue;
       svg.pauseAnimations();
       svg.setCurrentTime(HELD_AT_SECONDS);
     }
@@ -115,11 +126,16 @@ export function pageScreen(
 
   const requestsIdle = () => inFlight.size === 0 && Date.now() - quietSince >= IDLE_MS;
   const picture = async (): Promise<Buffer> => {
-    // A frame can go away while it is asked.
-    const held = tab()
-      .frames()
-      .map((frame) => frame.evaluate(holdSvgAnimations).catch(() => {}));
-    await answered(Promise.all(held));
+    const page = tab();
+    // A frame can go away while it is asked, and a lazy one far below never answers: nothing of
+    // it is loaded.
+    const held = page.frames().map((frame) => {
+      const holding = frame.evaluate(holdSvgAnimations).catch(() => {});
+      return frame === page.mainFrame()
+        ? answered(holding)
+        : within(FRAME_MS, holding, 'the frame did not answer').catch(() => {});
+    });
+    await Promise.all(held);
     return tab().screenshot({ fullPage, animations: 'disabled', caret: 'hide' });
   };
   const words = async (): Promise<string[]> =>

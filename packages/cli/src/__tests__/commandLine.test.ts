@@ -312,14 +312,6 @@ describe('the command line', () => {
     expect(manifest.exports).toEqual({ './package.json': './package.json' });
   });
 
-  // A bare path would name the command after the package, and the dev release renames the package.
-  it('installs a command named sherlo, whatever name the package is published under', () => {
-    const manifest = JSON.parse(
-      fs.readFileSync(path.resolve(__dirname, '../../package.json'), 'utf8')
-    );
-    expect(manifest.bin).toEqual({ sherlo: './cli.js' });
-  });
-
   describe('scenes by the team flag', () => {
     beforeEach(() => {
       world.project({

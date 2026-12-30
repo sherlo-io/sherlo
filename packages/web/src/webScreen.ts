@@ -23,7 +23,13 @@ let launched: Promise<Browser> | undefined;
 export function launchBrowser(): Promise<Browser> {
   // Signals are the capture's to handle: the given parts must stop before the process ends.
   launched ??= chromium
-    .launch({ handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false })
+    .launch({
+      // A part drawn again over an old one comes out a shade off, so each part is drawn whole.
+      args: ['--disable-partial-raster'],
+      handleSIGINT: false,
+      handleSIGTERM: false,
+      handleSIGHUP: false,
+    })
     .catch((thrown) => {
       launched = undefined;
       throw /Executable doesn't exist/.test(String(thrown)) ? new Error(NOT_INSTALLED) : thrown;

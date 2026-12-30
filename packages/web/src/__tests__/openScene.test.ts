@@ -70,6 +70,7 @@ describe('a scene opened on a built site', () => {
       '__sherlo/',
       '__sherlo/0.html',
       'build.html',
+      'frame.html',
     ]);
   });
 
