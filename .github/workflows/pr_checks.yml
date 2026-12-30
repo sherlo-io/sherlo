@@ -140,6 +140,12 @@ jobs:
             exit 1
           fi
 
+      # The tests open the package the way an app does, so they read its built `dist`.
+      - name: Build the web package the tests open
+        if: matrix.package.name == 'web'
+        working-directory: ${{ matrix.package.dir }}
+        run: yarn build
+
       - name: Install the browser the tests drive
         if: matrix.package.name == 'web'
         working-directory: ${{ matrix.package.dir }}
