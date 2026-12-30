@@ -212,10 +212,13 @@ export function readTree(walk: PageWalk, picture: TreeAsk): InspectorData {
     const { width, height } = pixelsOf(box);
     if (isBoxed && width > 0 && height > 0 && isShown(element)) {
       // One that holds a raised element goes as high, or what comes later would hide that one.
-      const layer = holdsAll ? own : Math.max(own, children.at(-1)?.layer ?? own);
+      // An open dialog or popover is over the whole page, wherever it is written.
+      const highest = children.at(-1)?.layer ?? own;
+      const layer = !holdsAll || highest === Infinity ? Math.max(own, highest) : own;
       return [{ element, box, children, layer }];
     }
-    return holdsAll ? children.map((child) => ({ ...child, layer: own })) : children;
+    if (!holdsAll) return children;
+    return children.map((child) => (child.layer === Infinity ? child : { ...child, layer: own }));
   };
 
   // An empty page of its own tells how a tag looks when nobody styles it. It is no part of the
@@ -317,7 +320,8 @@ export function readTree(walk: PageWalk, picture: TreeAsk): InspectorData {
     return all;
   };
 
-  let nextId = 0;
+  // The website reads 0 as nothing selected.
+  let nextId = 1;
   const nodeOf = (kept: Kept, isLeftIn: (kept: Kept) => boolean): InspectorNode => {
     const id = nextId++;
     const style = Object.fromEntries(
@@ -349,8 +353,12 @@ export function readTree(walk: PageWalk, picture: TreeAsk): InspectorData {
     try {
       // Without a doctype, as an empty frame is, a field and a list look otherwise.
       if (document.compatMode === 'CSS1Compat') {
-        plainPage.contentDocument!.write('<!doctype html><body>');
-        plainPage.contentDocument!.close();
+        try {
+          plainPage.contentDocument!.write('<!doctype html><body>');
+          plainPage.contentDocument!.close();
+        } catch {
+          // A page that asks for Trusted Types refuses this: a few defaults may then be told as set.
+        }
       }
       if (levelled(root).length > MOST_NODES) mergeIn(root);
       const leftIn = new Set(levelled(root).slice(0, MOST_NODES));

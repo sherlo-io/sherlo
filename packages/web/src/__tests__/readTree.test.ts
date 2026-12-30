@@ -71,11 +71,11 @@ describe('the tree of a page', () => {
     expect(boxOf(nodeOf(plain.inspectorData!.viewHierarchy, 'main'))).toEqual([20, 10, 100, 51]);
     expect(sharp.inspectorData).toMatchObject({ density: 2, fontScale: 1 });
     expect(sharp.inspectorData!.viewHierarchy).toMatchObject({
-      ...{ id: 0, className: 'html', isVisible: true, x: 0, y: 0, width: 800, height: 600 },
+      ...{ id: 1, className: 'html', isVisible: true, x: 0, y: 0, width: 800, height: 600 },
       ...{ adjustedWidth: 400, adjustedHeight: 300 },
     });
     expect(nodeOf(sharp.inspectorData!.viewHierarchy, 'main')).toEqual({
-      ...{ id: 2, className: 'main', isVisible: true, x: 40, y: 20, width: 200, height: 101 },
+      ...{ id: 3, className: 'main', isVisible: true, x: 40, y: 20, width: 200, height: 101 },
       ...{ adjustedWidth: 100, adjustedHeight: 51 },
       properties: { style: { color: 'rgb(255, 0, 0)', marginTop: 10, marginLeft: 20 } },
     });
@@ -183,7 +183,7 @@ describe('the tree of a page', () => {
 
   it('lies on the pixels of a frame with a padding and a scale', async () => {
     await show(`
-      <iframe style="display: block; border: 5px solid; padding: 20px; width: 200px;
+      <iframe style="display: block; border: 4px solid; padding: 20px; width: 200px;
         height: 100px; transform: scale(0.5, 2); transform-origin: 0 0"
         srcdoc="<style>body { margin: 0 }</style>
           <p style='margin: 0; width: 60px; height: 30px; background: rgb(255, 0, 0)'></p>
@@ -212,6 +212,19 @@ describe('the tree of a page', () => {
     expect(outline(root)).toBe('html(body(p div(dialog nav)))');
     expect(boxOf(nodeOf(root, 'dialog'))).toEqual(paintedBox(picture, 255, 0));
     expect(boxOf(nodeOf(root, 'nav'))).toEqual(paintedBox(picture, 0, 255));
+  });
+
+  it('puts an open dialog last, whatever layer it is written in', async () => {
+    await show(`
+      <div style="position: relative; z-index: 1">Page<dialog>Sure?</dialog></div>
+      <section style="opacity: 0.9; height: 0"><nav popover>Menu</nav></section>
+      <main style="position: relative; z-index: 2">Main</main>`);
+    await page.evaluate(() => {
+      document.querySelector('dialog')!.showModal();
+      document.querySelector('nav')!.showPopover();
+    });
+    const { inspectorData } = await capture(page, false);
+    expect(outline(inspectorData!.viewHierarchy)).toBe('html(body(main div(dialog) nav))');
   });
 
   it('puts what is painted over the others after them', async () => {
