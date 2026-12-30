@@ -6,7 +6,7 @@ import { dirname, extname, join, resolve, sep } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { Browser, Page, Request, Route } from 'playwright-core';
 import { messageOf } from './givenParts.js';
-import { pageScreen } from './pageScreen.js';
+import { type Movement, pageScreen } from './pageScreen.js';
 import type { InspectorData } from './readTree.js';
 import type { ReadyRule, Step } from './scenes.js';
 import { playToPicture, withoutTyped } from './steps.js';
@@ -80,6 +80,8 @@ export type WebScene = {
   mocks: WebMock[];
   play: Step[];
   ready: string | ReadyRule;
+  /** The Figma frame with the design of the screen. */
+  figmaUrl?: string;
 };
 
 export type SceneError = {
@@ -95,7 +97,7 @@ export type DrawnScene = {
   /** Of the picture; none of a failed scene, or when it could not be read in time. */
   inspectorData?: InspectorData;
   pageErrors: string[];
-};
+} & Movement;
 
 /** None for every path that cannot be looked at: a page may ask for any, a null byte included. */
 function statOf(path: string): Stats | undefined {

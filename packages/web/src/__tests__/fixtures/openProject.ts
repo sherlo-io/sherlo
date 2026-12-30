@@ -81,7 +81,11 @@ export default scenes({
       mocks: [signedIn, getBuild],
       ready: { testID: 'build-review' },
     },
-    OneFile: { open: { html: () => '<h1>Map</h1>' }, ready: { text: 'Map' } },
+    OneFile: {
+      open: { html: () => '<h1>Map</h1>' },
+      ready: { text: 'Map' },
+      figmaUrl: 'https://www.figma.com/design/abc?node-id=1-2',
+    },
   },
 });
 `;

@@ -40,6 +40,10 @@ export type WebCapture = {
   device?: WebDevice;
   words?: string[];
   pageErrors?: string[];
+  /** The scene's screen went on changing: the picture is its last one. */
+  hasMovingElement?: true;
+  /** Where it changed, in the picture's pixels. */
+  movingArea?: { x: number; y: number; width: number; height: number };
 };
 
 /** A web capture's record.json: what was answered, without the device, marked as a web one. */
@@ -49,6 +53,13 @@ export type WebRecord = Omit<WebCapture, 'device'> & {
   /** Where `--png` saved the picture. */
   png?: string;
 };
+
+/** What still moved in a web scene's picture, told as a place; none of a screen at rest. */
+export function stillMovingIn(record: WebRecord): string[] | undefined {
+  if (!record.hasMovingElement) return undefined;
+  const area = record.movingArea;
+  return area ? [`${area.width}x${area.height} at ${area.x},${area.y}`] : [];
+}
 
 /**
  * A scene held open in a browser window, or why none opened. It has no `address` when it opens a

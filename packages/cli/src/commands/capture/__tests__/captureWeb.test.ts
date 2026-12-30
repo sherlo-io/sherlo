@@ -16,9 +16,13 @@ import fs from 'fs';
 
 const device = { browser: 'chromium', browserVersion: '1', screenWidth: 800, screenHeight: 600, scale: 1 };
 
-export const listScenes = async () => [{ id: 'cart--full' }, { id: 'cart--broken' }];
+export const listScenes = async () => SCENE_IDS.map((id) => ({ id }));
 export const captureScene = async ({ sceneId, pngPath }) => {
   fs.writeFileSync(pngPath, sceneId);
+  if (sceneId === 'cart--moving') {
+    const movingArea = { x: 40, y: 30, width: 20, height: 10 };
+    return { kind: 'scene', device, words: ['Pay'], hasMovingElement: true, movingArea };
+  }
   if (sceneId === 'cart--full') {
     fs.writeFileSync(pngPath.replace(/png$/, 'inspector.json'), '{"density":1}');
   }
@@ -42,7 +46,7 @@ afterEach(async () => {
   await world.close();
 });
 
-function webProject(): string {
+function webProject(sceneIds = ['cart--full', 'cart--broken']): string {
   return world.project({
     'package.json': { dependencies: { '@sherlo/web': '*' } },
     'sherlo.config.json': { projectId: 'k3j9x2ab/4' },
@@ -50,7 +54,7 @@ function webProject(): string {
       type: 'module',
       exports: { '.': { default: './index.js' } },
     }),
-    'node_modules/@sherlo/web/index.js': PRETEND_PACKAGE,
+    'node_modules/@sherlo/web/index.js': `const SCENE_IDS = ${JSON.stringify(sceneIds)};${PRETEND_PACKAGE}`,
   });
 }
 
@@ -205,6 +209,35 @@ describe('sherlo capture on a web project', () => {
         record: { ending: { kind: 'captured' } },
       },
     ]);
+  });
+
+  it.each([
+    ['alone', { scene: 'cart--moving' }],
+    ['in a run of every scene', { allScenes: true }],
+  ])('keeps the picture of a moving scene, never settled as on a phone, %s', async (_, options) => {
+    const root = webProject(['cart--moving']);
+    flag(true);
+
+    const run = await world.run(() => capture(options));
+
+    expect(run.output).toContain('never settled - still changing: 20x10 at 40,30');
+    // The phone's hint fakes a module, which a web scene's mocks cannot.
+    expect(run.output).not.toContain('kept moving');
+    expect(run.output).not.toContain('Fake the module');
+    expect(run.exitCode).toBe(1);
+    const captures = path.join(root, '.sherlo/captures');
+    const kept = path.join(captures, fs.readdirSync(captures)[0]);
+    expect(fs.readFileSync(path.join(kept, 'screen.png'), 'utf8')).toBe('cart--moving');
+    expect(JSON.parse(fs.readFileSync(path.join(kept, 'record.json'), 'utf8'))).toMatchObject({
+      kind: 'scene',
+      hasMovingElement: true,
+      movingArea: { x: 40, y: 30, width: 20, height: 10 },
+    });
+    const report = await world.run(() => open({ json: true }));
+    expect(JSON.parse(report.output).captures[0].record.ending).toEqual({
+      kind: 'never-settled',
+      stillMoving: ['20x10 at 40,30'],
+    });
   });
 
   it('runs every scene and ends on a block when one stops', async () => {

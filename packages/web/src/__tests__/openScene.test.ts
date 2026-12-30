@@ -68,7 +68,11 @@ describe('a scene opened on a built site', () => {
   it('is packed with its site, without maps and .env files', async () => {
     const packed = await packScenes({ cwd });
     expect(packed.sceneNames).toEqual(['App/Waiting', 'App/NoTeam', 'App/OneFile']);
-    expect(JSON.parse(packed.scenesJson).scenes[2].open).toBe('/__sherlo/0.html');
+    const { version, scenes } = JSON.parse(packed.scenesJson);
+    expect(version).toBe(1);
+    expect(scenes[2].open).toBe('/__sherlo/0.html');
+    expect(scenes[2].figmaUrl).toBe('https://www.figma.com/design/abc?node-id=1-2');
+    expect(scenes[0]).not.toHaveProperty('figmaUrl');
     await writeFile(join(cwd, 'site.tar.gz'), packed.siteTarGz);
     const listed = execFileSync('tar', ['-tzf', join(cwd, 'site.tar.gz')], { encoding: 'utf8' });
     expect(listed.trim().split('\n').sort()).toEqual([

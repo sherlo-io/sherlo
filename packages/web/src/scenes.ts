@@ -44,10 +44,18 @@ export interface GivenPart {
 /** A path on the built site, or a page that is one self-contained html file. */
 export type Open = string | { html: string | (() => string | Promise<string>) };
 
-/** One screen in one state: given parts serve its address, or it is opened on a built site. */
+/**
+ * One screen in one state: given parts serve its address, or it is opened on a built site. Its
+ * design can be linked with `figmaUrl`.
+ */
 export type Scene = {
   play?: Step[];
   ready: string | ReadyRule;
+  /**
+   * The URL of the Figma frame with the design of this screen. It can be viewed during review, to
+   * compare the screen with its design.
+   */
+  figmaUrl?: string;
 } & (
   | { given: GivenPart | GivenPart[]; open?: never; mocks?: never }
   | { open: Open; mocks?: WebMock[]; given?: never }

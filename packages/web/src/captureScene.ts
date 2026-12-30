@@ -7,7 +7,7 @@ import { drawWebScene, type WebTarget } from './drawWebScene.js';
 import { givenParts, messageOf, onSignal } from './givenParts.js';
 import { loadScenes, sceneId as idOf, scenesFiles } from './listScenes.js';
 import { type FoundScene, stageScenes } from './packScenes.js';
-import type { Screen } from './pageScreen.js';
+import type { Movement, Screen } from './pageScreen.js';
 import type { InspectorData } from './readTree.js';
 import type { GivenPart, Scene } from './scenes.js';
 import { playToPicture, withoutTyped } from './steps.js';
@@ -22,7 +22,7 @@ export type WebCapture = {
   device?: WebDevice;
   words?: string[];
   pageErrors?: string[];
-};
+} & Movement;
 
 type Outcome = { capture: WebCapture; picture?: Buffer; inspectorData?: InspectorData };
 
@@ -79,8 +79,9 @@ async function runGivenScene(
     const seen = await playToPicture(screen, scene, (phase) => {
       failure = phase === 'play' ? 'play-failed' : 'never-reached';
     });
-    ({ picture, inspectorData } = seen);
-    capture = { kind: 'scene', words: seen.words };
+    const { picture: taken, inspectorData: tree, ...read } = seen;
+    [picture, inspectorData] = [taken, tree];
+    capture = { kind: 'scene', ...read };
   } catch (thrown) {
     capture = { kind: failure, message: withoutTyped(messageOf(thrown), play) };
     // The frame it ended on. A page that is gone gives none.
@@ -119,13 +120,12 @@ async function runOpenScene(
       return { capture: { kind: 'given-failed', message: problems.join('. '), device } };
     }
     const drawn = await drawWebScene(browser, { siteDir, scene: scenes[0], target });
-    const { png, error, words, inspectorData, pageErrors } = drawn;
+    const { png, error, inspectorData, ...read } = drawn;
     const capture: WebCapture = {
       kind: !error ? 'scene' : error.kind === 'play-failed' ? 'play-failed' : 'never-reached',
       ...(error && { message: error.message }),
       device,
-      ...(words && { words }),
-      pageErrors,
+      ...read,
     };
     return { capture, picture: png, inspectorData };
   } finally {

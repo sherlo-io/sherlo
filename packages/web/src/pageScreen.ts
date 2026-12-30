@@ -1,7 +1,7 @@
 // A scene's screen over a browser's page: what its steps and ready rules act on.
 import type { BrowserContext, ElementHandle, Page } from 'playwright-core';
 import { inPage } from './pageWalk.js';
-import { pictureDifference } from './pictureDifference.js';
+import { type Area, pictureDifference } from './pictureDifference.js';
 import { type InspectorData, readTree } from './readTree.js';
 import { type Line, readPage } from './readWords.js';
 import type { Target } from './scenes.js';
@@ -35,8 +35,22 @@ export interface Found {
   swipe(direction: 'left' | 'right' | 'up' | 'down'): Promise<void>;
 }
 
-/** A screen come to rest. The tree is of that very picture, and none when it could not be read. */
-export type Captured = { picture: Buffer; words: string[]; inspectorData?: InspectorData };
+/** Of a screen that went on changing; a screen come to rest has neither. */
+export type Movement = {
+  hasMovingElement?: true;
+  /** Where its last two pictures differ, in the picture's pixels. */
+  movingArea?: Area;
+};
+
+/**
+ * A screen's last picture. The tree is of that very picture when the screen came to rest, of the
+ * moment after it when it moves, and none when it could not be read.
+ */
+export type Captured = {
+  picture: Buffer;
+  words: string[];
+  inspectorData?: InspectorData;
+} & Movement;
 
 export interface Screen {
   /** The messages of the errors the page threw and did not catch, so far. */
@@ -61,9 +75,9 @@ export interface Screen {
   picture(): Promise<Buffer>;
   words(): Promise<string[]>;
   /**
-   * Waits for two pictures in a row with the same bytes, then reads the page. Throws how the
-   * last two differ once a screen went on changing for eight seconds, or until `endBy`; sooner
-   * when pictures are so slow that one more would come too late.
+   * Waits for two pictures in a row with the same bytes, then reads the page. A screen that went
+   * on changing for eight seconds, or until `endBy`, gives its last picture and where it moves;
+   * sooner when pictures are so slow that one more would come too late.
    */
   capture(endBy?: number): Promise<Captured>;
   close(): Promise<void>;
@@ -267,16 +281,20 @@ export function pageScreen(
       for (let taken = 2; ; taken += 1) {
         const askedAt = Date.now();
         const now = await picture();
-        if (now.equals(before)) {
+        const atRest = now.equals(before);
+        const oneMoreEndsAt = Date.now() + (Date.now() - askedAt);
+        const enough = taken >= PICTURE_TRIES && Date.now() >= deadline;
+        if (atRest || enough || oneMoreEndsAt >= endBy + LATE_MS) {
           const treeMs = Math.min(TREE_MS, endBy + LATE_MS - Date.now());
           // Asked for together, so the page gets no time to change between; the words go first.
           const [read, inspectorData] = await Promise.all([words(), treeOf(now, treeMs)]);
-          return { picture: now, words: read, ...(inspectorData && { inspectorData }) };
-        }
-        const oneMoreEndsAt = Date.now() + (Date.now() - askedAt);
-        const enough = taken >= PICTURE_TRIES && Date.now() >= deadline;
-        if (enough || oneMoreEndsAt >= endBy + LATE_MS) {
-          throw new Error(`The screen does not come to rest: ${pictureDifference(before, now)}`);
+          const movingArea = atRest ? undefined : pictureDifference(before, now);
+          return {
+            picture: now,
+            words: read,
+            ...(inspectorData && { inspectorData }),
+            ...(movingArea && { hasMovingElement: true, movingArea }),
+          };
         }
         before = now;
         await new Promise((resolve) => setTimeout(resolve, POLL_MS));
