@@ -7,7 +7,7 @@ import { gzipSync } from 'zlib';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { openOutsideWorld, type OutsideWorld } from '../../../__tests__/outsideWorld';
 import { forgetScenesFlag } from '../../../seams';
-import test from '../test';
+import test from '..';
 
 const SITE = gzipSync('pages').toString('base64');
 

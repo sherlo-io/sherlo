@@ -16,6 +16,7 @@ export * from './storybook';
 export * from './storybookRootName';
 export * from './storybookSetup';
 export * from './teamAndProject';
+export * from './webOnlyGuide';
 export * from './workflowNode';
 
 export { default as checkProject } from './checkProject';
@@ -29,3 +30,4 @@ export { default as storybook } from './storybook';
 export { default as storybookRootName } from './storybookRootName';
 export { default as storybookSetup } from './storybookSetup';
 export { default as teamAndProject } from './teamAndProject';
+export { default as webOnlyGuide } from './webOnlyGuide';

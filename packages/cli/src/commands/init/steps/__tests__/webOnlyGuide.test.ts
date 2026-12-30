@@ -7,9 +7,9 @@ import path from 'path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openOutsideWorld, type OutsideWorld } from '../../../../__tests__/outsideWorld';
 import { forgetScenesFlag } from '../../../../seams';
-import init from '../../init';
-import skill from '../../skill/skill';
-import webOnlyGuide, { isWebOnlyApp } from '../webOnlyGuide';
+import init from '../..';
+import { skill } from '../../skill';
+import { isWebOnlyApp, webOnlyGuide } from '..';
 
 let world: OutsideWorld;
 
