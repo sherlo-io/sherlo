@@ -28,6 +28,8 @@ const RELOADS_MS = 10_000;
 
 /** Leaving the old page is tried again this often when the page's own moves interrupt it. */
 const MOST_LEAVES = 5;
+/** How long a move given up on is waited for: it may as well have landed already. */
+const LANDS_MS = 500;
 
 const SERVED_BY = ['origin', 'devServer', 'hotReload'] as const;
 
@@ -217,11 +219,13 @@ export async function openWindow(
     const clock = mocks.find((mock) => mock.kind === 'clock');
     // The old page is left first: what it stores on its way out is then cleared too.
     const leave = (triesLeft: number): Promise<void> =>
-      moving(() => opening.goto('about:blank')).catch((thrown) => {
-        // The reload that asked for this drawing may land first, and then a move given up on may
-        // land in place of the next one: only a move that ends has nothing left behind it.
+      moving(() => opening.goto('about:blank')).catch(async (thrown) => {
+        // The reload that asked for this drawing may land first, and the move given up on lands
+        // after it. Tried again before that, each try would be interrupted by the one before.
         const interrupted = /interrupted by another navigation/.test(messageOf(thrown));
         if (!interrupted || triesLeft === 0) throw thrown;
+        const landed = () => opening.waitForEvent('framenavigated', { timeout: LANDS_MS });
+        await moving(landed).catch(() => {});
         return leave(triesLeft - 1);
       });
     await leave(MOST_LEAVES);
