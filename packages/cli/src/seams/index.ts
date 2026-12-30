@@ -249,5 +249,6 @@ export * from './terminal';
 export * from './transcriptSink';
 export { default as uploadBuild, type BinaryUploadEffects } from './uploadBuild';
 export { putBuffer, type StagedUploadUrlsWithManifest } from './uploadStagedArtifacts';
+export type { WebBuildRunConfig } from './webUploadUrlsRequest';
 export { default as whoAmIRequest } from './whoAmIRequest';
 export { installWorkstation, liveWorkstation, posedWorkstation, workstation } from './workstation';

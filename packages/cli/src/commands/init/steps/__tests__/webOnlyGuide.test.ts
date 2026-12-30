@@ -8,9 +8,9 @@ import path from 'path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openOutsideWorld, type OutsideWorld } from '../../../../__tests__/outsideWorld';
 import { forgetScenesFlag, isWebOnlyProject } from '../../../../seams';
-import init from '../../init';
-import skill from '../../skill/skill';
-import webOnlyGuide from '../webOnlyGuide';
+import init from '../..';
+import { skill } from '../../skill';
+import { webOnlyGuide } from '..';
 
 const ACME = { id: 'tm000001', name: 'Acme', projectsCount: 1, role: 'owner' };
 const SOLO = { id: 'tm000002', name: 'Solo Co', projectsCount: 0, role: 'member' };

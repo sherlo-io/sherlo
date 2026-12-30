@@ -14,6 +14,31 @@ const PAGE = `<!doctype html><meta charset="utf-8">
   section { border: 1px solid #bcd; border-radius: 8px; padding: 16px; background: #f5f8fb }
 </style>
 <h1>Signed out</h1><main></main><p></p>
+<svg width="40" height="40">
+  <path d="M20 4a16 16 0 0 1 16 16" stroke="#123" fill="none" stroke-width="4">
+    <animateTransform attributeName="transform" type="rotate" from="0 20 20" to="360 20 20"
+      dur="0.7s" repeatCount="indefinite"/>
+  </path>
+</svg>
+<svg width="40" height="40">
+  <circle cx="20" cy="20" r="4">
+    <animate id="grow" attributeName="r" values="4;12" dur="0.4s" begin="0;shrink.end"/>
+    <animate id="shrink" attributeName="r" values="12;4" dur="0.4s" begin="grow.end"/>
+  </circle>
+</svg>
+<svg width="40" height="40"><svg width="40" height="40">
+  <circle cx="20" cy="20" r="4">
+    <animate attributeName="r" values="4;12;4" dur="0.7s" repeatCount="indefinite"/>
+  </circle>
+</svg></svg>
+<svg width="0" height="0"><symbol id="spinner" viewBox="0 0 40 40">
+  <circle cx="20" cy="20" r="4">
+    <animate attributeName="r" values="4;12;4" dur="0.7s" repeatCount="indefinite"/>
+  </circle>
+</symbol></svg>
+<svg width="40" height="40"><use href="#spinner"/></svg>
+<div style="height: 9000px"></div>
+<iframe loading="lazy" src="/frame.html"></iframe>
 <script>
   const tokens = JSON.parse(localStorage.getItem('cognitoAuthTokens'));
   const ask = async (operationName) => {
@@ -75,6 +100,7 @@ export async function openProject(): Promise<string> {
     'package.json': '{ "name": "open-project" }',
     'sherlo.config.json': '{ "web": { "site": "out" } }',
     'out/build.html': PAGE,
+    'out/frame.html': '<!doctype html><p>Far below</p>',
     'out/app.js.map': '{}',
     'out/.env': 'A=1',
     'src/App.scenes.ts': SCENES,

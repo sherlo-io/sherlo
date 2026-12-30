@@ -24,10 +24,13 @@ const NO_SIGNALS = { handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: fa
 let launched: Promise<Browser> | undefined;
 
 export function launchBrowser(): Promise<Browser> {
-  launched ??= chromium.launch(NO_SIGNALS).catch((thrown) => {
-    launched = undefined;
-    throw /Executable doesn't exist/.test(String(thrown)) ? new Error(NOT_INSTALLED) : thrown;
-  });
+  launched ??= chromium
+    // A part drawn again over an old one comes out a shade off, so each part is drawn whole.
+    .launch({ args: ['--disable-partial-raster'], ...NO_SIGNALS })
+    .catch((thrown) => {
+      launched = undefined;
+      throw /Executable doesn't exist/.test(String(thrown)) ? new Error(NOT_INSTALLED) : thrown;
+    });
   return launched;
 }
 

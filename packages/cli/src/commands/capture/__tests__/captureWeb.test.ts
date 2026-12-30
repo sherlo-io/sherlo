@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openOutsideWorld, type OutsideWorld } from '../../../__tests__/outsideWorld';
 import { forgetScenesFlag, takesBrowserRoad } from '../../../seams';
 import preview from '../../preview';
-import { decideScenesBeforeCommands } from '../../shared/sceneOptions';
+import { decideScenesBeforeCommands } from '../../shared';
 import capture from '..';
 
 const PRETEND_PACKAGE = `
