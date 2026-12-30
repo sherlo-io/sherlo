@@ -39,12 +39,13 @@ export async function project(files: Record<string, string>): Promise<string> {
   return root;
 }
 
-export async function open(cwd: string, sceneId: string) {
+export async function open(cwd: string, sceneId: string, signal?: AbortSignal) {
   const news: LiveSceneNews[] = [];
   const scene = await openLiveScene({
     cwd,
     sceneId,
     tell: (each) => news.push(each),
+    signal,
     headless: true,
   });
   if (scene.kind === 'opened') opened.push(scene);
@@ -55,6 +56,28 @@ export async function open(cwd: string, sceneId: string) {
 }
 
 export const until = (check: () => void) => vi.waitFor(check, { timeout: 3_000, interval: 25 });
+
+/**
+ * Writes the file as an edit and waits for what it leads to. Written again when nothing comes:
+ * macOS loses an edit made just as another watch of the process starts or ends, and tests that run
+ * together do that all the time.
+ */
+export async function edit(
+  root: string,
+  path: string,
+  content: string,
+  check: () => void
+): Promise<void> {
+  let writing = write(root, path, content);
+  const again = setInterval(() => (writing = write(root, path, content)), 1_000);
+  try {
+    await vi.waitFor(check, { timeout: 4_000, interval: 25 });
+  } finally {
+    clearInterval(again);
+    // Else it could land after the next edit.
+    await writing;
+  }
+}
 
 export async function listen(server: Server): Promise<number> {
   servers.push(server);

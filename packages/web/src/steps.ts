@@ -144,13 +144,17 @@ export async function perform(
   screen.check();
 }
 
-/** A message with every text the scene types left out: a browser's own error may quote it. */
+/**
+ * A message with every text the scene types left out: a browser's own error may quote it. A typed
+ * number stays where it is only a part of a longer one or of a size ("17x9"), which are ours.
+ */
 export const withoutTyped = (message: string, play: Step[]): string =>
-  play.reduce(
-    (text, step) =>
-      'type' in step && step.type.text !== '' ? text.replaceAll(step.type.text, '<typed>') : text,
-    message
-  );
+  play.reduce((text, step) => {
+    if (!('type' in step) || step.type.text === '') return text;
+    const typed = step.type.text;
+    if (!/^\d+$/.test(typed)) return text.replaceAll(typed, '<typed>');
+    return text.replace(new RegExp(`(?<!\\d|\\dx)${typed}(?!\\d|x\\d)`, 'g'), '<typed>');
+  }, message);
 
 /**
  * A loaded screen's play, then its ready rule, then `finish`. A failure names its step. `onPhase`

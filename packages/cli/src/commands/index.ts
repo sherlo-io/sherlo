@@ -28,6 +28,7 @@ export {
   decideScenesBeforeCommands,
   openSceneOptions,
   SCENE_OPTION_DEFINITION,
+  scenesOrWebAppsConfirmed,
 } from './shared/sceneOptions';
 export { default as suggest } from './suggest';
 export { default as teamCreate } from './teamCreate';

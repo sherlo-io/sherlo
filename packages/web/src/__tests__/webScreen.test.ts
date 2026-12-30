@@ -1,7 +1,9 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { chromium } from 'playwright-core';
+import { type BrowserContext, chromium, type Page } from 'playwright-core';
+import { PNG } from 'pngjs';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
+import { pageScreen } from '../pageScreen.js';
 import {
   closeBrowser,
   hostAndPort,
@@ -116,6 +118,36 @@ it('waits for a picture that comes to rest late, and says what still changes in 
     expect((await late.capture()).words).toEqual(['done']);
   } finally {
     await late.close();
+  }
+});
+
+it('says what still changes while there is time to, when each picture is slow', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  try {
+    const mainFrame = { evaluate: async () => {} };
+    let shade = 0;
+    const page = {
+      frames: () => [mainFrame],
+      mainFrame: () => mainFrame,
+      screenshot: async () => {
+        vi.advanceTimersByTime(4_000);
+        const picture = new PNG({ width: 1, height: 1 });
+        picture.data.fill((shade += 1));
+        return PNG.sync.write(picture);
+      },
+    };
+    const context = { on() {}, setDefaultTimeout() {}, setDefaultNavigationTimeout() {} };
+    const screen = pageScreen(context as unknown as BrowserContext, () => page as unknown as Page, {
+      address: app,
+      fullPage: false,
+      check: () => {},
+    });
+    const endBy = Date.now() + 14_000;
+    await expect(screen.capture(endBy)).rejects.toThrow('does not come to rest');
+    // Three pictures: a fourth would end after the scene is cut off.
+    expect(endBy - Date.now()).toBe(2_000);
+  } finally {
+    vi.useRealTimers();
   }
 });
 

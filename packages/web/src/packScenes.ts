@@ -14,14 +14,14 @@ import {
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { promisify } from 'node:util';
-import type { WebScene } from './drawWebScene.js';
+import { PAGES, type WebScene } from './drawWebScene.js';
 import { messageOf } from './givenParts.js';
 import { loadScenes, sceneId, scenesFiles } from './listScenes.js';
 import type { Scene } from './scenes.js';
+import { within } from './within.js';
 
 const CONFIG = 'sherlo.config.json';
-/** Where the html pages of scenes are put in the site. */
-export const PAGES = '__sherlo';
+const HTML_MS = 30_000;
 const MOST_SCENES = 100;
 const MOST_PACKED = 100 * 1024 * 1024;
 const MOST_UNPACKED = 300 * 1024 * 1024;
@@ -46,6 +46,12 @@ export async function webConfig(
   } catch (thrown) {
     throw new Error(`${CONFIG} is not JSON: ${messageOf(thrown)}`);
   }
+}
+
+/** The page a scene makes itself. */
+export async function htmlOf({ html }: Exclude<Scene['open'], string | undefined>) {
+  if (typeof html !== 'function') return html;
+  return within(HTML_MS, html(), `its html function did not finish in ${HTML_MS / 1_000} s`);
 }
 
 /** Copies the site's files into `folder`; gives what stands in the way. */
@@ -108,7 +114,7 @@ export async function stageScenes({
       path = open;
     } else {
       try {
-        const html = typeof open.html === 'function' ? await open.html() : open.html;
+        const html = await htmlOf(open);
         path = `/${PAGES}/${pages++}.html`;
         await mkdir(join(folder, PAGES), { recursive: true });
         await writeFile(join(folder, path), html);

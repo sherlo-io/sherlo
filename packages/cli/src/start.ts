@@ -26,6 +26,7 @@ import {
   decideScenesBeforeCommands,
   openSceneOptions,
   SCENE_OPTION_DEFINITION,
+  scenesOrWebAppsConfirmed,
   refuseBinaryPathFlags,
   refuseTokenFlag,
   refuseUnknownPlatformFlag,
@@ -203,7 +204,7 @@ const COMMAND_DESCRIPTION = {
     '  build says.',
   // Asked when the command is added: by then it is decided whether scenes are on.
   get [OPEN_COMMAND]() {
-    const naming = openSceneOptions().includes(SCENE_OPTION)
+    const naming = scenesOrWebAppsConfirmed()
       ? `  With \`--${STORY_OPTION}\` or \`--${SCENE_OPTION}\` it puts the app you are running on that\n` +
         '  story or scene (a scene of a web app opens in a browser window), and\n'
       : `  With \`--${STORY_OPTION}\` it puts the app you are running on that story, and\n`;

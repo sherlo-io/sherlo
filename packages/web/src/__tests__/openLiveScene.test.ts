@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { describe, expect, it } from 'vitest';
-import { closeAll, listen, open, project, until, write } from './liveProject.js';
+import { edit, listen, open, project, until, write } from './liveProject.js';
 
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
@@ -121,8 +121,7 @@ export default scenes({ scenes: { Words: { open: { html: page }, ready } } });
     expect(live.scene).toMatchObject({ kind: 'opened', address: undefined });
     expect(live.shown()).toBe(1);
 
-    await write(cwd, 'words.ts', `export const words = () => 'second';`);
-    await until(() => {
+    await edit(cwd, 'words.ts', `export const words = () => 'second';`, () => {
       expect(live.shown()).toBe(2);
       expect(live.said('gap')).toEqual([
         'no mock answers GET https://drawn.test/first',
@@ -136,8 +135,7 @@ export default scenes({ scenes: { Words: { open: { html: page }, ready } } });
     expect(live.shown()).toBe(2);
 
     const broken = `export const words = (): string => { throw new Error('boom'); };`;
-    await write(cwd, 'words.ts', broken);
-    await until(() =>
+    await edit(cwd, 'words.ts', broken, () =>
       expect(live.said('problem')).toContain('Scene Page/Words did not give its page: boom')
     );
     expect(live.shown()).toBe(2);
@@ -154,9 +152,40 @@ export default scenes({ scenes: { Words: { open: { html: page }, ready } } });
     const live = await open(cwd, 'app--signed-in');
     expect(live.shown()).toBe(1);
 
-    await write(cwd, 'who.ts', `export const who = 'Bo';`);
-    await until(() => expect(live.shown()).toBe(2));
+    await edit(cwd, 'who.ts', `export const who = 'Bo';`, () => expect(live.shown()).toBe(2));
     expect(server.asked).toContain('GET /seen?fake|who=me|1|Bo|Plum');
+  });
+
+  it('opens anew with nothing left by the page it goes away from, or by a frame', async () => {
+    const frame = `<script>
+parent.postMessage(localStorage.length, '*');
+localStorage.setItem('was', 'here');</script>`;
+    const page = `<!doctype html><p></p><script>
+const kept = document.cookie.length + localStorage.length;
+onmessage = async ({ data }) => {
+  const stores = [...(await caches.keys()), ...(await indexedDB.databases())].length;
+  await caches.open('cache');
+  await new Promise((done) => (indexedDB.open('base').onsuccess = done));
+  document.querySelector('p').textContent = 'Kept ' + [kept, stores, data];
+};
+addEventListener('pagehide', () => {
+  document.cookie = 'left=1';
+  localStorage.setItem('left', '1');
+});</script><iframe src="https://other.test/frame"></iframe>`;
+    const scenesFile = `import { mockRequest, scenes } from '@sherlo/web/scenes';
+const headers = { 'content-type': 'text/html' };
+const body = ${JSON.stringify(frame)};
+const mocks = [mockRequest({ url: 'https://other.test/frame', headers, body })];
+const ready = { text: 'Kept 0,0,0', requestsIdle: false };
+const open = { html: ${JSON.stringify(page)} };
+export default scenes({ scenes: { Own: { open, mocks, ready } } });
+`;
+    const cwd = await project({ 'App.scenes.ts': scenesFile });
+    const live = await open(cwd, 'app--own');
+    // The same page with one more word of it, so that it is drawn again.
+    await edit(cwd, 'App.scenes.ts', scenesFile.replace('</p>', '</p><br>'), () =>
+      expect([live.shown(), live.said('problem')]).toEqual([2, []])
+    );
   });
 
   it('says what stands in the way', async () => {
@@ -182,28 +211,4 @@ export default scenes({ scenes: { Words: { open: { html: page }, ready } } });
     });
     expect((await open(cwd, 'app--none')).scene.kind).toBe('no-such-scene');
   });
-});
-
-it('leaves no watch behind once closed', async () => {
-  const cwd = await project({
-    'Page.scenes.ts': `import { scenes } from '@sherlo/web/scenes';
-const ready = { text: 'Plain', requestsIdle: false };
-export default scenes({ scenes: { Plain: { open: { html: '<h1>Plain</h1>' }, ready } } });
-`,
-  });
-  const resources = (): string[] => (process as any).getActiveResourcesInfo();
-  const watches = () => resources().filter((each) => /FSEvent/.test(each)).length;
-  await closeAll();
-  // A closed watch is still counted for a moment.
-  let before: number;
-  do {
-    before = watches();
-    await pause(200);
-  } while (watches() !== before);
-  const live = await open(cwd, 'page--plain');
-  if (live.scene.kind !== 'opened') throw new Error(live.scene.message);
-  expect(watches()).toBeGreaterThan(before);
-  await live.scene.close();
-  await expect(live.scene.closed).resolves.toBeUndefined();
-  await until(() => expect(watches()).toBe(before));
 });

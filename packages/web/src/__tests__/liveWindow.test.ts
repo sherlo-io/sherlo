@@ -5,7 +5,7 @@ import { EventEmitter } from 'node:events';
 import type { BrowserContext, Page } from 'playwright-core';
 import { describe, expect, it, vi } from 'vitest';
 import { pageScreen } from '../pageScreen.js';
-import { listen, open, pageServer, project, until, write } from './liveProject.js';
+import { listen, open, pageServer, project, until } from './liveProject.js';
 
 /** The answers the window holds back, as it makes them. */
 const delayed = vi.hoisted(() => [] as Promise<void>[]);
@@ -33,7 +33,7 @@ describe.concurrent('the window of a scene held open', () => {
   it('plays a step that leads to the same address as a picture does', async () => {
     const page = `<a data-testid="link" href="/">Link</a>
 <form method="post" action="/"><button data-testid="send">Send</button></form>
-<button data-testid="again" onclick="location.reload()">Again</button>
+<button data-testid="again" onclick="sessionStorage.clear(); location.reload()">Again</button>
 <script>
   localStorage.setItem('loads', Number(localStorage.getItem('loads') ?? 0) + 1);
   document.write('<p>loads ' + localStorage.getItem('loads') + '</p>');
@@ -108,6 +108,10 @@ export default scenes({ scenes: { Site: { open: '/', ready } } });
 
   it('tells what the dev server answers that a picture would refuse', async () => {
     const { url, asked } = await pageServer(`<!doctype html><p></p><script>
+new EventSource('/api/events');
+new EventSource('/_next/webpack-hmr');
+new Image().src = '/avatar';
+new Image().src = '/logo.png';
 Promise.all(['/api/me', '/kept.txt', '/app.1f.hot-update.json'].map((path) => fetch(path)))
   .then(() => (document.querySelector('p').textContent = 'Asked'));</script>`);
     const cwd = await project({
@@ -119,28 +123,12 @@ export default scenes({ scenes: { Open: { open: '/', ready } } });
 `,
     });
     const live = await open(cwd, 'app--open');
-    expect([live.shown(), live.said('gap')]).toEqual([1, [`no mock answers GET ${url}/api/me`]]);
-    expect(asked).toHaveLength(4);
-  });
-
-  it('opens anew with nothing kept in IndexedDB or Cache storage', async () => {
-    const page = `<!doctype html><p></p><script>
-(async () => {
-  const kept = [...(await caches.keys()), ...(await indexedDB.databases())].length;
-  await caches.open('cache');
-  await new Promise((done) => (indexedDB.open('base').onsuccess = done));
-  document.querySelector('p').textContent = 'Kept ' + kept;
-})();</script>`;
-    const scenesFile = `import { scenes } from '@sherlo/web/scenes';
-const ready = { text: 'Kept 0', requestsIdle: false };
-const open = { html: ${JSON.stringify(page)} };
-export default scenes({ scenes: { Own: { open, ready } } });
-`;
-    const cwd = await project({ 'App.scenes.ts': scenesFile });
-    const live = await open(cwd, 'app--own');
-    // The same page with one more word of it, so that it is drawn again.
-    await write(cwd, 'App.scenes.ts', scenesFile.replace('</p>', '</p><br>'));
-    await until(() => expect([live.shown(), live.said('problem')]).toEqual([2, []]));
+    const told = ['/api/events', '/api/me', '/avatar'].map(
+      (path) => `no mock answers GET ${url}${path}`
+    );
+    expect(live.shown()).toBe(1);
+    expect(live.said('gap').sort()).toEqual(told);
+    expect(asked).toHaveLength(8);
   });
 
   it('gives up a delayed answer once the window is closing', async () => {

@@ -1,7 +1,7 @@
 // The window a scene is held open in: its network and storage faked as for a picture, the scene
 // started again each time the page is reloaded.
-import { dirname } from 'node:path';
-import type { Browser, CDPSession, Page } from 'playwright-core';
+import { dirname, extname } from 'node:path';
+import type { Browser, CDPSession, Page, Request } from 'playwright-core';
 import {
   answer,
   BROWSER_SETTINGS,
@@ -51,6 +51,29 @@ async function copiedFile(
 }
 
 /**
+ * Whether the page asks its dev server for data, which a picture, taken of the built site, would
+ * have no answer to; not for a part of the app, or for what only a dev server is asked.
+ */
+function asksData(request: Request): boolean {
+  const { pathname } = new URL(request.url());
+  switch (request.resourceType()) {
+    case 'fetch':
+    case 'xhr':
+      // webpack's hot reload asks for this after each edit.
+      return !pathname.endsWith('.hot-update.json');
+    case 'eventsource':
+      // Its hot reload again, at "/__webpack_hmr" or "/_next/webpack-hmr".
+      return !/webpack[-_]hmr$/.test(pathname);
+    case 'image':
+    case 'media':
+      // One with an extension may be an asset, which the built site has under another name.
+      return !extname(pathname);
+    default:
+      return false;
+  }
+}
+
+/**
  * Opens the draft in a window of `browser`. `failure` says why it never opened; `show` draws a
  * new draft and `redraw` the same one anew.
  */
@@ -82,6 +105,9 @@ export async function openWindow(
   /** The window's tab and the browser's own line to it: both new once a tab stops answering. */
   let page: Page;
   let session: CDPSession;
+  let crashed = false;
+  /** Of every page and frame shown so far: what they stored is in the browser still. */
+  const origins = new Set([first.origin]);
 
   let ended = false;
   /** Aborted as the window closes: an answer still delayed would keep the process up. */
@@ -134,12 +160,10 @@ export async function openWindow(
     const url = new URL(request.url());
     if (url.host === new URL(origin).host && ['GET', 'HEAD'].includes(request.method())) {
       if (onDevServer) {
-        // The dev server answers what a picture, taken of the built site, would refuse.
-        const asksData =
-          ['fetch', 'xhr'].includes(request.resourceType()) &&
-          // webpack's hot reload asks for this after each edit, and a built site never does.
-          !url.pathname.endsWith('.hot-update.json');
-        if (asksData && !(builtSite && (await copiedFile(builtSite, url.pathname, false)))) {
+        if (
+          asksData(request) &&
+          !(builtSite && (await copiedFile(builtSite, url.pathname, false)))
+        ) {
           gap(unmockedMessage(request));
         }
         return route.continue().catch(gone);
@@ -188,13 +212,13 @@ export async function openWindow(
     const storages = mocks.filter((mock) => mock.kind === 'storage');
     const cookies = storages.flatMap((mock) => mock.cookies);
     const clock = mocks.find((mock) => mock.kind === 'clock');
+    // The old page is left first: what it stores on its way out is then cleared too.
+    await moving(() => opening.goto('about:blank'));
     await context.clock.setFixedTime(new Date(clock?.now ?? DEFAULT_NOW));
     await context.clearCookies();
-    // What the page's own start does not clear.
-    await line.send('Storage.clearDataForOrigin', {
-      origin: new URL(origin).origin,
-      storageTypes: 'indexeddb,cache_storage',
-    });
+    for (const each of origins) {
+      await line.send('Storage.clearDataForOrigin', { origin: each, storageTypes: 'all' });
+    }
     if (cookies.length > 0) {
       const domain = new URL(origin).hostname;
       await context.addCookies(cookies.map((cookie) => ({ ...cookie, domain })));
@@ -214,25 +238,22 @@ export async function openWindow(
       source: `(${preparePage})(${JSON.stringify(prepared)})`,
     });
     script = added.identifier;
-    await moving(async () => {
-      // No response is a move within the page, by its "#": nothing was loaded.
-      if (!(await opening.goto(new URL(path, origin).href))) await opening.reload();
-    });
+    await moving(() => opening.goto(new URL(path, origin).href));
   };
 
-  /** Puts a new tab in place of one that no longer runs a line of script; says whether it did. */
-  const replaceHungTab = async (): Promise<boolean> => {
-    const hung = page;
+  /** Puts a new tab in place of one that crashed or runs no line of script; says whether it did. */
+  const replaceDeadTab = async (): Promise<boolean> => {
+    const dead = page;
     // Only silence: a line that fails at once (the page on its way elsewhere) is an answer.
-    const silent = await within(1_000, hung.evaluate('1'), 'hung').then(
+    const silent = await within(1_000, dead.evaluate('1'), 'hung').then(
       () => false,
       (thrown) => messageOf(thrown) === 'hung'
     );
-    if (!silent || ended) return false;
-    hung.off('close', onTabClose);
+    if ((!silent && !crashed) || ended) return false;
+    dead.off('close', onTabClose);
     // No new tab comes of a browser that is gone: the window is closing then.
     await takeTab().catch(() => close());
-    await within(5_000, hung.close(), 'the page does not close').catch(() => {});
+    await within(5_000, dead.close(), 'the page does not close').catch(() => {});
     screen.forgetRequests();
     return true;
   };
@@ -240,11 +261,13 @@ export async function openWindow(
   let opened = false;
   let failure: string | undefined;
   const draw = async (scene: Draft): Promise<void> => {
+    // Left dead by what was drawn before: no fault of this draft, which goes in the new tab.
+    await replaceDeadTab();
     try {
       await within(OPEN_MS, openAnew(scene), 'the page does not answer');
       opened = true;
     } catch (thrown) {
-      const replaced = await replaceHungTab();
+      const replaced = await replaceDeadTab();
       if (ended || (opened && wanted)) return;
       const reason = messageOf(thrown).split('\n')[0];
       let message = onDevServer
@@ -306,6 +329,12 @@ export async function openWindow(
     page = await context.newPage();
     context.on('page', closeOther);
     page.on('close', onTabClose);
+    crashed = false;
+    const own = page;
+    own.on('crash', () => (crashed ||= own === page));
+    own.on('framenavigated', (frame) => {
+      if (/^https?:/.test(frame.url())) origins.add(new URL(frame.url()).origin);
+    });
     // An init script of the context cannot be taken back, and a new draft needs a new one.
     session = await context.newCDPSession(page);
     script = undefined;

@@ -7,8 +7,8 @@
  *     project and checkout on the machine. Nothing else lives there: Xcode's and Gradle's compile
  *     caches stay in the tools' own folders.
  *   - THE PROJECT'S `.sherlo/` FOLDER: `data.json`, the build logs, the bundle cache and the
- *     project's scenes. Its `.gitignore` keeps only itself, `data.json` (the file EAS mode uploads)
- *     and `scenes/` - so nobody adds the run output to their own `.gitignore`.
+ *     project's scenes. Its `.gitignore` keeps at most itself, `data.json` (the file EAS mode
+ *     uploads) and the scenes - so nobody adds the run output to their own `.gitignore`.
  */
 import path from 'path';
 import { SHERLO_TEMP_DIRECTORY } from '../constants';

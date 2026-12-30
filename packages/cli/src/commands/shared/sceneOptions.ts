@@ -43,6 +43,14 @@ export function openSceneOptions(): string[] {
   return scenesOn() || webAppsOn() ? [SCENE_OPTION] : [];
 }
 
+/**
+ * Whether the service said this team has scenes or web apps. The top-level `--help` asks nobody,
+ * and must not tell a team without them that they exist, so not asked counts as no here.
+ */
+export function scenesOrWebAppsConfirmed(): boolean {
+  return workstation().scenesFlag() === 'on' || webAppsOn();
+}
+
 /** The scene options `capture` takes (`--png` only goes with a scene): none with scenes off. */
 export function captureSceneOptions(): string[] {
   if (!scenesOn() && !webAppsOn()) return [];

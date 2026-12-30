@@ -342,6 +342,14 @@ describe('the command line', () => {
       }
     });
 
+    it('the top-level help says nothing of scenes or web apps, and asks nobody', async () => {
+      const help = await helpOf();
+
+      expect(help).toContain('With `--story` it puts the app');
+      expect(help).not.toMatch(/scene|web app/i);
+      expect(world.service.requests()).toEqual([]);
+    });
+
     it('with scenes on, open lists --scene and capture lists its scene options', async () => {
       teamAnswers(true);
       const open = await helpOf('open');

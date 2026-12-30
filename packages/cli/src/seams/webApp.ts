@@ -70,6 +70,8 @@ export type WebPackage = {
     cwd: string;
     sceneId: string;
     tell(news: LiveSceneNews): void;
+    /** Aborted, it closes the browser, also while the scene is still opening. */
+    signal?: AbortSignal;
     headless?: boolean;
   }): Promise<LiveScene>;
   /** Every scene of the project, with the pages they open, as the two files a run uploads. */

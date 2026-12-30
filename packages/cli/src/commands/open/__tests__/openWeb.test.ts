@@ -13,7 +13,13 @@ import open from '..';
 const PRETEND_PACKAGE = `
 import fs from 'fs';
 
-export const openLiveScene = async ({ cwd, sceneId, tell }) => {
+export const openLiveScene = async ({ cwd, sceneId, tell, signal }) => {
+  if (sceneId === 'cart--slow') {
+    setTimeout(() => process.emit('SIGTERM'));
+    await new Promise((resolve) => signal.addEventListener('abort', resolve));
+    fs.writeFileSync(cwd + '/closed', sceneId);
+    return { kind: 'cannot-open', message: 'Stopped before the scene opened' };
+  }
   if (sceneId === 'cart--gone') return { kind: 'no-such-scene', message: 'No scene cart--gone' };
 
   tell({ kind: 'gap', message: 'GET https://api.example.com/cart' });
@@ -96,6 +102,16 @@ describe('sherlo open --scene on a web project', () => {
 
     expect(run.exitCode).toBe(130);
     expect(closedScene(root)).toBe('cart--stopped');
+  });
+
+  it('stops a scene still opening, and prints no refusal of it', async () => {
+    const root = webProject();
+
+    const run = await world.run(() => open({ scene: 'cart--slow' }));
+
+    expect(run.exitCode).toBe(143);
+    expect(run.output).not.toContain('Stopped before');
+    expect(closedScene(root)).toBe('cart--slow');
   });
 
   it("ends on a block with the package's reason when nothing opened", async () => {

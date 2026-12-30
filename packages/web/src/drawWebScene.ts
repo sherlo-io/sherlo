@@ -13,6 +13,8 @@ import { within } from './within.js';
 
 /** Where the site folder is served. */
 export const SITE_ORIGIN = 'https://site.test';
+/** The folder of the site that holds the pages scenes make themselves. */
+export const PAGES = '__sherlo';
 export const DEFAULT_NOW = '2026-01-15T12:00:00.000Z';
 /** All of one scene's steps together. */
 const SCENE_MS = 25_000;
@@ -217,14 +219,17 @@ export function preparePage({
   delete (window as any).webkitRTCPeerConnection;
   window.open = () => null;
   if (location.origin !== origin) return;
+  const mark = opening ?? '1';
+  // A page that clears its storage keeps the mark, or its next load would pass for a new opening.
+  const clear = Storage.prototype.clear;
+  Storage.prototype.clear = function () {
+    clear.call(this);
+    if (this === sessionStorage) sessionStorage.setItem('__sherlo', mark);
+  };
   // Once an opening, so a page loaded again keeps what it has itself changed since.
-  const prepared = sessionStorage.getItem('__sherlo');
-  if (opening ? prepared === opening : prepared) return;
-  if (opening) {
-    localStorage.clear();
-    sessionStorage.clear();
-  }
-  sessionStorage.setItem('__sherlo', opening ?? '1');
+  if (sessionStorage.getItem('__sherlo') === mark) return;
+  if (opening) localStorage.clear();
+  sessionStorage.clear();
   for (const [key, value] of Object.entries(storage.local)) localStorage.setItem(key, value);
   for (const [key, value] of Object.entries(storage.session)) sessionStorage.setItem(key, value);
 }
@@ -285,7 +290,11 @@ export async function drawWebScene(
       const url = new URL(request.url());
       if (url.origin === SITE_ORIGIN && ['GET', 'HEAD'].includes(request.method())) {
         const path = siteFile(siteDir, url.pathname, request.isNavigationRequest());
-        if (path) return route.fulfill({ path }).catch(gone);
+        // A scene's own page is text we wrote ourselves: the browser is not to guess how.
+        const contentType = url.pathname.startsWith(`/${PAGES}/`)
+          ? 'text/html; charset=utf-8'
+          : undefined;
+        if (path) return route.fulfill({ path, contentType }).catch(gone);
       }
       if (url.pathname === '/favicon.ico') return route.fulfill({ status: 404 }).catch(gone);
       unmocked ??= unmockedMessage(request);

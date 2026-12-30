@@ -6,6 +6,7 @@ import { type Draft, type Refusal, sceneDrafts, watchDraft } from './liveDraft.j
 import { openWindow } from './liveWindow.js';
 import { oneAtATime } from './oneAtATime.js';
 import { launchWindow } from './webScreen.js';
+import { within } from './within.js';
 
 export type LiveSceneNews =
   /** The page was drawn anew and its steps finished. */
@@ -29,11 +30,14 @@ export async function openLiveScene({
   cwd,
   sceneId,
   tell,
+  signal,
   headless = false,
 }: {
   cwd: string;
   sceneId: string;
   tell(news: LiveSceneNews): void;
+  /** Aborted, it closes the browser, and gives up on a scene still opening. */
+  signal?: AbortSignal;
   /** For tests only. */
   headless?: boolean;
 }): Promise<LiveScene> {
@@ -44,7 +48,7 @@ export async function openLiveScene({
 
   const draftScene = sceneDrafts(root, sceneId);
   const remake = oneAtATime(async () => {
-    const made = await draftScene(files.onlyCode());
+    const made = await draftScene();
     if ('message' in made) {
       // The last good page stays.
       if (draft) tell({ kind: 'problem', message: made.message });
@@ -61,30 +65,45 @@ export async function openLiveScene({
     remake: () => void remake().then(() => files.follow()),
     redraw: () => held?.redraw(),
   });
-  const giveUp = async (scene: LiveScene, browser?: Browser): Promise<LiveScene> => {
+  let browser: Browser | undefined;
+  let closing: Promise<void> | undefined;
+  const closeBrowser = (): Promise<void> | undefined =>
+    (closing ??=
+      browser && within(5_000, browser.close(), 'the browser does not close').catch(() => {}));
+  const giveUp = async (scene: LiveScene): Promise<LiveScene> => {
     files.stop();
-    await browser?.close().catch(() => {});
+    await closeBrowser();
     return scene;
   };
+  const stopped: LiveScene = { kind: 'cannot-open', message: 'Stopped before the scene opened' };
+  const aborted = new Promise<void>((resolve) => {
+    if (signal?.aborted) resolve();
+    signal?.addEventListener('abort', () => resolve(), { once: true });
+  });
+  // What the window still does in a browser that is gone fails at once.
+  void aborted.then(closeBrowser);
 
-  await remake();
+  // The project's own code runs here, and may take any time.
+  await Promise.race([remake(), aborted]);
+  if (signal?.aborted) return giveUp(stopped);
   if (!draft) return giveUp(refusal!);
   files.follow();
 
-  let browser: Browser;
   try {
     browser = await launchWindow(headless);
   } catch (thrown) {
     return giveUp({ kind: 'no-browser', message: messageOf(thrown) });
   }
+  if (signal?.aborted) return giveUp(stopped);
   try {
     const drawn = draft;
     held = await openWindow(browser, drawn, tell);
-    if (held.failure) return giveUp({ kind: 'cannot-open', message: held.failure }, browser);
+    if (signal?.aborted) return giveUp(stopped);
+    if (held.failure) return giveUp({ kind: 'cannot-open', message: held.failure });
     // An edit made while the window was opening.
     if (draft !== drawn) held.show(draft);
   } catch (thrown) {
-    return giveUp({ kind: 'cannot-open', message: messageOf(thrown) }, browser);
+    return giveUp({ kind: 'cannot-open', message: messageOf(thrown) });
   }
 
   const { address, close } = held;

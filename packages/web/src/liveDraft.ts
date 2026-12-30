@@ -1,12 +1,13 @@
 // What a scene held open is drawn from, as data, and the watch on the files it comes from.
 import { createHash } from 'node:crypto';
-import { readFileSync, statSync, watch } from 'node:fs';
+import { readdirSync, readFileSync, statSync, watch } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { findScene } from './captureScene.js';
-import { SITE_ORIGIN, type WebMock } from './drawWebScene.js';
+import { PAGES, SITE_ORIGIN, type WebMock } from './drawWebScene.js';
 import { messageOf } from './givenParts.js';
-import { PAGES, webConfig } from './packScenes.js';
+import { htmlOf, webConfig } from './packScenes.js';
+import { type Kind, kindOf, recordReads } from './recordReads.js';
 import type { ReadyRule, Scene, Step } from './scenes.js';
 
 export type Draft = {
@@ -43,14 +44,28 @@ function contentOf(path: string): string | undefined {
   }
 }
 
-/** Asks whether the files are still as they were at `since`, a moment just past. */
-function unchangedSince(since: number, files: Set<string>): () => boolean {
-  // One written after that moment counts as changed: what was read of it is not known.
-  const contents = [...files].map((path) => {
-    const written = statSync(path, { throwIfNoEntry: false })?.ctimeMs ?? since;
-    return [path, written < since && contentOf(path)] as const;
+/**
+ * Asks whether the files and folders are still as they were at `since`, a moment just past, and
+ * whether what was only looked for is still there, or still not.
+ */
+function unchangedSince(
+  since: number,
+  paths: Set<string>,
+  lookedFor: Map<string, Kind>
+): () => boolean {
+  // Of a folder, the names in it.
+  const stateOf = (path: string): string => contentOf(path) ?? readdirSync(path).sort().join('/');
+  const states = [...paths].flatMap((path) => {
+    const stats = statSync(path, { throwIfNoEntry: false });
+    // A device or a pipe has no content to compare.
+    if (stats && !stats.isFile() && !stats.isDirectory()) return [];
+    // One written after that moment counts as changed: what was read of it is not known.
+    const state = stats ? stats.ctimeMs < since && stateOf(path) : 'gone';
+    return [[path, state] as const];
   });
-  return () => contents.every(([path, content]) => contentOf(path) === content);
+  return () =>
+    states.every(([path, state]) => stateOf(path) === state) &&
+    [...lookedFor].every(([path, kind]) => kindOf(path) === kind);
 }
 
 /** Why an address of the project's config cannot be used. */
@@ -66,27 +81,27 @@ function wrongAddress(
 }
 
 /**
- * Loads the scene afresh each time, its page made again. A `steady` draft keeps the scene it was
- * made from last while the files that one came from are as they were: a mock that holds the time
- * or a random value stays the same.
+ * Loads the scene afresh each time, its page made again. While the files a scene came from, the
+ * imported, the read and the looked for ones, are as they were, the scene loaded before is kept:
+ * what differs then is the time or a random value, which is no edit.
  */
-export function sceneDrafts(
-  cwd: string,
-  sceneId: string
-): (steady: boolean) => Promise<Draft | Refusal> {
+export function sceneDrafts(cwd: string, sceneId: string): () => Promise<Draft | Refusal> {
   const refused = (message: string): Refusal => ({ kind: 'cannot-open', message });
   let last: { scene: Scene; unchanged: () => boolean } | undefined;
 
-  const make = async (steady: boolean): Promise<Draft | Refusal> => {
-    // Before the load, which may fail: a later steady draft must not find the old scene.
-    if (!steady) last = undefined;
+  const make = async (): Promise<Draft | Refusal> => {
     const since = Date.now();
     const sources = new Set<string>();
-    const found = await findScene(cwd, sceneId, sources);
+    const lookedFor = new Map<string, Kind>();
+    const found = await recordReads({ read: sources, lookedFor }, () =>
+      findScene(cwd, sceneId, sources)
+    );
     if ('message' in found) return { kind: 'no-such-scene', message: found.message };
     const { file, screen, name, scene } = found;
     const title = `${screen}/${name}`;
-    if (!last?.unchanged()) last = { scene, unchanged: unchangedSince(since, sources) };
+    if (!last?.unchanged()) {
+      last = { scene, unchanged: unchangedSince(since, sources, lookedFor) };
+    }
     const { mocks = [], play = [], ready } = last.scene;
     // A page is made by what was loaded now: the function may load files of its own.
     const { open } = typeof scene.open === 'string' ? last.scene : scene;
@@ -103,7 +118,7 @@ export function sceneDrafts(
 
     if (typeof open !== 'string') {
       try {
-        const html = typeof open.html === 'function' ? await open.html() : open.html;
+        const html = await htmlOf(open);
         return { ...common, origin: SITE_ORIGIN, path: `/${PAGES}/0.html`, html };
       } catch (thrown) {
         return refused(`Scene ${title} did not give its page: ${messageOf(thrown)}`);
@@ -126,7 +141,7 @@ export function sceneDrafts(
     }
     return { ...common, origin: SITE_ORIGIN, path: open, siteDir };
   };
-  return (steady) => make(steady).catch((thrown) => refused(messageOf(thrown)));
+  return () => make().catch((thrown) => refused(messageOf(thrown)));
 }
 
 const isInside = (folder: string, path: string): boolean => path.startsWith(folder + sep);
@@ -142,9 +157,6 @@ const isSource = (cwd: string, path: string): boolean =>
         (!part.startsWith('.') || (part === '.sherlo' && parts[index + 1] === 'scenes'))
     );
 
-/** What a scene takes only by importing it. Any other file it may read by itself, unknown to us. */
-const CODE = /\.([cm]?[jt]sx?|vue|svelte|astro|css|scss|sass|less)$/;
-
 /**
  * Tells of edits the drawn scene depends on: `remake` when the scene may have changed, `redraw`
  * when the built site did. Gives what stops the watch.
@@ -153,8 +165,7 @@ export function watchDraft(
   cwd: string,
   draft: () => Draft | undefined,
   { remake, redraw }: { remake: () => void; redraw: () => void }
-): { follow: () => void; onlyCode: () => boolean; stop: () => void } {
-  let onlyCode = true;
+): { follow: () => void; stop: () => void } {
   const seen = new Map<string, string>();
   const timers = new Map<() => void, NodeJS.Timeout>();
   const watched = new Map<string, () => void>();
@@ -182,7 +193,6 @@ export function watchDraft(
     // A scene may import any file of the project. One that leaves the draft equal redraws nothing,
     // so the app's own edits stay with the dev server's hot reload.
     if (!isSource(cwd, path) || !isEdit(path)) return;
-    onlyCode &&= CODE.test(path);
     soon(100, remake);
   };
 
@@ -202,12 +212,6 @@ export function watchDraft(
     follow: () => {
       const siteDir = draft()?.siteDir;
       if (siteDir && !isInside(cwd, siteDir)) watchFolder(dirname(siteDir));
-    },
-    /** Whether every edit since this was last asked was one of code. */
-    onlyCode: () => {
-      const answer = onlyCode;
-      onlyCode = true;
-      return answer;
     },
     stop: () => {
       for (const timer of timers.values()) clearTimeout(timer);

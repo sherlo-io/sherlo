@@ -9,7 +9,7 @@ import fs from 'fs';
 import path from 'path';
 import { SHERLO_TEMP_DIRECTORY } from '../../constants';
 import { INTRO_HEADER, INTRO_TAGLINE } from '../../render';
-import { makeProjectSherloFolder, projectFiles } from '../../seams';
+import { HIDDEN_FOLDER_GITIGNORE, makeProjectSherloFolder, projectFiles } from '../../seams';
 import type { FeedbackContext } from '../../types';
 import { blankSecrets, stripAnsi } from '../../helpers';
 
@@ -106,8 +106,8 @@ function writeRecord(file: string, record: CommandRecord) {
     const projectRoot = path.dirname(path.dirname(file));
     // A project folder gone by the time the process ends (a posed run's, removed after it) gets no record.
     if (!fs.existsSync(projectRoot)) return;
-    // Its `.gitignore` leaves the record out of git.
-    makeProjectSherloFolder(projectRoot);
+    // So the record never marks the next run's `git status` dirty.
+    makeProjectSherloFolder(projectRoot, HIDDEN_FOLDER_GITIGNORE);
 
     fs.writeFileSync(file, JSON.stringify(record, null, 2));
   } catch {
