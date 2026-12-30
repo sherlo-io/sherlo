@@ -213,7 +213,12 @@ export async function openWindow(
     const cookies = storages.flatMap((mock) => mock.cookies);
     const clock = mocks.find((mock) => mock.kind === 'clock');
     // The old page is left first: what it stores on its way out is then cleared too.
-    await moving(() => opening.goto('about:blank'));
+    const leave = () => moving(() => opening.goto('about:blank'));
+    // The reload that asked for this drawing may still land first, and then the move is given up.
+    await leave().catch((thrown) => {
+      if (!/interrupted by another navigation/.test(messageOf(thrown))) throw thrown;
+      return leave();
+    });
     await context.clock.setFixedTime(new Date(clock?.now ?? DEFAULT_NOW));
     await context.clearCookies();
     for (const each of origins) {

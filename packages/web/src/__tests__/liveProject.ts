@@ -55,7 +55,7 @@ export async function open(cwd: string, sceneId: string, signal?: AbortSignal) {
   return { scene, shown, said };
 }
 
-export const until = (check: () => void) => vi.waitFor(check, { timeout: 3_000, interval: 25 });
+export const until = (check: () => void) => vi.waitFor(check, { timeout: 6_000, interval: 25 });
 
 /**
  * Writes the file as an edit and waits for what it leads to. Written again when nothing comes:

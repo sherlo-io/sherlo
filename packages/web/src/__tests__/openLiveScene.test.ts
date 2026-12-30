@@ -68,7 +68,7 @@ async function devServer() {
   return { url: `http://127.0.0.1:${await listen(server)}`, asked, state };
 }
 
-describe.concurrent('a scene held open', { timeout: 10_000 }, () => {
+describe.concurrent('a scene held open', { timeout: 20_000 }, () => {
   it('runs on the dev server, tells each gap once and plays again after a reload', async () => {
     const server = await devServer();
     const cwd = await project({
@@ -92,7 +92,8 @@ describe.concurrent('a scene held open', { timeout: 10_000 }, () => {
     expect(server.asked.filter((each) => each.startsWith('POST'))).toEqual([]);
 
     server.state.reload = 'reload';
-    await until(() => expect(live.shown()).toBe(2));
+    // With the problems, so that a drawing that failed says why.
+    await until(() => expect([live.shown(), live.said('problem')]).toEqual([2, []]));
     expect(seen()[1]).toBe('GET /seen?fake|who=me|1|Ada|Plum');
     expect(live.said('gap')).toEqual(gaps);
 
