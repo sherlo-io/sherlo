@@ -32,6 +32,8 @@ jobs:
             dir: packages/cli
           - name: react-native-storybook
             dir: packages/react-native-storybook
+          - name: scenes
+            dir: packages/scenes
           - name: web
             dir: packages/web
             # The pinned Playwright has no Chromium for the Ubuntu 26.04 behind ubuntu-latest.

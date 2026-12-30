@@ -1,0 +1,37 @@
+{
+  "name": "@sherlo/scenes",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "What a scene is and how it is played, shared by every platform - internal, never on public npm",
+  "license": "MIT",
+  "author": "Sherlo",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sherlo-io/sherlo.git",
+    "directory": "packages/scenes"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "rm -rf dist && tsc",
+    "lint": "yarn run -T oxlint -c ../../.oxlintrc.json src && yarn run -T oxfmt --check 'src/**/*.ts'",
+    "test": "../../scripts/require-test-exec-optin.sh && vitest run"
+  },
+  "devDependencies": {
+    "@sherlo-io/time-limits": "^1.4.0",
+    "typescript": "7.0.2",
+    "vitest": "^5.0.4"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

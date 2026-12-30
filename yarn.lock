@@ -3267,6 +3267,16 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@sherlo/scenes@workspace:packages/scenes":
+  version: 0.0.0-use.local
+  resolution: "@sherlo/scenes@workspace:packages/scenes"
+  dependencies:
+    "@sherlo-io/time-limits": "npm:^1.4.0"
+    typescript: "npm:7.0.2"
+    vitest: "npm:^5.0.4"
+  languageName: unknown
+  linkType: soft
+
 "@sherlo/sdk-client@portal:../../sherlo-lib/extracted/@sherlo/sdk-client::locator=sherlo%40workspace%3Apackages%2Fcli":
   version: 0.0.0-use.local
   resolution: "@sherlo/sdk-client@portal:../../sherlo-lib/extracted/@sherlo/sdk-client::locator=sherlo%40workspace%3Apackages%2Fcli"
