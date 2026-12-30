@@ -3,9 +3,14 @@
   "version": "3.0.0-alpha.0",
   "private": true,
   "type": "module",
-  "description": "Sherlo scenes for web apps - internal, never published",
+  "description": "Sherlo scenes for web apps - internal, never on public npm",
   "license": "MIT",
   "author": "Sherlo",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sherlo-io/sherlo.git",
+    "directory": "packages/web"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
