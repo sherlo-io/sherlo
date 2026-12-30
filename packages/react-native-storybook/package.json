@@ -107,11 +107,9 @@
     "test": "../../scripts/require-test-exec-optin.sh && vitest run"
   },
   "dependencies": {
-    "base-64": "1.0.0",
     "deepmerge": "4.3.1",
     "its-fine": "2.0.0",
-    "sherlo": "^3.0.0-alpha.0",
-    "utf8": "3.0.0"
+    "sherlo": "^3.0.0-alpha.0"
   },
   "devDependencies": {
     "@babel/parser": "^7.29.3",
@@ -119,10 +117,8 @@
     "@sherlo-io/mocking": "0.3.0",
     "@sherlo-io/time-limits": "^1.4.0",
     "@storybook/react-native": "9.1.4",
-    "@types/base-64": "^1.0.0",
     "@types/react": "^18.2.0",
     "@types/react-native": "^0.73.0",
-    "@types/utf8": "^3.0.1",
     "@vercel/ncc": "latest",
     "esbuild": "^0.25.0",
     "react": "^19.2.3",

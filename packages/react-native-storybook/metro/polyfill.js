@@ -1080,7 +1080,7 @@
 
     // Sherlo's own messages are the SDK talking, not the app. The polyfill runs before any module,
     // so it cannot import their names: the same names as src/connection/appLine.ts (MESSAGE_EVENT)
-    // and src/mocking/networkNative.ts (UNANSWERED_EVENT), held to them by the recorder's test.
+    // and the mocking engine's event for a request nothing answered, held to them by the recorder's test.
     var SHERLO_OWN_DEVICE_EVENTS = { SherloMessage: true, SherloUnansweredRequest: true };
     var isSherloOwnCall = function (moduleName, methodName, args) {
       return (

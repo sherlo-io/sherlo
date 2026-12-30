@@ -3232,12 +3232,9 @@ __metadata:
     "@sherlo-io/mocking": "npm:0.3.0"
     "@sherlo-io/time-limits": "npm:^1.4.0"
     "@storybook/react-native": "npm:9.1.4"
-    "@types/base-64": "npm:^1.0.0"
     "@types/react": "npm:^18.2.0"
     "@types/react-native": "npm:^0.73.0"
-    "@types/utf8": "npm:^3.0.1"
     "@vercel/ncc": "npm:latest"
-    base-64: "npm:1.0.0"
     deepmerge: "npm:4.3.1"
     esbuild: "npm:^0.25.0"
     its-fine: "npm:2.0.0"
@@ -3248,7 +3245,6 @@ __metadata:
     storybook: "npm:^9.1.20"
     terser: "npm:^5.46.0"
     typescript: "npm:7.0.2"
-    utf8: "npm:3.0.0"
     vitest: "npm:^5.0.4"
   peerDependencies:
     "@storybook/react-native": ">=8.0.0"
@@ -3636,13 +3632,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/base-64@npm:^1.0.0":
-  version: 1.0.2
-  resolution: "@types/base-64@npm:1.0.2"
-  checksum: 10/bb7593c6de16c88a1bfed73a37c3be2e940921261bb7a160ab6d671f66d976b5426334ae9ce59553a10086db11e52af348813271a8b636e4f88e4cab8f27a3e4
-  languageName: node
-  linkType: hard
-
 "@types/chai@npm:^5.2.2":
   version: 5.2.3
   resolution: "@types/chai@npm:5.2.3"
@@ -3870,13 +3859,6 @@ __metadata:
   version: 1.4.6
   resolution: "@types/tinycolor2@npm:1.4.6"
   checksum: 10/a662fd177135d27779b7ccba39881a85167f969787c71c7bf51903d288a519ad5b9526e0a4af7bde6444df6b7abe88bae893d569c6d804108c03dfec9509bdf6
-  languageName: node
-  linkType: hard
-
-"@types/utf8@npm:^3.0.1":
-  version: 3.0.3
-  resolution: "@types/utf8@npm:3.0.3"
-  checksum: 10/06df2ea08e5711116582896373f0bbc4bf26e29d5e3f1a6aa366a24bce847a9b5b5d49ab7445e83181fe0493a5fb0ccf77176219bdecc98b9ca41c53fedefa42
   languageName: node
   linkType: hard
 
@@ -4614,13 +4596,6 @@ __metadata:
   version: 4.0.4
   resolution: "balanced-match@npm:4.0.4"
   checksum: 10/fb07bb66a0959c2843fc055838047e2a95ccebb837c519614afb067ebfdf2fa967ca8d712c35ced07f2cd26fc6f07964230b094891315ad74f11eba3d53178a0
-  languageName: node
-  linkType: hard
-
-"base-64@npm:1.0.0":
-  version: 1.0.0
-  resolution: "base-64@npm:1.0.0"
-  checksum: 10/d10b64a1fc9b2c5a5f39f1ce1e6c9d1c5b249222bbfa3a0604c592d90623caf74419983feadd8a170f27dc0c3389704f72faafa3e645aeb56bfc030c93ff074a
   languageName: node
   linkType: hard
 
@@ -11810,13 +11785,6 @@ __metadata:
   bin:
     update-browserslist-db: cli.js
   checksum: 10/059f774300efb4b084a49293143c511f3ae946d40397b5c30914e900cd5691a12b8e61b41dd54ed73d3b56c8204165a0333107dd784ccf8f8c81790bcc423175
-  languageName: node
-  linkType: hard
-
-"utf8@npm:3.0.0":
-  version: 3.0.0
-  resolution: "utf8@npm:3.0.0"
-  checksum: 10/31d19c4faacbb65b09ebc1c21c32b20bdb0919c6f6773cee5001b99bb83f8e503e7233c08fc71ebb34f7cfebd95cec3243b81d90176097aa2f286cccb4ce866e
   languageName: node
   linkType: hard
 

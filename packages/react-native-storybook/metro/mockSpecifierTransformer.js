@@ -9,7 +9,7 @@
 // started - the only record left is the bundler's scan, which is as old as the bundler and so
 // misses it. Metro transforms a story file again each time it is saved, so the transform is the
 // one place that always sees the file as it is now: here each such call is handed the module its
-// import names as a third argument (src/mocking/mockDeclaration.ts), and its failure names it.
+// import names as a third argument, which the mocking engine reads, and its failure names it.
 //
 // The transformer is Sherlo's in place of the project's own, which it hands every file to. It
 // changes only files that may declare mocks, only their `mock` calls, and never what a mock
