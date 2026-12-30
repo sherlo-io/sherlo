@@ -1,6 +1,8 @@
 // A scene's screen over a browser's page: what its steps and ready rules act on.
 import type { BrowserContext, ElementHandle, Page } from 'playwright-core';
+import { inPage } from './pageWalk.js';
 import { pictureDifference } from './pictureDifference.js';
+import { type InspectorData, readTree } from './readTree.js';
 import { type Line, readPage } from './readWords.js';
 import type { Target } from './scenes.js';
 import { within } from './within.js';
@@ -22,6 +24,8 @@ const LATE_MS = 1_500;
 const REST_MS = 1_000;
 const SETTLE_MS = 5_000;
 const POLL_MS = 100;
+/** The most the page's tree is waited for: the picture stands without it. */
+const TREE_MS = 1_000;
 
 /** One match of a target, as a step acts on it. */
 export interface Found {
@@ -30,6 +34,9 @@ export interface Found {
   type(text: string): Promise<void>;
   swipe(direction: 'left' | 'right' | 'up' | 'down'): Promise<void>;
 }
+
+/** A screen come to rest. The tree is of that very picture, and none when it could not be read. */
+export type Captured = { picture: Buffer; words: string[]; inspectorData?: InspectorData };
 
 export interface Screen {
   /** The messages of the errors the page threw and did not catch, so far. */
@@ -54,11 +61,11 @@ export interface Screen {
   picture(): Promise<Buffer>;
   words(): Promise<string[]>;
   /**
-   * Waits for two pictures in a row with the same bytes, then reads the words. Throws how the
+   * Waits for two pictures in a row with the same bytes, then reads the page. Throws how the
    * last two differ once a screen went on changing for eight seconds, or until `endBy`; sooner
    * when pictures are so slow that one more would come too late.
    */
-  capture(endBy?: number): Promise<{ picture: Buffer; words: string[] }>;
+  capture(endBy?: number): Promise<Captured>;
   close(): Promise<void>;
 }
 
@@ -157,9 +164,17 @@ export function pageScreen(
     });
   };
   const words = async (): Promise<string[]> =>
-    ((await answered(tab().evaluate(readPage, 'lines' as const))) as Line[]).map(
-      (line) => line.text
-    );
+    (await answered(tab().evaluate<Line[]>(inPage(readPage, 'lines')))).map((line) => line.text);
+  const treeOf = async (taken: Buffer, ms: number): Promise<InspectorData | undefined> => {
+    try {
+      // A png's width and height, from its header.
+      const size = { width: taken.readUInt32BE(16), height: taken.readUInt32BE(20) };
+      const read = tab().evaluate<InspectorData>(inPage(readTree, { ...size, fullPage }));
+      return await within(ms, read, 'the tree is read too slowly');
+    } catch {
+      return undefined;
+    }
+  };
 
   /** Playwright clicks an element of a frame at the right place only by a handle of that frame. */
   const inItsFrame = async (
@@ -215,7 +230,7 @@ export function pageScreen(
       await tab().goto(address);
     },
     find: async (target) => {
-      const list = await answered(tab().evaluateHandle(readPage, target));
+      const list = await answered(tab().evaluateHandle(inPage(readPage, target)));
       const entries = [...(await answered(list.getProperties())).values()];
       await answered(list.dispose());
       const elements = entries.map((entry) => entry.asElement() as ElementHandle<HTMLElement>);
@@ -252,7 +267,12 @@ export function pageScreen(
       for (let taken = 2; ; taken += 1) {
         const askedAt = Date.now();
         const now = await picture();
-        if (now.equals(before)) return { picture: now, words: await words() };
+        if (now.equals(before)) {
+          const treeMs = Math.min(TREE_MS, endBy + LATE_MS - Date.now());
+          // Asked for together, so the page gets no time to change between; the words go first.
+          const [read, inspectorData] = await Promise.all([words(), treeOf(now, treeMs)]);
+          return { picture: now, words: read, ...(inspectorData && { inspectorData }) };
+        }
         const oneMoreEndsAt = Date.now() + (Date.now() - askedAt);
         const enough = taken >= PICTURE_TRIES && Date.now() >= deadline;
         if (enough || oneMoreEndsAt >= endBy + LATE_MS) {

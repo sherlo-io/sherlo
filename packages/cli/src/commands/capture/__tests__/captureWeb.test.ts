@@ -19,6 +19,9 @@ const device = { browser: 'chromium', browserVersion: '1', screenWidth: 800, scr
 export const listScenes = async () => [{ id: 'cart--full' }, { id: 'cart--broken' }];
 export const captureScene = async ({ sceneId, pngPath }) => {
   fs.writeFileSync(pngPath, sceneId);
+  if (sceneId === 'cart--full') {
+    fs.writeFileSync(pngPath.replace(/png$/, 'inspector.json'), '{"density":1}');
+  }
   return sceneId === 'cart--full'
     ? { kind: 'scene', device, words: ['Pay'] }
     : { kind: 'play-failed', message: 'tap "Buy" found nothing', device };
@@ -191,6 +194,9 @@ describe('sherlo capture on a web project', () => {
     expect(run.error).toBeUndefined();
     expect(run.exitCode).toBe(0);
     expect(fs.readFileSync(path.join(root, 'out.png'), 'utf8')).toBe('cart--full');
+    const captures = path.join(root, '.sherlo/captures');
+    const kept = fs.readdirSync(path.join(captures, fs.readdirSync(captures)[0]));
+    expect(kept).toEqual(['device.json', 'record.json', 'screen.inspector.json', 'screen.png']);
     const report = await world.run(() => open({ json: true }));
     expect(JSON.parse(report.output).captures).toMatchObject([
       {
