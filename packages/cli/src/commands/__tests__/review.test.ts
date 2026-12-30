@@ -148,6 +148,25 @@ it('many pictures go in several writes, and a screen is never split', async () =
   });
 });
 
+it('a write refused after others went through says how many stay reviewed', async () => {
+  testHas([screen('A', 30), screen('B', 30)]);
+  // The service takes the first write and refuses the next one.
+  world.service.answer('reviewScreens', () => {
+    world.service.refuse('reviewScreens', {
+      errorType: 'Error',
+      message: 'resolvers:mutations:reviewScreens:agentReviewsOff',
+    });
+    return { ...ANSWER, reviewedCount: 30 };
+  });
+
+  const run = await runReview({ approve: ['A', 'B'] });
+
+  expect(picturesOf(0)[0]).toBe('view-A device-0');
+  expect(picturesOf(1)[0]).toBe('view-B device-0');
+  expect(run.error?.message).toContain('Pictures reviewed before this stay reviewed: 30');
+  expect(run.exitCode).not.toBe(0);
+});
+
 it('more than 50 screens are read in groups, and the writes add up', async () => {
   testHas(Array.from({ length: 60 }, (_, index) => screen(`Screen ${index}`, 1)));
   world.service.answer('reviewScreens', ({ screens }) => ({
@@ -198,15 +217,21 @@ it('a wrong call is refused before anything is written', async () => {
   expect(writes()).toHaveLength(0);
 });
 
-it('a refusal of the service says what to do next', async () => {
-  world.service.refuse('reviewScreens', {
-    errorType: 'resolvers:mutations:reviewScreens:agentReviewsOff',
-    message: 'off',
-  });
+it.each([
+  [
+    { errorType: 'Error', message: 'resolvers:mutations:reviewScreens:agentReviewsOff' },
+    'a member turns on "Allow agent reviews"',
+  ],
+  [
+    { errorType: 'NotACliLogin', message: 'Only a CLI login can review screens' },
+    'Only a login made by `npx sherlo login` reviews',
+  ],
+])('a refusal of the service says what to do next (%j)', async (refusal, sentence) => {
+  world.service.refuse('reviewScreens', refusal);
 
   const run = await runReview({ approveAll: true });
 
-  expect(run.error?.message).toContain('a member turns on "Allow agent reviews"');
+  expect(run.error?.message).toContain(sentence);
   expect(run.exitCode).not.toBe(0);
 });
 

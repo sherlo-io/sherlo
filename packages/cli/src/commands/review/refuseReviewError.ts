@@ -1,8 +1,8 @@
 /**
  * The service's refusals of a review, each as one sentence with what to do next.
  */
-import { CodedRequestError, throwError, AuthError } from '../../helpers';
-import { refuseRejectedLogin } from '../shared';
+import { throwError, AuthError } from '../../helpers';
+import { refusalCodeOf, refuseRejectedLogin } from '../shared';
 
 export const COMMENT_REQUIRED = 'A rejection needs a comment: add `--comment "what is wrong"`.';
 
@@ -28,12 +28,9 @@ const UNKNOWN_TO_SERVICE = /Validation error of type (FieldUndefined|UnknownArgu
 export function refuseReviewError(error: Error, buildIndex: number, reviewedBefore: number): never {
   if (error instanceof AuthError && reviewedBefore === 0) refuseRejectedLogin();
 
-  // The last part of the service's `resolvers:mutations:reviewScreens:<code>`.
-  const errorType = error instanceof CodedRequestError ? error.code : error.message;
-  const code = errorType.split(':').pop() as string;
   const sentences: Record<string, string> = refusalSentences(buildIndex);
   const isUnknownToService = UNKNOWN_TO_SERVICE.test(error.message);
-  const sentence = isUnknownToService ? sentences.notAvailable : sentences[code];
+  const sentence = isUnknownToService ? sentences.notAvailable : sentences[refusalCodeOf(error)];
 
   if (reviewedBefore > 0) {
     throwError({
@@ -52,6 +49,7 @@ export function refuseReviewError(error: Error, buildIndex: number, reviewedBefo
 
 function refusalSentences(buildIndex: number) {
   return {
+    NotACliLogin: 'Only a login made by `npx sherlo login` reviews: run it, then review again.',
     notAvailable: 'This team cannot review from the command line yet.',
     agentReviewsOff:
       'Agents cannot review this project: a member turns on "Allow agent reviews" in the project\'s settings.',

@@ -67,8 +67,8 @@ it('a wrong call is refused before anything is sent', async () => {
 
 it('a refusal of the service says what to do next', async () => {
   world.service.refuse('answerComment', {
-    errorType: 'resolvers:mutations:answerComment:commentNotFound',
-    message: 'missing',
+    errorType: 'Error',
+    message: 'resolvers:mutations:answerComment:commentNotFound',
   });
 
   const run = await runAnswer({ message: 'Done' });

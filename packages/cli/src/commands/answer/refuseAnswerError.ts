@@ -1,15 +1,12 @@
 /**
  * The service's refusals of an answer, each as one sentence with what to do next.
  */
-import { CodedRequestError, throwError, AuthError } from '../../helpers';
-import { refuseRejectedLogin } from '../shared';
+import { throwError, AuthError } from '../../helpers';
+import { refusalCodeOf, refuseRejectedLogin } from '../shared';
 
 export function refuseAnswerError(error: Error, buildIndex: number): never {
   if (error instanceof AuthError) refuseRejectedLogin();
 
-  // The last part of the service's `resolvers:mutations:answerComment:<code>`.
-  const errorType = error instanceof CodedRequestError ? error.code : error.message;
-  const code = errorType.split(':').pop() as string;
   const sentences: Record<string, string> = {
     NotACliLogin: 'Only a login made by `npx sherlo login` answers: run it, then answer again.',
     notAvailable: 'This team cannot answer comments yet.',
@@ -22,7 +19,7 @@ export function refuseAnswerError(error: Error, buildIndex: number): never {
 
   // A service that does not have `answerComment` yet refuses the whole query over it.
   const isUnknownToService = error.message.includes("FieldUndefined: Field 'answerComment'");
-  const sentence = isUnknownToService ? sentences.notAvailable : sentences[code];
+  const sentence = isUnknownToService ? sentences.notAvailable : sentences[refusalCodeOf(error)];
 
   if (sentence) throwError({ message: sentence });
 
