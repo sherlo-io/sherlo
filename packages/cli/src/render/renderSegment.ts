@@ -33,6 +33,8 @@ import {
   renderStoriesTable,
   renderViewJson,
 } from './buildView';
+import { renderReviewJson, renderReviewResult, renderReviewWaiting } from './review';
+import { renderAnswerJson, renderAnswerResult } from './answer';
 import {
   renderAppBuildCached,
   renderAppBuildDone,
@@ -452,6 +454,24 @@ export function renderSegment(segment: TranscriptSegment): RenderedSegment {
 
     case 'build-view-json':
       return { stream: 'stdout', prints: [[renderViewJson(segment.json)]] };
+
+    case 'review-result':
+      return onStdout(renderReviewResult(segment.record));
+
+    case 'review-json':
+      return onStdout([renderReviewJson(segment.record)]);
+
+    case 'review-waiting':
+      return onStdout(renderReviewWaiting(segment.record));
+
+    case 'review-waiting-json':
+      return onStdout([renderReviewJson(segment.record)]);
+
+    case 'answer-result':
+      return onStdout(renderAnswerResult(segment.record));
+
+    case 'answer-json':
+      return onStdout([renderAnswerJson(segment.record)]);
 
     case 'build-view-stories-table':
       return {

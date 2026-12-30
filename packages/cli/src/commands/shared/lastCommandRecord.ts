@@ -2,12 +2,13 @@
  * THE RECORD EVERY COMMAND KEEPS OF HOW IT ENDED, WHICH `sherlo feedback` ATTACHES.
  *
  * `<project>/.sherlo/last-command.json` holds the last command's name, its flags with tokens
- * hidden, its exit code and, when it failed, the last lines it printed with tokens blanked. Each command overwrites the last. A record that cannot be written or
- * read is left out, and never changes how a command ends.
+ * and the person's words hidden, its exit code and, when it failed, the last lines it printed with
+ * tokens blanked. Each command overwrites the last. A record that cannot be written or read is left
+ * out, and never changes how a command ends.
  */
 import fs from 'fs';
 import path from 'path';
-import { SHERLO_TEMP_DIRECTORY } from '../../constants';
+import { COMMENT_OPTION, MESSAGE_OPTION, SHERLO_TEMP_DIRECTORY } from '../../constants';
 import { INTRO_HEADER, INTRO_TAGLINE } from '../../render';
 import { projectFiles } from '../../seams';
 import type { FeedbackContext } from '../../types';
@@ -24,11 +25,19 @@ type CommandRecord = {
   errorLines: string[];
 };
 
-/** EVERY option whose name ends in `token` is hidden, not just `--token`: the next credential flag is covered on the day it is added. */
-export function hideTokens(options: unknown): { [name: string]: unknown } {
+/** The options that take a person's own words, on any command. */
+const WORDS_OPTIONS = [MESSAGE_OPTION, COMMENT_OPTION];
+
+/**
+ * The options as they may be recorded and reported: a hidden one says only that it was given.
+ * EVERY option whose name ends in `token` is hidden, not just `--token`: the next credential flag is covered on the day it is added.
+ */
+export function hidePrivateOptions(options: unknown): { [name: string]: unknown } {
+  const isPrivate = (name: string) => /token$/i.test(name) || WORDS_OPTIONS.includes(name);
+
   return Object.fromEntries(
     Object.entries(options ?? {}).map(([name, value]) =>
-      /token$/i.test(name) && value ? [name, HIDDEN] : [name, value]
+      isPrivate(name) && value ? [name, HIDDEN] : [name, value]
     )
   );
 }
@@ -66,7 +75,7 @@ function keepLastPrintedLines() {
 
 /** Starts the record, written when this process ends - by a return, by an error or by any `process.exit` in the command. */
 export function recordLastCommand(command: string, options: unknown) {
-  const flags = hideTokens(options);
+  const flags = hidePrivateOptions(options);
   // Fixed now, while this command's project is the one in force: the process ends later.
   const file = recordPath();
   lastPrintedLines = [];

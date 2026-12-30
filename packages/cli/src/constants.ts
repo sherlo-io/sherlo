@@ -126,6 +126,10 @@ export const EAS_BUILD_ON_CANCEL_SCRIPT = 'eas-build-on-cancel';
 export const LOGIN_COMMAND = 'login';
 export const FINGERPRINT_COMMAND = 'fingerprint';
 export const VIEW_COMMAND = 'view';
+/** `sherlo review <test>` - an agent's review of a finished test's screens. */
+export const REVIEW_COMMAND = 'review';
+/** `sherlo answer <test>` - an agent's answer to a comment. Hidden from `--help`. */
+export const ANSWER_COMMAND = 'answer';
 /** The `project` resource group. It does nothing on its own - see the subcommands below. */
 export const PROJECT_COMMAND = 'project';
 /** `sherlo project create --name <name>` - the first management operation (see the note above). */
@@ -275,6 +279,14 @@ export const TIMEOUT_OPTION = 'timeout';
 export const WAIT_TIMEOUT_OPTION = 'waitTimeout';
 /** `sherlo capture --json`, `sherlo view --json` - print the whole record as JSON instead of a screen. */
 export const JSON_OPTION = 'json';
+/** `sherlo review`: the decision (exactly one of the first three) and its comment. */
+export const APPROVE_OPTION = 'approve';
+export const APPROVE_ALL_OPTION = 'approveAll';
+export const REJECT_OPTION = 'reject';
+export const COMMENT_OPTION = 'comment';
+/** `sherlo answer`: the answer's words from a file, and whether it resolves the comment. */
+export const FILE_OPTION = 'file';
+export const RESOLVE_OPTION = 'resolve';
 /**
  * `sherlo capture --logs` - print Sherlo's log from the app after the story. The record already
  * carries them (see `--json`); this is the one flag that puts them on the screen too.

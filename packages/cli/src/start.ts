@@ -21,15 +21,18 @@ import {
   view,
   LOGOUT_COMMAND,
   FEEDBACK_COMMAND,
-  hideTokens,
+  hidePrivateOptions,
   recordLastCommand,
   captureCommandOptions,
   decideScenesBeforeCommands,
   openSceneOptions,
   SCENE_OPTION_DEFINITION,
   refuseBinaryPathFlags,
+  refuseLoginOnlyTokenFlag,
   refuseTokenFlag,
   refuseUnknownPlatformFlag,
+  review,
+  answer,
   type FeedbackOptions,
 } from './commands';
 import {
@@ -80,6 +83,13 @@ import {
   TOKEN_OPTION,
   VERBOSE_OPTION,
   VIEW_COMMAND,
+  REVIEW_COMMAND,
+  APPROVE_OPTION,
+  COMMENT_OPTION,
+  REJECT_OPTION,
+  ANSWER_COMMAND,
+  FILE_OPTION,
+  RESOLVE_OPTION,
   OPEN_COMMAND,
   CAPTURE_COMMAND,
   PREVIEW_COMMAND,
@@ -127,6 +137,8 @@ async function start(addMoreCommands: (program: Command) => void = () => {}) {
     addTestCommand(program);
     addBuildCommand(program);
     addViewCommand(program);
+    addReviewCommand(program);
+    addAnswerCommand(program);
     addEasBuildOnCompleteCommand(program);
     addFeedbackCommand(program);
     addFingerprintCommand(program);
@@ -201,6 +213,15 @@ const COMMAND_DESCRIPTION = {
     `  nothing. \`--${WAIT_OPTION}\` blocks until the build is terminal and exits under the\n` +
     `  same contract as \`test --${WAIT_OPTION}\`; without it the exit code is 0 whatever the\n` +
     '  build says.',
+  [REVIEW_COMMAND]:
+    'Review the screens of a finished test, as the person logged in.\n' +
+    '  With no decision flag it lists the screens that wait and writes nothing.\n' +
+    '  Look at every picture first, then approve or reject. A decision works only when the\n' +
+    '  project allows agent reviews, and a person can undo it.',
+  [ANSWER_COMMAND]:
+    'Answer a comment on a test, as the person logged in, and resolve it if asked.\n' +
+    '  `sherlo view <test> --json` gives each comment its `id`, `buildIndex` (the test to\n' +
+    "  name here) and its story's `viewId`.",
   [OPEN_COMMAND]:
     'Put the app you are running on one named Storybook story.\n' +
     '  Talks to your own bundler, never to Sherlo: no token, no upload, nothing leaves\n' +
@@ -602,6 +623,72 @@ function addViewCommand(program: Command) {
   });
 }
 
+function addReviewCommand(program: Command) {
+  const commandInstance = program
+    .command(`${REVIEW_COMMAND} [test]`)
+    .description(COMMAND_DESCRIPTION[REVIEW_COMMAND]);
+
+  addOptionsToCommand(commandInstance, [CONFIG_OPTION, PROJECT_ROOT_OPTION]);
+
+  commandInstance.option(
+    `--${APPROVE_OPTION} <screens...>`,
+    'Approve the named screens, on every device where they wait'
+  );
+  // Commander reads this flag as `approveAll`, the name of APPROVE_ALL_OPTION.
+  commandInstance.option(
+    '--approve-all',
+    'Approve every screen that waits. Leaves out screens carried over from an earlier test ' +
+      'and screens whose story failed'
+  );
+  commandInstance.option(
+    `--${REJECT_OPTION} <screens...>`,
+    'Report the named screens as wrong; needs --comment'
+  );
+  commandInstance.option(`--${COMMENT_OPTION} <text>`, 'What you say about the screens');
+  commandInstance.option(`--${JSON_OPTION}`, 'Print the result as one JSON record, for scripts');
+
+  // Parsed out of sight and refused in the command's own words (refuseReviewTokenFlag).
+  commandInstance.addOption(new Option(`--${TOKEN_OPTION} <token>`).hideHelp());
+
+  commandInstance.action(async (test: string | undefined, actionOptions) => {
+    setReportingContext(REVIEW_COMMAND, actionOptions);
+
+    refuseLoginOnlyTokenFlag(REVIEW_COMMAND, actionOptions);
+
+    await withCommandTimeout(() => review(test, actionOptions))(actionOptions);
+  });
+}
+
+function addAnswerCommand(program: Command) {
+  const commandInstance = program
+    // Out of `--help` while comments with answers are closed to most teams.
+    .command(`${ANSWER_COMMAND} [test]`, { hidden: true })
+    .description(COMMAND_DESCRIPTION[ANSWER_COMMAND]);
+
+  addOptionsToCommand(commandInstance, [CONFIG_OPTION, PROJECT_ROOT_OPTION]);
+
+  commandInstance.option(`--${COMMENT_OPTION} <id>`, "The comment's `id`");
+  commandInstance.option(`--${STORY_OPTION} <viewId>`, "The `viewId` of the comment's story");
+  commandInstance.option(`--${MESSAGE_OPTION} <text>`, 'What you did about the comment');
+  commandInstance.option(
+    `--${FILE_OPTION} <path>`,
+    'Read the answer from a file, or from a pipe with `-`'
+  );
+  commandInstance.option(`--${RESOLVE_OPTION}`, 'Mark the comment as resolved too');
+  commandInstance.option(`--${JSON_OPTION}`, 'Print the result as one JSON record, for scripts');
+
+  // Parsed out of sight and refused in the command's own words (refuseLoginOnlyTokenFlag).
+  commandInstance.addOption(new Option(`--${TOKEN_OPTION} <token>`).hideHelp());
+
+  commandInstance.action(async (test: string | undefined, actionOptions) => {
+    setReportingContext(ANSWER_COMMAND, actionOptions);
+
+    refuseLoginOnlyTokenFlag(ANSWER_COMMAND, actionOptions);
+
+    await withCommandTimeout(() => answer(test, actionOptions))(actionOptions);
+  });
+}
+
 function addEasBuildOnCompleteCommand(program: Command) {
   addCommand({
     program,
@@ -749,12 +836,12 @@ function addCommand({
 }
 
 /**
- * Names the command and its flags (tokens hidden) to the error reporter, and starts the record of
- * how the command ends, which `sherlo feedback` attaches. `feedback` itself leaves no record, so
+ * Names the command and its flags (hidePrivateOptions) to the error reporter, and starts the record
+ * of how the command ends, which `sherlo feedback` attaches. `feedback` itself leaves no record, so
  * it never replaces the one it reports. `pose` and `mask` never come here.
  */
 function setReportingContext(command: string, options: any) {
-  reporting.setContext('Command', { command, commandOptions: hideTokens(options) });
+  reporting.setContext('Command', { command, commandOptions: hidePrivateOptions(options) });
 
   if (command !== FEEDBACK_COMMAND) recordLastCommand(command, options);
 }

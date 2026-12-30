@@ -2,6 +2,15 @@ import { DeviceID, DeviceTheme } from '@sherlo/api-types';
 import { PartialDeep } from 'type-fest';
 import {
   ANDROID_OPTION,
+  ANSWER_COMMAND,
+  APPROVE_ALL_OPTION,
+  FILE_OPTION,
+  RESOLVE_OPTION,
+  STORY_OPTION,
+  APPROVE_OPTION,
+  COMMENT_OPTION,
+  REJECT_OPTION,
+  REVIEW_COMMAND,
   CONFIG_OPTION,
   DEVICES_OPTION,
   DIAGNOSTICS_OPTION,
@@ -35,6 +44,8 @@ export type Command =
   | typeof EAS_BUILD_ON_COMPLETE_COMMAND
   | typeof TEST_COMMAND
   | typeof VIEW_COMMAND
+  | typeof REVIEW_COMMAND
+  | typeof ANSWER_COMMAND
   | typeof INIT_COMMAND;
 
 /* === CONFIG === */
@@ -131,6 +142,22 @@ type CommandOptions = {
    * config, `--wait`, `--wait-timeout` - is common to every command.
    */
   [VIEW_COMMAND]: {
+    [JSON_OPTION]?: boolean;
+  };
+  /** `sherlo review` takes its test as a POSITIONAL argument (see commands/review). */
+  [REVIEW_COMMAND]: {
+    [APPROVE_OPTION]?: string[];
+    [APPROVE_ALL_OPTION]?: boolean;
+    [REJECT_OPTION]?: string[];
+    [COMMENT_OPTION]?: string;
+    [JSON_OPTION]?: boolean;
+  };
+  [ANSWER_COMMAND]: {
+    [COMMENT_OPTION]?: string;
+    [STORY_OPTION]?: string;
+    [MESSAGE_OPTION]?: string;
+    [FILE_OPTION]?: string;
+    [RESOLVE_OPTION]?: boolean;
     [JSON_OPTION]?: boolean;
   };
   /**

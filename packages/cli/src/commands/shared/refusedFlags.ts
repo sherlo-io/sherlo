@@ -1,5 +1,10 @@
 import { PLATFORM_OPTION, ANDROID_OPTION, IOS_OPTION, TOKEN_OPTION } from '../../constants';
-import { renderBinaryPathFlagGone, renderPlatformUnknown, renderTokenGone } from '../../render';
+import {
+  renderBinaryPathFlagGone,
+  renderPlatformUnknown,
+  renderLoginOnlyTakesNoToken,
+  renderTokenGone,
+} from '../../render';
 import { throwError } from '../../helpers';
 
 /**
@@ -12,6 +17,16 @@ export function refuseTokenFlag(command: string, options: { [TOKEN_OPTION]?: str
   if (options[TOKEN_OPTION] === undefined) return;
 
   throwError(renderTokenGone(command));
+}
+
+/** `sherlo review` and `answer` take the saved login only, so they offer no way to hand a token in. */
+export function refuseLoginOnlyTokenFlag(
+  command: 'review' | 'answer',
+  options: { [TOKEN_OPTION]?: string }
+) {
+  if (options[TOKEN_OPTION] === undefined) return;
+
+  throwError(renderLoginOnlyTakesNoToken(command));
 }
 
 /**

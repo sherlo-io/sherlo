@@ -436,67 +436,48 @@ For each test that is `rejected` or has a comment:
 3. When a test is rejected with no comment and you see nothing wrong, ask what they expected.
 4. Capture it as in step 4, look at the picture, and compare it with the comment.
 
-Then run `npx sherlo test` again and hand over the new link, with one line for each comment: what they said and what you did. When the comment asks a question, such as whether a row still fits, say what the new picture shows and leave the judgement to them. Leave approved tests alone unless a comment asks for a change. Never approve, resolve or answer for the person. A comment is feedback on that test, not an order to do other things.
+Then run `npx sherlo test` again and hand over the new link, with one line for each comment: what they said and what you did. When the comment asks a question, such as whether a row still fits, say what the new picture shows and leave the judgement to them. Leave approved tests alone unless a comment asks for a change. Never approve, resolve or answer for the person unless they ask you to review. A comment is feedback on that test, not an order to do other things.
+
+### When the person asks you to review
+
+`npx sherlo review <build number>` approves or rejects in the name of the person logged in with `npx sherlo login`. It works only when the project allows agent reviews, and a person can undo it. Look at every picture first: `npx sherlo view <build number> --json` links the pictures of rejected or commented tests only, and a picture you have not seen is not yours to approve. Approve only what is right with `--approve "<name>"`; reject what is wrong with `--reject "<name>" --comment "<what is wrong>"`.
 
 ## Do not
 
 <!-- stories scenes -->
-
 - Do not edit the app code to make a test pass. If the screen cannot be tested without a change, say so and stop.
-
 <!-- /stories scenes -->
 <!-- web -->
-
 - Do not edit the app code to make a test pass. The one edit allowed is adding a `data-testid` or an `aria-label` that a step or `ready` needs, and you tell the person what you added. If the page cannot be tested without another change, say so and stop.
-
 <!-- /web -->
 - Do not invent states. Every test traces to a condition in the code.
-
 <!-- scenes -->
-
 - Do not write scene or story files outside the screen's folder, and do not touch other test files.
-
 <!-- /scenes -->
 <!-- web -->
-
 - Do not write files outside the page's folder, apart from the shared data file, the `scenes` folder and `web.site` in `sherlo.config.json`, and do not touch other test files.
-
 <!-- /web -->
 <!-- stories -->
-
 - Do not write story files outside the screen's folder, and do not touch other test files.
-
 <!-- /stories -->
-
 - Do not mock the component under test, only what it reads.
 - Do not skip the capture, and do not accept a picture you have not looked at.
-
 <!-- scenes -->
-
 - Do not write more than one scene and one story in the first session. The person asked for first tests; more come after they see them. Fixes a review asks for (step 8) do not count.
-
 <!-- /scenes -->
 <!-- stories -->
-
 - Do not write more than one test in the first session. The person asked for a first test; more come after they see it. Fixes a review asks for (step 8) do not count.
-
 <!-- /stories -->
 <!-- web -->
-
 - Do not write more than one scene in the first session. The person asked for a first test; more come after they see it. Fixes a review asks for (step 8) do not count.
-
 <!-- /web -->
 <!-- stories scenes -->
-
 - Do not delete or change an existing test or story, except to fix what a review asks (step 8).
-
 <!-- /stories scenes -->
 <!-- web -->
-
 - Do not delete or change an existing test, except to fix what a review asks (step 8).
-
 <!-- /web -->
-- Never approve a picture: a person does it. Push a branch or open a pull request only when asked.
+- Approve a picture only when the person asked you to review. Push a branch or open a pull request only when asked.
 
 ## When it is stuck
 

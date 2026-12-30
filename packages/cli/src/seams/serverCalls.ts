@@ -31,6 +31,15 @@ import {
   fetchBuildReview,
   type BuildReview,
   type BuildReviewVariables,
+  fetchScreensToReview,
+  sendScreensReview,
+  sendCommentAnswer,
+  type AnswerCommentVariables,
+  type ReviewedScreen,
+  type ReviewScreensAnswer,
+  type ReviewScreensVariables,
+  type ScreensToReview,
+  type ScreensToReviewVariables,
   authTokenFor,
   errorOfScriptedType,
   errorTypesOfClientError,
@@ -111,6 +120,17 @@ export type ServerCalls = {
 
   /** What people said about one test's stories; `null` when the service does not know the test. */
   getBuildReview(request: BuildReviewVariables & { token: string }): Promise<BuildReview | null>;
+
+  /** The pictures of the named stories and whether each waits; `null` for an unknown test. */
+  getScreensToReview(
+    request: ScreensToReviewVariables & { token: string }
+  ): Promise<ScreensToReview | null>;
+
+  /** An agent's review of the named pictures, as the person of the saved login. */
+  reviewScreens(request: ReviewScreensVariables & { token: string }): Promise<ReviewScreensAnswer>;
+
+  /** An agent's answer to a comment, as the person of the saved login. */
+  answerComment(request: AnswerCommentVariables & { token: string }): Promise<void>;
 
   createProject(request: {
     name: string;
@@ -331,6 +351,15 @@ export const liveServerCalls: ServerCalls = {
 
   getBuildReview: ({ token, ...variables }) =>
     fetchBuildReview(getEndpointUrl(), authTokenFor(token), variables, SINGLE_READ_TIMEOUT_MS),
+
+  getScreensToReview: ({ token, ...variables }) =>
+    fetchScreensToReview(getEndpointUrl(), authTokenFor(token), variables, SINGLE_READ_TIMEOUT_MS),
+
+  reviewScreens: ({ token, ...variables }) =>
+    sendScreensReview(getEndpointUrl(), authTokenFor(token), variables),
+
+  answerComment: ({ token, ...variables }) =>
+    sendCommentAnswer(getEndpointUrl(), authTokenFor(token), variables),
 
   createProject: (request) => createProjectRequest(request),
   createTeam: (request) => createTeamRequest(request),
@@ -613,6 +642,32 @@ export type ScriptedCall =
       answer: BuildReview | null | ApiError;
     }
   | {
+      call: 'getScreensToReview';
+      with: { buildIndex: number; storyNames: string[] };
+      answer: ScreensToReview | null | ApiError;
+    }
+  | {
+      call: 'reviewScreens';
+      with: {
+        buildIndex: number;
+        status: 'approved' | 'reported';
+        screens: ReviewedScreen[];
+        comment?: string;
+      };
+      answer: ReviewScreensAnswer | ApiError;
+    }
+  | {
+      call: 'answerComment';
+      with: {
+        buildIndex: number;
+        viewId: string;
+        commentId: string;
+        message: string;
+        isResolved: boolean;
+      };
+      answer: Record<string, never> | ApiError;
+    }
+  | {
       call: 'createProject';
       with: { teamId: string; name: string };
       /** `projectToken` is read and ignored: poses signed before the service stopped making one state it. */
@@ -892,6 +947,21 @@ export function posedServerCalls(
 
     getBuildReview: async ({ buildIndex }) =>
       answerFor('getBuildReview', { buildIndex }) as BuildReview | null,
+
+    getScreensToReview: async ({ buildIndex, storyNames }) =>
+      answerFor('getScreensToReview', { buildIndex, storyNames }) as ScreensToReview | null,
+
+    reviewScreens: async ({ buildIndex, status, screens, comment }) =>
+      answerFor('reviewScreens', {
+        buildIndex,
+        status,
+        screens,
+        comment,
+      }) as ReviewScreensAnswer,
+
+    answerComment: async ({ buildIndex, viewId, commentId, message, isResolved }) => {
+      answerFor('answerComment', { buildIndex, viewId, commentId, message, isResolved });
+    },
 
     createProject: async ({ name, teamId }) =>
       answerFor('createProject', { teamId, name }) as ProjectCreated,

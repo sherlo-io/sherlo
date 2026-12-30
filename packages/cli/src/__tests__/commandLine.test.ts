@@ -62,7 +62,7 @@ describe('the command line', () => {
   it('lists test, build and eas-build-on-complete, and no removed command', async () => {
     const help = await helpOf();
 
-    for (const command of ['test', 'eas-build-on-complete', 'suggest', 'preview']) {
+    for (const command of ['test', 'eas-build-on-complete', 'suggest', 'preview', 'review']) {
       expect(help, command).toMatch(row(command));
     }
     // Its build is optional at the parser, so the command can refuse in its own words.
@@ -80,7 +80,7 @@ describe('the command line', () => {
     expect(help).not.toMatch(/capture-?report/i);
 
     // Kept out of the list, and each still answers its own help.
-    for (const hidden of ['build', 'fingerprint', 'project', 'team']) {
+    for (const hidden of ['build', 'fingerprint', 'project', 'team', 'answer']) {
       expect(help, hidden).not.toMatch(row(hidden));
       expect(await helpOf(hidden), hidden).toContain(`Usage: sherlo ${hidden}`);
     }
@@ -164,6 +164,8 @@ describe('the command line', () => {
       ['test --android app.apk', 'no longer takes `--android` or `--ios`'],
       ['test --ios app.tar.gz', 'no longer takes `--android` or `--ios`'],
       ['test --token abc', 'no longer takes a token', 'SHERLO_TOKEN'],
+      ['review 7 --approve-all --token abc', 'takes no token', 'npx sherlo login'],
+      ['answer 7 --token abc', 'takes no token', 'then answer without'],
       ['test --platform windows', '`--platform` takes `android` or `ios`, not `windows`'],
       ['captur', '(Did you mean capture?)'],
     ];

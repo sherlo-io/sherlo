@@ -331,6 +331,8 @@ export type ScriptedCall =
         | ApiError
         | {
             stories: Array<{
+              /** Names the story to `sherlo answer`. */
+              viewId?: string;
               name: string;
               /** Oldest first. */
               comments: Array<{
@@ -342,6 +344,36 @@ export type ScriptedCall =
                 updatedAt: string | null;
                 /** The test it was written on: lower than the test read means it was carried over. */
                 buildIndex: number;
+                isByAgent?: boolean;
+                /** The elements the message names as `[n name]`. */
+                tags?: Array<{
+                  n: number;
+                  device?: string;
+                  testID?: string;
+                  label?: string;
+                  text?: string;
+                  class?: string;
+                  path?: number[];
+                  rect?: number[];
+                }>;
+                /** The devices it is about. */
+                devices?: Array<{
+                  targetId: string;
+                  name: string;
+                  osVersion: string;
+                  osTheme: string;
+                  osLocale: string;
+                  osFontScale: string;
+                  windowWidth?: number;
+                  windowHeight?: number;
+                }>;
+                /** The comment this one answers. */
+                replyToId?: string;
+                isResolved?: boolean;
+                resolvedAt?: string;
+                /** The display name of who last resolved or reopened it. */
+                resolvedBy?: string;
+                isResolvedByAgent?: boolean;
               }>;
               pictures: Array<{
                 device: {
@@ -599,6 +631,64 @@ export type ScriptedCall =
             email: string;
             token: string;
           };
+    }
+  | {
+      /** `sherlo review` reads which pictures of the named stories wait, 50 names at a time. */
+      call: 'getScreensToReview';
+      with: {
+        buildIndex: number;
+        storyNames: string[];
+      };
+      answer:
+        | ApiError
+        | {
+            stories: Array<{
+              viewId: string;
+              name: string;
+              pictures: Array<{
+                /** Names the device to the review. */
+                targetId: string;
+                status: string;
+                /** Nobody reviewed it yet, this branch caused its difference and its story did not fail. */
+                isWaiting: boolean;
+                /** Not this test's own finding: carried over from an earlier one. */
+                isInherited: boolean;
+              }>;
+            }>;
+          }
+        | null;
+    }
+  | {
+      /** `sherlo review` writes an agent's review of the named pictures. */
+      call: 'reviewScreens';
+      with: {
+        buildIndex: number;
+        status: 'approved' | 'reported';
+        screens: Array<{ viewId: string; targetId: string }>;
+        comment?: string;
+      };
+      answer:
+        | ApiError
+        | {
+            reviewedCount: number;
+            /** Named and still not reviewed: somebody else got there first, or the writing stopped. */
+            notReviewed: Array<{ viewId: string; targetId: string }>;
+            waitingCount: number;
+            /** The test's status after this review. */
+            status: string;
+          };
+    }
+  | {
+      /** `sherlo answer` writes an agent's answer to a comment. */
+      call: 'answerComment';
+      with: {
+        buildIndex: number;
+        viewId: string;
+        commentId: string;
+        message: string;
+        isResolved: boolean;
+      };
+      answer: ApiError | Record<string, never>;
     }
   | {
       /** `sherlo logout` ends the saved login on the service. An error is a service it could not reach. */

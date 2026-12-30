@@ -37,7 +37,6 @@
 import {
   getAppBuildUrl,
   reporting,
-  throwError,
   AuthError,
   type BuildStatus,
   type BuildStatusAnswer,
@@ -67,6 +66,7 @@ import {
 } from '../../seams';
 import { Options } from '../../types';
 import { refuseRejectedLogin } from '../shared';
+import resolveBuildIndex from '../shared/resolveBuildIndex';
 import { endAfterTheWait } from '../test/closeTheRun';
 import { THIS_COMMAND } from './constants';
 import { printBuildView, refuseBuildNotFound } from './printBuildView';
@@ -78,7 +78,7 @@ async function view(
   // `--json` prints the record and nothing else, so no logo even in a terminal.
   if (passedOptions[JSON_OPTION] !== true) printTheLogoInATerminal();
 
-  const buildIndex = resolveBuildIndex(buildArgument);
+  const buildIndex = resolveBuildIndex(buildArgument, THIS_COMMAND);
 
   // A web project's config names no devices, exactly as on `sherlo test` (../test/webRun).
   const { projectRoot, config } = getOptionsWithDefaults(passedOptions);
@@ -258,30 +258,4 @@ async function printWhatEndedWithoutAPicture(test: {
   const { noPicture, runFailure } = ended ?? {};
   if (noPicture && noPicture.length > 0) emit({ kind: 'no-picture-list', entries: noPicture });
   if (runFailure) emit({ kind: 'run-failure', failure: runFailure });
-}
-
-/**
- * The build to look at, or a refusal that says what to pass and why there is no
- * default - see this file's header for the read that does not exist.
- */
-function resolveBuildIndex(buildArgument: string | undefined): number {
-  if (buildArgument === undefined) {
-    throwError({
-      message:
-        '`npx sherlo view` needs the build to look at, e.g. `npx sherlo view 7`.\n' +
-        '  A build index is the `b=` value of its URL, which `npx sherlo test` prints when it\n' +
-        '  opens a build. Looking one up by "latest" or by branch is not something this\n' +
-        '  command can do yet.',
-    });
-  }
-
-  const buildIndex = Number(buildArgument);
-
-  if (!Number.isInteger(buildIndex) || buildIndex < 1) {
-    throwError({
-      message: `\`${buildArgument}\` is not a build index. Pass the build's number, e.g. \`npx sherlo view 7\`.`,
-    });
-  }
-
-  return buildIndex;
 }

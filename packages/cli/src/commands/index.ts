@@ -19,9 +19,10 @@ export { default as open } from './open';
 export { default as preview } from './preview';
 export { default as projectCreate } from './projectCreate';
 export { default as projectList } from './projectList';
-export { hideTokens, recordLastCommand } from './shared/lastCommandRecord';
+export { hidePrivateOptions, recordLastCommand } from './shared/lastCommandRecord';
 export {
   refuseBinaryPathFlags,
+  refuseLoginOnlyTokenFlag,
   refuseTokenFlag,
   refuseUnknownPlatformFlag,
 } from './shared/refusedFlags';
@@ -30,6 +31,8 @@ export {
   openSceneOptions,
   SCENE_OPTION_DEFINITION,
 } from './shared/sceneOptions';
+export { default as review } from './review';
+export { default as answer } from './answer';
 export { default as suggest } from './suggest';
 export { default as teamCreate } from './teamCreate';
 export { default as teamList } from './teamList';
