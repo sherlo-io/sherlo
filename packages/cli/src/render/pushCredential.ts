@@ -64,7 +64,7 @@ export function renderRepositoryNotConnected(
 
 /**
  * The same missing connection, in a job whose workflow asked for `SHERLO_UNTIL_CONNECTED: notice`
- * (the one setup writes, ./initWorkflow): the job ends green with this one line. It is a GitHub
+ * (an older or customized workflow): the job ends green with this one line. It is a GitHub
  * workflow command, so GitHub shows it as a notice on the run's summary, not as a log line nobody
  * opens, and it says where the connection is made - with no docs link: the place is the whole fix.
  */

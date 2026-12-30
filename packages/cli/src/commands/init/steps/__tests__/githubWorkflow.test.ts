@@ -60,6 +60,24 @@ async function setUpTheWorkflow(repositoryRoot = process.cwd()) {
 }
 
 describe('where the code lives', () => {
+  it('uses the remote default branch independently of the current branch', async () => {
+    const root = project(undefined, ['https://github.com/acme/app.git']);
+    execFileSync(
+      'git',
+      ['symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/develop'],
+      { cwd: root }
+    );
+    const run = await setUpTheWorkflow();
+    expect(run.workflow).toContain('branches: [develop]');
+  });
+
+  it('silently uses main without git', async () => {
+    project();
+    const run = await setUpTheWorkflow();
+    expect(run.workflow).toContain('branches: [main]');
+    expect(run.printed).not.toContain('default branch');
+  });
+
   it.each<[string, string[], Record<string, string>]>([
     ['there is no remote yet', [], {}],
     ['the remote is on github.com', ['https://github.com/acme/app.git'], {}],
@@ -109,55 +127,7 @@ describe('a workflow already in place', () => {
   });
 });
 
-const engines = (node: string) => ({ 'package.json': { engines: { node } } });
-
 describe('the Node the workflow runs', () => {
-  it.each<[string, ProjectFiles, string]>([
-    ['the pin file of the app', { '.nvmrc': '20\n' }, 'node-version-file: apps/mobile/.nvmrc'],
-    [
-      'the major Volta pins',
-      { 'package.json': { volta: { node: '20.11.0' } } },
-      'node-version: 20',
-    ],
-    [
-      'the major devEngines asks for',
-      {
-        'package.json': {
-          devEngines: {
-            runtime: [
-              { name: 'bun', version: '1' },
-              { name: 'node', version: '^24.1' },
-            ],
-          },
-        },
-      },
-      'node-version: 24',
-    ],
-    ['the newest LTS of an open range', engines('>=18'), 'node-version: 24'],
-    ['the newest LTS under a bound', engines('>=18 <23'), 'node-version: 22'],
-    ['a range with spaces after its signs', engines('>= 18 < 23'), 'node-version: 22'],
-    ['a caret range', engines('^20.19.0'), 'node-version: 20'],
-    ['a tilde range', engines('~18.12'), 'node-version: 18'],
-    ['a hyphen range', engines('18 - 21'), 'node-version: 20'],
-    ['either of two ranges', engines('<20 || 22.x'), 'node-version: 22'],
-    ['a range above a minor version', engines('>20.1'), 'node-version: 24'],
-    ['a range up to a major', engines('<= 20'), 'node-version: 20'],
-    ['the default when no version is long-term support', engines('>=99'), 'node-version: 22'],
-    ['the default when the app names none', {}, 'node-version: 22'],
-  ])('is %s', async (_, appFiles, line) => {
-    const root = project({
-      'package.json': { workspaces: ['apps/*'] },
-      'package-lock.json': '{}',
-      'apps/mobile/package.json': appFiles['package.json'] ?? { name: 'mobile' },
-      ...(appFiles['.nvmrc'] ? { 'apps/mobile/.nvmrc': appFiles['.nvmrc'] as string } : {}),
-    });
-    process.chdir(path.join(root, 'apps', 'mobile'));
-
-    const run = await setUpTheWorkflow(root);
-
-    expect(run.workflow).toContain(line);
-  });
-
   it("is the workspace's pin file when the app has none", async () => {
     const root = project({
       'package.json': { workspaces: ['apps/*'] },

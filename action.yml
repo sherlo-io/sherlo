@@ -12,8 +12,8 @@ branding:
 # the run the job opened or joined as the `url` output. The step exits with the
 # CLI's own exit code.
 #
-# THE TOKEN IS NOT AN INPUT. Put SHERLO_TOKEN in the job's env (from secrets); the
-# CLI reads it there. The action sets no SHERLO_TOKEN of its own.
+# Connect GitHub in Sherlo and grant id-token: write for secretless sign-in.
+# The CLI also accepts SHERLO_TOKEN from the environment for existing workflows.
 #
 # IT KEEPS THE COMPILE CACHES, so a workflow has no cache step:
 #   iOS job      Xcode's own compilation cache, restored before the test and saved

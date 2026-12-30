@@ -82,9 +82,18 @@ export default async function getDefaultBranch(
   projectRoot: string,
   hostTimeoutMs: number = HOST_ASK_TIMEOUT_MS
 ): Promise<string | undefined> {
-  const fromEvent = getDefaultBranchFromGitHubEvent();
-  if (fromEvent) return fromEvent;
+  return (
+    getDefaultBranchFromGitHubEvent() ??
+    getRepositoryDefaultBranch(runShellCommand, projectRoot, hostTimeoutMs)
+  );
+}
 
+/** Setup can run inside CI for a different repository. Only ask the project itself. */
+export async function getRepositoryDefaultBranch(
+  runShellCommand: RunShellCommand,
+  projectRoot: string,
+  hostTimeoutMs: number
+): Promise<string | undefined> {
   try {
     // e.g. "refs/remotes/origin/main" -> "main"
     const ref = await runShellCommand({

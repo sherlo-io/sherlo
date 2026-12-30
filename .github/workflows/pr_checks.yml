@@ -47,6 +47,10 @@ jobs:
         with:
           node-version: '24'
 
+      - name: Check the official Sherlo workflow
+        if: matrix.package.name == 'cli'
+        run: node scripts/sync-sherlo-workflow.mjs --check
+
       - name: Install with the sherlo libraries
         run: ./scripts/init-env.sh
         env:

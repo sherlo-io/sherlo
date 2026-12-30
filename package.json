@@ -24,6 +24,8 @@
     ]
   },
   "scripts": {
+    "workflow:sync": "node scripts/sync-sherlo-workflow.mjs",
+    "workflow:check": "node scripts/sync-sherlo-workflow.mjs --check",
     "postinstall": "node packages/react-native-storybook/scripts/layMocking.js",
     "build": "lerna run build",
     "repo": "node scripts/repo.mjs",
