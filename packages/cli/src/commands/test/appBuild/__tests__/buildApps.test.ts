@@ -535,14 +535,28 @@ describe('the native changes since the last build are named', () => {
   });
 });
 
-it('the CLI writes its ignore file once', async () => {
+it("the CLI's ignore file keeps the scenes, and a person's own lines stay", async () => {
   machine();
   const gitignore = path.join(projectRoot, '.sherlo/.gitignore');
+  const own = '*\n!.gitignore\n!data.json\n!/scenes/\n!/scenes/**\n';
 
   await build(['android']);
-  expect(fs.readFileSync(gitignore, 'utf8')).toBe('*\n!.gitignore\n!data.json\n');
+  expect(fs.readFileSync(gitignore, 'utf8')).toBe(own);
 
-  fs.writeFileSync(gitignore, '*\n');
-  await build(['android'], { hash: 'b'.repeat(64) });
-  expect(fs.readFileSync(gitignore, 'utf8')).toBe('*\n');
+  // What earlier versions wrote is brought over.
+  for (const [index, earlier] of ['*\n', '*\r\n!.gitignore\r\n!data.json\r\n'].entries()) {
+    fs.writeFileSync(gitignore, earlier);
+    await build(['android'], { hash: `${index}`.repeat(64) });
+    expect(fs.readFileSync(gitignore, 'utf8')).toBe(own);
+  }
+
+  // A changed one that says nothing of scenes gets the lines that keep them; one that does is left.
+  for (const [index, [changed, after]] of [
+    ['*\n!notes.md', '*\n!notes.md\n!/scenes/\n!/scenes/**\n'],
+    ['*\n# no scenes in git\n', '*\n# no scenes in git\n'],
+  ].entries()) {
+    fs.writeFileSync(gitignore, changed);
+    await build(['android'], { hash: `${index + 2}`.repeat(64) });
+    expect(fs.readFileSync(gitignore, 'utf8')).toBe(after);
+  }
 });

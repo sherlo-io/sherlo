@@ -96,7 +96,9 @@ describe('what is left behind when something fails', () => {
       errorLines,
     });
     expect(readLastCommand()).toEqual({ command: 'test', exitCode: 1, errorLines });
-    expect(fs.readFileSync(path.join(project, '.sherlo', '.gitignore'), 'utf8')).toBe('*\n');
+    expect(fs.readFileSync(path.join(project, '.sherlo', '.gitignore'), 'utf8')).toBe(
+      '*\n!.gitignore\n!data.json\n!/scenes/\n!/scenes/**\n'
+    );
 
     // A command that refuses by ending the process itself is recorded too.
     await command('test', {}, 2, () => {

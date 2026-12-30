@@ -82,8 +82,9 @@ function fileMayDeclareMocks(filePath) {
 }
 
 // Recursively collect absolute paths of every file under projectRoot that `isWanted` accepts,
-// skipping IGNORED_DIRS. Filesystem errors on a single entry are swallowed so one unreadable
-// directory never fails the whole build.
+// skipping IGNORED_DIRS and, in a `.sherlo` folder, every folder but `scenes`: the others hold a
+// run's own output (captures, builds, bundles). Filesystem errors on a single entry are swallowed
+// so one unreadable directory never fails the whole build.
 function findFiles(projectRoot, isWanted) {
   var found = [];
 
@@ -101,7 +102,8 @@ function findFiles(projectRoot, isWanted) {
       var entry = entries[i];
       var full = path.join(dir, entry.name);
       if (entry.isDirectory()) {
-        if (!IGNORED_DIRS[entry.name]) walk(full);
+        var isRunOutput = path.basename(dir) === '.sherlo' && entry.name !== 'scenes';
+        if (!IGNORED_DIRS[entry.name] && !isRunOutput) walk(full);
       } else if (entry.isFile() && isWanted(full)) {
         found.push(full);
       }

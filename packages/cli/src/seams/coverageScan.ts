@@ -35,7 +35,10 @@ type CoverageScan = {
   scan(params: { withProps: boolean }): Promise<CoverageFindings>;
 };
 
-/** Folders that hold no source of the app. Dot folders are skipped by the glob itself. */
+/**
+ * Folders that hold no source of the app. Dot folders are skipped by the glob itself, save
+ * `.sherlo/scenes/`, which it names.
+ */
 const NOT_THE_APP = ['**/node_modules/**', '**/build/**', '**/dist/**', '**/Pods/**'];
 
 const NO_APP_TYPESCRIPT =
@@ -43,7 +46,11 @@ const NO_APP_TYPESCRIPT =
 
 /** The app's source files (sorted) and its tsconfig.json text, read from the project folder. */
 export async function readAppFiles(root: string) {
-  const paths = await fg('**/*.{ts,tsx,js,jsx}', { cwd: root, ignore: NOT_THE_APP, dot: false });
+  const paths = await fg(['**/*.{ts,tsx,js,jsx}', '**/.sherlo/scenes/**/*.{ts,tsx,js,jsx}'], {
+    cwd: root,
+    ignore: NOT_THE_APP,
+    dot: false,
+  });
   const files = paths.sort().map((file) => ({
     path: file,
     text: fs.readFileSync(path.join(root, file), 'utf8'),
