@@ -112,6 +112,9 @@ jobs:
 
             const cli = JSON.parse(fs.readFileSync('packages/cli/package.json', 'utf8'));
             cli.name = '@sherlo-io/cli';
+            // A bare path names the command after the package. Set here: yarn turns a command named
+            // like its package back into a bare path at every install.
+            cli.bin = { sherlo: './cli.js' };
             cli.version = '${DEV_VERSION}';
             cli.publishConfig = { registry: 'https://npm.pkg.github.com', access: 'restricted' };
             fs.writeFileSync('packages/cli/package.json', JSON.stringify(cli, null, 2) + '\n');
