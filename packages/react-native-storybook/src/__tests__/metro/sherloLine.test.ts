@@ -572,11 +572,12 @@ describe('the Sherlo line', () => {
     await answers(SCENE_RECORD);
     expect(reloads()).toHaveLength(0);
 
-    // The scene is left on the app. A file the CLI or Sherlo saves is no edit; an edit reloads once.
+    // The scene is left on the app. A file the CLI or Sherlo saves is no edit; an edit reloads once,
+    // also of a scene file in the .sherlo folder.
     running.line.filesChanged(['.sherlo/captures/one/screen.png', '/app/.sherlo/captures/x.json']);
     running.line.filesChanged(['node_modules/.cache/sherlo/scenes.json']);
-    running.line.filesChanged(['src/Inbox.js']);
-    running.line.filesChanged(['src/Inbox.js']);
+    running.line.filesChanged(['.sherlo/scenes/inbox/Inbox.scenes.tsx']);
+    running.line.filesChanged(['.sherlo/scenes/inbox/Inbox.scenes.tsx']);
     await expect(app.nextMessage('reload-after-edit')).resolves.toEqual({
       action: 'reload-after-edit',
       sceneId: SCENE,

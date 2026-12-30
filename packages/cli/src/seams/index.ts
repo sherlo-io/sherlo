@@ -194,7 +194,7 @@ export {
   type SceneDeviceField,
   sceneIdsOfApp,
 } from './sceneDevice';
-export { forgetScenesFlag, settleTeamFlags, webAppsOn } from './scenesFlag';
+export { forgetScenesFlag, settleTeamFlags, settleWebApps, webAppsOn } from './scenesFlag';
 export * from './webApp';
 export { lookAtScreen } from './screenLook';
 export {

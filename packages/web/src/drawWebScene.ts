@@ -3,7 +3,8 @@
 // Node modules only, so it can be packed alone.
 import { readdirSync, statSync, type Stats } from 'node:fs';
 import { dirname, extname, join, resolve, sep } from 'node:path';
-import type { Browser, Request, Route } from 'playwright-core';
+import { setTimeout as delay } from 'node:timers/promises';
+import type { Browser, Page, Request, Route } from 'playwright-core';
 import { messageOf } from './givenParts.js';
 import { pageScreen } from './pageScreen.js';
 import type { ReadyRule, Step } from './scenes.js';
@@ -12,7 +13,9 @@ import { within } from './within.js';
 
 /** Where the site folder is served. */
 export const SITE_ORIGIN = 'https://site.test';
-const DEFAULT_NOW = '2026-01-15T12:00:00.000Z';
+/** The folder of the site that holds the pages scenes make themselves. */
+export const PAGES = '__sherlo';
+export const DEFAULT_NOW = '2026-01-15T12:00:00.000Z';
 /** All of one scene's steps together. */
 const SCENE_MS = 25_000;
 /** Left for a step to say what it waited for before the scene is cut off. */
@@ -105,7 +108,11 @@ function statOf(path: string): Stats | undefined {
  * A `navigation` to a path without an extension that has no file gets the root `index.html`, where
  * a single-page app routes it.
  */
-function siteFile(siteDir: string, pathname: string, navigation: boolean): string | undefined {
+export function siteFile(
+  siteDir: string,
+  pathname: string,
+  navigation: boolean
+): string | undefined {
   const root = resolve(siteDir);
   let asked: string;
   try {
@@ -139,20 +146,26 @@ function operationOf(request: Request): string | undefined {
   return new URL(request.url()).searchParams.get('operationName') ?? undefined;
 }
 
-function matches({ url, method, operationName }: RequestMock, request: Request): boolean {
+export function matches(
+  { url, method, operationName }: RequestMock,
+  request: Request,
+  /** What an address starting with "/" is on. */
+  origin: string = SITE_ORIGIN
+): boolean {
   if (method && method.toUpperCase() !== request.method()) return false;
   if (operationName && operationName !== operationOf(request)) return false;
   const asked = request.url();
   if ('regex' in url) return new RegExp(url.regex, url.flags).test(asked);
   const full = (address: string): string =>
-    address.startsWith('/') ? `${SITE_ORIGIN}${address}` : address;
+    address.startsWith('/') ? `${origin}${address}` : address;
   return 'prefix' in url
     ? asked.startsWith(full(url.prefix))
-    : asked === new URL(url.exact, SITE_ORIGIN).href;
+    : asked === new URL(url.exact, origin).href;
 }
 
-async function answer(route: Route, mock: RequestMock): Promise<void> {
-  if (mock.delayMs) await new Promise((done) => setTimeout(done, mock.delayMs));
+/** An aborted `signal` ends a delayed answer unsent, and its timer with it. */
+export async function answer(route: Route, mock: RequestMock, signal?: AbortSignal): Promise<void> {
+  if (mock.delayMs) await delay(mock.delayMs, undefined, { signal });
   const { origin } = route.request().headers();
   await route.fulfill({
     status: mock.status,
@@ -167,13 +180,32 @@ async function answer(route: Route, mock: RequestMock): Promise<void> {
   });
 }
 
+export function unmockedMessage(request: Request): string {
+  const operation = operationOf(request);
+  const { href } = new URL(request.url());
+  return `no mock answers ${request.method()} ${href}${operation ? ` (operationName ${operation})` : ''}`;
+}
+
+/** Whether a request is this page's, not another tab's. */
+export function isOwnRequest(request: Request, page: Page): boolean {
+  // A new tab's first request has no frame to ask.
+  try {
+    return request.frame().page() === page;
+  } catch {
+    return false;
+  }
+}
+
 /** Runs in the page before its own scripts, so it is whole in itself. */
-function preparePage({
+export function preparePage({
   origin,
   storage,
+  opening,
 }: {
   origin: string;
   storage: Pick<StorageMock, 'local' | 'session'>;
+  /** Of a scene held open: names this opening of it. A new one starts from the scene's storage. */
+  opening?: string;
 }): void {
   let seed = 1;
   // mulberry32
@@ -186,9 +218,18 @@ function preparePage({
   delete (window as any).RTCPeerConnection;
   delete (window as any).webkitRTCPeerConnection;
   window.open = () => null;
-  // Once a tab, so a reload keeps what the page itself has changed since.
-  if (location.origin !== origin || sessionStorage.getItem('__sherlo')) return;
-  sessionStorage.setItem('__sherlo', '1');
+  if (location.origin !== origin) return;
+  const mark = opening ?? '1';
+  // A page that clears its storage keeps the mark, or its next load would pass for a new opening.
+  const clear = Storage.prototype.clear;
+  Storage.prototype.clear = function () {
+    clear.call(this);
+    if (this === sessionStorage) sessionStorage.setItem('__sherlo', mark);
+  };
+  // Once an opening, so a page loaded again keeps what it has itself changed since.
+  if (sessionStorage.getItem('__sherlo') === mark) return;
+  if (opening) localStorage.clear();
+  sessionStorage.clear();
   for (const [key, value] of Object.entries(storage.local)) localStorage.setItem(key, value);
   for (const [key, value] of Object.entries(storage.session)) sessionStorage.setItem(key, value);
 }
@@ -239,29 +280,24 @@ export async function drawWebScene(
     await context.routeWebSocket(/.*/, (socket) => void socket.close());
 
     let unmocked: string | undefined;
-    const isOwn = (request: Request): boolean => {
-      // A new tab's first request has no frame to ask.
-      try {
-        return request.frame().page() === page;
-      } catch {
-        return false;
-      }
-    };
     await context.route('**/*', async (route) => {
       const request = route.request();
       // The context can close while an answer is on its way.
       const gone = () => {};
-      if (!isOwn(request)) return route.abort().catch(gone);
+      if (!isOwnRequest(request, page)) return route.abort().catch(gone);
       const mock = requests.find((each) => matches(each, request));
       if (mock) return answer(route, mock).catch(gone);
       const url = new URL(request.url());
       if (url.origin === SITE_ORIGIN && ['GET', 'HEAD'].includes(request.method())) {
         const path = siteFile(siteDir, url.pathname, request.isNavigationRequest());
-        if (path) return route.fulfill({ path }).catch(gone);
+        // A scene's own page is text we wrote ourselves: the browser is not to guess how.
+        const contentType = url.pathname.startsWith(`/${PAGES}/`)
+          ? 'text/html; charset=utf-8'
+          : undefined;
+        if (path) return route.fulfill({ path, contentType }).catch(gone);
       }
       if (url.pathname === '/favicon.ico') return route.fulfill({ status: 404 }).catch(gone);
-      const operation = operationOf(request);
-      unmocked ??= `no mock answers ${request.method()} ${url.href}${operation ? ` (operationName ${operation})` : ''}`;
+      unmocked ??= unmockedMessage(request);
       return route.abort().catch(gone);
     });
 
@@ -274,6 +310,7 @@ export async function drawWebScene(
       },
     });
 
+    const pageErrors = () => screen.pageErrors.map((each) => withoutTyped(each, scene.play));
     let kind: SceneError['kind'] = 'page-failed';
     try {
       const endBy = Date.now() + SCENE_MS;
@@ -292,19 +329,14 @@ export async function drawWebScene(
         })(),
         `the scene took over ${SCENE_MS} ms`
       );
-      return { png: picture, words, pageErrors: screen.pageErrors };
+      return { png: picture, words, pageErrors: pageErrors() };
     } catch (thrown) {
       const error: SceneError = unmocked
         ? { kind: 'unmocked-request', message: unmocked }
         : { kind, message: withoutTyped(messageOf(thrown), scene.play) };
       const png = await screen.picture().catch(() => blankPicture(browser, target));
       const words = await screen.words().catch(() => undefined);
-      return {
-        png,
-        error,
-        words,
-        pageErrors: screen.pageErrors.map((each) => withoutTyped(each, scene.play)),
-      };
+      return { png, error, words, pageErrors: pageErrors() };
     }
   } finally {
     await within(5_000, context.close(), 'the page does not close').catch(() => {});

@@ -143,20 +143,14 @@ describe('the skill setup writes', () => {
     await skill(root);
 
     expect(read('AGENTS.md')).toBe(
-      section(
-        'For finding untested screens or writing Sherlo scenes, use the sherlo-tests skill first.'
-      )
+      section('For writing Sherlo scenes, use the sherlo-tests skill first.')
     );
   });
 
   it.each([
     ['stories', 'npx sherlo capture --story <id>', /@sherlo\/web|\b(web|browser|desktop)\b/i],
     ['scenes', 'npx sherlo capture --scene <id>', /@sherlo\/web|\b(web|browser|desktop)\b/i],
-    [
-      'web',
-      'npx sherlo capture --scene <id>',
-      /storybook|simulator|suggest|--story|open --scene|--discover/i,
-    ],
+    ['web', 'npx sherlo capture --scene <id>', /storybook|simulator|suggest|--story|--discover/i],
   ] as const)(
     "the %s reader's guide keeps its blocks whole, and no word meant for others",
     async (reader, command, othersWords) => {

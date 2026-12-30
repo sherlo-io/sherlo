@@ -198,13 +198,21 @@ function scenesOfSource(fileName, source) {
 
 /**
  * Absolute paths of every scene file under `projectRoot`, skipping the folders no first-party
- * source sits in. An unreadable folder is skipped, never an error.
+ * source sits in. An unreadable folder is skipped, never an error. In a `.sherlo` folder only
+ * `scenes` holds sources: the other folders hold a run's own output (captures, builds, bundles).
  *
  * @param {string} projectRoot
  * @returns {string[]}
  */
 function findSceneFiles(projectRoot) {
-  return mockingHelpers.findFiles(projectRoot, sourceFiles.isSceneFile).sort();
+  return mockingHelpers
+    .findFiles(projectRoot, function (filePath) {
+      var folders = path.relative(projectRoot, filePath).split(path.sep);
+      var sherloFolder = folders.lastIndexOf('.sherlo');
+      if (sherloFolder !== -1 && folders[sherloFolder + 1] !== 'scenes') return false;
+      return sourceFiles.isSceneFile(filePath);
+    })
+    .sort();
 }
 
 /**

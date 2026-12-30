@@ -783,36 +783,51 @@ function readScriptedCall(value: unknown, path: string, problems: string[]): voi
         }
         reportUnknownFields(object64, ['call', 'with', 'answer'], path, problems);
       }
-    } else if (oneOf1.call === 'createProject') {
+    } else if (oneOf1.call === 'getNewestBuild') {
       const object100 = asObject(oneOf1, path, problems);
       if (object100) {
-        expectLiteral(object100.call, 'createProject', at(path, 'call'), problems);
+        expectLiteral(object100.call, 'getNewestBuild', at(path, 'call'), problems);
         const where101 = at(path, 'with');
         const object102 = asObject(object100.with, where101, problems);
         if (object102) {
-          expectString(object102.teamId, at(where101, 'teamId'), problems);
-          expectString(object102.name, at(where101, 'name'), problems);
-          reportUnknownFields(object102, ['teamId', 'name'], where101, problems);
+          if ('branchName' in object102) {
+            expectString(object102.branchName, at(where101, 'branchName'), problems);
+          }
+          reportUnknownFields(object102, ['branchName'], where101, problems);
         }
         const oneOf103 = object100.answer;
         const where104 = at(path, 'answer');
-        if (isPlainObject(oneOf103)) {
+        if (oneOf103 === null) {
+          // the value is one of these
+        } else if (isPlainObject(oneOf103)) {
           if ('error' in oneOf103) {
             readApiError(oneOf103, where104, problems);
-          } else if ('name' in oneOf103) {
+          } else if ('buildIndex' in oneOf103) {
             const object105 = asObject(oneOf103, where104, problems);
             if (object105) {
-              expectString(object105.name, at(where104, 'name'), problems);
-              expectNumber(object105.index, at(where104, 'index'), problems);
-              if ('projectToken' in object105) {
-                expectString(object105.projectToken, at(where104, 'projectToken'), problems);
+              const oneOf106 = object105.buildIndex;
+              const where107 = at(where104, 'buildIndex');
+              if (typeof oneOf106 === 'number' || oneOf106 === null) {
+                // the value is one of these
+              } else {
+                reportWrongShape(oneOf106, 'a number or `null`', where107, problems);
               }
-              reportUnknownFields(object105, ['name', 'index', 'projectToken'], where104, problems);
+              expectBoolean(
+                object105.olderBuildsNotSearched,
+                at(where104, 'olderBuildsNotSearched'),
+                problems
+              );
+              reportUnknownFields(
+                object105,
+                ['buildIndex', 'olderBuildsNotSearched'],
+                where104,
+                problems
+              );
             }
           } else {
             reportWrongShape(
               oneOf103,
-              '`ApiError` or `{ name: string; index: number; projectToken?: string }`',
+              '`ApiError` or `{ buildIndex: number | null; olderBuildsNotSearched: boolean }`',
               where104,
               problems
             );
@@ -820,295 +835,266 @@ function readScriptedCall(value: unknown, path: string, problems: string[]): voi
         } else {
           reportWrongShape(
             oneOf103,
-            '`ApiError` or `{ name: string; index: number; projectToken?: string }`',
+            '`ApiError`, `{ buildIndex: number | null; olderBuildsNotSearched: boolean }` or `null`',
             where104,
             problems
           );
         }
         reportUnknownFields(object100, ['call', 'with', 'answer'], path, problems);
       }
-    } else if (oneOf1.call === 'createTeam') {
-      const object106 = asObject(oneOf1, path, problems);
-      if (object106) {
-        expectLiteral(object106.call, 'createTeam', at(path, 'call'), problems);
-        const where107 = at(path, 'with');
-        const object108 = asObject(object106.with, where107, problems);
-        if (object108) {
-          expectString(object108.name, at(where107, 'name'), problems);
-          reportUnknownFields(object108, ['name'], where107, problems);
+    } else if (oneOf1.call === 'createProject') {
+      const object108 = asObject(oneOf1, path, problems);
+      if (object108) {
+        expectLiteral(object108.call, 'createProject', at(path, 'call'), problems);
+        const where109 = at(path, 'with');
+        const object110 = asObject(object108.with, where109, problems);
+        if (object110) {
+          expectString(object110.teamId, at(where109, 'teamId'), problems);
+          expectString(object110.name, at(where109, 'name'), problems);
+          reportUnknownFields(object110, ['teamId', 'name'], where109, problems);
         }
-        const oneOf109 = object106.answer;
-        const where110 = at(path, 'answer');
-        if (isPlainObject(oneOf109)) {
-          if ('error' in oneOf109) {
-            readApiError(oneOf109, where110, problems);
-          } else if ('id' in oneOf109) {
-            const object111 = asObject(oneOf109, where110, problems);
-            if (object111) {
-              expectString(object111.id, at(where110, 'id'), problems);
-              expectString(object111.name, at(where110, 'name'), problems);
-              reportUnknownFields(object111, ['id', 'name'], where110, problems);
+        const oneOf111 = object108.answer;
+        const where112 = at(path, 'answer');
+        if (isPlainObject(oneOf111)) {
+          if ('error' in oneOf111) {
+            readApiError(oneOf111, where112, problems);
+          } else if ('name' in oneOf111) {
+            const object113 = asObject(oneOf111, where112, problems);
+            if (object113) {
+              expectString(object113.name, at(where112, 'name'), problems);
+              expectNumber(object113.index, at(where112, 'index'), problems);
+              if ('projectToken' in object113) {
+                expectString(object113.projectToken, at(where112, 'projectToken'), problems);
+              }
+              reportUnknownFields(object113, ['name', 'index', 'projectToken'], where112, problems);
             }
           } else {
             reportWrongShape(
-              oneOf109,
-              '`ApiError` or `{ id: string; name: string }`',
-              where110,
+              oneOf111,
+              '`ApiError` or `{ name: string; index: number; projectToken?: string }`',
+              where112,
               problems
             );
           }
         } else {
           reportWrongShape(
-            oneOf109,
-            '`ApiError` or `{ id: string; name: string }`',
-            where110,
+            oneOf111,
+            '`ApiError` or `{ name: string; index: number; projectToken?: string }`',
+            where112,
             problems
           );
         }
-        reportUnknownFields(object106, ['call', 'with', 'answer'], path, problems);
+        reportUnknownFields(object108, ['call', 'with', 'answer'], path, problems);
+      }
+    } else if (oneOf1.call === 'createTeam') {
+      const object114 = asObject(oneOf1, path, problems);
+      if (object114) {
+        expectLiteral(object114.call, 'createTeam', at(path, 'call'), problems);
+        const where115 = at(path, 'with');
+        const object116 = asObject(object114.with, where115, problems);
+        if (object116) {
+          expectString(object116.name, at(where115, 'name'), problems);
+          reportUnknownFields(object116, ['name'], where115, problems);
+        }
+        const oneOf117 = object114.answer;
+        const where118 = at(path, 'answer');
+        if (isPlainObject(oneOf117)) {
+          if ('error' in oneOf117) {
+            readApiError(oneOf117, where118, problems);
+          } else if ('id' in oneOf117) {
+            const object119 = asObject(oneOf117, where118, problems);
+            if (object119) {
+              expectString(object119.id, at(where118, 'id'), problems);
+              expectString(object119.name, at(where118, 'name'), problems);
+              reportUnknownFields(object119, ['id', 'name'], where118, problems);
+            }
+          } else {
+            reportWrongShape(
+              oneOf117,
+              '`ApiError` or `{ id: string; name: string }`',
+              where118,
+              problems
+            );
+          }
+        } else {
+          reportWrongShape(
+            oneOf117,
+            '`ApiError` or `{ id: string; name: string }`',
+            where118,
+            problems
+          );
+        }
+        reportUnknownFields(object114, ['call', 'with', 'answer'], path, problems);
       }
     } else if (oneOf1.call === 'listTeams') {
-      const object112 = asObject(oneOf1, path, problems);
-      if (object112) {
-        expectLiteral(object112.call, 'listTeams', at(path, 'call'), problems);
-        const where113 = at(path, 'with');
-        const map114 = asObject(object112.with, where113, problems);
-        if (map114) {
-          reportUnknownFields(map114, [], where113, problems);
+      const object120 = asObject(oneOf1, path, problems);
+      if (object120) {
+        expectLiteral(object120.call, 'listTeams', at(path, 'call'), problems);
+        const where121 = at(path, 'with');
+        const map122 = asObject(object120.with, where121, problems);
+        if (map122) {
+          reportUnknownFields(map122, [], where121, problems);
         }
-        const oneOf115 = object112.answer;
-        const where116 = at(path, 'answer');
-        if (isPlainObject(oneOf115)) {
-          if ('error' in oneOf115) {
-            readApiError(oneOf115, where116, problems);
-          } else if ('teams' in oneOf115) {
-            const object117 = asObject(oneOf115, where116, problems);
-            if (object117) {
-              const where118 = at(where116, 'teams');
-              const list119 = asArray(object117.teams, where118, problems);
-              if (list119) {
-                list119.forEach((entry120, index121) => {
-                  const where122 = atIndex(where118, index121);
-                  const object123 = asObject(entry120, where122, problems);
-                  if (object123) {
-                    expectString(object123.id, at(where122, 'id'), problems);
-                    expectString(object123.name, at(where122, 'name'), problems);
-                    expectNumber(object123.projectCount, at(where122, 'projectCount'), problems);
-                    const oneOf124 = object123.role;
-                    const where125 = at(where122, 'role');
-                    if (typeof oneOf124 === 'string' || oneOf124 === null) {
+        const oneOf123 = object120.answer;
+        const where124 = at(path, 'answer');
+        if (isPlainObject(oneOf123)) {
+          if ('error' in oneOf123) {
+            readApiError(oneOf123, where124, problems);
+          } else if ('teams' in oneOf123) {
+            const object125 = asObject(oneOf123, where124, problems);
+            if (object125) {
+              const where126 = at(where124, 'teams');
+              const list127 = asArray(object125.teams, where126, problems);
+              if (list127) {
+                list127.forEach((entry128, index129) => {
+                  const where130 = atIndex(where126, index129);
+                  const object131 = asObject(entry128, where130, problems);
+                  if (object131) {
+                    expectString(object131.id, at(where130, 'id'), problems);
+                    expectString(object131.name, at(where130, 'name'), problems);
+                    expectNumber(object131.projectCount, at(where130, 'projectCount'), problems);
+                    const oneOf132 = object131.role;
+                    const where133 = at(where130, 'role');
+                    if (typeof oneOf132 === 'string' || oneOf132 === null) {
                       // the value is one of these
                     } else {
-                      reportWrongShape(oneOf124, 'a string or `null`', where125, problems);
+                      reportWrongShape(oneOf132, 'a string or `null`', where133, problems);
                     }
-                    if ('featureFlags' in object123) {
-                      const where126 = at(where122, 'featureFlags');
-                      const object127 = asObject(object123.featureFlags, where126, problems);
-                      if (object127) {
-                        if ('scenes' in object127) {
-                          expectBoolean(object127.scenes, at(where126, 'scenes'), problems);
+                    if ('featureFlags' in object131) {
+                      const where134 = at(where130, 'featureFlags');
+                      const object135 = asObject(object131.featureFlags, where134, problems);
+                      if (object135) {
+                        if ('scenes' in object135) {
+                          expectBoolean(object135.scenes, at(where134, 'scenes'), problems);
                         }
-                        if ('agentSkills' in object127) {
+                        if ('agentSkills' in object135) {
                           expectBoolean(
-                            object127.agentSkills,
-                            at(where126, 'agentSkills'),
+                            object135.agentSkills,
+                            at(where134, 'agentSkills'),
                             problems
                           );
                         }
                         reportUnknownFields(
-                          object127,
+                          object135,
                           ['scenes', 'agentSkills'],
-                          where126,
+                          where134,
                           problems
                         );
                       }
                     }
                     reportUnknownFields(
-                      object123,
+                      object131,
                       ['id', 'name', 'projectCount', 'role', 'featureFlags'],
-                      where122,
+                      where130,
                       problems
                     );
                   }
                 });
               }
-              reportUnknownFields(object117, ['teams'], where116, problems);
+              reportUnknownFields(object125, ['teams'], where124, problems);
             }
           } else {
             reportWrongShape(
-              oneOf115,
+              oneOf123,
               '`ApiError` or `{ teams: Array<{ id: string; name: string; projectCount: number; role: string | null; featureFlags?: { scenes?: boolean; agentSkills?: boolean } }> }`',
-              where116,
+              where124,
               problems
             );
           }
         } else {
           reportWrongShape(
-            oneOf115,
+            oneOf123,
             '`ApiError` or `{ teams: Array<{ id: string; name: string; projectCount: number; role: string | null; featureFlags?: { scenes?: boolean; agentSkills?: boolean } }> }`',
-            where116,
+            where124,
             problems
           );
         }
-        reportUnknownFields(object112, ['call', 'with', 'answer'], path, problems);
+        reportUnknownFields(object120, ['call', 'with', 'answer'], path, problems);
       }
-    } else if (oneOf1.call === 'whoAmI') {
-      const object128 = asObject(oneOf1, path, problems);
-      if (object128) {
-        expectLiteral(object128.call, 'whoAmI', at(path, 'call'), problems);
-        const where129 = at(path, 'with');
-        const map130 = asObject(object128.with, where129, problems);
-        if (map130) {
-          reportUnknownFields(map130, [], where129, problems);
+    } else if (oneOf1.call === 'listTeamsWebApps') {
+      const object136 = asObject(oneOf1, path, problems);
+      if (object136) {
+        expectLiteral(object136.call, 'listTeamsWebApps', at(path, 'call'), problems);
+        const where137 = at(path, 'with');
+        const map138 = asObject(object136.with, where137, problems);
+        if (map138) {
+          reportUnknownFields(map138, [], where137, problems);
         }
-        const oneOf131 = object128.answer;
-        const where132 = at(path, 'answer');
-        if (isPlainObject(oneOf131)) {
-          if ('error' in oneOf131) {
-            readApiError(oneOf131, where132, problems);
-          } else if ('name' in oneOf131) {
-            const object133 = asObject(oneOf131, where132, problems);
-            if (object133) {
-              expectString(object133.name, at(where132, 'name'), problems);
-              expectString(object133.email, at(where132, 'email'), problems);
-              reportUnknownFields(object133, ['name', 'email'], where132, problems);
-            }
-          } else {
-            reportWrongShape(
-              oneOf131,
-              '`ApiError` or `{ name: string; email: string }`',
-              where132,
-              problems
-            );
-          }
-        } else {
-          reportWrongShape(
-            oneOf131,
-            '`ApiError` or `{ name: string; email: string }`',
-            where132,
-            problems
-          );
-        }
-        reportUnknownFields(object128, ['call', 'with', 'answer'], path, problems);
-      }
-    } else if (oneOf1.call === 'listProjects') {
-      const object134 = asObject(oneOf1, path, problems);
-      if (object134) {
-        expectLiteral(object134.call, 'listProjects', at(path, 'call'), problems);
-        const where135 = at(path, 'with');
-        const object136 = asObject(object134.with, where135, problems);
-        if (object136) {
-          expectString(object136.teamId, at(where135, 'teamId'), problems);
-          reportUnknownFields(object136, ['teamId'], where135, problems);
-        }
-        const oneOf137 = object134.answer;
-        const where138 = at(path, 'answer');
-        if (isPlainObject(oneOf137)) {
-          if ('error' in oneOf137) {
-            readApiError(oneOf137, where138, problems);
-          } else if ('team' in oneOf137) {
-            const object139 = asObject(oneOf137, where138, problems);
-            if (object139) {
-              const where140 = at(where138, 'team');
-              const object141 = asObject(object139.team, where140, problems);
-              if (object141) {
-                expectString(object141.name, at(where140, 'name'), problems);
-                expectString(object141.id, at(where140, 'id'), problems);
-                reportUnknownFields(object141, ['name', 'id'], where140, problems);
-              }
-              const where142 = at(where138, 'projects');
-              const list143 = asArray(object139.projects, where142, problems);
+        const oneOf139 = object136.answer;
+        const where140 = at(path, 'answer');
+        if (isPlainObject(oneOf139)) {
+          if ('error' in oneOf139) {
+            readApiError(oneOf139, where140, problems);
+          } else if ('teams' in oneOf139) {
+            const object141 = asObject(oneOf139, where140, problems);
+            if (object141) {
+              const where142 = at(where140, 'teams');
+              const list143 = asArray(object141.teams, where142, problems);
               if (list143) {
                 list143.forEach((entry144, index145) => {
                   const where146 = atIndex(where142, index145);
                   const object147 = asObject(entry144, where146, problems);
                   if (object147) {
-                    expectNumber(object147.index, at(where146, 'index'), problems);
-                    expectString(object147.name, at(where146, 'name'), problems);
-                    expectNumber(object147.buildCount, at(where146, 'buildCount'), problems);
-                    const oneOf148 = object147.mainBranch;
-                    const where149 = at(where146, 'mainBranch');
-                    if (typeof oneOf148 === 'string' || oneOf148 === null) {
-                      // the value is one of these
-                    } else {
-                      reportWrongShape(oneOf148, 'a string or `null`', where149, problems);
+                    expectString(object147.id, at(where146, 'id'), problems);
+                    if ('featureFlags' in object147) {
+                      const where148 = at(where146, 'featureFlags');
+                      const object149 = asObject(object147.featureFlags, where148, problems);
+                      if (object149) {
+                        if ('webApps' in object149) {
+                          expectBoolean(object149.webApps, at(where148, 'webApps'), problems);
+                        }
+                        reportUnknownFields(object149, ['webApps'], where148, problems);
+                      }
                     }
-                    reportUnknownFields(
-                      object147,
-                      ['index', 'name', 'buildCount', 'mainBranch'],
-                      where146,
-                      problems
-                    );
+                    reportUnknownFields(object147, ['id', 'featureFlags'], where146, problems);
                   }
                 });
               }
-              reportUnknownFields(object139, ['team', 'projects'], where138, problems);
+              reportUnknownFields(object141, ['teams'], where140, problems);
             }
           } else {
             reportWrongShape(
-              oneOf137,
-              '`ApiError` or `{ team: { name: string; id: string }; projects: Array<{ index: number; name: string; buildCount: number; mainBranch: string | null }> }`',
-              where138,
+              oneOf139,
+              '`ApiError` or `{ teams: Array<{ id: string; featureFlags?: { webApps?: boolean } }> }`',
+              where140,
               problems
             );
           }
         } else {
           reportWrongShape(
-            oneOf137,
-            '`ApiError` or `{ team: { name: string; id: string }; projects: Array<{ index: number; name: string; buildCount: number; mainBranch: string | null }> }`',
-            where138,
+            oneOf139,
+            '`ApiError` or `{ teams: Array<{ id: string; featureFlags?: { webApps?: boolean } }> }`',
+            where140,
             problems
           );
         }
-        reportUnknownFields(object134, ['call', 'with', 'answer'], path, problems);
+        reportUnknownFields(object136, ['call', 'with', 'answer'], path, problems);
       }
-    } else if (oneOf1.call === 'openBuild') {
+    } else if (oneOf1.call === 'whoAmI') {
       const object150 = asObject(oneOf1, path, problems);
       if (object150) {
-        expectLiteral(object150.call, 'openBuild', at(path, 'call'), problems);
+        expectLiteral(object150.call, 'whoAmI', at(path, 'call'), problems);
         const where151 = at(path, 'with');
-        const object152 = asObject(object150.with, where151, problems);
-        if (object152) {
-          expectStringArray(object152.platforms, at(where151, 'platforms'), problems);
-          if ('pushFacts' in object152) {
-            readPushFacts(object152.pushFacts, at(where151, 'pushFacts'), problems);
-          }
-          reportUnknownFields(object152, ['platforms', 'pushFacts'], where151, problems);
+        const map152 = asObject(object150.with, where151, problems);
+        if (map152) {
+          reportUnknownFields(map152, [], where151, problems);
         }
         const oneOf153 = object150.answer;
         const where154 = at(path, 'answer');
         if (isPlainObject(oneOf153)) {
           if ('error' in oneOf153) {
             readApiError(oneOf153, where154, problems);
-          } else if ('buildIndex' in oneOf153) {
+          } else if ('name' in oneOf153) {
             const object155 = asObject(oneOf153, where154, problems);
             if (object155) {
-              expectNumber(object155.buildIndex, at(where154, 'buildIndex'), problems);
-              expectString(object155.url, at(where154, 'url'), problems);
-              if ('captureDecision' in object155) {
-                readPosedCaptureDecision(
-                  object155.captureDecision,
-                  at(where154, 'captureDecision'),
-                  problems
-                );
-              }
-              if ('hasCiToken' in object155) {
-                expectBoolean(object155.hasCiToken, at(where154, 'hasCiToken'), problems);
-              }
-              if ('buildTicket' in object155) {
-                expectString(object155.buildTicket, at(where154, 'buildTicket'), problems);
-              }
-              reportUnknownFields(
-                object155,
-                ['buildIndex', 'url', 'captureDecision', 'hasCiToken', 'buildTicket'],
-                where154,
-                problems
-              );
+              expectString(object155.name, at(where154, 'name'), problems);
+              expectString(object155.email, at(where154, 'email'), problems);
+              reportUnknownFields(object155, ['name', 'email'], where154, problems);
             }
           } else {
             reportWrongShape(
               oneOf153,
-              '`ApiError` or `{ buildIndex: number; url: string; captureDecision?: PosedCaptureDecision; hasCiToken?: boolean; buildTicket?: string }`',
+              '`ApiError` or `{ name: string; email: string }`',
               where154,
               problems
             );
@@ -1116,51 +1102,70 @@ function readScriptedCall(value: unknown, path: string, problems: string[]): voi
         } else {
           reportWrongShape(
             oneOf153,
-            '`ApiError` or `{ buildIndex: number; url: string; captureDecision?: PosedCaptureDecision; hasCiToken?: boolean; buildTicket?: string }`',
+            '`ApiError` or `{ name: string; email: string }`',
             where154,
             problems
           );
         }
         reportUnknownFields(object150, ['call', 'with', 'answer'], path, problems);
       }
-    } else if (oneOf1.call === 'joinBuild') {
+    } else if (oneOf1.call === 'listProjects') {
       const object156 = asObject(oneOf1, path, problems);
       if (object156) {
-        expectLiteral(object156.call, 'joinBuild', at(path, 'call'), problems);
+        expectLiteral(object156.call, 'listProjects', at(path, 'call'), problems);
         const where157 = at(path, 'with');
         const object158 = asObject(object156.with, where157, problems);
         if (object158) {
-          expectString(object158.joinKey, at(where157, 'joinKey'), problems);
-          expectString(object158.platform, at(where157, 'platform'), problems);
-          if ('pushFacts' in object158) {
-            readPushFactsPlatform(object158.pushFacts, at(where157, 'pushFacts'), problems);
-          }
-          reportUnknownFields(object158, ['joinKey', 'platform', 'pushFacts'], where157, problems);
+          expectString(object158.teamId, at(where157, 'teamId'), problems);
+          reportUnknownFields(object158, ['teamId'], where157, problems);
         }
         const oneOf159 = object156.answer;
         const where160 = at(path, 'answer');
         if (isPlainObject(oneOf159)) {
           if ('error' in oneOf159) {
             readApiError(oneOf159, where160, problems);
-          } else if ('buildIndex' in oneOf159) {
+          } else if ('team' in oneOf159) {
             const object161 = asObject(oneOf159, where160, problems);
             if (object161) {
-              expectNumber(object161.buildIndex, at(where160, 'buildIndex'), problems);
-              expectStringArray(object161.waitingFor, at(where160, 'waitingFor'), problems);
-              if ('startedRun' in object161) {
-                readStartedRun(object161.startedRun, at(where160, 'startedRun'), problems);
+              const where162 = at(where160, 'team');
+              const object163 = asObject(object161.team, where162, problems);
+              if (object163) {
+                expectString(object163.name, at(where162, 'name'), problems);
+                expectString(object163.id, at(where162, 'id'), problems);
+                reportUnknownFields(object163, ['name', 'id'], where162, problems);
               }
-              reportUnknownFields(
-                object161,
-                ['buildIndex', 'waitingFor', 'startedRun'],
-                where160,
-                problems
-              );
+              const where164 = at(where160, 'projects');
+              const list165 = asArray(object161.projects, where164, problems);
+              if (list165) {
+                list165.forEach((entry166, index167) => {
+                  const where168 = atIndex(where164, index167);
+                  const object169 = asObject(entry166, where168, problems);
+                  if (object169) {
+                    expectNumber(object169.index, at(where168, 'index'), problems);
+                    expectString(object169.name, at(where168, 'name'), problems);
+                    expectNumber(object169.buildCount, at(where168, 'buildCount'), problems);
+                    const oneOf170 = object169.mainBranch;
+                    const where171 = at(where168, 'mainBranch');
+                    if (typeof oneOf170 === 'string' || oneOf170 === null) {
+                      // the value is one of these
+                    } else {
+                      reportWrongShape(oneOf170, 'a string or `null`', where171, problems);
+                    }
+                    reportUnknownFields(
+                      object169,
+                      ['index', 'name', 'buildCount', 'mainBranch'],
+                      where168,
+                      problems
+                    );
+                  }
+                });
+              }
+              reportUnknownFields(object161, ['team', 'projects'], where160, problems);
             }
           } else {
             reportWrongShape(
               oneOf159,
-              '`ApiError` or `{ buildIndex: number; waitingFor: string[]; startedRun?: StartedRun }`',
+              '`ApiError` or `{ team: { name: string; id: string }; projects: Array<{ index: number; name: string; buildCount: number; mainBranch: string | null }> }`',
               where160,
               problems
             );
@@ -1168,403 +1173,516 @@ function readScriptedCall(value: unknown, path: string, problems: string[]): voi
         } else {
           reportWrongShape(
             oneOf159,
-            '`ApiError` or `{ buildIndex: number; waitingFor: string[]; startedRun?: StartedRun }`',
+            '`ApiError` or `{ team: { name: string; id: string }; projects: Array<{ index: number; name: string; buildCount: number; mainBranch: string | null }> }`',
             where160,
             problems
           );
         }
         reportUnknownFields(object156, ['call', 'with', 'answer'], path, problems);
       }
-    } else if (oneOf1.call === 'asyncUpload') {
-      const object162 = asObject(oneOf1, path, problems);
-      if (object162) {
-        expectLiteral(object162.call, 'asyncUpload', at(path, 'call'), problems);
-        const where163 = at(path, 'with');
-        const object164 = asObject(object162.with, where163, problems);
-        if (object164) {
-          expectNumber(object164.buildIndex, at(where163, 'buildIndex'), problems);
-          expectString(object164.platform, at(where163, 'platform'), problems);
-          if ('pushFacts' in object164) {
-            readPushFactsPlatform(object164.pushFacts, at(where163, 'pushFacts'), problems);
+    } else if (oneOf1.call === 'openBuild') {
+      const object172 = asObject(oneOf1, path, problems);
+      if (object172) {
+        expectLiteral(object172.call, 'openBuild', at(path, 'call'), problems);
+        const where173 = at(path, 'with');
+        const object174 = asObject(object172.with, where173, problems);
+        if (object174) {
+          expectStringArray(object174.platforms, at(where173, 'platforms'), problems);
+          if ('pushFacts' in object174) {
+            readPushFacts(object174.pushFacts, at(where173, 'pushFacts'), problems);
           }
-          reportUnknownFields(
-            object164,
-            ['buildIndex', 'platform', 'pushFacts'],
-            where163,
-            problems
-          );
+          reportUnknownFields(object174, ['platforms', 'pushFacts'], where173, problems);
         }
-        const oneOf165 = object162.answer;
-        const where166 = at(path, 'answer');
-        if (isPlainObject(oneOf165)) {
-          if ('error' in oneOf165) {
-            readApiError(oneOf165, where166, problems);
-          } else if ('couldRunThisBuildRightNow' in oneOf165) {
-            const object167 = asObject(oneOf165, where166, problems);
-            if (object167) {
-              expectBoolean(
-                object167.couldRunThisBuildRightNow,
-                at(where166, 'couldRunThisBuildRightNow'),
-                problems
-              );
-              if ('startedRun' in object167) {
-                readStartedRun(object167.startedRun, at(where166, 'startedRun'), problems);
+        const oneOf175 = object172.answer;
+        const where176 = at(path, 'answer');
+        if (isPlainObject(oneOf175)) {
+          if ('error' in oneOf175) {
+            readApiError(oneOf175, where176, problems);
+          } else if ('buildIndex' in oneOf175) {
+            const object177 = asObject(oneOf175, where176, problems);
+            if (object177) {
+              expectNumber(object177.buildIndex, at(where176, 'buildIndex'), problems);
+              expectString(object177.url, at(where176, 'url'), problems);
+              if ('captureDecision' in object177) {
+                readPosedCaptureDecision(
+                  object177.captureDecision,
+                  at(where176, 'captureDecision'),
+                  problems
+                );
+              }
+              if ('hasCiToken' in object177) {
+                expectBoolean(object177.hasCiToken, at(where176, 'hasCiToken'), problems);
+              }
+              if ('buildTicket' in object177) {
+                expectString(object177.buildTicket, at(where176, 'buildTicket'), problems);
               }
               reportUnknownFields(
-                object167,
-                ['couldRunThisBuildRightNow', 'startedRun'],
-                where166,
+                object177,
+                ['buildIndex', 'url', 'captureDecision', 'hasCiToken', 'buildTicket'],
+                where176,
                 problems
               );
             }
           } else {
             reportWrongShape(
-              oneOf165,
-              '`ApiError` or `{ couldRunThisBuildRightNow: boolean; startedRun?: StartedRun }`',
-              where166,
+              oneOf175,
+              '`ApiError` or `{ buildIndex: number; url: string; captureDecision?: PosedCaptureDecision; hasCiToken?: boolean; buildTicket?: string }`',
+              where176,
               problems
             );
           }
         } else {
           reportWrongShape(
-            oneOf165,
-            '`ApiError` or `{ couldRunThisBuildRightNow: boolean; startedRun?: StartedRun }`',
-            where166,
+            oneOf175,
+            '`ApiError` or `{ buildIndex: number; url: string; captureDecision?: PosedCaptureDecision; hasCiToken?: boolean; buildTicket?: string }`',
+            where176,
             problems
           );
         }
-        reportUnknownFields(object162, ['call', 'with', 'answer'], path, problems);
+        reportUnknownFields(object172, ['call', 'with', 'answer'], path, problems);
+      }
+    } else if (oneOf1.call === 'joinBuild') {
+      const object178 = asObject(oneOf1, path, problems);
+      if (object178) {
+        expectLiteral(object178.call, 'joinBuild', at(path, 'call'), problems);
+        const where179 = at(path, 'with');
+        const object180 = asObject(object178.with, where179, problems);
+        if (object180) {
+          expectString(object180.joinKey, at(where179, 'joinKey'), problems);
+          expectString(object180.platform, at(where179, 'platform'), problems);
+          if ('pushFacts' in object180) {
+            readPushFactsPlatform(object180.pushFacts, at(where179, 'pushFacts'), problems);
+          }
+          reportUnknownFields(object180, ['joinKey', 'platform', 'pushFacts'], where179, problems);
+        }
+        const oneOf181 = object178.answer;
+        const where182 = at(path, 'answer');
+        if (isPlainObject(oneOf181)) {
+          if ('error' in oneOf181) {
+            readApiError(oneOf181, where182, problems);
+          } else if ('buildIndex' in oneOf181) {
+            const object183 = asObject(oneOf181, where182, problems);
+            if (object183) {
+              expectNumber(object183.buildIndex, at(where182, 'buildIndex'), problems);
+              expectStringArray(object183.waitingFor, at(where182, 'waitingFor'), problems);
+              if ('startedRun' in object183) {
+                readStartedRun(object183.startedRun, at(where182, 'startedRun'), problems);
+              }
+              reportUnknownFields(
+                object183,
+                ['buildIndex', 'waitingFor', 'startedRun'],
+                where182,
+                problems
+              );
+            }
+          } else {
+            reportWrongShape(
+              oneOf181,
+              '`ApiError` or `{ buildIndex: number; waitingFor: string[]; startedRun?: StartedRun }`',
+              where182,
+              problems
+            );
+          }
+        } else {
+          reportWrongShape(
+            oneOf181,
+            '`ApiError` or `{ buildIndex: number; waitingFor: string[]; startedRun?: StartedRun }`',
+            where182,
+            problems
+          );
+        }
+        reportUnknownFields(object178, ['call', 'with', 'answer'], path, problems);
+      }
+    } else if (oneOf1.call === 'asyncUpload') {
+      const object184 = asObject(oneOf1, path, problems);
+      if (object184) {
+        expectLiteral(object184.call, 'asyncUpload', at(path, 'call'), problems);
+        const where185 = at(path, 'with');
+        const object186 = asObject(object184.with, where185, problems);
+        if (object186) {
+          expectNumber(object186.buildIndex, at(where185, 'buildIndex'), problems);
+          expectString(object186.platform, at(where185, 'platform'), problems);
+          if ('pushFacts' in object186) {
+            readPushFactsPlatform(object186.pushFacts, at(where185, 'pushFacts'), problems);
+          }
+          reportUnknownFields(
+            object186,
+            ['buildIndex', 'platform', 'pushFacts'],
+            where185,
+            problems
+          );
+        }
+        const oneOf187 = object184.answer;
+        const where188 = at(path, 'answer');
+        if (isPlainObject(oneOf187)) {
+          if ('error' in oneOf187) {
+            readApiError(oneOf187, where188, problems);
+          } else if ('couldRunThisBuildRightNow' in oneOf187) {
+            const object189 = asObject(oneOf187, where188, problems);
+            if (object189) {
+              expectBoolean(
+                object189.couldRunThisBuildRightNow,
+                at(where188, 'couldRunThisBuildRightNow'),
+                problems
+              );
+              if ('startedRun' in object189) {
+                readStartedRun(object189.startedRun, at(where188, 'startedRun'), problems);
+              }
+              reportUnknownFields(
+                object189,
+                ['couldRunThisBuildRightNow', 'startedRun'],
+                where188,
+                problems
+              );
+            }
+          } else {
+            reportWrongShape(
+              oneOf187,
+              '`ApiError` or `{ couldRunThisBuildRightNow: boolean; startedRun?: StartedRun }`',
+              where188,
+              problems
+            );
+          }
+        } else {
+          reportWrongShape(
+            oneOf187,
+            '`ApiError` or `{ couldRunThisBuildRightNow: boolean; startedRun?: StartedRun }`',
+            where188,
+            problems
+          );
+        }
+        reportUnknownFields(object184, ['call', 'with', 'answer'], path, problems);
       }
     } else if (oneOf1.call === 'closeBuild') {
-      const object168 = asObject(oneOf1, path, problems);
-      if (object168) {
-        expectLiteral(object168.call, 'closeBuild', at(path, 'call'), problems);
-        const where169 = at(path, 'with');
-        const object170 = asObject(object168.with, where169, problems);
-        if (object170) {
-          expectNumber(object170.buildIndex, at(where169, 'buildIndex'), problems);
-          expectString(object170.runError, at(where169, 'runError'), problems);
-          reportUnknownFields(object170, ['buildIndex', 'runError'], where169, problems);
-        }
-        const oneOf171 = object168.answer;
-        const where172 = at(path, 'answer');
-        if (isPlainObject(oneOf171)) {
-          if ('error' in oneOf171) {
-            readApiError(oneOf171, where172, problems);
-          } else {
-            const map173 = asObject(oneOf171, where172, problems);
-            if (map173) {
-              reportUnknownFields(map173, [], where172, problems);
-            }
-          }
-        } else {
-          reportWrongShape(oneOf171, '`ApiError` or an object', where172, problems);
-        }
-        reportUnknownFields(object168, ['call', 'with', 'answer'], path, problems);
-      }
-    } else if (oneOf1.call === 'getNextBuildInfo') {
-      const object174 = asObject(oneOf1, path, problems);
-      if (object174) {
-        expectLiteral(object174.call, 'getNextBuildInfo', at(path, 'call'), problems);
-        const where175 = at(path, 'with');
-        const object176 = asObject(object174.with, where175, problems);
-        if (object176) {
-          expectStringArray(object176.platforms, at(where175, 'platforms'), problems);
-          reportUnknownFields(object176, ['platforms'], where175, problems);
-        }
-        const oneOf177 = object174.answer;
-        const where178 = at(path, 'answer');
-        if (isPlainObject(oneOf177)) {
-          if ('error' in oneOf177) {
-            readApiError(oneOf177, where178, problems);
-          } else if ('nextBuildIndex' in oneOf177) {
-            readNextBuildInfoAnswer(oneOf177, where178, problems);
-          } else {
-            reportWrongShape(oneOf177, '`ApiError` or `NextBuildInfoAnswer`', where178, problems);
-          }
-        } else {
-          reportWrongShape(oneOf177, '`ApiError` or `NextBuildInfoAnswer`', where178, problems);
-        }
-        reportUnknownFields(object174, ['call', 'with', 'answer'], path, problems);
-      }
-    } else if (oneOf1.call === 'getStagedUploadUrls') {
-      const object179 = asObject(oneOf1, path, problems);
-      if (object179) {
-        expectLiteral(object179.call, 'getStagedUploadUrls', at(path, 'call'), problems);
-        const where180 = at(path, 'with');
-        const object181 = asObject(object179.with, where180, problems);
-        if (object181) {
-          expectStringArray(object181.platforms, at(where180, 'platforms'), problems);
-          reportUnknownFields(object181, ['platforms'], where180, problems);
-        }
-        const oneOf182 = object179.answer;
-        const where183 = at(path, 'answer');
-        if (isPlainObject(oneOf182)) {
-          if ('error' in oneOf182) {
-            readApiError(oneOf182, where183, problems);
-          } else {
-            const map184 = asObject(oneOf182, where183, problems);
-            if (map184) {
-              reportUnknownFields(map184, [], where183, problems);
-            }
-          }
-        } else {
-          reportWrongShape(oneOf182, '`ApiError` or an object', where183, problems);
-        }
-        reportUnknownFields(object179, ['call', 'with', 'answer'], path, problems);
-      }
-    } else if (oneOf1.call === 'checkStagedGate') {
-      const object185 = asObject(oneOf1, path, problems);
-      if (object185) {
-        expectLiteral(object185.call, 'checkStagedGate', at(path, 'call'), problems);
-        const where186 = at(path, 'with');
-        const object187 = asObject(object185.with, where186, problems);
-        if (object187) {
-          expectString(object187.platform, at(where186, 'platform'), problems);
-          expectString(object187.baseFingerprint, at(where186, 'baseFingerprint'), problems);
-          reportUnknownFields(object187, ['platform', 'baseFingerprint'], where186, problems);
-        }
-        const oneOf188 = object185.answer;
-        const where189 = at(path, 'answer');
-        if (isPlainObject(oneOf188)) {
-          if ('error' in oneOf188) {
-            readApiError(oneOf188, where189, problems);
-          } else if ('outcome' in oneOf188) {
-            readStagedGateAnswer(oneOf188, where189, problems);
-          } else {
-            reportWrongShape(oneOf188, '`ApiError` or `StagedGateAnswer`', where189, problems);
-          }
-        } else {
-          reportWrongShape(oneOf188, '`ApiError` or `StagedGateAnswer`', where189, problems);
-        }
-        reportUnknownFields(object185, ['call', 'with', 'answer'], path, problems);
-      }
-    } else if (oneOf1.call === 'trackCliInit') {
       const object190 = asObject(oneOf1, path, problems);
       if (object190) {
-        expectLiteral(object190.call, 'trackCliInit', at(path, 'call'), problems);
+        expectLiteral(object190.call, 'closeBuild', at(path, 'call'), problems);
         const where191 = at(path, 'with');
         const object192 = asObject(object190.with, where191, problems);
         if (object192) {
-          expectString(object192.event, at(where191, 'event'), problems);
-          reportUnknownFields(object192, ['event'], where191, problems);
+          expectNumber(object192.buildIndex, at(where191, 'buildIndex'), problems);
+          expectString(object192.runError, at(where191, 'runError'), problems);
+          reportUnknownFields(object192, ['buildIndex', 'runError'], where191, problems);
         }
         const oneOf193 = object190.answer;
         const where194 = at(path, 'answer');
         if (isPlainObject(oneOf193)) {
           if ('error' in oneOf193) {
             readApiError(oneOf193, where194, problems);
-          } else if ('sessionId' in oneOf193) {
-            const object195 = asObject(oneOf193, where194, problems);
-            if (object195) {
-              expectString(object195.sessionId, at(where194, 'sessionId'), problems);
-              reportUnknownFields(object195, ['sessionId'], where194, problems);
-            }
           } else {
-            reportWrongShape(oneOf193, '`ApiError` or `{ sessionId: string }`', where194, problems);
+            const map195 = asObject(oneOf193, where194, problems);
+            if (map195) {
+              reportUnknownFields(map195, [], where194, problems);
+            }
           }
         } else {
-          reportWrongShape(oneOf193, '`ApiError` or `{ sessionId: string }`', where194, problems);
+          reportWrongShape(oneOf193, '`ApiError` or an object', where194, problems);
         }
         reportUnknownFields(object190, ['call', 'with', 'answer'], path, problems);
       }
-    } else if (oneOf1.call === 'startCliLogin') {
+    } else if (oneOf1.call === 'getNextBuildInfo') {
       const object196 = asObject(oneOf1, path, problems);
       if (object196) {
-        expectLiteral(object196.call, 'startCliLogin', at(path, 'call'), problems);
+        expectLiteral(object196.call, 'getNextBuildInfo', at(path, 'call'), problems);
         const where197 = at(path, 'with');
-        const map198 = asObject(object196.with, where197, problems);
-        if (map198) {
-          reportUnknownFields(map198, [], where197, problems);
+        const object198 = asObject(object196.with, where197, problems);
+        if (object198) {
+          expectStringArray(object198.platforms, at(where197, 'platforms'), problems);
+          reportUnknownFields(object198, ['platforms'], where197, problems);
         }
         const oneOf199 = object196.answer;
         const where200 = at(path, 'answer');
         if (isPlainObject(oneOf199)) {
           if ('error' in oneOf199) {
             readApiError(oneOf199, where200, problems);
-          } else if ('loginId' in oneOf199) {
-            const object201 = asObject(oneOf199, where200, problems);
-            if (object201) {
-              expectString(object201.loginId, at(where200, 'loginId'), problems);
-              expectString(object201.authorizeUrl, at(where200, 'authorizeUrl'), problems);
-              expectString(object201.expiresAt, at(where200, 'expiresAt'), problems);
-              reportUnknownFields(
-                object201,
-                ['loginId', 'authorizeUrl', 'expiresAt'],
-                where200,
-                problems
-              );
-            }
+          } else if ('nextBuildIndex' in oneOf199) {
+            readNextBuildInfoAnswer(oneOf199, where200, problems);
           } else {
-            reportWrongShape(
-              oneOf199,
-              '`ApiError` or `{ loginId: string; authorizeUrl: string; expiresAt: string }`',
-              where200,
-              problems
-            );
+            reportWrongShape(oneOf199, '`ApiError` or `NextBuildInfoAnswer`', where200, problems);
           }
         } else {
-          reportWrongShape(
-            oneOf199,
-            '`ApiError` or `{ loginId: string; authorizeUrl: string; expiresAt: string }`',
-            where200,
-            problems
-          );
+          reportWrongShape(oneOf199, '`ApiError` or `NextBuildInfoAnswer`', where200, problems);
         }
         reportUnknownFields(object196, ['call', 'with', 'answer'], path, problems);
       }
-    } else if (oneOf1.call === 'pollCliLogin') {
-      const object202 = asObject(oneOf1, path, problems);
-      if (object202) {
-        expectLiteral(object202.call, 'pollCliLogin', at(path, 'call'), problems);
-        const where203 = at(path, 'with');
-        const object204 = asObject(object202.with, where203, problems);
-        if (object204) {
-          expectString(object204.loginId, at(where203, 'loginId'), problems);
-          reportUnknownFields(object204, ['loginId'], where203, problems);
+    } else if (oneOf1.call === 'getStagedUploadUrls') {
+      const object201 = asObject(oneOf1, path, problems);
+      if (object201) {
+        expectLiteral(object201.call, 'getStagedUploadUrls', at(path, 'call'), problems);
+        const where202 = at(path, 'with');
+        const object203 = asObject(object201.with, where202, problems);
+        if (object203) {
+          expectStringArray(object203.platforms, at(where202, 'platforms'), problems);
+          reportUnknownFields(object203, ['platforms'], where202, problems);
         }
-        const oneOf205 = object202.answer;
-        const where206 = at(path, 'answer');
-        if (isPlainObject(oneOf205)) {
-          if ('error' in oneOf205) {
-            readApiError(oneOf205, where206, problems);
-          } else if ('email' in oneOf205) {
-            const object207 = asObject(oneOf205, where206, problems);
-            if (object207) {
-              expectLiteral(object207.status, 'approved', at(where206, 'status'), problems);
-              expectString(object207.email, at(where206, 'email'), problems);
-              expectString(object207.token, at(where206, 'token'), problems);
-              reportUnknownFields(object207, ['status', 'email', 'token'], where206, problems);
+        const oneOf204 = object201.answer;
+        const where205 = at(path, 'answer');
+        if (isPlainObject(oneOf204)) {
+          if ('error' in oneOf204) {
+            readApiError(oneOf204, where205, problems);
+          } else {
+            const map206 = asObject(oneOf204, where205, problems);
+            if (map206) {
+              reportUnknownFields(map206, [], where205, problems);
+            }
+          }
+        } else {
+          reportWrongShape(oneOf204, '`ApiError` or an object', where205, problems);
+        }
+        reportUnknownFields(object201, ['call', 'with', 'answer'], path, problems);
+      }
+    } else if (oneOf1.call === 'checkStagedGate') {
+      const object207 = asObject(oneOf1, path, problems);
+      if (object207) {
+        expectLiteral(object207.call, 'checkStagedGate', at(path, 'call'), problems);
+        const where208 = at(path, 'with');
+        const object209 = asObject(object207.with, where208, problems);
+        if (object209) {
+          expectString(object209.platform, at(where208, 'platform'), problems);
+          expectString(object209.baseFingerprint, at(where208, 'baseFingerprint'), problems);
+          reportUnknownFields(object209, ['platform', 'baseFingerprint'], where208, problems);
+        }
+        const oneOf210 = object207.answer;
+        const where211 = at(path, 'answer');
+        if (isPlainObject(oneOf210)) {
+          if ('error' in oneOf210) {
+            readApiError(oneOf210, where211, problems);
+          } else if ('outcome' in oneOf210) {
+            readStagedGateAnswer(oneOf210, where211, problems);
+          } else {
+            reportWrongShape(oneOf210, '`ApiError` or `StagedGateAnswer`', where211, problems);
+          }
+        } else {
+          reportWrongShape(oneOf210, '`ApiError` or `StagedGateAnswer`', where211, problems);
+        }
+        reportUnknownFields(object207, ['call', 'with', 'answer'], path, problems);
+      }
+    } else if (oneOf1.call === 'trackCliInit') {
+      const object212 = asObject(oneOf1, path, problems);
+      if (object212) {
+        expectLiteral(object212.call, 'trackCliInit', at(path, 'call'), problems);
+        const where213 = at(path, 'with');
+        const object214 = asObject(object212.with, where213, problems);
+        if (object214) {
+          expectString(object214.event, at(where213, 'event'), problems);
+          reportUnknownFields(object214, ['event'], where213, problems);
+        }
+        const oneOf215 = object212.answer;
+        const where216 = at(path, 'answer');
+        if (isPlainObject(oneOf215)) {
+          if ('error' in oneOf215) {
+            readApiError(oneOf215, where216, problems);
+          } else if ('sessionId' in oneOf215) {
+            const object217 = asObject(oneOf215, where216, problems);
+            if (object217) {
+              expectString(object217.sessionId, at(where216, 'sessionId'), problems);
+              reportUnknownFields(object217, ['sessionId'], where216, problems);
             }
           } else {
-            const object208 = asObject(oneOf205, where206, problems);
-            if (object208) {
-              expectOneOf(
-                object208.status,
-                ['pending', 'cancelled', 'expired', 'used'],
-                at(where206, 'status'),
+            reportWrongShape(oneOf215, '`ApiError` or `{ sessionId: string }`', where216, problems);
+          }
+        } else {
+          reportWrongShape(oneOf215, '`ApiError` or `{ sessionId: string }`', where216, problems);
+        }
+        reportUnknownFields(object212, ['call', 'with', 'answer'], path, problems);
+      }
+    } else if (oneOf1.call === 'startCliLogin') {
+      const object218 = asObject(oneOf1, path, problems);
+      if (object218) {
+        expectLiteral(object218.call, 'startCliLogin', at(path, 'call'), problems);
+        const where219 = at(path, 'with');
+        const map220 = asObject(object218.with, where219, problems);
+        if (map220) {
+          reportUnknownFields(map220, [], where219, problems);
+        }
+        const oneOf221 = object218.answer;
+        const where222 = at(path, 'answer');
+        if (isPlainObject(oneOf221)) {
+          if ('error' in oneOf221) {
+            readApiError(oneOf221, where222, problems);
+          } else if ('loginId' in oneOf221) {
+            const object223 = asObject(oneOf221, where222, problems);
+            if (object223) {
+              expectString(object223.loginId, at(where222, 'loginId'), problems);
+              expectString(object223.authorizeUrl, at(where222, 'authorizeUrl'), problems);
+              expectString(object223.expiresAt, at(where222, 'expiresAt'), problems);
+              reportUnknownFields(
+                object223,
+                ['loginId', 'authorizeUrl', 'expiresAt'],
+                where222,
                 problems
               );
-              reportUnknownFields(object208, ['status'], where206, problems);
-            }
-          }
-        } else {
-          reportWrongShape(
-            oneOf205,
-            "`ApiError`, `{ status: 'pending' | 'cancelled' | 'expired' | 'used' }` or `{ status: 'approved'; email: string; token: string }`",
-            where206,
-            problems
-          );
-        }
-        reportUnknownFields(object202, ['call', 'with', 'answer'], path, problems);
-      }
-    } else if (oneOf1.call === 'logOutCli') {
-      const object209 = asObject(oneOf1, path, problems);
-      if (object209) {
-        expectLiteral(object209.call, 'logOutCli', at(path, 'call'), problems);
-        const where210 = at(path, 'with');
-        const map211 = asObject(object209.with, where210, problems);
-        if (map211) {
-          reportUnknownFields(map211, [], where210, problems);
-        }
-        const oneOf212 = object209.answer;
-        const where213 = at(path, 'answer');
-        if (isPlainObject(oneOf212)) {
-          if ('error' in oneOf212) {
-            readApiError(oneOf212, where213, problems);
-          } else {
-            const map214 = asObject(oneOf212, where213, problems);
-            if (map214) {
-              reportUnknownFields(map214, [], where213, problems);
-            }
-          }
-        } else {
-          reportWrongShape(oneOf212, '`ApiError` or an object', where213, problems);
-        }
-        reportUnknownFields(object209, ['call', 'with', 'answer'], path, problems);
-      }
-    } else if (oneOf1.call === 'sendFeedback') {
-      const object215 = asObject(oneOf1, path, problems);
-      if (object215) {
-        expectLiteral(object215.call, 'sendFeedback', at(path, 'call'), problems);
-        const where216 = at(path, 'with');
-        const object217 = asObject(object215.with, where216, problems);
-        if (object217) {
-          expectOneOf(
-            object217.kind,
-            ['bug', 'missing', 'unclear', 'other'],
-            at(where216, 'kind'),
-            problems
-          );
-          expectString(object217.report, at(where216, 'report'), problems);
-          reportUnknownFields(object217, ['kind', 'report'], where216, problems);
-        }
-        const oneOf218 = object215.answer;
-        const where219 = at(path, 'answer');
-        if (isPlainObject(oneOf218)) {
-          if ('error' in oneOf218) {
-            readApiError(oneOf218, where219, problems);
-          } else if ('reference' in oneOf218) {
-            const object220 = asObject(oneOf218, where219, problems);
-            if (object220) {
-              expectString(object220.reference, at(where219, 'reference'), problems);
-              reportUnknownFields(object220, ['reference'], where219, problems);
-            }
-          } else {
-            reportWrongShape(oneOf218, '`ApiError` or `{ reference: string }`', where219, problems);
-          }
-        } else {
-          reportWrongShape(oneOf218, '`ApiError` or `{ reference: string }`', where219, problems);
-        }
-        reportUnknownFields(object215, ['call', 'with', 'answer'], path, problems);
-      }
-    } else if (oneOf1.call === 'tradeGitHubIdToken') {
-      const object221 = asObject(oneOf1, path, problems);
-      if (object221) {
-        expectLiteral(object221.call, 'tradeGitHubIdToken', at(path, 'call'), problems);
-        const where222 = at(path, 'with');
-        const object223 = asObject(object221.with, where222, problems);
-        if (object223) {
-          expectString(object223.repository, at(where222, 'repository'), problems);
-          expectString(object223.teamId, at(where222, 'teamId'), problems);
-          reportUnknownFields(object223, ['repository', 'teamId'], where222, problems);
-        }
-        const oneOf224 = object221.answer;
-        const where225 = at(path, 'answer');
-        if (isPlainObject(oneOf224)) {
-          if ('error' in oneOf224) {
-            readApiError(oneOf224, where225, problems);
-          } else if ('token' in oneOf224) {
-            const object226 = asObject(oneOf224, where225, problems);
-            if (object226) {
-              expectLiteral(object226.status, 'signed-in', at(where225, 'status'), problems);
-              expectString(object226.token, at(where225, 'token'), problems);
-              reportUnknownFields(object226, ['status', 'token'], where225, problems);
-            }
-          } else if ('teamName' in oneOf224) {
-            const object227 = asObject(oneOf224, where225, problems);
-            if (object227) {
-              expectLiteral(object227.status, 'not-connected', at(where225, 'status'), problems);
-              expectString(object227.teamName, at(where225, 'teamName'), problems);
-              reportUnknownFields(object227, ['status', 'teamName'], where225, problems);
             }
           } else {
             reportWrongShape(
-              oneOf224,
-              "`ApiError`, `{ status: 'signed-in'; token: string }` or `{ status: 'not-connected'; teamName: string }`",
-              where225,
+              oneOf221,
+              '`ApiError` or `{ loginId: string; authorizeUrl: string; expiresAt: string }`',
+              where222,
               problems
             );
           }
         } else {
           reportWrongShape(
-            oneOf224,
-            "`ApiError`, `{ status: 'signed-in'; token: string }` or `{ status: 'not-connected'; teamName: string }`",
-            where225,
+            oneOf221,
+            '`ApiError` or `{ loginId: string; authorizeUrl: string; expiresAt: string }`',
+            where222,
             problems
           );
         }
-        reportUnknownFields(object221, ['call', 'with', 'answer'], path, problems);
+        reportUnknownFields(object218, ['call', 'with', 'answer'], path, problems);
+      }
+    } else if (oneOf1.call === 'pollCliLogin') {
+      const object224 = asObject(oneOf1, path, problems);
+      if (object224) {
+        expectLiteral(object224.call, 'pollCliLogin', at(path, 'call'), problems);
+        const where225 = at(path, 'with');
+        const object226 = asObject(object224.with, where225, problems);
+        if (object226) {
+          expectString(object226.loginId, at(where225, 'loginId'), problems);
+          reportUnknownFields(object226, ['loginId'], where225, problems);
+        }
+        const oneOf227 = object224.answer;
+        const where228 = at(path, 'answer');
+        if (isPlainObject(oneOf227)) {
+          if ('error' in oneOf227) {
+            readApiError(oneOf227, where228, problems);
+          } else if ('email' in oneOf227) {
+            const object229 = asObject(oneOf227, where228, problems);
+            if (object229) {
+              expectLiteral(object229.status, 'approved', at(where228, 'status'), problems);
+              expectString(object229.email, at(where228, 'email'), problems);
+              expectString(object229.token, at(where228, 'token'), problems);
+              reportUnknownFields(object229, ['status', 'email', 'token'], where228, problems);
+            }
+          } else {
+            const object230 = asObject(oneOf227, where228, problems);
+            if (object230) {
+              expectOneOf(
+                object230.status,
+                ['pending', 'cancelled', 'expired', 'used'],
+                at(where228, 'status'),
+                problems
+              );
+              reportUnknownFields(object230, ['status'], where228, problems);
+            }
+          }
+        } else {
+          reportWrongShape(
+            oneOf227,
+            "`ApiError`, `{ status: 'pending' | 'cancelled' | 'expired' | 'used' }` or `{ status: 'approved'; email: string; token: string }`",
+            where228,
+            problems
+          );
+        }
+        reportUnknownFields(object224, ['call', 'with', 'answer'], path, problems);
+      }
+    } else if (oneOf1.call === 'logOutCli') {
+      const object231 = asObject(oneOf1, path, problems);
+      if (object231) {
+        expectLiteral(object231.call, 'logOutCli', at(path, 'call'), problems);
+        const where232 = at(path, 'with');
+        const map233 = asObject(object231.with, where232, problems);
+        if (map233) {
+          reportUnknownFields(map233, [], where232, problems);
+        }
+        const oneOf234 = object231.answer;
+        const where235 = at(path, 'answer');
+        if (isPlainObject(oneOf234)) {
+          if ('error' in oneOf234) {
+            readApiError(oneOf234, where235, problems);
+          } else {
+            const map236 = asObject(oneOf234, where235, problems);
+            if (map236) {
+              reportUnknownFields(map236, [], where235, problems);
+            }
+          }
+        } else {
+          reportWrongShape(oneOf234, '`ApiError` or an object', where235, problems);
+        }
+        reportUnknownFields(object231, ['call', 'with', 'answer'], path, problems);
+      }
+    } else if (oneOf1.call === 'sendFeedback') {
+      const object237 = asObject(oneOf1, path, problems);
+      if (object237) {
+        expectLiteral(object237.call, 'sendFeedback', at(path, 'call'), problems);
+        const where238 = at(path, 'with');
+        const object239 = asObject(object237.with, where238, problems);
+        if (object239) {
+          expectOneOf(
+            object239.kind,
+            ['bug', 'missing', 'unclear', 'other'],
+            at(where238, 'kind'),
+            problems
+          );
+          expectString(object239.report, at(where238, 'report'), problems);
+          reportUnknownFields(object239, ['kind', 'report'], where238, problems);
+        }
+        const oneOf240 = object237.answer;
+        const where241 = at(path, 'answer');
+        if (isPlainObject(oneOf240)) {
+          if ('error' in oneOf240) {
+            readApiError(oneOf240, where241, problems);
+          } else if ('reference' in oneOf240) {
+            const object242 = asObject(oneOf240, where241, problems);
+            if (object242) {
+              expectString(object242.reference, at(where241, 'reference'), problems);
+              reportUnknownFields(object242, ['reference'], where241, problems);
+            }
+          } else {
+            reportWrongShape(oneOf240, '`ApiError` or `{ reference: string }`', where241, problems);
+          }
+        } else {
+          reportWrongShape(oneOf240, '`ApiError` or `{ reference: string }`', where241, problems);
+        }
+        reportUnknownFields(object237, ['call', 'with', 'answer'], path, problems);
+      }
+    } else if (oneOf1.call === 'tradeGitHubIdToken') {
+      const object243 = asObject(oneOf1, path, problems);
+      if (object243) {
+        expectLiteral(object243.call, 'tradeGitHubIdToken', at(path, 'call'), problems);
+        const where244 = at(path, 'with');
+        const object245 = asObject(object243.with, where244, problems);
+        if (object245) {
+          expectString(object245.repository, at(where244, 'repository'), problems);
+          expectString(object245.teamId, at(where244, 'teamId'), problems);
+          reportUnknownFields(object245, ['repository', 'teamId'], where244, problems);
+        }
+        const oneOf246 = object243.answer;
+        const where247 = at(path, 'answer');
+        if (isPlainObject(oneOf246)) {
+          if ('error' in oneOf246) {
+            readApiError(oneOf246, where247, problems);
+          } else if ('token' in oneOf246) {
+            const object248 = asObject(oneOf246, where247, problems);
+            if (object248) {
+              expectLiteral(object248.status, 'signed-in', at(where247, 'status'), problems);
+              expectString(object248.token, at(where247, 'token'), problems);
+              reportUnknownFields(object248, ['status', 'token'], where247, problems);
+            }
+          } else if ('teamName' in oneOf246) {
+            const object249 = asObject(oneOf246, where247, problems);
+            if (object249) {
+              expectLiteral(object249.status, 'not-connected', at(where247, 'status'), problems);
+              expectString(object249.teamName, at(where247, 'teamName'), problems);
+              reportUnknownFields(object249, ['status', 'teamName'], where247, problems);
+            }
+          } else {
+            reportWrongShape(
+              oneOf246,
+              "`ApiError`, `{ status: 'signed-in'; token: string }` or `{ status: 'not-connected'; teamName: string }`",
+              where247,
+              problems
+            );
+          }
+        } else {
+          reportWrongShape(
+            oneOf246,
+            "`ApiError`, `{ status: 'signed-in'; token: string }` or `{ status: 'not-connected'; teamName: string }`",
+            where247,
+            problems
+          );
+        }
+        reportUnknownFields(object243, ['call', 'with', 'answer'], path, problems);
       }
     } else {
       reportUnknownName(
@@ -1573,9 +1691,11 @@ function readScriptedCall(value: unknown, path: string, problems: string[]): voi
           'getBuildStatus',
           'getStoriesDiffScope',
           'getBuildReview',
+          'getNewestBuild',
           'createProject',
           'createTeam',
           'listTeams',
+          'listTeamsWebApps',
           'whoAmI',
           'listProjects',
           'openBuild',
@@ -1599,7 +1719,7 @@ function readScriptedCall(value: unknown, path: string, problems: string[]): voi
   } else {
     reportWrongShape(
       oneOf1,
-      "`{ call: 'getBuildStatus'; with: { buildIndex: number }; answer: ApiError | BuildStatusAnswer | null }`, `{ call: 'getStoriesDiffScope'; with: { buildIndex: number; platform: 'android' | 'ios'; after?: string }; answer: ApiError | { isCut: boolean; nextAfter?: string | null; quickCheck?: 'NOT_NEEDED' | 'RUNNING' | 'FINISHED' | 'FAILED' | null; stories: Array<{ storyId: string; deviceId: string; hasDiffScopeData: boolean; state: string; record: { checks: Array<{ answer: string; name: string; tone: string; count?: number | null; isDeciding?: boolean | null }>; reason: string; test: number; changedFiles?: string[] | null; comparedWithTest?: number | null; drawnLines?: Array<{ kind: string; number: number; text: string }> | null; drawnStoryPastRetention?: boolean | null; obstacles?: Array<{ cause: string; name?: string | null }> | null; reachedThrough?: string[] | null; wholeTestFile?: string | null; wholeTestReason?: string | null } | null }> } | null }`, `{ call: 'getBuildReview'; with: { buildIndex: number }; answer: ApiError | { stories: Array<{ name: string; comments: Array<{ id: string; message: string; author: string | null; createdAt: string; updatedAt: string | null; buildIndex: number }>; pictures: Array<{ device: { id: string; osVersion: string; osTheme: string; osLocale: string; osFontScale: string }; status: string; snapshotUrl: string | null; baselineUrl: string | null; comparisonUrl: string | null }> }> } | null }`, `{ call: 'createProject'; with: { teamId: string; name: string }; answer: ApiError | { name: string; index: number; projectToken?: string } }`, `{ call: 'createTeam'; with: { name: string }; answer: ApiError | { id: string; name: string } }`, `{ call: 'listTeams'; with: Record<string, never>; answer: ApiError | { teams: Array<{ id: string; name: string; projectCount: number; role: string | null; featureFlags?: { scenes?: boolean; agentSkills?: boolean } }> } }`, `{ call: 'whoAmI'; with: Record<string, never>; answer: ApiError | { name: string; email: string } }`, `{ call: 'listProjects'; with: { teamId: string }; answer: ApiError | { team: { name: string; id: string }; projects: Array<{ index: number; name: string; buildCount: number; mainBranch: string | null }> } }`, `{ call: 'openBuild'; with: { platforms: string[]; pushFacts?: PushFacts }; answer: ApiError | { buildIndex: number; url: string; captureDecision?: PosedCaptureDecision; hasCiToken?: boolean; buildTicket?: string } }`, `{ call: 'joinBuild'; with: { joinKey: string; platform: string; pushFacts?: PushFactsPlatform }; answer: ApiError | { buildIndex: number; waitingFor: string[]; startedRun?: StartedRun } }`, `{ call: 'asyncUpload'; with: { buildIndex: number; platform: string; pushFacts?: PushFactsPlatform }; answer: ApiError | { couldRunThisBuildRightNow: boolean; startedRun?: StartedRun } }`, `{ call: 'closeBuild'; with: { buildIndex: number; runError: string }; answer: ApiError | Record<string, never> }`, `{ call: 'getNextBuildInfo'; with: { platforms: string[] }; answer: ApiError | NextBuildInfoAnswer }`, `{ call: 'getStagedUploadUrls'; with: { platforms: string[] }; answer: ApiError | Record<string, never> }`, `{ call: 'checkStagedGate'; with: { platform: string; baseFingerprint: string }; answer: ApiError | StagedGateAnswer }`, `{ call: 'trackCliInit'; with: { event: string }; answer: ApiError | { sessionId: string } }`, `{ call: 'startCliLogin'; with: Record<string, never>; answer: ApiError | { loginId: string; authorizeUrl: string; expiresAt: string } }`, `{ call: 'pollCliLogin'; with: { loginId: string }; answer: ApiError | { status: 'pending' | 'cancelled' | 'expired' | 'used' } | { status: 'approved'; email: string; token: string } }`, `{ call: 'logOutCli'; with: Record<string, never>; answer: ApiError | Record<string, never> }`, `{ call: 'sendFeedback'; with: { kind: 'bug' | 'missing' | 'unclear' | 'other'; report: string }; answer: ApiError | { reference: string } }` or `{ call: 'tradeGitHubIdToken'; with: { repository: string; teamId: string }; answer: ApiError | { status: 'signed-in'; token: string } | { status: 'not-connected'; teamName: string } }`",
+      "`{ call: 'getBuildStatus'; with: { buildIndex: number }; answer: ApiError | BuildStatusAnswer | null }`, `{ call: 'getStoriesDiffScope'; with: { buildIndex: number; platform: 'android' | 'ios'; after?: string }; answer: ApiError | { isCut: boolean; nextAfter?: string | null; quickCheck?: 'NOT_NEEDED' | 'RUNNING' | 'FINISHED' | 'FAILED' | null; stories: Array<{ storyId: string; deviceId: string; hasDiffScopeData: boolean; state: string; record: { checks: Array<{ answer: string; name: string; tone: string; count?: number | null; isDeciding?: boolean | null }>; reason: string; test: number; changedFiles?: string[] | null; comparedWithTest?: number | null; drawnLines?: Array<{ kind: string; number: number; text: string }> | null; drawnStoryPastRetention?: boolean | null; obstacles?: Array<{ cause: string; name?: string | null }> | null; reachedThrough?: string[] | null; wholeTestFile?: string | null; wholeTestReason?: string | null } | null }> } | null }`, `{ call: 'getBuildReview'; with: { buildIndex: number }; answer: ApiError | { stories: Array<{ name: string; comments: Array<{ id: string; message: string; author: string | null; createdAt: string; updatedAt: string | null; buildIndex: number }>; pictures: Array<{ device: { id: string; osVersion: string; osTheme: string; osLocale: string; osFontScale: string }; status: string; snapshotUrl: string | null; baselineUrl: string | null; comparisonUrl: string | null }> }> } | null }`, `{ call: 'getNewestBuild'; with: { branchName?: string }; answer: ApiError | { buildIndex: number | null; olderBuildsNotSearched: boolean } | null }`, `{ call: 'createProject'; with: { teamId: string; name: string }; answer: ApiError | { name: string; index: number; projectToken?: string } }`, `{ call: 'createTeam'; with: { name: string }; answer: ApiError | { id: string; name: string } }`, `{ call: 'listTeams'; with: Record<string, never>; answer: ApiError | { teams: Array<{ id: string; name: string; projectCount: number; role: string | null; featureFlags?: { scenes?: boolean; agentSkills?: boolean } }> } }`, `{ call: 'listTeamsWebApps'; with: Record<string, never>; answer: ApiError | { teams: Array<{ id: string; featureFlags?: { webApps?: boolean } }> } }`, `{ call: 'whoAmI'; with: Record<string, never>; answer: ApiError | { name: string; email: string } }`, `{ call: 'listProjects'; with: { teamId: string }; answer: ApiError | { team: { name: string; id: string }; projects: Array<{ index: number; name: string; buildCount: number; mainBranch: string | null }> } }`, `{ call: 'openBuild'; with: { platforms: string[]; pushFacts?: PushFacts }; answer: ApiError | { buildIndex: number; url: string; captureDecision?: PosedCaptureDecision; hasCiToken?: boolean; buildTicket?: string } }`, `{ call: 'joinBuild'; with: { joinKey: string; platform: string; pushFacts?: PushFactsPlatform }; answer: ApiError | { buildIndex: number; waitingFor: string[]; startedRun?: StartedRun } }`, `{ call: 'asyncUpload'; with: { buildIndex: number; platform: string; pushFacts?: PushFactsPlatform }; answer: ApiError | { couldRunThisBuildRightNow: boolean; startedRun?: StartedRun } }`, `{ call: 'closeBuild'; with: { buildIndex: number; runError: string }; answer: ApiError | Record<string, never> }`, `{ call: 'getNextBuildInfo'; with: { platforms: string[] }; answer: ApiError | NextBuildInfoAnswer }`, `{ call: 'getStagedUploadUrls'; with: { platforms: string[] }; answer: ApiError | Record<string, never> }`, `{ call: 'checkStagedGate'; with: { platform: string; baseFingerprint: string }; answer: ApiError | StagedGateAnswer }`, `{ call: 'trackCliInit'; with: { event: string }; answer: ApiError | { sessionId: string } }`, `{ call: 'startCliLogin'; with: Record<string, never>; answer: ApiError | { loginId: string; authorizeUrl: string; expiresAt: string } }`, `{ call: 'pollCliLogin'; with: { loginId: string }; answer: ApiError | { status: 'pending' | 'cancelled' | 'expired' | 'used' } | { status: 'approved'; email: string; token: string } }`, `{ call: 'logOutCli'; with: Record<string, never>; answer: ApiError | Record<string, never> }`, `{ call: 'sendFeedback'; with: { kind: 'bug' | 'missing' | 'unclear' | 'other'; report: string }; answer: ApiError | { reference: string } }` or `{ call: 'tradeGitHubIdToken'; with: { repository: string; teamId: string }; answer: ApiError | { status: 'signed-in'; token: string } | { status: 'not-connected'; teamName: string } }`",
       path,
       problems
     );

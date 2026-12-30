@@ -28,6 +28,7 @@ import gradientString from 'gradient-string';
 import { COLOR } from '../constants';
 import {
   renderBuildViewHeader,
+  renderBuildViewNewest,
   renderBuildViewStatus,
   renderBuildViewTally,
   renderStoriesTable,
@@ -436,6 +437,14 @@ export function renderSegment(segment: TranscriptSegment): RenderedSegment {
       return {
         stream: 'stdout',
         prints: [[renderBuildViewHeader(segment.buildIndex, segment.runStatus)]],
+      };
+
+    case 'build-view-newest':
+      return {
+        stream: 'stdout',
+        prints: [
+          [renderBuildViewNewest(segment.buildIndex, segment.branch, segment.askedByBranch)],
+        ],
       };
 
     case 'build-view-tally':

@@ -45,6 +45,7 @@ import {
   emit,
   serverCalls,
   appBuilder,
+  makeProjectSherloFolder,
   whileShowing,
 } from '../../../seams';
 import handleClientError from '../../shared/handleClientError';
@@ -100,6 +101,8 @@ export async function easRun({
 
   const profile = settings.easProfile ?? DEFAULT_EAS_PROFILE;
   refuseWithoutTheProfile(commandParams.projectRoot, profile);
+  // The record of an earlier command may have hidden the whole folder, the hand-over file too.
+  makeProjectSherloFolder(commandParams.projectRoot);
   refuseWhenEasLeavesTheHandOverOut(commandParams.projectRoot);
   const { token, projectIndex, teamId } = commandParams.credential;
 

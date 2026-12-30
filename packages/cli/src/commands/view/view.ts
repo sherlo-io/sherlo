@@ -8,31 +8,17 @@
  * exit-code contract, so watching a build somebody else opened is the same
  * experience - and the same exit codes - as watching your own.
  *
+ * Without a number it looks at the newest test of the project, or with
+ * `--branch <name>` the newest on that branch: one more read first
+ * (./readNewestBuild) names it. The pick is made once: with `--wait` it waits for
+ * that test, not for one pushed later, and with none to pick it refuses at once.
+ *
  * AUTH AND CONFIG ARE RESOLVED EXACTLY AS `sherlo test` RESOLVES THEM: the same
  * `getValidatedCommandParams`, the same config file, the same token rules. One
  * consequence rides along and is worth stating rather than discovering - that
  * path also validates the config's `devices` list, so a project whose config is
  * broken in that way is refused here too. Sharing the road beats forking it: a
  * second token/config resolution is a second set of rules to keep in step.
- *
- * ------------------------------------------------------------------------
- * WHY THE BUILD IS AN ARGUMENT AND NOT A DEFAULT.
- *
- * `sherlo view` with no index should mean "the latest build", and `--branch
- * <name>` should mean "the newest build on that branch". NEITHER IS BUILT, and
- * not for want of trying: a project token authorizes exactly one build read -
- * `getBuildStatus`, which answers about the one index it is given. Nothing it
- * can reach names a project's latest build, and nothing indexes builds by
- * branch. The one operation that does carry a `nextBuildIndex` is
- * `getNextBuildInfo`, and it is not an option here: it is the mutation a run
- * calls when it is ABOUT TO UPLOAD - it mints presigned upload urls and is
- * refused outright for a team that may not start another test. A read-only
- * command built on it would fail for exactly the people most likely to be
- * looking at old builds instead of making new ones.
- *
- * So the command asks for the index and says why, rather than guessing one or
- * borrowing a write path to find it. When a read that names a project's latest
- * build exists, the default is a few lines here and no change anywhere else.
  */
 import {
   getAppBuildUrl,
@@ -51,7 +37,7 @@ import resolveConfigPath from '../shared/getValidatedCommandParams/getNormalized
 import getOptionsWithDefaults from '../shared/getValidatedCommandParams/getOptionsWithDefaults';
 import waitForBuildResult, { readBuildStatus, waitForTest } from '../test/waitForBuildResult';
 import { WEB_DEVICES } from '../test/webRun';
-import { JSON_OPTION } from '../../constants';
+import { BRANCH_OPTION, JSON_OPTION } from '../../constants';
 import parseWaitTimeout from '../shared/parseWaitTimeout';
 import {
   isAnyListIncomplete,
@@ -69,7 +55,8 @@ import { Options } from '../../types';
 import { refuseRejectedLogin } from '../shared';
 import { endAfterTheWait } from '../test/closeTheRun';
 import { THIS_COMMAND } from './constants';
-import { printBuildView, refuseBuildNotFound } from './printBuildView';
+import { printBuildView, refuseBuildNotFound, type NewestPick } from './printBuildView';
+import { readNewestBuild } from './readNewestBuild';
 
 async function view(
   buildArgument: string | undefined,
@@ -78,7 +65,8 @@ async function view(
   // `--json` prints the record and nothing else, so no logo even in a terminal.
   if (passedOptions[JSON_OPTION] !== true) printTheLogoInATerminal();
 
-  const buildIndex = resolveBuildIndex(buildArgument);
+  const branch = passedOptions[BRANCH_OPTION];
+  const givenIndex = resolveBuildIndex(buildArgument, branch);
 
   // A web project's config names no devices, exactly as on `sherlo test` (../test/webRun).
   const { projectRoot, config } = getOptionsWithDefaults(passedOptions);
@@ -95,6 +83,9 @@ async function view(
   // the config's `projectId` - both resolved before any request (getValidatedCommandParams).
   const { token, projectIndex, teamId } = commandParams.credential;
   const fromSavedLogin = isSavedLoginCredential(commandParams.credential);
+
+  const buildIndex =
+    givenIndex ?? (await readNewestBuild({ token, fromSavedLogin, projectIndex, teamId, branch }));
 
   reporting.setTag('build_index', String(buildIndex));
 
@@ -134,6 +125,14 @@ async function view(
 
   const printJson = passedOptions[JSON_OPTION] === true;
 
+  const newest: NewestPick | undefined =
+    givenIndex === undefined
+      ? {
+          branch: branch ?? build?.gitInfo?.branchName ?? null,
+          askedByBranch: branch !== undefined,
+        }
+      : undefined;
+
   // `--json --wait` waits, then prints the record - and only the record - on stdout, the way
   // `eas build --json --wait` does: a script reads a test back with one command.
   if (commandParams.wait && printJson) {
@@ -155,7 +154,7 @@ async function view(
     if (lastRead) {
       const record = await readForTheRecord({ token, buildIndex, projectIndex, teamId }, lastRead);
       storiesOfDiffScope = record.storiesOfDiffScope;
-      printBuildView({ build: lastRead, buildIndex, url, printJson: true, ...record });
+      printBuildView({ build: lastRead, buildIndex, url, printJson: true, newest, ...record });
     }
 
     // The exit code is the wait's, exactly as on `--wait` alone - or an error when a list of
@@ -179,6 +178,7 @@ async function view(
     // No header names a `runStatus` when the eager read above missed - there
     // is none to name yet. The loop's own "build not found, retrying..." line
     // says exactly that until the build appears.
+    if (newest) emit({ kind: 'build-view-newest', buildIndex, ...newest });
     if (build) {
       emit({ kind: 'build-view-header', buildIndex, runStatus: build.runStatus });
     }
@@ -215,7 +215,7 @@ async function view(
   const record = printJson
     ? await readForTheRecord({ token, buildIndex, projectIndex, teamId }, build)
     : undefined;
-  printBuildView({ build, buildIndex, url, printJson, ...record });
+  printBuildView({ build, buildIndex, url, printJson, newest, ...record });
 
   if (record && isAnyListIncomplete(record.storiesOfDiffScope)) process.exitCode = EXIT_ERROR;
 }
@@ -261,18 +261,20 @@ async function printWhatEndedWithoutAPicture(test: {
 }
 
 /**
- * The build to look at, or a refusal that says what to pass and why there is no
- * default - see this file's header for the read that does not exist.
+ * The number that was given, or `undefined` for the newest test. A number names one test, so it
+ * is refused beside `--branch`, which picks one.
  */
-function resolveBuildIndex(buildArgument: string | undefined): number {
-  if (buildArgument === undefined) {
-    throwError({
-      message:
-        '`npx sherlo view` needs the build to look at, e.g. `npx sherlo view 7`.\n' +
-        '  A build index is the `b=` value of its URL, which `npx sherlo test` prints when it\n' +
-        '  opens a build. Looking one up by "latest" or by branch is not something this\n' +
-        '  command can do yet.',
-    });
+function resolveBuildIndex(
+  buildArgument: string | undefined,
+  branch: string | undefined
+): number | undefined {
+  if (branch === '') {
+    throwError({ message: '`--branch` needs the name of a branch, e.g. `--branch main`.' });
+  }
+  if (buildArgument === undefined) return undefined;
+
+  if (branch !== undefined) {
+    throwError({ message: "Give either a test's number or `--branch`, not both." });
   }
 
   const buildIndex = Number(buildArgument);

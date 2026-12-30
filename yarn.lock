@@ -3274,6 +3274,16 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@sherlo/scenes@workspace:packages/scenes":
+  version: 0.0.0-use.local
+  resolution: "@sherlo/scenes@workspace:packages/scenes"
+  dependencies:
+    "@sherlo-io/time-limits": "npm:^1.4.0"
+    typescript: "npm:7.0.2"
+    vitest: "npm:^5.0.4"
+  languageName: unknown
+  linkType: soft
+
 "@sherlo/sdk-client@portal:../../sherlo-lib/extracted/@sherlo/sdk-client::locator=sherlo%40workspace%3Apackages%2Fcli":
   version: 0.0.0-use.local
   resolution: "@sherlo/sdk-client@portal:../../sherlo-lib/extracted/@sherlo/sdk-client::locator=sherlo%40workspace%3Apackages%2Fcli"
@@ -3302,8 +3312,10 @@ __metadata:
   dependencies:
     "@sherlo-io/time-limits": "npm:^1.4.0"
     "@types/node": "npm:^16.11.7"
+    "@types/pngjs": "npm:^6.0.5"
     fast-glob: "npm:^3.3.3"
     playwright-core: "npm:1.58.2"
+    pngjs: "npm:^7.0.0"
     tsx: "npm:^4.20.0"
     typescript: "npm:7.0.2"
     vitest: "npm:^5.0.4"

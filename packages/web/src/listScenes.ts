@@ -1,7 +1,8 @@
 // The scenes files of a project, and the id each of their scenes goes by.
-import { existsSync } from 'node:fs';
-import { basename, join } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { existsSync, realpathSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { basename, join, sep } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import fastGlob from 'fast-glob';
 import { tsImport } from 'tsx/esm/api';
 import type { Scene } from './scenes.js';
@@ -32,7 +33,8 @@ export const sceneId = ({ idStart }: ScenesFile, name: string): string =>
  * share it put as many of their folders in front as tell them apart.
  */
 export async function scenesFiles(cwd: string): Promise<ScenesFile[]> {
-  const files = await fastGlob('**/*.scenes.ts', {
+  // With `dot` off, `.sherlo` is entered only where it is named.
+  const files = await fastGlob(['**/*.scenes.ts', '**/.sherlo/scenes/**/*.scenes.ts'], {
     cwd,
     ignore: ['**/node_modules/**', '**/dist/**'],
     dot: false,
@@ -60,14 +62,42 @@ export async function scenesFiles(cwd: string): Promise<ScenesFile[]> {
   });
 }
 
-/** The scenes a file default-exports; none when it exports no scenes. */
-export async function loadScenes(cwd: string, file: string): Promise<Record<string, Scene>> {
+const { cache } = createRequire(import.meta.url);
+const isInstalled = (path: string): boolean => path.split(sep).includes('node_modules');
+
+/** The project's own modules that Node keeps: in a project that is not ESM, each it has loaded. */
+function keptModules(cwd: string): string[] {
+  // Node knows a module by its real path.
+  const folder = realpathSync(cwd) + sep;
+  return Object.keys(cache).filter(
+    (path) => path.startsWith(folder) && !isInstalled(path.slice(folder.length))
+  );
+}
+
+/**
+ * The scenes a file default-exports, as the files are now; none when it exports no scenes. The
+ * project's files they were loaded from are added to `sources`.
+ */
+export async function loadScenes(
+  cwd: string,
+  file: string,
+  sources = new Set<string>()
+): Promise<Record<string, Scene>> {
   const tsconfig = join(cwd, 'tsconfig.json');
   try {
+    for (const path of keptModules(cwd)) delete cache[path];
     const loaded = await tsImport(pathToFileURL(join(cwd, file)).href, {
       parentURL: import.meta.url,
+      onImport: (url) => {
+        const path = url.startsWith('file:') && fileURLToPath(url);
+        if (path && !isInstalled(path)) sources.add(path);
+      },
       ...(existsSync(tsconfig) && { tsconfig }),
     });
+    // The last imports are told a turn later.
+    await new Promise((done) => setImmediate(done));
+    // tsx keeps a module under its path and a query.
+    for (const path of keptModules(cwd)) sources.add(path.split('?')[0]);
     // A project that is not ESM has its default export one level further down.
     return (loaded.default?.default ?? loaded.default)?.scenes ?? {};
   } catch (thrown) {

@@ -1,7 +1,16 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { afterAll, beforeAll, expect, it } from 'vitest';
-import { closeBrowser, launchBrowser, openScreen } from '../webScreen.js';
+import { type BrowserContext, chromium, type Page } from 'playwright-core';
+import { PNG } from 'pngjs';
+import { afterAll, beforeAll, expect, it, vi } from 'vitest';
+import { pageScreen } from '../pageScreen.js';
+import {
+  closeBrowser,
+  hostAndPort,
+  launchBrowser,
+  launchWindow,
+  openScreen,
+} from '../webScreen.js';
 
 /** What a server was asked, as "METHOD /path". */
 const asked: string[] = [];
@@ -60,6 +69,87 @@ async function run(code: string): Promise<{ asked: string[]; fault?: string }> {
     await screen.close();
   }
 }
+
+it('draws a window a person watches as it draws a picture', async () => {
+  const launch = vi.spyOn(chromium, 'launch').mockResolvedValue({} as never);
+  try {
+    await launchWindow(true);
+    expect(launch.mock.calls[0][0]!.args).toContain('--disable-partial-raster');
+  } finally {
+    launch.mockRestore();
+  }
+});
+
+it('names the port of an address in full, so that a proxy leaves no other port alone', async () => {
+  expect(
+    ['http://app.test/a', 'https://app.test', 'wss://app.test', 'ws://[::1]:3000'].map(hostAndPort)
+  ).toEqual(['app.test:80', 'app.test:443', 'app.test:443', '[::1]:3000']);
+
+  const newContext = vi.fn().mockRejectedValue(new Error('enough'));
+  await expect(openScreen({ newContext } as never, 'http://localhost')).rejects.toThrow('enough');
+  expect(newContext.mock.calls[0][0].proxy.bypass).toBe('<-loopback>,localhost:80');
+});
+
+it('waits for a picture that comes to rest late, and says what still changes in one that never does', async () => {
+  script = `
+    const box = document.body.appendChild(document.createElement('div'));
+    box.style.cssText = 'position: fixed; left: 40px; top: 30px; width: 20px; height: 10px';
+    let shade = 0;
+    window.changing = setInterval(() => {
+      box.style.background = 'rgb(' + (shade = (shade + 1) % 256) + ', 0, 0)';
+    }, 5);
+    window.stop = () => clearInterval(window.changing);`;
+  const screen = await openScreen(await launchBrowser(), app);
+  try {
+    await screen.load();
+    await expect.poll(() => screen.words()).toEqual(['done']);
+    await expect(screen.capture(Date.now())).rejects.toThrow(
+      /^The screen does not come to rest: 200 pixels still change, by up to \d+ of 255, within 20x10 at 40,30$/
+    );
+  } finally {
+    await screen.close();
+  }
+
+  script += 'setTimeout(window.stop, 1_500);';
+  const late = await openScreen(await launchBrowser(), app);
+  try {
+    await late.load();
+    await expect.poll(() => late.words()).toEqual(['done']);
+    expect((await late.capture()).words).toEqual(['done']);
+  } finally {
+    await late.close();
+  }
+});
+
+it('says what still changes while there is time to, when each picture is slow', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  try {
+    const mainFrame = { evaluate: async () => {} };
+    let shade = 0;
+    const page = {
+      frames: () => [mainFrame],
+      mainFrame: () => mainFrame,
+      screenshot: async () => {
+        vi.advanceTimersByTime(4_000);
+        const picture = new PNG({ width: 1, height: 1 });
+        picture.data.fill((shade += 1));
+        return PNG.sync.write(picture);
+      },
+    };
+    const context = { on() {}, setDefaultTimeout() {}, setDefaultNavigationTimeout() {} };
+    const screen = pageScreen(context as unknown as BrowserContext, () => page as unknown as Page, {
+      address: app,
+      fullPage: false,
+      check: () => {},
+    });
+    const endBy = Date.now() + 14_000;
+    await expect(screen.capture(endBy)).rejects.toThrow('does not come to rest');
+    // Three pictures: a fourth would end after the scene is cut off.
+    expect(endBy - Date.now()).toBe(2_000);
+  } finally {
+    vi.useRealTimers();
+  }
+});
 
 it('lets the page read from its own address', async () => {
   expect(await run(`await fetch('/items'); await fetch('/items', { method: 'HEAD' })`)).toEqual({

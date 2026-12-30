@@ -15,7 +15,6 @@ import {
   capture,
   coverage,
   open,
-  preview,
   suggest,
   test,
   view,
@@ -27,6 +26,7 @@ import {
   decideScenesBeforeCommands,
   openSceneOptions,
   SCENE_OPTION_DEFINITION,
+  scenesOrWebAppsConfirmed,
   refuseBinaryPathFlags,
   refuseTokenFlag,
   refuseUnknownPlatformFlag,
@@ -80,9 +80,9 @@ import {
   TOKEN_OPTION,
   VERBOSE_OPTION,
   VIEW_COMMAND,
+  BRANCH_OPTION,
   OPEN_COMMAND,
   CAPTURE_COMMAND,
-  PREVIEW_COMMAND,
   SUGGEST_COMMAND,
   ALL_OPTION,
   FACTS_OPTION,
@@ -90,6 +90,7 @@ import {
   JSON_OPTION,
   LOGS_OPTION,
   PROPS_OPTION,
+  SCENE_OPTION,
   STORY_OPTION,
   PORT_OPTION,
   TIMEOUT_OPTION,
@@ -136,7 +137,6 @@ async function start(addMoreCommands: (program: Command) => void = () => {}) {
     addCaptureCommand(program);
     addCoverageCommand(program);
     addSuggestCommand(program);
-    addPreviewCommand(program);
     addMoreCommands(program);
 
     if (process.argv.length === 2) {
@@ -198,25 +198,32 @@ const COMMAND_DESCRIPTION = {
   [VIEW_COMMAND]:
     'Look at a build without touching it: its run status, its review tally, the same\n' +
     '  status sentence the GitHub check posts, and its link. Opens nothing and uploads\n' +
-    `  nothing. \`--${WAIT_OPTION}\` blocks until the build is terminal and exits under the\n` +
+    '  nothing. Without a build number it reads the newest test of the project, or of\n' +
+    `  one branch with \`--${BRANCH_OPTION}\`. \`--${WAIT_OPTION}\` blocks until the build is terminal and exits under the\n` +
     `  same contract as \`test --${WAIT_OPTION}\`; without it the exit code is 0 whatever the\n` +
     '  build says.',
-  [OPEN_COMMAND]:
-    'Put the app you are running on one named Storybook story.\n' +
-    '  Talks to your own bundler, never to Sherlo: no token, no upload, nothing leaves\n' +
-    `  the machine. \`--${WAIT_OPTION}\` holds until the app reports the story on screen.\n` +
-    '  Exit 0 when the story is showing, 1 when it is not.',
+  // Asked when the command is added: by then it is decided whether scenes are on.
+  get [OPEN_COMMAND]() {
+    const naming = scenesOrWebAppsConfirmed()
+      ? `  With \`--${STORY_OPTION}\` or \`--${SCENE_OPTION}\` it puts the app you are running on that\n` +
+        '  story or scene (a scene of a web app opens in a browser window), and\n'
+      : `  With \`--${STORY_OPTION}\` it puts the app you are running on that story, and\n`;
+    return (
+      'Open the page of the captures kept on this computer, or show your app on one of them.\n' +
+      '  Nothing leaves the machine: no token, no upload. Alone, it serves the page and keeps\n' +
+      `  it up to date; \`--${JSON_OPTION}\` prints the same facts once as data ` +
+      'and opens nothing.\n' +
+      naming +
+      `  \`--${WAIT_OPTION}\` holds until the app reports it on screen. Exit 0 when what was\n` +
+      '  named is showing, 1 when it is not.'
+    );
+  },
   [CAPTURE_COMMAND]:
     'Record one story the way a Sherlo test run does, on the app you are running.\n' +
     '  Testing mode, the same stabilization, the same view tree - printed here, uploaded\n' +
     `  nowhere. \`--${JSON_OPTION}\` prints the whole record for a program to read, which\n` +
     `  includes Sherlo's log from the app; \`--${LOGS_OPTION}\` prints that log on the screen too.\n` +
     '  Exit 0 when a record came back, 1 when it did not.',
-  [PREVIEW_COMMAND]:
-    'Open the review page over the captures kept on this computer, and keep it up to date.\n' +
-    '  Serves the page from your machine: no login, no network, nothing leaves it.\n' +
-    `  \`--${JSON_OPTION}\` prints the same facts once as data for a program to read, and\n` +
-    '  opens nothing.',
   [SUGGEST_COMMAND]: SUGGEST_DESCRIPTION,
   [COVERAGE_COMMAND]:
     'List the components no story draws, the most imported first.\n' +
@@ -385,14 +392,22 @@ const OPTION_DEFINITION: Record<string, [string, string]> = {
   ],
 };
 
-// `sherlo open` is one of the two commands that never leave the machine: no token, no project
-// folder, no backend. Its whole world is the bundler's letterbox (../seams/letterbox), and
-// `withTimeout: false` because a wait the caller asked for is not a hang.
+// `sherlo open` is one of the two commands that never leave the machine: no token, no backend. Its
+// world is the bundler's letterbox (../seams/letterbox) and, for the page, the captures kept in the
+// project folder. `withTimeout: false` because a wait the caller asked for is not a hang, and the
+// page is served until the person stops it.
 function addOpenCommand(program: Command) {
   addCommand({
     program,
     command: OPEN_COMMAND,
-    options: [STORY_OPTION, ...openSceneOptions(), WAIT_OPTION, TIMEOUT_OPTION, PORT_OPTION],
+    options: [
+      STORY_OPTION,
+      ...openSceneOptions(),
+      WAIT_OPTION,
+      TIMEOUT_OPTION,
+      PORT_OPTION,
+      JSON_OPTION,
+    ],
     action: open,
     withTimeout: false,
   });
@@ -406,18 +421,6 @@ function addCaptureCommand(program: Command) {
     command: CAPTURE_COMMAND,
     options: captureCommandOptions(),
     action: capture,
-    withTimeout: false,
-  });
-}
-
-// Reads only the captures kept in the project folder (../seams/localCaptures) and serves them to
-// the person's own browser; `withTimeout: false` because it runs until the person stops it.
-function addPreviewCommand(program: Command) {
-  addCommand({
-    program,
-    command: PREVIEW_COMMAND,
-    options: [JSON_OPTION],
-    action: preview,
     withTimeout: false,
   });
 }
@@ -560,9 +563,8 @@ function addBuildCommand(program: Command) {
 /**
  * `sherlo view [build]` takes its build as a POSITIONAL argument, so it is
  * registered by hand rather than through `addCommand` - which only knows how to
- * wire options. The argument is OPTIONAL at the parser so the command can refuse
- * in its own words, with the reason there is no default yet (see
- * ./commands/view); commander's bare "missing required argument" would say less.
+ * wire options. The argument is optional: without it the command reads the newest
+ * test (see ./commands/view).
  */
 function addViewCommand(program: Command) {
   const commandInstance = program
@@ -570,6 +572,11 @@ function addViewCommand(program: Command) {
     .description(COMMAND_DESCRIPTION[VIEW_COMMAND]);
 
   addOptionsToCommand(commandInstance, [CONFIG_OPTION, PROJECT_ROOT_OPTION, WAIT_OPTION]);
+
+  commandInstance.option(
+    `--${BRANCH_OPTION} <name>`,
+    'Look at the newest test on this branch; give it instead of a build number'
+  );
 
   // Its own help: unlike a test, a view does not size the wait by pictures, so it waits 45 minutes.
   commandInstance.option(

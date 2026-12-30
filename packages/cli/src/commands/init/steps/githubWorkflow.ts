@@ -155,8 +155,20 @@ function sherloStepFolders(text: string): string[] {
   return folders;
 }
 
+/** The package manager as the workflow knows it, for the project whose lock file is in `folder`. */
+export async function workflowPackageManager(folder: string) {
+  // The agent, not the name: Yarn 1 and Yarn 2+ install with different words.
+  const agent = await detectPackageManager(folder);
+  // A DENO APP GETS NPM'S WORKFLOW: setup writes no workflow of Deno's own, and the one it writes
+  // installs the app's packages with npm.
+  return agent === 'pnpm@6' ? 'pnpm' : agent === 'deno' ? 'npm' : agent;
+}
+
 /** Answers whether the project has Sherlo's workflow now, which the next steps name. */
-async function githubWorkflow(place: GithubWorkflowPlace): Promise<{ hasWorkflow: boolean }> {
+async function githubWorkflow(
+  place: GithubWorkflowPlace,
+  web?: { buildSite: boolean }
+): Promise<{ hasWorkflow: boolean }> {
   if (place === null) {
     printWhyNoWorkflow();
     return { hasWorkflow: false };
@@ -191,11 +203,7 @@ async function githubWorkflow(place: GithubWorkflowPlace): Promise<{ hasWorkflow
     return { hasWorkflow: false };
   }
 
-  // The agent, not the name: Yarn 1 and Yarn 2+ install with different words.
-  const agent = await detectPackageManager(workspaceRoot);
-  // A DENO APP GETS NPM'S WORKFLOW: setup writes no workflow of Deno's own, and the one it writes
-  // installs the app's packages with npm.
-  const packageManager = agent === 'pnpm@6' ? 'pnpm' : agent === 'deno' ? 'npm' : agent;
+  const packageManager = await workflowPackageManager(workspaceRoot);
 
   // The package manager's version comes from package.json's `packageManager` field, which the
   // workflow's own steps read. Only a pnpm app without that field has the developer's own version
@@ -215,6 +223,7 @@ async function githubWorkflow(place: GithubWorkflowPlace): Promise<{ hasWorkflow
         installFolder: path.relative(repositoryRoot, workspaceRoot),
         appFolder,
         node: readNodeSetup({ appRoot: projectRoot, workspaceRoot, repositoryRoot }),
+        web,
       })
     );
   } catch (error) {

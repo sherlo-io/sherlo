@@ -1,15 +1,17 @@
 /**
- * `sherlo open --story <id>` - put the running app on one named story.
+ * `sherlo open` - the page of the kept captures (./openPage). `--scene <id>` opens one scene live,
+ * and `--story <id>` puts the running app on one named story.
  *
- * The whole road is ../../seams/letterbox: the address Sherlo adds to the bundler, which the SDK
- * inside a running app is listening on. Nothing here talks to Sherlo's backend, reads the project
- * folder or needs a token - this command never leaves the developer's own machine.
+ * A story's whole road is ../../seams/letterbox: the address Sherlo adds to the bundler, which the
+ * SDK inside a running app is listening on. Nothing here talks to Sherlo's backend, reads the
+ * project folder or needs a token - this command never leaves the developer's own machine.
  *
  * EVERY ENDING IS A NAMED ONE, because an agent is a first-class caller: it reads the first line
  * and acts on it, and "something went wrong" is not something to act on. The exit code separates
  * the two kinds of ending a caller cares about - the story is on screen, or it is not.
  */
 import {
+  JSON_OPTION,
   PORT_OPTION,
   SCENE_OPTION,
   STORY_OPTION,
@@ -26,19 +28,18 @@ import {
   holdTheCleanDevice,
   endOnNotDebuggable,
   isTarget,
+  isWebOnlyProject,
   prepareCleanDevice,
+  getCwd,
+  webPackageOf,
+  refuseWebAppOffTheBrowserRoad,
   type OpenStoryResult,
   type OpenSceneResult,
 } from '../../seams';
 import type { OpenedStory, OpenedScene } from '../../render';
-
-export type OpenOptions = {
-  [STORY_OPTION]?: string;
-  [SCENE_OPTION]?: string;
-  [WAIT_OPTION]?: boolean;
-  [PORT_OPTION]?: string;
-  [TIMEOUT_OPTION]?: string;
-};
+import type { OpenOptions } from './openOptions';
+import openPage from './openPage';
+import { openWeb } from './openWeb';
 
 /** How long `--wait` waits before it says the app never reported the story. */
 const DEFAULT_TIMEOUT_SECONDS = 30;
@@ -50,23 +51,35 @@ async function open(passedOptions: OpenOptions): Promise<void> {
   if (sceneId && storyId) {
     throwError({ message: sceneWithStoryRefusal('open') });
   }
-  if (sceneId) return openScene(sceneId, passedOptions);
-
-  if (!storyId) {
+  // With nothing named to open, the page of the captures.
+  if (!sceneId && !storyId) return openPage(passedOptions);
+  if (passedOptions[JSON_OPTION]) {
     throwError({
-      message:
-        `\`npx sherlo open\` needs the story to open: \`--${STORY_OPTION} <id>\`.\n` +
-        '\n' +
-        '  A story id is what Storybook calls it, e.g. `foundation-typography--scales`.',
+      message: `\`--${JSON_OPTION}\` goes with \`npx sherlo open\` alone, with no story or scene.`,
     });
   }
 
+  if (sceneId || isWebOnlyProject(getCwd())) {
+    // A web project opens its scene in a browser window, and refuses a story (./openWeb).
+    const web = await webPackageOf(getCwd());
+    if (web) return openWeb(web, passedOptions);
+    refuseWebAppOffTheBrowserRoad(getCwd());
+  }
+  if (sceneId) return openScene(sceneId, passedOptions);
+
+  // With no scene, the page's return above leaves only a named story.
+  const namedStory = storyId as string;
   const port = readPort(passedOptions[PORT_OPTION]);
   const seconds = readTimeout(passedOptions[TIMEOUT_OPTION]);
   const wait = Boolean(passedOptions[WAIT_OPTION]);
 
-  const answer = await letterbox().openStory({ storyId, wait, port, timeoutSeconds: seconds });
-  const state = endingFor(answer, { storyId, port, wait, seconds });
+  const answer = await letterbox().openStory({
+    storyId: namedStory,
+    wait,
+    port,
+    timeoutSeconds: seconds,
+  });
+  const state = endingFor(answer, { storyId: namedStory, port, wait, seconds });
 
   emit({ kind: 'opened-story', state });
 

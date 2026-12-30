@@ -1,5 +1,5 @@
 /**
- * `sherlo view <n>`: which test it reads, what it prints of it and how it exits.
+ * `sherlo view [n]`: which test it reads, what it prints of it and how it exits.
  *
  * The command runs for real in a project of its own, against the faked outside world.
  */
@@ -42,19 +42,20 @@ function viewAndWait(options: Record<string, unknown> = {}) {
   return world.run(() => world.clock.passUntil(view('7', { wait: true, ...options } as never)));
 }
 
+/** `npx sherlo view --wait` with no number. */
+function viewNewestAndWait(options: Record<string, unknown>) {
+  world.clock.freeze('2026-01-15T12:00:00Z');
+  return world.run(() =>
+    world.clock.passUntil(view(undefined, { wait: true, ...options } as never))
+  );
+}
+
 const reads = () => world.service.requests('getBuildStatus');
 
 it('a bad or unknown test number is refused', async () => {
-  const rows: [string | undefined, string][] = [
-    [undefined, '`npx sherlo view` needs the build to look at'],
-    ...['abc', '0', '-3', '2.5', ''].map((argument): [string, string] => [
-      argument,
-      `\`${argument}\` is not a build index.`,
-    ]),
-  ];
-  for (const [argument, said] of rows) {
+  for (const argument of ['abc', '0', '-3', '2.5', '']) {
     const { error } = await runView(argument);
-    expect.soft(error?.message, String(argument)).toContain(said);
+    expect.soft(error?.message, argument).toContain(`\`${argument}\` is not a build index.`);
   }
   expect(reads()).toHaveLength(0);
 
@@ -68,6 +69,65 @@ it('a bad or unknown test number is refused', async () => {
   const refused = await runView('7');
   expect(refused.error?.message).toContain('Authentication failed');
   expect(refused.exitCode).not.toBe(0);
+});
+
+it('without a number the newest test is read and named', async () => {
+  world.service.answer('getNewestBuild', { buildIndex: 12, olderBuildsNotSearched: false });
+  world.service.answer('getBuildStatus', {
+    ...FINISHED,
+    gitInfo: { branchName: 'feature/a', commitHash: 'abc', isDirty: false },
+  });
+
+  const run = await runView(undefined);
+  expect(run.output).toContain('Newest test of the project: Test 12, on branch feature/a');
+  expect(run.output).toContain('b=12');
+  expect(reads()[0].variables).toMatchObject({ index: 12 });
+
+  const byBranch = await runView(undefined, { branch: 'feature/a', json: true });
+  expect(JSON.parse(byBranch.output)).toMatchObject({
+    buildIndex: 12,
+    newest: { branch: 'feature/a', url: expect.stringContaining('b=12') },
+  });
+  expect(world.service.requests('getNewestBuild')[1].variables).toMatchObject({
+    branchName: 'feature/a',
+  });
+
+  const waited = await viewNewestAndWait({ branch: 'feature/a' });
+  expect(waited.output).toContain('Newest test on branch feature/a: Test 12');
+  expect(waited.exitCode).toBe(0);
+});
+
+it('no test to pick, or a number beside --branch, is refused', async () => {
+  const both = await runView('7', { branch: 'main' });
+  expect(both.error?.message).toContain('not both');
+  expect(world.service.requests()).toHaveLength(0);
+
+  world.service.answer('getNewestBuild', { buildIndex: null, olderBuildsNotSearched: false });
+  const none = await runView(undefined, { branch: 'gone' });
+  expect(none.error?.message).toContain('This project has no test from branch `gone`.');
+  expect(none.exitCode).not.toBe(0);
+
+  world.service.answer('getNewestBuild', { buildIndex: null, olderBuildsNotSearched: true });
+  const tooOld = await runView(undefined, { branch: 'old' });
+  expect(tooOld.error?.message).toContain('older tests were not searched');
+  expect(reads()).toHaveLength(0);
+});
+
+it('a service without the lookup asks for the number', async () => {
+  const refusals = [
+    { errorType: '', message: "Validation error of type FieldUndefined: Field 'getNewestBuild'" },
+    { errorType: 'Unauthorized', message: 'no' },
+  ];
+  for (const refusal of refusals) {
+    world.service.refuse('getNewestBuild', refusal);
+    const { error } = await runView(undefined);
+    expect.soft(error?.message).toContain("Give the test's number");
+    expect.soft(error?.message).not.toContain('GraphQL');
+  }
+
+  // A bad token is still a bad token.
+  world.service.refuse('getBuildStatus', { errorType: 'Unauthorized', message: 'no' });
+  expect((await runView(undefined)).error?.message).toContain('Authentication failed');
 });
 
 it('a logged in user reads the project in the config', async () => {

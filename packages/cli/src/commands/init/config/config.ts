@@ -5,6 +5,7 @@
  * One Android phone, so the first test needs one build, on any machine: an iPhone needs a Mac.
  * An app whose lowest Android is above 13 gets an Android 14 phone instead.
  * A file that already names this project and has devices is left as it is.
+ * A web app's config gets no device: a run in a browser has two fixed ones (../../test/webRun).
  */
 import { DEFAULT_CONFIG_FILENAME } from '../../../constants';
 import { renderConfigLine } from '../../../render';
@@ -19,16 +20,21 @@ import writeConfig from './writeConfig';
 async function config({
   sessionId,
   projectId,
+  needsDevices = true,
 }: {
   sessionId: string | null;
   /** The team id, a slash and the project's number. */
   projectId: string;
+  /** False for a web app. */
+  needsDevices?: boolean;
 }): Promise<void> {
   try {
     const existingConfig: InvalidatedConfig | null = hasConfigFile() ? await readConfig() : null;
     const hasDevices = Array.isArray(existingConfig?.devices) && existingConfig!.devices.length > 0;
 
-    if (existingConfig && existingConfig.projectId === projectId && hasDevices) {
+    const getsDefaultDevices = needsDevices && !hasDevices;
+
+    if (existingConfig && existingConfig.projectId === projectId && !getsDefaultDevices) {
       // No project id: the team and project lines above already name them.
       printLines([
         renderConfigLine({
@@ -41,11 +47,10 @@ async function config({
       return;
     }
 
-    const defaultDevices = hasDevices ? [] : await defaultDevicesFor();
     const newConfig = {
       ...existingConfig,
       projectId,
-      devices: hasDevices ? existingConfig!.devices : defaultDevices,
+      ...(getsDefaultDevices && { devices: await defaultDevicesFor() }),
     };
     await writeConfig(newConfig).catch((error: unknown) =>
       refuseFileAccess({

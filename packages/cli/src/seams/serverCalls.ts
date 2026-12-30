@@ -31,6 +31,9 @@ import {
   fetchBuildReview,
   type BuildReview,
   type BuildReviewVariables,
+  fetchNewestBuild,
+  type NewestBuild,
+  type NewestBuildVariables,
   authTokenFor,
   errorOfScriptedType,
   errorTypesOfClientError,
@@ -111,6 +114,9 @@ export type ServerCalls = {
 
   /** What people said about one test's stories; `null` when the service does not know the test. */
   getBuildReview(request: BuildReviewVariables & { token: string }): Promise<BuildReview | null>;
+
+  /** The newest test of a project or of one branch; `null` from a service without the query. */
+  getNewestBuild(request: NewestBuildVariables & { token: string }): Promise<NewestBuild | null>;
 
   createProject(request: {
     name: string;
@@ -331,6 +337,9 @@ export const liveServerCalls: ServerCalls = {
 
   getBuildReview: ({ token, ...variables }) =>
     fetchBuildReview(getEndpointUrl(), authTokenFor(token), variables, SINGLE_READ_TIMEOUT_MS),
+
+  getNewestBuild: ({ token, ...variables }) =>
+    fetchNewestBuild(getEndpointUrl(), authTokenFor(token), variables, SINGLE_READ_TIMEOUT_MS),
 
   createProject: (request) => createProjectRequest(request),
   createTeam: (request) => createTeamRequest(request),
@@ -613,6 +622,12 @@ export type ScriptedCall =
       answer: BuildReview | null | ApiError;
     }
   | {
+      /** `null` answers as a service older than the query does. */
+      call: 'getNewestBuild';
+      with: { branchName?: string };
+      answer: NewestBuild | null | ApiError;
+    }
+  | {
       call: 'createProject';
       with: { teamId: string; name: string };
       /** `projectToken` is read and ignored: poses signed before the service stopped making one state it. */
@@ -641,6 +656,12 @@ export type ScriptedCall =
             }>;
           }
         | ApiError;
+    }
+  | {
+      /** Asked only for a project that lists `@sherlo/web`; a team with no `webApps` has it off. */
+      call: 'listTeamsWebApps';
+      with: Record<string, never>;
+      answer: { teams: Array<{ id: string; featureFlags?: { webApps?: boolean } }> } | ApiError;
     }
   | {
       /** Who the personal token belongs to: their name as they signed up with it, and their email. */
@@ -893,14 +914,17 @@ export function posedServerCalls(
     getBuildReview: async ({ buildIndex }) =>
       answerFor('getBuildReview', { buildIndex }) as BuildReview | null,
 
+    getNewestBuild: async ({ branchName }) =>
+      answerFor('getNewestBuild', { branchName }) as NewestBuild | null,
+
     createProject: async ({ name, teamId }) =>
       answerFor('createProject', { teamId, name }) as ProjectCreated,
 
     createTeam: async ({ name }) => answerFor('createTeam', { name }) as TeamCreated,
 
     listTeams: async () => answerFor('listTeams', {}) as TeamList,
-    // A pose states nothing about web apps: they are off, and no call is scripted for it.
-    listTeamsWebApps: async () => ({ teams: [] }),
+    // Asked only for a project that lists `@sherlo/web`.
+    listTeamsWebApps: async () => answerFor('listTeamsWebApps', {}) as TeamsWebApps,
 
     whoAmI: async () => answerFor('whoAmI', {}) as PersonOfToken,
 

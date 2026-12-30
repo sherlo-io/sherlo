@@ -1,6 +1,6 @@
 /**
- * `sherlo preview`: the review page over the captures kept in `.sherlo/captures/`, or the same
- * facts once, as plain data, with `--json`.
+ * `sherlo open` with nothing named to open: the review page over the captures kept in
+ * `.sherlo/captures/`, or the same facts once, as plain data, with `--json`.
  */
 import fs from 'fs';
 import path from 'path';
@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openOutsideWorld, type OutsideWorld } from '../../../__tests__/outsideWorld';
 import { type ProjectFiles } from '../../../__tests__/outsideWorld/project';
 import { installBrowser, installLocalServer, liveLocalServer } from '../../../seams';
-import preview from '..';
+import open from '..';
 
 let world: OutsideWorld;
 let undo: (() => void)[];
@@ -80,11 +80,11 @@ const PHONE = { deviceId: 'iphone.15.pro', os: 'iOS 17' };
 const EMULATOR = { local: true, model: 'pixel_xl', os: 'Android 12' };
 
 async function printedReport() {
-  const run = await world.run(() => preview({ json: true }));
+  const run = await world.run(() => open({ json: true }));
   return JSON.parse(run.output);
 }
 
-describe('sherlo preview', () => {
+describe('the page of `sherlo open`', () => {
   it('the report shows what each story and scene did', async () => {
     const root = world.project(
       captures([
@@ -243,11 +243,22 @@ describe('sherlo preview', () => {
     expect(world.service.requests()).toEqual([]);
   });
 
+  it('a flag that needs a scene or story is refused, and so is --json beside one', async () => {
+    world.project({});
+
+    for (const options of [{ wait: true }, { port: '8081' }, { timeout: '5' }]) {
+      const run = await world.run(() => open(options));
+      expect(run.error?.message).toContain('needs a story or a scene to open');
+    }
+    const named = await world.run(() => open({ json: true, story: 'a--b' }));
+    expect(named.error?.message).toContain('with no story or scene');
+  });
+
   it('a missing page is refused, naming --json', async () => {
     world.project(captures([{ record: scene('inbox'), screen: 'a' }]));
 
     // Run from its sources, this install holds no built review page.
-    const run = await world.run(() => preview({}));
+    const run = await world.run(() => open({}));
 
     expect(run.error?.message).toContain('--json');
     expect(run.output).not.toContain('http://');
@@ -286,7 +297,7 @@ describe('sherlo preview', () => {
       })
     );
 
-    const run = await world.run(() => preview({}));
+    const run = await world.run(() => open({}));
 
     const [{ address, report, pictures, later }] = seen;
     expect(report.summary.isLive).toBe(true);
@@ -299,7 +310,7 @@ describe('sherlo preview', () => {
     await expect(fetch(address)).rejects.toThrow();
 
     browserOpens = false;
-    const unopened = await world.run(() => preview({}));
+    const unopened = await world.run(() => open({}));
 
     expect(unopened.output).toContain(seen[1].address);
     expect(unopened.output).toContain('The browser did not open');

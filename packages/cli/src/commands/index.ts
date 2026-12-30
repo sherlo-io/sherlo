@@ -16,7 +16,6 @@ export { default as login } from './login';
 export { LOGOUT_COMMAND } from './logout/constants';
 export { default as logout } from './logout';
 export { default as open } from './open';
-export { default as preview } from './preview';
 export { default as projectCreate } from './projectCreate';
 export { default as projectList } from './projectList';
 export { hideTokens, recordLastCommand } from './shared/lastCommandRecord';
@@ -29,6 +28,7 @@ export {
   decideScenesBeforeCommands,
   openSceneOptions,
   SCENE_OPTION_DEFINITION,
+  scenesOrWebAppsConfirmed,
 } from './shared/sceneOptions';
 export { default as suggest } from './suggest';
 export { default as teamCreate } from './teamCreate';

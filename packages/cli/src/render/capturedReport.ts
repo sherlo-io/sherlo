@@ -1,5 +1,5 @@
 /**
- * WHAT `sherlo preview` PRINTS WHILE IT SERVES THE REVIEW PAGE.
+ * WHAT `sherlo open` PRINTS WHILE IT SERVES THE REVIEW PAGE.
  *
  * The address comes first, because it is what the person opens when the browser did not come up;
  * the counts are the page's own summary, said once at the start. The page keeps updating after
@@ -13,8 +13,12 @@ import chalk from 'chalk';
 /** The counts the page's summary shows. */
 type ReportCounts = { captured: number; notCaptured: number; changed: number };
 
-/** The address of the page, what is in it, and when it stops: by Ctrl+C when `watched`, else once the page opened. */
-export function renderPreview(address: string, counts: ReportCounts, watched: boolean): string[] {
+/** The page's address, what is in it, and when it stops: Ctrl+C when `watched`, else once opened. */
+export function renderCapturesPage(
+  address: string,
+  counts: ReportCounts,
+  watched: boolean
+): string[] {
   const total = counts.captured + counts.notCaptured;
   const what =
     total === 0
@@ -27,7 +31,7 @@ export function renderPreview(address: string, counts: ReportCounts, watched: bo
   return [`Your captures: ${chalk.cyan(address)}`, what, chalk.dim(stop), ''];
 }
 
-/** The line `sherlo preview` prints when the browser did not come up; the address is above it. */
+/** The line `sherlo open` prints when the browser did not come up; the address is above it. */
 export function renderReportBrowserNotOpened(): string[] {
   return [chalk.yellow('The browser did not open - open the address above yourself.'), ''];
 }
@@ -35,8 +39,8 @@ export function renderReportBrowserNotOpened(): string[] {
 /** The refusal when this CLI was built without the review page. */
 export function renderReportPageMissing(): string {
   return (
-    'This install of Sherlo has no review page, so `npx sherlo preview` cannot show your captures.\n' +
+    'This install of Sherlo has no review page, so `npx sherlo open` cannot show your captures.\n' +
     '\n' +
-    '  `npx sherlo preview --json` prints the same facts as plain data.'
+    '  `npx sherlo open --json` prints the same facts as plain data.'
   );
 }

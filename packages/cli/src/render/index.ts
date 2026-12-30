@@ -18,7 +18,7 @@ export { runStatusWord, type ViewJson } from './buildView';
 export * from './bundleBuildFailure';
 export { renderAllScenesSummary } from './capturedAllScenes';
 export {
-  renderPreview,
+  renderCapturesPage,
   renderReportBrowserNotOpened,
   renderReportPageMissing,
 } from './capturedReport';
@@ -58,7 +58,6 @@ export {
   renderFailedInitStepLine,
   renderInitStepLine,
   renderNoGithubWorkflowLine,
-  renderNothingToSetUp,
   renderPnpmSettingsLine,
   renderRunningInstallStep,
   renderSavedLoginRejected,
@@ -82,7 +81,7 @@ export * from './installOutput';
 export * from './lineAfterScene';
 export { renderLoginLink, renderLoginWaitingSpinner } from './login';
 export type { NoAppEnding, PortTheAppAsks } from './noAppLines';
-export type { OpenedScene } from './openedScene';
+export type { OpenedScene, LiveSceneNews } from './openedScene';
 export type { OpenedStory } from './openedStory';
 export { type ProjectCreated, renderProjectCreated } from './projectCreated';
 export type { ProjectList } from './projectList';

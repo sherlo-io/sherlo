@@ -27,11 +27,6 @@ export function renderSetupIntro(): string[] {
  */
 type StepOutcome = 'done' | 'already';
 
-/** A setup with no step for this project and team. */
-export function renderNothingToSetUp(): string[] {
-  return ['There is nothing to set up in this project.'];
-}
-
 /** The one line a finished step prints: a green tick, its name, and what it did. */
 export function renderStepLine({
   outcome,
