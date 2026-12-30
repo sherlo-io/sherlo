@@ -1,6 +1,7 @@
 // The scenes files of a project, and the id each of their scenes goes by.
-import { existsSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { existsSync, realpathSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { basename, join, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import fastGlob from 'fast-glob';
 import { tsImport } from 'tsx/esm/api';
@@ -60,10 +61,25 @@ export async function scenesFiles(cwd: string): Promise<ScenesFile[]> {
   });
 }
 
-/** The scenes a file default-exports; none when it exports no scenes. */
+/**
+ * Forgets the project's own modules, so that they load as their files are now: in a project that
+ * is not ESM, Node keeps every module it has loaded.
+ */
+function forgetModules(cwd: string): void {
+  const { cache } = createRequire(import.meta.url);
+  // Node knows a module by its real path.
+  const folder = realpathSync(cwd) + sep;
+  for (const path of Object.keys(cache)) {
+    if (!path.startsWith(folder)) continue;
+    if (!path.slice(folder.length).split(sep).includes('node_modules')) delete cache[path];
+  }
+}
+
+/** The scenes a file default-exports, as the files are now; none when it exports no scenes. */
 export async function loadScenes(cwd: string, file: string): Promise<Record<string, Scene>> {
   const tsconfig = join(cwd, 'tsconfig.json');
   try {
+    forgetModules(cwd);
     const loaded = await tsImport(pathToFileURL(join(cwd, file)).href, {
       parentURL: import.meta.url,
       ...(existsSync(tsconfig) && { tsconfig }),

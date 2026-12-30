@@ -17,17 +17,17 @@ const { version } = createRequire(import.meta.url)('playwright-core/package.json
 /** Names the version: another one installs another Chromium, and the capture would still find none. */
 const NOT_INSTALLED = `Chromium is not installed. Run: npx playwright-core@${version} install --only-shell chromium`;
 
+/** Signals are the command's to handle: it must stop its own parts before the process ends. */
+const NO_SIGNALS = { handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false };
+
 /** One for the whole process, until `closeBrowser`. */
 let launched: Promise<Browser> | undefined;
 
 export function launchBrowser(): Promise<Browser> {
-  // Signals are the capture's to handle: the given parts must stop before the process ends.
-  launched ??= chromium
-    .launch({ handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false })
-    .catch((thrown) => {
-      launched = undefined;
-      throw /Executable doesn't exist/.test(String(thrown)) ? new Error(NOT_INSTALLED) : thrown;
-    });
+  launched ??= chromium.launch(NO_SIGNALS).catch((thrown) => {
+    launched = undefined;
+    throw /Executable doesn't exist/.test(String(thrown)) ? new Error(NOT_INSTALLED) : thrown;
+  });
   return launched;
 }
 
@@ -41,6 +41,24 @@ export const deviceOf = (browser: Browser, target: WebTarget = 'desktop'): WebDe
     scale: deviceScaleFactor,
   };
 };
+
+/**
+ * A browser of its own with a window on the desktop (none when `headless`, for tests):
+ * Playwright's Chromium, or else the installed Google Chrome.
+ */
+export async function launchWindow(headless: boolean): Promise<Browser> {
+  const options = { ...NO_SIGNALS, headless, args: ['--window-size=1280,880'] };
+  try {
+    return await chromium.launch(options);
+  } catch (thrown) {
+    if (!/Executable doesn't exist/.test(String(thrown))) throw thrown;
+    return await chromium.launch({ ...options, channel: 'chrome' }).catch(() => {
+      throw new Error(
+        `No browser to open. Run: npx playwright-core@${version} install chromium (or install Google Chrome)`
+      );
+    });
+  }
+}
 
 export async function closeBrowser(): Promise<void> {
   const browser = launched;

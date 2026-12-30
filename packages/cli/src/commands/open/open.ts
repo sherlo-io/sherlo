@@ -26,11 +26,16 @@ import {
   holdTheCleanDevice,
   endOnNotDebuggable,
   isTarget,
+  isWebOnlyProject,
   prepareCleanDevice,
+  getCwd,
+  webPackageOf,
+  refuseWebAppOffTheBrowserRoad,
   type OpenStoryResult,
   type OpenSceneResult,
 } from '../../seams';
 import type { OpenedStory, OpenedScene } from '../../render';
+import { openWeb } from './openWeb';
 
 export type OpenOptions = {
   [STORY_OPTION]?: string;
@@ -49,6 +54,12 @@ async function open(passedOptions: OpenOptions): Promise<void> {
 
   if (sceneId && storyId) {
     throwError({ message: sceneWithStoryRefusal('open') });
+  }
+  if (sceneId || !storyId || isWebOnlyProject(getCwd())) {
+    // A web project opens its scene in a browser window, and is asked for one (./openWeb).
+    const web = await webPackageOf(getCwd());
+    if (web) return openWeb(web, passedOptions);
+    refuseWebAppOffTheBrowserRoad(getCwd());
   }
   if (sceneId) return openScene(sceneId, passedOptions);
 

@@ -4,14 +4,28 @@
  * Pure, like everything under ./. The scene is booted fresh, as `capture --scene` boots it, and
  * then stays on screen for development. The refusals are the story screens' own words
  * (./openedStory), and the unknown-scene refusal is the one `capture --scene` prints (./capturedScene).
+ *
+ * A web project's scene opens in a browser window instead, and each thing its page tells later is
+ * one more line.
  */
 import chalk from 'chalk';
 import { noSuchSceneLines, renderCapturedScene, route } from './capturedScene';
 import type { SceneEnding } from './capturedScene';
 import { renderOpenedStory } from './openedStory';
 
+/** What an open web scene tells after it opened, as `@sherlo/web` words it. */
+export type LiveSceneNews =
+  | { kind: 'shown' }
+  | { kind: 'gap'; message: string }
+  | { kind: 'problem'; message: string };
+
 /** How a run of `sherlo open --scene` ended, as the screen needs it. */
 export type OpenedScene =
+  /** No `address` when the scene opens a page of its own, which no other window can open. */
+  | { kind: 'opened-web-scene'; sceneId: string; address?: string }
+  /** The browser did not open on the scene; `message` is the web package's own reason. */
+  | { kind: 'web-scene-refused'; message: string }
+  | { kind: 'web-scene-news'; news: LiveSceneNews }
   | { kind: 'no-bundler'; port: number }
   | { kind: 'no-app'; port: number }
   | { kind: 'no-such-scene'; sceneId: string; known: string[] }
@@ -42,7 +56,33 @@ export function renderOpenedScene(state: OpenedScene): string[] {
         '',
       ];
 
+    case 'opened-web-scene':
+      return [
+        `${chalk.green('✔')}  ${chalk.bold(state.sceneId)} is open in the browser` +
+          (state.address ? ` at ${state.address}` : ''),
+        '',
+        chalk.dim('Edits show in the window. Close it, or press Ctrl-C, to end.'),
+        '',
+      ];
+
+    case 'web-scene-refused':
+      return [`${chalk.red('✖')}  ${state.message}`, ''];
+
+    case 'web-scene-news':
+      return [webNewsLine(state.news)];
+
     default:
       return renderCapturedScene(state);
+  }
+}
+
+function webNewsLine(news: LiveSceneNews): string {
+  switch (news.kind) {
+    case 'shown':
+      return chalk.dim('   drawn again');
+    case 'gap':
+      return `${chalk.yellow('◦')}  ${news.message}`;
+    case 'problem':
+      return `${chalk.red('✖')}  ${news.message}`;
   }
 }

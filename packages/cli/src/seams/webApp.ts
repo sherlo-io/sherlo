@@ -11,9 +11,19 @@ import path from 'path';
 import { pathToFileURL } from 'url';
 import { DEFAULT_CONFIG_FILENAME, REACT_NATIVE_PACKAGE_NAME } from '../constants';
 import { declaredDependencies, readProjectJson, throwError } from '../helpers';
+import type { LiveSceneNews } from '../render';
 import { decideWebAppsForProject } from './scenesFlag';
 
 const WEB_PACKAGE = '@sherlo/web';
+
+/**
+ * Installs or updates the web package. It is published under another name than the one it is
+ * imported by, and `dev` is the tag every publish moves (.github/workflows/release_to_dev.yml).
+ */
+export const INSTALL_WEB_PACKAGE_COMMAND = `npm install --save-dev ${WEB_PACKAGE}@npm:@sherlo-io/web@dev`;
+
+/** What is said to a team that has web apps off. */
+export const WEB_APPS_OFF_MESSAGE = "Web apps are not on for this project's team.";
 
 /** The browser a web scene was captured in. */
 export type WebDevice = {
@@ -40,6 +50,14 @@ export type WebRecord = Omit<WebCapture, 'device'> & {
   png?: string;
 };
 
+/**
+ * A scene held open in a browser window, or why none opened. It has no `address` when it opens a
+ * page of its own, which no other window can open.
+ */
+export type LiveScene =
+  | { kind: 'opened'; address?: string; closed: Promise<void>; close(): Promise<void> }
+  | { kind: 'no-such-scene' | 'cannot-open' | 'no-browser'; message: string };
+
 /** What `@sherlo/web` exports. */
 export type WebPackage = {
   listScenes(options: {
@@ -47,6 +65,13 @@ export type WebPackage = {
   }): Promise<{ id: string; file: string; screen: string; name: string }[]>;
   captureScene(options: { cwd: string; sceneId: string; pngPath: string }): Promise<WebCapture>;
   closeBrowser(): Promise<void>;
+  /** Absent from a version of the package made before `open --scene` took web projects. */
+  openLiveScene?(options: {
+    cwd: string;
+    sceneId: string;
+    tell(news: LiveSceneNews): void;
+    headless?: boolean;
+  }): Promise<LiveScene>;
   /** Every scene of the project, with the pages they open, as the two files a run uploads. */
   packScenes(options: {
     cwd: string;
@@ -65,13 +90,18 @@ export async function takesBrowserRoad(
   return decideWebAppsForProject(config?.projectId);
 }
 
+/** Whether the project in `root` lists `@sherlo/web` and no React Native. Its team is not asked. */
+export function isWebOnlyProject(root: string): boolean {
+  const dependencies = declaredDependencies(readProjectJson(root, 'package.json'));
+  return WEB_PACKAGE in dependencies && !(REACT_NATIVE_PACKAGE_NAME in dependencies);
+}
+
 /**
- * For a project that does not take the browser road: one that lists `@sherlo/web` and no React
- * Native ends here, or the native road would ask it for iOS and Android devices.
+ * For a project that does not take the browser road: a web-only one ends here, or the native road
+ * would ask it for iOS and Android devices.
  */
 export function refuseWebAppOffTheBrowserRoad(root: string): void {
-  const dependencies = declaredDependencies(readProjectJson(root, 'package.json'));
-  if (!(WEB_PACKAGE in dependencies) || REACT_NATIVE_PACKAGE_NAME in dependencies) return;
+  if (!isWebOnlyProject(root)) return;
 
   throwError({
     message:
@@ -89,7 +119,9 @@ export async function webPackageOf(root: string): Promise<WebPackage | undefined
     return (await import(pathToFileURL(entry).href)) as WebPackage;
   } catch (error) {
     return throwError({
-      message: `\`${WEB_PACKAGE}\` could not be loaded from this project: ${error.message}`,
+      message:
+        `\`${WEB_PACKAGE}\` could not be loaded from this project: ${error.message}\n\n` +
+        `If it is not installed, run:\n  \`${INSTALL_WEB_PACKAGE_COMMAND}\``,
     });
   }
 }

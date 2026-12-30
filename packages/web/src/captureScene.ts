@@ -26,7 +26,10 @@ export type WebCapture = {
 type Outcome = { capture: WebCapture; picture?: Buffer };
 
 /** Loads only the files whose ids can be the one asked for. */
-async function findScene(cwd: string, sceneId: string): Promise<FoundScene | { message: string }> {
+export async function findScene(
+  cwd: string,
+  sceneId: string
+): Promise<(FoundScene & { file: string }) | { message: string }> {
   let message = `No scene has the id "${sceneId}"`;
   for (const scenesFile of await scenesFiles(cwd)) {
     if (!sceneId.startsWith(`${scenesFile.idStart}--`)) continue;
@@ -35,7 +38,8 @@ async function findScene(cwd: string, sceneId: string): Promise<FoundScene | { m
         ([name]) => idOf(scenesFile, name) === sceneId
       );
       if (found) {
-        return { id: sceneId, screen: scenesFile.screen, name: found[0], scene: found[1] };
+        const { file, screen } = scenesFile;
+        return { id: sceneId, file, screen, name: found[0], scene: found[1] };
       }
     } catch (thrown) {
       message = messageOf(thrown);

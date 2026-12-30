@@ -21,7 +21,7 @@ import type { Scene } from './scenes.js';
 
 const CONFIG = 'sherlo.config.json';
 /** Where the html pages of scenes are put in the site. */
-const PAGES = '__sherlo';
+export const PAGES = '__sherlo';
 const MOST_SCENES = 100;
 const MOST_PACKED = 100 * 1024 * 1024;
 const MOST_UNPACKED = 300 * 1024 * 1024;
@@ -35,12 +35,12 @@ async function isPacked(path: string): Promise<boolean> {
   return !(await lstat(path)).isSymbolicLink();
 }
 
-/** The site folder `sherlo.config.json` names; none when it names none. */
-async function configuredSite(cwd: string): Promise<string | undefined> {
+/** What `sherlo.config.json` says of the web project. */
+export async function webConfig(cwd: string): Promise<{ site?: string; devServer?: string }> {
   const text = await readFile(join(cwd, CONFIG), 'utf8').catch(() => undefined);
-  if (text === undefined) return undefined;
+  if (text === undefined) return {};
   try {
-    return JSON.parse(text).web?.site;
+    return JSON.parse(text).web ?? {};
   } catch (thrown) {
     throw new Error(`${CONFIG} is not JSON: ${messageOf(thrown)}`);
   }
@@ -52,7 +52,7 @@ async function copySite(
   folder: string,
   siteDir?: string
 ): Promise<string | undefined> {
-  const named = siteDir ?? (await configuredSite(cwd));
+  const named = siteDir ?? (await webConfig(cwd)).site;
   if (!named) {
     return `A scene opens a path: name the built site's folder as web.site in ${CONFIG}`;
   }

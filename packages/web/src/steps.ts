@@ -153,15 +153,25 @@ export const withoutTyped = (message: string, play: Step[]): string =>
   );
 
 /**
- * A loaded screen's play, then its ready rule, then its picture and words. A failure names its
- * step. `onPhase` says which of the two is under way; no ready rule waits past `endBy`.
+ * A loaded screen's play, then its ready rule, then `finish`. A failure names its step. `onPhase`
+ * says which of the two is under way; no ready rule waits past `endBy`; `beforeLastAct` runs just
+ * ahead of the last step that does something.
  */
-export async function playToPicture(
+export async function playScene<Seen>(
   screen: Screen,
   { play = [], ready }: { play?: Step[]; ready: string | ReadyRule },
-  onPhase: (phase: 'play' | 'ready') => void,
-  endBy = Infinity
-): Promise<{ picture: Buffer; words: string[] }> {
+  {
+    finish,
+    beforeLastAct,
+    onPhase,
+    endBy = Infinity,
+  }: {
+    finish: () => Promise<Seen>;
+    beforeLastAct?: () => Promise<void>;
+    onPhase?: (phase: 'play' | 'ready') => void;
+    endBy?: number;
+  }
+): Promise<Seen> {
   const capped = (value: string | ReadyRule): ReadyRule => {
     const rule = ruleOf(value);
     const left = Math.max(0, Math.ceil((endBy - Date.now()) / 1_000) * 1_000);
@@ -169,28 +179,44 @@ export async function playToPicture(
   };
   let during = '';
   try {
-    onPhase('play');
+    onPhase?.('play');
     // A step that only waits changes nothing, so the guard belongs to the last one that acts.
     const lastAct = play.findLastIndex((step) => !('ready' in step));
     for (const [index, step] of play.entries()) {
       during = `Step ${index + 1} of ${play.length} (${stepTitle(step)}): `;
       const next = 'ready' in step ? { ready: capped(step.ready) } : step;
       await perform(screen, next, async () => {
-        if (index === lastAct) await refuseHeld(screen, ready);
+        if (index === lastAct) await beforeLastAct?.();
       });
     }
 
-    onPhase('ready');
+    onPhase?.('ready');
     // A page fault can show only after the last step's own check, so a later failure names that step.
     if (during) during = `After ${during.charAt(0).toLowerCase()}${during.slice(1)}`;
     await waitReady(screen, capped(ready));
-    const seen = await screen.capture();
-    screen.check();
-    return seen;
+    return await finish();
   } catch (thrown) {
     throw new Error(`${during}${messageOf(thrown)}`);
   }
 }
+
+/** A scene played to its picture and words. */
+export const playToPicture = (
+  screen: Screen,
+  scene: { play?: Step[]; ready: string | ReadyRule },
+  onPhase: (phase: 'play' | 'ready') => void,
+  endBy?: number
+): Promise<{ picture: Buffer; words: string[] }> =>
+  playScene(screen, scene, {
+    onPhase,
+    endBy,
+    beforeLastAct: () => refuseHeld(screen, scene.ready),
+    finish: async () => {
+      const seen = await screen.capture();
+      screen.check();
+      return seen;
+    },
+  });
 
 /** A step as a failure names it. It never holds typed text. */
 export function stepTitle(step: Step): string {

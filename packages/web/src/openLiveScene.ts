@@ -1,0 +1,92 @@
+// One scene held open in a window while the UI is worked on, drawn again as its files change.
+import { resolve } from 'node:path';
+import type { Browser } from 'playwright-core';
+import { messageOf } from './givenParts.js';
+import { type Draft, draftScene, type Refusal, watchDraft } from './liveDraft.js';
+import { openWindow } from './liveWindow.js';
+import { oneAtATime } from './oneAtATime.js';
+import { launchWindow } from './webScreen.js';
+
+export type LiveSceneNews =
+  /** The page was drawn anew and its steps finished. */
+  | { kind: 'shown' }
+  /** Something the page asked for that no mock answers. */
+  | { kind: 'gap'; message: string }
+  | { kind: 'problem'; message: string };
+
+export type LiveScene =
+  | {
+      kind: 'opened';
+      /** None for a scene that opens a page of its own: no other window can open that one. */
+      address?: string;
+      /** Settles when the window is closed, the browser ends or `close` is called. */
+      closed: Promise<void>;
+      close(): Promise<void>;
+    }
+  | { kind: 'no-such-scene' | 'cannot-open' | 'no-browser'; message: string };
+
+export async function openLiveScene({
+  cwd,
+  sceneId,
+  tell,
+  headless = false,
+}: {
+  cwd: string;
+  sceneId: string;
+  tell(news: LiveSceneNews): void;
+  /** For tests only. */
+  headless?: boolean;
+}): Promise<LiveScene> {
+  const root = resolve(cwd);
+  let draft: Draft | undefined;
+  let refusal: Refusal | undefined;
+  let held: Awaited<ReturnType<typeof openWindow>> | undefined;
+
+  const remake = oneAtATime(async () => {
+    const made = await draftScene(root, sceneId);
+    if ('message' in made) {
+      // The last good page stays.
+      if (draft) tell({ kind: 'problem', message: made.message });
+      else refusal = made;
+      return;
+    }
+    // An equal page is not drawn again, which also ends a loop when making it writes files.
+    if (JSON.stringify(made) === JSON.stringify(draft)) return;
+    draft = made;
+    held?.show(made);
+  });
+  // Watched from before the first draft, so that no edit is lost.
+  const files = watchDraft(root, () => draft, {
+    remake: () => void remake().then(() => files.follow()),
+    redraw: () => held?.redraw(),
+  });
+  const giveUp = async (scene: LiveScene, browser?: Browser): Promise<LiveScene> => {
+    files.stop();
+    await browser?.close().catch(() => {});
+    return scene;
+  };
+
+  await remake();
+  if (!draft) return giveUp(refusal!);
+  files.follow();
+
+  let browser: Browser;
+  try {
+    browser = await launchWindow(headless);
+  } catch (thrown) {
+    return giveUp({ kind: 'no-browser', message: messageOf(thrown) });
+  }
+  try {
+    const drawn = draft;
+    held = await openWindow(browser, drawn, tell);
+    if (held.failure) return giveUp({ kind: 'cannot-open', message: held.failure }, browser);
+    // An edit made while the window was opening.
+    if (draft !== drawn) held.show(draft);
+  } catch (thrown) {
+    return giveUp({ kind: 'cannot-open', message: messageOf(thrown) }, browser);
+  }
+
+  const { address, close } = held;
+  const closed = held.closed.then(files.stop);
+  return { kind: 'opened', address, closed, close: () => close().then(() => closed) };
+}
