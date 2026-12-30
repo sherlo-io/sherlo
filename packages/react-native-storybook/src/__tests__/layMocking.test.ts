@@ -35,13 +35,17 @@ function writeFile(root: string, file: string, content: string) {
 
 const inSdk = (file: string) => path.join(sdkRoot, file);
 
-function filesInSdk() {
-  return fs
-    .readdirSync(sdkRoot, { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile())
-    .map((entry) => path.relative(sdkRoot, path.join(entry.parentPath, entry.name)))
-    .sort();
+function filesUnder(root: string): string[] {
+  return fs.readdirSync(root, { withFileTypes: true }).flatMap((entry) => {
+    const found = path.join(root, entry.name);
+    return entry.isDirectory() ? filesUnder(found) : [found];
+  });
 }
+
+const filesInSdk = () =>
+  filesUnder(sdkRoot)
+    .map((file) => path.relative(sdkRoot, file))
+    .sort();
 
 beforeEach(() => {
   folder = fs.mkdtempSync(path.join(os.tmpdir(), 'sherlo-lay-mocking-'));
