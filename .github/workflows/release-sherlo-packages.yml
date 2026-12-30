@@ -226,69 +226,34 @@ jobs:
       - name: Restore the native loaders to the test key
         run: git checkout -- packages/react-native-storybook/ios/SherloCoreLoader.m packages/react-native-storybook/android/src/main/java/io/sherlo/storybookreactnative/SherloCoreLoader.java
 
-      # A second press, after a press whose later steps failed, finds the tag already made: at this
-      # commit it carries on, anywhere else the release stops.
+      # Keep the built CLI off main. Publish the immutable version and moving
+      # major together so both forms of uses: resolve to the same action.
       - name: Tag Commit
         if: ${{ github.event.inputs.IS_ALPHA != 'true' }}
         run: |
-          TAGGED_COMMIT=$(git ls-remote --tags origin "refs/tags/v$RELEASE_VERSION" | cut -f1)
-          RELEASE_COMMIT=$(git rev-parse HEAD)
-          if [ -n "$TAGGED_COMMIT" ]; then
-            if [ "$TAGGED_COMMIT" = "$RELEASE_COMMIT" ]; then
-              echo "The tag v$RELEASE_VERSION already points at the release commit $RELEASE_COMMIT, so tagging is skipped." >> "$GITHUB_STEP_SUMMARY"
-              exit 0
+          set -o pipefail
+          VERSION_TAG="refs/tags/v$RELEASE_VERSION"
+          MAJOR_TAG="refs/tags/v${RELEASE_VERSION%%.*}"
+          BRANCH="refs/heads/action-release/${MAJOR_TAG##*/}"
+          ACTION_SHA=$(git ls-remote --refs origin "$VERSION_TAG" | cut -f1)
+          if [ -n "$ACTION_SHA" ]; then
+            # A retry must reuse the original build and never roll back a newer major.
+            git fetch --no-tags origin "$VERSION_TAG"
+            if [ "$(git rev-parse "$ACTION_SHA^")" != "$(git rev-parse HEAD)" ] ||
+               ! git cat-file -e "$ACTION_SHA:actions/carried-cli/node_modules/sherlo/cli.js"; then
+              echo "::error::$VERSION_TAG already exists for a different source or lacks the bundled CLI."
+              exit 1
             fi
-            echo "Error: the tag v$RELEASE_VERSION already points at $TAGGED_COMMIT, not at the release commit $RELEASE_COMMIT." >&2
-            exit 1
+          else
+            ./scripts/build-carried-cli.sh "$RELEASE_VERSION"
+            git checkout --detach
+            git add -f actions/carried-cli
+            git -c user.name="Sherlo Bot" -c user.email=admin@sherlo.io commit -m "Action release: sherlo@$RELEASE_VERSION"
+            ACTION_SHA=$(git rev-parse HEAD)
+            git checkout -
+            git push --atomic origin "$ACTION_SHA:$VERSION_TAG" "+$ACTION_SHA:$MAJOR_TAG" "+$ACTION_SHA:$BRANCH"
           fi
-          git tag "v$RELEASE_VERSION"
-          git push origin "v$RELEASE_VERSION"
-
-      # ────────────────────────────────────────────────────────────────────────
-      # THE ACTION RELEASE REF - what `uses: sherlo-io/sherlo@v3` runs.
-      #
-      # `uses:` checks this repository out at the ref and runs what is committed
-      # there, so the ref customers pin has to carry a built CLI: with one, a job
-      # that installed no dependencies still works; without one, the action needs
-      # the project's own installed CLI (which is still preferred when present).
-      #
-      # `v3` is the moving major tag customers pin (README's Quick Start). It is
-      # force-updated to each release's commit; `action-release/v3` is the branch
-      # holding the same commit, so the history of the ref is readable.
-      # ────────────────────────────────────────────────────────────────────────
-      - name: Push the action release ref
-        if: ${{ github.event.inputs.IS_ALPHA != 'true' }}
-        run: |
-          VERSION=$(node -p "require('./lerna.json').version")
-          MAJOR_TAG="v${VERSION%%.*}"
-          BRANCH="action-release/${MAJOR_TAG}"
-
-          ./scripts/build-carried-cli.sh "$VERSION"
-
-          git config user.name "Sherlo Bot"
-          git config user.email "admin@sherlo.io"
-
-          git checkout -B "$BRANCH"
-          git add -f actions/carried-cli
-          git commit -m "Action release: sherlo@${VERSION}"
-
-          git push --force origin "$BRANCH"
-          git tag -f "$MAJOR_TAG"
-          git push --force origin "$MAJOR_TAG"
-
-          ACTION_SHA=$(git rev-parse HEAD)
-
-          # Back to the branch this release is being cut from: every step after this
-          # one still commits and reads there.
-          git checkout -
-
-          {
-            echo "### Action release ref"
-            echo ""
-            echo "- tag: \`$MAJOR_TAG\` (what \`uses: ${{ github.repository }}@$MAJOR_TAG\` resolves to)"
-            echo "- branch: \`$BRANCH\`"
-            echo "- sha: \`$ACTION_SHA\`"
-          } >> $GITHUB_STEP_SUMMARY
+          echo "Action ${VERSION_TAG##*/}: $ACTION_SHA" >> "$GITHUB_STEP_SUMMARY"
 
       # main is the last public version. The check before the version commit made sure this is a
       # fast-forward.

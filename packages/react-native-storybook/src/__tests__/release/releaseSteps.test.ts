@@ -49,9 +49,6 @@ afterAll(() => {
 const STAND_INS = {
   git: `case "$1" in
   merge-base) exit "\${MAIN_IS_ANCESTOR_STATUS:-0}" ;;
-  ls-remote) if [ -n "$TAGGED_COMMIT_ON_ORIGIN" ]; then printf '%s\\trefs/tags/v\\n' "$TAGGED_COMMIT_ON_ORIGIN"; fi ;;
-  rev-parse) echo release-commit ;;
-  tag | push) echo "git $*" >> calls ;;
 esac`,
   npm: `case "$3" in
   versions) echo "\${NPM_VERSIONS:-[]}" ;;
@@ -192,7 +189,58 @@ describe('a release', () => {
     expect(bodyOf('Bump Version')).toContain('lerna version $RELEASE_VERSION');
   });
 
-  it('a public release tags and publishes once, and a second press carries on', () => {
+  it('publishes the bundled CLI under both tags and keeps main on the source commit', () => {
+    const cwd = temporaryFolder();
+    const env = {
+      ...process.env,
+      GITHUB_STEP_SUMMARY: path.join(cwd, 'summary'),
+      RELEASE_VERSION: '3.1.0',
+    };
+    const git = (...args: string[]) => {
+      const result = spawnSync('git', args, { cwd, encoding: 'utf8' });
+      expect(result.status, result.stderr).toBe(0);
+      return result.stdout.trim();
+    };
+    const publishAction = () =>
+      spawnSync('bash', ['-e', '-c', scriptOf('Tag Commit')], { cwd, env, encoding: 'utf8' });
+    git('init', '-b', 'release/r3');
+    git('config', 'user.name', 'Test');
+    git('config', 'user.email', 'test@example.com');
+    git('init', '--bare', 'remote.git');
+    git('remote', 'add', 'origin', './remote.git');
+    const cli = 'actions/carried-cli/node_modules/sherlo/cli.js';
+    fs.mkdirSync(path.join(cwd, 'scripts'));
+    fs.writeFileSync(
+      path.join(cwd, 'scripts/build-carried-cli.sh'),
+      `#!/bin/bash
+mkdir -p "$(dirname ${cli})"
+echo "$1" > ${cli}
+`,
+      { mode: 0o755 }
+    );
+    git('commit', '--allow-empty', '-m', 'source');
+    const source = git('rev-parse', 'HEAD');
+    const first = publishAction();
+    expect(first.status, first.stderr).toBe(0);
+    const remote = (ref: string) => git('--git-dir=remote.git', 'rev-parse', ref);
+    const action = remote('v3.1.0');
+    expect(remote('v3')).toBe(action);
+    expect(remote('action-release/v3')).toBe(action);
+    expect(git('show', action + ':' + cli)).toBe('3.1.0');
+    expect(git('rev-parse', 'HEAD')).toBe(source);
+    expect(git('branch', '--show-current')).toBe('release/r3');
+    expect(publishAction().status).toBe(0);
+    expect(remote('v3.1.0')).toBe(action);
+    git('commit', '--allow-empty', '-m', 'different source');
+    expect(publishAction().status).toBe(1);
+    expect(remote('v3')).toBe(action);
+    env.RELEASE_VERSION = '3.1.1';
+    expect(publishAction().status).toBe(0);
+    expect(remote('v3')).toBe(remote('v3.1.1'));
+    expect(remote('v3.1.0')).toBe(action);
+  });
+
+  it('a public release publishes once, and a second press carries on', () => {
     const bothPackages = ['sherlo@3.1.0', '@sherlo/react-native-storybook@3.1.0'];
     const publishCall = 'npx lerna publish from-package --no-private --yes --dist-tag latest';
     expect(publish(false, []).calls).toEqual([publishCall]);
@@ -200,18 +248,6 @@ describe('a release', () => {
     const secondPublish = publish(false, bothPackages);
     expect(secondPublish).toMatchObject({ status: 0, calls: [] });
     expect(secondPublish.summary).toContain('the publish is skipped');
-
-    const tag = (taggedCommit: string) =>
-      runStep('Tag Commit', {
-        RELEASE_VERSION: '3.1.0',
-        TAGGED_COMMIT_ON_ORIGIN: taggedCommit,
-      });
-    expect(tag('')).toMatchObject({
-      status: 0,
-      calls: ['git tag v3.1.0', 'git push origin v3.1.0'],
-    });
-    expect(tag('release-commit')).toMatchObject({ status: 0, calls: [] });
-    expect(tag('another-commit')).toMatchObject({ status: 1, calls: [] });
 
     // After the publish: the tag, main and the GitHub release, whose notes are added later.
     for (const stepName of ['Tag Commit', 'Move main forward to the release', 'Create Release']) {
