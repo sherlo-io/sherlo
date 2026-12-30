@@ -37,7 +37,7 @@ export type ReviewPicture = {
   comparisonUrl: string | null;
 };
 
-export type StoryReview = {
+type StoryReview = {
   name: string;
   /** Oldest first. */
   comments: ReviewComment[];

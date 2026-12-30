@@ -126,7 +126,6 @@ export {
   type BuildReviewVariables,
   type ReviewComment,
   type ReviewPicture,
-  type StoryReview,
 } from './buildReviewRequest';
 export { default as stripAnsi } from './stripAnsi';
 export { default as throwError } from './throwError';

@@ -14,9 +14,9 @@ import {
   serverCalls,
   webPackageOf,
   type OpenBuildRequest,
+  type WebBuildRunConfig,
   type WebPackage,
 } from '../../seams';
-import type { WebBuildRunConfig } from '../../seams/webUploadUrlsRequest';
 import type { Options } from '../../types';
 import getValidatedCommandParams from '../shared/getValidatedCommandParams';
 import handleClientError from '../shared/handleClientError';
