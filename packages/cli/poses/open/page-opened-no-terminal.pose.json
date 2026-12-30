@@ -27,12 +27,13 @@
     }
   },
   "env": {
-    "SKIP_INTRO": "true",
-    "TZ": "UTC"
+    "SKIP_INTRO": "true"
   },
   "git": "none",
   "bundles": {},
   "api": [],
   "masks": {},
-  "argv": ["preview", "--json"]
+  "argv": ["open"],
+  "localServer": { "port": 4321, "watched": false },
+  "browser": { "opened": true }
 }

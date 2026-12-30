@@ -150,11 +150,7 @@ describe('the skill setup writes', () => {
   it.each([
     ['stories', 'npx sherlo capture --story <id>', /@sherlo\/web|\b(web|browser|desktop)\b/i],
     ['scenes', 'npx sherlo capture --scene <id>', /@sherlo\/web|\b(web|browser|desktop)\b/i],
-    [
-      'web',
-      'npx sherlo capture --scene <id>',
-      /storybook|simulator|suggest|--story|open --scene|--discover/i,
-    ],
+    ['web', 'npx sherlo capture --scene <id>', /storybook|simulator|suggest|--story|--discover/i],
   ] as const)(
     "the %s reader's guide keeps its blocks whole, and no word meant for others",
     async (reader, command, othersWords) => {

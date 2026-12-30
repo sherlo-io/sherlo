@@ -7,6 +7,7 @@ import {
   LIST_OPTION,
   PORT_OPTION,
   SCENE_OPTION,
+  STORY_OPTION,
   TIMEOUT_OPTION,
   WAIT_OPTION,
 } from '../../constants';
@@ -33,7 +34,8 @@ export async function openWeb(web: WebPackage, passedOptions: OpenOptions): Prom
   if (!sceneId) {
     return throwError({
       message:
-        `\`npx sherlo open\` needs the scene to open: \`--${SCENE_OPTION} <id>\`.\n` +
+        `A web project has no stories to open with \`--${STORY_OPTION}\`: ` +
+        `name a scene with \`--${SCENE_OPTION} <id>\`.\n` +
         '\n' +
         `  \`npx sherlo capture --${LIST_OPTION}\` lists them.`,
     });

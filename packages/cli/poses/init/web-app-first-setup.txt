@@ -23,8 +23,8 @@ Setting up Sherlo...
 [2m═════════════[22m
 
 [1m1. Write your first scenes[22m
-   A scene is one screen in one state. Scenes go in a *.scenes.ts file:
-     [2m// Home.scenes.ts[22m
+   A scene is one screen in one state. Scenes go in *.scenes.ts files in .sherlo/scenes:
+     [2m// .sherlo/scenes/home/Home.scenes.ts[22m
      [35mimport[39m [2m{[22m scenes [2m}[22m [35mfrom[39m [32m'@sherlo/web/scenes'[39m[2m;[22m
      [35mexport[39m [35mdefault[39m [32mscenes[39m[2m({[22m
        [34mscenes[39m[2m:[22m [2m{[22m [34mDefault[39m[2m:[22m [2m{[22m [34mopen[39m[2m:[22m [32m'/'[39m[2m,[22m [34mready[39m[2m:[22m [2m{[22m [34mtext[39m[2m:[22m [32m'Welcome'[39m [2m}[22m [2m}[22m [2m},[22m

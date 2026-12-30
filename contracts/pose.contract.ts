@@ -171,9 +171,9 @@ export type CommandPose = {
    */
   browser?: PosedBrowser;
   /**
-   * The port the review page's server answered on, for `sherlo preview`, the one command that
-   * serves a page. Refused for any other; a `preview` with no `localServer` is refused at run
-   * time. Nothing listens on a posed run. `--json` serves nothing and states none.
+   * The port the review page's server answered on, for `sherlo open` with no story or scene, the
+   * one run that serves a page. Refused for any other command; such a run with no `localServer` is
+   * refused at run time. Nothing listens on a posed run. `--json` serves nothing and states none.
    */
   localServer?: PosedLocalServer;
   /**

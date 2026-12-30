@@ -18,7 +18,7 @@ export { runStatusWord, type ViewJson } from './buildView';
 export * from './bundleBuildFailure';
 export { renderAllScenesSummary } from './capturedAllScenes';
 export {
-  renderPreview,
+  renderCapturesPage,
   renderReportBrowserNotOpened,
   renderReportPageMissing,
 } from './capturedReport';

@@ -1,5 +1,6 @@
 /**
- * `sherlo preview` - the review page over the captures kept in `.sherlo/captures/`.
+ * `sherlo open` with nothing named to open - the review page over the captures kept in
+ * `.sherlo/captures/`.
  *
  * It opens the web app's own review page on this computer and keeps it updating while captures
  * come in, until Ctrl+C. With no terminal attached it ends once the page has opened, so an agent's
@@ -10,7 +11,7 @@
  * are the whole input (see ../../seams/localCaptures).
  */
 import path from 'path';
-import { JSON_OPTION } from '../../constants';
+import { JSON_OPTION, PORT_OPTION, TIMEOUT_OPTION, WAIT_OPTION } from '../../constants';
 import { throwError } from '../../helpers';
 import {
   getCwd,
@@ -21,14 +22,20 @@ import {
   samePicture,
   localServer,
 } from '../../seams';
-import { renderPreview, renderReportBrowserNotOpened, renderReportPageMissing } from '../../render';
+import {
+  renderCapturesPage,
+  renderReportBrowserNotOpened,
+  renderReportPageMissing,
+} from '../../render';
 import { buildReport } from './buildReport';
+import type { OpenOptions } from './open';
 
-type PreviewOptions = {
-  [JSON_OPTION]?: boolean;
-};
+async function openPage(passedOptions: OpenOptions): Promise<void> {
+  const refused = ([WAIT_OPTION, TIMEOUT_OPTION, PORT_OPTION] as const).find(
+    (name) => passedOptions[name] !== undefined
+  );
+  if (refused) throwError({ message: `\`--${refused}\` needs a story or a scene to open.` });
 
-async function preview(passedOptions: PreviewOptions): Promise<void> {
   const root = getCwd();
 
   const reportNow = (
@@ -79,7 +86,7 @@ async function preview(passedOptions: PreviewOptions): Promise<void> {
     notCaptured: summary.notCapturedCount,
     changed: summary.changedCount,
   };
-  process.stdout.write(`${renderPreview(server.address, counts, watched).join('\n')}\n`);
+  process.stdout.write(`${renderCapturesPage(server.address, counts, watched).join('\n')}\n`);
 
   if (!(await browser().open(server.address))) {
     process.stdout.write(`${renderReportBrowserNotOpened().join('\n')}\n`);
@@ -93,4 +100,4 @@ async function preview(passedOptions: PreviewOptions): Promise<void> {
   await server.stopped;
 }
 
-export default preview;
+export default openPage;

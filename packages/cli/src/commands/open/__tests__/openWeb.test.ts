@@ -134,12 +134,14 @@ describe('sherlo open --scene on a web project', () => {
     );
   });
 
-  it.each([{}, { story: 'cart--full' }])('asks for a scene when given %o', async (options) => {
+  it('asks for a scene when given a story', async () => {
     webProject();
 
-    const run = await world.run(() => open(options));
+    const run = await world.run(() => open({ story: 'cart--full' }));
 
-    expect(run.error?.message).toContain('needs the scene to open: `--scene <id>`');
+    expect(run.error?.message).toContain(
+      'no stories to open with `--story`: name a scene with `--scene <id>`'
+    );
     expect(run.error?.message).toContain('npx sherlo capture --list');
   });
 
@@ -154,15 +156,6 @@ describe('sherlo open --scene on a web project', () => {
 
     expect(run.error?.message).toContain(`\`${option}\` does not apply to a run in a browser.`);
     expect(fs.existsSync(path.join(root, 'closed'))).toBe(false);
-  });
-
-  it('still asks a React Native project for a story', async () => {
-    world.project({ 'package.json': { dependencies: { 'react-native': '*' } } });
-
-    const run = await world.run(() => open({}));
-
-    expect(run.error?.message).toContain('needs the story to open: `--story <id>`');
-    expect(world.service.requests()).toEqual([]);
   });
 
   it('lists --scene for a web project of a team with scenes off', async () => {

@@ -33,7 +33,7 @@
   "bundles": {},
   "api": [],
   "masks": {},
-  "argv": ["preview"],
-  "localServer": { "port": 4321, "watched": false },
+  "argv": ["open"],
+  "localServer": { "port": 4321 },
   "browser": { "opened": true }
 }

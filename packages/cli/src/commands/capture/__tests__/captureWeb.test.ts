@@ -7,7 +7,7 @@ import path from 'path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openOutsideWorld, type OutsideWorld } from '../../../__tests__/outsideWorld';
 import { forgetScenesFlag, takesBrowserRoad } from '../../../seams';
-import preview from '../../preview';
+import open from '../../open';
 import { decideScenesBeforeCommands } from '../../shared';
 import capture from '..';
 
@@ -191,7 +191,7 @@ describe('sherlo capture on a web project', () => {
     expect(run.error).toBeUndefined();
     expect(run.exitCode).toBe(0);
     expect(fs.readFileSync(path.join(root, 'out.png'), 'utf8')).toBe('cart--full');
-    const report = await world.run(() => preview({ json: true }));
+    const report = await world.run(() => open({ json: true }));
     expect(JSON.parse(report.output).captures).toMatchObject([
       {
         id: 'cart--full',
@@ -209,7 +209,7 @@ describe('sherlo capture on a web project', () => {
 
     expect(run.exitCode).not.toBe(0);
     expect(run.output).toContain('tap "Buy" found nothing');
-    const report = await world.run(() => preview({ json: true }));
+    const report = await world.run(() => open({ json: true }));
     expect(JSON.parse(report.output).summary).toMatchObject({
       capturedCount: 1,
       notCapturedCount: 1,

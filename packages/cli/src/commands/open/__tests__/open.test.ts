@@ -250,12 +250,12 @@ it('a scene opens on a clean device and stays there until the command is stopped
   expect(run.exitCode).toBe(0);
 });
 
-it('mixed options, no story and a timeout that is no number are refused before anything', async () => {
+it('mixed options, a port alone and a timeout that is no number are refused first', async () => {
   const { port, asked } = await bundler({ kind: 'no-app' });
 
   const refusals: [OpenOptions, string][] = [
     [{ scene: 'chat--open', story: STORY, port }, '--scene'],
-    [{ port }, '`npx sherlo open` needs the story to open: `--story <id>`.'],
+    [{ port }, '`--port` needs a story or a scene to open.'],
     [{ story: STORY, timeout: 'soon', port }, '`--timeout` takes a number of seconds, and `soon`'],
     [{ story: STORY, timeout: '0', port }, '`--timeout` takes a number of seconds, and `0`'],
   ];

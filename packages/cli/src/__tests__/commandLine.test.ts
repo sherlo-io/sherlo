@@ -62,9 +62,10 @@ describe('the command line', () => {
   it('lists test, build and eas-build-on-complete, and no removed command', async () => {
     const help = await helpOf();
 
-    for (const command of ['test', 'eas-build-on-complete', 'suggest', 'preview']) {
+    for (const command of ['test', 'eas-build-on-complete', 'suggest', 'open']) {
       expect(help, command).toMatch(row(command));
     }
+    expect(help).not.toMatch(row('preview'));
     // Its build is optional at the parser, so the command can refuse in its own words.
     expect(help).toMatch(/^\s+view\b.*\[build\]/m);
     for (const removed of [
@@ -343,7 +344,9 @@ describe('the command line', () => {
 
     it('with scenes on, open lists --scene and capture lists its scene options', async () => {
       teamAnswers(true);
-      expect(await helpOf('open')).toContain('--scene');
+      const open = await helpOf('open');
+      expect(open).toContain('With `--story` or `--scene` it puts the app');
+      expect(open).toMatch(/^ +--scene /m);
 
       const capture = await helpOf('capture');
       for (const option of ['--scene', '--all-scenes', '--discover', '--png']) {
