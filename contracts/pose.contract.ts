@@ -414,6 +414,21 @@ export type ScriptedCall =
           };
     }
   | {
+      /** Asked only for a project that lists `@sherlo/web`; a team with no `webApps` has it off. */
+      call: 'listTeamsWebApps';
+      with: Record<string, never>;
+      answer:
+        | ApiError
+        | {
+            teams: Array<{
+              id: string;
+              featureFlags?: {
+                webApps?: boolean;
+              };
+            }>;
+          };
+    }
+  | {
       /** Who the personal token belongs to: their name as they signed up with it, and their email. */
       call: 'whoAmI';
       with: Record<string, never>;

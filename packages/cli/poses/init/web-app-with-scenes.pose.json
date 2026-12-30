@@ -78,7 +78,7 @@
             "name": "Harbor Apps",
             "projectCount": 1,
             "role": "owner",
-            "featureFlags": { "webApps": true, "agentSkills": true }
+            "featureFlags": { "agentSkills": true }
           }
         ]
       }
