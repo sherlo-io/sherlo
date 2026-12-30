@@ -6,3 +6,4 @@ export { default as resolveTeamId } from './resolveTeamId';
 export { default as resolvePushCredential } from './getValidatedCommandParams/validateCommandParams/resolvePushCredential';
 export { default as handleClientError } from './handleClientError';
 export { readLastCommand } from './lastCommandRecord';
+export { decideScenesBeforeCommands } from './sceneOptions';
