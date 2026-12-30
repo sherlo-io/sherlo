@@ -29,7 +29,9 @@
   "exports": {
     "./package.json": "./package.json"
   },
-  "bin": "./cli.js",
+  "bin": {
+    "sherlo": "./cli.js"
+  },
   "files": [
     "dist",
     "skill",
