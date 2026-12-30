@@ -215,7 +215,7 @@ export function renderSherloWorkflow({
   // Match only the original template, never text inserted from a project's paths or branch.
   const edits: [string | RegExp, string][] = [];
   if (defaultBranch !== 'main') {
-    // GitHub interprets + as a pattern operator. Quote YAML flow syntax and numeric names.
+    // Escape GitHub glob characters and quote YAML flow syntax and numeric names.
     const literal = defaultBranch.replace(/^[!]|[+]/g, '\\$&');
     const branch =
       /^[a-zA-Z_][\w./-]*$/.test(literal) && !/^(true|false|null|yes|no|on|off)$/i.test(literal)
