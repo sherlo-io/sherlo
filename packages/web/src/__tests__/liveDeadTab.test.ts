@@ -19,7 +19,11 @@ it('draws the next draft in a new tab once the page crashed', { timeout: 10_000 
   launch.mockRestore();
   const [page] = browser.contexts()[0].pages();
   const crash = page.waitForEvent('crash');
-  page.goto('chrome://crash').catch(() => {});
+  // Killed from outside: `chrome://crash` first writes a dump, slow on a busy Linux machine
+  const session = await browser.newBrowserCDPSession();
+  const { processInfo } = await session.send('SystemInfo.getProcessInfo');
+  const tabs = processInfo.filter(({ type }: { type: string }) => type === 'renderer');
+  tabs.forEach(({ id }: { id: number }) => process.kill(id, 'SIGKILL'));
   await crash;
 
   await edit(cwd, 'App.scenes.ts', scenesFile('Second'), () => expect(live.shown()).toBe(2));
