@@ -15,8 +15,12 @@ const LAID_FILES: Record<string, string> = {
   'native/SherloMocking.xcframework/Info.plist': 'ios/SherloMocking.xcframework/Info.plist',
   'native/SherloMocking.xcframework/ios-arm64/libSherloMockingAnswers.a':
     'ios/SherloMocking.xcframework/ios-arm64/libSherloMockingAnswers.a',
+  'native/SherloMocking.xcframework/ios-arm64/Headers/SherloMocking/SherloRequestAnswers.h':
+    'ios/SherloMocking.xcframework/ios-arm64/Headers/SherloMocking/SherloRequestAnswers.h',
   'native/SherloMocking.xcframework/ios-arm64_x86_64-simulator/libSherloMockingAnswers.a':
     'ios/SherloMocking.xcframework/ios-arm64_x86_64-simulator/libSherloMockingAnswers.a',
+  'native/SherloMocking.xcframework/ios-arm64_x86_64-simulator/Headers/SherloMocking/SherloRequestAnswers.h':
+    'ios/SherloMocking.xcframework/ios-arm64_x86_64-simulator/Headers/SherloMocking/SherloRequestAnswers.h',
   'native/sherlo-mocking.jar': 'android/libs/sherlo-mocking.jar',
 };
 

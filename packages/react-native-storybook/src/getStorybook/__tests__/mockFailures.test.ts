@@ -223,7 +223,7 @@ it('one failure names every mock that did not apply, as the story wrote it', asy
   fs.writeFileSync(path.join(root, 'src', 'whoAmI.js'), 'exports.whoAmI = () => "real";\n');
   fs.writeFileSync(
     path.join(root, 'src', 'stories', 'Chat.stories.tsx'),
-    "import { mock } from '@sherlo/react-native-storybook/mocking';\n" +
+    "import { mock } from '@sherlo/react-native-storybook';\n" +
       'export const Default = { parameters: { sherlo: { mocks: [\n' +
       "  mock(() => import('../whoAmI'), { whoAmI: () => 'mocked' }),\n" +
       "  mock(() => import('../receipts'), { markRead: () => 'mocked' }),\n" +

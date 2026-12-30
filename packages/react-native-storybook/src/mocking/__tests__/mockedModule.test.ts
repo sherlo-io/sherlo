@@ -316,6 +316,43 @@ it('a stand-in loads the real module on first read, and keeps throwing its error
   expect(() => broken.a).toThrow(thrown);
 });
 
+it("a mock from a shared file replaces that file's import, not the story's of the same name", async () => {
+  const { standIn, mock, startStoryRun } = await mockingOn();
+  const storyFile = './src/chat/Chat.stories.tsx';
+  // What the bundler hands the app: each file's imports as written, and the modules they name.
+  vi.stubGlobal('__sherloDeclaredImports', {
+    storyFiles: {
+      [storyFile]: [{ specifier: './api', moduleKey: 'src/chat/api' }],
+      './src/shared/fakes.ts': [{ specifier: './api', moduleKey: 'src/shared/api' }],
+    },
+    mockedModules: ['src/chat/api', 'src/shared/api'],
+  });
+  const storysOwn = standIn('src/chat/api', { greet: () => 'real chat' });
+  const shared = standIn('src/shared/api', { greet: () => 'real shared' });
+  // As the bundler step rewrites the shared file's call (metro/mockSpecifierTransformer.js).
+  const mockAsRewritten = mock as (...args: unknown[]) => ReturnType<typeof mock>;
+  const fromShared = mockAsRewritten(
+    () => Promise.resolve(shared),
+    { greet: () => 'fake' },
+    './api',
+    './src/shared/fakes.ts'
+  );
+
+  try {
+    await startStoryRun({
+      storyId: 'chat--shared-fakes',
+      declarations: [fromShared],
+      own: [fromShared],
+      filePath: storyFile,
+      recordError: () => {},
+    });
+
+    expect([storysOwn.greet(), shared.greet()]).toEqual(['real chat', 'fake']);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
 it('nothing is mocked in an ordinary launch', async () => {
   for (const [mode, answer] of [
     ['default', 'real'],

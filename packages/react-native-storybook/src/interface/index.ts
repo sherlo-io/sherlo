@@ -120,7 +120,7 @@ export type NetworkMockDeclaration =
  *
  * `specifierAsWritten` is the module the import names, as the story file wrote it. The bundler's
  * transform of story files hands it to `mock` (metro/mockSpecifierTransformer.js), so it is as new
- * as the file.
+ * as the file. `declaredIn` is that file, handed over the same way.
  */
 export interface ModuleMockDeclaration {
   /** @internal */
@@ -133,6 +133,8 @@ export interface ModuleMockDeclaration {
   importedKey?: () => Promise<string | undefined>;
   /** @internal */
   specifierAsWritten?: string;
+  /** @internal */
+  declaredIn?: string;
 }
 
 /** The time a story freezes the clock at. */

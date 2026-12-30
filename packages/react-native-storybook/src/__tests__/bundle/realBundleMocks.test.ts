@@ -267,8 +267,10 @@ describe('mocks in a real bundle', () => {
     expect(declared.code).toContain('createLazyMockable("mocked-lib"');
     // The real module is still there: the shim requires it.
     expect(declared.code).toContain('MOCKED_LIB_REAL_MODULE');
-    // The story's mock is handed the module its import names, as the story wrote it.
-    expect(declared.code).toMatch(/greeting: 'mocked'\s*\},\s*"mocked-lib"\)/);
+    // The story's mock is handed the module its import names, as the story wrote it, and its file.
+    expect(declared.code).toMatch(
+      /greeting: 'mocked'\s*\},\s*"mocked-lib",\s*"\.\/src\/Widget\.stories\.js"\)/
+    );
     expect(
       fs.readdirSync(declared.mocksFolder).filter((file) => file.startsWith('mock-'))
     ).toHaveLength(1);

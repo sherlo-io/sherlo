@@ -820,19 +820,22 @@ it('missing story requires are generated, an existing file is untouched and a ge
   expect(fs.existsSync(requiresFile)).toBe(true);
 });
 
-it('story-file mocks are handed their module name, and other files stay unchanged', () => {
+it('story-file mocks are handed their module name and their file, and other files stay unchanged', () => {
   const story =
     `import { mock } from '${SDK}';\n` +
     "export const Receipts = { parameters: { sherlo: { mocks: [mock(() => import('components/receipts'), { count: () => 5 })] } } };\n";
-  const markedStory = story.replace('5 })]', '5 }, "components/receipts")]');
+  const markedStory = story.replace(
+    '5 })]',
+    '5 }, "components/receipts", "./src/Inbox.stories.tsx")]'
+  );
   expect(markMockSpecifiers('src/Inbox.stories.tsx', story)).toBe(markedStory);
 
   const preview =
     "const a = mock(() => import('../store/inbox.state'), { unread: 1 } as Partial<State>);\n" +
     "const b = Sherlo.mock(function () { return import('./push'); }, (real) => real);\n";
   expect(markMockSpecifiers('.rnstorybook/preview.tsx', preview)).toBe(
-    'const a = mock(() => import(\'../store/inbox.state\'), { unread: 1 } as Partial<State>, "../store/inbox.state");\n' +
-      'const b = Sherlo.mock(function () { return import(\'./push\'); }, (real) => real, "./push");\n'
+    'const a = mock(() => import(\'../store/inbox.state\'), { unread: 1 } as Partial<State>, "../store/inbox.state", "./.rnstorybook/preview.tsx");\n' +
+      'const b = Sherlo.mock(function () { return import(\'./push\'); }, (real) => real, "./push", "./.rnstorybook/preview.tsx");\n'
   );
 
   const unchanged: [string, string][] = [

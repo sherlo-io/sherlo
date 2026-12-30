@@ -26,8 +26,10 @@ const MUST_HOLD = [
   'mocking-engine/index.js',
   'mocking-engine/index.d.ts',
   'ios/SherloMocking.xcframework/Info.plist',
-  'ios/SherloMocking.xcframework/ios-arm64/libSherloMockingAnswers.a',
-  'ios/SherloMocking.xcframework/ios-arm64_x86_64-simulator/libSherloMockingAnswers.a',
+  ...['ios-arm64', 'ios-arm64_x86_64-simulator'].flatMap((slice) => [
+    `ios/SherloMocking.xcframework/${slice}/libSherloMockingAnswers.a`,
+    `ios/SherloMocking.xcframework/${slice}/Headers/SherloMocking/SherloRequestAnswers.h`,
+  ]),
   'android/libs/sherlo-mocking.jar',
 ];
 

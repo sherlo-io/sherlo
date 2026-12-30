@@ -145,10 +145,21 @@ jobs:
           for pack in npm yarn; do
             must_carry "$pack" mocking-engine/index.js mocking-engine/index.d.ts android/libs/sherlo-mocking.jar
             for slice in ios-arm64 ios-arm64_x86_64-simulator; do
-              must_carry "$pack" "ios/SherloMocking.xcframework/$slice/libSherloMockingAnswers.a"
+              framework="ios/SherloMocking.xcframework/$slice"
+              must_carry "$pack" "$framework/libSherloMockingAnswers.a" \
+                "$framework/Headers/SherloMocking/SherloRequestAnswers.h"
             done
-            if tar -xOzf "$packs/$pack.tgz" | grep -aoE "(require\(|from |import )['\"]@sherlo-io/[a-z-]+"; then
+            # Unpacked by a command of its own, so a tarball that does not open fails the step.
+            mkdir "$packs/$pack"
+            tar -xzf "$packs/$pack.tgz" -C "$packs/$pack"
+            if grep -raoE "(require\(|from ?|import ?\(?)['\"]@sherlo-io/[a-z-]+" "$packs/$pack"; then
               echo "$pack.tgz loads a private package"
+              exit 1
+            fi
+            jq -r '.dependencies, .peerDependencies, .optionalDependencies | keys? | .[]' \
+              "$packs/$pack/package/package.json" > "$packs/$pack-installs.txt"
+            if grep '^@sherlo-io/' "$packs/$pack-installs.txt"; then
+              echo "$pack.tgz makes a customer install a private package"
               exit 1
             fi
           done
