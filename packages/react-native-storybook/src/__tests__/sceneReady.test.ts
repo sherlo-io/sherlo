@@ -10,6 +10,7 @@ import { act, create } from 'react-test-renderer';
 import { afterEach, expect, it, vi } from 'vitest';
 import { version } from '../../package.json';
 import { __resetConnection, __resetPhone, __setPhone } from './__mocks__/react-native';
+import { storyRunsOf } from './mocking/storyRuns';
 import { writeSceneIntoBundle } from './writeSceneIntoBundle';
 
 const keyboard = vi.hoisted(() => ({ focused: null as unknown }));
@@ -118,6 +119,12 @@ async function theApp(
     show: (root: any) => rememberStoryOfTheApp(root),
     stabilize: (): Promise<boolean> => host.native.stabilize(...SETTINGS),
   };
+}
+
+/** The scene's requests go out to the real network, each of them watched. */
+async function letRequestsThrough(): Promise<void> {
+  const mocking = await import('../mocking');
+  storyRunsOf(mocking).activate([mocking.mockRequest.passthrough()], { storyId: SCENE_ID });
 }
 
 /** The answer of a call, the stopped clock moved by `ms`. */
@@ -303,8 +310,7 @@ it('a scene that is not ready says in one line what was missing', async () => {
   // A request the screen made and no answer yet.
   globalThis.fetch = (() => new Promise(() => {})) as typeof fetch;
   const busy = await theApp({ ready: { testID: 'chat.list', timeoutMs: 1_000 } });
-  const { activateNetworkMocks } = await import('../mocking');
-  activateNetworkMocks({ rules: [], passthrough: true, sockets: [] }, () => {});
+  await letRequestsThrough();
   busy.visibility.now = { 'chat.list': 'visible' };
   void fetch('https://api.example/chats');
   expect(await answered(failureOf(busy.stabilize()))).toBe(
@@ -459,7 +465,7 @@ it('an error during the wait wins over the timeout, and a mock failure is judged
     storyFiles: { [SCENE_FILE]: [{ specifier: '../own', moduleKey: 'own' }] },
     mockedModules: ['own'],
   };
-  (await import('../mocking')).createMockable('own', { label: 'real' });
+  (await import('../mocking')).createLazyMockable('own', () => ({ label: 'real' }));
   (await import('../storyMocks')).activateSceneMocks(
     SCENE_ID,
     [{ mocks: { own: { label: 'scene' } } }],
@@ -575,8 +581,7 @@ it('a screen that never stops changing names what kept changing', async () => {
       host('RCTView', 5)
     )
   );
-  const { activateNetworkMocks } = await import('../mocking');
-  activateNetworkMocks({ rules: [], passthrough: true, sockets: [] }, () => {});
+  await letRequestsThrough();
   await fetch('https://cdn.example.com/intro.mp4');
 
   expect(await answered(changing.stabilize())).toBe(false);
@@ -644,7 +649,7 @@ it('animations are held still before the picture, and a faked video settles', as
     storyFiles: { [SCENE_FILE]: [{ specifier: 'expo-video', moduleKey: 'expo-video' }] },
     mockedModules: ['expo-video'],
   };
-  const { createMockable, mock } = await import('../mocking');
+  const { createLazyMockable, mock } = await import('../mocking');
   // expo-video's VideoView as the package ships it: a class with statics, drawing the native
   // video surface. The bundler hands the app this stand-in in its place.
   class VideoView extends Component {
@@ -653,7 +658,7 @@ it('animations are held still before the picture, and a faked video settles', as
       return createElement('ViewManagerAdapter_ExpoVideo_VideoView_7906577109235659898');
     }
   }
-  const expoVideo = createMockable('expo-video', { __esModule: true, VideoView });
+  const expoVideo = createLazyMockable('expo-video', () => ({ __esModule: true, VideoView }));
   const declare = mock as (...args: unknown[]) => ReturnType<typeof mock>;
   const faked = { VideoView: () => createElement('RCTView', { testID: 'intro-video' }) };
   (await import('../storyMocks')).activateSceneMocks(
@@ -683,7 +688,9 @@ it('animations are held still before the picture, and a faked video settles', as
   expect(source('ios/SherloModuleCore.m')).toMatch(
     /- \(BOOL\)holdAnimationsStill \{\s*if \(!\[SherloLine runCanFollowInDefaultMode:/
   );
-  expect(source('ios/SherloRequestAnswers.m')).toMatch(/\[SherloLine runCanFollowInDefaultMode:/);
+  expect(source('ios/SherloModule.mm')).toMatch(
+    /\+ \(void\)load \{\s*\[SherloRequestAnswers installWhereARunCanFollow:\[SherloLine runCanFollowInDefaultMode:YES\]\];/
+  );
   expect(source('ios/SherloLine.m')).toMatch(
     /runCanFollowInDefaultMode:\(BOOL\)defaultMode \{\s*#if DEBUG\s*return YES;\s*#else\s*return !defaultMode \|\| \[self addressHandedAtLaunch\] != nil;/
   );

@@ -33,11 +33,11 @@ export type Precondition = PreconditionParts | MockDeclaration | StartState;
 export type Given = Precondition | Given[];
 
 function isFake(entry: Precondition): entry is MockDeclaration {
-  return 'kind' in entry;
+  return 'kind' in entry && entry.kind !== 'start-state';
 }
 
 function isStartState(entry: Precondition): entry is StartState {
-  return 'activate' in entry;
+  return 'kind' in entry && entry.kind === 'start-state';
 }
 
 /**

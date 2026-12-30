@@ -3,6 +3,7 @@
  * fake for what a story names and the real module for everything else.
  */
 import { __resetPhone, __setPhone } from '../../__tests__/__mocks__/react-native';
+import { storyRunsOf } from '../../__tests__/mocking/storyRuns';
 
 type Exports = Record<string, any>;
 
@@ -10,13 +11,14 @@ type Exports = Record<string, any>;
 async function mockingOn(mode: 'default' | 'storybook' | 'testing' = 'testing') {
   __setPhone({ constants: { mode } });
   vi.resetModules();
-  return import('..');
+  const sdk = await import('..');
+  return { ...sdk, ...storyRunsOf(sdk) };
 }
 
 afterEach(__resetPhone);
 
 it('a mocked part is replaced and every other export stays real', async () => {
-  const { createMockable, activateMocks, clearMocks } = await mockingOn();
+  const { standIn, activate, clearMocks } = await mockingOn();
 
   class RealClient {
     name = 'real';
@@ -103,10 +105,10 @@ it('a mocked part is replaced and every other export stays real', async () => {
   ];
 
   for (const { what, real, mock, read, fake, unmocked } of rows) {
-    const shim = createMockable(what, real) as any;
+    const shim = standIn(what, real) as any;
     expect(read(shim), what).toEqual(unmocked);
 
-    activateMocks({ [what]: mock });
+    activate({ [what]: mock });
     expect(read(shim), what).toEqual(fake);
 
     clearMocks();
@@ -114,12 +116,12 @@ it('a mocked part is replaced and every other export stays real', async () => {
   }
 
   // An import keeps what it read first: a default taken before the mock went on still follows it.
-  const shim = createMockable('early', {
+  const shim = standIn('early', {
     __esModule: true,
     default: { getItem: () => 'real', setItem: () => 'real set' },
   }) as any;
   const imported = shim.default;
-  activateMocks({ early: { default: { getItem: () => 'fake' } } });
+  activate({ early: { default: { getItem: () => 'fake' } } });
   expect([shim.default === imported, imported.getItem(), imported.setItem()]).toEqual([
     true,
     'fake',
@@ -130,7 +132,7 @@ it('a mocked part is replaced and every other export stays real', async () => {
 });
 
 it('a faked class keeps its real statics, and an arrow fake is called, never constructed', async () => {
-  const { createMockable, activateMocks } = await mockingOn();
+  const { standIn, activate } = await mockingOn();
 
   class Client {
     static kind = 'real kind';
@@ -144,9 +146,9 @@ it('a faked class keeps its real statics, and an arrow fake is called, never con
       return 'pong';
     }
   }
-  const shim = createMockable('app/client', { __esModule: true, Client }) as Exports;
+  const shim = standIn('app/client', { __esModule: true, Client }) as Exports;
 
-  activateMocks({
+  activate({
     'app/client': {
       Client: class FakeClient {
         send() {
@@ -160,35 +162,36 @@ it('a faked class keeps its real statics, and an arrow fake is called, never con
   expect(shim.Client.create()).toBeInstanceOf(Client);
 
   // React constructs what has a prototype marked as a component; an arrow has none.
-  activateMocks({ 'app/client': { Client: () => 'drawn' } });
+  activate({ 'app/client': { Client: () => 'drawn' } });
   expect(shim.Client.prototype).toBeUndefined();
   expect(shim.Client()).toBe('drawn');
   expect(shim.Client.kind).toBe('real kind');
 });
 
 it('the same export read twice is the same value', async () => {
-  const { createMockable, activateMocks } = await mockingOn();
+  const { standIn, activate } = await mockingOn();
   const Button = () => 'real';
   const FakeButton = () => 'fake';
-  const shim = createMockable('app/ui', {
+  const shim = standIn('app/ui', {
     __esModule: true,
     Button,
     theme: { colors: { text: 'black', back: 'white' } },
     default: { open: () => 'real' },
   }) as Exports;
 
-  activateMocks({
+  activate({
     'app/ui': { Button: FakeButton, theme: { colors: { text: 'red' } } },
   });
 
-  expect(shim.Button).toBe(FakeButton);
+  expect(shim.Button).toBe(shim.Button);
+  expect(shim.Button()).toBe('fake');
   expect(shim.theme).toBe(shim.theme);
   expect(shim.theme.colors).toBe(shim.theme.colors);
   expect(shim.default).toBe(shim.default);
 });
 
 it('a frozen or sealed module can still be mocked', async () => {
-  const { createMockable, activateMocks, clearMocks } = await mockingOn();
+  const { standIn, activate, clearMocks } = await mockingOn();
   const rows = {
     frozen: Object.freeze({ a: 1, b: 2 }),
     sealed: Object.seal({ a: 1, b: 2 }),
@@ -196,8 +199,8 @@ it('a frozen or sealed module can still be mocked', async () => {
   };
 
   for (const [what, real] of Object.entries(rows)) {
-    const shim = createMockable(what, real) as Exports;
-    activateMocks({ [what]: { a: 100, extra: 'faked' } });
+    const shim = standIn(what, real) as Exports;
+    activate({ [what]: { a: 100, extra: 'faked' } });
 
     expect({ ...shim }, what).toEqual({ a: 100, b: 2, extra: 'faked' });
     expect(Object.keys(shim).sort(), what).toEqual(['a', 'b', 'extra']);
@@ -209,13 +212,13 @@ it('a frozen or sealed module can still be mocked', async () => {
 });
 
 it('a write during a story is undone after it', async () => {
-  const { createMockable, createLazyMockable, activateMocks, clearMocks } = await mockingOn();
+  const { standIn, createLazyMockable, activate, clearMocks } = await mockingOn();
   const real: Exports = { __esModule: true, flag: 'real', other: 'real' };
   const singleton: Exports = { connected: false };
-  const shim = createMockable('app/flags', real) as Exports;
-  const service = createMockable('app/service', { __esModule: true, default: singleton });
+  const shim = standIn('app/flags', real) as Exports;
+  const service = standIn('app/service', { __esModule: true, default: singleton });
 
-  activateMocks({ 'app/flags': { flag: 'mock' } });
+  activate({ 'app/flags': { flag: 'mock' } });
   shim.flag = 'story';
   shim.extra = 2;
   Object.defineProperty(shim, 'defined', { value: 5, configurable: true });
@@ -246,14 +249,14 @@ it('a write during a story is undone after it', async () => {
 });
 
 it('listing the keys of a mocked module after a write never throws', async () => {
-  const { createMockable, activateMocks } = await mockingOn();
-  const shim = createMockable('app/keys', {
+  const { standIn, activate } = await mockingOn();
+  const shim = standIn('app/keys', {
     __esModule: true,
     a: 1,
     default: { b: 1 },
   }) as Exports;
 
-  activateMocks({ 'app/keys': { c: 3 } });
+  activate({ 'app/keys': { c: 3 } });
   shim.a = 5;
   shim.fresh = 1;
   Object.defineProperty(shim, 'd', { value: 4, configurable: true });
@@ -274,7 +277,7 @@ it('listing the keys of a mocked module after a write never throws', async () =>
     return bound;
   } as any;
   try {
-    const fixed = createMockable('app/fixed', { __esModule: true, a: 1 });
+    const fixed = standIn('app/fixed', { __esModule: true, a: 1 });
     expect(Reflect.ownKeys(fixed)).toContain('fixed');
   } finally {
     Function.prototype.bind = bind;
@@ -282,14 +285,14 @@ it('listing the keys of a mocked module after a write never throws', async () =>
 });
 
 it("the next story's mocks replace the last ones, and clearing gives the real module back", async () => {
-  const { createMockable, activateStoryMocks, clearMocks } = await mockingOn();
-  const user = createMockable('app/user', { name: 'real name' });
-  const region = createMockable('app/region', { code: 'real code' });
+  const { standIn, activate, clearMocks } = await mockingOn();
+  const user = standIn('app/user', { name: 'real name' });
+  const region = standIn('app/region', { code: 'real code' });
 
-  activateStoryMocks({ 'app/user': { name: 'first' }, 'app/region': { code: 'first' } });
+  activate({ 'app/user': { name: 'first' }, 'app/region': { code: 'first' } });
   expect([user.name, region.code]).toEqual(['first', 'first']);
 
-  activateStoryMocks({ 'app/user': { name: 'second' } });
+  activate({ 'app/user': { name: 'second' } });
   expect([user.name, region.code]).toEqual(['second', 'real code']);
 
   clearMocks();
@@ -319,13 +322,10 @@ it('nothing is mocked in an ordinary launch', async () => {
     ['testing', 'fake'],
     ['storybook', 'fake'],
   ] as const) {
-    const { createMockable, activateMocks, activateStoryMocks } = await mockingOn(mode);
-    const shim = createMockable('app/greeting', { greet: () => 'real' });
+    const { standIn, activate } = await mockingOn(mode);
+    const shim = standIn('app/greeting', { greet: () => 'real' });
 
-    activateMocks({ 'app/greeting': { greet: () => 'fake' } });
-    expect(shim.greet(), mode).toBe(answer);
-
-    activateStoryMocks({ 'app/greeting': { greet: () => 'fake' } });
+    expect(activate({ 'app/greeting': { greet: () => 'fake' } }), mode).toBeNull();
     expect(shim.greet(), mode).toBe(answer);
   }
 });
@@ -334,6 +334,8 @@ it('two copies of the mock registry fail loudly', async () => {
   const host = globalThis as Record<string, unknown>;
   // After the reset, which takes the mark away for every test that loads the SDK again.
   vi.resetModules();
+  // Only a running React Native app is judged, told by this global of the new architecture.
+  host.__turboModuleProxy = () => null;
   host.__sherloMockRegistryLoaded = true;
   try {
     await expect(import('..')).rejects.toThrow(
@@ -341,5 +343,6 @@ it('two copies of the mock registry fail loudly', async () => {
     );
   } finally {
     delete host.__sherloMockRegistryLoaded;
+    delete host.__turboModuleProxy;
   }
 });

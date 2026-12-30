@@ -3,7 +3,7 @@
  * the app's own fetch and XMLHttpRequest are left alone.
  */
 import { __resetPhone, __setPhone } from '../../__tests__/__mocks__/react-native';
-import type { HttpMethod, StoryMocks } from '..';
+import type { HttpMethod, StoryMocks } from '../../interface';
 
 const BASE = 'https://mocking.sherlo.invalid';
 const STORY_ID = 'mocking-network--default';
@@ -206,7 +206,7 @@ it('an unmatched request is refused by name, or held while discovering', async (
     `no mock rule matches ${words}. Add a rule for it, or let it through.`;
 
   const refused = await refusalOf(fetch(`${BASE}/profile`));
-  expect(refused).toBeInstanceOf(app.UnmockedRequestError);
+  expect(refused).toBeInstanceOf(Error);
   expect(refused).toMatchObject({
     name: 'UnmockedRequestError',
     message: line(`GET ${BASE}/profile`),

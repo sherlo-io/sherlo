@@ -20,7 +20,9 @@ var crypto = require('crypto');
 var fs = require('fs');
 var path = require('path');
 
-var mockScan = require('./mockScan');
+// The helpers alone, never the package's bundler entry: every transform worker loads this file, and
+// that entry would load Metro into each of them.
+var mockingHelpers = require('@sherlo-io/mocking/bundler/helpers');
 var projectRootOf = require('./projectPaths').projectRootOf;
 var projectTransformerFile = require('./projectPaths').projectTransformerFile;
 var sherloCacheFolder = require('./projectPaths').sherloCacheFolder;
@@ -29,29 +31,32 @@ var sherloCacheFolder = require('./projectPaths').sherloCacheFolder;
 // or this very source when the SDK runs unbuilt.
 var THIS_FILE = path.join(__dirname, 'mockSpecifierTransformer.js');
 
+// The packages a story imports `mock` from: a file that names none of them declares no mock.
+var DECLARING_PACKAGES = ['@sherlo/react-native-storybook'];
+
 /**
  * `source` with each `mock(() => import('x'), definition)` call given `'x'` as a third argument.
- * A file that may declare no mock (mockScan.mayDeclareMocks), a call with other than two
- * arguments, and a file that does not parse are left as they are. Text is only inserted, on the
- * call's own line, so every other position in the file stays where it was.
+ * A file that may declare no mock (mayDeclareMocks), a call with other than two arguments, and a
+ * file that does not parse are left as they are. Text is only inserted, on the call's own line, so
+ * every other position in the file stays where it was.
  *
  * @param {string} filename - the file's path, as Metro hands it to the transformer
  * @param {string} source - the file's source
  * @returns {string}
  */
 function markMockSpecifiers(filename, source) {
-  if (!mockScan.mayDeclareMocks(filename, source)) return source;
+  if (!mockingHelpers.mayDeclareMocks(filename, source, DECLARING_PACKAGES)) return source;
   if (source.indexOf('mock') === -1 || !/\bimport\s*\(/.test(source)) return source;
 
-  var ast = mockScan.parseScanTarget(source);
+  var ast = mockingHelpers.parseScanTarget(source);
   if (!ast) return source;
 
   var insertions = [];
-  mockScan.walkNodes(ast.program || ast, function (node) {
-    if (node.type !== 'CallExpression' || !mockScan.isMockCallee(node.callee)) return;
+  mockingHelpers.walkNodes(ast.program || ast, function (node) {
+    if (node.type !== 'CallExpression' || !mockingHelpers.isMockCallee(node.callee)) return;
     if (node.arguments.length !== 2) return;
 
-    var specifier = mockScan.soleImportedSpecifier(node.arguments[0]);
+    var specifier = mockingHelpers.soleImportedSpecifier(node.arguments[0]);
     if (specifier === null) return;
     insertions.push({ at: node.arguments[1].end, text: ', ' + JSON.stringify(specifier) });
   });
@@ -197,6 +202,7 @@ function writeMockSpecifierTransformer(config) {
 }
 
 module.exports = {
+  DECLARING_PACKAGES: DECLARING_PACKAGES,
   markMockSpecifiers: markMockSpecifiers,
   markNativeRoads: markNativeRoads,
   writeMockSpecifierTransformer: writeMockSpecifierTransformer,

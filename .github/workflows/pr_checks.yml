@@ -140,6 +140,19 @@ jobs:
             exit 1
           fi
 
+          # The mocking engine is carried as built files. A customer cannot install our private
+          # packages, so no shipped file may load one.
+          for pack in npm yarn; do
+            must_carry "$pack" mocking-engine/index.js mocking-engine/index.d.ts android/libs/sherlo-mocking.jar
+            for slice in ios-arm64 ios-arm64_x86_64-simulator; do
+              must_carry "$pack" "ios/SherloMocking.xcframework/$slice/libSherloMockingAnswers.a"
+            done
+            if tar -xOzf "$packs/$pack.tgz" | grep -aoE "(require\(|from |import )['\"]@sherlo-io/[a-z-]+"; then
+              echo "$pack.tgz loads a private package"
+              exit 1
+            fi
+          done
+
       # The tests open the package the way an app does, so they read its built `dist`.
       - name: Build the web package the tests open
         if: matrix.package.name == 'web'

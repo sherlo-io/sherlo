@@ -3,7 +3,8 @@
  * written. The record says what was asked for and never carries a value from a request body.
  */
 import { __resetPhone, __setPhone } from '../../__tests__/__mocks__/react-native';
-import type { NetworkMockDeclaration } from '../../mocking';
+import { storyRunsOf } from '../../__tests__/mocking/storyRuns';
+import type { NetworkMockDeclaration } from '../../interface';
 
 const BASE = 'https://mocking.sherlo.invalid';
 
@@ -46,7 +47,9 @@ async function appStarting(mode = 'testing') {
     firstRender: () =>
       rememberAppMetadataCollector(() => ({ viewProps: {}, texts: [], generations: [] })),
     screen(...rules: NetworkMockDeclaration[]) {
-      app.activateNetworkMocks(app.networkMocksOf(rules), ({ message }) => refusals.push(message));
+      storyRunsOf(app).activate(rules, {
+        recordError: (refusal) => refusals.push((refusal as Error).message),
+      });
     },
   };
 }

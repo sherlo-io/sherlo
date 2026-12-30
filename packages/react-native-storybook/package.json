@@ -82,6 +82,9 @@
     "ios/*.mm",
     "ios/Resources/**/*",
     "ios/SherloCore.xcframework/**/*",
+    "ios/SherloMocking.xcframework/**/*",
+    "android/libs/sherlo-mocking.jar",
+    "mocking-engine/**/*",
     "sherlo-react-native-storybook.podspec",
     "dist-metro/withStorybook.js",
     "dist-metro/detectStorybookSetup.js",
@@ -95,9 +98,9 @@
     "src/sealedCore/seam.ts"
   ],
   "scripts": {
-    "build": "rm -rf dist && tsc -p . && yarn build:metro",
+    "build": "node scripts/layMocking.js && rm -rf dist && tsc -p . && yarn build:metro",
     "build:metro": "bash ./scripts/buildMetroPlugin.sh",
-    "prepack": "node scripts/packSealedCore.js && yarn build:metro",
+    "prepack": "node scripts/packSealedCore.js && node scripts/layMocking.js && yarn build:metro",
     "core:pin": "node scripts/pinCore.js",
     "dev": "yarn build --watch",
     "lint": "yarn run -T oxlint -c ../../.oxlintrc.json src && yarn run -T oxfmt --check 'src/**/*.{ts,tsx}'",
@@ -113,6 +116,7 @@
   "devDependencies": {
     "@babel/parser": "^7.29.3",
     "@babel/types": "^7.29.0",
+    "@sherlo-io/mocking": "0.3.0",
     "@sherlo-io/time-limits": "^1.4.0",
     "@storybook/react-native": "9.1.4",
     "@types/base-64": "^1.0.0",

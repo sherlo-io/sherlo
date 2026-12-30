@@ -166,9 +166,7 @@ describe('what a capture records', () => {
       'GET https://a.invalid/spare',
       'WS wss://a.invalid/live',
     ]);
-    const { clearMocks, clearNetworkMocks } = await import('../mocking');
-    clearNetworkMocks();
-    clearMocks();
+    (await import('../mocking')).clearMocks();
   });
 
   it('a crashed record carries its cause', async () => {

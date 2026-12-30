@@ -24,6 +24,7 @@ import {
   nativePickOf,
 } from './__mocks__/react-native';
 import { FAKE_CORE_VERSION, seamThisSdkSpeaks } from './__mocks__/fakeSealedCore';
+import { storyRunsOf } from './mocking/storyRuns';
 import { JS_MODULE_VERSION } from '../sdk-compatibility.json';
 import {
   COMPILED_CORE_NATIVE_METHODS,
@@ -110,7 +111,7 @@ it('the core loads once, evaluated in global scope, and gets the unwrapped fetch
   await launch('storybook');
   const { recordStorybookFacts } = await import('../storybook');
   const { getSealedCore } = await import('../coreLoading');
-  const { activateNetworkMocks, clearNetworkMocks } = await import('../mocking');
+  const mocking = await import('../mocking');
   const facts: StorybookFacts = { storyIndex: {}, storyFiles: {}, previewAnnotations: [] };
   recordStorybookFacts(facts);
   getSealedCore();
@@ -120,19 +121,14 @@ it('the core loads once, evaluated in global scope, and gets the unwrapped fetch
   expect(host.storybookChannel()).toBe(channel);
 
   // A story's network mock wraps the app's fetch, and the core's still reaches the app's own.
-  activateNetworkMocks(
-    {
-      rules: [{ matcher: { url: 'https://example.com/orders' }, answer: { body: 'mocked' } }],
-      passthrough: false,
-      sockets: [],
-    },
-    () => {}
-  );
+  storyRunsOf(mocking).activate([
+    mocking.mockRequest({ url: 'https://example.com/orders' }, { body: 'mocked' }),
+  ]);
   expect(await (await globalThis.fetch('https://example.com/orders')).text()).toBe('mocked');
   expect(await (await host.fetch('https://example.com/orders')).text()).toBe(
     'from the real network'
   );
-  clearNetworkMocks();
+  mocking.clearMocks();
 });
 
 it('with no core Storybook still renders, testing fails the compatibility check, and picked stories keep their mocks', async () => {
@@ -175,7 +171,7 @@ it('with no core Storybook still renders, testing fails the compatibility check,
     expect((global_.__SHERLO_CORE__ as CoreOnTheGlobal | undefined)?.calls ?? [], name).toEqual([]);
 
     // The story the person picks gets its own mocks, and the next one gets its own.
-    const { createMockable, clearMocks } = await import('../mocking');
+    const { createLazyMockable, clearMocks } = await import('../mocking');
     const { recordStorybookFacts } = await import('../storybook');
     const importPath = './src/Switch.stories.tsx';
     const entry = (storyName: string) => ({
@@ -201,7 +197,7 @@ it('with no core Storybook still renders, testing fails the compatibility check,
       },
       previewAnnotations: [],
     });
-    const mockable = createMockable('pkg/switch', { label: 'real-switch' });
+    const mockable = createLazyMockable('pkg/switch', () => ({ label: 'real-switch' }));
     const Story = () => createElement('Story', { label: mockable.label });
     const picked = (id: string) => sherloAnnotation.decorators[0](Story, { id }) as ReactElement;
     await act(async () => {

@@ -107,9 +107,11 @@ it('a mock that did nothing fails its story with the advice for why', async () =
       capture: (app) => {
         bundlerStartedHaving([], [{ specifier: RECEIPTS, moduleKey: null }]);
         // The import reaches the real module.
-        const declared = app.mock(() => Promise.resolve({ markRead: () => 'real' }), {
-          markRead: () => 'mocked',
-        });
+        const declared = app.mockAsTheBundlerMarksIt(
+          () => Promise.resolve({ markRead: () => 'real' }),
+          { markRead: () => 'mocked' },
+          RECEIPTS
+        );
         return app.activateMocksForStory(app.storyWith([declared]));
       },
     },
@@ -196,6 +198,21 @@ it('a mock that applies never fails its story, captured twice in a row', async (
   expect(app.readStoryError(storyId)).toBeUndefined();
 });
 
+it('a mock that only looks unreached before the screen settles does not fail the story', async () => {
+  const app = await testingApp();
+  bundlerStartedHaving(['pkg/late']);
+  const late = app.inlineRequiredShim('pkg/late', () => ({ label: 'real' }));
+  const storyId = app.storyWith({ 'pkg/late': { label: 'mocked' } });
+  app.activateMocksForStory(storyId);
+
+  // The story's screen has not required the module yet.
+  expect(app.readStoryError(storyId)).toBeUndefined();
+
+  expect(late().label).toBe('mocked');
+  app.markStorySettled();
+  expect(app.readStoryError(storyId)).toBeUndefined();
+});
+
 it('one failure names every mock that did not apply, as the story wrote it', async () => {
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   vi.spyOn(console, 'log').mockImplementation(() => {});
@@ -231,7 +248,11 @@ it('one failure names every mock that did not apply, as the story wrote it', asy
   const whoAmI = app.createLazyMockable(mockedModules[0], () => ({ whoAmI: () => 'real' }));
   const storyId = app.storyWith([
     app.mock(() => Promise.resolve(whoAmI), { whoAmI: () => 'mocked' }),
-    app.mock(() => Promise.resolve({ markRead: () => 'real' }), { markRead: () => 'x' }),
+    app.mockAsTheBundlerMarksIt(
+      () => Promise.resolve({ markRead: () => 'real' }),
+      { markRead: () => 'x' },
+      '../receipts'
+    ),
   ]);
   await app.activateMocksForStory(storyId);
   app.markStorySettled();

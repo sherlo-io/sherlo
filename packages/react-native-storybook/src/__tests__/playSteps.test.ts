@@ -924,8 +924,8 @@ it('steps play once per capture, after the mocks, and a failed step beats the re
 
   // A mock declared by an import that resolves only later: nothing is tapped or photographed yet.
   const installing = await theApp({ play }, { views });
-  const { createMockable, mock } = await import('../mocking');
-  const late = createMockable('pkg/late-install', { label: 'real' });
+  const { createLazyMockable, mock } = await import('../mocking');
+  const late = createLazyMockable('pkg/late-install', () => ({ label: 'real' }));
   let finishImport: (module: unknown) => void = () => {};
   const lateImport = new Promise((resolve) => (finishImport = resolve));
   const declare = mock as (...args: unknown[]) => ReturnType<typeof mock>;

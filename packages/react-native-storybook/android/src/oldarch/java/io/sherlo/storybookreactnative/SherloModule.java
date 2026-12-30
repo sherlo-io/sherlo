@@ -10,6 +10,8 @@ import com.facebook.react.bridge.ReactContextBaseJavaModule;
 import com.facebook.react.bridge.ReactMethod;
 import com.facebook.react.bridge.Promise;
 
+import io.sherlo.mocking.SherloRequestAnswers;
+
 // Java Utility and IO Imports
 import java.util.Map;
 

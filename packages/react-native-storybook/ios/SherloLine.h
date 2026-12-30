@@ -33,7 +33,7 @@ static const NSInteger SHERLO_PROTOCOL_VERSION = 1;
 
 /**
  * Whether a Sherlo run can follow, the one gate for native code a shipped app must never run
- * (Android: SherloAnswersGate.runCanFollow): in a debug build, where Storybook and a capture open
+ * (Android: SherloRunGate.runCanFollow): in a debug build, where Storybook and a capture open
  * by a reload in the same process; outside default mode; or when the runner handed its address at
  * launch. A release app in default mode launched with no address is never touched.
  */

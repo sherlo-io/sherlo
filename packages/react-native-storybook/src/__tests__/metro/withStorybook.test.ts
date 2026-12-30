@@ -307,11 +307,11 @@ it('a release with Sherlo off gets the stand-in, no Storybook folder, no shim an
   const importModule = vi.fn(() => Promise.resolve({ whoAmI: () => 'real' }));
   const moduleMock = standIn.mock(importModule, { whoAmI: () => 'mocked' });
   expect(moduleMock.kind).toBe('module');
-  await expect(moduleMock.moduleKey()).resolves.toBeUndefined();
+  expect(moduleMock.moduleKey).toBe('');
   expect(importModule).not.toHaveBeenCalled();
-  expect(standIn.mockRequest({ url: 'https://example.com' }, { body: [] }).kind).toBe('network');
-  expect(standIn.mockRequest.passthrough().kind).toBe('network');
-  expect(standIn.mockClock('2020-01-02T03:04:05.000Z').kind).toBe('module');
+  expect(standIn.mockRequest({ url: 'https://example.com' }, { body: [] }).kind).toBe('request');
+  expect(standIn.mockRequest.passthrough().kind).toBe('request');
+  expect(standIn.mockClock('2020-01-02T03:04:05.000Z').kind).toBe('clock');
 });
 
 it('enabled false installs only the disabled flag, and a debug bundle keeps the SDK and Storybook', () => {
@@ -354,9 +354,15 @@ it('enabled false installs only the disabled flag, and a debug bundle keeps the 
       generatedWrapperPath(projectRoot)
     );
   }
-  expect(unset.serializer.getPolyfills({}).map((file: string) => path.basename(file))).toContain(
-    'polyfill.js'
-  );
+  // The still-real watcher is installed once, right before the SDK's polyfill, which uses it.
+  const unsetPolyfills: string[] = unset.serializer
+    .getPolyfills({})
+    .map((file: string) => path.basename(file));
+  expect(unsetPolyfills.filter((file) => ['watcher.js', 'polyfill.js'].includes(file))).toEqual([
+    'watcher.js',
+    'polyfill.js',
+  ]);
+  expect(unsetPolyfills.indexOf('polyfill.js')).toBe(unsetPolyfills.indexOf('watcher.js') + 1);
 });
 
 it("the app's own bundler settings survive, as object, function or promise, in either plugin order", async () => {

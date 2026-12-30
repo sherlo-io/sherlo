@@ -45,7 +45,12 @@ it('builds every file the package publishes, minified and requiring no file of i
     // Minified: a readable source line is far shorter than a bundle's longest line.
     expect(Math.max(...source.split('\n').map((line) => line.length)), file).toBeGreaterThan(1000);
     expect(source, file).not.toMatch(/require\(["']\.\.?\//);
+    // A customer's install cannot fetch our private packages: they are built in, never required.
+    expect(source, file).not.toMatch(/require\(["']@sherlo-io\//);
   }
+
+  // Metro loads this one in every transform worker, which must not load Metro's bundler again.
+  expect(published('mockSpecifierTransformer.js')).not.toMatch(/metro\/(private|src)\//);
 
   // Storybook's generator is still found at run time: a bundler turns a literal require.resolve of
   // an external package into a module id.

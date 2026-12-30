@@ -6,6 +6,11 @@ packages/react-native-storybook/android/src/main/assets/sherlo-core.js
 packages/react-native-storybook/ios/SherloCore.xcframework
 packages/react-native-storybook/android/src/main/jniLibs
 
+# The mocking engine is laid into the SDK from @sherlo-io/mocking (packages/react-native-storybook/scripts/layMocking.js), never committed.
+packages/react-native-storybook/mocking-engine
+packages/react-native-storybook/ios/SherloMocking.xcframework
+packages/react-native-storybook/android/libs/sherlo-mocking.jar
+
 .expo/
 .sherlo/
 .next/
