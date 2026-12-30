@@ -1,0 +1,60 @@
+name: Sherlo
+
+# Connect GitHub in your Sherlo project settings (no secrets required)
+# https://sherlo.io/docs/integrations/github
+
+on:
+  # Test new and updated pull requests
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+  # Test changes pushed to the default branch
+  push:
+    branches: [main]
+
+  # Run manually from the Actions tab
+  workflow_dispatch:
+
+# Allow Sherlo to read the repository and sign in through GitHub
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  sherlo:
+    name: Sherlo (${{ matrix.platform }})
+    runs-on: ${{ matrix.runner }}
+
+    # Skip draft pull requests
+    if: github.event.pull_request.draft != true
+
+    strategy:
+      # Report failures on both platforms in a single run
+      fail-fast: false
+
+      # Both platforms contribute to a single visual test
+      matrix:
+        include:
+          - platform: android
+            runner: ubuntu-latest
+
+          - platform: ios
+            runner: macos-latest
+
+    steps:
+      - name: 📦 Check out code
+        uses: actions/checkout@v7
+
+      - name: 🔧 Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 'lts/*'
+          cache: npm
+
+      - name: 📥 Install dependencies
+        run: npm ci
+
+      - name: 🔍 Run Sherlo
+        uses: sherlo-io/sherlo@v3
+        with:
+          platform: ${{ matrix.platform }}

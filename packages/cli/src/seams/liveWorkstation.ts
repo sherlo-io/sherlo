@@ -2,6 +2,7 @@
  * THE LIVE HALF OF THE WORKSTATION SEAM (./workstation): the shipped answers. The package manager
  * really runs, and the keyboard is really read.
  */
+import { getRepositoryDefaultBranch } from '../helpers/getDefaultBranch';
 import { execFile } from 'child_process';
 import { createRequire } from 'module';
 import path from 'path';
@@ -56,6 +57,8 @@ export const liveWorkstation: Workstation = {
   agentSkillsFlag: rememberedAgentSkillsFlag,
   askScenesFlag: decideScenesForProject,
   settleTeamFlags,
+
+  readDefaultBranch: (root) => getRepositoryDefaultBranch(runShellCommand, root, 2000),
 
   readGit: ({ command, projectRoot }) =>
     runShellCommand({ command, projectRoot, timeoutMs: SETTING_READ_TIME_LIMIT_MS }),

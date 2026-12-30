@@ -44,9 +44,9 @@ it('the workflow passes only inputs the action declares', () => {
 });
 
 it('there is one job per platform', () => {
-  expect(workflow).toMatch(/- platform: android\n\s+runs-on: ubuntu-latest/);
-  expect(workflow).toMatch(/- platform: ios\n\s+runs-on: macos-latest/);
-  expect(workflow).toContain('runs-on: ${{ matrix.runs-on }}');
+  expect(workflow).toMatch(/- platform: android\n\s+runner: ubuntu-latest/);
+  expect(workflow).toMatch(/- platform: ios\n\s+runner: macos-latest/);
+  expect(workflow).toContain('runs-on: ${{ matrix.runner }}');
   expect(workflow).toMatch(/with:\n\s+platform: \$\{\{ matrix\.platform \}\}/);
 });
 
@@ -55,7 +55,7 @@ it('a web app gets one job with no platform', () => {
   expect(plain).toContain('runs-on: ubuntu-latest');
   expect(plain).not.toMatch(/matrix|platform|with:\n\s+working-directory|run build/);
   expect(plain).toMatch(/uses: sherlo-io\/sherlo@v3\n$/);
-  expect(plain).toContain('SHERLO_UNTIL_CONNECTED: notice');
+  expect(plain).not.toContain('SHERLO_UNTIL_CONNECTED');
   expect(plain).not.toMatch(/Storybook|stories|device|iOS/);
 
   const nested = renderSherloWorkflow({
@@ -75,10 +75,27 @@ it('it asks for an ID token and uses no secrets', () => {
   expect(workflow).not.toContain('secrets.');
 });
 
-it('it sets SHERLO_UNTIL_CONNECTED', () => {
-  // Until GitHub is connected a run ends on a notice, not a failure.
-  expect(workflow).toMatch(/env:\n(\s+#.*\n)?\s+SHERLO_UNTIL_CONNECTED: notice\n/);
-  expect(workflow).toContain('Connect GitHub');
+it('ships the official npm workflow unchanged and fails on a missing connection', () => {
+  const official = fs.readFileSync(
+    path.join(path.dirname(ACTION_FILE), 'actions/sherlo.yml'),
+    'utf8'
+  );
+  expect(renderSherloWorkflow({ packageManager: 'npm' })).toBe(official);
+  expect(official).not.toContain('SHERLO_UNTIL_CONNECTED');
+  expect(official).toContain('ready_for_review');
+  expect(official).toContain('if: github.event.pull_request.draft != true');
+});
+
+it.each([
+  ['release/mobile', 'release/mobile'],
+  ['yes', "'yes'"],
+  ['123', "'123'"],
+  ["a'b", "'a''b'"],
+  ['a+b', "'a\\+b'"],
+])('filters pushes to %s', (defaultBranch, literal) => {
+  expect(renderSherloWorkflow({ packageManager: 'npm', defaultBranch })).toContain(
+    `branches: [${literal}]`
+  );
 });
 
 it('each package manager installs from its lockfile', () => {
@@ -92,11 +109,11 @@ it('each package manager installs from its lockfile', () => {
 
   for (const [packageManager, install, cache, corepack] of rows) {
     const text = renderSherloWorkflow({ packageManager });
-    const installLine = /run: (.+)\n\n\s+- name: Run Sherlo/.exec(text)?.[1];
+    const installLine = /run: (.+)\n\n\s+- name: 🔍 Run Sherlo/.exec(text)?.[1];
     expect.soft(installLine, packageManager).toBe(install);
     expect.soft(/ cache: (\S+)/.exec(text)?.[1] ?? null, packageManager).toBe(cache);
     expect.soft(text.includes('corepack enable'), packageManager).toBe(corepack);
-    expect.soft(text, packageManager).toMatch(/node-version: 22\n/);
+    expect.soft(text, packageManager).toMatch(/node-version: 'lts\/\*'\n/);
   }
 
   // GitHub's machines lack pnpm and Bun, set up before Node; corepack comes after it.
@@ -114,7 +131,7 @@ it('each package manager installs from its lockfile', () => {
 
   // A version is pinned only when package.json names no package manager.
   expect(renderSherloWorkflow({ packageManager: 'pnpm' })).toMatch(
-    /pnpm\/action-setup@v6\n\n\s+- uses: actions\/setup-node@/
+    /pnpm\/action-setup@v6\n\n\s+- name: 🔧 Set up Node.js\n\s+uses: actions\/setup-node@/
   );
   expect(renderSherloWorkflow({ packageManager: 'pnpm', pinnedVersion: '9.15.0' })).toMatch(
     /pnpm\/action-setup@v6\n\s+with:\n\s+version: 9\.15\.0\n/
@@ -135,4 +152,18 @@ it('each package manager installs from its lockfile', () => {
 it('the workflow file imports nothing', () => {
   const source = fs.readFileSync(path.resolve(__dirname, '..', 'initWorkflow.ts'), 'utf8');
   expect(source.split('\n').filter((line) => line.startsWith('import'))).toEqual([]);
+});
+
+it.each([
+  ['pnpm', 'package_json_file'],
+  ['bun', 'bun-version-file'],
+] as const)('sets up %s from the nested workspace', (packageManager, key) => {
+  const text = renderSherloWorkflow({
+    packageManager,
+    installFolder: 'mobile',
+    appFolder: 'mobile/app',
+  });
+  expect(text).toContain(`${key}: mobile/package.json`);
+  expect(text).toContain('working-directory: mobile\n');
+  expect(text).toContain('working-directory: mobile/app\n');
 });
