@@ -868,6 +868,34 @@ it('a missing target fails after 5 seconds with the step, the route and the ids 
   });
 });
 
+it('a step that plays but may prove nothing is told in the log', async () => {
+  const pressed: string[] = [];
+  const views = [tab(600, pressed), { ...tab(300), tag: 13 }];
+  const app = await theApp({ play: [{ tap: 'Connections' }], ready: 'Connections' }, { views });
+  await app.play();
+  expect(app.error()).toBeUndefined();
+  expect(app.logged()).toContain(
+    `Scene ${SCENE_ID} was already ready before step 1 of 1 (tap testID "Connections"), ` +
+      'so its picture does not prove that step worked.'
+  );
+  expect(app.logged()).toContain(
+    '2 views match testID "Connections" and the topmost was taken. Add an index to say which.'
+  );
+});
+
+it('a scene that froze the clock still stops looking for a view after 5 seconds', async () => {
+  const app = await theApp({ play: [{ tap: 'gone' }] });
+  const frozen = vi.spyOn(Date, 'now').mockReturnValue(0);
+  try {
+    let outcome: unknown;
+    void app.host.playSteps(SCENE_ID).then((answer: unknown) => (outcome = answer));
+    await vi.advanceTimersByTimeAsync(6_000);
+    expect(outcome).toEqual({ played: [], missing: { tap: 'gone' }, limitMs: 5_000 });
+  } finally {
+    frozen.mockRestore();
+  }
+});
+
 it('an open step needs a ready after it, and a refused or dead link fails', async () => {
   const opened: string[] = [];
   const open = async (play: unknown[], ready?: unknown) => {
@@ -915,6 +943,32 @@ it('an open step needs a ready after it, and a refused or dead link fails', asyn
   const taken = await open([{ open: 'myapp://chat' }], ready);
   expect(await taken.play()).toEqual({ played: [{ open: 'myapp://chat' }] });
   expect(taken.error()).toBeUndefined();
+});
+
+it('an error the app threw while the steps played stays as the app threw it', async () => {
+  const thrown = {
+    name: 'TypeError',
+    message: 'boom',
+    stack: 'TypeError: boom\n    at Row (Chat.tsx:4:2)',
+    componentStack: '\n    at Row',
+  };
+  const taken = await theApp({ play: [{ tap: 'Connections' }, { tap: 'Row' }] });
+  const { readStoryError, recordStoryError } = await import('../storyErrors');
+  taken.screen.views = [
+    tab(
+      600,
+      [],
+      pressable(() => recordStoryError(SCENE_ID, thrown))
+    ),
+  ];
+  await taken.play();
+  expect(readStoryError(SCENE_ID)).toEqual(thrown);
+});
+
+it('a target is recorded by the name it is found by', async () => {
+  const views = [tab(600, [], { accessibilityLabel: 'All' })];
+  const taken = await theApp({ play: [{ tap: { text: 'Everyone', label: 'All' } }] }, { views });
+  expect(await taken.play()).toEqual({ played: [{ tap: 'All' }] });
 });
 
 it('steps play once per capture, after the mocks, and a failed step beats the ready timeout', async () => {

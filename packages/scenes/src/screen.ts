@@ -56,8 +56,12 @@ export interface Screen<View extends FoundView = FoundView> {
    * one began or ended, from a platform that sees every one of them.
    */
   requests(): { inFlight: string[]; quietMs?: number };
-  /** Said word for word: the player takes the typed text out of it. */
-  fault(): Promise<ScreenFault | null>;
+  /**
+   * Said word for word: the player takes the typed text out of it. `hasFailed`: a look, an act or a
+   * wait has just failed for good. A platform whose app may go on after an error of its own tells
+   * that error only then, for it says why.
+   */
+  fault(hasFailed: boolean): Promise<ScreenFault | null>;
   /**
    * Another way to act on a target no look found, as on a button of a system pop-up. Asked only for
    * a text or a label with no index.

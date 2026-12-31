@@ -5,11 +5,11 @@ import { closeAll, open, project, until } from './liveProject.js';
 it('closes the browser when stopped before the scene is open', async () => {
   const cwd = await project({
     'Page.scenes.ts': `import { mockRequest, scenes } from '@sherlo/web/scenes';
-const mocks = [mockRequest({ url: '/slow.js', delayMs: 60_000 })];
+const given = [mockRequest({ url: '/slow.js' }, { delayMs: 60_000 })];
 const html = '<script src="/slow.js"></script>';
 export default scenes({
   scenes: {
-    Loading: { open: { html }, mocks, ready: 'x' },
+    Loading: { open: { html }, given, ready: 'x' },
     Unmade: { open: { html: () => new Promise<string>(() => {}) }, ready: 'x' },
   },
 });

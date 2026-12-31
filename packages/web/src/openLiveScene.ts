@@ -1,7 +1,7 @@
 // One scene held open in a window while the UI is worked on, drawn again as its files change.
 import { resolve } from 'node:path';
 import type { Browser } from 'playwright-core';
-import { messageOf } from './givenParts.js';
+import { messageOf } from './builtIn/scenes/ready.js';
 import { type Draft, type Refusal, sceneDrafts, watchDraft } from './liveDraft.js';
 import { openWindow } from './liveWindow.js';
 import { oneAtATime } from './oneAtATime.js';
@@ -9,11 +9,12 @@ import { launchWindow } from './webScreen.js';
 import { within } from './within.js';
 
 export type LiveSceneNews =
-  /** The page was drawn anew and its steps finished. */
-  | { kind: 'shown' }
+  /** The page was drawn anew and its steps finished; a warning says what to mend in the scene. */
+  | { kind: 'shown'; warnings: string[] }
   /** Something the page asked for that no mock answers. */
   | { kind: 'gap'; message: string }
-  | { kind: 'problem'; message: string };
+  /** The warnings are those of the steps before it. */
+  | { kind: 'problem'; message: string; warnings?: string[] };
 
 export type LiveScene =
   | {

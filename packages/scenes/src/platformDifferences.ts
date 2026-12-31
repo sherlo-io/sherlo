@@ -1,5 +1,4 @@
 // Everything a scene may notice of the platform it runs on. What is not here is the same on all.
-// The web and phone players do not run this package yet: each still plays with its own code.
 
 export type Platform = 'mobile' | 'web';
 
@@ -37,6 +36,11 @@ const differences = {
     mobile: 'open takes a link with a scheme, as "app://chat/1"',
     web: 'open takes a path on the site, as "/chat/1"',
     why: 'a phone opens an app by its scheme; a page is an address on one site',
+  },
+  'own error': {
+    mobile: 'an error the app itself throws ends the scene at once',
+    web: 'an error the page itself throws ends the scene only once a step or its ready fails',
+    why: 'an error takes the screen of an app away; a page goes on after one, and is drawn',
   },
   'scene time': {
     mobile: 'the time a whole scene may take is set by the phone SDK',

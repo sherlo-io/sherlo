@@ -15,48 +15,12 @@ var path = require('path');
 
 var mockingHelpers = require('@sherlo-io/mocking/bundler/helpers');
 
+// packages/scenes, laid here by the repository's scripts/laySharedCode.js.
+var sharedScenes = require('./builtIn/scenes');
 var givenReader = require('./givenReader');
-var refuseWrongInputs = require('./sceneInputs').refuseWrongInputs;
+var writtenValueOf = require('./sceneInputs').writtenValueOf;
 var sourceFiles = require('./sourceFiles');
 var toRelativePath = require('./projectPaths').toRelativePath;
-// The same rule that turns a story's title into the first part of its id.
-var idPart = require('./sherloLine').idPartOfTitle;
-
-/**
- * An export name or a file name in words, the way Storybook's `storyNameFromExport` makes a story's
- * name (`toStartCaseStr`): `MenuOpen` is "Menu Open", `SignIn` is "Sign In". It is the one place
- * the SDK makes words: a scene's name, a scene file's title and the id part all come from it.
- */
-function wordsOfName(name) {
-  return String(name)
-    .replace(/_/g, ' ')
-    .replace(/-/g, ' ')
-    .replace(/\./g, ' ')
-    .replace(/([^\n])([A-Z])([a-z])/g, '$1 $2$3')
-    .replace(/([a-z])([A-Z])/g, '$1 $2')
-    .replace(/([a-z])([0-9])/gi, '$1 $2')
-    .replace(/([0-9])([a-z])/gi, '$1 $2')
-    .replace(/(\s|^)(\w)/g, function (_match, space, letter) {
-      return space + letter.toUpperCase();
-    })
-    .replace(/ +/g, ' ')
-    .trim();
-}
-
-/**
- * A scene's name the way Storybook turns a story's export name into the second part of its id:
- * `storyNameFromExport` splits the name into words (`MenuOpen` is "Menu Open", `Item2Full` is
- * "Item 2 Full"), then `toId` sanitizes. Follows storybook/internal/csf (`toStartCaseStr` and
- * `sanitize`), which an app without Storybook does not carry, so the rule is written out here.
- */
-function namePart(name) {
-  return wordsOfName(name)
-    .toLowerCase()
-    .replace(/[ ’–—―′¿'`~!@#$%^&*()_|+\-=?;:'",.<>{}[\]\\/]/gi, '-')
-    .replace(/-+/g, '-')
-    .replace(/^-+/, '')
-    .replace(/-+$/, '');
-}
 
 var keyName = givenReader.keyName;
 
@@ -83,24 +47,6 @@ function propertyNamed(object, name) {
   return null;
 }
 
-// A key a scene file used before `given`: one refuses the file, naming it and the new way.
-var OLD_KEYS = ['setup', 'device', 'mocks'];
-
-function refuseOldKeys(fileName, object, where) {
-  OLD_KEYS.forEach(function (key) {
-    if (!propertyNamed(object, key)) return;
-    throw new Error(
-      'Scene file ' +
-        fileName +
-        ': ' +
-        where +
-        ' has a "' +
-        key +
-        '" key, which scenes no longer take. List what the scene starts from in "given" instead, such as given: [signedOut(), mock(...)].'
-    );
-  });
-}
-
 // Calls `visit(name, sceneValue, definition)` for each scene one file's source declares, in order:
 // the scene's key, its value node and the object the file handed to `scenes()`.
 function eachSceneOf(fileName, source, visit) {
@@ -111,15 +57,19 @@ function eachSceneOf(fileName, source, visit) {
     if (!isScenesCall(node)) return;
     var definition = (node.arguments || [])[0];
     if (!definition || definition.type !== 'ObjectExpression') return;
-    refuseOldKeys(fileName, definition, 'the file');
+    sharedScenes.refuseOldKeys(fileName, 'the file', writtenValueOf(definition));
     definition.properties.forEach(function (prop) {
       if (prop.type !== 'ObjectProperty' || keyName(prop) !== 'scenes') return;
       if (!prop.value || prop.value.type !== 'ObjectExpression') return;
       prop.value.properties.forEach(function (sceneProp) {
         var name = sceneProp.type === 'ObjectProperty' ? keyName(sceneProp) : null;
         if (!name) return;
-        refuseOldKeys(fileName, sceneProp.value, 'scene ' + name);
-        refuseWrongInputs(path.basename(fileName), name, sceneProp.value);
+        var scene = writtenValueOf(sceneProp.value);
+        sharedScenes.refuseOldKeys(fileName, 'scene ' + name, scene);
+        sharedScenes.refuseWrongScene(
+          { file: path.basename(fileName), name: name, scene: scene },
+          { anyStepKeys: true }
+        );
         visit(name, sceneProp.value, definition);
       });
     });
@@ -185,13 +135,13 @@ function sceneIdsOfSource(fileName, source) {
 // Each scene one scene file declares, in the order it lists them: its id, its key in the file, its
 // component title and its name, both in words (`Sign In`, `Menu Open`).
 function scenesOfSource(fileName, source) {
-  var component = sourceFiles.basenameWithoutExtension(fileName).replace(/\.scenes$/, '');
+  var title = sharedScenes.wordsOfName(sharedScenes.screenOfFile(fileName));
   return sceneNamesOf(fileName, source).map(function (key) {
     return {
-      id: idPart(component) + '--' + namePart(key),
+      id: sharedScenes.sceneIdOf(fileName, key),
       key: key,
-      title: wordsOfName(component),
-      name: wordsOfName(key),
+      title: title,
+      name: sharedScenes.wordsOfName(key),
     };
   });
 }
@@ -244,19 +194,10 @@ function scenesOfProject(projectRoot) {
     scenesOfSource(path.basename(file), source).forEach(function (scene) {
       var first = scenes[scene.id];
       if (first) {
-        throw new Error(
-          'Two scenes have the id ' +
-            scene.id +
-            ': ' +
-            first.key +
-            ' in ' +
-            toRelativePath(first.file, realRoot) +
-            ' and ' +
-            scene.key +
-            ' in ' +
-            toRelativePath(realFile, realRoot) +
-            '. Give one of them another name.'
-        );
+        sharedScenes.refuseSameIds([
+          { id: scene.id, name: first.key, file: toRelativePath(first.file, realRoot) },
+          { id: scene.id, name: scene.key, file: toRelativePath(realFile, realRoot) },
+        ]);
       }
       scenes[scene.id] = {
         key: scene.key,

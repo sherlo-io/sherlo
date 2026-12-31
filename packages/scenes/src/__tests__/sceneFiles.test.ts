@@ -120,6 +120,17 @@ it('a platform may take inputs of its own and ask for a ready', () => {
   }
 });
 
+it('a platform may take a step with several keys or none, and still refuses what they hold', () => {
+  const anyStepKeys = { anyStepKeys: true };
+  for (const step of [{}, { tap: 'a', type: { testID: 'b', text: 'c' } }]) {
+    expect(refusalOf({ play: [step] })).toContain('has a "play" step with');
+    expect(refusalOf({ play: [step] }, anyStepKeys)).toBe('');
+  }
+  expect(refusalOf({ play: [{ tap: 'a', swipe: { testID: 'x' } }] }, anyStepKeys)).toBe(
+    'has a "swipe" step with no "direction".'
+  );
+});
+
 it('a key scenes no longer take names what replaced it', () => {
   const asked = (where: 'the file' | 'scene Menu', value: unknown) => () =>
     refuseOldKeys('Chat.scenes.ts', where, value);

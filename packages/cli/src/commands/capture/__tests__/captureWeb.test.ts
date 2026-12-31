@@ -27,7 +27,7 @@ export const captureScene = async ({ sceneId, pngPath }) => {
     fs.writeFileSync(pngPath.replace(/png$/, 'inspector.json'), '{"density":1}');
   }
   return sceneId === 'cart--full'
-    ? { kind: 'scene', device, words: ['Pay'] }
+    ? { kind: 'scene', device, words: ['Pay'], warnings: ['2 views match text "Pay"'] }
     : { kind: 'play-failed', message: 'tap "Buy" found nothing', device };
 };
 export const closeBrowser = async () => {};
@@ -237,6 +237,22 @@ describe('sherlo capture on a web project', () => {
     expect(JSON.parse(report.output).captures[0].record.ending).toEqual({
       kind: 'never-settled',
       stillMoving: ['20x10 at 40,30'],
+    });
+  });
+
+  it('prints what to mend in a scene that was captured, and keeps it', async () => {
+    const root = webProject();
+    flag(true);
+
+    const run = await world.run(() => capture({ scene: 'cart--full' }));
+
+    expect(run.exitCode).toBe(0);
+    expect(run.output).toContain('◦  2 views match text "Pay"');
+    const captures = path.join(root, '.sherlo/captures');
+    const kept = path.join(captures, fs.readdirSync(captures)[0]);
+    expect(JSON.parse(fs.readFileSync(path.join(kept, 'record.json'), 'utf8'))).toMatchObject({
+      kind: 'scene',
+      warnings: ['2 views match text "Pay"'],
     });
   });
 

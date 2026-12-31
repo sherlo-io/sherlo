@@ -40,6 +40,8 @@ export type WebCapture = {
   device?: WebDevice;
   words?: string[];
   pageErrors?: string[];
+  /** What to mend in a scene that was drawn all the same, one sentence each. */
+  warnings?: string[];
   /** The scene's screen went on changing: the picture is its last one. */
   hasMovingElement?: true;
   /** Where it changed, in the picture's pixels. */

@@ -5,6 +5,9 @@ import { edit, listen, open, project, until, write } from './liveProject.js';
 
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
+const NO_RULE = 'no mock rule matches';
+const ADD_ONE = '. Add a mockRequest for it to the scene.';
+
 // Counts its loads in storage, so a reload that kept storage would say 2.
 const APP = `<!doctype html><meta charset="utf-8"><h1>Signed out</h1>
 <button data-testid="more">More</button><main></main>
@@ -39,10 +42,10 @@ export default scenes({
   scenes: {
     SignedIn: {
       open: '/home',
-      mocks: [
+      given: [
         browserStorage({ local: { token: 'fake' }, cookies: [{ name: 'who', value: 'me' }] }),
-        mockRequest({ url: '/api/me', json: { name: 'Ada' } }),
-        mockRequest({ url: 'https://api.test/graphql', operationName: 'getTeam', json: { name: 'Plum' } }),
+        mockRequest({ url: '/api/me' }, { body: { name: 'Ada' } }),
+        mockRequest({ url: 'https://api.test/graphql', operationName: 'getTeam' }, { body: { name: 'Plum' } }),
       ],
       play: [{ tap: 'more' }],
       ready: { testID: 'panel', requestsIdle: false },
@@ -83,10 +86,10 @@ describe.concurrent('a scene held open', { timeout: 20_000 }, () => {
     expect(live.said('problem')).toEqual([]);
     // With no built site, all that the page fetches of the dev server is told.
     const gaps = [
-      `no mock answers GET ${server.url}/reload`,
-      `no mock answers POST ${server.url}/api/save`,
-      'no mock answers GET https://other.test/x',
-      `no mock answers GET ${server.url}/seen?fake%7Cwho%3Dme%7C1%7CAda%7CPlum`,
+      `${NO_RULE} GET ${server.url}/reload${ADD_ONE}`,
+      `${NO_RULE} POST ${server.url}/api/save${ADD_ONE}`,
+      `${NO_RULE} GET https://other.test/x${ADD_ONE}`,
+      `${NO_RULE} GET ${server.url}/seen?fake%7Cwho%3Dme%7C1%7CAda%7CPlum${ADD_ONE}`,
     ];
     expect(live.said('gap')).toEqual(gaps);
     expect(server.asked.filter((each) => each.startsWith('POST'))).toEqual([]);
@@ -125,8 +128,8 @@ export default scenes({ scenes: { Words: { open: { html: page }, ready } } });
     await edit(cwd, 'words.ts', `export const words = () => 'second';`, () => {
       expect(live.shown()).toBe(2);
       expect(live.said('gap')).toEqual([
-        'no mock answers GET https://drawn.test/first',
-        'no mock answers GET https://drawn.test/second',
+        `${NO_RULE} GET https://drawn.test/first${ADD_ONE}`,
+        `${NO_RULE} GET https://drawn.test/second${ADD_ONE}`,
       ]);
     });
 
@@ -176,10 +179,10 @@ addEventListener('pagehide', () => {
     const scenesFile = `import { mockRequest, scenes } from '@sherlo/web/scenes';
 const headers = { 'content-type': 'text/html' };
 const body = ${JSON.stringify(frame)};
-const mocks = [mockRequest({ url: 'https://other.test/frame', headers, body })];
+const given = [mockRequest({ url: 'https://other.test/frame' }, { headers, body })];
 const ready = { text: 'Kept 0,0,0', requestsIdle: false };
 const open = { html: ${JSON.stringify(page)} };
-export default scenes({ scenes: { Own: { open, mocks, ready } } });
+export default scenes({ scenes: { Own: { open, given, ready } } });
 `;
     const cwd = await project({ 'App.scenes.ts': scenesFile });
     const live = await open(cwd, 'app--own');

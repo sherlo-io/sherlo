@@ -114,7 +114,9 @@ function discoverLines({ unanswered, readyTooEarly, answerFindings }: SceneLeft)
     ...(readyTooEarly
       ? [
           '',
-          `  The ready view showed after step ${readyTooEarly.atStep} of ${readyTooEarly.of}, before the last step of the play ran.`,
+          readyTooEarly.atStep === 0
+            ? '  The ready view showed before the first step of the play ran.'
+            : `  The ready view showed after step ${readyTooEarly.atStep} of ${readyTooEarly.of}, before the last step of the play ran.`,
         ]
       : []),
     ...(answerFindings && answerFindings.length > 0

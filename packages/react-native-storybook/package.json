@@ -98,13 +98,13 @@
     "src/sealedCore/seam.ts"
   ],
   "scripts": {
-    "build": "node scripts/layMocking.js && rm -rf dist && tsc -p . && yarn build:metro",
+    "build": "node ../../scripts/laySharedCode.js react-native-storybook && rm -rf dist && tsc -p . && yarn build:metro",
     "build:metro": "bash ./scripts/buildMetroPlugin.sh",
-    "prepack": "node scripts/packSealedCore.js && node scripts/layMocking.js && yarn build:metro",
+    "prepack": "node scripts/packSealedCore.js && node ../../scripts/laySharedCode.js react-native-storybook && yarn build:metro",
     "core:pin": "node scripts/pinCore.js",
     "dev": "yarn build --watch",
     "lint": "yarn run -T oxlint -c ../../.oxlintrc.json src && yarn run -T oxfmt --check 'src/**/*.{ts,tsx}'",
-    "test": "../../scripts/require-test-exec-optin.sh && vitest run"
+    "test": "../../scripts/require-test-exec-optin.sh && node ../../scripts/laySharedCode.js react-native-storybook && vitest run"
   },
   "dependencies": {
     "deepmerge": "4.3.1",

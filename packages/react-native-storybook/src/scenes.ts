@@ -1,39 +1,35 @@
+import type { PlayStep, Ready } from './builtIn/scenes';
 import type { Given } from './preconditions';
-import type { ReadyRule } from './types';
 
 /**
- * The view a tap names: by `testID` (with an `index` among the visible matches, topmost first), by
- * its visible `text`, or by its accessibility `label`. A bare string is a `testID`.
+ * TapTarget is the view a tap names: by `testID` (with an `index` among the visible matches,
+ * topmost first), by its visible `text`, or by its accessibility `label`.
  */
-export type TapTarget = { testID?: string; text?: string; label?: string; index?: number };
+export type { PlayStep, TapTarget } from './builtIn/scenes';
 
 /** A plain tap on a view. */
-export type TapStep = { tap: string | TapTarget };
+export type TapStep = Extract<PlayStep, { tap: unknown }>;
 
 /** A finger held on a view long enough to open a menu; the target is named as a tap's is. */
-export type LongPressStep = { longPress: string | TapTarget };
+export type LongPressStep = Extract<PlayStep, { longPress: unknown }>;
 
 /**
  * Text put into the text field with that `testID`, as if typed: the field's change handlers get it
  * and the field shows it. The typed text is never recorded or logged.
  */
-export type TypeStep = { type: { testID: string; text: string } };
+export type TypeStep = Extract<PlayStep, { type: unknown }>;
 
 /**
  * A finger dragged from the middle of the view with that `testID` (the `index`-th visible match,
  * topmost first) toward its edge in `direction`, so a row's swipe actions open.
  */
-export type SwipeStep = {
-  swipe: { testID: string; direction: 'left' | 'right' | 'up' | 'down'; index?: number };
-};
+export type SwipeStep = Extract<PlayStep, { swipe: unknown }>;
 
 /** The app's own link, handed to the app as a link it received. */
-export type OpenStep = { open: string };
+export type OpenStep = Extract<PlayStep, { open: unknown }>;
 
 /** A wait for a view between two steps. */
-export type ReadyStep = { ready: string | ReadyRule };
-
-export type PlayStep = TapStep | LongPressStep | TypeStep | SwipeStep | OpenStep | ReadyStep;
+export type ReadyStep = Extract<PlayStep, { ready: unknown }>;
 
 export type { SceneDevice, SceneMember, ScenePermission, ScenePhone } from './sceneDeviceTypes';
 export { freshInstall, given, signedOut } from './preconditions';
@@ -54,7 +50,7 @@ export type Scene = {
    * views by `text` or `label` as well, views that must be gone, a time limit and whether requests
    * must be done.
    */
-  ready?: string | ReadyRule;
+  ready?: Ready;
 };
 
 /** What a scene file hands to `scenes()`. */

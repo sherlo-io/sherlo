@@ -89,6 +89,9 @@ describe('what a capture tells about a scene', () => {
     expect(printed).not.toContain('ran as real code');
 
     expect(neverReached({ discover: true })).toContain('No request went without a mock.');
+    expect(neverReached({ discover: true, readyTooEarly: { atStep: 0, of: 1 } })).toContain(
+      'The ready view showed before the first step of the play ran.'
+    );
 
     const plain = neverReached({ unanswered, readyTooEarly: { atStep: 1, of: 3 } });
     expect(plain).not.toContain('mockRequest');

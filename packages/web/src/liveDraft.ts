@@ -3,14 +3,17 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync, watch } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { dirname, join, relative, resolve, sep } from 'node:path';
+import { partsOf } from './builtIn/scenes/index.js';
+import { messageOf } from './builtIn/scenes/ready.js';
 import { findScene } from './captureScene.js';
-import { PAGES, SITE_ORIGIN, type WebMock } from './drawWebScene.js';
-import { messageOf } from './givenParts.js';
+import { PAGES, SITE_ORIGIN } from './drawWebScene.js';
+import { packPart, type PagePart, splitServers } from './packedParts.js';
 import { htmlOf, webConfig } from './packScenes.js';
 import { type Kind, kindOf, recordReads } from './recordReads.js';
-import type { ReadyRule, Scene, Step } from './scenes.js';
+import type { PlayStep, Ready, Scene } from './scenes.js';
 
 export type Draft = {
+  id: string;
   /** The scenes file, relative to the project's folder. */
   file: string;
   /** Where the page is: the dev server's own origin, or the one the site and pages are served at. */
@@ -26,9 +29,10 @@ export type Draft = {
   siteDir?: string;
   /** The built site's folder, when a dev server serves the page and `web.site` names one too. */
   builtSite?: string;
-  mocks: WebMock[];
-  play: Step[];
-  ready: string | ReadyRule;
+  /** Packed, so that two drafts compare as JSON. */
+  given: PagePart[];
+  play: PlayStep[];
+  ready: Ready;
 };
 
 export type Refusal = { kind: 'no-such-scene' | 'cannot-open'; message: string };
@@ -97,25 +101,27 @@ export function sceneDrafts(cwd: string, sceneId: string): () => Promise<Draft |
       findScene(cwd, sceneId, sources)
     );
     if ('message' in found) return { kind: 'no-such-scene', message: found.message };
-    const { file, screen, name, scene } = found;
+    const { id, file, screen, name, scene } = found;
     const title = `${screen}/${name}`;
     if (!last?.unchanged()) {
       last = { scene, unchanged: unchangedSince(since, sources, lookedFor) };
     }
     // A page is made by what was loaded now, as its function may load files of its own: its mocks and
     // steps are then of the same load.
-    const drawn = typeof scene.open === 'string' ? last.scene : scene;
-    const { mocks = [], play = [], ready, open } = drawn;
-    if (open === undefined) {
+    const drawn = typeof scene.open === 'object' ? scene : last.scene;
+    const { play = [], ready, open = '/' } = drawn;
+    const { servers, pageParts } = splitServers(partsOf(drawn.given));
+    if (servers.length > 0) {
       return refused(
-        `Scene ${title} takes given parts: only a scene with "open" can be held open for now`
+        `Scene ${title} starts "${servers[0].title}" in its given list: a scene with a server cannot be held open for now`
       );
     }
     const { site, devServer, hotReload } = await webConfig(cwd);
     const wrong =
       wrongAddress('devServer', devServer, 'http') ?? wrongAddress('hotReload', hotReload, 'ws');
     if (wrong) return refused(wrong);
-    const common = { file, devServer, hotReload, mocks, play, ready };
+    const given = pageParts.map(packPart);
+    const common = { id, file, devServer, hotReload, given, play, ready };
 
     if (typeof open !== 'string') {
       try {

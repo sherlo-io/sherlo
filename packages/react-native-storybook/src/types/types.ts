@@ -26,14 +26,7 @@ export type { InspectorData } from '../sealedCore';
  *   ready: { testID: 'discover.card', gone: 'splash-screen' }
  *   ready: { text: 'Discover' }
  */
-export interface ReadyRule {
-  testID?: string | string[];
-  text?: string | string[];
-  label?: string | string[];
-  gone?: string | string[];
-  timeoutMs?: number;
-  requestsIdle?: boolean;
-}
+export type { ReadyRule } from '../builtIn/scenes';
 
 /**
  * What the native view tree says of one view named by testID: `visible` (drawn), `invisible`

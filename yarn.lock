@@ -3265,6 +3265,7 @@ __metadata:
   resolution: "@sherlo/root@workspace:."
   dependencies:
     "@sherlo-io/dev-tools": "npm:^1.0.0"
+    esbuild: "npm:^0.25.0"
     lerna: "npm:^9.0.3"
     oxfmt: "npm:0.73.0"
     oxlint: "npm:1.88.0"
@@ -3314,6 +3315,7 @@ __metadata:
     "@sherlo-io/time-limits": "npm:^1.4.0"
     "@types/node": "npm:^16.11.7"
     "@types/pngjs": "npm:^6.0.5"
+    esbuild: "npm:^0.25.0"
     fast-glob: "npm:^3.3.3"
     playwright-core: "npm:1.58.2"
     pngjs: "npm:^7.0.0"

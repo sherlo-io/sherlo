@@ -13,7 +13,7 @@ import {
   allOffScreen,
   couldNotPlay,
   describeStep,
-  endedAfterMiss,
+  endedWith,
   nameOf,
   NAMES_NO_VIEW,
   noVisibleView,
@@ -99,14 +99,10 @@ export async function playScene<View extends FoundView>(
   // The scene's own screen did show, so the step is what failed.
   if (lostAtStart && waited.outcome === 'timeout' && !waited.viewNeverShowed) return result;
 
-  const [ending, line]: [SceneEnding, string] =
-    waited.outcome === 'timeout'
-      ? ['never-ready', waited.line]
-      : [waited.fault.ending, waited.fault.message];
   return {
     ...result,
-    ending,
-    line: result.line === undefined ? line : endedAfterMiss(line, result.line),
+    ending: waited.outcome === 'timeout' ? 'never-ready' : waited.fault.ending,
+    line: result.line === undefined ? waited.line : endedWith(waited.line, result.line),
   };
 }
 
@@ -150,7 +146,7 @@ export async function playSteps<View extends FoundView>(
       const waited = await waitReady(screen, id, what, { endBy, play });
       if (waited.outcome === 'timeout') throw new StepFailure(waited.line);
       if (waited.outcome === 'fault') {
-        throw new StepFailure(waited.fault.message, false, waited.fault.ending);
+        throw new StepFailure(waited.line, false, waited.fault.ending);
       }
     };
 
@@ -235,7 +231,7 @@ export async function playSteps<View extends FoundView>(
       } else {
         await waitFor(step.ready);
       }
-      const fault = await screen.fault();
+      const fault = await screen.fault(false);
       if (fault) throw failureOf(fault, hide);
     } catch (thrown) {
       return stoppedAt(index, await failureBehind(screen, thrown, hide));
@@ -253,7 +249,7 @@ async function failureBehind<View extends FoundView>(
   hide: Hide
 ): Promise<StepFailure> {
   if (thrown instanceof StepFailure && thrown.ending !== 'play-failed') return thrown;
-  const fault = await screen.fault();
+  const fault = await screen.fault(true);
   if (fault) return failureOf(fault, hide);
   return thrown instanceof StepFailure ? thrown : new StepFailure(hide(messageOf(thrown)));
 }
@@ -272,7 +268,7 @@ async function findViews<View extends FoundView>(
   const startMs = screen.elapsedMs();
   const limitMs = cappedWait(FIND_TIMEOUT_MS, startMs, endBy);
   for (;;) {
-    const fault = await screen.fault();
+    const fault = await screen.fault(false);
     if (fault) throw failureOf(fault, hide);
 
     let look: Look<View> = { views: [] };

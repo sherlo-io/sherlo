@@ -31,10 +31,9 @@ export type { PlayedScene, PlayOptions, PlayResult, StoppedStep } from './player
 export { POLL_MS, READY_TIMEOUT_MS, readyShowsNow, REQUESTS_QUIET_MS, waitReady } from './ready.js';
 export type { ReadyResult, WaitLimits } from './ready.js';
 
-export { describeStep, nameOf, stepOf } from './words.js';
+export { describeStep, nameOf, refusedScene, stepOf } from './words.js';
 
 export { LONG_PRESS_MS, PLATFORM_DIFFERENCES } from './platformDifferences.js';
 export type { DifferenceName, Platform, PlatformDifference } from './platformDifferences.js';
 
-export { CASE_SCENE_ID, mismatchesOf, SCENE_CASES } from './cases.js';
-export type { CaseScreen, CaseView, PlayedCase, SceneCase, SceneCaseEnd } from './cases.js';
+// ./cases.js is not here: only the players' tests read it, and this file ships in both packages.

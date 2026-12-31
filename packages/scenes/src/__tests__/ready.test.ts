@@ -49,7 +49,15 @@ it('a wait over before the quiet was long enough says so', async () => {
   });
 });
 
-it('a fault that counts only once the time is up ends the wait', async () => {
+it('a limit is said to the millisecond', async () => {
+  const { result } = await waitOn({ views: [] }, { testID: 'Home', timeoutMs: 1_250 });
+  expect(result).toMatchObject({
+    outcome: 'timeout',
+    line: expect.stringContaining('Scene a--b was not ready after 1.25 s: '),
+  });
+});
+
+it('a fault that counts only once the time is up ends the wait, and the views missed are said', async () => {
   const fault = { ending: 'page-failed', name: 'Error', message: 'a mock did not apply' } as const;
   let timeIsUp = false;
   const { result, tookMs } = await waitOn(
@@ -62,7 +70,13 @@ it('a fault that counts only once the time is up ends the wait', async () => {
       },
     }
   );
-  expect(result).toEqual({ outcome: 'fault', fault });
+  expect(result).toEqual({
+    outcome: 'fault',
+    fault,
+    line: expect.stringMatching(
+      /^a mock did not apply\. Scene a--b was not ready after 1 s: .*"Home"/
+    ),
+  });
   expect(tookMs).toBe(1_000);
 });
 

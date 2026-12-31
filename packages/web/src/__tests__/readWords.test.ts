@@ -1,5 +1,6 @@
 import { type Browser, chromium, type Page } from 'playwright-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { ViewName } from '../builtIn/scenes/names.js';
 import { pageScreen } from '../pageScreen.js';
 import { inPage } from '../pageWalk.js';
 import { type Line, type PageAsk, readPage } from '../readWords.js';
@@ -23,6 +24,7 @@ const matchesOf = async (html: string, ask: PageAsk): Promise<number> => {
   return page.evaluate<unknown[]>(inPage(readPage, ask)).then((found) => found.length);
 };
 
+const PAY: ViewName = { by: 'text', name: 'Pay' };
 const FAR_LEFT = 'position: absolute; left: -9999px';
 
 describe('the words of a page', () => {
@@ -121,7 +123,7 @@ describe('the matches of a target', () => {
     const shown = '<button>Pay</button>';
     const transparent = '<button style="opacity: 0">Pay</button>';
     const away = `<button style="${FAR_LEFT}">Pay</button>`;
-    expect(await matchesOf(shown + transparent + away, { text: 'Pay' })).toBe(1);
+    expect(await matchesOf(shown + transparent + away, { view: PAY })).toBe(1);
   });
 
   it('finds, taps and presses what is in an open shadow root or a frame', async () => {
@@ -140,14 +142,15 @@ describe('the matches of a target', () => {
     const screen = pageScreen(page.context(), () => page, {
       address: 'about:blank',
       fullPage: false,
-      check: () => {},
+      mocks: () => ({ inFlight: () => [], startedCount: () => 0 }),
+      unmocked: () => undefined,
     });
-    const found = await screen.find({ text: 'Pay' });
-    expect(found).toHaveLength(3);
-    for (const each of found) await each.tap();
+    const { views } = await screen.look({ text: 'Pay' });
+    expect(views).toHaveLength(3);
+    for (const view of views) await screen.tap(view);
     expect(await page.title()).toBe('page,shadow,frame,');
-    await found[2]!.longPress();
+    await screen.longPress(views[2]);
     expect(await page.title()).toBe('page,shadow,frame,frame,');
-    expect(await screen.find({ label: 'Sum' })).toHaveLength(1);
+    expect((await screen.look({ label: 'Sum' })).views).toHaveLength(1);
   });
 });

@@ -2,7 +2,6 @@
 //
 // A reader hands over the file's values. One that runs the file has them all; one that only parses
 // it (Metro) puts COMPUTED where the source holds more than a literal, and that passes.
-// The web and phone players do not run this package yet: neither refuses by this table.
 import { namesAView } from './ready.js';
 import { ruleOf } from './types.js';
 import type { Ready } from './types.js';
@@ -31,6 +30,11 @@ export interface RefusalOptions {
   moreInputs?: readonly string[];
   /** Whether a scene must say when it is ready (see the platform differences). */
   needsReady?: boolean;
+  /**
+   * Takes a step written with several keys, or whose keys a reader cannot know. The phone has always
+   * played the first it knows of such a step, and its scene files in use must go on working.
+   */
+  anyStepKeys?: boolean;
 }
 
 export interface SceneToCheck {
@@ -95,6 +99,17 @@ function saysWhen(ready: unknown): boolean {
   return namesAView(rule) || rule.requestsIdle === true;
 }
 
+const ONE_KEY_A_STEP: SceneRule = {
+  rule: 'a step has one key',
+  wrong: ({ play }) =>
+    firstOf(Array.isArray(play) ? play.filter(isObject) : [], (step) => {
+      const keys = Object.keys(step);
+      if (keys.length === 1) return undefined;
+      const has = keys.length === 0 ? 'no key' : `the keys ${keys.join(', ')}`;
+      return `has a "play" step with ${has}, where one of ${STEPS.join(', ')} belongs`;
+    }),
+};
+
 /** Every rule for a scene, in the order they are asked. */
 export const SCENE_RULES: readonly SceneRule[] = [
   {
@@ -113,16 +128,7 @@ export const SCENE_RULES: readonly SceneRule[] = [
         mustBe(step, ['an object'], 'a "play" step')
       ),
   },
-  {
-    rule: 'a step has one key',
-    wrong: ({ play }) =>
-      firstOf(Array.isArray(play) ? play.filter(isObject) : [], (step) => {
-        const keys = Object.keys(step);
-        if (keys.length === 1) return undefined;
-        const has = keys.length === 0 ? 'no key' : `the keys ${keys.join(', ')}`;
-        return `has a "play" step with ${has}, where one of ${STEPS.join(', ')} belongs`;
-      }),
-  },
+  ONE_KEY_A_STEP,
   {
     rule: 'a step is one the player knows',
     wrong: (scene) =>
@@ -185,7 +191,7 @@ export function refuseOldKeys(file: string, where: 'the file' | `scene ${string}
 /** Refuses a scene that could not run, naming its file, the scene and what is wrong. */
 export function refuseWrongScene(
   { file, name, scene }: SceneToCheck,
-  { moreInputs = [], needsReady = false }: RefusalOptions = {}
+  { moreInputs = [], needsReady = false, anyStepKeys = false }: RefusalOptions = {}
 ): void {
   if (!isKnown(scene)) return;
   const refuse = (reason: Wrong) => {
@@ -202,6 +208,7 @@ export function refuseWrongScene(
         : `has an input "${input}", which a scene does not take (${inputs.join(', ')})`
     )
   );
-  refuse(firstOf(SCENE_RULES, ({ wrong }) => wrong(scene)));
+  const rules = anyStepKeys ? SCENE_RULES.filter((rule) => rule !== ONE_KEY_A_STEP) : SCENE_RULES;
+  refuse(firstOf(rules, ({ wrong }) => wrong(scene)));
   if (needsReady) refuse(SAYS_WHEN_READY.wrong(scene));
 }

@@ -5,7 +5,9 @@ import type { ReadyState } from './screen.js';
 import { targetOf } from './types.js';
 import type { PlayStep, TapTarget } from './types.js';
 
-const secondsOf = (ms: number): string => `${Math.round(ms / 100) / 10} s`;
+/** A limit is told as it was written; a wait cut short on a real clock is told to a tenth. */
+const secondsOf = (ms: number): string =>
+  `${Number.isInteger(ms) ? ms / 1_000 : Math.round(ms / 100) / 10} s`;
 
 /** What the target is matched by: `testID "Row"`, `label "Row"` or `text "Row"`. */
 export function nameOf(target: TapTarget): string {
@@ -35,9 +37,9 @@ export const stepOf = (step: number, of: number, description: string): string =>
 export const couldNotPlay = (sceneId: string, step: string, reason: string): string =>
   `Scene ${sceneId} could not play ${step}: ${reason}`;
 
-/** How a scene ended whose first step had missed: `missed` is that step's own line. */
-export const endedAfterMiss = (ended: string, missed: string): string =>
-  `${ended}${/[.!?]$/.test(ended) ? '' : '.'} ${missed}`;
+/** What ended a scene, and then what else went wrong: a step's miss or a ready that never held. */
+export const endedWith = (ended: string, alsoWrong: string): string =>
+  `${ended}${/[.!?]$/.test(ended) ? '' : '.'} ${alsoWrong}`;
 
 export const NAMES_NO_VIEW = 'a tap names no testID, text or label';
 

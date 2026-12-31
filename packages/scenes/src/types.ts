@@ -4,12 +4,12 @@
  * The view a step acts on. `index` counts the visible matches from 0, the topmost first, then the
  * leftmost.
  */
-export interface TapTarget {
+export type TapTarget = {
   testID?: string;
   text?: string;
   label?: string;
   index?: number;
-}
+};
 
 /** A plain string is a testID. */
 export type Target = string | TapTarget;

@@ -8,9 +8,10 @@
 import { Platform } from 'react-native';
 import SherloModule from '../SherloModule';
 import type { NativeTapAnswer, WindowViews } from '../SherloModule';
+import { nameOf } from '../builtIn/scenes';
+import type { Direction, TapTarget } from '../builtIn/scenes';
 import { currentAppFiber } from '../componentNames';
 import type { WalkedFiber } from '../sealedCore';
-import type { SwipeStep, TapTarget } from '../scenes';
 import {
   coverOf,
   findInWindows,
@@ -19,7 +20,6 @@ import {
   windowsLookedIn,
 } from '../tapReach';
 import type { Frame } from '../tapReach';
-import { nameOf } from '../visibleViews';
 import type { Found } from '../visibleViews';
 
 /** How long a swipe's finger takes to cross the view: a member's swipe, not a fling. */
@@ -117,7 +117,7 @@ function windowToTouch(
  */
 function swipeLine(
   frame: Frame,
-  direction: SwipeStep['swipe']['direction']
+  direction: Direction
 ): { fromX: number; fromY: number; toX: number; toY: number } {
   const fromX = frame.x + frame.width / 2;
   const fromY = frame.y + frame.height / 2;
@@ -137,10 +137,7 @@ function swipeLine(
  * place on screen is unknown, when the app's native code has no swipe, and as a tap does when the
  * touch never reached the view.
  */
-export async function swipeView(
-  { fiber, frame }: Found,
-  direction: SwipeStep['swipe']['direction']
-): Promise<void> {
+export async function swipeView({ fiber, frame }: Found, direction: Direction): Promise<void> {
   if (!frame) {
     throw new Error(
       'the view has no readable position on screen, so it could not be swiped. Point the step at a view that is on screen.'

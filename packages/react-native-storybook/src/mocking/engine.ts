@@ -1,9 +1,10 @@
 /**
  * THE SDK'S ONE MOCKING ENGINE, and the one place that says whose fakes are on.
  *
- * The engine (mocking-engine, laid into this package by scripts/layMocking.js) runs one list of
- * fakes at a time and knows no story. This file holds the only engine of the app and the story its
- * run belongs to, and turns what the run found into the words and records Sherlo reports.
+ * The engine (mocking-engine, laid into this package by the repository's scripts/laySharedCode.js)
+ * runs one list of fakes at a time and knows no story. This file holds the only engine of the app
+ * and the story its run belongs to, and turns what the run found into the words and records Sherlo
+ * reports.
  */
 import {
   createMocking,

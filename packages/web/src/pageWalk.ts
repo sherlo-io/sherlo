@@ -1,5 +1,6 @@
 // How a page is walked as it is drawn: what its words (readWords.ts) and its tree (readTree.ts)
 // are both read with.
+import { asMatched } from './builtIn/scenes/names.js';
 
 /** Where a frame's window starts in the page's own, and how large one of its pixels is there. */
 export type Corner = { x: number; y: number; scaleX: number; scaleY: number };
@@ -8,11 +9,13 @@ export type PageWalk = ReturnType<typeof pageWalk>;
 
 /**
  * The text of a call that runs `read` in the page, for `evaluate`. A function goes into the page as
- * its own text, without what it uses around it: so `read` is given the walk and what is asked, and
- * both functions are whole in themselves.
+ * its own text, without what it uses around it: so `read` is given the walk, what is asked and how
+ * names are matched, and all three functions are whole in themselves.
  */
-export const inPage = <Ask>(read: (walk: PageWalk, ask: Ask) => unknown, ask: Ask): string =>
-  `(${read})((${pageWalk})(), ${JSON.stringify(ask)})`;
+export const inPage = <Ask>(
+  read: (walk: PageWalk, ask: Ask, matched: typeof asMatched) => unknown,
+  ask: Ask
+): string => `(${read})((${pageWalk})(), ${JSON.stringify(ask)}, ${asMatched})`;
 
 /** Runs inside the page: see `inPage`. */
 export function pageWalk() {
