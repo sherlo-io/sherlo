@@ -92,7 +92,7 @@ const DEFAULT_DEVICES = ['web.mobile', 'web.desktop'].map((id) => ({
   osLocale: 'en_US',
 }));
 const PHONE = { id: 'iphone.15.pro', osVersion: '17' };
-const PHONES_LINE = 'Not tested, as this run is in a browser: ';
+const PHONES_LINE = 'Left out, as this run is in a browser: ';
 
 /** Run the test on a web project whose config lists `devices`. */
 async function testOn(devices: unknown, options: Parameters<typeof test>[0] = {}) {
