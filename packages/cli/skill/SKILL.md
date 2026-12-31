@@ -294,10 +294,11 @@ When `open` is a path, name the folder the site is built into in `sherlo.config.
 - Mock every request the page makes beyond the site's own files. `url` is a path on the site, a full address, the start of one ending in `*`, or a RegExp; one that does not end in `*` must match the whole address, the query included. `mockRequest` takes first what to match (`method`, `url`, `operationName`), then the answer (`status`, `headers`, `body`, `delayMs`). An answer is data, never a function. The last mock that matches wins, so put the narrow one last; for GraphQL on one address write one mock for each `operationName`.
 - Sign in with `browserStorage({ local, session, cookies })`, writing the key the page reads, not by playing the login form in every scene. A text is stored as it is, anything else as its JSON. Give the session an end date after the page's clock.
 - The page's clock is already held at 2026-01-15 12:00 UTC; `mockClock` picks another moment. Give it when your data holds dates, so both stand in one place. Only an `html` function, which runs on your machine outside that clock, needs fixed dates passed in.
-- `play` steps are `{ tap }`, `{ longPress }`, `{ type: { testID, text } }`, `{ swipe: { testID, direction } }`, `{ open: '/path' }` and `{ ready }`. A target is a `data-testid` string, or `{ testID }`, `{ text }` or `{ label }`, with `index` (from 0) when several things match. `text` is the whole text of an element. `label` is its `aria-label`, `alt` or form label. `type` and `swipe` find their target by testID only, so give the field a `data-testid`.
+- `play` steps are `{ tap }`, `{ longPress }`, `{ type: { testID, text } }`, `{ swipe: { testID, direction } }`, `{ open: '/path' }` and `{ ready }`. A target is a `data-testid` (or `data-test-id`) string, or `{ testID }`, `{ text }` or `{ label }`, with `index` (from 0) when several things match. `text` is the whole text of an element. `label` is its `aria-label`, `alt` or form label. `type` and `swipe` find their target by testID only, so give the field a `data-testid`.
 - `ready` is a testID string or `{ testID, text, label, gone, timeoutMs, requestsIdle }`. Name something that exists only after the last `play` step, when the data is drawn. When the page sends more than one request, add `requestsIdle: true` beside that name: the name proves only the part it stands in, and this waits until no request is still running. Never give it alone. Put a `play` and `ready` that several scenes repeat in one helper.
 - `text` does not see words drawn inside an SVG: wait for words in the HTML, and tap by `label`, giving the element an `aria-label` when it has none.
-- The picture is the first view only, not the whole page: 1280 by 800 on desktop, 390 by 844 on mobile. Bring the state into view on both.
+- The window is 1280 by 800 on desktop and 390 by 844 on mobile. A page taller than that becomes one long picture, up to 10 screens on desktop and 9 on mobile. A list that scrolls inside the page is not made longer: bring the state into view on both sizes.
+- Sherlo scrolls a long page to draw it, so a request the page sends only while scrolling needs a mock too. When blocks show only while they are in view and come out blank, give the scene `disableScrollCapture: true`: the picture is then the first view only.
 - A scene has 15 seconds in all, and WebSockets are closed without an error: keep `play` short and give live data through a mocked request.
 
 Write the states the code really has. One scene for the first test.
@@ -353,12 +354,12 @@ npx sherlo capture --all-scenes
 
 A `page error:` with a blank picture means the app itself is broken: read the error, tell the person what is broken, and do not change the scene to hide it.
 
-The scene's line ends with `captured` when it was drawn. The capture on your machine draws the desktop size.
+The scene's line ends with `captured` when it was drawn. The capture draws both sizes, desktop and mobile, as the cloud does, and keeps a picture of each.
 <!-- /web -->
 
 ## 5. Check the picture
 
-The picture is kept in `.sherlo/captures`. Open it and say, in one sentence, what it shows. It is right only when it shows the state you meant, with the data you gave. It is wrong when it shows a spinner, an empty list that should be full, an error screen, a login screen, or a half-drawn screen. If it is wrong, fix the test and capture again; never accept a wrong picture.
+The picture is kept in `.sherlo/captures`. Open it and say, in one sentence, what it shows. When there is one for each size, look at every one. It is right only when it shows the state you meant, with the data you gave. It is wrong when it shows a spinner, an empty list that should be full, an error screen, a login screen, or a half-drawn screen. If it is wrong, fix the test and capture again; never accept a wrong picture.
 
 ## 6. Show the pictures and ask
 
@@ -376,10 +377,6 @@ When a scene opens a path, build the site first. Run `npx sherlo test`. It draws
 Keep the build number: it is the `b=` value in that link. Run `npx sherlo view <build number> --wait`. It waits for the pictures and names every test that ended with none: capture each one, fix what it prints, and push again.
 
 Then hand the link to the person and tell them the new pictures wait for their approval there. Do not approve a picture yourself.
-<!-- web -->
-
-Ask them to look at the mobile pictures too: the capture on your machine does not draw them.
-<!-- /web -->
 
 If `sherlo test` asks for a login or a token, stop and tell the person; do not look for one.
 
@@ -446,7 +443,7 @@ Edits to the screen reload in place; after an edit to a mock or a scene, stop `o
 <!-- /scenes -->
 <!-- web -->
 
-For step 3 to follow edits of the app, start the project's dev server and name its address in `sherlo.config.json` as `web.devServer`, beside `web.site`. Without it the scene opens on the built site: build again after each change.
+For step 3 to follow edits of the app, start the project's dev server and name its address in `sherlo.config.json` as `web.devServer`, beside `web.site`. When its hot reload socket is on another port, name that too, as `web.hotReload` (`ws://...`). Without it the scene opens on the built site: build again after each change.
 <!-- /web -->
 
 ## Test every pull request and every night
