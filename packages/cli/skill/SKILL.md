@@ -16,11 +16,9 @@ metadata:
 # Sherlo tests
 
 <!-- stories scenes -->
-
 Sherlo is a visual regression testing tool for React Native. It takes pictures of your UI on iOS and Android simulators in the cloud, and each later run compares every picture with the approved one.
 <!-- /stories scenes -->
 <!-- web -->
-
 Sherlo is a visual regression testing tool. For a web app it takes pictures of your pages in Chromium in the cloud, at a desktop size and a mobile size, and each later run compares every picture with the approved one.
 
 A Sherlo scene is one page in one state: Sherlo opens the page with faked network answers, browser storage and clock, plays the scene, and takes a picture. This skill writes ONE scene, proves it with a capture, and hands the result to the person. Write one test first; cover the whole app only when asked (see "Cover a whole app").
@@ -41,7 +39,6 @@ Use only the commands below. Most print what to do next; `view --json` prints da
 Copy this list and tick it off:
 
 <!-- scenes -->
-
 - [ ] 1. `npx sherlo suggest` - pick the easiest scene and the easiest story of the top 10
 - [ ] 2. `npx sherlo suggest --facts <file>` - read what each screen needs
 - [ ] 3. Write `.sherlo/scenes/<screen>/<Screen>.scenes.tsx` for the first screen, and `<Screen>.stories.tsx` beside the second
@@ -50,10 +47,8 @@ Copy this list and tick it off:
 - [ ] 6. `npx sherlo open` - show the person the pictures, ask if they are right
 - [ ] 7. `npx sherlo test` - push them, hand over the review link
 - [ ] 8. `npx sherlo view <build number> --json` - after the review, read the comments and improve
-
 <!-- /scenes -->
 <!-- stories -->
-
 - [ ] 1. `npx sherlo suggest` - pick the easiest of the top 10
 - [ ] 2. `npx sherlo suggest --facts <file>` - read what the screen needs
 - [ ] 3. Write `<Screen>.stories.tsx` beside the screen
@@ -62,10 +57,8 @@ Copy this list and tick it off:
 - [ ] 6. `npx sherlo open` - show the person the picture, ask if it is right
 - [ ] 7. `npx sherlo test` - push it, hand over the review link
 - [ ] 8. `npx sherlo view <build number> --json` - after the review, read the comments and improve
-
 <!-- /stories -->
 <!-- web -->
-
 - [ ] 1. Pick the page
 - [ ] 2. Read what the page needs from its code
 - [ ] 3. Write `.sherlo/scenes/<screen>/<Screen>.scenes.ts`
@@ -74,7 +67,6 @@ Copy this list and tick it off:
 - [ ] 6. `npx sherlo open` - show the person the picture, ask if it is right
 - [ ] 7. `npx sherlo test` - push it, hand over the review link
 - [ ] 8. `npx sherlo view <build number> --json` - after the review, read the comments and improve
-
 <!-- /web -->
 <!-- stories scenes -->
 
@@ -103,7 +95,6 @@ Run `npx sherlo suggest --facts <file>` with the file of the screen. It prints:
 - the link params it reads (`useLocalSearchParams` names, or route params)
 - the conditions that change what it draws: loading, empty, error, signed out
 - its test ids, or `none: find the ready view by text`
-
 <!-- /stories scenes -->
 <!-- scenes -->
 
@@ -187,14 +178,12 @@ Every scene starts on a clean device, so the session a real user has saved is no
 For the signed-out state of a screen, give `signedOut()` (from `@sherlo/react-native-storybook/scenes`) in place of the logged-in user.
 
 ## 3b. Write the story
-
 <!-- /scenes -->
 <!-- stories -->
 
 Add `--json` for the same facts as data. Each data module is something to mock in step 3. Each drawing state is a story you could write; for the first test pick the plain one, with data.
 
 ## 3. Write the story
-
 <!-- /stories -->
 <!-- stories scenes -->
 
@@ -241,7 +230,6 @@ Write the states the code really has (find them under `states` in the facts). On
 - Name a test by the state it shows (`OutOfDate`), not by the steps: the reviewer sees the name and the picture.
 - After the first test, cover the trouble states too (failed, out of date, unreadable, text that looks like code).
 - After a review, change only what was rejected or commented on: the other approvals stand.
-
 <!-- web -->
 
 ## 1. Pick the page
@@ -318,7 +306,6 @@ Write the states the code really has. One scene for the first test.
 <!-- stories scenes -->
 
 ## 4. Capture and fix every gap
-
 <!-- /stories scenes -->
 <!-- scenes -->
 
@@ -354,16 +341,16 @@ npx sherlo capture --scene <id>
 npx sherlo capture --all-scenes
 ```
 
-| What the capture prints                | What to do                                                                 |
-| -------------------------------------- | -------------------------------------------------------------------------- |
-| `no mock rule matches` with an address | Add that mock, then capture again until none is named                      |
-| ... at `https://site.test`             | Your own site, so no mock: build it, then check `web.site` and the path    |
-| `no visible view with`                 | Fix the target of the step. `--tree` lists the words on the screen         |
-| `N views match`                        | The topmost was taken. Add `index` to the target                           |
-| `was already ready before`             | `ready` is true before the last step. Name something only that step brings |
-| `not ready after`                      | Look at what it waited for: a missing mock, sign-in or `play` step         |
-| `page error:`                          | The page threw. This does not fail a scene: read these after every capture |
-| `no-browser`                           | Chromium could not start. Follow the message it prints                     |
+| What the capture prints                     | What to do                                                                 |
+| ------------------------------------------- | -------------------------------------------------------------------------- |
+| `no mock rule matches` with an address      | Add that mock, then capture again until none is named                      |
+| ... at `https://site.test`                  | Your own site, so no mock: build it, then check `web.site` and the path    |
+| `no visible view with`                      | Fix the target of the step. `--tree` lists the words on the screen         |
+| `N views match`                             | The topmost was taken. Add `index` to the target                           |
+| `was already ready before`                  | `ready` is true before the last step. Name something only that step brings |
+| `not ready after`                           | Look at what it waited for: a missing mock, sign-in or `play` step         |
+| `page error:`                               | The page threw. This does not fail a scene: read these after every capture |
+| `no-browser`                                | Chromium could not start. Follow the message it prints                     |
 
 A `page error:` with a blank picture means the app itself is broken: read the error, tell the person what is broken, and do not change the scene to hide it.
 
@@ -381,11 +368,9 @@ Run `npx sherlo open`. It opens a page with the pictures you captured, and only 
 ## 7. Push and hand over
 
 <!-- stories scenes -->
-
 Run `npx sherlo test`. The first run builds the app and stores the build, so it takes a while. When it finishes it prints a review link.
 <!-- /stories scenes -->
 <!-- web -->
-
 When a scene opens a path, build the site first. Run `npx sherlo test`. It draws every scene at both sizes in the cloud and prints a review link.
 <!-- /web -->
 
@@ -432,17 +417,12 @@ Only when the person asks for the whole app.
 1. List every screen and its states before writing any, from the app's routes and the conditions in its code. Show the person the list: it is what "done" means.
 2. Build `app.mocks.ts` first: the session, the clock and what every screen asks for. A gap fixed there is fixed for every scene.
 3. Work through the list one screen at a time, and capture each scene before writing the next.
-
 <!-- /scenes web -->
 <!-- scenes -->
-
 4. Check what is left: run `npx sherlo capture --all-scenes` and compare its scenes with your list. `npx sherlo suggest --all` helps to build the list, not to close it: it does not see that a scene reached a screen by `play`.
-
 <!-- /scenes -->
 <!-- web -->
-
 4. Check what is left: compare `npx sherlo capture --list` with your list, then run `npx sherlo capture --all-scenes`.
-
 <!-- /web -->
 <!-- scenes web -->
 
@@ -456,7 +436,6 @@ When the person wants the app itself changed from what the reviewers wrote:
 4. Stop the `open` command with Ctrl-C or a plain `kill`, never `kill -9`, so it can put things back as they were. Then capture the scene again, and push when they ask. The Sherlo workflow tests pull requests and the main branch; for any other push run `npx sherlo test`.
 5. Run `npx sherlo view --branch <your branch> --wait`. It picks the newest test once, at the start, so check that it is the one of your push.
 6. Hand over the link. The person approves; you do not.
-
 <!-- /scenes web -->
 <!-- scenes -->
 
@@ -472,8 +451,8 @@ For step 3 to follow edits of the app, start the project's dev server and name i
 The workflow `npx sherlo init` writes, `.github/workflows/sherlo.yml`, tests every pull request and every push to the main branch. When the person wants a nightly test too, to catch what changes with no commit, add this under `on:`
 
 ```yaml
-schedule:
-  - cron: '0 3 * * *'
+  schedule:
+    - cron: '0 3 * * *'
 ```
 
 The time is UTC. GitHub runs it on the default branch, which the job's `if` lets through. If that `if` names another branch, add `github.event_name == 'schedule' ||` to it.
@@ -481,63 +460,38 @@ The time is UTC. GitHub runs it on the default branch, which the job's `if` lets
 ## Do not
 
 <!-- stories scenes -->
-
 - Do not edit the app code to make a test pass. If the screen cannot be tested without a change, say so and stop.
-
 <!-- /stories scenes -->
 <!-- web -->
-
 - Do not edit the app code to make a test pass. The one edit allowed is adding a `data-testid` or an `aria-label` that a step or `ready` needs, and you tell the person what you added. If the page cannot be tested without another change, say so and stop.
-
 <!-- /web -->
-
 - Do not invent states. Every test traces to a condition in the code.
-
 <!-- scenes -->
-
 - Write scene and mock files only in `.sherlo/scenes`, and story files only in the screen's folder. Do not touch other test files.
-
 <!-- /scenes -->
 <!-- web -->
-
 - Write scene and mock files only in `.sherlo/scenes`. Outside it change only the `web` part of `sherlo.config.json`, `include` in the app's tsconfig, a `.sherlo` line in `.gitignore`, and the workflow when asked. Do not touch other test files.
-
 <!-- /web -->
 <!-- stories -->
-
 - Do not write story files outside the screen's folder, and do not touch other test files.
-
 <!-- /stories -->
-
 - Do not mock the component under test, only what it reads.
 - Do not skip the capture, and do not accept a picture you have not looked at.
-
 <!-- scenes -->
-
 - Do not write more than one scene and one story in the first session, unless the person asks for the whole app. The person asked for first tests; more come after they see them. Fixes a review asks for (step 8) do not count.
-
 <!-- /scenes -->
 <!-- stories -->
-
 - Do not write more than one test in the first session. The person asked for a first test; more come after they see it. Fixes a review asks for (step 8) do not count.
-
 <!-- /stories -->
 <!-- web -->
-
 - Do not write more than one scene in the first session, unless the person asks for the whole app. The person asked for a first test; more come after they see it. Fixes a review asks for (step 8) do not count.
-
 <!-- /web -->
 <!-- stories scenes -->
-
 - Do not delete or change an existing test or story, except to fix what a review asks (step 8).
-
 <!-- /stories scenes -->
 <!-- web -->
-
 - Do not delete or change an existing test, except to fix what a review asks (step 8).
-
 <!-- /web -->
-
 - Approve a picture only when the person asked you to review. Push a branch or open a pull request only when asked.
 
 ## When it is stuck
