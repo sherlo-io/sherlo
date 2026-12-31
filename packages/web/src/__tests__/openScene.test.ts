@@ -61,7 +61,7 @@ describe('a scene opened on a built site', () => {
     const captured = await draw('no-team', 'desktop');
     expect(captured.kind).toBe('never-reached');
     expect(captured.message).toBe(
-      'no mock answers POST https://api.test/graphql (operationName getTeam)'
+      'no mock rule matches POST https://api.test/graphql getTeam. Add a mockRequest for it to the scene.'
     );
     expect((await picture('no-team-desktop')).length).toBeGreaterThan(0);
   });
@@ -70,7 +70,12 @@ describe('a scene opened on a built site', () => {
     const packed = await packScenes({ cwd });
     expect(packed.sceneNames).toEqual(['App/Waiting', 'App/NoTeam', 'App/OneFile']);
     const { version, scenes } = JSON.parse(packed.scenesJson);
-    expect(version).toBe(1);
+    expect(version).toBe(2);
+    expect(scenes[0].given.map((part: { kind: string }) => part.kind)).toEqual([
+      'storage',
+      'request',
+      'request',
+    ]);
     expect(scenes[2].open).toBe('/__sherlo/0.html');
     expect(scenes[2].figmaUrl).toBe('https://www.figma.com/design/abc?node-id=1-2');
     expect(scenes[0]).not.toHaveProperty('figmaUrl');
@@ -86,20 +91,23 @@ describe('a scene opened on a built site', () => {
     ]);
   });
 
-  it('refuses to pack given parts and function answers, all at once', async () => {
+  it('refuses to pack what a cloud run cannot do, all at once', async () => {
     await mkdir(join(cwd, 'more'));
     await writeFile(
-      join(cwd, 'more/Old.scenes.ts'),
-      `export default { scenes: { Served: { given: { title: 'served', start() {} }, ready: 'x' } } };`
-    );
-    await writeFile(
-      join(cwd, 'more/Lazy.scenes.ts'),
-      `import { mockRequest, scenes } from '@sherlo/web/scenes';
-export default scenes({ scenes: { Late: { open: '/', ready: 'x',
-  mocks: [mockRequest({ url: '/a', json: () => 1 })] } } });`
+      join(cwd, 'more/App.scenes.ts'),
+      `import { mockRequest, scenes, startServer } from '@sherlo/web/scenes';
+const server = startServer({ title: 'the shop', start: () => ({}) });
+export default scenes({ scenes: {
+  Waiting: { given: [server], ready: 'x' },
+  Out: { open: '/build', given: [mockRequest.passthrough()], ready: 'x' },
+} });`
     );
     const refused = await packScenes({ cwd }).catch((thrown: Error) => thrown.message);
-    expect(refused).toContain('Scene Late answers with a function');
-    expect(refused).toContain('Scene Old/Served takes given parts');
+    expect(refused).toContain(
+      'Two scenes have the id app--waiting: ' +
+        'Waiting in more/App.scenes.ts and Waiting in src/App.scenes.ts.'
+    );
+    expect(refused).toContain('starts a server (the shop)');
+    expect(refused).toContain('Scene App/Out lets requests out with mockRequest.passthrough()');
   });
 });

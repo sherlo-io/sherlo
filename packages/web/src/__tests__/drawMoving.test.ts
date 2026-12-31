@@ -48,7 +48,7 @@ afterAll(async () => {
 const draw = (scene: Pick<WebScene, 'open' | 'ready'>) =>
   drawWebScene(browser, {
     siteDir,
-    scene: { id: 'clock', name: 'Clock/Any', mocks: [], play: [], ...scene },
+    scene: { id: 'clock', name: 'Clock/Any', given: [], play: [], ...scene },
     target: 'desktop',
   });
 

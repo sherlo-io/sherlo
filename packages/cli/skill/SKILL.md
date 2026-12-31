@@ -262,14 +262,13 @@ export default scenes({
   scenes: {
     Full: {
       open: '/inbox',
-      mocks: [
+      given: [
         signedIn,
         mockClock('2026-01-15T12:00:00Z'),
-        mockRequest({
-          method: 'GET',
-          url: 'https://api.example.test/inbox',
-          json: { items: [{ id: 1, title: 'Welcome' }] },
-        }),
+        mockRequest(
+          { method: 'GET', url: 'https://api.example.test/inbox' },
+          { body: { items: [{ id: 1, title: 'Welcome' }] } }
+        ),
       ],
       ready: { text: 'Welcome' },
     },
@@ -291,8 +290,8 @@ When `open` is a path, name the folder the site is built into in `sherlo.config.
 { "web": { "site": "dist" } }
 ```
 
-- `open` is a path of the built site (a path with no file of its own gets the site's `index.html`, as a single-page app needs), or `{ html: () => ... }`, which returns one self-contained page. Use `open` for every scene you will push: a scene built with `given` starts something on your machine, which the cloud cannot do, and one such scene refuses the whole run.
-- Mock every request the page makes beyond the site's own files. `url` is a path on the site, a full address, the start of one ending in `*`, or a RegExp; one that does not end in `*` must match the whole address, the query included. `mockRequest` also takes `method`, `operationName`, `status`, `headers`, `json` or `body`, and `delayMs`. An answer is data, never a function. The first mock that matches wins, so put the narrow one first; for GraphQL on one address write one mock for each `operationName`.
+- `open` is a path of the built site (a path with no file of its own gets the site's `index.html`, as a single-page app needs), or `{ html: () => ... }`, which returns one self-contained page. Use `open` for every scene you will push: a scene with `startServer` in `given` starts something on your machine, which the cloud cannot do, and one such scene refuses the whole run.
+- Mock every request the page makes beyond the site's own files. `url` is a path on the site, a full address, the start of one ending in `*`, or a RegExp; one that does not end in `*` must match the whole address, the query included. `mockRequest` takes first what to match (`method`, `url`, `operationName`), then the answer (`status`, `headers`, `body`, `delayMs`). An answer is data, never a function. The last mock that matches wins, so put the narrow one last; for GraphQL on one address write one mock for each `operationName`.
 - Sign in with `browserStorage({ local, session, cookies })`, writing the key the page reads, not by playing the login form in every scene. A text is stored as it is, anything else as its JSON. Give the session an end date after the page's clock.
 - The page's clock is already held at 2026-01-15 12:00 UTC; `mockClock` picks another moment. Give it when your data holds dates, so both stand in one place. Only an `html` function, which runs on your machine outside that clock, needs fixed dates passed in.
 - `play` steps are `{ tap }`, `{ longPress }`, `{ type: { testID, text } }`, `{ swipe: { testID, direction } }`, `{ open: '/path' }` and `{ ready }`. A target is a `data-testid` string, or `{ testID }`, `{ text }` or `{ label }`, with `index` (from 0) when several things match. `text` is the whole text of an element. `label` is its `aria-label`, `alt` or form label. `type` and `swipe` find their target by testID only, so give the field a `data-testid`.
@@ -343,11 +342,11 @@ npx sherlo capture --all-scenes
 
 | What the capture prints                     | What to do                                                                 |
 | ------------------------------------------- | -------------------------------------------------------------------------- |
-| `no mock answers` with a method and address | Add that mock. Only the first one is named: capture again until none is    |
+| `no mock rule matches` with an address      | Add that mock, then capture again until none is named                      |
 | ... at `https://site.test`                  | Your own site, so no mock: build it, then check `web.site` and the path    |
-| `nothing visible matches`                   | Fix the target of the step. `--tree` lists the words on the screen         |
-| `matches N elements: add index`             | Add `index` to the target                                                  |
-| `Ready already held`                        | `ready` is true before the last step. Name something only that step brings |
+| `no visible view with`                      | Fix the target of the step. `--tree` lists the words on the screen         |
+| `N views match`                             | The topmost was taken. Add `index` to the target                           |
+| `was already ready before`                  | `ready` is true before the last step. Name something only that step brings |
 | `not ready after`                           | Look at what it waited for: a missing mock, sign-in or `play` step         |
 | `page error:`                               | The page threw. This does not fail a scene: read these after every capture |
 | `no-browser`                                | Chromium could not start. Follow the message it prints                     |

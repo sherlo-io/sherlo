@@ -1,3 +1,5 @@
+import { partsOf as flatParts } from '../builtIn/scenes';
+import type { Given as SharedGiven } from '../builtIn/scenes';
 import type { MockDeclaration, StartState, StoryMocks } from '../mocking';
 import type { SceneDevice, SceneMember } from '../sceneDeviceTypes';
 
@@ -56,15 +58,20 @@ export function partsOf(
   origin: PreconditionOrigin,
   shared: SharedMark = false
 ): PreconditionParts[] {
-  if (Array.isArray(list)) {
-    return list.flatMap((entry, index) =>
-      partsOf(entry, origin, Array.isArray(shared) ? shared[index] : shared)
-    );
-  }
-  const where = shared === true ? 'shared' : origin;
-  if (isFake(list)) return [{ mocks: [list], origin: where }];
-  if (isStartState(list)) return [{ startStates: [list], origin: where }];
-  return [{ ...list, origin: list.origin ?? where }];
+  return flatParts(withMarks(list, shared)).map(({ entry, isShared }) => {
+    const where = isShared ? 'shared' : origin;
+    if (isFake(entry)) return { mocks: [entry], origin: where };
+    if (isStartState(entry)) return { startStates: [entry], origin: where };
+    return { ...entry, origin: entry.origin ?? where };
+  });
+}
+
+type MarkedEntry = { entry: Precondition; isShared: boolean };
+
+/** The same list, each entry beside its own mark. */
+function withMarks(list: Given, shared: SharedMark): SharedGiven<MarkedEntry> {
+  if (!Array.isArray(list)) return { entry: list, isShared: shared === true };
+  return list.map((entry, at) => withMarks(entry, Array.isArray(shared) ? shared[at] : shared));
 }
 
 /**

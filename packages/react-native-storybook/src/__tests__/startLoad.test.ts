@@ -19,6 +19,17 @@ describe('what an app loads', () => {
         '../mocking-engine/index.js',
         'SherloModule.ts',
         'appMetadata/index.ts',
+        'builtIn/scenes/given.ts',
+        'builtIn/scenes/ids.ts',
+        'builtIn/scenes/index.ts',
+        'builtIn/scenes/names.ts',
+        'builtIn/scenes/platformDifferences.ts',
+        'builtIn/scenes/player.ts',
+        'builtIn/scenes/ready.ts',
+        'builtIn/scenes/refusals.ts',
+        'builtIn/scenes/typedText.ts',
+        'builtIn/scenes/types.ts',
+        'builtIn/scenes/words.ts',
         'bundledScenes.ts',
         'bundlerOrigin/index.ts',
         'captureLaunch.ts',
@@ -57,6 +68,7 @@ describe('what an app loads', () => {
         'nativeTouch/index.ts',
         'neverSettled/index.ts',
         'openStorybook.ts',
+        'phoneScreen/index.ts',
         'playSteps/index.ts',
         'playSteps/touch.ts',
         'publicCalls.ts',
@@ -99,6 +111,17 @@ describe('what an app loads', () => {
         '../mocking-engine/index.js',
         'SherloModule.ts',
         'appMetadata/index.ts',
+        'builtIn/scenes/given.ts',
+        'builtIn/scenes/ids.ts',
+        'builtIn/scenes/index.ts',
+        'builtIn/scenes/names.ts',
+        'builtIn/scenes/platformDifferences.ts',
+        'builtIn/scenes/player.ts',
+        'builtIn/scenes/ready.ts',
+        'builtIn/scenes/refusals.ts',
+        'builtIn/scenes/typedText.ts',
+        'builtIn/scenes/types.ts',
+        'builtIn/scenes/words.ts',
         'bundledScenes.ts',
         'bundlerOrigin/index.ts',
         'captureLaunch.ts',
@@ -155,6 +178,7 @@ describe('what an app loads', () => {
         'neverSettled/index.ts',
         'normalizeStack/index.ts',
         'openStoryChannel.ts',
+        'phoneScreen/index.ts',
         'playSteps/index.ts',
         'playSteps/touch.ts',
         'reachedScreen/index.ts',
@@ -248,7 +272,12 @@ function reachedFrom(entry: string): { files: string[]; packages: string[] } {
 
 function resolved(from: string, specifier: string): string {
   const base = path.resolve(path.dirname(from), specifier);
-  const found = EXTENSIONS.map((extension) => base + extension).find(
+  // The files laid from packages/scenes name each other as they compile: `./ids.js` is ids.ts.
+  const candidates = [
+    ...EXTENSIONS.map((extension) => base + extension),
+    base.replace(/\.js$/, '.ts'),
+  ];
+  const found = candidates.find(
     (candidate) => fs.existsSync(candidate) && fs.statSync(candidate).isFile()
   );
   if (!found) {

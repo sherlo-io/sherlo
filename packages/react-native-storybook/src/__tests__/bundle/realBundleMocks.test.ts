@@ -134,6 +134,11 @@ function createOldSetupAppWithAScene(): string {
   ]) {
     sdk(`${file}.js`, transpiledSdkFile(`${file}.ts`));
   }
+  // The shared scenes code those files import, as one file.
+  sdk(
+    'builtIn/scenes.js',
+    fs.readFileSync(path.join(PACKAGE_ROOT, 'metro/builtIn/scenes.js'), 'utf8')
+  );
   // The SDK's entry imports the slot of the early-boot module, as the real one does.
   sdk(
     'index.js',

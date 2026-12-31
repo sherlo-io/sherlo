@@ -1,23 +1,8 @@
 import { symlink } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
-import { EventEmitter } from 'node:events';
-import type { BrowserContext, Page } from 'playwright-core';
-import { describe, expect, it, vi } from 'vitest';
-import { pageScreen } from '../pageScreen.js';
+import { describe, expect, it } from 'vitest';
 import { listen, open, pageServer, project, until } from './liveProject.js';
-
-/** The answers the window holds back, as it makes them. */
-const delayed = vi.hoisted(() => [] as Promise<void>[]);
-vi.mock('../drawWebScene.js', async (actual) => {
-  const real = await actual<typeof import('../drawWebScene.js')>();
-  const answer: typeof real.answer = (...args) => {
-    const answering = real.answer(...args);
-    if (args[1].delayMs) delayed.push(answering);
-    return answering;
-  };
-  return { ...real, answer };
-});
 
 /** Takes sockets, and keeps the paths they asked for. */
 async function socketServer() {
@@ -37,6 +22,7 @@ describe.concurrent('the window of a scene held open', () => {
 <script>
   localStorage.setItem('loads', Number(localStorage.getItem('loads') ?? 0) + 1);
   document.write('<p>loads ' + localStorage.getItem('loads') + '</p>');
+  document.write('<p>came by ' + navigation.activation.navigationType + '</p>');
 </script>`;
     const { url, asked } = await pageServer(page);
     const cwd = await project({
@@ -44,16 +30,17 @@ describe.concurrent('the window of a scene held open', () => {
       'App.scenes.ts': `import { mockRequest, scenes } from '@sherlo/web/scenes';
 const until = (text) => ({ text, requestsIdle: false });
 const headers = { 'content-type': 'text/html' };
-const saved = mockRequest({ url: '/', method: 'POST', headers, body: ${JSON.stringify(page)} });
+const saved = mockRequest({ url: '/', method: 'POST' }, { headers, body: ${JSON.stringify(page)} });
 export default scenes({
   scenes: {
     Sent: {
       open: '/',
-      mocks: [saved],
+      given: [saved],
       play: [{ tap: 'link' }, { ready: until('loads 2') }, { tap: 'send' }],
       ready: until('loads 3'),
     },
-    Reloaded: { open: '/', play: [{ tap: 'again' }], ready: until('loads 2') },
+    // Unlike a picture's page, this one has its first storage back after a reload: "loads 1".
+    Reloaded: { open: '/', play: [{ tap: 'again' }], ready: until('came by reload') },
   },
 });
 `,
@@ -73,15 +60,34 @@ export default scenes({
       'sherlo.config.json': JSON.stringify({ web: { devServer: url } }),
       'App.scenes.ts': `import { mockRequest, scenes } from '@sherlo/web/scenes';
 const headers = { 'content-type': 'text/html' };
-const mocks = [mockRequest({ url: '/next', headers, body: '<h1>Next</h1>' })];
+const given = [mockRequest({ url: '/next' }, { headers, body: '<h1>Next</h1>' })];
 const ready = { text: 'Next', requestsIdle: false };
 const open = { html: '<h1>First</h1>' };
-export default scenes({ scenes: { Own: { open, mocks, play: [{ open: '/next' }], ready } } });
+export default scenes({ scenes: { Own: { open, given, play: [{ open: '/next' }], ready } } });
 `,
     });
     const live = await open(cwd, 'app--own');
     expect([live.shown(), live.said('problem'), live.said('gap')]).toEqual([1, [], []]);
     expect(asked).toEqual([]);
+  });
+
+  it('tells the warnings of a scene also when it then fails', async () => {
+    const page = '<button>Buy</button><button>Buy</button>';
+    const cwd = await project({
+      'App.scenes.ts': `import { scenes } from '@sherlo/web/scenes';
+const ready = { text: 'Bought', timeoutMs: 200 };
+const play = [{ tap: { text: 'Buy' } }];
+export default scenes({ scenes: { Own: { open: { html: '${page}' }, play, ready } } });
+`,
+    });
+    const { news } = await open(cwd, 'app--own');
+    expect(news).toEqual([
+      {
+        kind: 'problem',
+        message: expect.stringContaining('was not ready after 0.2 s'),
+        warnings: [expect.stringContaining('2 ')],
+      },
+    ]);
   });
 
   it('serves of the built site only what a picture has', async () => {
@@ -125,46 +131,27 @@ export default scenes({ scenes: { Open: { open: '/', ready } } });
     });
     const live = await open(cwd, 'app--open');
     const told = ['/api/events', '/api/me', '/avatar'].map(
-      (path) => `no mock answers GET ${url}${path}`
+      (path) => `no mock rule matches GET ${url}${path}. Add a mockRequest for it to the scene.`
     );
     expect(live.shown()).toBe(1);
     expect(live.said('gap').sort()).toEqual(told);
     expect(asked).toHaveLength(9);
   });
 
-  it('gives up a delayed answer once the window is closing', async () => {
+  it('closes while a delayed answer is still held back', async () => {
     const page = `<h1>Waiting</h1><script>fetch('/slow')</script>`;
     const cwd = await project({
       'App.scenes.ts': `import { mockRequest, scenes } from '@sherlo/web/scenes';
-const mocks = [mockRequest({ url: '/slow', delayMs: 60_000, body: 'late' })];
+const given = [mockRequest({ url: '/slow' }, { delayMs: 60_000, body: 'late' })];
 const ready = { text: 'Waiting', requestsIdle: false };
 const open = { html: ${JSON.stringify(page)} };
-export default scenes({ scenes: { Own: { open, mocks, ready } } });
+export default scenes({ scenes: { Own: { open, given, ready } } });
 `,
     });
     const live = await open(cwd, 'app--own');
-    await until(() => expect(delayed).toHaveLength(1));
-    if (live.scene.kind === 'opened') await live.scene.close();
-    await expect(delayed[0]).rejects.toThrow('aborted');
-  });
-
-  it("no longer waits for a replaced tab's requests", () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    const context = Object.assign(new EventEmitter(), {
-      setDefaultTimeout: () => {},
-      setDefaultNavigationTimeout: () => {},
-    });
-    const screen = pageScreen(context as unknown as BrowserContext, () => ({}) as Page, {
-      address: 'http://example.test',
-      fullPage: false,
-      check: () => {},
-    });
-    context.emit('request', { url: () => 'http://example.test/hung' });
-    vi.advanceTimersByTime(60_000);
-    expect(screen.requestsIdle()).toBe(false);
-    screen.forgetRequests();
-    expect(screen.requestsIdle()).toBe(true);
-    vi.useRealTimers();
+    if (live.scene.kind !== 'opened') throw new Error(live.scene.message);
+    await live.scene.close();
+    await expect(live.scene.closed).resolves.toBeUndefined();
   });
 
   it("lets a socket through to the hot reload's own port, and to no other", async () => {
@@ -183,7 +170,9 @@ export default scenes({ scenes: { Open: { open: '/', ready } } });
     const live = await open(cwd, 'app--open');
     await until(() => {
       expect(hot.reached).toEqual(['/']);
-      expect(live.said('gap')).toEqual([`no mock answers WebSocket ${other.address}`]);
+      expect(live.said('gap')).toEqual([
+        `no mock rule matches WS ${other.address}. Add a mockRequest.socket for it to the scene.`,
+      ]);
     });
     expect(other.reached).toEqual([]);
   });

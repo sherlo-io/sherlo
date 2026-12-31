@@ -207,6 +207,7 @@ function printScene(record: WebRecord, passedOptions: CaptureOptions, pngError?:
     message: record.message,
     words: passedOptions[TREE_OPTION] ? record.words : undefined,
     pageErrors: record.pageErrors,
+    warnings: record.warnings,
     png: record.png,
     pngError,
   });

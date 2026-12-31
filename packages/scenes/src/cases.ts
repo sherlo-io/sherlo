@@ -388,6 +388,23 @@ export const SCENE_CASES: readonly SceneCase[] = [
     line: couldNotPlay('step 1 of 1 (tap testID "Row")', 'boom'),
   },
   {
+    name: 'a page that goes on after its own error is drawn, also while a step waits for its view',
+    screen: {
+      views: [{ ...row, showsAfterMs: 1_500 }],
+      fault: { ending: 'page-failed', name: 'Error', message: 'boom', afterMs: 500 },
+    },
+    scene: { play: [{ tap: 'Row' }] },
+    ending: 'drawn',
+    acts: ['tap row'],
+    differs: {
+      on: 'mobile',
+      because: 'own error',
+      ending: 'page-failed',
+      line: couldNotPlay('step 1 of 1 (tap testID "Row")', 'boom'),
+      tookUnderMs: 1_500,
+    },
+  },
+  {
     name: 'a request nothing mocks ends the wait',
     screen: {
       views: [],

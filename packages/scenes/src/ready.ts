@@ -4,7 +4,14 @@ import type { FoundView, ReadyState, Screen, ScreenFault } from './screen.js';
 import { hidesTyped } from './typedText.js';
 import { ruleOf } from './types.js';
 import type { PlayStep, Ready, ReadyRule } from './types.js';
-import { notGoneReason, notQuietFor, notReady, notShownReason, stillInFlight } from './words.js';
+import {
+  endedWith,
+  notGoneReason,
+  notQuietFor,
+  notReady,
+  notShownReason,
+  stillInFlight,
+} from './words.js';
 
 /** How long a scene that names no time of its own may take to be ready. */
 export const READY_TIMEOUT_MS = 30_000;
@@ -15,7 +22,12 @@ export const REQUESTS_QUIET_MS = 500;
 
 export type ReadyResult =
   | { outcome: 'ready'; waitedMs: number }
-  | { outcome: 'fault'; fault: ScreenFault }
+  | {
+      outcome: 'fault';
+      fault: ScreenFault;
+      /** The fault and, when the time had run out by then, what the screen was not ready for. */
+      line: string;
+    }
   | {
       outcome: 'timeout';
       limitMs: number;
@@ -113,14 +125,13 @@ export async function waitReady<View extends FoundView>(
   // The wait starts as busy: a request the screen sends a moment from now still counts.
   let lastBusyMs = startMs;
   let showedAView = false;
-  const faultNow = async (): Promise<ReadyResult | undefined> => {
-    const fault = await screen.fault();
-    if (!fault) return undefined;
-    return { outcome: 'fault', fault: { ...fault, message: hide(fault.message) } };
+  const faultNow = async (hasFailed: boolean): Promise<ScreenFault | undefined> => {
+    const fault = await screen.fault(hasFailed);
+    return fault ? { ...fault, message: hide(fault.message) } : undefined;
   };
   for (;;) {
-    const fault = await faultNow();
-    if (fault) return fault;
+    const fault = await faultNow(false);
+    if (fault) return { outcome: 'fault', fault, line: fault.message };
 
     let seen: Seen | undefined;
     let unreadable: string | undefined;
@@ -140,15 +151,18 @@ export async function waitReady<View extends FoundView>(
 
     if (nowMs - startMs >= limitMs) {
       screen.onTimeUp?.();
-      const lateFault = await faultNow();
-      if (lateFault) return lateFault;
+      const lateFault = await faultNow(true);
       const reasons = reasonsOf(seen, unreadable, requests.inFlight.map(hide));
+      const line = notReady(sceneId, limitMs, reasons);
+      if (lateFault) {
+        return { outcome: 'fault', fault: lateFault, line: endedWith(lateFault.message, line) };
+      }
       return {
         outcome: 'timeout',
         limitMs,
         reasons,
         viewNeverShowed: namesToShow(rule).length > 0 && !showedAView,
-        line: notReady(sceneId, limitMs, reasons),
+        line,
       };
     }
     await screen.sleep(POLL_MS);

@@ -23,7 +23,7 @@ export async function longSite() {
       pages += 1;
       const name = `page${pages}`;
       await writeFile(join(siteDir, `${name}.html`), HEAD + html);
-      const usual = { id: name, name: `Long/${name}`, mocks: [], play: [], ready: 'shown' };
+      const usual = { id: name, name: `Long/${name}`, given: [], play: [], ready: 'shown' };
       return drawWebScene(browser, {
         siteDir,
         scene: { ...usual, open: `/${name}`, ...scene },

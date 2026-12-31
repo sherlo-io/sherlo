@@ -28,7 +28,7 @@ export type SceneLeft = {
   threw?: { name: string; message: string; file?: string; line?: number };
   stillReal?: string[];
   unanswered?: UnansweredRequest[];
-  /** The ready view showed after step `atStep` of `of`, before the last one. */
+  /** The ready view showed once `atStep` of the `of` steps had played: 0 when ahead of them all. */
   readyTooEarly?: { atStep: number; of: number };
   /** What the SDK found wrong in the faked GraphQL answers of the scene. */
   answerFindings?: AnswerFinding[];

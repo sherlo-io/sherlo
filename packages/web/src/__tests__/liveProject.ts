@@ -1,12 +1,12 @@
 // A project with a scene held open, and the servers it asks: all gone after the test file.
-import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { afterAll, vi } from 'vitest';
 import { type LiveScene, type LiveSceneNews, openLiveScene } from '../openLiveScene.js';
+import { linkPackage } from './fixtures/linkPackage.js';
 
 const projects: string[] = [];
 const servers: Server[] = [];
@@ -25,17 +25,13 @@ export async function write(root: string, path: string, content: string): Promis
   await writeFile(join(root, path), content);
 }
 
-/** A project that takes the built package, as an installed one does. */
+/** A project with these files. */
 export async function project(files: Record<string, string>): Promise<string> {
   const root = await mkdtemp(join(tmpdir(), 'sherlo-live-'));
   projects.push(root);
   const all = { 'package.json': '{ "name": "live-project" }', ...files };
   for (const [path, content] of Object.entries(all)) await write(root, path, content);
-  await mkdir(join(root, 'node_modules/@sherlo'), { recursive: true });
-  await symlink(
-    fileURLToPath(new URL('../..', import.meta.url)),
-    join(root, 'node_modules/@sherlo/web')
-  );
+  await linkPackage(root);
   return root;
 }
 
@@ -52,7 +48,7 @@ export async function open(cwd: string, sceneId: string, signal?: AbortSignal) {
   const shown = () => news.filter((each) => each.kind === 'shown').length;
   const said = (kind: 'gap' | 'problem') =>
     news.flatMap((each) => (each.kind === kind ? [each.message] : []));
-  return { scene, shown, said };
+  return { scene, news, shown, said };
 }
 
 export const until = (check: () => void) => vi.waitFor(check, { timeout: 6_000, interval: 25 });

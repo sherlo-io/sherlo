@@ -7,7 +7,7 @@ const SCENES = `import { mockRequest, scenes } from '@sherlo/web/scenes';
 import { name } from './name';
 const json = { name, id: Math.random(), at: performance.now() };
 export default scenes({
-  scenes: { Home: { open: '/home', mocks: [mockRequest({ url: '/me', json })], ready: 'home' } },
+  scenes: { Home: { open: '/home', given: [mockRequest({ url: '/me' }, { body: json })], ready: 'home' } },
 });
 `;
 
@@ -22,17 +22,17 @@ describe.each(['commonjs', 'module'])('a draft in a %s project', (type) => {
       'Home.scenes.ts': SCENES,
     });
     const draft = sceneDrafts(root, 'home--home');
-    const mocks = async () => ((await draft()) as Draft).mocks;
+    const given = async () => ((await draft()) as Draft).given;
     // What was written just before the first draft may still count as changed.
-    await mocks();
-    const first = await mocks();
+    await given();
+    const first = await given();
     expect(first).toHaveLength(1);
 
     await write(root, 'App.tsx', 'export {};');
-    expect(await mocks()).toEqual(first);
+    expect(await given()).toEqual(first);
 
     await write(root, 'name.ts', `export const name = 'Bo';`);
-    expect(await mocks()).not.toEqual(first);
+    expect(await given()).not.toEqual(first);
   });
 
   it('takes the scene again once a file it reads by itself is another', async () => {
@@ -49,23 +49,23 @@ describe.each(['commonjs', 'module'])('a draft in a %s project', (type) => {
 import { mockRequest, scenes } from '@sherlo/web/scenes';
 const json = { css: readFileSync(${css}, 'utf8'), at: performance.now() };
 export default scenes({
-  scenes: { Home: { open: '/home', mocks: [mockRequest({ url: '/me', json })], ready: 'home' } },
+  scenes: { Home: { open: '/home', given: [mockRequest({ url: '/me' }, { body: json })], ready: 'home' } },
 });
 `
     );
     const draft = sceneDrafts(root, 'home--home');
-    const mocks = async () => ((await draft()) as Draft).mocks;
-    await mocks();
-    const first = await mocks();
-    expect(await mocks()).toEqual(first);
+    const given = async () => ((await draft()) as Draft).given;
+    await given();
+    const first = await given();
+    expect(await given()).toEqual(first);
 
     // As long as before: only a value of it differs.
     await write(root, 'app.css', 'h1 { color: tan }');
-    const second = await mocks();
+    const second = await given();
     expect(second).not.toEqual(first);
     // The new scene itself may count as changed once more, as above.
-    const third = await mocks();
-    expect(await mocks()).toEqual(third);
+    const third = await given();
+    expect(await given()).toEqual(third);
   });
 
   it('takes the scene again once a file it only looks for is there', async () => {
@@ -85,21 +85,21 @@ const json = {
   at: performance.now(),
 };
 export default scenes({
-  scenes: { Home: { open: '/home', mocks: [mockRequest({ url: '/me', json })], ready: 'home' } },
+  scenes: { Home: { open: '/home', given: [mockRequest({ url: '/me' }, { body: json })], ready: 'home' } },
 });
 `
     );
     const draft = sceneDrafts(root, 'home--home');
-    const mocks = async () => ((await draft()) as Draft).mocks;
-    await mocks();
-    let kept = await mocks();
-    expect(await mocks()).toEqual(kept);
+    const given = async () => ((await draft()) as Draft).given;
+    await given();
+    let kept = await given();
+    expect(await given()).toEqual(kept);
 
     for (const file of ['own.json', 'other.json']) {
       await write(root, file, '{}');
-      expect(await mocks()).not.toEqual(kept);
-      kept = await mocks();
-      expect(await mocks()).toEqual(kept);
+      expect(await given()).not.toEqual(kept);
+      kept = await given();
+      expect(await given()).toEqual(kept);
     }
   });
 });
@@ -113,7 +113,7 @@ const json = {
   name: Array.from({ length: randomInt(1, 4) }, () => 'Ada').join(' '),
 };
 export default scenes({
-  scenes: { Home: { open: '/home', mocks: [mockRequest({ url: '/me', json })], ready: 'home' } },
+  scenes: { Home: { open: '/home', given: [mockRequest({ url: '/me' }, { body: json })], ready: 'home' } },
 });
 `;
 
@@ -125,12 +125,12 @@ it('keeps a time in seconds and random texts, loaded more than a second apart', 
   let now = Date.now() + 1000;
   const clock = vi.spyOn(Date, 'now').mockImplementation(() => now);
   const draft = sceneDrafts(root, 'home--home');
-  const mocks = async () => ((await draft()) as Draft).mocks;
-  const first = await mocks();
+  const given = async () => ((await draft()) as Draft).given;
+  const first = await given();
   for (const file of ['App.tsx', 'Menu.tsx', 'api.ts']) {
     now += 1100;
     await write(root, file, 'export {};');
-    expect(await mocks()).toEqual(first);
+    expect(await given()).toEqual(first);
   }
   clock.mockRestore();
 });
@@ -155,22 +155,22 @@ const own = await readFile(${at('own.json')}, 'utf8').catch(() => 'none');
 const teams = await promisify(listed)(${at('teams')});
 const json = { users, own, teams, at: performance.now() };
 export default scenes({
-  scenes: { Home: { open: '/home', mocks: [mockRequest({ url: '/me', json })], ready: 'home' } },
+  scenes: { Home: { open: '/home', given: [mockRequest({ url: '/me' }, { body: json })], ready: 'home' } },
 });
 `
   );
   const draft = sceneDrafts(root, 'home--home');
-  const mocks = async () => ((await draft()) as Draft).mocks;
-  await mocks();
-  let kept = await mocks();
-  expect(await mocks()).toEqual(kept);
+  const given = async () => ((await draft()) as Draft).given;
+  await given();
+  let kept = await given();
+  expect(await given()).toEqual(kept);
 
   for (const file of ['users/bo.json', 'own.json', 'teams/web.json']) {
     await write(root, file, '"Bo"');
-    expect(await mocks()).not.toEqual(kept);
+    expect(await given()).not.toEqual(kept);
     // What was written just before a draft may still count as changed.
-    kept = await mocks();
-    expect(await mocks()).toEqual(kept);
+    kept = await given();
+    expect(await given()).toEqual(kept);
   }
 });
 
@@ -197,15 +197,15 @@ const asked = [await isThere(access(${at('one.json')})), await isThere(stat(${at
 const linked = lstatSync(${at('three.json')}, { throwIfNoEntry: false }) !== undefined;
 const json = { users, names, asked, linked, at: performance.now() };
 export default scenes({
-  scenes: { Home: { open: '/home', mocks: [mockRequest({ url: '/me', json })], ready: 'home' } },
+  scenes: { Home: { open: '/home', given: [mockRequest({ url: '/me' }, { body: json })], ready: 'home' } },
 });
 `
   );
   const draft = sceneDrafts(root, 'home--home');
-  const mocks = async () => ((await draft()) as Draft).mocks;
-  await mocks();
-  let kept = await mocks();
-  expect(await mocks()).toEqual(kept);
+  const given = async () => ((await draft()) as Draft).given;
+  await given();
+  let kept = await given();
+  expect(await given()).toEqual(kept);
 
   for (const file of [
     'users/new/bo.json',
@@ -215,25 +215,25 @@ export default scenes({
     'three.json',
   ]) {
     await write(root, file, '"Bo"');
-    expect(await mocks()).not.toEqual(kept);
+    expect(await given()).not.toEqual(kept);
     // What was written just before a draft may still count as changed.
-    kept = await mocks();
-    expect(await mocks()).toEqual(kept);
+    kept = await given();
+    expect(await given()).toEqual(kept);
   }
 });
 
-it('draws a page of its own with the mocks of the same load', async () => {
+it('draws a page of its own with the given list of the same load', async () => {
   const root = await project({
     'Home.scenes.ts': `import { mockRequest, scenes } from '@sherlo/web/scenes';
 const id = String(Math.random());
-const mocks = [mockRequest({ url: '/users/' + id, json: {} })];
-export default scenes({ scenes: { Home: { open: { html: () => id }, mocks, ready: 'home' } } });
+const given = [mockRequest({ url: '/users/' + id }, { body: {} })];
+export default scenes({ scenes: { Home: { open: { html: () => id }, given, ready: 'home' } } });
 `,
   });
   const draft = sceneDrafts(root, 'home--home');
   for (let load = 0; load < 3; load += 1) {
-    const { html, mocks } = (await draft()) as Draft;
-    expect(JSON.stringify(mocks)).toContain(html);
+    const { html, given } = (await draft()) as Draft;
+    expect(JSON.stringify(given)).toContain(html);
   }
 });
 

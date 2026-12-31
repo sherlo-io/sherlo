@@ -229,7 +229,7 @@ describe('setting up a web app', () => {
 
   it('asks for the site folder while the config names none, also with scenes written', async () => {
     const root = app();
-    fs.writeFileSync(path.join(root, 'Home.scenes.ts'), '');
+    fs.writeFileSync(path.join(root, 'Home.scenes.tsx'), '');
 
     const { output } = await setUp();
 

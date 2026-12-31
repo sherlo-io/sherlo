@@ -104,7 +104,7 @@ it('lets nothing a drawn page does reach a server', async () => {
           id: road,
           name: `Network/${road}`,
           open: `/index.html?road=${road}&port=${server.port}`,
-          mocks: [],
+          given: [],
           play: [],
           ready: 'done',
         };
@@ -119,7 +119,7 @@ it('lets nothing a drawn page does reach a server', async () => {
 });
 
 it('opens a route with no file on index.html, and still fails a fetch of one', async () => {
-  const scene = { id: 'spa', name: 'Path/Spa', mocks: [], play: [] };
+  const scene = { id: 'spa', name: 'Path/Spa', given: [], play: [] };
   const routed = await drawWebScene(browser, {
     siteDir,
     scene: { ...scene, open: '/inbox?road=none', ready: 'done' },
@@ -133,13 +133,15 @@ it('opens a route with no file on index.html, and still fails a fetch of one', a
     scene: { ...scene, open: '/asks', ready: 'x' },
     target: 'desktop',
   });
-  expect(error?.message).toBe('no mock answers GET https://site.test/api/items');
+  expect(error?.message).toBe(
+    'no mock rule matches GET https://site.test/api/items. Add a mockRequest for it to the scene.'
+  );
 });
 
 it('reads a page a scene makes itself as the text it is, with no charset named in it', async () => {
   await mkdir(join(siteDir, '__sherlo'));
   await writeFile(join(siteDir, '__sherlo/0.html'), '<h1>Zażółć gęślą</h1>');
-  const scene = { id: 'own', name: 'Path/Own', open: '/__sherlo/0.html', mocks: [], play: [] };
+  const scene = { id: 'own', name: 'Path/Own', open: '/__sherlo/0.html', given: [], play: [] };
   const { error } = await drawWebScene(browser, {
     siteDir,
     scene: { ...scene, ready: { text: 'Zażółć gęślą' } },
@@ -153,7 +155,7 @@ it('fails the scene, not the run, on a path no file can have', async () => {
     join(siteDir, 'odd.html'),
     `<script>fetch('/%00'); fetch('/${'a'.repeat(300)}/b')</script>`
   );
-  const scene = { id: 'odd', name: 'Path/Odd', open: '/odd.html', mocks: [], play: [], ready: 'x' };
+  const scene = { id: 'odd', name: 'Path/Odd', open: '/odd.html', given: [], play: [], ready: 'x' };
   const { error } = await drawWebScene(browser, { siteDir, scene, target: 'desktop' });
   expect(error?.kind).toBe('unmocked-request');
 });

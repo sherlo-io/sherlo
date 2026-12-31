@@ -1,7 +1,7 @@
 // A page taller than its screen: whether it is one, the walk down it that makes its parts load,
 // and its one long picture.
 import type { Page, Request } from 'playwright-core';
-import type { Captured, Movement, Screen } from './pageScreen.js';
+import { type Captured, elapsedMs, type Movement, type PageScreen, sleep } from './pageScreen.js';
 import { pictureDifference } from './pictureDifference.js';
 import { within } from './within.js';
 
@@ -38,8 +38,6 @@ export type LongPicture = {
 
 type Size = { width: number; height: number };
 
-const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
-
 /** Runs in the page, so it is whole in itself. */
 function measurePage(width: number): { height: number; isLong: boolean } {
   const root = document.documentElement;
@@ -73,14 +71,14 @@ const answered = <Value>(work: Promise<Value>): Promise<Value> =>
 function watchRequests(page: Page) {
   const openSince = new Map<Request, number>();
   /** Of the last scroll, or the last start or end of a request. */
-  let lastAt = Date.now();
+  let lastAt = elapsedMs();
   const started = (request: Request): void => {
     if (!/^https?:/.test(request.url())) return;
-    lastAt = Date.now();
+    lastAt = elapsedMs();
     openSince.set(request, lastAt);
   };
   const ended = (request: Request): void => {
-    if (openSince.delete(request)) lastAt = Date.now();
+    if (openSince.delete(request)) lastAt = elapsedMs();
   };
   page.on('request', started);
   page.on('requestfinished', ended);
@@ -88,11 +86,11 @@ function watchRequests(page: Page) {
 
   return {
     scrolled: () => {
-      lastAt = Date.now();
+      lastAt = elapsedMs();
     },
     /** One held open is not waited out. */
-    isAnyOpen: () => [...openSince.values()].some((since) => Date.now() - since < REQUEST_MS),
-    isQuiet: () => Date.now() - lastAt >= QUIET_MS,
+    isAnyOpen: () => [...openSince.values()].some((since) => elapsedMs() - since < REQUEST_MS),
+    isQuiet: () => elapsedMs() - lastAt >= QUIET_MS,
     stop: () => {
       page.off('request', started);
       page.off('requestfinished', ended);
@@ -102,8 +100,8 @@ function watchRequests(page: Page) {
 }
 
 async function waitUntil(isOver: () => boolean | Promise<boolean>): Promise<void> {
-  const deadline = Date.now() + REQUEST_MS;
-  while (!(await isOver()) && Date.now() < deadline) await sleep(POLL_MS);
+  const deadline = elapsedMs() + REQUEST_MS;
+  while (!(await isOver()) && elapsedMs() < deadline) await sleep(POLL_MS);
 }
 
 /** Down to the page's end or to `most`, one screen at a time, and back to the top. */
@@ -143,16 +141,19 @@ async function walkDown(
 }
 
 /** What changed the first screen since `before`; a `Movement` when it goes on changing by itself. */
-async function changeSince(before: Buffer, screen: Screen): Promise<'none' | 'walk' | Movement> {
-  const startedAt = Date.now();
+async function changeSince(
+  before: Buffer,
+  screen: PageScreen
+): Promise<'none' | 'walk' | Movement> {
+  const startedAt = elapsedMs();
   let last = await screen.picture();
-  let stillSince = Date.now();
+  let stillSince = elapsedMs();
   while (!last.equals(before)) {
-    if (Date.now() - stillSince >= STILL_MS) return 'walk';
+    if (elapsedMs() - stillSince >= STILL_MS) return 'walk';
     await sleep(PICTURE_POLL_MS);
     const now = await screen.picture();
     if (!now.equals(last) && !now.equals(before)) {
-      stillSince = Date.now();
+      stillSince = elapsedMs();
       if (stillSince - startedAt >= SETTLING_MS) {
         return { hasMovingElement: true, movingArea: pictureDifference(last, now) };
       }
@@ -169,7 +170,7 @@ async function changeSince(before: Buffer, screen: Screen): Promise<'none' | 'wa
  */
 export async function longPageOf(
   page: Page,
-  screen: Screen,
+  screen: PageScreen,
   seen: Captured,
   {
     viewport,
@@ -194,13 +195,11 @@ export async function longPageOf(
   const screens = Math.min(MOST_SCREENS, Math.floor(MOST_PIXELS / (viewport.height * scale)));
   const most = screens * viewport.height;
   await walkDown(page, viewport, most, waitsForRequests);
-  screen.check();
   // One that never rested differs from itself, so it proves nothing about the walk. Nor does one
   // that still moves and only by luck had two equal pictures before.
   let { hasMovingElement, movingArea } = seen;
   if (!hasMovingElement) {
     const change = await changeSince(seen.picture, screen);
-    screen.check();
     if (change === 'walk') return seen;
     if (change !== 'none') ({ hasMovingElement, movingArea } = change);
   }
@@ -209,7 +208,6 @@ export async function longPageOf(
   const { height } = await measured();
   const tall = Math.max(viewport.height, Math.min(height, most));
   const drawn = await screen.capture(endBy, { height: tall, isMoving: !!hasMovingElement });
-  screen.check();
   return {
     ...(hasMovingElement && { hasMovingElement, movingArea }),
     ...drawn,

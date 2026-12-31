@@ -67,7 +67,8 @@ async function webOnlyGuide({
   const { web } = readProjectJson(projectRoot, DEFAULT_CONFIG_FILENAME);
 
   // The files `@sherlo/web` takes as scenes.
-  const sceneFiles = await fastGlob(['**/*.scenes.ts', '**/.sherlo/scenes/**/*.scenes.ts'], {
+  const sceneFile = '*.scenes.{ts,tsx,js,jsx}';
+  const sceneFiles = await fastGlob([`**/${sceneFile}`, `**/.sherlo/scenes/**/${sceneFile}`], {
     cwd: projectRoot,
     ignore: ['**/node_modules/**', '**/dist/**'],
   });

@@ -1,22 +1,20 @@
-// The given parts of one scene: started in order, stopped last first, also when a signal comes.
-import type { GivenPart } from './scenes.js';
+// The servers of one scene: started in order, stopped last first, also when a signal comes.
+import { messageOf } from './builtIn/scenes/ready.js';
+import type { ServerPart } from './scenes.js';
 import { within } from './within.js';
 
 const START_MS = 60_000;
 const STOP_MS = 30_000;
 const EXIT_CODES = { SIGHUP: 129, SIGINT: 130, SIGTERM: 143 } as const;
 
-export const messageOf = (thrown: unknown): string =>
-  thrown instanceof Error ? thrown.message : String(thrown);
-
-export function givenParts(parts: GivenPart[]) {
+export function givenParts(parts: ServerPart[]) {
   const context: Record<string, any> = {};
-  const started: GivenPart[] = [];
+  const started: ServerPart[] = [];
   let starting: Promise<void> | undefined;
   let stopping: Promise<string[]> | undefined;
   let halted = false;
 
-  const stopPart = async (part: GivenPart): Promise<void> => {
+  const stopPart = async (part: ServerPart): Promise<void> => {
     const late = `it did not stop within ${STOP_MS} ms`;
     await within(STOP_MS, part.stop?.(context), late);
   };

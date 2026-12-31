@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import type { RequestMock } from '../drawWebScene.js';
+import { mockRequest } from '../scenes.js';
 import { BLUE, GREEN, longSite, readPicture, RED } from './fixtures/longSite.js';
 
 let site: Awaited<ReturnType<typeof longSite>>;
@@ -8,17 +8,12 @@ beforeAll(async () => {
 });
 afterAll(() => site.close());
 
+const NO_RULE =
+  'no mock rule matches GET https://site.test/api/more. Add a mockRequest for it to the scene.';
 /** Runs `code` once, when the page is first scrolled. */
 const onScroll = (code: string) =>
   `<script>addEventListener('scroll', async () => { ${code} }, { once: true })</script>`;
-const answerFor = (path: string, delayMs: number): RequestMock => ({
-  kind: 'request',
-  url: { exact: path },
-  status: 200,
-  headers: {},
-  bodyBase64: Buffer.from('#00f').toString('base64'),
-  delayMs,
-});
+const answerFor = (url: string, delayMs: number) => mockRequest({ url }, { body: '#00f', delayMs });
 
 it.concurrent('has the parts that load on the way down, and the header that hid is back', async () => {
   const { png, error } = await site.draw(
@@ -28,7 +23,7 @@ it.concurrent('has the parts that load on the way down, and the header that hid 
       document.querySelector('header').hidden = scrollY > 0;
     })</script>
     ${onScroll(`late.style.background = await (await fetch('/late')).text()`)}`,
-    { mocks: [answerFor('/late', 100)] }
+    { given: [answerFor('/late', 100)] }
   );
   expect(error).toBeUndefined();
   expect(readPicture(png, [10, 100, 1200, 1700]).colours).toEqual([
@@ -43,7 +38,7 @@ it.concurrent('fails on a request only the way down sends, and shows the first s
   const drawn = await site.draw(`${RED}${GREEN}${onScroll(`fetch('/api/more')`)}`);
   expect(drawn.error).toEqual({
     kind: 'unmocked-request',
-    message: 'no mock answers GET https://site.test/api/more',
+    message: NO_RULE,
   });
   expect(readPicture(drawn.png, [0, 799])).toEqual({
     size: [1280, 800],
@@ -65,7 +60,7 @@ it.concurrent('fails on such a request that the page holds back for a while', as
       });
     </script>`
   );
-  expect(drawn.error?.message).toBe('no mock answers GET https://site.test/api/more');
+  expect(drawn.error?.message).toBe(NO_RULE);
 });
 
 it.concurrent('goes on down a list that asks late and draws its answer late', async () => {
@@ -85,7 +80,7 @@ it.concurrent('goes on down a list that asks late and draws its answer late', as
       });
       seen.observe(end);
     </script>`,
-    { mocks: [answerFor('/items', 50)] }
+    { given: [answerFor('/items', 50)] }
   );
   expect(drawn.error).toBeUndefined();
   expect(readPicture(drawn.png, [1600, 2399])).toEqual({
@@ -99,7 +94,7 @@ it('waits for no request of a scene that is ready with some still open', async (
   const drawn = await site.draw(
     `${RED}${GREEN}<script>fetch('/held')</script>${onScroll(`fetch('/held')`)}`,
     {
-      mocks: [answerFor('/held', 60_000)],
+      given: [answerFor('/held', 60_000)],
       ready: { testID: 'shown', requestsIdle: false },
     }
   );
