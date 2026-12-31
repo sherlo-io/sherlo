@@ -37,8 +37,8 @@ export function printsToATerminal(): boolean {
  * build log - starts at the line that says what the command does. `sherlo init` and `sherlo login`
  * still print theirs everywhere.
  */
-export function printTheLogoInATerminal(): void {
-  if (printsToATerminal()) printSherloIntro();
+export function printTheLogoInATerminal(projectRoot?: string): void {
+  if (printsToATerminal()) printSherloIntro(projectRoot);
 }
 
 /**

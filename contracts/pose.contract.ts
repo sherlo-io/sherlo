@@ -1394,7 +1394,7 @@ export type BuildStatusAnswer = {
   devices?: Array<{
     id: string;
     osVersion: string;
-    platform: 'android' | 'ios';
+    platform: 'android' | 'ios' | 'web';
   }> | null;
   /**
    * Per platform the run was asked for, what it did with it. A platform it was not asked for is

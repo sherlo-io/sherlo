@@ -70,12 +70,13 @@ export function printBuildView({
     return;
   }
 
+  const holds = readBuildScreenKind(build);
   emit({
     kind: 'build-view-status',
     runStatus: build.runStatus,
     status: build.status,
     counts: build.viewStatusesCount,
-    holds: readBuildScreenKind(build),
+    holds,
     noPicture: countNoPicture(build),
   });
 
@@ -83,7 +84,7 @@ export function printBuildView({
   // any capture) prints no table rather than a header with nothing under it.
   if (build.stories && build.stories.length > 0) {
     emit({ kind: 'blank-line' });
-    emit({ kind: 'build-view-stories-table', stories: build.stories });
+    emit({ kind: 'build-view-stories-table', stories: build.stories, holds });
   }
 
   emit({ kind: 'blank-line' });

@@ -651,6 +651,9 @@ function printTerminalCloser(
  * words from this answer.
  */
 export function readBuildScreenKind(build: BuildStatus): ScreenKind {
+  // A web app holds scenes only, and its push reports no counts to read that from.
+  if (build.platforms?.web) return 'scenes';
+
   const platforms = Object.values(build.platforms ?? {});
   return screenKindOf({
     stories: platforms.reduce((sum, platform) => sum + (platform?.storiesInBundle ?? 0), 0),
@@ -709,7 +712,7 @@ function printSparseCloser(
   emit({ kind: 'blank-line' });
   const holds = readBuildScreenKind(build);
   for (const segment of verdict.segments) {
-    emit(namingTheTest(segment, howItRan.testIndex, holds));
+    emit(namingTheTest(segment, howItRan.testIndex, holds, !!build.platforms?.web));
   }
   emit({ kind: 'blank-line' });
 }
@@ -718,9 +721,10 @@ function printSparseCloser(
 function namingTheTest(
   segment: TranscriptSegment,
   testIndex: number,
-  holds: ScreenKind
+  holds: ScreenKind,
+  webApp: boolean
 ): TranscriptSegment {
-  if (segment.kind === 'verdict-nothing-recorded') return { ...segment, testIndex };
+  if (segment.kind === 'verdict-nothing-recorded') return { ...segment, testIndex, webApp };
   if (segment.kind === 'verdict-passed') return { ...segment, holds };
   return segment.kind === 'verdict-review-required' ? { ...segment, holds } : segment;
 }

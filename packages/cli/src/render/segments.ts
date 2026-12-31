@@ -59,7 +59,7 @@ export type TranscriptStream = 'stdout' | 'stderr';
  */
 export type TranscriptSegment =
   /** The gradient wordmark, the tagline and the trailing blank line. */
-  | { kind: 'intro' }
+  | { kind: 'intro'; webApp?: boolean }
   /** `Testing your app...` - the line under the logo saying what the command is doing. See ./testSteps. */
   | { kind: 'command-intro'; command: IntroducedCommand }
   /** `Signed in through GitHub as acme-mobile/shop-app` - the credential was GitHub's ID token. */
@@ -347,7 +347,7 @@ export type TranscriptSegment =
   /** `3 captured on this branch, 41 carried over unchanged.` - the sparse accounting. */
   | { kind: 'verdict-capture-accounting'; captured: number; inherited: number }
   /** The build recorded nothing at all, so it is evidence of nothing. Not green. */
-  | { kind: 'verdict-nothing-recorded'; testIndex?: number }
+  | { kind: 'verdict-nothing-recorded'; testIndex?: number; webApp?: boolean }
   /* ---------------------------------------------------------------------- *
    * THE BUILD VIEW - what `sherlo view` prints about one build, and        *
    * its `--json` record. See ./buildView.                                  *
@@ -387,7 +387,7 @@ export type TranscriptSegment =
    * The per-story table `sherlo view` prints (without `--json`): one row
    * per story with its status and baseline. See ./buildView.
    */
-  | { kind: 'build-view-stories-table'; stories: ViewStory[] }
+  | { kind: 'build-view-stories-table'; stories: ViewStory[]; holds?: ScreenKind }
   /** The whole success output of `sherlo review`. See ./review. */
   | { kind: 'review-result'; record: ReviewRecord }
   /** `sherlo review --json`'s whole output: the record and nothing around it. See ./review. */

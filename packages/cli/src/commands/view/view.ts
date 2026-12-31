@@ -63,7 +63,7 @@ async function view(
   passedOptions: Options<THIS_COMMAND>
 ): Promise<void> {
   // `--json` prints the record and nothing else, so no logo even in a terminal.
-  if (passedOptions[JSON_OPTION] !== true) printTheLogoInATerminal();
+  if (passedOptions[JSON_OPTION] !== true) printTheLogoInATerminal(passedOptions.projectRoot);
 
   const branch = passedOptions[BRANCH_OPTION];
   const givenIndex = resolveGivenIndex(buildArgument, branch);

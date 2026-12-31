@@ -23,5 +23,5 @@ export default readWebDevices;
 export function sayPhonesAreLeftOut(phoneIds: string[]): void {
   if (phoneIds.length === 0) return;
 
-  logInfo({ message: `Not tested, as this run is in a browser: ${phoneIds.join(', ')}` });
+  logInfo({ message: `Left out, as this run is in a browser: ${phoneIds.join(', ')}` });
 }

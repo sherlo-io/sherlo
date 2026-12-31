@@ -9,7 +9,7 @@
 import fs from 'fs';
 import path from 'path';
 import { COMMENT_OPTION, MESSAGE_OPTION, SHERLO_TEMP_DIRECTORY } from '../../constants';
-import { INTRO_HEADER, INTRO_TAGLINE } from '../../render';
+import { INTRO_HEADER, INTRO_TAGLINE, WEB_INTRO_TAGLINE } from '../../render';
 import { HIDDEN_FOLDER_GITIGNORE, makeProjectSherloFolder, projectFiles } from '../../seams';
 import type { FeedbackContext } from '../../types';
 import { blankSecrets, stripAnsi } from '../../helpers';
@@ -46,7 +46,9 @@ let lastPrintedLines: string[] = [];
 let isInFooter = false;
 
 const BANNER_LINES = new Set(
-  [...INTRO_HEADER.split('\n'), INTRO_TAGLINE].map((line) => line.trim()).filter(Boolean)
+  [...INTRO_HEADER.split('\n'), INTRO_TAGLINE, WEB_INTRO_TAGLINE]
+    .map((line) => line.trim())
+    .filter(Boolean)
 );
 const FOOTER_START = /^(─{10}|AI agents:)/;
 

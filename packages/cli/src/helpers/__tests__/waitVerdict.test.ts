@@ -290,3 +290,26 @@ it('the review link shows only when a story waits', async () => {
     expect(await close(waits, 0), `wait ${waits}`).not.toContain(REVIEW_URL);
   }
 });
+
+it('a web app test is told in scenes, though its push counts none', async () => {
+  const web = { platforms: { web: { storiesInBundle: null, scenesInBundle: null } } };
+  const nothingRecorded = { capturedSnapshotCount: 0, inheritedSnapshotCount: 0 };
+  const rows: [object, string][] = [
+    [finished(web), 'All scenes passed'],
+    [finished({ ...web, viewStatusesCount: counts(1) }), '1 scene needs review'],
+    [
+      gated('unreviewed', {
+        ...web,
+        viewStatusesCount: counts(0, 0, 0),
+        diffScopeInfo: nothingRecorded,
+      }),
+      'The test captured no scenes and carried none over',
+    ],
+  ];
+
+  for (const [answer, line] of rows) {
+    const { output } = await waitFor(answer);
+    expect(output).toContain(line);
+    expect(output).not.toMatch(/\bstor(y|ies)\b/i);
+  }
+});

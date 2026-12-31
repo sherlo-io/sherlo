@@ -207,4 +207,19 @@ describe('the lines under the test', () => {
     expect(output).toContain('0 captured: the change reaches no scene');
     expect(output).toContain('10 reuse their last picture, no devices started');
   });
+
+  it('count in scenes when the run checks none', async () => {
+    // outputFor itself refuses a word about stories.
+    await outputFor(
+      {
+        isFullCapture: false,
+        reason: 'no scene is affected',
+        capturedStoryFilePaths: [],
+        storiesChecked: 0,
+        storiesCaptured: 0,
+        storiesReused: 0,
+      },
+      { capturedSnapshotCount: 0, inheritedSnapshotCount: 0 }
+    );
+  });
 });

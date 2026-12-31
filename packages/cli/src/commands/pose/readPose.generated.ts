@@ -3327,7 +3327,12 @@ function readBuildStatusAnswer(value: unknown, path: string, problems: string[])
             if (object35) {
               expectString(object35.id, at(where34, 'id'), problems);
               expectString(object35.osVersion, at(where34, 'osVersion'), problems);
-              expectOneOf(object35.platform, ['android', 'ios'], at(where34, 'platform'), problems);
+              expectOneOf(
+                object35.platform,
+                ['android', 'ios', 'web'],
+                at(where34, 'platform'),
+                problems
+              );
               reportUnknownFields(object35, ['id', 'osVersion', 'platform'], where34, problems);
             }
           });
@@ -3335,7 +3340,7 @@ function readBuildStatusAnswer(value: unknown, path: string, problems: string[])
       } else {
         reportWrongShape(
           oneOf29,
-          "`Array<{ id: string; osVersion: string; platform: 'android' | 'ios' }>` or `null`",
+          "`Array<{ id: string; osVersion: string; platform: 'android' | 'ios' | 'web' }>` or `null`",
           where30,
           problems
         );

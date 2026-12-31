@@ -7,6 +7,7 @@ import fs from 'fs';
 import path from 'path';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { addDevtoolsCommands } from '../devtoolsCommands';
+import { INTRO_TAGLINE, WEB_INTRO_TAGLINE } from '../render';
 import { forgetScenesFlag } from '../seams';
 import start from '../start';
 import { openOutsideWorld, type OutsideWorld } from './outsideWorld';
@@ -313,6 +314,19 @@ describe('the command line', () => {
     expect(manifest.main).toBeUndefined();
     expect(manifest.types).toBeUndefined();
     expect(manifest.exports).toEqual({ './package.json': './package.json' });
+  });
+
+  it('greets a web app elsewhere by what its --projectRoot holds', async () => {
+    vi.stubEnv('SKIP_INTRO', '');
+    onTestFinished(() => {
+      vi.unstubAllEnvs();
+    });
+    world.terminal({ isTTY: true });
+    world.project({ 'web/package.json': { dependencies: { '@sherlo/web': '1.0.0' } } });
+
+    const run = await sherlo('view', '7', '--projectRoot', 'web');
+    expect(run.output).toContain(WEB_INTRO_TAGLINE);
+    expect(run.output).not.toContain(INTRO_TAGLINE);
   });
 
   describe('scenes by the team flag', () => {

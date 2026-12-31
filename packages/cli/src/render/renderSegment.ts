@@ -123,6 +123,7 @@ export const INTRO_HEADER = `
 `;
 
 export const INTRO_TAGLINE = 'Make sure your mobile app looks perfect on every device';
+export const WEB_INTRO_TAGLINE = 'Make sure your web app looks perfect on every device';
 
 /** The stderr warn `getGitInfo` prints when the git read fails and it degrades. */
 const GIT_INFO_UNAVAILABLE = "Couldn't get git info";
@@ -152,7 +153,7 @@ export function renderSegment(segment: TranscriptSegment): RenderedSegment {
         stream: 'stdout',
         prints: [
           [gradientString(COLOR.reported, COLOR.approved, COLOR.noChanges)(INTRO_HEADER)],
-          [chalk.dim(chalk.italic(INTRO_TAGLINE))],
+          [chalk.dim(chalk.italic(segment.webApp ? WEB_INTRO_TAGLINE : INTRO_TAGLINE))],
           [],
         ],
       };
@@ -430,7 +431,9 @@ export function renderSegment(segment: TranscriptSegment): RenderedSegment {
     case 'verdict-nothing-recorded':
       return {
         stream: 'stdout',
-        prints: renderVerdictNothingRecorded(segment.testIndex).map((line) => [line]),
+        prints: renderVerdictNothingRecorded(segment.testIndex, segment.webApp).map((line) => [
+          line,
+        ]),
       };
 
     /* ---------------------- the build view --------------------------- */
@@ -485,7 +488,7 @@ export function renderSegment(segment: TranscriptSegment): RenderedSegment {
     case 'build-view-stories-table':
       return {
         stream: 'stdout',
-        prints: renderStoriesTable(segment.stories).map((line) => [line]),
+        prints: renderStoriesTable(segment.stories, segment.holds).map((line) => [line]),
       };
 
     /* --------------------- project management ------------------------ */
