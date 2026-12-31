@@ -6,8 +6,9 @@ import chalk from 'chalk';
 
 export type WebCaptureDetails = {
   message?: string;
-  /** The words on the screen, listed only when asked for. */
-  words?: string[];
+  /** The page as a text tree, there only when asked for. */
+  textTree?: string;
+  textTreeProblem?: string;
   pageErrors?: string[];
   /** What to mend in the scene, one sentence each. */
   warnings?: string[];
@@ -18,7 +19,8 @@ export type WebCaptureDetails = {
 
 export function renderWebCaptureDetails({
   message,
-  words = [],
+  textTree,
+  textTreeProblem,
   pageErrors = [],
   warnings = [],
   png,
@@ -26,7 +28,8 @@ export function renderWebCaptureDetails({
 }: WebCaptureDetails): string[] {
   return [
     ...(message ? [`   ${message}`] : []),
-    ...words.map((word) => `   ${word}`),
+    ...(textTree ? textTree.split('\n').map((line) => `   ${line}`) : []),
+    ...(textTreeProblem ? [`${chalk.yellow('◦')}  ${textTreeProblem}`] : []),
     ...pageErrors.map((error) => `${chalk.yellow('◦')}  page error: ${error}`),
     ...warnings.map((warning) => `${chalk.yellow('◦')}  ${warning}`),
     ...(png ? [chalk.dim(`Picture saved to ${png}`)] : []),

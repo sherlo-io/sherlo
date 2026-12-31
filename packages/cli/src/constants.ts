@@ -294,6 +294,14 @@ export const RESOLVE_OPTION = 'resolve';
 export const LOGS_OPTION = 'logs';
 /** `sherlo capture --tree` - print the view tree on the screen; without it one line counts the views. */
 export const TREE_OPTION = 'tree';
+/** `sherlo capture --scene <id> --area <test id>` - on a web project, the text tree of one element. */
+export const AREA_OPTION = 'area';
+export function areaWithoutSceneRefusal(): string {
+  return `\`npx sherlo capture\` takes \`--${AREA_OPTION}\` only with \`--${SCENE_OPTION}\`.`;
+}
+export function areaOnPhoneRefusal(): string {
+  return `\`--${AREA_OPTION}\` does not apply to a run on a phone.`;
+}
 /** `sherlo capture --list` - print every story id of the running app, one per line, and take no picture. */
 export const LIST_OPTION = 'list';
 /** The refusal when `--list` is given with a story, a scene or `--all-scenes`: it only lists. */

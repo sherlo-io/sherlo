@@ -57,7 +57,12 @@ export function readPage(
     };
     collect(document.body, pageCorner);
     const named = ({ by, name }: ViewName): typeof all => {
-      if (by === 'testID') return all.filter(({ element }) => element.dataset.testid === name);
+      // Written `data-testid` or `data-test-id`.
+      if (by === 'testID') {
+        return all.filter(({ element: { dataset } }) =>
+          [dataset.testid, dataset.testId].includes(name)
+        );
+      }
       const wanted = matched(name);
       return all.filter(({ element }) => {
         const found = by === 'text' ? element.innerText : nameOf(element);

@@ -12,7 +12,7 @@ import { loadScenes, scenesFiles } from './listScenes.js';
 import { splitServers } from './packedParts.js';
 import { type FoundScene, stageScenes } from './packScenes.js';
 import type { LongPicture } from './longPage.js';
-import type { Movement } from './pageScreen.js';
+import type { Movement, TextTreeAsk } from './pageScreen.js';
 import type { InspectorData } from './readTree.js';
 import type { Scene } from './scenes.js';
 import { closeBrowser, deviceOf, launchBrowser, type WebDevice } from './webScreen.js';
@@ -25,6 +25,10 @@ export type WebCapture = {
   message?: string;
   device?: WebDevice;
   words?: string[];
+  /** The page as a text tree, typed texts hidden; only when asked. */
+  textTree?: string;
+  /** Why the text tree asked for is missing. */
+  textTreeProblem?: string;
   pageErrors?: string[];
   /** What to mend in a scene that was drawn all the same, one sentence each. */
   warnings?: string[];
@@ -77,6 +81,7 @@ async function draw(
   cwd: string,
   found: FoundScene,
   target: WebTarget,
+  textTree?: TextTreeAsk,
   address?: string
 ): Promise<Outcome> {
   const siteDir = await mkdtemp(join(tmpdir(), 'sherlo-site-'));
@@ -89,6 +94,7 @@ async function draw(
       scene: scenes[0],
       target,
       passthroughAllowed: true,
+      textTree,
       ...(address === undefined ? { siteDir } : { address }),
     });
     const { png, error, inspectorData, ...read } = drawn;
@@ -107,10 +113,11 @@ async function runScene(
   browser: Browser,
   cwd: string,
   found: FoundScene,
-  target: WebTarget
+  target: WebTarget,
+  textTree?: TextTreeAsk
 ): Promise<Outcome> {
   const { servers } = splitServers(partsOf(found.scene.given));
-  if (servers.length === 0) return draw(browser, cwd, found, target);
+  if (servers.length === 0) return draw(browser, cwd, found, target, textTree);
 
   const parts = givenParts(servers);
   const signal = onSignal(async () => {
@@ -124,7 +131,7 @@ async function runScene(
     if (typeof address !== 'string') {
       throw new Error('No address: one of the given parts must return { address }');
     }
-    outcome = await draw(browser, cwd, found, target, address);
+    outcome = await draw(browser, cwd, found, target, textTree, address);
   } catch (thrown) {
     outcome = { capture: { kind: 'given-failed', message: messageOf(thrown) } };
   }
@@ -149,11 +156,13 @@ export async function captureScene({
   sceneId,
   pngPath,
   target = 'desktop',
+  textTree,
 }: {
   cwd: string;
   sceneId: string;
   pngPath: string;
   target?: WebTarget;
+  textTree?: TextTreeAsk;
 }): Promise<WebCapture> {
   const found = await findScene(cwd, sceneId);
   if ('message' in found) return { kind: 'no-such-scene', message: found.message };
@@ -165,7 +174,7 @@ export async function captureScene({
     return { kind: 'no-browser', message: messageOf(thrown) };
   }
 
-  const { capture, picture, inspectorData } = await runScene(browser, cwd, found, target);
+  const { capture, picture, inspectorData } = await runScene(browser, cwd, found, target, textTree);
   let described: Pick<WebCapture, 'description' | 'fileText'> | undefined;
   if (picture) {
     const { descriptions, fileText } = await describeFile(cwd, found.file, found.scenes);

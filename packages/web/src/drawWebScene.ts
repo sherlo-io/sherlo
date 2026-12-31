@@ -23,6 +23,7 @@ import {
   type Movement,
   pageScreen,
   sleep,
+  type TextTreeAsk,
 } from './pageScreen.js';
 import type { InspectorData } from './readTree.js';
 import { pageSaver } from './savePage.js';
@@ -97,6 +98,23 @@ export const withoutQueryValues = (text: string): string =>
 export const toldAddress = (url: string, hide: (text: string) => string): string =>
   hide(withoutQueryValues(url.startsWith(`${SITE_ORIGIN}/`) ? url.slice(SITE_ORIGIN.length) : url));
 
+/** A typed text also as a text tree words it: spaces joined, quotes escaped, "+" in a query. */
+const asInTextTree = (text: string): string[] => {
+  const joined = text
+    .replace(/[\u200b\u00ad]/g, '')
+    .trim()
+    .replace(/\s+/g, ' ');
+  const quoted = JSON.stringify(joined).slice(1, -1);
+  return [
+    text,
+    joined,
+    quoted,
+    joined.replace(/'/g, "''"),
+    quoted.replace(/'/g, "''"),
+    encodeURIComponent(joined).replace(/%20/g, '+'),
+  ];
+};
+
 export type DrawnScene = {
   /**
    * The page down to a cap, or the whole page of a scene at an address; of a failed scene, one
@@ -105,6 +123,10 @@ export type DrawnScene = {
   png: Buffer;
   error?: SceneError;
   words?: string[];
+  /** The page as a text tree, typed texts hidden; only when asked. */
+  textTree?: string;
+  /** Why the text tree asked for is missing. */
+  textTreeProblem?: string;
   /** Of the picture; none of a failed scene, or when it could not be read in time. */
   inspectorData?: InspectorData;
   pageErrors: string[];
@@ -221,6 +243,7 @@ export async function drawWebScene(
     target,
     passthroughAllowed = false,
     savePage = false,
+    textTree,
     ...site
   }: {
     scene: WebScene;
@@ -229,6 +252,7 @@ export async function drawWebScene(
     passthroughAllowed?: boolean;
     /** Whether the page is also kept as `savedPage`. */
     savePage?: boolean;
+    textTree?: TextTreeAsk;
   } & Site
 ): Promise<DrawnScene> {
   const parts = partsOf(scene.given).map(unpackPart);
@@ -255,6 +279,13 @@ export async function drawWebScene(
     const save = savePage ? pageSaver(context) : undefined;
     const page = await context.newPage();
     const hide = hidesTyped(scene.play);
+    const hideInTree = hidesTyped(
+      scene.play.flatMap((step) =>
+        'type' in step
+          ? asInTextTree(step.type.text).map((text) => ({ type: { testID: '', text } }))
+          : []
+      )
+    );
     // The casts: set in callbacks only, these two would count as never set.
     let unmocked = undefined as string | undefined;
     const unanswered = new Map<string, UnmockedRequest>();
@@ -292,7 +323,7 @@ export async function drawWebScene(
         error = { kind: played.ending, message: played.line! };
         return undefined;
       }
-      return screen.capture(endBy);
+      return screen.capture(endBy, undefined, textTree);
     };
     const firstScreen = await within(
       SCENE_MS + GRACE_MS,
@@ -330,6 +361,20 @@ export async function drawWebScene(
       while (screen.requests().inFlight.length > 0 && elapsedMs() < deadline) await sleep(POLL_MS);
     }
 
+    // A scene that never got to its capture is pictured and read now, as it stands.
+    const shot = firstScreen ?? {
+      picture: await screen.picture().catch(() => blankPicture(browser, target)),
+      words: await screen.words().catch(() => undefined),
+      text: textTree && (await screen.textTree(textTree)),
+    };
+    // Of the first screen: the walk down a long page may change what it says.
+    const { textTree: tree, textTreeProblem, textTreeWarning } = shot.text ?? {};
+    if (textTreeWarning) warnings.push(textTreeWarning);
+    const asText = {
+      ...(tree !== undefined && { textTree: hideInTree(tree) }),
+      ...(textTreeProblem && { textTreeProblem }),
+    };
+
     const shown = (text: string) => withoutQueryValues(hide(text));
     const told = {
       pageErrors: screen.pageErrors.map(shown),
@@ -342,14 +387,12 @@ export async function drawWebScene(
       return savedPage === undefined ? {} : { savedPage };
     };
     if (captured && !error) {
-      const { picture, ...read } = captured;
-      return { png: picture, ...read, ...told, ...(await kept()) };
+      const { picture, text, ...read } = captured;
+      return { png: picture, ...read, ...asText, ...told, ...(await kept()) };
     }
     // One that failed on the way down its page is shown as it was before, at the top.
-    const png =
-      firstScreen?.picture ?? (await screen.picture().catch(() => blankPicture(browser, target)));
-    const words = firstScreen?.words ?? (await screen.words().catch(() => undefined));
-    return { png, error, words, ...told, ...(await kept()) };
+    const { picture: png, words } = shot;
+    return { png, error, words, ...asText, ...told, ...(await kept()) };
   } finally {
     await within(5_000, context.close(), 'the page does not close').catch(() => {});
   }

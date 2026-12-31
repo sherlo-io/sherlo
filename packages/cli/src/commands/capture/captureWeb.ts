@@ -7,6 +7,7 @@ import * as fs from 'fs';
 import path from 'path';
 import {
   ALL_SCENES_OPTION,
+  AREA_OPTION,
   DISCOVER_OPTION,
   JSON_OPTION,
   LIST_OPTION,
@@ -92,7 +93,7 @@ async function captureOne(web: WebPackage, sceneId: string, passedOptions: Captu
   }
 
   // Said before the exit: closing the browser after it would never run.
-  if (outcomeOfScene(runs) !== 'captured' || runs.some(({ pngError }) => pngError)) {
+  if (outcomeOfScene(runs) !== 'captured' || runs.some(lacksAskedOutput)) {
     await web.closeBrowser();
     await exitAfterOutput(EXIT_BLOCK);
   }
@@ -136,10 +137,16 @@ async function captureAll(web: WebPackage, passedOptions: CaptureOptions) {
       },
     });
   }
-  if (counts.failed + counts['never-reached'] + counts['never-settled'] > 0) {
+  const notCaptured = counts.failed + counts['never-reached'] + counts['never-settled'];
+  if (notCaptured > 0 || all.some(lacksAskedOutput)) {
     await web.closeBrowser();
     await exitAfterOutput(EXIT_BLOCK);
   }
+}
+
+/** A `--png` picture or a text tree that was asked for and did not come. */
+function lacksAskedOutput({ record, pngError }: SceneRun): boolean {
+  return pngError !== undefined || record.textTreeProblem !== undefined;
 }
 
 /** One entry for each screen of a scene. Its whole file is kept with the capture, too long to print. */
@@ -166,12 +173,17 @@ async function runBothScreens(
   const runs: SceneRun[] = [];
   for (const target of TARGETS) {
     const png = passedOptions[PNG_OPTION];
-    const run = await runWebScene(web, sceneId, target, png && pngPathOf(png, target));
+    const area = passedOptions[AREA_OPTION];
+    const asksTree = passedOptions[TREE_OPTION] || area !== undefined;
+    const run = await runWebScene(web, sceneId, target, {
+      pngPath: png && pngPathOf(png, target),
+      textTree: asksTree ? { area } : undefined,
+    });
     runs.push(run);
     // What stops a scene before any screen is drawn is the same on both: it is said once.
     const isSaidOnce = run.record.kind === 'no-such-scene' || run.record.kind === 'no-browser';
     if (!passedOptions[JSON_OPTION]) {
-      printScene(run.record, passedOptions, { isSaidOnce, pngError: run.pngError });
+      printScene(run.record, { isSaidOnce, pngError: run.pngError });
     }
     if (isSaidOnce) break;
   }
@@ -198,7 +210,7 @@ function runWebScene(
   web: WebPackage,
   sceneId: string,
   target: WebTarget,
-  pngPath?: string
+  { pngPath, textTree }: { pngPath?: string; textTree?: { area?: string } }
 ): Promise<SceneRun> {
   const keptFolder = openCapture(sceneId, target);
   return guardCapture(keptFolder, async () => {
@@ -209,7 +221,13 @@ function runWebScene(
     let pngError: string | undefined;
     let savedPng: string | undefined;
     try {
-      answer = await web.captureScene({ cwd: getCwd(), sceneId, pngPath: shot, target });
+      answer = await web.captureScene({
+        cwd: getCwd(),
+        sceneId,
+        pngPath: shot,
+        target,
+        textTree,
+      });
       if (answer.kind === 'scene') {
         if (pngPath) {
           try {
@@ -251,7 +269,6 @@ function endingOf(record: WebRecord): string {
 /** The scene's line, as a run of every scene prints it, and what stands under it. */
 function printScene(
   record: WebRecord,
-  passedOptions: CaptureOptions,
   { isSaidOnce, pngError }: { isSaidOnce: boolean; pngError?: string }
 ) {
   emit({
@@ -267,7 +284,8 @@ function printScene(
   });
   const details = renderWebCaptureDetails({
     message: record.message,
-    words: passedOptions[TREE_OPTION] ? record.words : undefined,
+    textTree: record.textTree,
+    textTreeProblem: record.textTreeProblem,
     pageErrors: record.pageErrors,
     warnings: record.warnings,
     png: record.png,

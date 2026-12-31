@@ -12,7 +12,9 @@ describe('what a drawn web scene tells of its page', () => {
     expect(warnings!.join(' ')).toContain('was already ready before step 1 of 1');
   });
 
-  it('tells the errors the page threw', async () => {
-    expect(await capture('broken')).toMatchObject({ kind: 'scene', pageErrors: ['boom'] });
+  it('tells the errors the page threw, and no text tree unasked', async () => {
+    const broken = await capture('broken');
+    expect(broken).toMatchObject({ kind: 'scene', pageErrors: ['boom'] });
+    expect(broken).not.toHaveProperty('textTree');
   });
 });

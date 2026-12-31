@@ -21,7 +21,7 @@ const devices = {
 };
 
 export const listScenes = async () => SCENE_IDS.map((id) => ({ id }));
-export const captureScene = async ({ sceneId, pngPath, target }) => {
+export const captureScene = async ({ sceneId, pngPath, target, textTree }) => {
   if (!SCENE_IDS.includes(sceneId)) return { kind: 'no-such-scene', message: 'No scene has the id' };
   const device = devices[target];
   fs.writeFileSync(pngPath, sceneId + ' ' + target);
@@ -37,7 +37,10 @@ export const captureScene = async ({ sceneId, pngPath, target }) => {
     fs.writeFileSync(pngPath.replace(/png$/, 'inspector.json'), '{"density":1}');
   }
   return sceneId === 'cart--full' || sceneId === 'cart--narrow'
-    ? { kind: 'scene', device, words: ['Pay'], warnings: ['2 views match text "Pay"'], fileText: 'the scene file' }
+    ? { kind: 'scene', device, words: ['Pay'], warnings: ['2 views match text "Pay"'], fileText: 'the scene file',
+        ...(textTree && (textTree.area === 'gone'
+          ? { textTreeProblem: 'No element on the screen has the test id "gone".' }
+          : { textTree: '- button "Pay"\\n- text: ' + (textTree.area ?? 'whole page') })) }
     : { kind: 'play-failed', message: 'tap "Buy" found nothing', device };
 };
 export const closeBrowser = async () => {};
@@ -280,6 +283,53 @@ describe('sherlo capture on a web project', () => {
       kind: 'never-settled',
       stillMoving: ['20x10 at 40,30'],
     });
+  });
+
+  it('prints the text tree of the page, or of one element, in place of its words', async () => {
+    webProject();
+    flag(true);
+
+    const page = await world.run(() => capture({ scene: 'cart--full', tree: true }));
+    const element = await world.run(() => capture({ scene: 'cart--full', area: 'total' }));
+    const record = await world.run(() => capture({ scene: 'cart--full', json: true }));
+
+    expect(page.output).toContain('   - button "Pay"\n   - text: whole page\n');
+    expect(page.output).not.toContain('   Pay\n');
+    expect(element.output).toContain('   - text: total\n');
+    expect(element.exitCode).toBe(0);
+    expect(JSON.parse(record.output).scenes[0].record).not.toHaveProperty('textTree');
+  });
+
+  it('keeps the picture and ends on a block when no element has the test id', async () => {
+    webProject();
+    flag(true);
+
+    const run = await world.run(() => capture({ scene: 'cart--full', area: 'gone', png: 'o.png' }));
+
+    expect(run.output).toContain('No element on the screen has the test id "gone".');
+    expect(run.output).toContain('Picture saved to o.png');
+    expect(run.exitCode).toBe(1);
+  });
+
+  it.each([
+    ['with every scene', { allScenes: true }],
+    ['with the list', { list: true }],
+    ['alone', {}],
+  ])('takes --area only with --scene, not %s', async (_case, options) => {
+    webProject();
+    flag(true);
+
+    const run = await world.run(() => capture({ area: 'total', ...options }));
+
+    expect(run.error?.message).toContain('takes `--area` only with `--scene`');
+  });
+
+  it('refuses --area on a React Native project', async () => {
+    world.project({ 'package.json': { dependencies: { 'react-native': '*' } } });
+
+    const run = await world.run(() => capture({ scene: 'cart--full', area: 'total' }));
+
+    expect(run.error?.message).toContain('`--area` does not apply to a run on a phone.');
   });
 
   it('prints what to mend in a scene that was captured, and keeps it', async () => {
