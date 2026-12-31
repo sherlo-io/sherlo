@@ -11,6 +11,7 @@ import { type Area, pictureDifference } from './pictureDifference.js';
 import { type InspectorData, readTree } from './readTree.js';
 import { type Line, readPage } from './readWords.js';
 import { pathProblem } from './scenes.js';
+import { takePicture } from './takePicture.js';
 import { within } from './within.js';
 
 const STEP_MS = 5_000;
@@ -203,7 +204,7 @@ export function pageScreen(
         : within(FRAME_MS, holding, 'the frame did not answer').catch(() => {});
     });
     await Promise.all(held);
-    return tab().screenshot({
+    return takePicture(tab(), {
       fullPage: fullPage || !!tall,
       ...(tall && {
         clip: { x: 0, y: 0, width: tab().viewportSize()!.width, height: tall.height },

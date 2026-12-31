@@ -131,11 +131,17 @@ export function quotedNames(names: string[]): string {
 
 /* ========================================================================== */
 
-/** `Pixel 7 (13, light, en_US, M)`, then whether the picture is carried over. */
+/**
+ * `Pixel 7 (13, light, en_US, M)`, then whether the picture is carried over. A web screen has no
+ * system version and no font size of its own: `Desktop (light, en_US)`.
+ */
 function describePicture({ device, isInherited }: ReviewPicture & { isInherited: boolean }) {
   const { id, osVersion, osTheme, osLocale, osFontScale } = device;
   const name = deviceName(id) ?? id;
-  const label = `${name} (${[osVersion, osTheme, osLocale, osFontScale].join(', ')})`;
+  const look = id.startsWith('web.')
+    ? [osTheme, osLocale]
+    : [osVersion, osTheme, osLocale, osFontScale];
+  const label = `${name} (${look.join(', ')})`;
 
   return isInherited ? `${label} [carried over]` : label;
 }
