@@ -134,10 +134,7 @@ export type StreamMessage =
   | {
       type: 'scene';
       sceneId: string;
-      /** The screen of a web scene; a scene on a phone has none. */
-      target?: WebTarget;
-      /** The name of the phone the scene runs on, once it is known; a web scene has none. */
-      device?: string;
+      target: WebTarget;
       description?: SceneDescription;
       fileText?: string;
     }

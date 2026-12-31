@@ -19,6 +19,7 @@ import {
   emit,
   getCwd,
   localServer,
+  type SceneStream,
   type StreamMessage,
   type StreamScene,
   type WebPackage,
@@ -30,7 +31,17 @@ import {
 } from '../../render';
 import { pagePath, reportOf } from './openPage';
 
-export type OpenSceneStream = NonNullable<WebPackage['openSceneStream']>;
+/** What scenes tell the page: what the web package tells, or the scene that runs on a phone. */
+type SceneMessage =
+  | StreamMessage
+  /** `device` is the phone's name, once it is known. */
+  | { type: 'scene'; sceneId: string; device?: string };
+
+type WebSceneOptions = Parameters<NonNullable<WebPackage['openSceneStream']>>[0];
+
+export type OpenSceneStream = (
+  options: Omit<WebSceneOptions, 'tell'> & { tell(message: SceneMessage): void }
+) => Promise<SceneStream>;
 
 type ServedScenes = {
   openSceneStream: OpenSceneStream;
@@ -87,7 +98,7 @@ async function serveUntilStopped({
   const root = getCwd();
   const printNews = newsPrinter();
   // News told while the scene first opens waits, so that the line saying it is open leads.
-  let early: StreamMessage[] | undefined = [];
+  let early: SceneMessage[] | undefined = [];
   let toPage: ((message: object) => void) | undefined;
   // What a page is told again as it connects is no news here.
   let isJoining = false;
@@ -209,7 +220,7 @@ function listForPage(root: string, list: StreamScene[], runsOn: ServedScenes['ru
 }
 
 /** Prints what the scenes tell, a request no mock answers only the first time. */
-function newsPrinter(): (message: StreamMessage) => void {
+function newsPrinter(): (message: SceneMessage) => void {
   const gapsSaid = new Set<string>();
   let isFirstDrawing = true;
   let scene: { sceneId: string; device?: string } | undefined;
