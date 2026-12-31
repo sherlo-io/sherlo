@@ -4,7 +4,6 @@
  */
 import chalk from 'chalk';
 import type { ReviewPicture } from '../helpers';
-import { WEB_DEVICE_TARGETS } from '../seams';
 import { deviceName, renderReviewLink } from './testSteps';
 
 /** The screens that wait for a review, with their waiting pictures only. */
@@ -134,13 +133,14 @@ export function quotedNames(names: string[]): string {
 
 /**
  * `Pixel 7 (13, light, en_US, M)`, then whether the picture is carried over. A web screen has no
- * system version and no font size of its own: `web.desktop (light, en_US)`.
+ * system version and no font size of its own: `Desktop (light, en_US)`.
  */
 function describePicture({ device, isInherited }: ReviewPicture & { isInherited: boolean }) {
   const { id, osVersion, osTheme, osLocale, osFontScale } = device;
   const name = deviceName(id) ?? id;
-  const look =
-    id in WEB_DEVICE_TARGETS ? [osTheme, osLocale] : [osVersion, osTheme, osLocale, osFontScale];
+  const look = id.startsWith('web.')
+    ? [osTheme, osLocale]
+    : [osVersion, osTheme, osLocale, osFontScale];
   const label = `${name} (${look.join(', ')})`;
 
   return isInherited ? `${label} [carried over]` : label;

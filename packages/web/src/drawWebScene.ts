@@ -28,6 +28,7 @@ import {
 import type { InspectorData } from './readTree.js';
 import { pageSaver } from './savePage.js';
 import type { PlayStep, Ready } from './scenes.js';
+import { takePicture } from './takePicture.js';
 import { within } from './within.js';
 
 /** Where the site folder is served. */
@@ -232,7 +233,7 @@ function placeOf(site: Site, open: string) {
 async function blankPicture(browser: Browser, target: WebTarget): Promise<Buffer> {
   const page = await browser.newPage(WEB_DEVICES[target]);
   try {
-    return await page.screenshot();
+    return await takePicture(page);
   } finally {
     await page.close();
   }

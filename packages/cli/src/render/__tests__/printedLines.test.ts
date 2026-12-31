@@ -2263,7 +2263,7 @@ const PINS: Pin[] = [
       ['2 screens wait for a review:'],
       [''],
       ['   Card - Empty: Pixel 7 (13, light, en_US, M) [carried over]'],
-      ['   Bill - Paid: web.desktop (dark, pl_PL)'],
+      ['   Bill - Paid: Desktop (dark, pl_PL)'],
       [''],
       ['   1 screen that failed is not listed: look at it at the Review link first.'],
       [''],
