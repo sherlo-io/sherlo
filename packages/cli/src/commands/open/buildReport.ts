@@ -27,6 +27,8 @@
  *     capturing   boolean                being captured again right now
  *     record      SceneDetailsRecord     the scene details panel's record
  *     previousPicture string?            the picture of that earlier capture, named as picture is; present only when changed
+ *     inspectorData   string?            the path of the picture's elements, named as picture is; absent when none were read
+ *     hasMovingElement true?             the screen went on changing while the picture was taken; absent otherwise
  *
  *   CaptureDevice, one of
  *     { sherloDeviceId }                                            a Sherlo device ("iphone.15.pro"): drawn in its frame
@@ -72,6 +74,10 @@ type Capture = {
   kind: 'scene' | 'story';
   picture: string;
   record: SceneDetailsRecord;
+  /** The screen went on changing while the picture was taken. */
+  hasMovingElement?: true;
+  /** The path of the picture's elements, which the Code Inspector reads; absent when none were read. */
+  inspectorData?: string;
   /** The picture of the capture before this one; present only when this one is marked changed. */
   previousPicture?: string;
 };
@@ -115,7 +121,7 @@ type Ending =
   | { kind: 'scene-failed'; stage: 'given' | 'play' | 'ready'; error: string };
 
 /** What building the report needs from the outside: the clock-free facts, and how to tell two pictures apart. */
-type ReportInput = {
+export type ReportInput = {
   captures: KeptCapture[];
   /** The ids of the screens being captured now. */
   capturingIds: string[];
@@ -123,8 +129,8 @@ type ReportInput = {
   samePicture: (first: string, second: string) => boolean;
   /** The CLI keeps running and will rewrite the report. */
   isLive: boolean;
-  /** How the picture of a capture is named in the report. */
-  pictureOf: (capture: KeptCapture, kind: 'screen' | 'ended') => string;
+  /** How a file of a capture is named in the report. */
+  pathOf: (capture: KeptCapture, file: 'screenPath' | 'inspectorPath' | 'endedPath') => string;
   /** The time zone the clock time is told in; absent, this computer's own. */
   timeZone?: string;
 };
@@ -140,7 +146,7 @@ export function buildReport({
   capturingIds,
   samePicture,
   isLive,
-  pictureOf,
+  pathOf,
   timeZone,
 }: ReportInput): Report {
   const seen = captures.filter((capture) => reading(capture) !== undefined);
@@ -170,12 +176,14 @@ export function buildReport({
       device: captureDevice(capture.device, reported!),
       // A stopped scene has no picture of its own: the page shows the frame the app ended on instead.
       picture: capture.screenPath
-        ? pictureOf(capture, 'screen')
+        ? pathOf(capture, 'screenPath')
         : capture.endedPath
-          ? pictureOf(capture, 'ended')
+          ? pathOf(capture, 'endedPath')
           : '',
       changed,
-      ...(changed && earlier && { previousPicture: pictureOf(earlier, 'screen') }),
+      ...(changed && earlier && { previousPicture: pathOf(earlier, 'screenPath') }),
+      ...(capture.inspectorPath && { inspectorData: pathOf(capture, 'inspectorPath') }),
+      ...(reported?.hasMovingElement && { hasMovingElement: reported.hasMovingElement }),
       capturing: capturingIds.includes(capture.id),
       record: {
         ...reported!.record,
@@ -256,6 +264,7 @@ function captureDevice(device: KeptCapture['device'], { web, screen }: Reading):
 type Reading = {
   kind: 'scene' | 'story';
   record: SceneDetailsRecord;
+  hasMovingElement?: true;
   screen?: { width: number; height: number };
   web?: true;
 };
@@ -386,6 +395,7 @@ function webReading(
   const stopped = (ending: Ending): Reading => ({
     kind: 'scene',
     web: true,
+    ...(said.hasMovingElement && { hasMovingElement: said.hasMovingElement }),
     record: {
       ...empty,
       ending,

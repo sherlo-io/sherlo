@@ -5,11 +5,12 @@
  *     posed  - the pose's `localServer`: the port it answers on, and whether a person watches.
  *              Nothing listens.
  *
- * It serves three things and nothing else:
+ * It serves four things and nothing else:
  *
  *     /                              the web app's own review page, from the folder the CLI ships
  *     /data/report.json              the report, built again on every read
  *     /data/pictures/<folder>.png    the picture a kept capture holds, by the name of its folder
+ *     /data/pictures/<folder>.inspector.json    the elements of that picture, when they were read
  *
  * ONLY THIS COMPUTER CAN REACH IT. It listens on 127.0.0.1, so nobody else on the network reads
  * the pictures. A path that climbs out of the page folder or the captures folder is a 404.
@@ -21,14 +22,15 @@
 import fs from 'fs';
 import http from 'http';
 import path from 'path';
-import { ENDED_ON_FILE, SCREEN_FILE } from './localCaptures';
+import { ENDED_ON_FILE, INSPECTOR_FILE, SCREEN_FILE } from './localCaptures';
 import { liveWorkstation } from './workstation';
 
 /** What a server shows: the page, the report it polls and the folder the pictures are kept in. */
 export type Site = {
   pageFolder: string;
   /**
-   * `.sherlo/captures/`: `/data/pictures/<folder>.png` is `<folder>/screen.png` in it, and
+   * `.sherlo/captures/`: `/data/pictures/<folder>.png` is `<folder>/screen.png` in it,
+   * `/data/pictures/<folder>.inspector.json` is `<folder>/screen.inspector.json`, and
    * `/data/pictures/<folder>.ended.png` is `<folder>/ended-on.png`, the frame a stopped scene ended on.
    */
   capturesFolder: string;
@@ -70,7 +72,14 @@ const CONTENT_TYPES: Record<string, string> = {
   '.woff2': 'font/woff2',
 };
 
-const PICTURE_ROUTE = /^\/data\/pictures\/([\w.-]+?)(\.ended)?\.png$/;
+const CAPTURE_ROUTE = /^\/data\/pictures\/([\w.-]+?)(\.ended\.png|\.inspector\.json|\.png)$/;
+
+/** The file of a capture's folder that is served under each ending of the route. */
+const CAPTURE_FILES: Record<string, string> = {
+  '.png': SCREEN_FILE,
+  '.inspector.json': INSPECTOR_FILE,
+  '.ended.png': ENDED_ON_FILE,
+};
 
 /** The shipped answer. The page sits beside the bundle (`dist/local-page`). */
 export const liveLocalServer: LocalServer = {
@@ -128,7 +137,7 @@ export const liveLocalServer: LocalServer = {
     }),
 };
 
-/** What one request gets: the report, a picture, or a file of the page. */
+/** What one request gets: the report, a picture or its elements, or a file of the page. */
 function answer(site: Site, request: http.IncomingMessage, response: http.ServerResponse): void {
   const requested = decodeRoute(request.url ?? '/');
 
@@ -142,11 +151,12 @@ function answer(site: Site, request: http.IncomingMessage, response: http.Server
     return;
   }
 
-  const picture = requested && PICTURE_ROUTE.exec(requested);
-  if (picture) {
+  const kept = requested && CAPTURE_ROUTE.exec(requested);
+  if (kept) {
+    const [, folder, ending] = kept;
     sendFile(
       response,
-      path.join(site.capturesFolder, picture[1], picture[2] ? ENDED_ON_FILE : SCREEN_FILE),
+      path.join(site.capturesFolder, folder, CAPTURE_FILES[ending]),
       site.capturesFolder
     );
     return;

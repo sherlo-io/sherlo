@@ -27,6 +27,7 @@ beforeEach(() => {
   fs.writeFileSync(path.join(folder, 'secret.png'), 'outside');
   fs.mkdirSync(path.join(folder, 'captures', 'one'), { recursive: true });
   fs.writeFileSync(path.join(folder, 'captures', 'one', 'screen.png'), 'png-bytes');
+  fs.writeFileSync(path.join(folder, 'captures', 'one', 'screen.inspector.json'), '{"root":1}');
   fs.writeFileSync(path.join(folder, 'captures', 'one', 'ended-on.png'), 'ended-bytes');
 });
 
@@ -47,6 +48,10 @@ describe('the local review page', () => {
     expect(await get('/data/report.json')).toEqual({ status: 200, body: '{"captures":[]}' });
     expect(await get('/data/pictures/one.png')).toEqual({ status: 200, body: 'png-bytes' });
     expect(await get('/data/pictures/one.ended.png')).toEqual({ status: 200, body: 'ended-bytes' });
+    expect(await get('/data/pictures/one.inspector.json')).toEqual({
+      status: 200,
+      body: '{"root":1}',
+    });
   });
 
   it('a path outside the page folder is 404', async () => {
@@ -58,6 +63,7 @@ describe('the local review page', () => {
       '/data/pictures/..%2f..%2fsecret.png',
       '/missing.js',
       '/data/pictures/no-such.png',
+      '/data/pictures/no-such.inspector.json',
     ]) {
       expect((await get(route)).status, route).toBe(404);
     }
