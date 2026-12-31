@@ -12,11 +12,18 @@ import {
   ruleOf,
   type SceneEnding,
 } from './builtIn/scenes/index.js';
-import { messageOf } from './builtIn/scenes/ready.js';
+import { messageOf, POLL_MS } from './builtIn/scenes/ready.js';
 import { hidesTyped } from './builtIn/scenes/typedText.js';
 import { LONG_PAGE_MS, longPageOf, type LongPicture } from './longPage.js';
 import { letsRequestsOut, type PagePart, splitStorage, unpackPart } from './packedParts.js';
-import { addressBelow, type Captured, elapsedMs, type Movement, pageScreen } from './pageScreen.js';
+import {
+  addressBelow,
+  type Captured,
+  elapsedMs,
+  type Movement,
+  pageScreen,
+  sleep,
+} from './pageScreen.js';
 import type { InspectorData } from './readTree.js';
 import { pageSaver } from './savePage.js';
 import type { PlayStep, Ready } from './scenes.js';
@@ -30,6 +37,8 @@ export const PAGES = '__sherlo';
 const SCENE_MS = 45_000;
 /** Left for a step to say what it waited for before the scene is cut off. */
 const GRACE_MS = 2_000;
+/** Left for the other requests of a scene that failed on one, so that all of them are told. */
+const LAST_REQUESTS_MS = 1_000;
 
 export type WebTarget = 'mobile' | 'desktop';
 
@@ -314,6 +323,11 @@ export async function drawWebScene(
     // One made while the picture was taken counts too, and it says more than what it led to.
     if (unmocked !== undefined && error?.kind !== 'unmocked-request') {
       error = { kind: 'unmocked-request', message: hide(unmocked) };
+    }
+    if (unmocked !== undefined) {
+      // The first one ends the scene at once: those sent beside it are still on their way.
+      const deadline = elapsedMs() + LAST_REQUESTS_MS;
+      while (screen.requests().inFlight.length > 0 && elapsedMs() < deadline) await sleep(POLL_MS);
     }
 
     const shown = (text: string) => withoutQueryValues(hide(text));

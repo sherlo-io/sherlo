@@ -5,7 +5,7 @@
  */
 import fs from 'fs';
 import path from 'path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import { openOutsideWorld, type OutsideWorld } from '../../../__tests__/outsideWorld';
 import {
@@ -186,9 +186,15 @@ describe('sherlo open on a web project', () => {
     expect(read(root, 'closed')).toBe('undefined');
   });
 
-  it('ends by itself once the page has opened when nobody watches', async () => {
+  it('stays while the page is open when nobody watches, and ends once it is closed', async () => {
     const root = webProject();
+    const isClosed = () => fs.existsSync(path.join(root, 'closed'));
+    const nextTurn = () => new Promise((resolve) => setImmediate(resolve));
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    let wasOpenAfterAnHour = false;
+    let hasEnded = false;
     undo.push(
+      () => vi.useRealTimers(),
       installLocalServer({
         ...liveLocalServer,
         pageFolder: () => path.join(root, 'page'),
@@ -196,9 +202,50 @@ describe('sherlo open on a web project', () => {
       }),
       installBrowser({
         open: async (address) => {
-          const report = new URL('/data/report.json', address);
-          await fetch(report);
-          await fetch(report);
+          const { host, origin, hash } = new URL(address);
+          const socket = new WebSocket(`ws://${host}/live?${hash.slice(1)}`, { origin });
+          socket.once('message', async () => {
+            vi.advanceTimersByTime(60 * 60_000);
+            await nextTurn();
+            wasOpenAfterAnHour = !isClosed();
+            socket.close();
+            while (!hasEnded) {
+              vi.advanceTimersByTime(1_000);
+              await nextTurn();
+            }
+          });
+          return true;
+        },
+      })
+    );
+
+    const run = await world.run(() => open({ scene: 'cart--full' }));
+    hasEnded = true;
+
+    expect(run.exitCode).toBe(0);
+    expect(wasOpenAfterAnHour).toBe(true);
+    expect(isClosed()).toBe(true);
+  });
+
+  it('ends after a minute when nobody watches and no page ever opens', async () => {
+    const root = webProject();
+    const isClosed = () => fs.existsSync(path.join(root, 'closed'));
+    const nextTurn = () => new Promise((resolve) => setImmediate(resolve));
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    let wasOpenBeforeTheMinute = false;
+    undo.push(
+      () => vi.useRealTimers(),
+      installLocalServer({
+        ...liveLocalServer,
+        pageFolder: () => path.join(root, 'page'),
+        watched: () => false,
+      }),
+      installBrowser({
+        open: async () => {
+          vi.advanceTimersByTime(59_000);
+          await nextTurn();
+          wasOpenBeforeTheMinute = !isClosed();
+          vi.advanceTimersByTime(1_000);
           return true;
         },
       })
@@ -207,7 +254,8 @@ describe('sherlo open on a web project', () => {
     const run = await world.run(() => open({ scene: 'cart--full' }));
 
     expect(run.exitCode).toBe(0);
-    expect(read(root, 'closed')).toBe('cart--full');
+    expect(wasOpenBeforeTheMinute).toBe(true);
+    expect(isClosed()).toBe(true);
   });
 
   it('says so when the browser does not open, and serves on until stopped', async () => {
