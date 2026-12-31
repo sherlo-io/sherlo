@@ -17,6 +17,7 @@ packages/web/src/builtIn
 
 .expo/
 .sherlo/
+!packages/cli/.sherlo/
 .next/
 .vscode/
 .idea/
@@ -45,6 +46,7 @@ testing/react-native/sherlo-lib/*
 .env
 sherlo.config.json
 !examples/*/sherlo.config.json
+!packages/cli/sherlo.config.json
 
 *storybook.log
 storybook-static

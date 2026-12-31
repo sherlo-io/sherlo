@@ -42,8 +42,17 @@ const GRACE_MS = 2_000;
 /** Left for the other requests of a scene that failed on one, so that all of them are told. */
 const LAST_REQUESTS_MS = 1_000;
 
-export type WebTarget = 'mobile' | 'desktop';
+/** The last two are terminals: what a command prints to a person, and what it gives an agent. */
+export type WebTarget = 'mobile' | 'desktop' | 'person' | 'agent';
 export type WebTheme = 'light' | 'dark';
+
+/** Wide enough for the columns a terminal page has, its margins included. */
+const TERMINAL = {
+  viewport: { width: 880, height: 560 },
+  deviceScaleFactor: 2,
+  isMobile: false,
+  hasTouch: false,
+} as const;
 
 export const WEB_DEVICES = {
   mobile: {
@@ -58,6 +67,8 @@ export const WEB_DEVICES = {
     isMobile: false,
     hasTouch: false,
   },
+  person: TERMINAL,
+  agent: TERMINAL,
 } as const;
 
 /** What every scene's browser context is set to, whichever way the scene is made. */
@@ -79,6 +90,8 @@ export type WebScene = {
   file?: string;
   /** A path on the site. */
   open: string;
+  /** What the agent device opens instead, of a scene that shows a command's output. */
+  openAsAgent?: string;
   given: Given<PagePart>;
   play: PlayStep[];
   ready: Ready;
@@ -275,7 +288,7 @@ export async function drawWebScene(
     siteFile: fileOf,
     live,
     bypass,
-  } = placeOf(site, scene.open);
+  } = placeOf(site, target === 'agent' ? (scene.openAsAgent ?? scene.open) : scene.open);
   const letOut = passthroughAllowed && parts.some(letsRequestsOut);
   const context = await browser.newContext({
     ...WEB_DEVICES[target],

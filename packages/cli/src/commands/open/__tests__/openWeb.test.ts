@@ -154,6 +154,27 @@ describe('sherlo open on a web project', () => {
     ]);
   });
 
+  it('names the reader of a picture of what a command printed', async () => {
+    const root = webProject();
+    const agent = path.join(root, '.sherlo/captures/2026-11-02T09-00-00.000Z_cart--full_agent');
+    fs.mkdirSync(agent);
+    const record = { kind: 'scene', web: true, sceneId: 'cart--full', target: 'agent' };
+    fs.writeFileSync(path.join(agent, 'record.json'), JSON.stringify(record));
+    fs.writeFileSync(
+      path.join(agent, 'device.json'),
+      JSON.stringify({ ...BROWSER, screenWidth: 880, screenHeight: 560 })
+    );
+    fs.writeFileSync(path.join(agent, 'screen.png'), 'the printed text');
+    const seen = page();
+
+    await world.run(() => open({ scene: 'cart--full' }));
+
+    expect(seen.heard[0].list[0].pictures).toContainEqual({
+      target: 'agent',
+      url: expect.stringContaining('2026-11-02'),
+    });
+  });
+
   it('serves the page, passes both sides on and prints each thing until it is stopped', async () => {
     const root = webProject();
     const seen = page();

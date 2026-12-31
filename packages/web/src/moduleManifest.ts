@@ -40,11 +40,15 @@ async function siteFiles(folder: string, path = ''): Promise<[string, string][]>
 /** Of the scenes as they are packed, and the folder they are served from. */
 export async function moduleManifestOf(scenes: WebScene[], folder: string): Promise<string> {
   const drawn: Record<string, unknown[]> = {};
-  for (const { file, open, ...scene } of scenes) {
-    // The number in the path of a scene's own page moves with the scenes before it.
-    const isOwnPage = open.startsWith(`/${PAGES}/`);
-    const opened = isOwnPage ? { html: await readFile(join(folder, open), 'utf8') } : open;
-    (drawn[file!] ??= []).push({ ...scene, open: opened });
+  // The number in the path of a scene's own page moves with the scenes before it.
+  const contentOf = async (open: string) =>
+    open.startsWith(`/${PAGES}/`) ? { html: await readFile(join(folder, open), 'utf8') } : open;
+  for (const { file, open, openAsAgent, ...scene } of scenes) {
+    (drawn[file!] ??= []).push({
+      ...scene,
+      open: await contentOf(open),
+      ...(openAsAgent && { openAsAgent: await contentOf(openAsAgent) }),
+    });
   }
   const files = Object.keys(drawn);
   const eachFile = <Value>(valueOf: (file: string) => Value): Record<string, Value> =>

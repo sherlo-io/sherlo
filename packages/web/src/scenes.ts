@@ -3,9 +3,11 @@ import type { Declaration } from '../mocking-engine/core.js';
 import type { WebStorage } from '../mocking-engine/web.js';
 import { partsOf } from './builtIn/scenes/index.js';
 import type { Given, PlayStep, Ready } from './builtIn/scenes/index.js';
+import type { Reader } from './terminalPage.js';
 
 export { mockClock, mockRandom, mockRequest } from '../mocking-engine/core.js';
 export type { PlayStep, Ready, ReadyRule, Target } from './builtIn/scenes/index.js';
+export type { Reader } from './terminalPage.js';
 
 export type StoragePart = { kind: 'storage' } & WebStorage;
 
@@ -24,8 +26,18 @@ export interface ServerPart {
 /** One thing a scene starts from. Of two that say the same thing, the last one counts. */
 export type GivenPart = Declaration | StoragePart | ServerPart;
 
-/** A path on the site, or a page that is one self-contained html file. */
-export type Open = string | { html: string | (() => string | Promise<string>) };
+/** A page that is one self-contained html file. */
+export type HtmlPage = { html: string | (() => string | Promise<string>) };
+
+/** What a command printed, its color codes kept: once for a person, once for an agent. */
+export type TerminalPage = { terminal: (reader: Reader) => string | Promise<string> };
+
+/** A path on the site, or what the scene makes itself. */
+export type Open = string | HtmlPage | TerminalPage;
+
+/** Whether a scene shows what a command printed. */
+export const isTerminal = (open?: Open): open is TerminalPage =>
+  typeof open === 'object' && 'terminal' in open;
 
 /** One screen in one state. */
 export interface Scene {
@@ -66,7 +78,7 @@ export function wrongOnWeb(name: string, scene: Scene): string | undefined {
     return 'has a "given" part that a web page cannot start from: it takes mockRequest, mockClock, mockRandom, browserStorage and startServer';
   }
   return typeof open !== 'string' && listed.some(isServer)
-    ? 'opens an html page of its own and starts a server: take one'
+    ? 'opens a page of its own and starts a server: take one'
     : undefined;
 }
 

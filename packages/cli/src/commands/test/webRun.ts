@@ -19,9 +19,11 @@ import {
   validateModuleManifestBuffer,
   type ValidatedModuleManifest,
   webPackageOf,
+  WEB_DEVICE_TARGETS,
   type OpenBuildRequest,
   type WebBuildRunConfig,
   type WebPackage,
+  type WebTarget,
 } from '../../seams';
 import type { Options } from '../../types';
 import getValidatedCommandParams from '../shared/getValidatedCommandParams';
@@ -29,6 +31,7 @@ import { sayPhonesAreLeftOut } from '../shared/getValidatedCommandParams/readWeb
 import type { WebRunDevice } from '../shared/getValidatedCommandParams/validateCommandParams/validateWebDevices';
 import handleClientError from '../shared/handleClientError';
 import refuseInBrowser from '../shared/refuseInBrowser';
+import { refuseScenesWithNoDevice } from '../shared/webSceneDevices';
 import { THIS_COMMAND } from './constants';
 import { openAndEndTheTest } from './startTheTest';
 
@@ -54,7 +57,8 @@ async function webRun(passedOptions: Options<THIS_COMMAND>): Promise<{ url: stri
   const { scenes, site, sceneNames, moduleManifest } = await packTheScenes(
     web,
     projectRoot,
-    config.web?.site
+    config.web?.site,
+    config.devices.map(({ id }) => WEB_DEVICE_TARGETS[id])
   );
 
   console.log(chalk.cyan(`\n⬆️  Uploading ${sceneNames.length} scenes...`));
@@ -136,7 +140,8 @@ function refuseAppOptions(passedOptions: Options<THIS_COMMAND>, simulation?: str
 async function packTheScenes(
   web: WebPackage,
   projectRoot: string,
-  siteFolder: string | undefined
+  siteFolder: string | undefined,
+  targets: WebTarget[]
 ): Promise<{
   scenes: Buffer;
   site: Buffer;
@@ -159,6 +164,7 @@ async function packTheScenes(
   const scenes = Buffer.from(packed.scenesJson, 'utf8');
 
   if (sceneNames.length === 0) throwError({ message: 'No scenes were found in this project.' });
+  refuseScenesWithNoDevice(packedScenes(packed.scenesJson), targets);
 
   return {
     scenes,
@@ -166,6 +172,12 @@ async function packTheScenes(
     sceneNames,
     moduleManifest: checkedModuleMap(packed.moduleManifest),
   };
+}
+
+/** The scenes of the packed file; only a terminal one has `openAsAgent`. */
+function packedScenes(scenesJson: string): { id: string; terminal: boolean }[] {
+  const { scenes } = JSON.parse(scenesJson) as { scenes: { id: string; openAsAgent?: unknown }[] };
+  return scenes.map(({ id, openAsAgent }) => ({ id, terminal: openAsAgent !== undefined }));
 }
 
 /** The packed module map. One of a wrong shape is a warning, never a failed run. */
