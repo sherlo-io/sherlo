@@ -19,7 +19,7 @@ metadata:
 Sherlo is a visual regression testing tool for React Native. It takes pictures of your UI on iOS and Android simulators in the cloud, and each later run compares every picture with the approved one.
 <!-- /stories scenes -->
 <!-- web -->
-Sherlo is a visual regression testing tool. For a web app it takes pictures of your pages in Chromium in the cloud, at a desktop size and a mobile size, and each later run compares every picture with the approved one.
+Sherlo is a visual regression testing tool. For a web app it takes pictures of your pages in Chromium in the cloud, by default at a desktop size and a mobile size, and each later run compares every picture with the approved one.
 
 A Sherlo scene is one page in one state: Sherlo opens the page with faked network answers, browser storage and clock, plays the scene, and takes a picture. This skill writes ONE scene, proves it with a capture, and hands the result to the person. Write one test first; cover the whole app only when asked (see "Cover a whole app").
 <!-- /web -->
@@ -298,6 +298,7 @@ When `open` is a path, name the folder the site is built into in `sherlo.config.
 - `ready` is a testID string or `{ testID, text, label, gone, timeoutMs, requestsIdle }`. Name something that exists only after the last `play` step, when the data is drawn. When the page sends more than one request, add `requestsIdle: true` beside that name: the name proves only the part it stands in, and this waits until no request is still running. Never give it alone. Put a `play` and `ready` that several scenes repeat in one helper.
 - `text` does not see words drawn inside an SVG: wait for words in the HTML, and tap by `label`, giving the element an `aria-label` when it has none.
 - The window is 1280 by 800 on desktop and 390 by 844 on mobile. A page taller than that becomes one long picture, up to 10 screens on desktop and 9 on mobile. A list that scrolls inside the page is not made longer: bring the state into view on both sizes.
+- For a dark theme or another language, list the looks as `devices` in `sherlo.config.json`, for example `{ "devices": [{ "id": "web.desktop", "osTheme": "dark", "osLocale": "pl_PL" }] }`. The ids are `web.desktop` and `web.mobile`. A list with a web device replaces the default two, so name the light ones too when you want to keep them.
 - Sherlo scrolls a long page to draw it, so a request the page sends only while scrolling needs a mock too. When blocks show only while they are in view and come out blank, give the scene `disableScrollCapture: true`: the picture is then the first view only.
 - A scene has 15 seconds in all, and WebSockets are closed without an error: keep `play` short and give live data through a mocked request.
 
@@ -354,7 +355,7 @@ npx sherlo capture --all-scenes
 
 A `page error:` with a blank picture means the app itself is broken: read the error, tell the person what is broken, and do not change the scene to hide it.
 
-The scene's line ends with `captured` when it was drawn. The capture draws both sizes, desktop and mobile, as the cloud does, and keeps a picture of each.
+The scene's line ends with `captured` when it was drawn. The capture draws every web device listed in `devices` of `sherlo.config.json`, or desktop and mobile when none is listed, and keeps a picture of each.
 <!-- /web -->
 
 ## 5. Check the picture
@@ -375,7 +376,7 @@ When the person runs `npx sherlo open` in their own terminal, the page also list
 Run `npx sherlo test`. The first run builds the app and stores the build, so it takes a while. When it finishes it prints a review link.
 <!-- /stories scenes -->
 <!-- web -->
-When a scene opens a path, build the site first. Run `npx sherlo test`. It draws every scene at both sizes in the cloud and prints a review link.
+When a scene opens a path, build the site first. For a Next.js export, set a fixed `generateBuildId` for that build: with a new id each time the whole site counts as changed, and every scene is drawn again. Run `npx sherlo test`. It draws the scenes in the cloud, on the same devices as the capture, and prints a review link.
 <!-- /web -->
 
 Keep the build number: it is the `b=` value in that link. Run `npx sherlo view <build number> --wait`. It waits for the pictures and names every test that ended with none: capture each one, fix what it prints, and push again.
