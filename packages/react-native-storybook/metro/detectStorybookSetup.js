@@ -163,6 +163,21 @@ function requestOfRequire(node) {
   return isRequire ? node.arguments[0].value : null;
 }
 
+// Whether a `require()` or `import()` under a node names its file by anything but a plain string.
+// Metro works out a template or a sum of strings too, so such a call may bring in any file.
+function hasComputedRequest(node) {
+  var isRequest =
+    node.type === 'CallExpression' &&
+    (node.callee.type === 'Import' ||
+      (node.callee.type === 'Identifier' && node.callee.name === 'require'));
+  if (isRequest && !(node.arguments[0] && node.arguments[0].type === 'StringLiteral')) return true;
+  return Object.keys(node).some(function (key) {
+    return [].concat(node[key]).some(function (child) {
+      return child && typeof child.type === 'string' && hasComputedRequest(child);
+    });
+  });
+}
+
 // Whether a top-level statement brings the SDK's `isStorybookMode` in under its own name, by
 // `import { isStorybookMode }` or `const { isStorybookMode } = require()`.
 function bringsStorybookModeIn(statement) {
@@ -197,8 +212,9 @@ function bringsStorybookModeIn(statement) {
 /**
  * What the entry file requires only when the app is not in Storybook mode: the `require('X')`
  * statements in the `else` of a top-level `if (isStorybookMode)`, the branch setup writes
- * (cli render/startFileBranch). No story ever runs them. A request the file also writes anywhere
- * else is left out, and so is everything in a file of any other shape.
+ * (cli render/startFileBranch). Stories are only ever shown in Storybook mode, so none runs them. A
+ * request the file also writes anywhere else is left out, and so is everything in a file of any
+ * other shape or with a request that is not a plain string.
  *
  * @param {string} storybookEntrySource - the text of the Storybook entry file
  * @returns {string[]} the requests as written
@@ -206,6 +222,7 @@ function bringsStorybookModeIn(statement) {
 function findRequestsOutsideStorybookMode(storybookEntrySource) {
   var program = parseStorybookEntry(storybookEntrySource);
   if (!program || !program.body.some(bringsStorybookModeIn)) return [];
+  if (program.body.some(hasComputedRequest)) return [];
 
   var requests = [];
   program.body.forEach(function (statement) {

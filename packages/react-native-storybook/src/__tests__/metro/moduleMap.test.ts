@@ -318,6 +318,16 @@ it.each([
     false,
   ],
   ['a second require of the app', `${MODE_IMPORT}\nrequire('../index');\n${MODE_BRANCH}`, true],
+  [
+    'a second require of the app, as a template',
+    `${MODE_IMPORT}\nrequire(\`../index\`);\n${MODE_BRANCH}`,
+    true,
+  ],
+  [
+    'a second import of the app, as a sum of strings',
+    `${MODE_IMPORT}\nimport('../' + 'index');\n${MODE_BRANCH}`,
+    true,
+  ],
   ['a flag of the project itself', `const isStorybookMode = true;\n${MODE_BRANCH}`, true],
   [
     'the app required in Storybook mode',
