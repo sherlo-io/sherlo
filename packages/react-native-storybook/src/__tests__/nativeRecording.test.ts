@@ -125,6 +125,9 @@ function startAppIn(
     recorder?: boolean;
     // The very constants native hands over, as a code reload reads them again.
     constants?: Record<string, unknown>;
+    // The polyfill then reads each name the app's global object holds from it, as on a phone,
+    // never from the test's own engine.
+    isTheGlobalObject?: boolean;
   } = {}
 ) {
   const app: App = {
@@ -171,8 +174,14 @@ function startAppIn(
       },
     };
   }
+  const strictPolyfill = `"use strict";\n${polyfillSource}`;
   // eslint-disable-next-line no-new-func
-  new Function('global', `"use strict";\n${polyfillSource}`)(app.fakeGlobal);
+  new Function(
+    'global',
+    options.isTheGlobalObject
+      ? `with (global) { (function () { ${strictPolyfill}\n})(); }`
+      : strictPolyfill
+  )(app.fakeGlobal);
   (globalThis as { __sherloNativeRecorder?: unknown }).__sherloNativeRecorder =
     app.fakeGlobal.__sherloNativeRecorder;
   if (!options.withoutCallableRoad) {
@@ -1274,7 +1283,7 @@ describe('what the app records for each story', () => {
     const sensor = new Proxy(Object.create(null), {
       get: (_, key) => (key === 'read' ? read : undefined),
       getPrototypeOf: () => {
-        throw new Error('a host object refuses the look');
+        throw new Error(`a host object refuses the look${'.'.repeat(1000)}`);
       },
     });
     // Another native object, recorded before the stop: its method answers only on the very object,
@@ -1301,7 +1310,12 @@ describe('what the app records for each story', () => {
     expect(meterOfTheApp.read()).toBe(21);
     meterOfTheApp.take(meterOfTheApp);
     expect(taken).toBe(meter);
-    const stopped = expect.objectContaining({ kind: 'jsiGlobal', name: 'recorderStopped' });
+    // The note says what was thrown, its length bounded.
+    const stopped = expect.objectContaining({
+      kind: 'jsiGlobal',
+      name: 'recorderStopped',
+      why: expect.stringMatching(/^Error: a host object refuses the look\.{263}$/),
+    });
     expect(storyRecordingOf('sensor--first')?.blindRoads).toEqual(
       expect.arrayContaining([stopped])
     );
@@ -1577,6 +1591,64 @@ describe('what the app records for each story', () => {
     );
   }
 
+  // The phone's app as React Native 0.88 starts it: the engine's Promise is listed after globals
+  // that are enumerable, so it is judged by what it is, and it is native code's.
+  function startAppWithANativePromise() {
+    const camera = Object.create(null);
+    const app = startAppIn(
+      'testing',
+      'new',
+      { camera },
+      { notEnumerated: { Promise }, isTheGlobalObject: true }
+    );
+    runFile(app, FABRIC_RENDERER, rendererSource);
+    return { app, camera };
+  }
+
+  async function thePromiseOfTheEngine() {
+    const { app, camera } = startAppWithANativePromise();
+    camera.load = nativeFunction(() => Promise.resolve(4));
+
+    startStoryRecording('camera--load');
+    const loading = app.fakeGlobal.camera.load();
+    expect(storyRecordingOf('camera--load')?.blindRoads).not.toContainEqual(
+      expect.objectContaining({ name: 'recorderStopped' })
+    );
+    await expect(loading).resolves.toBe(4);
+    expect(app.fakeGlobal.Promise).toBe(Promise);
+    expect(storyRecordingOf('camera--load')?.nativeCalls).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          method: 'notFromThePhone',
+          args: expect.arrayContaining(['Promise']),
+        }),
+        expect.objectContaining({ method: 'resolve', args: [4] }),
+      ])
+    );
+  }
+
+  async function aPromiseLaidOverTheEngines() {
+    const { app, camera } = startAppWithANativePromise();
+    // A polyfill's own kind of promise, no instance of the engine's.
+    class LaterPromise {
+      then(onValue: (value: number) => unknown) {
+        return Promise.resolve(5).then(onValue);
+      }
+    }
+    app.fakeGlobal.Promise = LaterPromise;
+    camera.later = nativeFunction(() => new LaterPromise());
+    camera.sooner = nativeFunction(() => Promise.resolve(6));
+
+    startStoryRecording('camera--later');
+    await expect(app.fakeGlobal.camera.later()).resolves.toBe(5);
+    await expect(app.fakeGlobal.camera.sooner()).resolves.toBe(6);
+
+    const recording = storyRecordingOf('camera--later');
+    expect(
+      recording?.nativeCalls.filter(({ method }) => method === 'resolve').map(({ args }) => args)
+    ).toEqual([[5], [6]]);
+  }
+
   function theOldArchitecture() {
     const app = startAppIn('testing', 'old');
     expect(app.fakeGlobal.__sherloNativeRecorder).toBeUndefined();
@@ -1636,6 +1708,8 @@ describe('what the app records for each story', () => {
       theGlobalsTheBundleOrEngineMade,
       aPhoneGlobalTakenForTheEngines,
       anEngineGlobalThatAppearsLate,
+      thePromiseOfTheEngine,
+      aPromiseLaidOverTheEngines,
     ]);
   });
 
