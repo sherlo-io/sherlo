@@ -1024,41 +1024,30 @@
       }
     }
 
-    // Lays `wrapper` as `exportName` of the module's exports: assigned, or else defined anew.
-    function replaceExport(module, exportName, wrapper) {
+    // Lays `wrapper` as the default export of the module. Babel may lay it as a getter the engine
+    // holds fixed, which takes neither a value nor a new definition: the exports are then laid again
+    // around the wrapper.
+    function replaceDefaultExport(module, wrapper) {
       try {
-        module.exports[exportName] = wrapper;
-      } catch {
-        // A read-only export: it is defined anew below.
-      }
-      if (module.exports[exportName] === wrapper) return;
-      Object.defineProperty(module.exports, exportName, {
-        value: wrapper,
-        writable: true,
-        configurable: true,
-        enumerable: true,
-      });
-    }
-
-    // NativeModules hands out each module as a property of its default export, which Babel may
-    // lay as a getter: the exports are then laid again around a Proxy of it. Each read of a module
-    // is a lookup, and so is each check with `in`.
-    function wrapNativeModules(module) {
-      var real = module.exports.default;
-      var wrapped = fromNative(real, standInOfModuleTable);
-      if (wrapped === real) return;
-      try {
-        module.exports.default = wrapped;
+        module.exports.default = wrapper;
       } catch {
         // A getter export: the exports are laid again below.
       }
-      if (module.exports.default === wrapped) return;
+      if (module.exports.default === wrapper) return;
       var exportsAgain = { __esModule: true };
       Object.keys(module.exports).forEach(function (key) {
         exportsAgain[key] = module.exports[key];
       });
-      exportsAgain.default = wrapped;
+      exportsAgain.default = wrapper;
       module.exports = exportsAgain;
+    }
+
+    // NativeModules hands out each module as a property of its default export: the bundle gets a
+    // Proxy of it. Each read of a module is a lookup, and so is each check with `in`.
+    function wrapNativeModules(module) {
+      var real = module.exports.default;
+      var wrapped = fromNative(real, standInOfModuleTable);
+      if (wrapped !== real) replaceDefaultExport(module, wrapped);
     }
 
     function standInOfModuleTable(real) {
@@ -1143,7 +1132,7 @@
     function watchCallableModules(module) {
       var register = module.exports.default;
       if (typeof register !== 'function') return;
-      replaceExport(module, 'default', function (name, moduleOrFactory) {
+      replaceDefaultExport(module, function (name, moduleOrFactory) {
         var factory =
           typeof moduleOrFactory === 'function'
             ? moduleOrFactory

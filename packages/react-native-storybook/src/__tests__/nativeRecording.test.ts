@@ -26,6 +26,7 @@ import {
   DEVICE_EVENT_EMITTER,
   deviceEventEmitterSource,
   FABRIC_RENDERER,
+  laidAsAGetter,
   NATIVE_MODULES,
   nativeModulesSource,
   registrySource,
@@ -1729,6 +1730,33 @@ describe('what the app records for each story', () => {
 
   it('a recorder that throws never stops the app, and unseen stories and roads are marked blind', async () => {
     await inTurn([aRecorderThatThrows, aRoadTheRecorderCannotSee]);
+  });
+
+  it('a road file that lays its export as a getter is recorded like any other', () => {
+    const app = startAppIn(
+      'testing',
+      'new',
+      { nativeModuleProxy: { Clipboard: { getString: () => 'copied' } } },
+      { withoutCallableRoad: true }
+    );
+    const nativeModules = runFile(app, NATIVE_MODULES, laidAsAGetter(nativeModulesSource)).default;
+    const callables = runFile(app, CALLABLE_MODULES, laidAsAGetter(callableModulesSource));
+
+    startStoryRecording('buttons--primary');
+    nativeModules.Clipboard.getString();
+    callables.default('Receiver', { receive: () => undefined });
+    callables.registered.Receiver().receive('sent');
+
+    const recording = storyRecordingOf('buttons--primary');
+    const unseen = recording?.blindRoads.map(({ name }) => name);
+    expect(unseen).not.toContain('recorderStopped');
+    expect(unseen).not.toContain('callableModules');
+    expect(recording?.nativeCalls.map(({ module, method }) => [module, method])).toEqual(
+      expect.arrayContaining([
+        ['Clipboard', 'getString'],
+        ['callable:Receiver', 'receive'],
+      ])
+    );
   });
 
   it('there is no recorder on the old architecture or without the launch setting, and the setting survives a reload', async () => {
