@@ -27,7 +27,8 @@ import { PAGES, type WebScene } from './drawWebScene.js';
 import { loadScenes, scenesFiles } from './listScenes.js';
 import { moduleManifestOf } from './moduleManifest.js';
 import { letsRequestsOut, packPart, splitServers } from './packedParts.js';
-import { isServer, type Scene } from './scenes.js';
+import { type HtmlPage, isServer, type Scene, type TerminalPage } from './scenes.js';
+import { type Reader, terminalPage } from './terminalPage.js';
 import { within } from './within.js';
 
 const CONFIG = 'sherlo.config.json';
@@ -58,10 +59,25 @@ export async function webConfig(
   }
 }
 
-/** The page a scene makes itself. */
-export async function htmlOf({ html }: Exclude<Scene['open'], string | undefined>) {
-  if (typeof html !== 'function') return html;
-  return within(HTML_MS, html(), `its html function did not finish in ${HTML_MS / 1_000} s`);
+const finished = <Made>(name: string, making: Made | Promise<Made>): Promise<Made> =>
+  within(
+    HTML_MS,
+    Promise.resolve(making),
+    `its ${name} function did not finish in ${HTML_MS / 1_000} s`
+  );
+
+/** The page a scene makes itself, and the one the agent device shows in its place, if any. */
+export async function pagesOf(
+  open: HtmlPage | TerminalPage
+): Promise<{ html: string; agentHtml?: string }> {
+  if ('html' in open) {
+    const { html } = open;
+    return { html: typeof html === 'function' ? await finished('html', html()) : html };
+  }
+  // One after the other: both may read and set the same things of this process.
+  const pageFor = async (reader: Reader): Promise<string> =>
+    terminalPage(await finished('terminal', open.terminal(reader)), reader);
+  return { html: await pageFor('person'), agentHtml: await pageFor('agent') };
 }
 
 /** Copies the site's files into `folder`; gives what stands in the way. */
@@ -106,6 +122,12 @@ export async function stageScenes({
   const scenes: WebScene[] = [];
   const problems: string[] = [];
   let pages = 0;
+  const savePage = async (html: string): Promise<string> => {
+    const path = `/${PAGES}/${pages++}.html`;
+    await mkdir(join(folder, PAGES), { recursive: true });
+    await writeFile(join(folder, path), html);
+    return path;
+  };
 
   const opensSite = ({ open = '/', given }: Scene): boolean =>
     typeof open === 'string' && !partsOf(given).some(isServer);
@@ -118,14 +140,14 @@ export async function stageScenes({
     const { open = '/', play = [], ready, figmaUrl } = scene;
     const title = `${screen}/${name}`;
     let path: string;
+    let openAsAgent: string | undefined;
     if (typeof open === 'string') {
       path = open;
     } else {
       try {
-        const html = await htmlOf(open);
-        path = `/${PAGES}/${pages++}.html`;
-        await mkdir(join(folder, PAGES), { recursive: true });
-        await writeFile(join(folder, path), html);
+        const { html, agentHtml } = await pagesOf(open);
+        path = await savePage(html);
+        openAsAgent = agentHtml === undefined ? undefined : await savePage(agentHtml);
       } catch (thrown) {
         problems.push(`Scene ${title} did not give its page: ${messageOf(thrown)}`);
         continue;
@@ -133,7 +155,8 @@ export async function stageScenes({
     }
     const given = splitServers(partsOf(scene.given)).pageParts.map(packPart);
     // JSON leaves out what is not set.
-    const settings = { figmaUrl, disableScrollCapture: scene.disableScrollCapture };
+    const { disableScrollCapture } = scene;
+    const settings = { openAsAgent, figmaUrl, disableScrollCapture };
     scenes.push({ id, name: title, file, open: path, given, play, ready, ...settings });
   }
   return { scenes, problems };

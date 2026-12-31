@@ -204,7 +204,9 @@ function listForPage(root: string, list: StreamScene[], runsOn: ServedScenes['ru
         id === scene.id && 'browser' in device && picture
           ? [
               {
-                target: device.screenWidth < device.screenHeight ? 'mobile' : 'desktop',
+                target:
+                  device.terminal ??
+                  (device.screenWidth < device.screenHeight ? 'mobile' : 'desktop'),
                 ...ownLookOf(device),
                 url: picture,
               },

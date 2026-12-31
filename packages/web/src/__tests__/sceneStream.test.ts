@@ -36,6 +36,37 @@ export default scenes({ scenes: { Late: { open: { html: '<h1>Late</h1>' }, ready
   expect(live.shown()).toBe(0);
 });
 
+it('draws a command for its two readers, and anew when its words are edited', async () => {
+  const command = (word: string) => `import { scenes } from '@sherlo/web/scenes';
+const open = { terminal: (reader) => reader + ' ${word}' };
+export default scenes({ scenes: { Passed: { open, ready: { requestsIdle: true } } } });
+`;
+  const cwd = await project({ 'App.scenes.ts': SCENES, 'Test.scenes.ts': command('first') });
+  const live = await open(cwd);
+  expect(live.of('scenes')[0].list).toContainEqual({
+    id: 'test--passed',
+    name: 'Passed',
+    screen: 'Test',
+    terminal: true,
+  });
+
+  live.receive({ type: 'open', sceneId: 'test--passed' });
+  await until(() => expect(live.shown()).toBe(1));
+  expect(live.of('scene').at(-1)).toMatchObject({ sceneId: 'test--passed', target: 'person' });
+
+  live.receive({ type: 'target', target: 'agent' });
+  await until(() => expect(live.shown()).toBe(2));
+  expect(live.of('scene').at(-1)).toMatchObject({ target: 'agent' });
+
+  await edit(cwd, 'Test.scenes.ts', command('second'), () => expect(live.shown()).toBe(3));
+  expect(live.said('problem')).toEqual([]);
+
+  // A scene of a page has no readers: it is drawn at a size.
+  live.receive({ type: 'open', sceneId: 'app--one' });
+  await until(() => expect(live.shown()).toBe(4));
+  expect(live.of('scene').at(-1)).toMatchObject({ sceneId: 'app--one', target: 'desktop' });
+});
+
 it('lists the scenes, opens what is asked, takes a tap, switches device and restarts', async () => {
   const cwd = await project({ 'App.scenes.ts': SCENES, 'Bad.scenes.ts': BROKEN });
   const live = await open(cwd);

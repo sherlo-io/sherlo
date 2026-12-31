@@ -58,6 +58,7 @@
     "@sherlo/common-client": "portal:../../sherlo-lib/extracted/@sherlo/common-client",
     "@sherlo/sdk-client": "portal:../../sherlo-lib/extracted/@sherlo/sdk-client",
     "@sherlo/shared": "portal:../../sherlo-lib/extracted/@sherlo/shared",
+    "@sherlo/web": "3.0.0-alpha.0",
     "@types/gradient-string": "^1.1.2",
     "@types/node": "^16.11.7",
     "@types/node-fetch": "^2.6.4",

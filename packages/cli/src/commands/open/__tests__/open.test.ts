@@ -25,6 +25,7 @@ const closers: (() => unknown)[] = [];
 
 beforeEach(async () => {
   world = await openOutsideWorld();
+  world.project();
 });
 
 afterEach(async () => {

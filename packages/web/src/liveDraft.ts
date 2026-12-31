@@ -9,7 +9,7 @@ import { findScene } from './captureScene.js';
 import { describeFile, type SceneDescription } from './describeScene.js';
 import { PAGES, SITE_ORIGIN } from './drawWebScene.js';
 import { packPart, type PagePart, splitServers } from './packedParts.js';
-import { htmlOf, webConfig } from './packScenes.js';
+import { pagesOf, webConfig } from './packScenes.js';
 import { type Kind, kindOf, recordReads } from './recordReads.js';
 import type { PlayStep, Ready, Scene } from './scenes.js';
 
@@ -26,6 +26,8 @@ export type Draft = {
   hotReload?: string;
   /** Of a scene that opens a page of its own. */
   html?: string;
+  /** What the agent device shows instead, of a scene that shows a command's output. */
+  agentHtml?: string;
   /** Of a scene opened on the built site. */
   siteDir?: string;
   /** The built site's folder, when a dev server serves the page and `web.site` names one too. */
@@ -159,8 +161,8 @@ export function sceneDrafts(cwd: string, sceneId: string) {
 
     if (typeof open !== 'string') {
       try {
-        const html = await recording(() => htmlOf(open));
-        return { ...common, origin: SITE_ORIGIN, path: `/${PAGES}/0.html`, html };
+        const pages = await recording(() => pagesOf(open));
+        return { ...common, origin: SITE_ORIGIN, path: `/${PAGES}/0.html`, ...pages };
       } catch (thrown) {
         return refused(`Scene ${title} did not give its page: ${messageOf(thrown)}`);
       }

@@ -15,9 +15,16 @@ import {
   screenOfFile,
 } from './builtIn/scenes/index.js';
 import { messageOf } from './builtIn/scenes/ready.js';
-import { type Scene, wrongOnWeb } from './scenes.js';
+import { isTerminal, type Scene, wrongOnWeb } from './scenes.js';
 
-export type ListedScene = { id: string; file: string; screen: string; name: string };
+export type ListedScene = {
+  id: string;
+  file: string;
+  screen: string;
+  name: string;
+  /** It shows what a command printed, for a person and for an agent. */
+  terminal?: true;
+};
 
 /**
  * The scenes files under `cwd`, relative to it and none of them loaded.
@@ -103,11 +110,12 @@ export async function listScenesAndBroken({
   for (const file of await scenesFiles(cwd)) {
     const screen = screenOfFile(file);
     try {
-      const found = Object.keys(await loadScenes(cwd, file)).map((name) => ({
+      const found = Object.entries(await loadScenes(cwd, file)).map(([name, { open }]) => ({
         id: sceneIdOf(file, name),
         file,
         screen,
         name,
+        ...(isTerminal(open) && { terminal: true as const }),
       }));
       refuseSameIds([...listed, ...found]);
       listed.push(...found);

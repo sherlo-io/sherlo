@@ -118,13 +118,15 @@ export type SceneDescription = {
   source?: { from: number; path: string; to: number };
 };
 
-/** The two screens a web scene can be drawn on. */
-export type WebTarget = 'mobile' | 'desktop';
+/** The two screens a web scene can be drawn on, and the two readers of what a command printed. */
+export type WebTarget = 'mobile' | 'desktop' | 'person' | 'agent';
 
 /** The screen of each web device a config can name. */
 export const WEB_DEVICE_TARGETS: Record<string, WebTarget> = {
   'web.mobile': 'mobile',
   'web.desktop': 'desktop',
+  'web.person': 'person',
+  'web.agent': 'agent',
 };
 
 /** A web capture's record.json: what was answered, without the device, marked as a web one. */
@@ -153,6 +155,8 @@ export type StreamScene = {
   id: string;
   name: string;
   screen: string;
+  /** Set when the scene opens a command's output: shown to a person and to an agent. */
+  terminal?: true;
   /** Why the scene's file could not be read. */
   error?: string;
 };
