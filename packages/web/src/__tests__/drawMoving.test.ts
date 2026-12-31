@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { type Browser, chromium } from 'playwright-core';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { drawWebScene, type WebScene } from '../drawWebScene.js';
+import { fastClock } from './fixtures/fastClock.js';
 
 const CALM = `<!doctype html><body style="margin:0"><p data-testid="shown">Clock</p>`;
 /** A canvas that is drawn anew for ever, each time in another colour. */
@@ -28,11 +29,14 @@ beforeAll(async () => {
   await writeFile(join(siteDir, 'calm.html'), CALM);
   await writeFile(join(siteDir, 'moving.html'), MOVING);
   await writeFile(join(siteDir, 'asking.html'), `${MOVING}<script>fetch('/api/items')</script>`);
+  const tall = '<div style="height: 1500px"></div>';
+  await writeFile(join(siteDir, 'moving-long.html'), MOVING + tall);
+  await writeFile(
+    join(siteDir, 'moving-below.html'),
+    MOVING.replace('top:50px', 'top:900px') + tall
+  );
   browser = await chromium.launch();
-  // Twenty times as fast, so the seconds a moving screen is given pass soon.
-  const start = Date.now();
-  const startedAt = performance.now();
-  vi.spyOn(Date, 'now').mockImplementation(() => start + (performance.now() - startedAt) * 20);
+  fastClock(20);
 });
 
 afterAll(async () => {
@@ -55,6 +59,17 @@ it('gives the last picture of a page that never rests, and says where it moves',
   expect(drawn.words).toEqual(['Clock']);
   expect(drawn.hasMovingElement).toBe(true);
   expect(drawn.movingArea).toEqual({ x: 100, y: 50, width: 60, height: 40 });
+});
+
+it.each([
+  ['its first screen', '/moving-long', 50],
+  ['below its first screen', '/moving-below', 900],
+])('gives the whole of a long page that never rests %s', async (_, open, y) => {
+  const drawn = await draw({ open, ready: 'shown' });
+  expect(drawn.error).toBeUndefined();
+  expect(drawn.png.readUInt32BE(20)).toBeGreaterThan(1500);
+  expect(drawn).toMatchObject({ isScrollable: true, hasMovingElement: true });
+  expect(drawn.movingArea).toEqual({ x: 100, y, width: 60, height: 40 });
 });
 
 it('gives a calm page the same bytes each time, and no flag', async () => {

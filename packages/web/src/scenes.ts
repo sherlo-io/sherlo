@@ -58,7 +58,18 @@ export type Scene = {
   figmaUrl?: string;
 } & (
   | { given: GivenPart | GivenPart[]; open?: never; mocks?: never }
-  | { open: Open; mocks?: WebMock[]; given?: never }
+  | {
+      open: Open;
+      mocks?: WebMock[];
+      given?: never;
+      /**
+       * Setting disableScrollCapture to true will force a single viewport snapshot of the scene,
+       * even if the page is scrollable.
+       *
+       * By default, Sherlo automatically captures a scrollable page as one long screenshot.
+       */
+      disableScrollCapture?: boolean;
+    }
 );
 
 const SCENE_NAME = /^[A-Z][A-Za-z0-9]*$/;

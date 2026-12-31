@@ -21,7 +21,8 @@ export const captureScene = async ({ sceneId, pngPath }) => {
   fs.writeFileSync(pngPath, sceneId);
   if (sceneId === 'cart--moving') {
     const movingArea = { x: 40, y: 30, width: 20, height: 10 };
-    return { kind: 'scene', device, words: ['Pay'], hasMovingElement: true, movingArea };
+    const long = { isScrollable: true, scrollViewportCount: 3, isTruncated: false };
+    return { kind: 'scene', device, words: ['Pay'], hasMovingElement: true, movingArea, ...long };
   }
   if (sceneId === 'cart--full') {
     fs.writeFileSync(pngPath.replace(/png$/, 'inspector.json'), '{"density":1}');
@@ -232,6 +233,9 @@ describe('sherlo capture on a web project', () => {
       kind: 'scene',
       hasMovingElement: true,
       movingArea: { x: 40, y: 30, width: 20, height: 10 },
+      isScrollable: true,
+      scrollViewportCount: 3,
+      isTruncated: false,
     });
     const report = await world.run(() => open({ json: true }));
     expect(JSON.parse(report.output).captures[0].record.ending).toEqual({

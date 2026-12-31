@@ -75,6 +75,7 @@ export default scenes({
       open: '/build?id=12',
       mocks: [signedIn, getTeam, getBuild],
       ready: { testID: 'build-review' },
+      disableScrollCapture: true,
     },
     NoTeam: {
       open: '/build',

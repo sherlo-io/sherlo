@@ -309,6 +309,31 @@ describe('the tree of a page', () => {
     ]);
   });
 
+  it('has the boxes below the first screen, and none past the end of a cut picture', async () => {
+    await show(`<nav style="height: 500px"></nav><main style="height: 300px"></main>
+      <footer style="height: 300px"></footer>`);
+    const screen = pageScreen(page.context(), () => page, {
+      ...{ address: 'about:blank', fullPage: false, check: () => {} },
+    });
+    const { inspectorData } = await screen.capture(undefined, { height: 600, isMoving: false });
+    const root = inspectorData!.viewHierarchy;
+    expect(boxOf(root)).toEqual([0, 0, 400, 600]);
+    expect(boxOf(nodeOf(root, 'main')).slice(0, 2)).toEqual([0, 500]);
+    expect(nodeOf(root, 'footer')).toBeUndefined();
+  });
+
+  it('keeps every node of the first screen when a long page has too many', async () => {
+    // Deeper than the rest, so an order by level alone would cut them.
+    const deep = `<aside><p><b><u>${'<s>a</s>'.repeat(5)}</u></b></p></aside>`;
+    await show(`<section style="height: 400px">${deep}</section>${'<h2>b</h2>'.repeat(1_600)}`);
+    const ask = { width: 400, height: 60_000, fullPage: true };
+    const { viewHierarchy } = await page.evaluate<InspectorData>(inPage(readTree, ask));
+    const tags = everyNode(viewHierarchy).map(({ className }) => className);
+    expect(tags.filter((tag) => tag === 's')).toHaveLength(5);
+    expect(tags.filter((tag) => tag === 'h2').length).toBeGreaterThan(1_000);
+    expect(tags.length).toBeLessThanOrEqual(1_500);
+  });
+
   it('tells a set style of a field', async () => {
     const root = await treeOf('<input style="box-sizing: border-box">');
     expect(styleOf(root, 'input')).toEqual({ boxSizing: 'border-box' });

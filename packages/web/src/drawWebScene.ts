@@ -6,10 +6,11 @@ import { dirname, extname, join, resolve, sep } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { Browser, Page, Request, Route } from 'playwright-core';
 import { messageOf } from './givenParts.js';
-import { type Movement, pageScreen } from './pageScreen.js';
+import { LONG_PAGE_MS, longPageOf, type LongPicture } from './longPage.js';
+import { type Captured, type Movement, pageScreen } from './pageScreen.js';
 import type { InspectorData } from './readTree.js';
 import type { ReadyRule, Step } from './scenes.js';
-import { playToPicture, withoutTyped } from './steps.js';
+import { playToPicture, ruleOf, withoutTyped } from './steps.js';
 import { within } from './within.js';
 
 /** Where the site folder is served. */
@@ -82,6 +83,8 @@ export type WebScene = {
   ready: string | ReadyRule;
   /** The Figma frame with the design of the screen. */
   figmaUrl?: string;
+  /** One screen only, of a page taller than it too. */
+  disableScrollCapture?: boolean;
 };
 
 export type SceneError = {
@@ -90,14 +93,15 @@ export type SceneError = {
 };
 
 export type DrawnScene = {
-  /** The viewport; of a failed scene, the frame it ended on. */
+  /** The page down to a cap; of a failed scene, one screen. */
   png: Buffer;
   error?: SceneError;
   words?: string[];
   /** Of the picture; none of a failed scene, or when it could not be read in time. */
   inspectorData?: InspectorData;
   pageErrors: string[];
-} & Movement;
+} & Movement &
+  LongPicture;
 
 /** None for every path that cannot be looked at: a page may ask for any, a null byte included. */
 function statOf(path: string): Stats | undefined {
@@ -317,9 +321,10 @@ export async function drawWebScene(
 
     const pageErrors = () => screen.pageErrors.map((each) => withoutTyped(each, scene.play));
     let kind: SceneError['kind'] = 'page-failed';
+    let firstScreen: Captured | undefined;
     try {
       const endBy = Date.now() + SCENE_MS;
-      const { picture, ...read } = await within(
+      firstScreen = await within(
         SCENE_MS + GRACE_MS,
         (async () => {
           await screen.load();
@@ -334,13 +339,26 @@ export async function drawWebScene(
         })(),
         `the scene took over ${SCENE_MS} ms`
       );
+      const { picture, ...read } = await within(
+        LONG_PAGE_MS + GRACE_MS,
+        longPageOf(page, screen, firstScreen, {
+          viewport: WEB_DEVICES[target].viewport,
+          scale: WEB_DEVICES[target].deviceScaleFactor,
+          disableScrollCapture: scene.disableScrollCapture,
+          waitsForRequests: ruleOf(scene.ready).requestsIdle !== false,
+          endBy: Date.now() + LONG_PAGE_MS,
+        }),
+        `the scene took over ${LONG_PAGE_MS} ms for the page below its first screen`
+      );
       return { png: picture, ...read, pageErrors: pageErrors() };
     } catch (thrown) {
       const error: SceneError = unmocked
         ? { kind: 'unmocked-request', message: unmocked }
         : { kind, message: withoutTyped(messageOf(thrown), scene.play) };
-      const png = await screen.picture().catch(() => blankPicture(browser, target));
-      const words = await screen.words().catch(() => undefined);
+      // One that failed on the way down its page is shown as it was before, at the top.
+      const png =
+        firstScreen?.picture ?? (await screen.picture().catch(() => blankPicture(browser, target)));
+      const words = firstScreen?.words ?? (await screen.words().catch(() => undefined));
       return { png, error, words, pageErrors: pageErrors() };
     }
   } finally {

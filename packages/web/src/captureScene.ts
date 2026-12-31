@@ -7,6 +7,7 @@ import { drawWebScene, type WebTarget } from './drawWebScene.js';
 import { givenParts, messageOf, onSignal } from './givenParts.js';
 import { loadScenes, sceneId as idOf, scenesFiles } from './listScenes.js';
 import { type FoundScene, stageScenes } from './packScenes.js';
+import type { LongPicture } from './longPage.js';
 import type { Movement, Screen } from './pageScreen.js';
 import type { InspectorData } from './readTree.js';
 import type { GivenPart, Scene } from './scenes.js';
@@ -22,7 +23,8 @@ export type WebCapture = {
   device?: WebDevice;
   words?: string[];
   pageErrors?: string[];
-} & Movement;
+} & Movement &
+  LongPicture;
 
 type Outcome = { capture: WebCapture; picture?: Buffer; inspectorData?: InspectorData };
 

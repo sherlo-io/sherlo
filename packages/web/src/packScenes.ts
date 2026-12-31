@@ -123,8 +123,9 @@ export async function stageScenes({
         continue;
       }
     }
-    // JSON leaves out a `figmaUrl` that is not set.
-    scenes.push({ id, name: title, open: path, mocks, play, ready, figmaUrl });
+    // JSON leaves out what is not set.
+    const settings = { figmaUrl, disableScrollCapture: scene.disableScrollCapture };
+    scenes.push({ id, name: title, open: path, mocks, play, ready, ...settings });
   }
   return { scenes, problems };
 }

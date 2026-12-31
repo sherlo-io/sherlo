@@ -361,7 +361,16 @@ export function readTree(walk: PageWalk, picture: TreeAsk): InspectorData {
         }
       }
       if (levelled(root).length > MOST_NODES) mergeIn(root);
-      const leftIn = new Set(levelled(root).slice(0, MOST_NODES));
+      // The first screen's go first, each with what holds it: a long page does not push them out.
+      const nodes = levelled(root);
+      const first = new Set<Kept>();
+      for (const kept of [...nodes].reverse()) {
+        const isOnFirst = kept.box.top < window.innerHeight;
+        if (isOnFirst || kept.children.some((child) => first.has(child))) first.add(kept);
+      }
+      const below = nodes.filter((kept) => !first.has(kept));
+      const inOrder = [...nodes.filter((kept) => first.has(kept)), ...below];
+      const leftIn = new Set(inOrder.slice(0, MOST_NODES));
       const viewHierarchy = nodeOf(root, (kept) => leftIn.has(kept));
       return { viewHierarchy, density: scale, fontScale: 1 };
     } finally {
