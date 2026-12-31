@@ -76,6 +76,25 @@ export default scenes({ scenes: {
   expect(live.of('scene').at(-1)).toMatchObject({ sceneId: 'app--one', target: 'desktop' });
 });
 
+it('turns to a reader when an edit makes a command of a page, and back', async () => {
+  const one = (way: string) => `import { scenes } from '@sherlo/web/scenes';
+export default scenes({ scenes: { One: { open: ${way}, ready: { requestsIdle: true } } } });
+`;
+  const page = one(`{ html: '<h1>Page</h1>' }`);
+  const cwd = await project({ 'Kind.scenes.ts': page });
+  const live = await open(cwd, 'kind--one');
+  await until(() => expect(live.shown()).toBe(1));
+  expect(live.of('scene').at(-1)).toMatchObject({ target: 'desktop' });
+
+  await edit(cwd, 'Kind.scenes.ts', one(`{ terminal: (reader) => 'for ' + reader }`), () =>
+    expect(live.of('scene').at(-1)).toMatchObject({ target: 'person' })
+  );
+  await edit(cwd, 'Kind.scenes.ts', page, () =>
+    expect(live.of('scene').at(-1)).toMatchObject({ target: 'desktop' })
+  );
+  expect(live.said('problem')).toEqual([]);
+});
+
 it('lists the scenes, opens what is asked, takes a tap, switches device and restarts', async () => {
   const cwd = await project({ 'App.scenes.ts': SCENES, 'Bad.scenes.ts': BROKEN });
   const live = await open(cwd);

@@ -225,7 +225,11 @@ export async function openSceneStream({
     }
     const before = scene.draft;
     scene.draft = made;
-    if (scene.window && before && servedBy(before) === servedBy(made)) {
+    // An edit may turn a page into a command, or mend a file whose scenes were not known yet.
+    const fitting = targetFor(made.agentHtml !== undefined);
+    const fits = fitting === scene.target;
+    scene.target = fitting;
+    if (scene.window && fits && before && servedBy(before) === servedBy(made)) {
       scene.window.show(made);
       return;
     }
@@ -266,9 +270,9 @@ export async function openSceneStream({
   };
 
   /** The asked target, or the scene's own first one: a terminal has no phone, and a page no reader. */
-  const targetFor = (scene: StreamScene | undefined): WebTarget => {
+  const targetFor = (isTerminal: boolean): WebTarget => {
     const isReader = target === 'person' || target === 'agent';
-    if (scene?.terminal) return isReader ? target : 'person';
+    if (isTerminal) return isReader ? target : 'person';
     return isReader ? 'desktop' : target;
   };
 
@@ -277,7 +281,7 @@ export async function openSceneStream({
     if (ended || asked === undefined) return;
     const scene: Held = {
       sceneId: asked,
-      target: targetFor(list.find(({ id }) => id === asked)),
+      target: targetFor(list.some(({ id, terminal }) => id === asked && terminal)),
       state: { type: 'state', state: 'loading' },
       gaps: [],
       unacked: [],

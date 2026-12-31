@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { WebScene } from '../drawWebScene.js';
 import { packScenes, pagesOf } from '../packScenes.js';
 import type { Reader } from '../terminalPage.js';
@@ -56,4 +56,22 @@ it('renders one command at a time, also after one that failed', async () => {
       `${render} ends`,
     ])
   );
+});
+
+it('gives up on a command that never ends, and renders the next one', async () => {
+  vi.useFakeTimers();
+  try {
+    const both = Promise.allSettled([
+      pagesOf({ terminal: () => new Promise<string>(() => {}) }),
+      pagesOf({ terminal: () => 'fine' }),
+    ]);
+    await vi.advanceTimersByTimeAsync(30_000);
+    const [stuck, fine] = await both;
+    expect(stuck).toMatchObject({
+      reason: new Error('its terminal function did not finish in 30 s'),
+    });
+    expect(fine.status).toBe('fulfilled');
+  } finally {
+    vi.useRealTimers();
+  }
 });

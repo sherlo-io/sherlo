@@ -17,6 +17,10 @@ describe('the page of what a command printed', () => {
     ['a line written over', 'Waiting 1s\r\x1b[2KDone\n', ['Done']],
     ['a line above written over', 'one\ntwo\n\x1b[2A\x1b[2KONE\n', ['ONE', 'two']],
     ['the screen below erased', 'one\ntwo\n\x1b[2A\x1b[Jnew\n', ['new']],
+    ['the screen cleared from its top', 'one\ntwo\n\x1b[1;1H\x1b[0Jnew\n', ['new']],
+    ['the whole screen cleared', 'one\ntwo\n\x1b[2J\x1b[Hnew\n', ['new']],
+    ['a place on the screen', 'one\ntwo\n\x1b[2;3HX\n', ['one', 'twX']],
+    ['codes that draw nothing', '\x1b(B\x1b[38:2::255:0:0m\x1b[>4;1mplain\n', ['plain']],
     ['a shorter text over a longer one', 'abcdef\rxy\n', ['xycdef']],
     [
       'a link and a bell, which show nothing',

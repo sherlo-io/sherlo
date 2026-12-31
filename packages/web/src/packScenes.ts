@@ -70,9 +70,9 @@ const finished = <Made>(name: string, making: Made | Promise<Made>): Promise<Mad
 // could leave them swapped for good.
 let lastRender: Promise<unknown> = Promise.resolve();
 
-/** Starts `render` once the one before it has ended, well or not. */
+/** Starts `render` once the one before it has ended, well or not, or was given up on. */
 function inTurn(render: () => string | Promise<string>): Promise<string> {
-  const made = lastRender.then(render);
+  const made = lastRender.then(() => finished('terminal', render()));
   lastRender = made.catch(() => {});
   return made;
 }
@@ -86,10 +86,8 @@ export async function pagesOf(
     return { html: typeof html === 'function' ? await finished('html', html()) : html };
   }
   // One after the other: both may read and set the same things of this process.
-  const pageFor = async (reader: Reader): Promise<string> => {
-    const printed = inTurn(() => open.terminal(reader));
-    return terminalPage(await finished('terminal', printed), reader);
-  };
+  const pageFor = async (reader: Reader): Promise<string> =>
+    terminalPage(await inTurn(() => open.terminal(reader)), reader);
   return { html: await pageFor('person'), agentHtml: await pageFor('agent') };
 }
 

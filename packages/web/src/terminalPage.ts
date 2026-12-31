@@ -38,7 +38,7 @@ function styled(before: Style, numbers: string): Style {
 
 /** A code with its numbers and letter, a link or a title, another code, a move, or text. */
 const PIECES =
-  /\x1b\[\??([0-9;]*)([A-Za-z])|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b.?|[\r\n\x07]|[^\x1b\r\n\x07]+/g;
+  /\x1b\[\??([0-9;]*)([A-Za-z])|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b\[[0-?]*[ -/]*[@-~]|\x1b[ -/]+[0-~]|\x1b.?|[\r\n\x07]|[^\x1b\r\n\x07]+/g;
 
 /** The lines on the screen once everything is printed, every move and erasing done. */
 function screenOf(output: string): Cell[][] {
@@ -62,12 +62,19 @@ function screenOf(output: string): Cell[][] {
     else if (letter === 'C') column += count;
     else if (letter === 'D') column = Math.max(0, column - count);
     else if (letter === 'G') column = count - 1;
-    else if (letter === 'K') {
+    else if (letter === 'H' || letter === 'f') {
+      const [toRow, toColumn] = numbers.split(';').map(Number);
+      goTo((toRow || 1) - 1);
+      column = (toColumn || 1) - 1;
+    } else if (letter === 'K') {
       if (numbers === '2') lines[row] = [];
       else if (numbers !== '1') lines[row].length = Math.min(lines[row].length, column);
     } else if (letter === 'J') {
-      lines[row].length = Math.min(lines[row].length, column);
-      lines.length = row + 1;
+      if (numbers === '2' || numbers === '3') for (const line of lines) line.length = 0;
+      else if (numbers !== '1') {
+        lines[row].length = Math.min(lines[row].length, column);
+        lines.length = row + 1;
+      }
     } else if (!piece.startsWith('\x1b') && piece !== '\x07') {
       const line = lines[row];
       while (line.length < column) line.push({ char: ' ', style: {} });
