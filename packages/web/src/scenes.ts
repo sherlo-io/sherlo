@@ -78,7 +78,7 @@ export function wrongOnWeb(name: string, scene: Scene): string | undefined {
     return 'has a "given" part that a web page cannot start from: it takes mockRequest, mockClock, mockRandom, browserStorage and startServer';
   }
   return typeof open !== 'string' && listed.some(isServer)
-    ? 'opens a page of its own and starts a server: take one'
+    ? 'opens a page of its own and starts a server: use one or the other'
     : undefined;
 }
 

@@ -61,7 +61,7 @@ describe('the scenes of a project', () => {
     [
       'Full',
       `{ open: { html: '' }, given: { kind: 'server' }, ready: 'x' }`,
-      'opens a page of its own and starts a server: take one',
+      'opens a page of its own and starts a server: use one or the other',
     ],
   ])('are refused, naming the file, where %s is %s', async (name, scene, wrong) => {
     // Under a folder no other test lists: a plain object, which no helper of the package saw.
