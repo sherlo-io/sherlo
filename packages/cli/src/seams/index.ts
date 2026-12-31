@@ -62,6 +62,7 @@ export {
   holdTheCleanDevice,
   installDeviceState,
   isTarget,
+  LeftHalfClean,
   liveDeviceState,
   posedDeviceState,
   prepareCleanDevice,
@@ -71,7 +72,13 @@ export { SERIAL_LOOKUP_LIMIT_MS } from './deviceStateAndroids';
 export * from './deviceStateAppId';
 export * from './deviceStateRestore';
 export { saveDeviceState } from './deviceStateSave';
-export type { DeviceTool, NoTarget, SceneDevice, SceneTarget } from './deviceStateTypes';
+export type {
+  DeviceTool,
+  NoTarget,
+  PhoneFound,
+  SceneDevice,
+  SceneTarget,
+} from './deviceStateTypes';
 export * from './easBuildId';
 export { extractGateMetadata } from './gateMetadata';
 export { default as getCwd } from './getCwd';
@@ -104,6 +111,7 @@ export {
   captureLiveScene,
   incompleteIfRefused,
   type IncompleteScene,
+  type NoApp,
   type SceneCaptureResult,
 } from './liveScene';
 export * from './liveStorybookInstall';
@@ -190,6 +198,7 @@ export {
 export {
   applySceneDevice,
   deviceOfScene,
+  listedScenes,
   type PhoneNotApplied,
   type PhoneToSet,
   type SceneDeviceField,

@@ -1,7 +1,8 @@
 /**
  * `sherlo open` - the page of the kept captures (./openPage). `--scene <id>` opens one scene live,
- * and `--story <id>` puts the running app on one named story. A web project's page shows its
- * scenes live (./openWeb).
+ * and `--story <id>` puts the running app on one named story. The page also runs the project's
+ * scenes live: a web project's in the browser (./openWeb), a phone project's on the phone
+ * (./openPhone).
  *
  * A story's whole road is ../../seams/letterbox: the address Sherlo adds to the bundler, which the
  * SDK inside a running app is listening on. Nothing here talks to Sherlo's backend, reads the
@@ -24,24 +25,25 @@ import { throwError, readPort, EXIT_BLOCK, exitAfterOutput } from '../../helpers
 import {
   emit,
   letterbox,
-  appIsInstalled,
-  deviceState,
   holdTheCleanDevice,
   endOnNotDebuggable,
-  isTarget,
   isWebOnlyProject,
-  prepareCleanDevice,
+  listedScenes,
   getCwd,
+  webAppsOn,
   webPackageOf,
   refuseWebAppOffTheBrowserRoad,
   localServer,
+  workstation,
   type OpenStoryResult,
   type OpenSceneResult,
 } from '../../seams';
-import type { OpenedStory, OpenedScene } from '../../render';
+import type { OpenedStory } from '../../render';
 import type { OpenOptions } from './openOptions';
 import openPage from './openPage';
+import { openPhone } from './openPhone';
 import { openWeb } from './openWeb';
+import { bootOnScene, cleanPhone, findPhone, openedSceneEnding } from './showScene';
 
 /** How long `--wait` waits before it says the app never reported the story. */
 const DEFAULT_TIMEOUT_SECONDS = 30;
@@ -53,13 +55,15 @@ async function open(passedOptions: OpenOptions): Promise<void> {
   if (sceneId && storyId) {
     throwError({ message: sceneWithStoryRefusal('open') });
   }
-  // With nothing named to open, the page: of the captures, or of a web project's scenes, which only
-  // a person at the keyboard can use. `--json` prints the captures alone.
+  // With nothing named to open, the page: of the captures, or of the project's scenes too, which
+  // only a person at the keyboard can use. `--json` prints the captures alone.
   if (!sceneId && !storyId) {
     const showsScenes =
       !passedOptions[JSON_OPTION] && localServer().watched() && isWebOnlyProject(getCwd());
     const web = showsScenes ? await webPackageOf(getCwd()) : undefined;
-    return web?.openSceneStream ? openWeb(web, passedOptions) : openPage(passedOptions);
+    if (web?.openSceneStream) return openWeb(web, passedOptions);
+    if (showsPhoneScenes(passedOptions)) return openPhone(readPort(passedOptions[PORT_OPTION]));
+    return openPage(passedOptions);
   }
   if (passedOptions[JSON_OPTION]) {
     throwError({
@@ -109,18 +113,11 @@ async function openScene(sceneId: string, passedOptions: OpenOptions): Promise<v
 
   // The scene opens on a clean device, which stays clean until the developer stops the command;
   // every ending - a throw and an interrupt included - puts it back.
-  const target = await deviceState().sceneTarget();
-  // An app that is not on the device has nothing to clean or launch: it ends as no app attached.
-  const installed = !isTarget(target) || (await appIsInstalled(target));
-  const restore =
-    isTarget(target) && installed
-      ? await prepareCleanDevice(target.device, target.app).catch(endOnNotDebuggable)
-      : undefined;
+  const phone = await findPhone();
+  const restore = await cleanPhone(phone).catch(endOnNotDebuggable);
   let answer: OpenSceneResult;
   try {
-    answer = installed
-      ? await letterbox().openScene({ sceneId, port, target })
-      : { kind: 'no-app' };
+    answer = await bootOnScene(phone, { sceneId, port });
     emit({ kind: 'opened-scene', state: openedSceneEnding(answer, { sceneId, port }) });
     if (restore && answer.kind === 'scene-opened') await holdTheCleanDevice();
   } finally {
@@ -130,21 +127,31 @@ async function openScene(sceneId: string, passedOptions: OpenOptions): Promise<v
   if (answer.kind !== 'scene-opened') await exitAfterOutput(EXIT_BLOCK);
 }
 
-/** What the screen shows for what the letterbox answered about a scene. */
-function openedSceneEnding(
-  answer: OpenSceneResult,
-  run: { sceneId: string; port: number }
-): OpenedScene {
-  switch (answer.kind) {
-    case 'no-bundler':
-    case 'no-app':
-      return { kind: answer.kind, port: run.port };
-    case 'no-such-scene':
-      return { kind: 'no-such-scene', sceneId: run.sceneId, known: answer.known };
-    case 'scene-opened':
-      return { kind: 'opened-scene', sceneId: answer.sceneId, route: answer.route };
-    default:
-      return answer;
+/**
+ * Whether the page runs the project's scenes on a phone: only for a person at the keyboard, whose
+ * team the service said has scenes, on a project that is no web app and has a scene. `--port` is
+ * the bundler's, so it goes with this page and with no other.
+ */
+function showsPhoneScenes(passedOptions: OpenOptions): boolean {
+  const root = getCwd();
+  return (
+    !passedOptions[JSON_OPTION] &&
+    passedOptions[WAIT_OPTION] === undefined &&
+    passedOptions[TIMEOUT_OPTION] === undefined &&
+    localServer().watched() &&
+    workstation().scenesFlag() === 'on' &&
+    !isWebOnlyProject(root) &&
+    !webAppsOn() &&
+    declaresScenes(root)
+  );
+}
+
+/** Whether there is a scene to list; scenes that cannot be read count, for the page says why. */
+function declaresScenes(root: string): boolean {
+  try {
+    return listedScenes(root).length > 0;
+  } catch {
+    return true;
   }
 }
 

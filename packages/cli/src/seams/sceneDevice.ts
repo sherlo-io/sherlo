@@ -34,6 +34,7 @@ import type { DeclaredPermissions } from './declaredPermissions';
 import { deviceState } from './deviceRunner';
 import type { SceneApp, SceneDevice } from './deviceStateTypes';
 import { androidPermissionStates, setIosNotifications } from './deviceStateSave';
+import type { StreamScene } from './webApp';
 
 /** The SDK's reader of scene files: a plain script that parses source, so it loads only when asked. */
 function sceneFiles(): typeof import('../../../react-native-storybook/metro/sceneFiles') {
@@ -83,6 +84,15 @@ export type SavedSceneDevice = {
 /** Every scene id the app declares, in the order its files declare them. */
 export function sceneIdsOfApp(root: string): string[] {
   return sceneFiles().readSceneIds(root);
+}
+
+/** Every scene the app declares as the page of `sherlo open` lists it. */
+export function listedScenes(root: string): StreamScene[] {
+  return Object.entries(sceneFiles().scenesOfProject(root)).map(([id, { title, name }]) => ({
+    id,
+    screen: title,
+    name,
+  }));
 }
 
 /** The scene's phone as its file declares it, or undefined when the file declares none. */

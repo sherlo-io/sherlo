@@ -64,12 +64,27 @@ export function endOnNotDebuggable(error: unknown): never {
   return throwError({ message: error.message });
 }
 
+/**
+ * The device could not be made clean, and then not put back either: it says why it could not be
+ * made clean, and `notPutBack` is the sentence the restore printed.
+ */
+export class LeftHalfClean extends Error {
+  constructor(
+    cause: unknown,
+    readonly notPutBack: string
+  ) {
+    super(cause instanceof Error ? cause.message : String(cause));
+    this.name = 'LeftHalfClean';
+  }
+}
+
 /* ========================================================================== */
 
 /**
  * Save the device, then clean it for one scene, and hand back the restore that puts it back.
  *
- * Call the restore on every ending; calling it twice restores once. Until it runs, an interrupt
+ * Call the restore on every ending; calling it twice restores once. It answers undefined, or, when
+ * something could not be put back, the sentence it printed about that. Until it runs, an interrupt
  * restores and ends the process with the signal's own exit code.
  *
  * With `bundlerPort`, an Android emulator also has its global proxy set to one that refuses every
@@ -80,7 +95,7 @@ export async function prepareCleanDevice(
   app: SceneApp,
   phone?: PhoneToSet,
   bundlerPort?: number
-): Promise<() => Promise<void>> {
+): Promise<() => Promise<string | undefined>> {
   const folder = deviceState().makeSaveFolder(app);
 
   const setsProxy =
@@ -104,14 +119,15 @@ export async function prepareCleanDevice(
     throw error;
   }
 
-  let restoring: Promise<void> | undefined;
+  let restoring: Promise<string | undefined> | undefined;
   let proxy: RefusingProxy | undefined;
-  const restore = (): Promise<void> => {
+  const restore = (): Promise<string | undefined> => {
     restoring ??= putBack();
     return restoring;
   };
-  const putBack = async (): Promise<void> => {
+  const putBack = async (): Promise<string | undefined> => {
     releaseTheHold();
+    await launch?.catch(() => undefined);
     const failures = await restoreDeviceState(device, app, saved);
     await proxy?.stop().catch((error) => failures.push(`the proxy: ${String(error)}`));
     if (sceneSaved) {
@@ -122,12 +138,13 @@ export async function prepareCleanDevice(
     process.off('SIGTERM', onTerminate);
     if (failures.length === 0) {
       fs.rmSync(folder, { recursive: true, force: true });
-      return;
+      return undefined;
     }
-    process.stderr.write(
+    const notPutBack =
       `Sherlo could not put the device back as it was (${failures.join('; ')}). ` +
-        `What it saved is in ${folder}\n`
-    );
+      `What it saved is in ${folder}`;
+    process.stderr.write(`${notPutBack}\n`);
+    return notPutBack;
   };
   // The signal's own exit codes, once the device is back: 128 + 2 for SIGINT, 128 + 15 for SIGTERM.
   const onInterrupt = () => {
@@ -149,8 +166,8 @@ export async function prepareCleanDevice(
     if (setsProxy && bundlerPort !== undefined) proxy = await startRefusingProxy(bundlerPort);
     await cleanTheDevice(device, app, saved, phone?.member === 'signed-out', proxy?.port);
   } catch (error) {
-    await restore();
-    throw error;
+    const notPutBack = await restore();
+    throw notPutBack === undefined ? error : new LeftHalfClean(error, notPutBack);
   }
 
   return restore;
@@ -199,6 +216,17 @@ function releaseTheHold(): void {
   clearInterval(hold.timer);
   hold.release();
   hold = undefined;
+}
+
+let launch: Promise<unknown> | undefined;
+
+/**
+ * Have the restore of {@link prepareCleanDevice} wait for this launch of the app: the restore closes
+ * the app first, and a launch still under way would start it again over the data coming back.
+ */
+export function launchBeforePutBack<Launched>(launching: Promise<Launched>): Promise<Launched> {
+  launch = launching;
+  return launching;
 }
 
 /* ========================================================================== */

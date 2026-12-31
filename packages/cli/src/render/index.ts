@@ -86,8 +86,8 @@ export * from './initWorkflow';
 export * from './installOutput';
 export * from './lineAfterScene';
 export { renderLoginLink, renderLoginWaitingSpinner } from './login';
-export type { NoAppEnding, PortTheAppAsks } from './noAppLines';
-export type { OpenedScene, WebSceneNews } from './openedScene';
+export { type NoAppEnding, noAppLines, type PortTheAppAsks } from './noAppLines';
+export { type OpenedScene, renderOpenedScene, type WebSceneNews } from './openedScene';
 export type { OpenedStory } from './openedStory';
 export { type ProjectCreated, renderProjectCreated } from './projectCreated';
 export type { ProjectList } from './projectList';
@@ -113,6 +113,7 @@ export * from './stepInProgress';
 export type { TeamCreated } from './teamCreated';
 export type { TeamFeatureFlags, TeamList } from './teamList';
 export {
+  deviceName,
   type PlatformCapture,
   projectPageUrl,
   renderHelpBlock,

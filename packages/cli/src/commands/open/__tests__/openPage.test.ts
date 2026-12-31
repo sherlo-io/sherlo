@@ -7,7 +7,13 @@ import path from 'path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openOutsideWorld, type OutsideWorld } from '../../../__tests__/outsideWorld';
 import { type ProjectFiles } from '../../../__tests__/outsideWorld/project';
-import { installBrowser, installLocalServer, liveLocalServer } from '../../../seams';
+import {
+  forgetScenesFlag,
+  installBrowser,
+  installLocalServer,
+  liveLocalServer,
+} from '../../../seams';
+import { decideScenesBeforeCommands } from '../../shared/sceneOptions';
 import open from '..';
 
 let world: OutsideWorld;
@@ -378,5 +384,61 @@ describe('the page of `sherlo open`', () => {
 
     expect(unopened.output).toContain(seen[1].address);
     expect(unopened.output).toContain('The browser did not open');
+  });
+});
+
+describe('a phone project whose scenes are not offered gets the page of its captures', () => {
+  const SCENES = {
+    'app.json': JSON.stringify({ expo: { android: { package: 'com.example.chat' } } }),
+    'chat.scenes.tsx': 'export default scenes({ scenes: { Open: {} } });\n',
+  };
+
+  it.each([
+    { why: 'the team has no scenes', flag: false, files: SCENES },
+    { why: 'nobody could tell', flag: undefined, files: SCENES },
+    { why: 'no scene file is there', flag: true, files: {} },
+    { why: 'nobody is at the terminal', flag: true, files: SCENES, watched: false },
+    { why: 'the captures are asked for as data', flag: true, files: SCENES, json: true },
+  ])('$why', async ({ flag, files, watched = true, json }) => {
+    const root = world.project({
+      ...captures([{ record: webScene('inbox'), screen: 'the picture', device: BROWSER }]),
+      'sherlo.config.json': { projectId: 'k3j9x2ab/4' },
+      'page/index.html': '<title>Review</title>',
+      ...files,
+    });
+    forgetScenesFlag();
+    if (flag !== undefined) {
+      world.savedLogins({ [world.service.url]: { token: 'token', email: 'team@sherlo.io' } });
+      world.service.answer('listTeams', [{ id: 'k3j9x2ab', featureFlags: { scenes: flag } }]);
+    }
+    let opened = 0;
+    undo.push(
+      forgetScenesFlag,
+      installLocalServer({
+        ...liveLocalServer,
+        pageFolder: () => path.join(root, 'page'),
+        watched: () => watched,
+      }),
+      installBrowser({
+        open: async (address) => {
+          opened += 1;
+          // With nobody at the terminal the command ends once the page has read its report twice.
+          await fetch(`${address}/data/report.json`);
+          await fetch(`${address}/data/report.json`);
+          if (watched) setTimeout(() => process.emit('SIGINT', 'SIGINT'));
+          return true;
+        },
+      })
+    );
+
+    const run = await world.run(async () => {
+      await decideScenesBeforeCommands(['open']);
+      await open({ json });
+    });
+
+    expect(run.output).not.toContain('Your captures and scenes are open');
+    expect(opened).toBe(json ? 0 : 1);
+    if (json) expect(JSON.parse(run.output).captures).toHaveLength(1);
+    else expect(run.output).toContain('1 captured, 0 not captured, 0 changed');
   });
 });

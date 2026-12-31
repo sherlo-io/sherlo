@@ -225,18 +225,24 @@ const COMMAND_DESCRIPTION = {
     "  to name here) and its story's `viewId`.",
   // Asked when the command is added: by then it is decided whether scenes are on.
   get [OPEN_COMMAND]() {
-    const naming = scenesOrWebAppsConfirmed()
-      ? `  With \`--${STORY_OPTION}\` or \`--${SCENE_OPTION}\` it puts the app you are running on that\n` +
-        "  story or scene (a web app's scene opens live on that page), and\n"
-      : `  With \`--${STORY_OPTION}\` it puts the app you are running on that story, and\n`;
+    const hasScenes = scenesOrWebAppsConfirmed();
     return (
-      'Open the page of the captures kept on this computer, or show your app on one of them.\n' +
-      '  Nothing leaves the machine: no token, no upload. Alone, it serves the page and keeps\n' +
-      `  it up to date; \`--${JSON_OPTION}\` prints the same facts once as data ` +
-      'and opens nothing.\n' +
-      naming +
-      `  \`--${WAIT_OPTION}\` holds until the app reports it on screen. Exit 0 when what was\n` +
-      '  named is showing, 1 when it is not.'
+      'Open the page of the captures kept on this computer, or put one ' +
+      `${hasScenes ? 'story or scene' : 'story'} on screen.\n` +
+      '  Nothing leaves the machine: no upload. Alone, it serves the page and keeps it up to\n' +
+      (hasScenes
+        ? '  date; in your own terminal it also lists your scenes, and a click runs one live.\n'
+        : '  date.\n') +
+      `  \`--${JSON_OPTION}\` prints the captures once as data and opens nothing.\n` +
+      `  \`--${STORY_OPTION}\` puts the app you are running on that story; ` +
+      `\`--${WAIT_OPTION}\` holds until\n` +
+      '  the app reports it.\n' +
+      (hasScenes
+        ? `  \`--${SCENE_OPTION}\` starts the app fresh on that scene, on a clean device, and keeps\n` +
+          "  it there until you stop the command, then puts the device back (a web app's scene\n" +
+          '  opens live on the page).\n'
+        : '') +
+      '  Exit 0 when what was named is showing, 1 when it is not.'
     );
   },
   [CAPTURE_COMMAND]:
