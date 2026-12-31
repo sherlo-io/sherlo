@@ -251,6 +251,26 @@ const PINS: Pin[] = [
   },
   {
     kind: 'test-started',
+    what: 'one device in two themes - each entry named with the theme, and only the theme',
+    segment: {
+      kind: 'test-started',
+      buildIndex: 3,
+      devices: [
+        { id: 'web.desktop', osVersion: '1', theme: 'light', locale: 'en_US', fontScale: '1' },
+        { id: 'web.mobile', osVersion: '1', theme: 'light', locale: 'en_US', fontScale: '1' },
+        { id: 'web.desktop', osVersion: '1', theme: 'dark', locale: 'en_US', fontScale: '1' },
+      ],
+      rowsAbove: { rows: [], printedAsTheyHappened: false },
+    },
+    stream: 'stdout',
+    prints: [
+      [
+        `Test 3      ${ESC}[32m✔${ESC}[39m Started: on 3 devices (Desktop light, Mobile, Desktop dark)`,
+      ],
+    ],
+  },
+  {
+    kind: 'test-started',
     what: 'a print site that knows neither devices nor capture - the row ends at Started',
     segment: {
       kind: 'test-started',

@@ -67,15 +67,27 @@ export function deviceName(id: string): string | undefined {
 
 /**
  * `on 2 devices (Pixel 7, iPhone 15)` - the devices a test runs on, by the names the web app
- * shows. A device this CLI does not know is left out of the names, never the count.
+ * shows. A device this CLI does not know is left out of the names, never the count. One device
+ * tested in several looks is told apart by what differs: `Desktop light, Desktop dark`.
  */
 function describeDevices(devices: Config['devices']): string {
   const count = devices.length === 1 ? '1 device' : `${devices.length} devices`;
-  const names = devices
-    .map(({ id }) => deviceName(id))
-    .filter((name): name is string => Boolean(name));
+  const names = devices.flatMap((device) => {
+    const name = deviceName(device.id);
+    return name ? [[name, ...whatSetsItApart(device, devices)].join(' ')] : [];
+  });
 
   return names.length > 0 ? `on ${count} (${names.join(', ')})` : `on ${count}`;
+}
+
+/** The settings of `device` that differ among the entries with its id; none when it stands once. */
+function whatSetsItApart(device: Config['devices'][number], devices: Config['devices']): string[] {
+  const sameDevice = devices.filter(({ id }) => id === device.id);
+
+  return (['osVersion', 'theme', 'locale', 'fontScale'] as const)
+    .filter((setting) => sameDevice.some((other) => other[setting] !== device[setting]))
+    .map((setting) => device[setting])
+    .filter(Boolean);
 }
 
 /**
