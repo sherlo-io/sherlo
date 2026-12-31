@@ -88,7 +88,9 @@ import type {
 type SdkClient = ReturnType<typeof sdkClient>;
 export type OpenBuildRequest = Parameters<SdkClient['openBuild']>[0];
 export type OpenBuildAnswer = Awaited<ReturnType<SdkClient['openBuild']>> & {
-  build: { diffScopeInfo?: { platforms?: Partial<Record<Platform, PlatformDiffScope>> } };
+  build: {
+    diffScopeInfo?: { platforms?: Partial<Record<Platform | 'web', PlatformDiffScope>> };
+  };
   /**
    * Whether the project has a CI token, so a person's run can suggest running Sherlo on every pull
    * request while it has none. The service may say whether the project has a CI token; absent

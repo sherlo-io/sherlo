@@ -120,6 +120,8 @@ export function captureWithTheAnswer(
   moduleManifests: Partial<Record<Platform, ValidatedModuleManifest>> = {}
 ): PlatformCapture[] {
   return capture.map((platformCapture) => {
+    if (platformCapture.platform === 'web') return platformCapture; // web has no quick check
+
     const answered = answer?.platforms?.[platformCapture.platform];
     const answeredCapture = answered?.capture;
     if (!answeredCapture) return platformCapture;
@@ -176,6 +178,11 @@ export function nothingToCaptureWords(answer: BuildStatus): string | undefined {
     });
   }
 
+  return nothingToCaptureLines(capture);
+}
+
+/** `nothing to capture`, then the three lines of a test that started on no device. */
+export function nothingToCaptureLines(capture: PlatformCapture[]): string | undefined {
   const lines = renderDiffScopeLines(capture).map((line) =>
     line.endsWith('reuse their last picture') ? `${line}, no devices started` : line
   );

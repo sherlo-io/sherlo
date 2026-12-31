@@ -1,17 +1,23 @@
 /**
  * The BROWSER ROAD of `sherlo test` - internal, taken only when `takesBrowserRoad`
  * (../../seams/webApp) says so. The project's `@sherlo/web` packs every scene and the pages they
- * open into two files; they are uploaded to staged slots and the test is opened on the two fixed
- * devices. From the open on it runs the staged road's own code (./startTheTest). No app build, no
- * bundle, no fingerprint, no module map: every scene is captured every time.
+ * open into two files; they are uploaded to staged slots and the test is opened on the web devices
+ * the config or `--devices` lists, both screens in the default look when none is. From the open on
+ * it runs the staged road's own code (./startTheTest). No app build, no bundle, no fingerprint. The
+ * module map, when `@sherlo/web` made one, lets Diff Scope leave out the scenes a change cannot
+ * reach; without it every scene is captured.
  */
 import path from 'path';
 import chalk from 'chalk';
 import { reporting, throwError } from '../../helpers';
 import {
   getGitInfo,
+  logWarning,
   putBuffer,
   serverCalls,
+  uploadModuleManifest,
+  validateModuleManifestBuffer,
+  type ValidatedModuleManifest,
   webPackageOf,
   type OpenBuildRequest,
   type WebBuildRunConfig,
@@ -19,35 +25,37 @@ import {
 } from '../../seams';
 import type { Options } from '../../types';
 import getValidatedCommandParams from '../shared/getValidatedCommandParams';
+import { sayPhonesAreLeftOut } from '../shared/getValidatedCommandParams/readWebDevices';
+import type { WebRunDevice } from '../shared/getValidatedCommandParams/validateCommandParams/validateWebDevices';
 import handleClientError from '../shared/handleClientError';
 import refuseInBrowser from '../shared/refuseInBrowser';
 import { THIS_COMMAND } from './constants';
 import { openAndEndTheTest } from './startTheTest';
 
-/** The two fixed devices of every browser run. */
-export const WEB_DEVICES: WebBuildRunConfig['devices'] = ['web.mobile', 'web.desktop'].map(
-  (id) => ({
-    id,
-    osVersion: '1',
-    osTheme: 'light',
-    osLocale: 'en_US',
-  })
-);
-
 async function webRun(passedOptions: Options<THIS_COMMAND>): Promise<{ url: string }> {
   const commandParams = await getValidatedCommandParams({
     command: THIS_COMMAND,
     passedOptions,
-    webDevices: WEB_DEVICES,
+    isWeb: true,
   });
   const { token, projectIndex, teamId } = commandParams.credential;
-  const config = commandParams as { simulation?: string; web?: { site?: string } };
+  const config = commandParams as unknown as {
+    simulation?: string;
+    web?: { site?: string };
+    devices: WebRunDevice[];
+    phoneIds: string[];
+  };
 
   refuseAppOptions(passedOptions, config.simulation);
+  sayPhonesAreLeftOut(config.phoneIds);
 
   const { projectRoot, include, exclude } = commandParams;
   const web = (await webPackageOf(projectRoot)) as WebPackage;
-  const { scenes, site, sceneNames } = await packTheScenes(web, projectRoot, config.web?.site);
+  const { scenes, site, sceneNames, moduleManifest } = await packTheScenes(
+    web,
+    projectRoot,
+    config.web?.site
+  );
 
   console.log(chalk.cyan(`\n⬆️  Uploading ${sceneNames.length} scenes...`));
 
@@ -59,13 +67,22 @@ async function webRun(passedOptions: Options<THIS_COMMAND>): Promise<{ url: stri
 
   await putBuffer({ label: 'site', uploadUrl: urls.site.url, buffer: site });
   await putBuffer({ label: 'scenes', uploadUrl: urls.scenes.url, buffer: scenes });
+  const manifestS3Key =
+    moduleManifest &&
+    (await uploadModuleManifest({ platform: 'web', moduleManifest, slot: urls.manifest }));
 
   const gitInfo = await getGitInfo(projectRoot, { branchOverride: commandParams.gitBranch });
 
   const webConfig: WebBuildRunConfig = {
-    devices: WEB_DEVICES,
+    devices: config.devices.map(({ id, osVersion, theme, locale }) => ({
+      id,
+      osVersion,
+      osTheme: theme,
+      osLocale: locale,
+    })),
     siteS3Key: urls.site.s3Key,
     scenesS3Key: urls.scenes.s3Key,
+    ...(manifestS3Key && { manifestS3Key }),
   };
 
   reporting.addBreadcrumb({
@@ -100,29 +117,32 @@ export default webRun;
 
 /* ========================================================================== */
 
-/** What speaks of an app build or its devices has nothing to say about a run in a browser. */
+/** What speaks of an app build has nothing to say about a run in a browser. */
 function refuseAppOptions(passedOptions: Options<THIS_COMMAND>, simulation?: string): void {
-  const { platform, bundleDir, emitBundleDir, devices } = passedOptions as {
+  const { platform, bundleDir, emitBundleDir } = passedOptions as {
     platform?: string;
     bundleDir?: string;
     emitBundleDir?: string;
-    devices?: unknown;
   };
   refuseInBrowser({
     '`--platform`': platform,
     '`--bundle-dir`': bundleDir,
     '`--emit-bundle-dir`': emitBundleDir,
-    '`--devices`': devices,
     '`simulation` in the config file': simulation,
   });
 }
 
-/** The two files to upload, packed by the project's own `@sherlo/web`, which keeps the limits. */
+/** The files to upload, packed by the project's own `@sherlo/web`, which keeps the limits. */
 async function packTheScenes(
   web: WebPackage,
   projectRoot: string,
   siteFolder: string | undefined
-): Promise<{ scenes: Buffer; site: Buffer; sceneNames: string[] }> {
+): Promise<{
+  scenes: Buffer;
+  site: Buffer;
+  sceneNames: string[];
+  moduleManifest?: ValidatedModuleManifest;
+}> {
   let packed: Awaited<ReturnType<WebPackage['packScenes']>>;
   try {
     packed = await web.packScenes({
@@ -140,5 +160,24 @@ async function packTheScenes(
 
   if (sceneNames.length === 0) throwError({ message: 'No scenes were found in this project.' });
 
-  return { scenes, site: siteTarGz, sceneNames };
+  return {
+    scenes,
+    site: siteTarGz,
+    sceneNames,
+    moduleManifest: checkedModuleMap(packed.moduleManifest),
+  };
+}
+
+/** The packed module map. One of a wrong shape is a warning, never a failed run. */
+function checkedModuleMap(packedMap: string | undefined): ValidatedModuleManifest | undefined {
+  if (packedMap === undefined) return undefined;
+
+  const checked = validateModuleManifestBuffer(Buffer.from(packedMap, 'utf8'));
+  if (checked) return checked;
+
+  logWarning({
+    message:
+      'The web module manifest is not valid JSON, or has an unexpected shape; continuing without it.',
+  });
+  return undefined;
 }

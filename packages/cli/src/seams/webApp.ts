@@ -24,6 +24,21 @@ export const WEB_PACKAGE_INSTALL_LINE = `npm install --save-dev ${WEB_PACKAGE}@n
 /** What is said to a team that has web apps off. */
 export const WEB_APPS_OFF_MESSAGE = "Web apps are not on for this project's team.";
 
+export type WebTheme = 'light' | 'dark';
+
+/** The theme and the locale a scene is drawn in: light and en_US when missing. */
+export type WebLook = { theme?: WebTheme; locale?: string };
+
+export const DEFAULT_WEB_LOOK = { theme: 'light', locale: 'en_US' } as const;
+
+/** What of a look differs from the default one, so the default look is named as it always was. */
+export function ownLookOf({ theme, locale }: WebLook): WebLook {
+  return {
+    ...(theme && theme !== DEFAULT_WEB_LOOK.theme && { theme }),
+    ...(locale && locale !== DEFAULT_WEB_LOOK.locale && { locale }),
+  };
+}
+
 /** The browser a web scene was captured in. */
 export type WebDevice = {
   browser: 'chromium';
@@ -31,6 +46,10 @@ export type WebDevice = {
   screenWidth: number;
   screenHeight: number;
   scale: number;
+  /** Light when missing. */
+  theme?: WebTheme;
+  /** Like "pl_PL"; "en_US" when missing. */
+  locale?: string;
 };
 
 export type WebCapture = {
@@ -99,8 +118,14 @@ export type SceneDescription = {
   source?: { from: number; path: string; to: number };
 };
 
-/** The two screens every web scene is drawn on. */
+/** The two screens a web scene can be drawn on. */
 export type WebTarget = 'mobile' | 'desktop';
+
+/** The screen of each web device a config can name. */
+export const WEB_DEVICE_TARGETS: Record<string, WebTarget> = {
+  'web.mobile': 'mobile',
+  'web.desktop': 'desktop',
+};
 
 /** A web capture's record.json: what was answered, without the device, marked as a web one. */
 export type WebRecord = Omit<WebCapture, 'device'> & {
@@ -108,6 +133,10 @@ export type WebRecord = Omit<WebCapture, 'device'> & {
   sceneId: string;
   /** Absent from a capture kept before both screens were drawn: that one was the desktop. */
   target?: WebTarget;
+  /** Light when missing. */
+  theme?: WebTheme;
+  /** Like "pl_PL"; "en_US" when missing. */
+  locale?: string;
   /** Where `--png` saved the picture. */
   png?: string;
 };
@@ -166,6 +195,8 @@ export type WebPackage = {
     sceneId: string;
     pngPath: string;
     target: WebTarget;
+    theme?: WebTheme;
+    locale?: string;
     /** Asks for the text tree of the page, or of the one element with the test id `area`. */
     textTree?: { area?: string };
   }): Promise<WebCapture>;
@@ -179,11 +210,14 @@ export type WebPackage = {
     /** Aborted, it closes the browser, also while a scene is still opening. */
     signal?: AbortSignal;
   }): Promise<SceneStream>;
-  /** Every scene of the project, with the pages they open, as the two files a run uploads. */
-  packScenes(options: {
-    cwd: string;
-    siteDir?: string;
-  }): Promise<{ scenesJson: string; siteTarGz: Buffer; sceneNames: string[] }>;
+  /** Every scene of the project, with the pages they open, as the files a run uploads. */
+  packScenes(options: { cwd: string; siteDir?: string }): Promise<{
+    scenesJson: string;
+    siteTarGz: Buffer;
+    sceneNames: string[];
+    /** The module map as JSON text. Absent when it could not be made, or from an older version of the package. */
+    moduleManifest?: string;
+  }>;
 };
 
 /** Whether the project in `root` lists `@sherlo/web` and its team has web apps on. */

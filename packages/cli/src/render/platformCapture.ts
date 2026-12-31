@@ -4,7 +4,8 @@ import { PLATFORM_LABEL } from '../constants';
 import type { PlatformDiffScope } from '../types';
 
 /** `🤖 Android` / `🍎 iOS` - the one way a test names a platform beside a value. */
-export function platformWithEmoji(platform: Platform): string {
+export function platformWithEmoji(platform: Platform | 'web'): string {
+  if (platform === 'web') return '🌐 Web';
   return `${PLATFORM_EMOJI[platform]} ${PLATFORM_LABEL[platform]}`;
 }
 
@@ -16,7 +17,7 @@ const PLATFORM_EMOJI: Record<Platform, string> = { android: '🤖', ios: '🍎' 
  * module map records, one where it records none - out of the bundle's own when it could count them.
  */
 export type PlatformCapture = {
-  platform: Platform;
+  platform: Platform | 'web';
   /** Every story is captured. Read FIRST: a full capture's story list is empty and means "all". */
   full: boolean;
   /** How many stories a partial capture takes. Ignored on a full capture. */

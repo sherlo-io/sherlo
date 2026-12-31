@@ -3,8 +3,9 @@ import {
   DEFAULT_DEVICE_OS_LOCALE,
   DEFAULT_DEVICE_OS_THEME,
 } from '@sherlo/shared';
-import { Config, InvalidatedConfig } from '../../../../types';
+import { InvalidatedConfig } from '../../../../types';
 import { logWarning } from '../../../../seams';
+import uniqueDevices from './uniqueDevices';
 
 function getConfigWithNormalizedDevices(config: InvalidatedConfig): InvalidatedConfig {
   let devices = removeDuplicatedDevices(config.devices);
@@ -32,39 +33,11 @@ function removeDuplicatedDevices(
     return devices;
   }
 
-  const uniqueDevices = new Set<string>();
+  return uniqueDevices(devices, (deviceKey) => {
+    logWarning({ message: `Duplicated device found in config: \`${deviceKey}\`` });
 
-  return devices.filter((device) => {
-    if (!device) return true; // Keep even undefined devices
-
-    const deviceKey = getDeviceKey(device);
-
-    if (uniqueDevices.has(deviceKey)) {
-      logWarning({ message: `Duplicated device found in config: \`${deviceKey}\`` });
-
-      console.log();
-
-      return false;
-    }
-
-    uniqueDevices.add(deviceKey);
-
-    return true;
+    console.log();
   });
-}
-
-function getDeviceKey(device: Partial<Config['devices'][number]>) {
-  const { id, osVersion, theme, locale, fontScale } = device;
-
-  const parts = [
-    id && `id: ${id}`,
-    osVersion && `osVersion: ${osVersion}`,
-    theme && `theme: ${theme}`,
-    locale && `locale: ${locale}`,
-    fontScale && `fontScale: ${fontScale}`,
-  ].filter(Boolean);
-
-  return parts.join(', ');
 }
 
 function getDevicesWithDefaults(

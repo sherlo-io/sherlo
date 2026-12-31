@@ -3705,7 +3705,7 @@ function readStartedRun(value: unknown, path: string, problems: string[]): void 
             problems
           );
           expectString(object7.osVersion, at(where6, 'osVersion'), problems);
-          expectOneOf(object7.theme, ['dark', 'light'], at(where6, 'theme'), problems);
+          expectOneOf(object7.theme, ['light', 'dark'], at(where6, 'theme'), problems);
           expectString(object7.locale, at(where6, 'locale'), problems);
           expectString(object7.fontScale, at(where6, 'fontScale'), problems);
           reportUnknownFields(
@@ -3724,7 +3724,12 @@ function readStartedRun(value: unknown, path: string, problems: string[]): void 
         const where12 = atIndex(where8, index11);
         const object13 = asObject(entry10, where12, problems);
         if (object13) {
-          expectOneOf(object13.platform, ['android', 'ios'], at(where12, 'platform'), problems);
+          expectOneOf(
+            object13.platform,
+            ['android', 'ios', 'web'],
+            at(where12, 'platform'),
+            problems
+          );
           expectBoolean(object13.full, at(where12, 'full'), problems);
           expectNumber(object13.capturedStories, at(where12, 'capturedStories'), problems);
           if ('capturedScenes' in object13) {
@@ -4748,6 +4753,20 @@ function readPlatformDiffScope(value: unknown, path: string, problems: string[])
     if ('reason' in object1) {
       expectString(object1.reason, at(path, 'reason'), problems);
     }
+    if ('isFullCapture' in object1) {
+      expectBoolean(object1.isFullCapture, at(path, 'isFullCapture'), problems);
+    }
+    if ('capturedStoryFilePaths' in object1) {
+      const oneOf12 = object1.capturedStoryFilePaths;
+      const where13 = at(path, 'capturedStoryFilePaths');
+      if (oneOf12 === null) {
+        // the value is one of these
+      } else if (Array.isArray(oneOf12)) {
+        expectStringArray(oneOf12, where13, problems);
+      } else {
+        reportWrongShape(oneOf12, 'an array of strings or `null`', where13, problems);
+      }
+    }
     reportUnknownFields(
       object1,
       [
@@ -4760,6 +4779,8 @@ function readPlatformDiffScope(value: unknown, path: string, problems: string[])
         'quickCheck',
         'quickCheckFault',
         'reason',
+        'isFullCapture',
+        'capturedStoryFilePaths',
       ],
       path,
       problems

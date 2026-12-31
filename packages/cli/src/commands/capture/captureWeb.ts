@@ -1,7 +1,7 @@
 /**
  * `sherlo capture` ON A WEB PROJECT: `--list`, `--scene` and `--all-scenes` through the project's
  * `@sherlo/web` (../../seams/webApp), kept and ended the way the native scenes are. Every scene is
- * drawn on both screens, mobile and desktop, as a cloud run draws it, each kept as its own capture.
+ * drawn on each web device of the config, as a cloud run draws it, each kept as its own capture.
  */
 import * as fs from 'fs';
 import path from 'path';
@@ -24,21 +24,29 @@ import {
   CAPTURES_FOLDER,
   guardCapture,
   makeScratchFolder,
+  ownLookOf,
+  readHoldingSegments,
   stillMovingIn,
+  WEB_DEVICE_TARGETS,
+  WEB_PACKAGE_INSTALL_LINE,
   type WebCapture,
+  type WebDevice,
+  type WebLook,
   type WebPackage,
   type WebRecord,
   type WebTarget,
 } from '../../seams';
 import { outcomeOf, renderWebCaptureDetails, type SceneOutcome } from '../../render';
+import readWebDevices from '../shared/getValidatedCommandParams/readWebDevices';
 import refuseInBrowser from '../shared/refuseInBrowser';
 import { keepRecord, openCapture } from './runScene';
 import type { CaptureOptions } from './captureOptions';
 
-const TARGETS: WebTarget[] = ['mobile', 'desktop'];
-
-/** From the best ending to the worst: a scene counts as the worse of its two screens. */
+/** From the best ending to the worst: a scene counts as the worst of its drawings. */
 const FROM_BEST: SceneOutcome[] = ['captured', 'never-settled', 'never-reached', 'failed'];
+
+/** One picture to make of a scene: its screen, and what of its look is not the default one. */
+type Drawing = { target: WebTarget; look: WebLook };
 
 type SceneRun = { record: WebRecord; kept: boolean; pngError?: string };
 
@@ -71,16 +79,32 @@ export async function captureWeb(web: WebPackage, passedOptions: CaptureOptions)
     });
   }
 
+  const drawings = await drawingsOfTheConfig(passedOptions);
   try {
-    if (sceneId) await captureOne(web, sceneId, passedOptions);
-    else await captureAll(web, passedOptions);
+    if (sceneId) await captureOne(web, sceneId, drawings, passedOptions);
+    else await captureAll(web, drawings, passedOptions);
   } finally {
     await web.closeBrowser();
   }
 }
 
-async function captureOne(web: WebPackage, sceneId: string, passedOptions: CaptureOptions) {
-  const runs = await runBothScreens(web, sceneId, passedOptions);
+/** One for each web device of the config. `--json` prints JSON alone, so there nothing is said. */
+async function drawingsOfTheConfig(passedOptions: CaptureOptions): Promise<Drawing[]> {
+  const { result: devices, release } = await readHoldingSegments(async () => readWebDevices());
+  if (!passedOptions[JSON_OPTION]) release();
+  return devices.map((device) => ({
+    target: WEB_DEVICE_TARGETS[device.id],
+    look: ownLookOf(device),
+  }));
+}
+
+async function captureOne(
+  web: WebPackage,
+  sceneId: string,
+  drawings: Drawing[],
+  passedOptions: CaptureOptions
+) {
+  const runs = await runEveryDrawing(web, sceneId, drawings, passedOptions);
 
   if (passedOptions[JSON_OPTION]) {
     printJson(runs);
@@ -99,7 +123,7 @@ async function captureOne(web: WebPackage, sceneId: string, passedOptions: Captu
   }
 }
 
-async function captureAll(web: WebPackage, passedOptions: CaptureOptions) {
+async function captureAll(web: WebPackage, drawings: Drawing[], passedOptions: CaptureOptions) {
   const ids = await sceneIds(web);
   const asJson = passedOptions[JSON_OPTION] === true;
   if (ids.length === 0 && !asJson) {
@@ -114,7 +138,7 @@ async function captureAll(web: WebPackage, passedOptions: CaptureOptions) {
     failed: 0,
   };
   for (const sceneId of ids) {
-    const runs = await runBothScreens(web, sceneId, {
+    const runs = await runEveryDrawing(web, sceneId, drawings, {
       ...passedOptions,
       [PNG_OPTION]: undefined,
     });
@@ -149,7 +173,7 @@ function lacksAskedOutput({ record, pngError }: SceneRun): boolean {
   return pngError !== undefined || record.textTreeProblem !== undefined;
 }
 
-/** One entry for each screen of a scene. Its whole file is kept with the capture, too long to print. */
+/** One entry for each drawing of a scene. Its whole file is kept with the capture, too long to print. */
 function printJson(runs: SceneRun[]): void {
   const scenes = runs.map(({ record: { fileText, ...record }, pngError }) => ({
     sceneId: record.sceneId,
@@ -164,23 +188,24 @@ function outcomeOfScene(runs: SceneRun[]): SceneOutcome {
   return FROM_BEST[Math.max(...ranks)];
 }
 
-/** Draw the scene on each screen, one after the other, and print each as it ends. */
-async function runBothScreens(
+/** Make the scene's drawings one after the other, and print each as it ends. */
+async function runEveryDrawing(
   web: WebPackage,
   sceneId: string,
+  drawings: Drawing[],
   passedOptions: CaptureOptions
 ): Promise<SceneRun[]> {
   const runs: SceneRun[] = [];
-  for (const target of TARGETS) {
+  for (const drawing of drawings) {
     const png = passedOptions[PNG_OPTION];
     const area = passedOptions[AREA_OPTION];
     const asksTree = passedOptions[TREE_OPTION] || area !== undefined;
-    const run = await runWebScene(web, sceneId, target, {
-      pngPath: png && pngPathOf(png, target),
+    const run = await runWebScene(web, sceneId, drawing, {
+      pngPath: png && pngPathOf(png, drawing),
       textTree: asksTree ? { area } : undefined,
     });
     runs.push(run);
-    // What stops a scene before any screen is drawn is the same on both: it is said once.
+    // What stops a scene before anything is drawn is the same for all: it is said once.
     const isSaidOnce = run.record.kind === 'no-such-scene' || run.record.kind === 'no-browser';
     if (!passedOptions[JSON_OPTION]) {
       printScene(run.record, { isSaidOnce, pngError: run.pngError });
@@ -190,11 +215,15 @@ async function runBothScreens(
   return runs;
 }
 
-/** `--png out.png` is the desktop picture; the mobile one goes beside it, to `out.mobile.png`. */
-function pngPathOf(png: string, target: WebTarget): string {
-  if (target === 'desktop') return png;
+/**
+ * `--png out.png` is the desktop picture in the default look; the others go beside it, each under
+ * what it differs in: `out.mobile.png`, `out.dark.png`, `out.mobile.dark.pl_PL.png`.
+ */
+function pngPathOf(png: string, { target, look }: Drawing): string {
+  const parts = [...(target === 'desktop' ? [] : [target]), ...Object.values(look)];
+  if (parts.length === 0) return png;
   const { dir, ext, name } = path.parse(png);
-  return path.join(dir, `${name}.${target}${ext}`);
+  return path.join(dir, `${[name, ...parts].join('.')}${ext}`);
 }
 
 async function sceneIds(web: WebPackage): Promise<string[]> {
@@ -205,14 +234,14 @@ async function sceneIds(web: WebPackage): Promise<string[]> {
   }
 }
 
-/** Capture a scene on one screen; keep its record, its device and its picture or last frame. */
+/** Make one drawing of a scene; keep its record, its device and its picture or last frame. */
 function runWebScene(
   web: WebPackage,
   sceneId: string,
-  target: WebTarget,
+  { target, look }: Drawing,
   { pngPath, textTree }: { pngPath?: string; textTree?: { area?: string } }
 ): Promise<SceneRun> {
-  const keptFolder = openCapture(sceneId, target);
+  const keptFolder = openCapture(sceneId, [target, ...Object.values(look)].join('_'));
   return guardCapture(keptFolder, async () => {
     // The package writes one file: the frame a stopped scene ended on, renamed when it is a picture.
     const scratch = keptFolder ? undefined : makeScratchFolder();
@@ -226,8 +255,10 @@ function runWebScene(
         sceneId,
         pngPath: shot,
         target,
+        ...look,
         textTree,
       });
+      refuseAnotherLook(look, answer.device);
       if (answer.kind === 'scene') {
         if (pngPath) {
           try {
@@ -254,10 +285,23 @@ function runWebScene(
       web: true,
       sceneId,
       target,
+      ...look,
       ...(savedPng && { png: savedPng }),
     };
     const kept = await keepRecord(keptFolder, record, async () => device);
     return { record, kept, pngError };
+  });
+}
+
+/** An older `@sherlo/web` draws the default look, whichever it is asked for. */
+function refuseAnotherLook(asked: WebLook, drawnOn: WebDevice | undefined): void {
+  if (!drawnOn || (drawnOn.theme === asked.theme && drawnOn.locale === asked.locale)) return;
+
+  throwError({
+    message:
+      'This project has a `@sherlo/web` too old to draw a scene in another theme or locale. ' +
+      'Update it:\n' +
+      `  \`${WEB_PACKAGE_INSTALL_LINE}\``,
   });
 }
 
@@ -275,7 +319,7 @@ function printScene(
     kind: 'scene-run-line',
     line: {
       sceneId: record.sceneId,
-      ...(!isSaidOnce && { target: record.target }),
+      ...(!isSaidOnce && { drawing: [record.target!, ...Object.values(ownLookOf(record))] }),
       ending: endingOf(record),
       changing: stillMovingIn(record),
       web: true,

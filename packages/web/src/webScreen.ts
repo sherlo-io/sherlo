@@ -1,7 +1,7 @@
 // The browser of a local capture, and the device its pictures are of.
 import { createRequire } from 'node:module';
 import { type Browser, chromium } from 'playwright-core';
-import { WEB_DEVICES, type WebTarget } from './drawWebScene.js';
+import { WEB_DEVICES, type WebTarget, type WebTheme } from './drawWebScene.js';
 
 export type WebDevice = {
   browser: 'chromium';
@@ -9,6 +9,10 @@ export type WebDevice = {
   screenWidth: number;
   screenHeight: number;
   scale: number;
+  /** Light when missing. */
+  theme?: WebTheme;
+  /** Like "pl_PL"; "en_US" when missing. */
+  locale?: string;
 };
 
 const { version } = createRequire(import.meta.url)('playwright-core/package.json');
@@ -43,7 +47,11 @@ export function launchBrowser(): Promise<Browser> {
   return launched;
 }
 
-export const deviceOf = (browser: Browser, target: WebTarget = 'desktop'): WebDevice => {
+export const deviceOf = (
+  browser: Browser,
+  target: WebTarget = 'desktop',
+  { theme, locale }: Pick<WebDevice, 'theme' | 'locale'> = {}
+): WebDevice => {
   const { viewport, deviceScaleFactor } = WEB_DEVICES[target];
   return {
     browser: 'chromium',
@@ -51,6 +59,8 @@ export const deviceOf = (browser: Browser, target: WebTarget = 'desktop'): WebDe
     screenWidth: viewport.width,
     screenHeight: viewport.height,
     scale: deviceScaleFactor,
+    ...(theme && { theme }),
+    ...(locale && { locale }),
   };
 };
 

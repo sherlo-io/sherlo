@@ -291,7 +291,12 @@ export type DiffScopeNumbers = {
 };
 
 /** One platform's entry in the answer's `build.diffScopeInfo.platforms`. */
-export type PlatformDiffScope = DiffScopeNumbers & { reason?: string };
+export type PlatformDiffScope = DiffScopeNumbers & {
+  reason?: string;
+  isFullCapture?: boolean;
+  /** The story files a partial capture takes; for web, the scene files. */
+  capturedStoryFilePaths?: string[] | null;
+};
 
 /** What `sherlo feedback` sends beside the report. Never a token, a saved login or an environment value. */
 export type FeedbackContext = {

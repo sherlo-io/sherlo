@@ -21,10 +21,11 @@ const devices = {
 };
 
 export const listScenes = async () => SCENE_IDS.map((id) => ({ id }));
-export const captureScene = async ({ sceneId, pngPath, target, textTree }) => {
+export const captureScene = async ({ sceneId, pngPath, target, theme, locale, textTree }) => {
   if (!SCENE_IDS.includes(sceneId)) return { kind: 'no-such-scene', message: 'No scene has the id' };
-  const device = devices[target];
-  fs.writeFileSync(pngPath, sceneId + ' ' + target);
+  const look = { ...(theme && { theme }), ...(locale && { locale }) };
+  const device = { ...devices[target], ...look };
+  fs.writeFileSync(pngPath, [sceneId, target, ...Object.values(look)].join(' '));
   if (sceneId === 'cart--narrow' && target === 'mobile') {
     return { kind: 'never-reached', message: 'text "Pay" never showed', device };
   }
@@ -59,15 +60,19 @@ afterEach(async () => {
   await world.close();
 });
 
-function webProject(sceneIds = ['cart--full', 'cart--broken']): string {
+function webProject(
+  sceneIds = ['cart--full', 'cart--broken'],
+  devices?: object[],
+  pretendPackage = PRETEND_PACKAGE
+): string {
   return world.project({
     'package.json': { dependencies: { '@sherlo/web': '*' } },
-    'sherlo.config.json': { projectId: 'k3j9x2ab/4' },
+    'sherlo.config.json': { projectId: 'k3j9x2ab/4', devices },
     'node_modules/@sherlo/web/package.json': JSON.stringify({
       type: 'module',
       exports: { '.': { default: './index.js' } },
     }),
-    'node_modules/@sherlo/web/index.js': `const SCENE_IDS = ${JSON.stringify(sceneIds)};${PRETEND_PACKAGE}`,
+    'node_modules/@sherlo/web/index.js': `const SCENE_IDS = ${JSON.stringify(sceneIds)};${pretendPackage}`,
   });
 }
 
@@ -237,6 +242,95 @@ describe('sherlo capture on a web project', () => {
         )
       )
     );
+  });
+
+  it('draws a scene in each look of the config, each picture and capture its own', async () => {
+    const root = webProject(
+      ['cart--full'],
+      [
+        { id: 'web.desktop' },
+        { id: 'web.desktop', theme: 'dark' },
+        { id: 'web.mobile', theme: 'dark', locale: 'pl_PL' },
+        { id: 'iphone.15.pro', osVersion: '17' },
+      ]
+    );
+    flag(true);
+
+    const run = await world.run(() => capture({ scene: 'cart--full', png: 'out.png' }));
+
+    expect(run.exitCode).toBe(0);
+    expect(run.output.split('in a browser: iphone.15.pro')).toHaveLength(2);
+    expect(run.output).toContain('cart--full (desktop) captured');
+    expect(run.output).toContain('cart--full (desktop, dark) captured');
+    expect(run.output).toContain('cart--full (mobile, dark, pl_PL) captured');
+    const saved = (name: string) => fs.readFileSync(path.join(root, name), 'utf8');
+    expect(saved('out.png')).toBe('cart--full desktop');
+    expect(saved('out.dark.png')).toBe('cart--full desktop dark');
+    expect(saved('out.mobile.dark.pl_PL.png')).toBe('cart--full mobile dark pl_PL');
+    const folders = fs.readdirSync(path.join(root, '.sherlo/captures'));
+    expect(folders.map((name) => name.split('_cart--full_')[1]).sort()).toEqual([
+      'desktop',
+      'desktop_dark',
+      'mobile_dark_pl_PL',
+    ]);
+  });
+
+  it('makes no bare picture name when no desktop is in the default look', async () => {
+    const root = webProject(['cart--full'], [{ id: 'web.desktop', theme: 'dark' }]);
+    flag(true);
+
+    await world.run(() => capture({ scene: 'cart--full', png: 'out.png' }));
+
+    expect(fs.existsSync(path.join(root, 'out.dark.png'))).toBe(true);
+    expect(fs.existsSync(path.join(root, 'out.png'))).toBe(false);
+  });
+
+  it('prints JSON alone, and the report compares a look only with itself', async () => {
+    const root = webProject(
+      ['cart--full'],
+      [{ id: 'web.desktop' }, { id: 'web.desktop', theme: 'dark' }, { id: 'iphone.15.pro' }]
+    );
+    flag(true);
+
+    const run = await world.run(() => capture({ scene: 'cart--full', json: true }));
+
+    expect(JSON.parse(run.output).scenes).toMatchObject([
+      { record: { target: 'desktop' } },
+      { record: { target: 'desktop', theme: 'dark' } },
+    ]);
+    const report = await world.run(() => open({ json: true }));
+    const listed = JSON.parse(report.output).captures;
+    expect(listed).toHaveLength(2);
+    // The two pictures differ, so one compared with the other look would read as changed.
+    expect(listed.filter((kept: object) => 'previousPicture' in kept)).toEqual([]);
+    expect(fs.readdirSync(path.join(root, '.sherlo/captures'))).toHaveLength(2);
+  });
+
+  it('keeps no picture of a look that an older package of the project did not draw', async () => {
+    const root = webProject(
+      ['cart--full'],
+      [{ id: 'web.desktop' }, { id: 'web.desktop', theme: 'dark' }],
+      PRETEND_PACKAGE.replace(/const look = .*/, 'const look = {};')
+    );
+    flag(true);
+
+    const run = await world.run(() => capture({ scene: 'cart--full', png: 'out.png' }));
+
+    expect(run.error?.message).toContain('too old to draw a scene in another theme or locale');
+    expect(run.error?.message).toContain('npm install --save-dev @sherlo/web@');
+    expect(fs.existsSync(path.join(root, 'out.png'))).toBe(true);
+    expect(fs.existsSync(path.join(root, 'out.dark.png'))).toBe(false);
+    expect(fs.readdirSync(path.join(root, '.sherlo/captures'))).toHaveLength(1);
+  });
+
+  it('refuses a locale that does not exist before any browser opens', async () => {
+    webProject(['cart--full'], [{ id: 'web.desktop', locale: 'xx_XX' }]);
+    flag(true);
+
+    const run = await world.run(() => capture({ scene: 'cart--full' }));
+
+    expect(`${run.output}${run.error}`).toContain('Unknown device locale "xx_XX" in config');
+    expect(run.output).not.toContain('captured');
   });
 
   it('ends on a block and says why when the picture cannot be saved', async () => {

@@ -5,16 +5,20 @@
 import type { StagedPresignedUploadUrl } from '@sherlo/api-types';
 import { SETUP_REQUEST_TIMEOUT_MS } from '../constants';
 import { authTokenFor, getEndpointUrl, postGraphql } from '../helpers';
+import type { WebTheme } from './webApp';
 
 // TEMPORARY SHAPES: replace both with the ones of the next packed @sherlo/api-types.
 export type StagedWebUploadUrls = {
   site: StagedPresignedUploadUrl;
   scenes: StagedPresignedUploadUrl;
+  manifest?: StagedPresignedUploadUrl | null;
 };
 export type WebBuildRunConfig = {
-  devices: { id: string; osVersion: string; osTheme: 'light'; osLocale: string }[];
+  devices: { id: string; osVersion: string; osTheme: WebTheme; osLocale: string }[];
   siteS3Key: string;
   scenesS3Key: string;
+  /** The module map, for Diff Scope; without it every scene is captured. */
+  manifestS3Key?: string;
 };
 
 const QUERY = `
@@ -37,6 +41,10 @@ const QUERY = `
             url
           }
           scenes {
+            s3Key
+            url
+          }
+          manifest {
             s3Key
             url
           }

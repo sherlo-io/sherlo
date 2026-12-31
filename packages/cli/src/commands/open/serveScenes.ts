@@ -18,9 +18,11 @@ import {
   emit,
   getCwd,
   localServer,
+  ownLookOf,
   type SceneStream,
   type StreamMessage,
   type StreamScene,
+  type WebLook,
   type WebPackage,
 } from '../../seams';
 import {
@@ -203,11 +205,15 @@ function listForPage(root: string, list: StreamScene[], runsOn: ServedScenes['ru
           ? [
               {
                 target: device.screenWidth < device.screenHeight ? 'mobile' : 'desktop',
+                ...ownLookOf(device),
                 url: picture,
               },
             ]
           : []
       );
+      // The live window takes the first picture of its size, and it is in the default look.
+      const looksApart = (look: WebLook) => Object.keys(ownLookOf(look)).length;
+      pictures.sort((a, b) => looksApart(a) - looksApart(b));
       return pictures.length > 0 ? { ...scene, pictures } : scene;
     }),
   };

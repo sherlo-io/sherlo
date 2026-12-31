@@ -1588,12 +1588,12 @@ export type StartedRun = {
       | 'web.desktop'
       | 'web.mobile';
     osVersion: string;
-    theme: 'dark' | 'light';
+    theme: 'light' | 'dark';
     locale: string;
     fontScale: string;
   }>;
   capture: Array<{
-    platform: 'android' | 'ios';
+    platform: 'android' | 'ios' | 'web';
     /** Every story is captured. Read FIRST: a full capture's story list is empty and means "all". */
     full: boolean;
     /** How many stories a partial capture takes. Ignored on a full capture. */
@@ -2036,6 +2036,9 @@ export type PlatformDiffScope = {
   /** Why the quick check failed, when it did. */
   quickCheckFault?: string;
   reason?: string;
+  isFullCapture?: boolean;
+  /** The story files a partial capture takes; for web, the scene files. */
+  capturedStoryFilePaths?: string[] | null;
 };
 
 /**

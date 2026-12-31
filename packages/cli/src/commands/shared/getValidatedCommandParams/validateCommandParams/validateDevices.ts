@@ -40,35 +40,7 @@ function validateDevices(config: InvalidatedConfig, where: DevicesSource = 'conf
       throwError(getError(where, { type: 'unsupportedOsVersion', id, osVersion }));
     }
 
-    if (!locale) {
-      throwError({
-        type: 'unexpected',
-        error: new Error('locale is undefined after normalization'),
-      });
-    }
-
-    const localeRegex = /^[a-z]{2}_[A-Z]{2}$/;
-    // ^ - start of the string
-    // [a-z]{2} - exactly two lowercase letters
-    // _ - an underscore
-    // [A-Z]{2} - exactly two uppercase letters
-    // $ - end of the string
-
-    if (!localeRegex.test(locale)) {
-      throwError(getError(where, { type: 'invalidlocale', locale }));
-    }
-
-    if (!theme) {
-      throwError({
-        type: 'unexpected',
-        error: new Error('theme is undefined after normalization'),
-      });
-    }
-
-    const deviceThemes: [DeviceTheme, DeviceTheme] = ['light', 'dark'];
-    if (!deviceThemes.includes(theme)) {
-      throwError(getError(where, { type: 'invalidtheme', theme }));
-    }
+    validateLook({ locale, theme }, where);
 
     if (!fontScale) {
       throwError({
@@ -111,6 +83,42 @@ function validateDevices(config: InvalidatedConfig, where: DevicesSource = 'conf
 
 export default validateDevices;
 
+/** The locale and the theme of one device, a phone or a browser screen. */
+export function validateLook(
+  { locale, theme }: { locale?: string; theme?: DeviceTheme },
+  where: DevicesSource
+): void {
+  if (!locale) {
+    throwError({
+      type: 'unexpected',
+      error: new Error('locale is undefined after normalization'),
+    });
+  }
+
+  const localeRegex = /^[a-z]{2}_[A-Z]{2}$/;
+  // ^ - start of the string
+  // [a-z]{2} - exactly two lowercase letters
+  // _ - an underscore
+  // [A-Z]{2} - exactly two uppercase letters
+  // $ - end of the string
+
+  if (!localeRegex.test(locale)) {
+    throwError(getError(where, { type: 'invalidlocale', locale }));
+  }
+
+  if (!theme) {
+    throwError({
+      type: 'unexpected',
+      error: new Error('theme is undefined after normalization'),
+    });
+  }
+
+  const deviceThemes: [DeviceTheme, DeviceTheme] = ['light', 'dark'];
+  if (!deviceThemes.includes(theme)) {
+    throwError(getError(where, { type: 'invalidtheme', theme }));
+  }
+}
+
 /* ========================================================================== */
 
 type DeviceError =
@@ -128,7 +136,7 @@ type DeviceError =
       deviceFontScaleLevels: string[];
     };
 
-function getError(where: DevicesSource, error: DeviceError) {
+export function getError(where: DevicesSource, error: DeviceError) {
   switch (error.type) {
     case 'missingDevices':
       return {
