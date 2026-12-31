@@ -1398,11 +1398,12 @@ export type BuildStatusAnswer = {
   }> | null;
   /**
    * Per platform the run was asked for, what it did with it. A platform it was not asked for is
-   * absent.
+   * `null`.
    */
   platforms?: {
-    android?: BuildStatusPlatform;
-    ios?: BuildStatusPlatform;
+    android?: BuildStatusPlatform | null;
+    ios?: BuildStatusPlatform | null;
+    web?: BuildStatusPlatform | null;
   } | null;
   /**
    * Per-story rows: what `sherlo view --metadata` prints as `stories[]`. `status` is spelled as
