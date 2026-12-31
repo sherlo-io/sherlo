@@ -20,7 +20,8 @@
  *              keychain when the member is set; the location is cleared (`simctl` cannot read an
  *              earlier one).
  *     Android  each runtime permission's earlier grant is read and set back (no other kind can be
- *              granted); an emulator's earlier location is read from `dumpsys location` and set back.
+ *              granted); an emulator's earlier location is read from `dumpsys location` and set back
+ *              (its starting place when no app has asked for one yet).
  */
 import fs from 'fs';
 import path from 'path';
@@ -34,6 +35,7 @@ import type { DeclaredPermissions } from './declaredPermissions';
 import { deviceState } from './deviceRunner';
 import type { SceneApp, SceneDevice } from './deviceStateTypes';
 import { androidPermissionStates, setIosNotifications } from './deviceStateSave';
+import { finishBeforePutBack, isPutBackUnderWay } from './putBackOrder';
 import type { StreamScene } from './webApp';
 
 /** The SDK's reader of scene files: a plain script that parses source, so it loads only when asked. */
@@ -157,8 +159,18 @@ export async function saveSceneDevice(
   return saved;
 }
 
-/** Set the scene's member, permissions and location; answers what the phone could not take, with why. */
-export async function applySceneDevice(
+/**
+ * Set the scene's member, permissions and location; answers what the phone could not take, with why.
+ * Once the phone is being put back, the settings not reached yet are left out.
+ */
+export function applySceneDevice(
+  target: { device: SceneDevice; app: SceneApp },
+  phone: PhoneToSet | undefined
+): Promise<PhoneNotApplied[]> {
+  return finishBeforePutBack(setThePhone(target, phone));
+}
+
+async function setThePhone(
   target: { device: SceneDevice; app: SceneApp },
   phone: PhoneToSet | undefined
 ): Promise<PhoneNotApplied[]> {
@@ -167,6 +179,7 @@ export async function applySceneDevice(
   const { run } = deviceState();
   const { device, app } = target;
   const attempt = async (setting: string, wanted: string, act: () => Promise<unknown>) => {
+    if (isPutBackUnderWay()) return;
     try {
       await act();
     } catch {
@@ -400,11 +413,19 @@ function geoFix(serial: string, at: { latitude: number; longitude: number }): Pr
   ]);
 }
 
-/** Where the emulator's phone is now, as `dumpsys location` last saw it; undefined when it says none. */
+/** Where every Android emulator stands until it is moved. */
+const EMULATOR_START = { latitude: 37.421998, longitude: -122.084 };
+
+/**
+ * Where the emulator's phone is now, as `dumpsys location` last saw it. A freshly started emulator
+ * says `last location=null` until an app asks where it is: it stands at its starting place.
+ * Undefined when the dump cannot be read.
+ */
 async function androidLocation(
   serial: string
 ): Promise<{ latitude: number; longitude: number } | undefined> {
   const dump = await deviceState().run('adb', ['-s', serial, 'shell', 'dumpsys', 'location']);
   const at = /Location\[\w+ (-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/.exec(dump);
-  return at ? { latitude: Number(at[1]), longitude: Number(at[2]) } : undefined;
+  if (at) return { latitude: Number(at[1]), longitude: Number(at[2]) };
+  return dump.includes('last location=null') ? EMULATOR_START : undefined;
 }

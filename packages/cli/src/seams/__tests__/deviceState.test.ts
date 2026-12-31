@@ -30,6 +30,7 @@ import {
   type SceneTarget,
   type DeviceTool,
 } from '..';
+import { launchBeforePutBack } from '../putBackOrder';
 
 vi.mock('child_process', async (load) =>
   (await import('../../__tests__/phoneTools')).withPhoneTools(load)
@@ -254,6 +255,36 @@ it('app data comes back when the developer stops `open` with Ctrl-C', async () =
   expect(process.listenerCount('SIGINT')).toBe(listeners);
 });
 
+it('Ctrl-C while the phone is being set up leaves nothing of the scene on it', async () => {
+  const field: PhoneToSet = {
+    permissions: { camera: 'denied' },
+    location: { latitude: 52.5, longitude: 13.4 },
+  };
+  phone('android', [
+    [
+      `pm revoke ${APP} android.permission.CAMERA`,
+      () => {
+        (process.emit as (event: string) => boolean)('SIGINT');
+        return '';
+      },
+    ],
+  ]);
+  const exit = vi.spyOn(process, 'exit').mockImplementation((() => undefined) as never);
+  await prepareCleanDevice(ANDROID.device, ANDROID.app, field);
+  await applySceneDevice(ANDROID, field);
+  const launch = vi.fn(async () => undefined);
+  void launchBeforePutBack(launch);
+  await vi.waitFor(() => expect(exit).toHaveBeenCalledWith(130));
+
+  // The location was still to be set when the developer stopped, and the app still to be launched.
+  expect(commands()).not.toContain(`${ADB} emu geo fix 13.4 52.5`);
+  expect(launch).not.toHaveBeenCalled();
+  expect(commands().filter((line) => line.includes('android.permission.CAMERA'))).toEqual([
+    `${ADB} shell pm revoke ${APP} android.permission.CAMERA`,
+    `${ADB} shell pm grant ${APP} android.permission.CAMERA`,
+  ]);
+});
+
 it('permissions and location are set and restored', async () => {
   const field = {
     permissions: { camera: 'denied', notifications: 'denied' },
@@ -284,6 +315,16 @@ it('permissions and location are set and restored', async () => {
   await restoreAndroid();
   expect(commands()).toContain(`${ADB} shell pm grant ${APP} android.permission.CAMERA`);
   expect(commands()).toContain(`${ADB} emu geo fix -70.25 40.5`);
+
+  // A freshly started emulator has no last location yet: it is put back to its starting place.
+  phone('android', [['dumpsys location', 'last location=null\n']]);
+  forgetCommands();
+  const location = { location: field.location };
+  const restoreFresh = await prepareCleanDevice(ANDROID.device, ANDROID.app, location);
+  expect(await applySceneDevice(ANDROID, location)).toEqual([]);
+  expect(commands()).toContain(`${ADB} emu geo fix 13.4 52.5`);
+  await restoreFresh();
+  expect(commands()).toContain(`${ADB} emu geo fix -122.084 37.421998`);
 
   // A location that cannot be read first could not be put back, so the phone is not moved.
   phone('android', [['dumpsys location', 'no location providers\n']]);
