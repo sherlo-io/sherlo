@@ -363,7 +363,11 @@ The picture is kept in `.sherlo/captures`. Open it and say, in one sentence, wha
 
 ## 6. Show the pictures and ask
 
-Run `npx sherlo open`. It opens a page with the pictures you captured, and only those. Tell the person what each picture shows and ask if it is the screen they wanted tested. Wait for the answer. If they say no, change the test and go back to step 4.
+Run `npx sherlo open`. It opens a page with the pictures you captured. Tell the person what each picture shows and ask if it is the screen they wanted tested. Wait for the answer. If they say no, change the test and go back to step 4.
+<!-- scenes -->
+
+When the person runs `npx sherlo open` in their own terminal, the page also lists every scene, and a click runs one live. From your shell it shows only captures: to show a scene live, run `npx sherlo open --scene <id>`. While a scene is open the app's data is cleared; stopping the command puts it back.
+<!-- /scenes -->
 
 ## 7. Push and hand over
 
@@ -439,7 +443,7 @@ When the person wants the app itself changed from what the reviewers wrote:
 <!-- /scenes web -->
 <!-- scenes -->
 
-Edits to the screen reload in place; after an edit to a mock or a scene, stop `open` and run it again.
+Edits to the screen reload in place; after an edit to a mock or a scene, stop `open` and run it again. On the page a person opened, they press Start again instead.
 <!-- /scenes -->
 <!-- web -->
 

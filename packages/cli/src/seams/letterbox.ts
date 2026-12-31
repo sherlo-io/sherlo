@@ -15,7 +15,7 @@
 import type { SceneEnding } from '../render';
 import { askTheBundlerLine, STABILIZATION_SETTINGS } from './bundlerLine';
 import type { NoTarget, SceneTarget } from './deviceState';
-import { captureLiveScene } from './liveScene';
+import { captureLiveScene, type NoApp } from './liveScene';
 import { sceneCameUp } from './localCaptures';
 
 /**
@@ -48,7 +48,7 @@ export type OpenStoryResult =
 /** What the letterbox answered about a scene the command asked it to boot fresh on and keep on screen. */
 export type OpenSceneResult =
   | { kind: 'no-bundler' }
-  | { kind: 'no-app' }
+  | NoApp
   | { kind: 'no-such-scene'; known: string[] }
   /** The app booted fresh and is on the scene, at this route (outermost screen first). */
   | { kind: 'scene-opened'; sceneId: string; route: string[] }
@@ -276,7 +276,7 @@ export function posedLetterbox(
         return { kind: 'no-bundler' };
       }
       if (posed === 'no-bundler') return { kind: 'no-bundler' };
-      if (posed === 'no-app') return { kind: 'no-app' };
+      if (posed === 'no-app') return { kind: 'no-app', why: 'never-said-hello' };
       if (!('scenes' in posed)) {
         refuse('openScene');
         return { kind: 'no-bundler' };

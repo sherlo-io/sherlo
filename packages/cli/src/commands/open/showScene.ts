@@ -1,0 +1,71 @@
+/**
+ * ONE SCENE ON A PHONE, step by step: find the phone, make it clean, boot the app on the scene.
+ * `open --scene` (./open) and a click on the page (./openPhone) take the same steps; the page has
+ * something to do between them, so each is a function of its own.
+ */
+import {
+  appIsInstalled,
+  deviceState,
+  isTarget,
+  letterbox,
+  prepareCleanDevice,
+  readLocalDevice,
+  type NoTarget,
+  type OpenSceneResult,
+  type SceneDevice,
+  type SceneTarget,
+} from '../../seams';
+import { deviceName, type OpenedScene } from '../../render';
+
+/** The phone a scene is to run on; one with no target has nothing to clean or launch. */
+export type ScenePhone = { target: SceneTarget | NoTarget; hasApp: boolean };
+
+export async function findPhone(): Promise<ScenePhone> {
+  const target = await deviceState().sceneTarget();
+  return { target, hasApp: isTarget(target) && (await appIsInstalled(target)) };
+}
+
+/**
+ * Save the phone and make it clean, and hand back what puts it back (which answers what it could
+ * not); none without the app.
+ */
+export async function cleanPhone({
+  target,
+  hasApp,
+}: ScenePhone): Promise<(() => Promise<string | undefined>) | undefined> {
+  return isTarget(target) && hasApp ? prepareCleanDevice(target.device, target.app) : undefined;
+}
+
+export async function bootOnScene(
+  { target, hasApp }: ScenePhone,
+  run: { sceneId: string; port: number }
+): Promise<OpenSceneResult> {
+  // An app that is not on the phone ends as no app attached.
+  if (isTarget(target) && !hasApp) return { kind: 'no-app', why: 'not-installed' };
+  return letterbox().openScene({ ...run, target });
+}
+
+/** What the screen shows for what the letterbox answered about a scene. */
+export function openedSceneEnding(
+  answer: OpenSceneResult,
+  run: { sceneId: string; port: number }
+): OpenedScene {
+  switch (answer.kind) {
+    case 'no-bundler':
+    case 'no-app':
+      return { kind: answer.kind, port: run.port };
+    case 'no-such-scene':
+      return { kind: 'no-such-scene', sceneId: run.sceneId, known: answer.known };
+    case 'scene-opened':
+      return { kind: 'opened-scene', sceneId: answer.sceneId, route: answer.route };
+    default:
+      return answer;
+  }
+}
+
+/** The phone's name for people; its udid or serial says nothing to them, so it is never shown. */
+export async function phoneName(device: SceneDevice): Promise<string> {
+  const local = await readLocalDevice(device);
+  const name = local && ('deviceId' in local ? deviceName(local.deviceId) : local.model);
+  return name ?? (device.platform === 'ios' ? 'your simulator' : 'your Android device');
+}
