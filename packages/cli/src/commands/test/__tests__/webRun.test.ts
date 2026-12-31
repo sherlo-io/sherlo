@@ -20,7 +20,7 @@ const WEB_PACKAGE_FILES = {
   },
   'node_modules/@sherlo/web/index.js': `export async function packScenes() {
   return {
-    scenesJson: '{"version":1,"scenes":[]}',
+    scenesJson: '{"version":2,"scenes":[]}',
     siteTarGz: Buffer.from('${SITE}', 'base64'),
     sceneNames: ['BuildReview/OneChangeWaiting'],
   };

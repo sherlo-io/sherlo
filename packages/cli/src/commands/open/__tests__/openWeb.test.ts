@@ -23,13 +23,13 @@ export const openLiveScene = async ({ cwd, sceneId, tell, signal }) => {
   if (sceneId === 'cart--gone') return { kind: 'no-such-scene', message: 'No scene cart--gone' };
 
   tell({ kind: 'gap', message: 'GET https://api.example.com/cart' });
-  tell({ kind: 'shown' });
+  tell({ kind: 'shown', warnings: ['2 views match text "Buy"'] });
   let closed = new Promise(() => {});
   if (sceneId === 'cart--stopped') setTimeout(() => process.emit('SIGINT'));
   else {
     closed = new Promise((resolve) => setTimeout(() => {
-      tell({ kind: 'shown' });
-      tell({ kind: 'problem', message: 'tap "Buy" found nothing' });
+      tell({ kind: 'shown', warnings: ['3 views match text "Buy"'] });
+      tell({ kind: 'problem', message: 'tap "Buy" found nothing', warnings: ['4 views match'] });
       resolve();
     }));
   }
@@ -76,9 +76,12 @@ describe('sherlo open --scene on a web project', () => {
     expect(run.exitCode).toBe(0);
     const said = [
       'is open in the browser at http://localhost:3000/cart',
+      '2 views match text "Buy"',
       'GET https://api.example.com/cart',
       'drawn again',
+      '3 views match text "Buy"',
       'tap "Buy" found nothing',
+      '4 views match',
     ].map((words) => run.output.indexOf(words));
     expect(said).not.toContain(-1);
     expect(said).toEqual([...said].sort((a, b) => a - b));

@@ -1,24 +1,25 @@
-// One `open` scene drawn on a phone or a desktop, with its network, signed-in person and clock
-// faked from outside the page. Exported as "@sherlo/web/draw": it takes playwright-core's types and
-// Node modules only, so it can be packed alone.
-import { readdirSync, statSync, type Stats } from 'node:fs';
+// One scene drawn on a phone or a desktop, with its network, signed-in person and clock faked from
+// outside the page. Exported as "@sherlo/web/draw": it takes playwright-core's types and Node
+// modules only, so it can be packed alone.
+import { readdirSync, readFileSync, statSync, type Stats } from 'node:fs';
 import { dirname, extname, join, resolve, sep } from 'node:path';
-import { setTimeout as delay } from 'node:timers/promises';
-import type { Browser, Page, Request, Route } from 'playwright-core';
-import { messageOf } from './givenParts.js';
-import { type Movement, pageScreen } from './pageScreen.js';
+import type { Browser } from 'playwright-core';
+import { applyWebMocks, type SiteFile } from '../mocking-engine/web.js';
+import { type Given, partsOf, playScene, type SceneEnding } from './builtIn/scenes/index.js';
+import { messageOf } from './builtIn/scenes/ready.js';
+import { hidesTyped } from './builtIn/scenes/typedText.js';
+import { letsRequestsOut, type PagePart, splitStorage, unpackPart } from './packedParts.js';
+import { addressBelow, elapsedMs, type Movement, pageScreen } from './pageScreen.js';
 import type { InspectorData } from './readTree.js';
-import type { ReadyRule, Step } from './scenes.js';
-import { playToPicture, withoutTyped } from './steps.js';
+import type { PlayStep, Ready } from './scenes.js';
 import { within } from './within.js';
 
 /** Where the site folder is served. */
 export const SITE_ORIGIN = 'https://site.test';
 /** The folder of the site that holds the pages scenes make themselves. */
 export const PAGES = '__sherlo';
-export const DEFAULT_NOW = '2026-01-15T12:00:00.000Z';
-/** All of one scene's steps together. */
-const SCENE_MS = 25_000;
+/** All of one scene together: more than its ready rule alone may take. */
+const SCENE_MS = 45_000;
 /** Left for a step to say what it waited for before the scene is cut off. */
 const GRACE_MS = 2_000;
 
@@ -49,27 +50,6 @@ export const BROWSER_SETTINGS = {
   serviceWorkers: 'block',
 } as const;
 
-export type StorageMock = {
-  kind: 'storage';
-  local: Record<string, string>;
-  session: Record<string, string>;
-  cookies: { name: string; value: string; path: string }[];
-};
-export type ClockMock = { kind: 'clock'; now: string };
-/** "exact" and "prefix" starting with "/" are addresses on the site. */
-export type UrlMatch = { exact: string } | { prefix: string } | { regex: string; flags: string };
-export type RequestMock = {
-  kind: 'request';
-  url: UrlMatch;
-  method?: string;
-  operationName?: string;
-  status: number;
-  headers: Record<string, string>;
-  bodyBase64: string;
-  delayMs: number;
-};
-export type WebMock = StorageMock | ClockMock | RequestMock;
-
 /** A scene as scenes.json holds it. */
 export type WebScene = {
   id: string;
@@ -77,27 +57,29 @@ export type WebScene = {
   name: string;
   /** A path on the site. */
   open: string;
-  mocks: WebMock[];
-  play: Step[];
-  ready: string | ReadyRule;
+  given: Given<PagePart>;
+  play: PlayStep[];
+  ready: Ready;
   /** The Figma frame with the design of the screen. */
   figmaUrl?: string;
 };
 
-export type SceneError = {
-  kind: 'unmocked-request' | 'play-failed' | 'never-ready' | 'page-failed';
-  message: string;
-};
+export type SceneError = { kind: Exclude<SceneEnding, 'drawn'>; message: string };
 
 export type DrawnScene = {
-  /** The viewport; of a failed scene, the frame it ended on. */
+  /** The viewport, or the whole page of a scene at an address; of a failed scene, its last frame. */
   png: Buffer;
   error?: SceneError;
   words?: string[];
   /** Of the picture; none of a failed scene, or when it could not be read in time. */
   inspectorData?: InspectorData;
   pageErrors: string[];
+  /** What to mend in a scene that was drawn all the same, one sentence each. */
+  warnings: string[];
 } & Movement;
+
+/** The site a scene's page is on: a folder, or the address of a server that runs. */
+export type Site = { siteDir: string } | { address: string };
 
 /** None for every path that cannot be looked at: a page may ask for any, a null byte included. */
 function statOf(path: string): Stats | undefined {
@@ -140,103 +122,46 @@ export function siteFile(
   return page ? join(folder, page) : fallback;
 }
 
-/** The GraphQL operation a request names, in its JSON body or its query. */
-function operationOf(request: Request): string | undefined {
-  try {
-    const body = request.postData();
-    if (body) return JSON.parse(body).operationName;
-  } catch {
-    return undefined;
+/** A page a scene wrote itself, as the text it is: the browser is not to guess how to read it. */
+export const ownPage = (body: string): SiteFile => ({
+  body,
+  contentType: 'text/html; charset=utf-8',
+});
+
+function answerOf(siteDir: string, pathname: string, navigation: boolean): SiteFile | undefined {
+  const path = siteFile(siteDir, pathname, navigation);
+  if (path === undefined) return undefined;
+  return pathname.startsWith(`/${PAGES}/`) ? ownPage(readFileSync(path, 'utf8')) : { path };
+}
+
+/** What a proxy is told to leave alone: a host written without its port means every port. */
+export function hostAndPort(address: string | URL): string {
+  const { protocol, hostname, port } = new URL(address);
+  return `${hostname}:${port || (/^(https|wss):$/.test(protocol) ? 443 : 80)}`;
+}
+
+/** Where the scene's page is, and what serves it. */
+function placeOf(site: Site, open: string) {
+  if ('siteDir' in site) {
+    return {
+      origin: SITE_ORIGIN,
+      address: `${SITE_ORIGIN}${open}`,
+      base: `${SITE_ORIGIN}/`,
+      fullPage: false,
+      siteFile: (path: string, navigation: boolean) => answerOf(site.siteDir, path, navigation),
+    };
   }
-  return new URL(request.url()).searchParams.get('operationName') ?? undefined;
-}
-
-export function matches(
-  { url, method, operationName }: RequestMock,
-  request: Request,
-  /** What an address starting with "/" is on. */
-  origin: string = SITE_ORIGIN
-): boolean {
-  if (method && method.toUpperCase() !== request.method()) return false;
-  if (operationName && operationName !== operationOf(request)) return false;
-  const asked = request.url();
-  if ('regex' in url) return new RegExp(url.regex, url.flags).test(asked);
-  const full = (address: string): string =>
-    address.startsWith('/') ? `${origin}${address}` : address;
-  return 'prefix' in url
-    ? asked.startsWith(full(url.prefix))
-    : asked === new URL(url.exact, origin).href;
-}
-
-/** An aborted `signal` ends a delayed answer unsent, and its timer with it. */
-export async function answer(route: Route, mock: RequestMock, signal?: AbortSignal): Promise<void> {
-  if (mock.delayMs) await delay(mock.delayMs, undefined, { signal });
-  const { origin } = route.request().headers();
-  await route.fulfill({
-    status: mock.status,
-    headers: {
-      ...mock.headers,
-      ...(origin && {
-        'access-control-allow-origin': origin,
-        'access-control-allow-credentials': 'true',
-      }),
-    },
-    body: Buffer.from(mock.bodyBase64, 'base64'),
-  });
-}
-
-export function unmockedMessage(request: Request): string {
-  const operation = operationOf(request);
-  const { href } = new URL(request.url());
-  return `no mock answers ${request.method()} ${href}${operation ? ` (operationName ${operation})` : ''}`;
-}
-
-/** Whether a request is this page's, not another tab's. */
-export function isOwnRequest(request: Request, page: Page): boolean {
-  // A new tab's first request has no frame to ask.
-  try {
-    return request.frame().page() === page;
-  } catch {
-    return false;
-  }
-}
-
-/** Runs in the page before its own scripts, so it is whole in itself. */
-export function preparePage({
-  origin,
-  storage,
-  opening,
-}: {
-  origin: string;
-  storage: Pick<StorageMock, 'local' | 'session'>;
-  /** Of a scene held open: names this opening of it. A new one starts from the scene's storage. */
-  opening?: string;
-}): void {
-  let seed = 1;
-  // mulberry32
-  Math.random = () => {
-    let t = (seed += 0x6d2b79f5);
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  const { origin } = new URL(site.address);
+  return {
+    origin,
+    address: open === '/' ? site.address : addressBelow(site.address, open),
+    base: site.address,
+    fullPage: true,
+    siteFile: () => undefined,
+    live: { devServerOrigin: origin },
+    // The last rule wins, so the address comes last.
+    bypass: `<-loopback>,${hostAndPort(site.address)}`,
   };
-  delete (window as any).RTCPeerConnection;
-  delete (window as any).webkitRTCPeerConnection;
-  window.open = () => null;
-  if (location.origin !== origin) return;
-  const mark = opening ?? '1';
-  // A page that clears its storage keeps the mark, or its next load would pass for a new opening.
-  const clear = Storage.prototype.clear;
-  Storage.prototype.clear = function () {
-    clear.call(this);
-    if (this === sessionStorage) sessionStorage.setItem('__sherlo', mark);
-  };
-  // Once an opening, so a page loaded again keeps what it has itself changed since.
-  if (sessionStorage.getItem('__sherlo') === mark) return;
-  if (opening) localStorage.clear();
-  sessionStorage.clear();
-  for (const [key, value] of Object.entries(storage.local)) localStorage.setItem(key, value);
-  for (const [key, value] of Object.entries(storage.session)) sessionStorage.setItem(key, value);
 }
 
 /** The picture of a page that no longer gives one. */
@@ -252,97 +177,97 @@ async function blankPicture(browser: Browser, target: WebTarget): Promise<Buffer
 /** Draws a scene in a context of its own. A fault of the scene is told, never thrown. */
 export async function drawWebScene(
   browser: Browser,
-  { siteDir, scene, target }: { siteDir: string; scene: WebScene; target: WebTarget }
+  {
+    scene,
+    target,
+    passthroughAllowed = false,
+    ...site
+  }: {
+    scene: WebScene;
+    target: WebTarget;
+    /** Whether a scene that asks for it may reach the real network. Never in a cloud run. */
+    passthroughAllowed?: boolean;
+  } & Site
 ): Promise<DrawnScene> {
+  const parts = partsOf(scene.given).map(unpackPart);
+  const { declarations, storage } = splitStorage(parts);
+  const {
+    origin,
+    address,
+    base,
+    fullPage,
+    siteFile: fileOf,
+    live,
+    bypass,
+  } = placeOf(site, scene.open);
+  const letOut = passthroughAllowed && parts.some(letsRequestsOut);
   const context = await browser.newContext({
     ...WEB_DEVICES[target],
     ...BROWSER_SETTINGS,
     acceptDownloads: false,
     // Routes do not see everything a page sends (a worker's WebSocket, WebTransport): whatever they
     // miss goes to a proxy that is not there. Playwright sends loopback addresses through it too.
-    proxy: { server: 'http://127.0.0.1:1' },
+    ...(!letOut && { proxy: { server: 'http://127.0.0.1:1', bypass } }),
   });
   try {
-    const storages = scene.mocks.filter((mock) => mock.kind === 'storage');
-    const requests = scene.mocks.filter((mock) => mock.kind === 'request');
-    const clock = scene.mocks.find((mock) => mock.kind === 'clock');
-    await context.clock.setFixedTime(new Date(clock?.now ?? DEFAULT_NOW));
-    await context.addInitScript(preparePage, {
-      origin: SITE_ORIGIN,
-      storage: {
-        local: Object.assign({}, ...storages.map((mock) => mock.local)),
-        session: Object.assign({}, ...storages.map((mock) => mock.session)),
-      },
-    });
-    const cookies = storages.flatMap((mock) => mock.cookies);
-    if (cookies.length > 0) {
-      const domain = new URL(SITE_ORIGIN).hostname;
-      await context.addCookies(cookies.map((cookie) => ({ ...cookie, domain })));
-    }
-
     const page = await context.newPage();
-    context.on('page', (other) => void other.close().catch(() => {}));
-    await context.routeWebSocket(/.*/, (socket) => void socket.close());
-
-    let unmocked: string | undefined;
-    await context.route('**/*', async (route) => {
-      const request = route.request();
-      // The context can close while an answer is on its way.
-      const gone = () => {};
-      if (!isOwnRequest(request, page)) return route.abort().catch(gone);
-      const mock = requests.find((each) => matches(each, request));
-      if (mock) return answer(route, mock).catch(gone);
-      const url = new URL(request.url());
-      if (url.origin === SITE_ORIGIN && ['GET', 'HEAD'].includes(request.method())) {
-        const path = siteFile(siteDir, url.pathname, request.isNavigationRequest());
-        // A scene's own page is text we wrote ourselves: the browser is not to guess how.
-        const contentType = url.pathname.startsWith(`/${PAGES}/`)
-          ? 'text/html; charset=utf-8'
-          : undefined;
-        if (path) return route.fulfill({ path, contentType }).catch(gone);
-      }
-      if (url.pathname === '/favicon.ico') return route.fulfill({ status: 404 }).catch(gone);
-      unmocked ??= unmockedMessage(request);
-      return route.abort().catch(gone);
-    });
-
-    const screen = pageScreen(context, () => page, {
-      address: `${SITE_ORIGIN}${scene.open}`,
-      base: `${SITE_ORIGIN}/`,
-      fullPage: false,
-      check: () => {
-        if (unmocked) throw new Error(unmocked);
+    // The casts: set in callbacks only, these two would count as never set.
+    let unmocked = undefined as string | undefined;
+    const mocks = await applyWebMocks(context, () => declarations, {
+      siteOrigin: () => origin,
+      siteFile: fileOf,
+      onUnmocked: ({ message }) => {
+        unmocked ??= message;
       },
+      storage: () => storage,
+      passthroughAllowed,
+      live,
+    });
+    const screen = pageScreen(context, () => page, {
+      address,
+      base,
+      fullPage,
+      mocks: () => mocks,
+      unmocked: () => unmocked,
     });
 
-    const pageErrors = () => screen.pageErrors.map((each) => withoutTyped(each, scene.play));
+    const hide = hidesTyped(scene.play);
+    const warnings: string[] = [];
+    /** What a throw means at this point of the scene. */
     let kind: SceneError['kind'] = 'page-failed';
-    try {
-      const endBy = Date.now() + SCENE_MS;
-      const { picture, ...read } = await within(
-        SCENE_MS + GRACE_MS,
-        (async () => {
-          await screen.load();
-          return playToPicture(
-            screen,
-            scene,
-            (phase) => {
-              kind = phase === 'play' ? 'play-failed' : 'never-ready';
-            },
-            endBy
-          );
-        })(),
-        `the scene took over ${SCENE_MS} ms`
-      );
-      return { png: picture, ...read, pageErrors: pageErrors() };
-    } catch (thrown) {
-      const error: SceneError = unmocked
-        ? { kind: 'unmocked-request', message: unmocked }
-        : { kind, message: withoutTyped(messageOf(thrown), scene.play) };
-      const png = await screen.picture().catch(() => blankPicture(browser, target));
-      const words = await screen.words().catch(() => undefined);
-      return { png, error, words, pageErrors: pageErrors() };
+    let error = undefined as SceneError | undefined;
+    const drawn = async () => {
+      const endBy = elapsedMs() + SCENE_MS;
+      await screen.load();
+      kind = 'never-ready';
+      const played = await playScene(screen, scene, { endBy });
+      warnings.push(...played.warnings);
+      if (played.ending !== 'drawn') {
+        error = { kind: played.ending, message: played.line! };
+        return undefined;
+      }
+      return screen.capture(endBy);
+    };
+    const captured = await within(
+      SCENE_MS + GRACE_MS,
+      drawn(),
+      `the scene took over ${SCENE_MS} ms`
+    ).catch((thrown) => {
+      error ??= { kind, message: hide(messageOf(thrown)) };
+    });
+    // One made while the picture was taken counts too, and it says more than what it led to.
+    if (unmocked !== undefined && error?.kind !== 'unmocked-request') {
+      error = { kind: 'unmocked-request', message: hide(unmocked) };
     }
+
+    const told = { pageErrors: screen.pageErrors.map(hide), warnings };
+    if (captured && !error) {
+      const { picture, ...read } = captured;
+      return { png: picture, ...read, ...told };
+    }
+    const png = await screen.picture().catch(() => blankPicture(browser, target));
+    const words = await screen.words().catch(() => undefined);
+    return { png, error, words, ...told };
   } finally {
     await within(5_000, context.close(), 'the page does not close').catch(() => {});
   }

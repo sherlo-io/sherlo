@@ -30,9 +30,8 @@ beforeAll(async () => {
   await writeFile(join(siteDir, 'asking.html'), `${MOVING}<script>fetch('/api/items')</script>`);
   browser = await chromium.launch();
   // Twenty times as fast, so the seconds a moving screen is given pass soon.
-  const start = Date.now();
-  const startedAt = performance.now();
-  vi.spyOn(Date, 'now').mockImplementation(() => start + (performance.now() - startedAt) * 20);
+  const now = performance.now.bind(performance);
+  vi.spyOn(performance, 'now').mockImplementation(() => now() * 20);
 });
 
 afterAll(async () => {
@@ -44,7 +43,7 @@ afterAll(async () => {
 const draw = (scene: Pick<WebScene, 'open' | 'ready'>) =>
   drawWebScene(browser, {
     siteDir,
-    scene: { id: 'clock', name: 'Clock/Any', mocks: [], play: [], ...scene },
+    scene: { id: 'clock', name: 'Clock/Any', given: [], play: [], ...scene },
     target: 'desktop',
   });
 

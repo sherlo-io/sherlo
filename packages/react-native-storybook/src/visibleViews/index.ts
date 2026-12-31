@@ -4,10 +4,11 @@
  * (./storyReady) judges its text and label views here, so both mean the same by "shown".
  */
 import SherloModule from '../SherloModule';
+import { isMatch, nameOf } from '../builtIn/scenes';
+import type { TapTarget } from '../builtIn/scenes';
 import { currentAppFiber } from '../componentNames';
 import { isOnFocusedRoute } from '../reachedScreen';
 import type { InspectorDataNode, WalkedFiber } from '../sealedCore';
-import type { TapTarget } from '../scenes';
 import { hostViewsMatching, nativeTagOf, reachOf, safeAreaInsetsAbove } from '../tapReach';
 import type { Frame, Reach } from '../tapReach';
 
@@ -44,40 +45,13 @@ export async function visibleViews(matching: (fiber: WalkedFiber) => boolean): P
   return found.sort((a, b) => a.frame!.y - b.frame!.y || a.frame!.x - b.frame!.x);
 }
 
-/** Whether a view of `target` is drawn with its middle on screen: the frame rule a tap waits for. */
-export async function isDrawn(target: TapTarget): Promise<boolean> {
-  const drawn = await visibleViews((fiber) => isTarget(fiber, target));
-  return drawn.some((view) => view.reach !== 'offScreen');
-}
-
-/**
- * A text as the match reads it: trimmed, with the typed quote marks and the app's typographic ones
- * taken as the same (’ ‘ and ', “ ” and "), and every run of whitespace (spaces, tabs, line breaks,
- * the non-breaking space) read as one space. The whole string stays: no part of it is matched.
- */
-function textAsMatched(text: string): string {
-  return text
-    .trim()
-    .replace(/\s+/g, ' ')
-    .replace(/[‘’]/g, "'")
-    .replace(/[“”]/g, '"');
-}
-
+/** Whether `fiber` is a view `target` names, by the match every platform shares. */
 export function isTarget(fiber: WalkedFiber, target: TapTarget): boolean {
-  if (target.testID !== undefined) return fiber.memoizedProps?.testID === target.testID;
-  if (target.label !== undefined) return fiber.memoizedProps?.accessibilityLabel === target.label;
-  return (
-    fiber.type === 'RCTText' &&
-    target.text !== undefined &&
-    textAsMatched(textOf(fiber)) === textAsMatched(target.text)
-  );
-}
-
-/** A target as a step's words name it: `testID "Row"`, `text "Row"` or `label "Row"`. */
-export function nameOf(target: TapTarget): string {
-  if (target.testID !== undefined) return `testID "${target.testID}"`;
-  if (target.text !== undefined) return `text "${target.text}"`;
-  return `label "${target.label}"`;
+  return isMatch(target, (by) => {
+    if (by === 'testID') return fiber.memoizedProps?.testID;
+    if (by === 'label') return fiber.memoizedProps?.accessibilityLabel;
+    return fiber.type === 'RCTText' ? textOf(fiber) : undefined;
+  });
 }
 
 /** The text a host Text view shows: every string rendered under it, in order. */

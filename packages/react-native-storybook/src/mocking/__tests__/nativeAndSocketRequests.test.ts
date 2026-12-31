@@ -168,11 +168,18 @@ it('the rules go to the native side, GraphQL stays in JavaScript, a shipped app 
     rules: [
       // Last declared first: native code takes the first match, JavaScript the last.
       { url: { kind: 'regex', value: '\\/photos\\/\\d+$', ignoreCase: true }, status: 200 },
-      { url: { kind: 'prefix', value: 'https://pictures.example/' } },
-      { method: 'POST', url: { kind: 'exact', value: `${API}/save` }, status: 201 },
+      { url: { kind: 'regex' } },
+      { method: 'POST', url: { kind: 'regex' }, status: 201 },
     ],
   });
   const [text, picture, json] = phone.handed.at(-1)!.rules;
+  // The site of an address is matched in any case, its path as written.
+  const answers = (rule: typeof json, url: string) => new RegExp(rule.url.value).test(url);
+  expect(answers(picture, 'https://PICTURES.example/a.png')).toBe(true);
+  expect(answers(picture, 'https://pictures.example.org/a.png')).toBe(false);
+  expect(answers(json, `${API}/save`)).toBe(true);
+  expect(answers(json, `${API}/save/2`)).toBe(false);
+  expect(answers(json, `${API}/Save`)).toBe(false);
   expect(phone.handed.at(-1)!.rules).toHaveLength(3);
   expect(picture).toMatchObject({
     headers: { 'content-type': 'image/png' },

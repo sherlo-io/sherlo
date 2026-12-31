@@ -1,12 +1,11 @@
 /**
- * The touch and the link a play step is made of (see ./index for when each is used). Apart from the
- * player, so that the tests of the player every platform shares act on the phone with these too.
+ * The touch and the link a play step is made of (see ./index for when each is used). Apart from
+ * ./index, which plays on the screen (../phoneScreen) that uses these.
  */
 import { Linking } from 'react-native';
 import { logTheLine } from '../connection';
 import { unreachedReason } from '../nativeTouch';
 import type { WalkedFiber } from '../sealedCore';
-import type { OpenStep } from '../scenes';
 import SherloModule from '../SherloModule';
 import { nativeTagOf, publicInstanceOf, touchEvent } from '../tapReach';
 import type { Frame } from '../tapReach';
@@ -16,8 +15,6 @@ import type { Found } from '../visibleViews';
 const STEP_TIMEOUT_MS = 10_000;
 /** How long the finger rests on the view: past a Pressable's press-in delay, short of a long press. */
 export const PRESS_HOLD_MS = 150;
-/** How long the finger rests for a long-press: past a Pressable's 500 ms long-press delay. */
-export const LONG_PRESS_HOLD_MS = 800;
 /** How long a link has to reach the app's navigation (a `url` event is native code's, a tick later). */
 const LINK_SETTLE_MS = 300;
 
@@ -26,10 +23,7 @@ const LINK_SETTLE_MS = 300;
  * native code hands it back as a `url` event, and the navigation's linking routes it. Throws one
  * line when the system finds no app for the link (a scheme the app does not register).
  */
-export async function openLink(step: OpenStep): Promise<void> {
-  if (typeof step.open !== 'string' || !step.open.includes('://')) {
-    throw new Error(`"${step.open}" is not a link (expected scheme://path)`);
-  }
+export async function openLink(address: string): Promise<void> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const tooLate = new Promise<never>((_, reject) => {
     timer = setTimeout(
@@ -38,10 +32,10 @@ export async function openLink(step: OpenStep): Promise<void> {
     );
   });
   try {
-    await Promise.race([Linking.openURL(step.open), tooLate]);
+    await Promise.race([Linking.openURL(address), tooLate]);
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
-    throw new Error(`no app takes ${step.open}: ${reason}`);
+    throw new Error(`no app takes ${address}: ${reason}`);
   } finally {
     clearTimeout(timer);
   }

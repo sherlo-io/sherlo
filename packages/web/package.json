@@ -27,12 +27,13 @@
     "./package.json": "./package.json"
   },
   "files": [
-    "dist"
+    "dist",
+    "mocking-engine"
   ],
   "scripts": {
-    "build": "rm -rf dist && tsc",
+    "build": "node ../../scripts/laySharedCode.js web && rm -rf dist && tsc",
     "lint": "yarn run -T oxlint -c ../../.oxlintrc.json src && yarn run -T oxfmt --check 'src/**/*.ts'",
-    "test": "../../scripts/require-test-exec-optin.sh && vitest run"
+    "test": "../../scripts/require-test-exec-optin.sh && node ../../scripts/laySharedCode.js web && vitest run"
   },
   "dependencies": {
     "fast-glob": "^3.3.3",
@@ -41,9 +42,11 @@
     "tsx": "^4.20.0"
   },
   "devDependencies": {
+    "@sherlo-io/mocking": "0.4.0",
     "@sherlo-io/time-limits": "^1.4.0",
     "@types/node": "^16.11.7",
     "@types/pngjs": "^6.0.5",
+    "esbuild": "^0.25.0",
     "typescript": "7.0.2",
     "vitest": "^5.0.4"
   },

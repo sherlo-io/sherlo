@@ -17,6 +17,7 @@ var path = require('path');
 
 var mockingHelpers = require('@sherlo-io/mocking/bundler/helpers');
 
+var sharedScenes = require('./builtIn/scenes');
 var sourceFiles = require('./sourceFiles');
 
 // What the interpreter cannot work out: it carries no phone setting.
@@ -301,16 +302,6 @@ function holdsOpaque(value) {
   return false;
 }
 
-// Every part of a list with its nested lists flattened, in order.
-function flattened(value) {
-  if (Array.isArray(value)) {
-    return value.reduce(function (parts, item) {
-      return parts.concat(flattened(item));
-    }, []);
-  }
-  return [value];
-}
-
 /**
  * The phone settings of one scene, from its `given` list: each precondition's permissions, location
  * and member laid over the earlier ones, the later winning (per permission, for the location, for
@@ -327,7 +318,7 @@ function phoneSettingsOfGiven(givenNode, filePath, source, where) {
   var record = moduleAt(filePath, source);
   var settings = {};
   if (!record) return settings;
-  var parts = flattened(evaluate(givenNode, { module: record, locals: {} }, 0));
+  var parts = sharedScenes.partsOf(evaluate(givenNode, { module: record, locals: {} }, 0));
   parts.forEach(function (part) {
     if (!part || typeof part !== 'object' || part.opaque || part.node) return;
     ['device', 'member'].forEach(function (field) {

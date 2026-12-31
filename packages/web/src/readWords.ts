@@ -1,4 +1,6 @@
-// What is read from the page itself: the elements a target names, or the lines of the visible text.
+// What is read from the page itself: the elements a name matches, or the lines of the visible text.
+import type { ViewName } from './builtIn/scenes/names.js';
+import type { ReadyState } from './builtIn/scenes/screen.js';
 import type { Corner, PageWalk } from './pageWalk.js';
 
 /** One line of the screen's words, and where it is on the page. */
@@ -7,20 +9,25 @@ export interface Line {
   box: { x: number; y: number; width: number; height: number };
 }
 
-/** An element is named by one of the three; "lines" asks for the screen's words instead. */
-export type PageAsk = { testID?: string; text?: string; label?: string } | 'lines';
+/** The elements a name matches, whether each name shows, or the screen's words. */
+export type PageAsk = { view: ViewName } | { states: ViewName[] } | 'lines';
 
 /**
- * Runs inside the page (see `inPage`), so it uses nothing of this module. Both asks look through
- * open shadow roots and same-origin frames. For a target it gives the visible matches, the topmost
- * first, then the leftmost; of elements holding the same text only the innermost count.
+ * Runs inside the page (see `inPage`), so it uses nothing of this module. Every ask looks through
+ * open shadow roots and same-origin frames. For a view it gives the visible matches, the topmost
+ * first, then the leftmost; of elements holding the same text only the innermost count. For states
+ * it says of each name whether it is drawn, there but hidden, or absent.
  *
  * For "lines" it gives one line per nearest block element, in page order. An input counts by its
  * value, else its placeholder, a password never; a checkbox or a radio as "[x]", "[ ]" or "[-]".
  * The text of ::before and ::after counts, unless its CSS calls it decoration by an empty
  * alternative (`"x" / ""`).
  */
-export function readPage(walk: PageWalk, ask: PageAsk): HTMLElement[] | Line[] {
+export function readPage(
+  walk: PageWalk,
+  ask: PageAsk,
+  matched: (text: string) => string
+): HTMLElement[] | ReadyState[] | Line[] {
   const oneSpaced = (text: string): string => text.replace(/\s+/g, ' ').trim();
   const { styleOf, parentOf, boxedOf, isShown, isReachable, nodesIn, frameIn } = walk;
   const { pageCorner, placedAt } = walk;
@@ -49,20 +56,28 @@ export function readPage(walk: PageWalk, ask: PageAsk): HTMLElement[] | Line[] {
       }
     };
     collect(document.body, pageCorner);
-    const visible = all.filter(({ element }) => {
-      if (ask.testID !== undefined) {
-        if (element.dataset.testid !== ask.testID) return false;
-      } else {
-        const found = ask.text !== undefined ? element.innerText : nameOf(element);
-        if (typeof found !== 'string' || oneSpaced(found) !== oneSpaced(ask.text ?? ask.label!)) {
-          return false;
-        }
-      }
+    const named = ({ by, name }: ViewName): typeof all => {
+      if (by === 'testID') return all.filter(({ element }) => element.dataset.testid === name);
+      const wanted = matched(name);
+      return all.filter(({ element }) => {
+        const found = by === 'text' ? element.innerText : nameOf(element);
+        return typeof found === 'string' && matched(found) === wanted;
+      });
+    };
+    const isVisible = ({ element }: { element: HTMLElement }): boolean => {
       const box = element.getBoundingClientRect();
       return box.width > 0 && box.height > 0 && isShown(element) && isReachable(element, box);
-    });
+    };
+    if ('states' in ask) {
+      return ask.states.map((name) => {
+        const matches = named(name);
+        if (matches.some(isVisible)) return 'drawn';
+        return matches.length > 0 ? 'hidden' : 'absent';
+      });
+    }
+    const visible = named(ask.view).filter(isVisible);
     const around = new Set<Element>();
-    if (ask.text !== undefined) {
+    if (ask.view.by === 'text') {
       for (const { element } of visible) {
         for (let outer = parentOf(element); outer; outer = parentOf(outer)) around.add(outer);
       }

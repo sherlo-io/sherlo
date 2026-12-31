@@ -1,17 +1,18 @@
-// One scene, from its given parts or its mocks to the picture of its screen.
+// One scene, from what it is given to the picture of its screen.
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, parse } from 'node:path';
 import type { Browser } from 'playwright-core';
+import { partsOf, refuseSameIds, sceneIdOf, screenOfFile } from './builtIn/scenes/index.js';
+import { messageOf } from './builtIn/scenes/ready.js';
 import { drawWebScene, type WebTarget } from './drawWebScene.js';
-import { givenParts, messageOf, onSignal } from './givenParts.js';
-import { loadScenes, sceneId as idOf, scenesFiles } from './listScenes.js';
+import { givenParts, onSignal } from './givenParts.js';
+import { loadScenes, scenesFiles } from './listScenes.js';
+import { splitServers } from './packedParts.js';
 import { type FoundScene, stageScenes } from './packScenes.js';
-import type { Movement, Screen } from './pageScreen.js';
+import type { Movement } from './pageScreen.js';
 import type { InspectorData } from './readTree.js';
-import type { GivenPart, Scene } from './scenes.js';
-import { playToPicture, withoutTyped } from './steps.js';
-import { closeBrowser, deviceOf, launchBrowser, openScreen, type WebDevice } from './webScreen.js';
+import { closeBrowser, deviceOf, launchBrowser, type WebDevice } from './webScreen.js';
 import { within } from './within.js';
 
 const CLOSE_MS = 5_000;
@@ -22,6 +23,8 @@ export type WebCapture = {
   device?: WebDevice;
   words?: string[];
   pageErrors?: string[];
+  /** What to mend in a scene that was drawn all the same, one sentence each. */
+  warnings?: string[];
 } & Movement;
 
 type Outcome = { capture: WebCapture; picture?: Buffer; inspectorData?: InspectorData };
@@ -31,106 +34,95 @@ export async function findScene(
   cwd: string,
   sceneId: string,
   sources?: Set<string>
-): Promise<(FoundScene & { file: string }) | { message: string }> {
+): Promise<FoundScene | { message: string }> {
   let message = `No scene has the id "${sceneId}"`;
-  for (const scenesFile of await scenesFiles(cwd)) {
-    if (!sceneId.startsWith(`${scenesFile.idStart}--`)) continue;
+  const found: FoundScene[] = [];
+  for (const file of await scenesFiles(cwd)) {
+    if (!sceneId.startsWith(sceneIdOf(file, ''))) continue;
     try {
-      const found = Object.entries(await loadScenes(cwd, scenesFile.file, sources)).find(
-        ([name]) => idOf(scenesFile, name) === sceneId
-      );
-      if (found) {
-        const { file, screen } = scenesFile;
-        return { id: sceneId, file, screen, name: found[0], scene: found[1] };
+      for (const [name, scene] of Object.entries(await loadScenes(cwd, file, sources))) {
+        const id = sceneIdOf(file, name);
+        if (id === sceneId) found.push({ id, file, screen: screenOfFile(file), name, scene });
       }
     } catch (thrown) {
       message = messageOf(thrown);
     }
   }
-  return { message };
-}
-
-async function runGivenScene(
-  browser: Browser,
-  scene: Extract<Scene, { given: GivenPart | GivenPart[] }>
-): Promise<Outcome> {
-  const play = scene.play ?? [];
-  const parts = givenParts([scene.given].flat());
-  const signal = onSignal(async () => {
-    await parts.interrupt();
-    await within(CLOSE_MS, closeBrowser(), 'the browser does not close').catch(() => {});
-  });
-  let screen: Screen | undefined;
-  let failure: WebCapture['kind'] = 'given-failed';
-  let capture: WebCapture;
-  let picture: Buffer | undefined;
-  let inspectorData: InspectorData | undefined;
   try {
-    await parts.start();
-    const { address } = parts.context;
-    if (typeof address !== 'string') {
-      throw new Error('No address: one of the given parts must return { address }');
-    }
-
-    failure = 'never-reached';
-    screen = await openScreen(browser, address);
-    await screen.load();
-
-    const seen = await playToPicture(screen, scene, (phase) => {
-      failure = phase === 'play' ? 'play-failed' : 'never-reached';
-    });
-    const { picture: taken, inspectorData: tree, ...read } = seen;
-    [picture, inspectorData] = [taken, tree];
-    capture = { kind: 'scene', ...read };
+    refuseSameIds(found);
   } catch (thrown) {
-    capture = { kind: failure, message: withoutTyped(messageOf(thrown), play) };
-    // The frame it ended on. A page that is gone gives none.
-    picture = await screen?.picture().catch(() => undefined);
-    const words = await screen?.words().catch(() => undefined);
-    if (words) capture.words = words;
+    return { message: messageOf(thrown) };
   }
-  capture.device = deviceOf(browser);
-  if (screen) {
-    capture.pageErrors = screen.pageErrors.map((error) => withoutTyped(error, play));
-    await within(CLOSE_MS, screen.close(), 'the page does not close').catch(() => {});
-  }
-  // What the scene came to stands; a failed stop is only said.
-  const failedStops = await parts.stop();
-  if (failedStops.length > 0) {
-    capture.message = [capture.message, ...failedStops].filter(Boolean).join('. ');
-  }
-  // A signal ends the process: nothing is kept and no other scene starts.
-  if (signal.interrupted()) await new Promise(() => {});
-  signal.release();
-  return { capture, picture, inspectorData };
+  return found[0] ?? { message };
 }
 
-/** An `open` scene, drawn the way a cloud run draws it. */
-async function runOpenScene(
+/** The scene drawn the way a cloud run draws it, at the address its servers gave when it has any. */
+async function draw(
   browser: Browser,
   cwd: string,
   found: FoundScene,
-  target: WebTarget
+  target: WebTarget,
+  address?: string
 ): Promise<Outcome> {
-  const device = deviceOf(browser, target);
   const siteDir = await mkdtemp(join(tmpdir(), 'sherlo-site-'));
   try {
     const { scenes, problems } = await stageScenes({ cwd, found: [found], folder: siteDir });
     if (problems.length > 0) {
-      return { capture: { kind: 'given-failed', message: problems.join('. '), device } };
+      return { capture: { kind: 'given-failed', message: problems.join('. ') } };
     }
-    const drawn = await drawWebScene(browser, { siteDir, scene: scenes[0], target });
+    const drawn = await drawWebScene(browser, {
+      scene: scenes[0],
+      target,
+      passthroughAllowed: true,
+      ...(address === undefined ? { siteDir } : { address }),
+    });
     const { png, error, inspectorData, ...read } = drawn;
     const capture: WebCapture = {
       kind: !error ? 'scene' : error.kind === 'play-failed' ? 'play-failed' : 'never-reached',
       ...(error && { message: error.message }),
-      device,
       ...read,
     };
     return { capture, picture: png, inspectorData };
   } finally {
     await rm(siteDir, { recursive: true, force: true });
   }
+}
+
+async function runScene(
+  browser: Browser,
+  cwd: string,
+  found: FoundScene,
+  target: WebTarget
+): Promise<Outcome> {
+  const { servers } = splitServers(partsOf(found.scene.given));
+  if (servers.length === 0) return draw(browser, cwd, found, target);
+
+  const parts = givenParts(servers);
+  const signal = onSignal(async () => {
+    await parts.interrupt();
+    await within(CLOSE_MS, closeBrowser(), 'the browser does not close').catch(() => {});
+  });
+  let outcome: Outcome;
+  try {
+    await parts.start();
+    const { address } = parts.context;
+    if (typeof address !== 'string') {
+      throw new Error('No address: one of the given parts must return { address }');
+    }
+    outcome = await draw(browser, cwd, found, target, address);
+  } catch (thrown) {
+    outcome = { capture: { kind: 'given-failed', message: messageOf(thrown) } };
+  }
+  // What the scene came to stands; a failed stop is only said.
+  const failedStops = await parts.stop();
+  const { capture } = outcome;
+  if (failedStops.length > 0) {
+    capture.message = [capture.message, ...failedStops].filter(Boolean).join('. ');
+  }
+  // A signal ends the process: nothing is kept and no other scene starts.
+  if (signal.interrupted()) await new Promise(() => {});
+  signal.release();
+  return outcome;
 }
 
 /** What the website's Inspector shows of a picture, kept beside it. */
@@ -146,7 +138,6 @@ export async function captureScene({
   cwd: string;
   sceneId: string;
   pngPath: string;
-  /** Of an `open` scene; a scene with given parts is drawn on the desktop size. */
   target?: WebTarget;
 }): Promise<WebCapture> {
   const found = await findScene(cwd, sceneId);
@@ -159,11 +150,7 @@ export async function captureScene({
     return { kind: 'no-browser', message: messageOf(thrown) };
   }
 
-  const { scene } = found;
-  const { capture, picture, inspectorData } =
-    scene.open === undefined
-      ? await runGivenScene(browser, scene)
-      : await runOpenScene(browser, cwd, found, target);
+  const { capture, picture, inspectorData } = await runScene(browser, cwd, found, target);
   if (picture) {
     await mkdir(dirname(pngPath), { recursive: true });
     await writeFile(pngPath, picture);
@@ -172,5 +159,5 @@ export async function captureScene({
     // One left by an earlier run is of another picture.
     else await rm(inspectorPath, { force: true });
   }
-  return capture;
+  return { ...capture, device: deviceOf(browser, target) };
 }

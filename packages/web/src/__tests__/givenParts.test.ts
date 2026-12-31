@@ -1,16 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 import { givenParts, onSignal } from '../givenParts.js';
+import { startServer } from '../scenes.js';
 import { within } from '../within.js';
 
 describe('given parts', () => {
   it('on a signal waits for the part that is starting, stops last first and ends the process', async () => {
     const stopped: string[] = [];
     let comeUp = () => {};
-    const part = (title: string, start: () => void | Promise<void>) => ({
-      title,
-      start,
-      stop: () => void stopped.push(title),
-    });
+    const part = (title: string, start: () => void | Promise<void>) =>
+      startServer({ title, start, stop: () => void stopped.push(title) });
     const parts = givenParts([
       part('first', () => {}),
       part('slow', () => new Promise<void>((resolve) => (comeUp = resolve))),

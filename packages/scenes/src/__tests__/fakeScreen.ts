@@ -75,10 +75,11 @@ export function fakeScreen(drawn: CaseScreen, platform: Platform): FakeScreen {
         .filter(({ endsAfterMs = Infinity }) => nowMs < endsAfterMs)
         .map(({ name }) => name),
     }),
-    async fault() {
+    async fault(hasFailed) {
       if (!drawn.fault || nowMs < drawn.fault.afterMs) return null;
       const { ending, name, message } = drawn.fault;
-      return { ending, name, message };
+      const goesOn = platform === 'web' && ending === 'page-failed' && !hasFailed;
+      return goesOn ? null : { ending, name, message };
     },
     lastResort:
       platform === 'web'

@@ -85,14 +85,15 @@ async function holdTheScene(
   });
 
   if (!signal.aborted) {
+    // The first drawing is what the line saying it is open reports, so it is not "drawn again".
+    const warnings = early.flatMap((news) => (news.kind === 'shown' ? news.warnings : []));
     emit({
       kind: 'opened-scene',
       state:
         scene.kind === 'opened'
-          ? { kind: 'opened-web-scene', sceneId, address: scene.address }
+          ? { kind: 'opened-web-scene', sceneId, address: scene.address, warnings }
           : { kind: 'web-scene-refused', message: scene.message },
     });
-    // The first drawing is what the line above reports, so it is not "drawn again".
     early.filter((news) => news.kind !== 'shown').forEach(printNews);
     early = undefined;
   }

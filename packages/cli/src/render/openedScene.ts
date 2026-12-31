@@ -15,14 +15,19 @@ import { renderOpenedStory } from './openedStory';
 
 /** What an open web scene tells after it opened, as `@sherlo/web` words it. */
 export type LiveSceneNews =
-  | { kind: 'shown' }
+  /** Drawn anew; a warning says what to mend in the scene. */
+  | { kind: 'shown'; warnings: string[] }
   | { kind: 'gap'; message: string }
-  | { kind: 'problem'; message: string };
+  /** The warnings are those of the steps before it. */
+  | { kind: 'problem'; message: string; warnings?: string[] };
 
 /** How a run of `sherlo open --scene` ended, as the screen needs it. */
 export type OpenedScene =
-  /** No `address` when the scene opens a page of its own, which no other window can open. */
-  | { kind: 'opened-web-scene'; sceneId: string; address?: string }
+  /**
+   * No `address` when the scene opens a page of its own, which no other window can open. The
+   * warnings are of its first drawing.
+   */
+  | { kind: 'opened-web-scene'; sceneId: string; address?: string; warnings: string[] }
   /** The browser did not open on the scene; `message` is the web package's own reason. */
   | { kind: 'web-scene-refused'; message: string }
   | { kind: 'web-scene-news'; news: LiveSceneNews }
@@ -63,26 +68,29 @@ export function renderOpenedScene(state: OpenedScene): string[] {
         '',
         chalk.dim('Edits show in the window. Close it, or press Ctrl-C, to end.'),
         '',
+        ...state.warnings.map(toMendLine),
       ];
 
     case 'web-scene-refused':
       return [`${chalk.red('✖')}  ${state.message}`, ''];
 
     case 'web-scene-news':
-      return [webNewsLine(state.news)];
+      return webNewsLines(state.news);
 
     default:
       return renderCapturedScene(state);
   }
 }
 
-function webNewsLine(news: LiveSceneNews): string {
+function webNewsLines(news: LiveSceneNews): string[] {
   switch (news.kind) {
     case 'shown':
-      return chalk.dim('   drawn again');
+      return [chalk.dim('   drawn again'), ...news.warnings.map(toMendLine)];
     case 'gap':
-      return `${chalk.yellow('◦')}  ${news.message}`;
+      return [toMendLine(news.message)];
     case 'problem':
-      return `${chalk.red('✖')}  ${news.message}`;
+      return [`${chalk.red('✖')}  ${news.message}`, ...(news.warnings ?? []).map(toMendLine)];
   }
 }
+
+const toMendLine = (message: string): string => `${chalk.yellow('◦')}  ${message}`;
