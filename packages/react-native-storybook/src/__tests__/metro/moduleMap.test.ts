@@ -302,6 +302,66 @@ it('each story, preview, entry and scene file has its own closure of modules', (
   );
 });
 
+const SDK = '@sherlo/react-native-storybook';
+const MODE_IMPORT = `import { isStorybookMode } from '${SDK}';`;
+const MODE_BRANCH = `if (isStorybookMode) {
+  registerRootComponent(StorybookUIRoot);
+} else {
+  require('../index');
+}`;
+
+it.each([
+  ['the branch setup writes', `${MODE_IMPORT}\n${MODE_BRANCH}`, false],
+  [
+    'the same branch in a file of requires',
+    `const { isStorybookMode } = require('${SDK}');\n${MODE_BRANCH}`,
+    false,
+  ],
+  ['a second require of the app', `${MODE_IMPORT}\nrequire('../index');\n${MODE_BRANCH}`, true],
+  [
+    'a second require of the app, as a template',
+    `${MODE_IMPORT}\nrequire(\`../index\`);\n${MODE_BRANCH}`,
+    true,
+  ],
+  [
+    'a second import of the app, as a sum of strings',
+    `${MODE_IMPORT}\nimport('../' + 'index');\n${MODE_BRANCH}`,
+    true,
+  ],
+  ['a flag of the project itself', `const isStorybookMode = true;\n${MODE_BRANCH}`, true],
+  [
+    'the app required in Storybook mode',
+    `${MODE_IMPORT}\nif (isStorybookMode) { require('../index'); } else {}`,
+    true,
+  ],
+])('the app is in what a story reaches: %s', (_shape, entrySource, storyReachesApp) => {
+  const root = project({
+    '.rnstorybook/index.tsx': entrySource,
+    'src/Inbox.scenes.tsx': `import { scenes } from '${SDK}/scenes';\nexport default scenes({ scenes: { Full: {} } });`,
+  });
+  const map = mapOf(root, {
+    ...storybookModules(['src/Text.stories.tsx']),
+    '.rnstorybook/index.tsx': {
+      imports: [REQUIRES, 'src/Provider.tsx', ['index.js', '../index']],
+    },
+    'src/Provider.tsx': { imports: ['src/theme.ts', SCENE_LIST] },
+    [SCENE_LIST]: { imports: ['src/Inbox.scenes.tsx'] },
+    'src/Inbox.scenes.tsx': {},
+    'src/theme.ts': {},
+    'src/Text.stories.tsx': {},
+    'index.js': { imports: ['src/App.tsx'] },
+    // The app also uses a file every story has around it: that file stays in every story's reach.
+    'src/App.tsx': { imports: ['src/theme.ts'] },
+  });
+
+  const everyStory = ['./.rnstorybook/index.tsx', './src/Provider.tsx', './src/theme.ts'];
+  const app = ['./index.js', './src/App.tsx'];
+  expect(map.storyClosures).toEqual({
+    './src/Text.stories.tsx': [...everyStory, ...(storyReachesApp ? app : [])].sort(),
+    './src/Inbox.scenes.tsx': [...everyStory, ...app].sort(),
+  });
+});
+
 const STORIES: Record<string, string> = {
   'src/Sanity/Hello.stories.tsx': `export default { title: 'Sanity/Hello' };
 export const Empty = {};

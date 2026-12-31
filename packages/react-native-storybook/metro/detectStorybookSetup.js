@@ -135,7 +135,120 @@ function findRootRegistrations(storybookEntrySource) {
   };
 }
 
+var SDK_PACKAGE_NAME = '@sherlo/react-native-storybook';
+
+// The strings written under a node, each as many times as it is written.
+function stringsWrittenIn(node) {
+  if (node.type === 'StringLiteral') return [node.value];
+  var strings = [];
+  Object.keys(node).forEach(function (key) {
+    [].concat(node[key]).forEach(function (child) {
+      if (child && typeof child.type === 'string') {
+        strings = strings.concat(stringsWrittenIn(child));
+      }
+    });
+  });
+  return strings;
+}
+
+// `X` of a `require('X')` call, or null.
+function requestOfRequire(node) {
+  var isRequire =
+    node &&
+    node.type === 'CallExpression' &&
+    node.callee.type === 'Identifier' &&
+    node.callee.name === 'require' &&
+    node.arguments.length === 1 &&
+    node.arguments[0].type === 'StringLiteral';
+  return isRequire ? node.arguments[0].value : null;
+}
+
+// Whether a `require()` or `import()` under a node names its file by anything but a plain string.
+// Metro works out a template or a sum of strings too, so such a call may bring in any file.
+function hasComputedRequest(node) {
+  var isRequest =
+    node.type === 'CallExpression' &&
+    (node.callee.type === 'Import' ||
+      (node.callee.type === 'Identifier' && node.callee.name === 'require'));
+  if (isRequest && !(node.arguments[0] && node.arguments[0].type === 'StringLiteral')) return true;
+  return Object.keys(node).some(function (key) {
+    return [].concat(node[key]).some(function (child) {
+      return child && typeof child.type === 'string' && hasComputedRequest(child);
+    });
+  });
+}
+
+// Whether a top-level statement brings the SDK's `isStorybookMode` in under its own name, by
+// `import { isStorybookMode }` or `const { isStorybookMode } = require()`.
+function bringsStorybookModeIn(statement) {
+  if (statement.type === 'ImportDeclaration') {
+    return (
+      statement.source.value === SDK_PACKAGE_NAME &&
+      statement.specifiers.some(function (specifier) {
+        return (
+          specifier.type === 'ImportSpecifier' &&
+          specifier.imported.name === 'isStorybookMode' &&
+          specifier.local.name === 'isStorybookMode'
+        );
+      })
+    );
+  }
+  if (statement.type !== 'VariableDeclaration') return false;
+  return statement.declarations.some(function (declaration) {
+    return (
+      requestOfRequire(declaration.init) === SDK_PACKAGE_NAME &&
+      declaration.id.type === 'ObjectPattern' &&
+      declaration.id.properties.some(function (property) {
+        return (
+          property.type === 'ObjectProperty' &&
+          property.key.name === 'isStorybookMode' &&
+          property.value.name === 'isStorybookMode'
+        );
+      })
+    );
+  });
+}
+
+/**
+ * What the entry file requires only when the app is not in Storybook mode: the `require('X')`
+ * statements in the `else` of a top-level `if (isStorybookMode)`, the branch setup writes
+ * (cli render/startFileBranch). Stories are only ever shown in Storybook mode, so none runs them. A
+ * request the file also writes anywhere else is left out, and so is everything in a file of any
+ * other shape or with a request that is not a plain string.
+ *
+ * @param {string} storybookEntrySource - the text of the Storybook entry file
+ * @returns {string[]} the requests as written
+ */
+function findRequestsOutsideStorybookMode(storybookEntrySource) {
+  var program = parseStorybookEntry(storybookEntrySource);
+  if (!program || !program.body.some(bringsStorybookModeIn)) return [];
+  if (program.body.some(hasComputedRequest)) return [];
+
+  var requests = [];
+  program.body.forEach(function (statement) {
+    if (
+      statement.type !== 'IfStatement' ||
+      statement.test.type !== 'Identifier' ||
+      statement.test.name !== 'isStorybookMode' ||
+      !statement.alternate ||
+      statement.alternate.type !== 'BlockStatement'
+    ) {
+      return;
+    }
+    statement.alternate.body.forEach(function (inner) {
+      var request = inner.type === 'ExpressionStatement' && requestOfRequire(inner.expression);
+      if (request) requests.push(request);
+    });
+  });
+
+  var written = stringsWrittenIn(program);
+  return requests.filter(function (request) {
+    return written.indexOf(request) === written.lastIndexOf(request);
+  });
+}
+
 module.exports = {
+  findRequestsOutsideStorybookMode: findRequestsOutsideStorybookMode,
   findStorybookEntry: findStorybookEntry,
   storybookEntryCandidates: storybookEntryCandidates,
   detectStorybookSetup: detectStorybookSetup,
