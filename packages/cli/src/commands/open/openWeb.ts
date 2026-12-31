@@ -100,6 +100,12 @@ export async function openWeb(web: WebPackage, passedOptions: OpenOptions): Prom
 
 /* ========================================================================== */
 
+/** How long a run nobody watches waits for its page to open. */
+const FIRST_VISIT_MS = 60_000;
+
+/** How long it waits for a page that left to come back: a reload does so within moments. */
+const NEXT_VISIT_MS = 10_000;
+
 /** Serve the page and print the scenes' news until the command is stopped, then close everything. */
 async function serveTheScenes({
   openSceneStream,
@@ -142,6 +148,7 @@ async function serveTheScenes({
     if (signal.aborted) return 0;
 
     const token = randomBytes(16).toString('hex');
+    const visit = pageVisit();
     const server = await localServer().serve({
       pageFolder,
       capturesFolder: path.join(root, CAPTURES_FOLDER),
@@ -149,6 +156,7 @@ async function serveTheScenes({
       live: {
         token,
         joined: (send) => {
+          visit.joined();
           toPage = send;
           isJoining = true;
           scenes.join();
@@ -157,6 +165,7 @@ async function serveTheScenes({
         heard: (message) => scenes.receive(message),
         left: () => {
           toPage = undefined;
+          visit.left();
         },
       },
     });
@@ -173,14 +182,34 @@ async function serveTheScenes({
       if (signal.aborted) resolve();
       signal.addEventListener('abort', () => resolve(), { once: true });
     });
+    const endings = [server.stopped, aborted];
     // Nobody can press Ctrl+C in an agent's shell, and a run that never ends holds that shell.
-    const done = localServer().watched() ? server.stopped : server.opened;
-    await Promise.race([done, aborted]);
+    if (!localServer().watched()) endings.push(visit.over);
+    await Promise.race(endings);
     server.stop();
     return 0;
   } finally {
     await scenes.close();
   }
+}
+
+/** `over` settles when the page never opened, or was closed and not opened again. */
+function pageVisit(): { over: Promise<void>; joined(): void; left(): void } {
+  let end = () => {};
+  const over = new Promise<void>((settled) => {
+    end = settled;
+  });
+  // Unref'd, so the wait never holds open a process that has stopped serving.
+  const endIn = (ms: number) => setTimeout(() => end(), ms).unref();
+  let ending = endIn(FIRST_VISIT_MS);
+
+  return {
+    over,
+    joined: () => clearTimeout(ending),
+    left: () => {
+      ending = endIn(NEXT_VISIT_MS);
+    },
+  };
 }
 
 /** The list as the page shows it: under the project's name, each scene with its kept picture. */
