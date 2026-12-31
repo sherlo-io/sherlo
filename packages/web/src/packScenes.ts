@@ -25,6 +25,7 @@ import { messageOf } from './builtIn/scenes/ready.js';
 import { describeFile, type SceneDescription } from './describeScene.js';
 import { PAGES, type WebScene } from './drawWebScene.js';
 import { loadScenes, scenesFiles } from './listScenes.js';
+import { moduleManifestOf } from './moduleManifest.js';
 import { letsRequestsOut, packPart, splitServers } from './packedParts.js';
 import { isServer, type Scene } from './scenes.js';
 import { within } from './within.js';
@@ -113,7 +114,7 @@ export async function stageScenes({
     if (problem) problems.push(problem);
   }
 
-  for (const { id, screen, name, scene } of found) {
+  for (const { id, file, screen, name, scene } of found) {
     const { open = '/', play = [], ready, figmaUrl } = scene;
     const title = `${screen}/${name}`;
     let path: string;
@@ -133,7 +134,7 @@ export async function stageScenes({
     const given = splitServers(partsOf(scene.given)).pageParts.map(packPart);
     // JSON leaves out what is not set.
     const settings = { figmaUrl, disableScrollCapture: scene.disableScrollCapture };
-    scenes.push({ id, name: title, open: path, given, play, ready, ...settings });
+    scenes.push({ id, name: title, file, open: path, given, play, ready, ...settings });
   }
   return { scenes, problems };
 }
@@ -165,13 +166,13 @@ function cloudProblems({ id, screen, name, scene }: FoundScene): string[] {
 }
 
 /** The files a cloud run takes. Throws with every problem at once, one a line. */
-export async function packScenes({
-  cwd,
-  siteDir,
-}: {
-  cwd: string;
-  siteDir?: string;
-}): Promise<{ scenesJson: string; siteTarGz: Buffer; sceneNames: string[] }> {
+export async function packScenes({ cwd, siteDir }: { cwd: string; siteDir?: string }): Promise<{
+  scenesJson: string;
+  siteTarGz: Buffer;
+  sceneNames: string[];
+  /** What each scenes file is drawn from, as JSON; none when it could not be told. */
+  moduleManifest?: string;
+}> {
   const found: FoundScene[] = [];
   const problems: string[] = [];
   const descriptions: Record<string, SceneDescription> = {};
@@ -229,7 +230,13 @@ export async function packScenes({
     if (packed > MOST_PACKED) {
       throw new Error(`The packed run is ${packed} bytes: at most ${MOST_PACKED} is taken`);
     }
-    return { scenesJson, siteTarGz, sceneNames: staged.scenes.map((scene) => scene.name) };
+    const moduleManifest = await moduleManifestOf(staged.scenes, folder).catch(() => undefined);
+    return {
+      scenesJson,
+      siteTarGz,
+      sceneNames: staged.scenes.map((scene) => scene.name),
+      ...(moduleManifest !== undefined && { moduleManifest }),
+    };
   } finally {
     await rm(work, { recursive: true, force: true });
   }

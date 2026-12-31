@@ -41,7 +41,6 @@ import {
   incompleteIfRefused,
   type SceneCaptureResult,
   relaunchWithNoScene,
-  type WebTarget,
   type WholeScroll,
 } from '../../seams';
 import { hostOf, type ScenePicture } from '../../render';
@@ -221,9 +220,9 @@ function changeSinceLastKept(answer: SceneCaptureResult, sceneId: string) {
 }
 
 /** The folder one capture is kept in; a folder that cannot be made keeps nothing and changes no ending. */
-export function openCapture(id: string, target?: WebTarget): NewCapture | undefined {
+export function openCapture(id: string, drawing?: string): NewCapture | undefined {
   try {
-    return newCapture(getCwd(), id, undefined, target);
+    return newCapture(getCwd(), id, undefined, drawing);
   } catch {
     return undefined;
   }

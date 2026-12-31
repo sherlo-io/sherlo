@@ -2,7 +2,7 @@
  * THE BROWSER ROAD'S UPLOAD SLOTS - its own query, so the new `web` fields are asked for only here
  * and a service without them never refuses another project's request.
  */
-import type { StagedPresignedUploadUrl } from '@sherlo/api-types';
+import type { DeviceTheme, StagedPresignedUploadUrl } from '@sherlo/api-types';
 import { SETUP_REQUEST_TIMEOUT_MS } from '../constants';
 import { authTokenFor, getEndpointUrl, postGraphql } from '../helpers';
 
@@ -10,11 +10,14 @@ import { authTokenFor, getEndpointUrl, postGraphql } from '../helpers';
 export type StagedWebUploadUrls = {
   site: StagedPresignedUploadUrl;
   scenes: StagedPresignedUploadUrl;
+  manifest?: StagedPresignedUploadUrl | null;
 };
 export type WebBuildRunConfig = {
-  devices: { id: string; osVersion: string; osTheme: 'light'; osLocale: string }[];
+  devices: { id: string; osVersion: string; osTheme: DeviceTheme; osLocale: string }[];
   siteS3Key: string;
   scenesS3Key: string;
+  /** The module map, for Diff Scope; without it every scene is captured. */
+  manifestS3Key?: string;
 };
 
 const QUERY = `
@@ -37,6 +40,10 @@ const QUERY = `
             url
           }
           scenes {
+            s3Key
+            url
+          }
+          manifest {
             s3Key
             url
           }

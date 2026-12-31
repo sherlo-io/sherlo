@@ -3350,88 +3350,115 @@ function readBuildStatusAnswer(value: unknown, path: string, problems: string[])
         const object38 = asObject(oneOf36, where37, problems);
         if (object38) {
           if ('android' in object38) {
-            readBuildStatusPlatform(object38.android, at(where37, 'android'), problems);
+            const oneOf39 = object38.android;
+            const where40 = at(where37, 'android');
+            if (oneOf39 === null) {
+              // the value is one of these
+            } else if (isPlainObject(oneOf39)) {
+              readBuildStatusPlatform(oneOf39, where40, problems);
+            } else {
+              reportWrongShape(oneOf39, '`BuildStatusPlatform` or `null`', where40, problems);
+            }
           }
           if ('ios' in object38) {
-            readBuildStatusPlatform(object38.ios, at(where37, 'ios'), problems);
+            const oneOf41 = object38.ios;
+            const where42 = at(where37, 'ios');
+            if (oneOf41 === null) {
+              // the value is one of these
+            } else if (isPlainObject(oneOf41)) {
+              readBuildStatusPlatform(oneOf41, where42, problems);
+            } else {
+              reportWrongShape(oneOf41, '`BuildStatusPlatform` or `null`', where42, problems);
+            }
           }
-          reportUnknownFields(object38, ['android', 'ios'], where37, problems);
+          if ('web' in object38) {
+            const oneOf43 = object38.web;
+            const where44 = at(where37, 'web');
+            if (oneOf43 === null) {
+              // the value is one of these
+            } else if (isPlainObject(oneOf43)) {
+              readBuildStatusPlatform(oneOf43, where44, problems);
+            } else {
+              reportWrongShape(oneOf43, '`BuildStatusPlatform` or `null`', where44, problems);
+            }
+          }
+          reportUnknownFields(object38, ['android', 'ios', 'web'], where37, problems);
         }
       } else {
         reportWrongShape(
           oneOf36,
-          '`{ android?: BuildStatusPlatform; ios?: BuildStatusPlatform }` or `null`',
+          '`{ android?: BuildStatusPlatform | null; ios?: BuildStatusPlatform | null; web?: BuildStatusPlatform | null }` or `null`',
           where37,
           problems
         );
       }
     }
     if ('stories' in object1) {
-      const oneOf39 = object1.stories;
-      const where40 = at(path, 'stories');
-      if (oneOf39 === null) {
+      const oneOf45 = object1.stories;
+      const where46 = at(path, 'stories');
+      if (oneOf45 === null) {
         // the value is one of these
-      } else if (Array.isArray(oneOf39)) {
-        const list41 = asArray(oneOf39, where40, problems);
-        if (list41) {
-          list41.forEach((entry42, index43) => {
-            const where44 = atIndex(where40, index43);
-            const object45 = asObject(entry42, where44, problems);
-            if (object45) {
-              expectString(object45.name, at(where44, 'name'), problems);
-              expectString(object45.status, at(where44, 'status'), problems);
-              const oneOf46 = object45.baseline;
-              const where47 = at(where44, 'baseline');
-              if (oneOf46 === null) {
+      } else if (Array.isArray(oneOf45)) {
+        const list47 = asArray(oneOf45, where46, problems);
+        if (list47) {
+          list47.forEach((entry48, index49) => {
+            const where50 = atIndex(where46, index49);
+            const object51 = asObject(entry48, where50, problems);
+            if (object51) {
+              expectString(object51.name, at(where50, 'name'), problems);
+              expectString(object51.status, at(where50, 'status'), problems);
+              const oneOf52 = object51.baseline;
+              const where53 = at(where50, 'baseline');
+              if (oneOf52 === null) {
                 // the value is one of these
-              } else if (isPlainObject(oneOf46)) {
-                const object48 = asObject(oneOf46, where47, problems);
-                if (object48) {
-                  expectNumber(object48.buildIndex, at(where47, 'buildIndex'), problems);
-                  reportUnknownFields(object48, ['buildIndex'], where47, problems);
+              } else if (isPlainObject(oneOf52)) {
+                const object54 = asObject(oneOf52, where53, problems);
+                if (object54) {
+                  expectNumber(object54.buildIndex, at(where53, 'buildIndex'), problems);
+                  reportUnknownFields(object54, ['buildIndex'], where53, problems);
                 }
               } else {
-                reportWrongShape(oneOf46, '`{ buildIndex: number }` or `null`', where47, problems);
+                reportWrongShape(oneOf52, '`{ buildIndex: number }` or `null`', where53, problems);
               }
-              if ('reason' in object45) {
-                const oneOf49 = object45.reason;
-                const where50 = at(where44, 'reason');
-                if (typeof oneOf49 === 'string' || oneOf49 === null) {
+              if ('reason' in object51) {
+                const oneOf55 = object51.reason;
+                const where56 = at(where50, 'reason');
+                if (typeof oneOf55 === 'string' || oneOf55 === null) {
                   // the value is one of these
                 } else {
-                  reportWrongShape(oneOf49, 'a string or `null`', where50, problems);
+                  reportWrongShape(oneOf55, 'a string or `null`', where56, problems);
                 }
               }
-              if ('candidates' in object45) {
-                const oneOf51 = object45.candidates;
-                const where52 = at(where44, 'candidates');
-                if (oneOf51 === null) {
+              if ('candidates' in object51) {
+                const oneOf57 = object51.candidates;
+                const where58 = at(where50, 'candidates');
+                if (oneOf57 === null) {
                   // the value is one of these
-                } else if (Array.isArray(oneOf51)) {
-                  const list53 = asArray(oneOf51, where52, problems);
-                  if (list53) {
-                    list53.forEach((entry54, index55) => {
-                      const where56 = atIndex(where52, index55);
-                      const object57 = asObject(entry54, where56, problems);
-                      if (object57) {
-                        expectNumber(object57.buildIndex, at(where56, 'buildIndex'), problems);
-                        reportUnknownFields(object57, ['buildIndex'], where56, problems);
+                } else if (Array.isArray(oneOf57)) {
+                  const list59 = asArray(oneOf57, where58, problems);
+                  if (list59) {
+                    list59.forEach((entry60, index61) => {
+                      const where62 = atIndex(where58, index61);
+                      const object63 = asObject(entry60, where62, problems);
+                      if (object63) {
+                        expectNumber(object63.buildIndex, at(where62, 'buildIndex'), problems);
+                        reportUnknownFields(object63, ['buildIndex'], where62, problems);
                       }
                     });
                   }
                 } else {
                   reportWrongShape(
-                    oneOf51,
+                    oneOf57,
                     '`Array<{ buildIndex: number }>` or `null`',
-                    where52,
+                    where58,
                     problems
                   );
                 }
               }
               reportUnknownFields(
-                object45,
+                object51,
                 ['name', 'status', 'baseline', 'reason', 'candidates'],
-                where44,
+                where50,
                 problems
               );
             }
@@ -3439,77 +3466,77 @@ function readBuildStatusAnswer(value: unknown, path: string, problems: string[])
         }
       } else {
         reportWrongShape(
-          oneOf39,
+          oneOf45,
           '`Array<{ name: string; status: string; baseline: { buildIndex: number } | null; reason?: string | null; candidates?: Array<{ buildIndex: number }> | null }>` or `null`',
-          where40,
+          where46,
           problems
         );
       }
     }
     if ('diffScope' in object1) {
-      const where58 = at(path, 'diffScope');
-      const object59 = asObject(object1.diffScope, where58, problems);
-      if (object59) {
-        expectString(object59.reason, at(where58, 'reason'), problems);
-        expectStringArray(object59.captured, at(where58, 'captured'), problems);
-        expectStringArray(object59.inherited, at(where58, 'inherited'), problems);
-        const oneOf60 = object59.ancestorBuildIndex;
-        const where61 = at(where58, 'ancestorBuildIndex');
-        if (typeof oneOf60 === 'number' || oneOf60 === null) {
+      const where64 = at(path, 'diffScope');
+      const object65 = asObject(object1.diffScope, where64, problems);
+      if (object65) {
+        expectString(object65.reason, at(where64, 'reason'), problems);
+        expectStringArray(object65.captured, at(where64, 'captured'), problems);
+        expectStringArray(object65.inherited, at(where64, 'inherited'), problems);
+        const oneOf66 = object65.ancestorBuildIndex;
+        const where67 = at(where64, 'ancestorBuildIndex');
+        if (typeof oneOf66 === 'number' || oneOf66 === null) {
           // the value is one of these
         } else {
-          reportWrongShape(oneOf60, 'a number or `null`', where61, problems);
+          reportWrongShape(oneOf66, 'a number or `null`', where67, problems);
         }
         reportUnknownFields(
-          object59,
+          object65,
           ['reason', 'captured', 'inherited', 'ancestorBuildIndex'],
-          where58,
+          where64,
           problems
         );
       }
     }
     if ('noPicture' in object1) {
-      const where62 = at(path, 'noPicture');
-      const list63 = asArray(object1.noPicture, where62, problems);
-      if (list63) {
-        list63.forEach((entry64, index65) => {
-          const where66 = atIndex(where62, index65);
-          const object67 = asObject(entry64, where66, problems);
-          if (object67) {
-            expectOneOf(object67.kind, ['scene', 'story'], at(where66, 'kind'), problems);
-            expectString(object67.name, at(where66, 'name'), problems);
-            expectString(object67.device, at(where66, 'device'), problems);
-            expectString(object67.reason, at(where66, 'reason'), problems);
-            reportUnknownFields(object67, ['kind', 'name', 'device', 'reason'], where66, problems);
+      const where68 = at(path, 'noPicture');
+      const list69 = asArray(object1.noPicture, where68, problems);
+      if (list69) {
+        list69.forEach((entry70, index71) => {
+          const where72 = atIndex(where68, index71);
+          const object73 = asObject(entry70, where72, problems);
+          if (object73) {
+            expectOneOf(object73.kind, ['scene', 'story'], at(where72, 'kind'), problems);
+            expectString(object73.name, at(where72, 'name'), problems);
+            expectString(object73.device, at(where72, 'device'), problems);
+            expectString(object73.reason, at(where72, 'reason'), problems);
+            reportUnknownFields(object73, ['kind', 'name', 'device', 'reason'], where72, problems);
           }
         });
       }
     }
     if ('runFailure' in object1) {
-      const where68 = at(path, 'runFailure');
-      const object69 = asObject(object1.runFailure, where68, problems);
-      if (object69) {
-        const oneOf70 = object69.stage;
-        const where71 = at(where68, 'stage');
-        if (typeof oneOf70 === 'string' || oneOf70 === null) {
+      const where74 = at(path, 'runFailure');
+      const object75 = asObject(object1.runFailure, where74, problems);
+      if (object75) {
+        const oneOf76 = object75.stage;
+        const where77 = at(where74, 'stage');
+        if (typeof oneOf76 === 'string' || oneOf76 === null) {
           // the value is one of these
         } else {
-          reportWrongShape(oneOf70, 'a string or `null`', where71, problems);
+          reportWrongShape(oneOf76, 'a string or `null`', where77, problems);
         }
-        const oneOf72 = object69.device;
-        const where73 = at(where68, 'device');
-        if (typeof oneOf72 === 'string' || oneOf72 === null) {
+        const oneOf78 = object75.device;
+        const where79 = at(where74, 'device');
+        if (typeof oneOf78 === 'string' || oneOf78 === null) {
           // the value is one of these
         } else {
-          reportWrongShape(oneOf72, 'a string or `null`', where73, problems);
+          reportWrongShape(oneOf78, 'a string or `null`', where79, problems);
         }
-        expectString(object69.cause, at(where68, 'cause'), problems);
-        expectString(object69.reference, at(where68, 'reference'), problems);
-        expectBoolean(object69.retried, at(where68, 'retried'), problems);
+        expectString(object75.cause, at(where74, 'cause'), problems);
+        expectString(object75.reference, at(where74, 'reference'), problems);
+        expectBoolean(object75.retried, at(where74, 'retried'), problems);
         reportUnknownFields(
-          object69,
+          object75,
           ['stage', 'device', 'cause', 'reference', 'retried'],
-          where68,
+          where74,
           problems
         );
       }
@@ -3705,7 +3732,7 @@ function readStartedRun(value: unknown, path: string, problems: string[]): void 
             problems
           );
           expectString(object7.osVersion, at(where6, 'osVersion'), problems);
-          expectOneOf(object7.theme, ['dark', 'light'], at(where6, 'theme'), problems);
+          expectOneOf(object7.theme, ['light', 'dark'], at(where6, 'theme'), problems);
           expectString(object7.locale, at(where6, 'locale'), problems);
           expectString(object7.fontScale, at(where6, 'fontScale'), problems);
           reportUnknownFields(
@@ -3724,7 +3751,12 @@ function readStartedRun(value: unknown, path: string, problems: string[]): void 
         const where12 = atIndex(where8, index11);
         const object13 = asObject(entry10, where12, problems);
         if (object13) {
-          expectOneOf(object13.platform, ['android', 'ios'], at(where12, 'platform'), problems);
+          expectOneOf(
+            object13.platform,
+            ['android', 'ios', 'web'],
+            at(where12, 'platform'),
+            problems
+          );
           expectBoolean(object13.full, at(where12, 'full'), problems);
           expectNumber(object13.capturedStories, at(where12, 'capturedStories'), problems);
           if ('capturedScenes' in object13) {
@@ -4748,6 +4780,20 @@ function readPlatformDiffScope(value: unknown, path: string, problems: string[])
     if ('reason' in object1) {
       expectString(object1.reason, at(path, 'reason'), problems);
     }
+    if ('isFullCapture' in object1) {
+      expectBoolean(object1.isFullCapture, at(path, 'isFullCapture'), problems);
+    }
+    if ('capturedStoryFilePaths' in object1) {
+      const oneOf12 = object1.capturedStoryFilePaths;
+      const where13 = at(path, 'capturedStoryFilePaths');
+      if (oneOf12 === null) {
+        // the value is one of these
+      } else if (Array.isArray(oneOf12)) {
+        expectStringArray(oneOf12, where13, problems);
+      } else {
+        reportWrongShape(oneOf12, 'an array of strings or `null`', where13, problems);
+      }
+    }
     reportUnknownFields(
       object1,
       [
@@ -4760,6 +4806,8 @@ function readPlatformDiffScope(value: unknown, path: string, problems: string[])
         'quickCheck',
         'quickCheckFault',
         'reason',
+        'isFullCapture',
+        'capturedStoryFilePaths',
       ],
       path,
       problems

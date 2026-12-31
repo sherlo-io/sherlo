@@ -145,6 +145,7 @@ function viewJsonOf(
           ...(build.platforms.ios && {
             ios: { ...build.platforms.ios, ...storiesOfDiffScope.ios },
           }),
+          ...(build.platforms.web && { web: build.platforms.web }),
         }
       : build.platforms,
     ...(reviewRead && 'reviewIncomplete' in reviewRead && reviewRead),

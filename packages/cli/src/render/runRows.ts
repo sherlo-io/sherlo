@@ -363,7 +363,7 @@ function storyFilesCaptured(capture: PlatformCapture[]): string[] {
     capture
       .flatMap(({ storyTitles }) => storyTitles ?? [])
       .find((titled) => titled.storyFile === file);
-  const describe = (file: string, platforms: Platform[]): string => {
+  const describe = (file: string, platforms: PlatformCapture['platform'][]): string => {
     // `Storefront/ProductCard (3 stories)`: the name the web app shows, or the path when no title
     // is recorded, and the count only when one is recorded (absent or null is none).
     const titled = titledFileOf(file);
@@ -395,8 +395,8 @@ function storyFilesCaptured(capture: PlatformCapture[]): string[] {
 function filesOfEveryPlatform(
   capture: PlatformCapture[],
   filesOf: (platformCapture: PlatformCapture) => string[] | undefined
-): Map<string, Platform[]> {
-  const platformsOfFile = new Map<string, Platform[]>();
+): Map<string, PlatformCapture['platform'][]> {
+  const platformsOfFile = new Map<string, PlatformCapture['platform'][]>();
   for (const platformCapture of capture) {
     for (const file of filesOf(platformCapture) ?? []) {
       platformsOfFile.set(file, [...(platformsOfFile.get(file) ?? []), platformCapture.platform]);

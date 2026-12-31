@@ -7,7 +7,8 @@
  *                   77 captured: 26 look different, 51 could not be checked
  *                   307 reuse their last picture
  *
- * Only what follows `captured:` and the reason on the first line change from case to case.
+ * Only what follows `captured:` and the reason on the first line change from case to case. A web
+ * test has no quick check, so its second line never says what looks different.
  *
  * Pure, like everything under ./. Words a customer does not know are not used here.
  */
@@ -54,7 +55,30 @@ export function renderDiffScopeLines(capture: PlatformCapture[]): string[] {
   return blocks.flatMap(({ platform, lines }) => [platformWithEmoji(platform), ...lines]);
 }
 
-function renderPlatformLines({ full, diffScope }: PlatformCapture): string[] {
+function renderWebLines({ full, diffScope }: PlatformCapture): string[] {
+  if (!hasDiffScopeNumbers(diffScope)) return [];
+
+  const { reason, storiesCaptured, storiesChecked, storiesReused } = diffScope;
+  const nothingReached = !full && storiesCaptured === 0;
+  const whatTheyAre = full
+    ? 'every scene'
+    : nothingReached
+      ? 'the change reaches no scene'
+      : 'every scene the change can reach';
+  // With nothing reached the reason would only repeat the second line.
+  const after = reason && !nothingReached ? `, after ${reason}` : '';
+
+  return [
+    `${storiesChecked} checked${after}`,
+    `${storiesCaptured} captured: ${whatTheyAre}`,
+    `${storiesReused} reuse their last picture`,
+  ];
+}
+
+function renderPlatformLines(platformCapture: PlatformCapture): string[] {
+  if (platformCapture.platform === 'web') return renderWebLines(platformCapture);
+
+  const { full, diffScope } = platformCapture;
   const quickCheckFailed = diffScope?.quickCheck === 'FAILED' && !full;
   if (!hasDiffScopeNumbers(diffScope)) {
     return quickCheckFailed ? [`${chalk.yellow('!')} ${QUICK_CHECK_FAILED_WORDS} is captured`] : [];

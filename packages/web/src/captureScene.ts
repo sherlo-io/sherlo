@@ -6,7 +6,12 @@ import type { Browser } from 'playwright-core';
 import { partsOf, refuseSameIds, sceneIdOf, screenOfFile } from './builtIn/scenes/index.js';
 import { messageOf } from './builtIn/scenes/ready.js';
 import { describeFile, type SceneDescription } from './describeScene.js';
-import { drawWebScene, type UnmockedRequest, type WebTarget } from './drawWebScene.js';
+import {
+  drawWebScene,
+  type UnmockedRequest,
+  type WebTarget,
+  type WebTheme,
+} from './drawWebScene.js';
 import { givenParts, onSignal } from './givenParts.js';
 import { loadScenes, scenesFiles } from './listScenes.js';
 import { splitServers } from './packedParts.js';
@@ -42,6 +47,9 @@ export type WebCapture = {
   LongPicture;
 
 type Outcome = { capture: WebCapture; picture?: Buffer; inspectorData?: InspectorData };
+
+/** How a scene is asked to be drawn. */
+type Asked = { target: WebTarget; theme?: WebTheme; locale?: string; textTree?: TextTreeAsk };
 
 /** With every scene of its file. */
 type FoundInFile = FoundScene & { scenes: Record<string, Scene> };
@@ -80,8 +88,7 @@ async function draw(
   browser: Browser,
   cwd: string,
   found: FoundScene,
-  target: WebTarget,
-  textTree?: TextTreeAsk,
+  asked: Asked,
   address?: string
 ): Promise<Outcome> {
   const siteDir = await mkdtemp(join(tmpdir(), 'sherlo-site-'));
@@ -92,9 +99,8 @@ async function draw(
     }
     const drawn = await drawWebScene(browser, {
       scene: scenes[0],
-      target,
+      ...asked,
       passthroughAllowed: true,
-      textTree,
       ...(address === undefined ? { siteDir } : { address }),
     });
     const { png, error, inspectorData, ...read } = drawn;
@@ -113,11 +119,10 @@ async function runScene(
   browser: Browser,
   cwd: string,
   found: FoundScene,
-  target: WebTarget,
-  textTree?: TextTreeAsk
+  asked: Asked
 ): Promise<Outcome> {
   const { servers } = splitServers(partsOf(found.scene.given));
-  if (servers.length === 0) return draw(browser, cwd, found, target, textTree);
+  if (servers.length === 0) return draw(browser, cwd, found, asked);
 
   const parts = givenParts(servers);
   const signal = onSignal(async () => {
@@ -131,7 +136,7 @@ async function runScene(
     if (typeof address !== 'string') {
       throw new Error('No address: one of the given parts must return { address }');
     }
-    outcome = await draw(browser, cwd, found, target, textTree, address);
+    outcome = await draw(browser, cwd, found, asked, address);
   } catch (thrown) {
     outcome = { capture: { kind: 'given-failed', message: messageOf(thrown) } };
   }
@@ -156,12 +161,16 @@ export async function captureScene({
   sceneId,
   pngPath,
   target = 'desktop',
+  theme,
+  locale,
   textTree,
 }: {
   cwd: string;
   sceneId: string;
   pngPath: string;
   target?: WebTarget;
+  theme?: WebTheme;
+  locale?: string;
   textTree?: TextTreeAsk;
 }): Promise<WebCapture> {
   const found = await findScene(cwd, sceneId);
@@ -174,7 +183,8 @@ export async function captureScene({
     return { kind: 'no-browser', message: messageOf(thrown) };
   }
 
-  const { capture, picture, inspectorData } = await runScene(browser, cwd, found, target, textTree);
+  const asked = { target, theme, locale, textTree };
+  const { capture, picture, inspectorData } = await runScene(browser, cwd, found, asked);
   let described: Pick<WebCapture, 'description' | 'fileText'> | undefined;
   if (picture) {
     const { descriptions, fileText } = await describeFile(cwd, found.file, found.scenes);
@@ -186,5 +196,5 @@ export async function captureScene({
     // One left by an earlier run is of another picture.
     else await rm(inspectorPath, { force: true });
   }
-  return { ...capture, ...described, device: deviceOf(browser, target) };
+  return { ...capture, ...described, device: deviceOf(browser, target, { theme, locale }) };
 }

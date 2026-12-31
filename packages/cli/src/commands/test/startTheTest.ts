@@ -23,6 +23,7 @@ import type { PlatformRow, PlatformCapture, SherloProject } from '../../render';
 import type { CommandParams, Config, Options } from '../../types';
 import { joinTheRun } from './appBuild/joinTheRun';
 import { pushFactsOf } from './appBuild/pushFacts';
+import { captureOnWeb, nothingToCaptureOnWeb } from './captureOnWeb';
 import { capturePerPlatform, picturesInPlan } from './capturePerPlatform';
 import { closeTheRun } from './closeTheRun';
 import type { THIS_COMMAND } from './constants';
@@ -146,6 +147,7 @@ export async function openAndEndTheTest({
     buildIndex,
     url,
     serverBypassed,
+    nothingToCapture: serverBypassed ? nothingToCaptureOnWeb(openBuildReturn) : undefined,
     platformRows,
     endsOnNextStep: !joinedRunWaits,
     hasCiToken: openBuildReturn.hasCiToken,
@@ -228,7 +230,10 @@ export function printTestStarted({
   if (serverBypassed) return 0;
 
   const capture = captureWithTheAnswer(
-    capturePerPlatform({ openBuildReturn, moduleManifests, platformsToTest }),
+    [
+      ...capturePerPlatform({ openBuildReturn, moduleManifests, platformsToTest }),
+      ...captureOnWeb(openBuildReturn),
+    ],
     quickCheckAnswer,
     moduleManifests
   );

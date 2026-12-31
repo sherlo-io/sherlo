@@ -68,6 +68,23 @@ function tellOf(holder: any, name: string, how: keyof Reads): void {
   };
 }
 
+/**
+ * Whether a file opened with these flags is only read. One a scene also writes is not told of: its
+ * own write would count as a change of what it depends on.
+ */
+function opensToRead(flags: unknown = 'r'): boolean {
+  if (typeof flags === 'string') return flags.includes('r') && !flags.includes('+');
+  return typeof flags !== 'number' || (flags & (fs.constants.O_WRONLY | fs.constants.O_RDWR)) === 0;
+}
+
+function tellOfOpen(holder: any, name: string): void {
+  const original = holder[name];
+  holder[name] = function (this: unknown, path: unknown, ...rest: unknown[]) {
+    if (opensToRead(rest[0])) note('read', path, undefined);
+    return original.call(this, path, ...rest);
+  };
+}
+
 let isTelling = false;
 
 /** Runs `run`, and adds to `into` each file and folder it reads or looks for, there or not. */
@@ -81,7 +98,10 @@ export function recordReads<T>(into: Reads, run: () => Promise<T>): Promise<T> {
     for (const holder of [fs, fs.promises]) {
       for (const name of reading) tellOf(holder, name, 'read');
       for (const name of looking) tellOf(holder, name, 'lookedFor');
+      // A read stream opens its file with `fs.open`, so this tells of it too.
+      tellOfOpen(holder, 'open');
     }
+    tellOfOpen(fs, 'openSync');
     for (const name of reading) tellOf(fs, `${name}Sync`, 'read');
     for (const name of [...looking, 'exists']) tellOf(fs, `${name}Sync`, 'lookedFor');
     // For code that imports these by name.

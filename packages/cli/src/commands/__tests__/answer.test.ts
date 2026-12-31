@@ -65,15 +65,19 @@ it('a wrong call is refused before anything is sent', async () => {
   expect(writes()).toHaveLength(0);
 });
 
-it('a refusal of the service says what to do next', async () => {
-  world.service.refuse('answerComment', {
+it.each([
+  {
     errorType: 'Error',
     message: 'resolvers:mutations:answerComment:commentNotFound',
-  });
+    says: 'npx sherlo view <test> --json',
+  },
+  { errorType: 'NotACliLogin', message: 'Only a CLI login', says: 'npx sherlo login' },
+])('a refusal of the service ($message) says what to do next', async ({ says, ...refusal }) => {
+  world.service.refuse('answerComment', refusal);
 
   const run = await runAnswer({ message: 'Done' });
 
-  expect(run.error?.message).toContain('npx sherlo view <test> --json');
+  expect(run.error?.message).toContain(says);
   expect(run.exitCode).not.toBe(0);
 });
 

@@ -42,6 +42,7 @@ const GRACE_MS = 2_000;
 const LAST_REQUESTS_MS = 1_000;
 
 export type WebTarget = 'mobile' | 'desktop';
+export type WebTheme = 'light' | 'dark';
 
 export const WEB_DEVICES = {
   mobile: {
@@ -73,6 +74,8 @@ export type WebScene = {
   id: string;
   /** "Screen/Scene" */
   name: string;
+  /** The scenes file it is from, relative to the project; none in what an older version packed. */
+  file?: string;
   /** A path on the site. */
   open: string;
   given: Given<PagePart>;
@@ -241,6 +244,8 @@ export async function drawWebScene(
   {
     scene,
     target,
+    theme,
+    locale,
     passthroughAllowed = false,
     savePage = false,
     textTree,
@@ -248,6 +253,10 @@ export async function drawWebScene(
   }: {
     scene: WebScene;
     target: WebTarget;
+    /** Light when none is given. */
+    theme?: WebTheme;
+    /** Like "pl_PL"; "en_US" when none is given. */
+    locale?: string;
     /** Whether a scene that asks for it may reach the real network. Never in a cloud run. */
     passthroughAllowed?: boolean;
     /** Whether the page is also kept as `savedPage`. */
@@ -270,6 +279,8 @@ export async function drawWebScene(
   const context = await browser.newContext({
     ...WEB_DEVICES[target],
     ...BROWSER_SETTINGS,
+    ...(theme && { colorScheme: theme }),
+    ...(locale && { locale: locale.replaceAll('_', '-') }),
     acceptDownloads: false,
     // Routes do not see everything a page sends (a worker's WebSocket, WebTransport): whatever they
     // miss goes to a proxy that is not there. Playwright sends loopback addresses through it too.

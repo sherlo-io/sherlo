@@ -91,6 +91,30 @@ describe('a scene opened on a built site', () => {
     ]);
   });
 
+  it('is drawn in the theme and the locale asked for, and its device says so', async () => {
+    await writeFile(
+      join(cwd, 'src/Look.scenes.ts'),
+      `import { scenes } from '@sherlo/web/scenes';
+const html = \`<p></p><script>
+  const isDark = matchMedia('(prefers-color-scheme: dark)').matches;
+  document.querySelector('p').textContent = navigator.language + (isDark ? ' dark' : ' light');
+</script>\`;
+export default scenes({ scenes: { Told: { open: { html }, ready: { text: 'pl-PL dark' } } } });`
+    );
+    const captured = await captureScene({
+      cwd,
+      sceneId: 'look--told',
+      pngPath: join(cwd, 'look.png'),
+      theme: 'dark',
+      locale: 'pl_PL',
+    });
+    expect(captured).toMatchObject({
+      kind: 'scene',
+      words: ['pl-PL dark'],
+      device: { screenWidth: 1280, theme: 'dark', locale: 'pl_PL' },
+    });
+  });
+
   it('refuses to pack what a cloud run cannot do, all at once', async () => {
     await mkdir(join(cwd, 'more'));
     await writeFile(

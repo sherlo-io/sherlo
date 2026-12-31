@@ -20,6 +20,7 @@ function writePage({ files, sheets, policy }: Held): string {
     ...['src', 'srcset', 'sizes', 'href', 'xlink:href', 'srcdoc', 'poster', 'data', 'background'],
     ...['action', 'formaction', 'ping', 'target', 'autofocus', 'nonce', 'integrity'],
   ];
+  const KEPT_METAS = ['viewport', 'color-scheme'];
   const VOID = ['area', 'br', 'col', 'hr', 'img', 'input', 'meta', 'wbr'];
   // An animation ends at once, as it does in the picture.
   const STILL =
@@ -39,8 +40,17 @@ function writePage({ files, sheets, policy }: Held): string {
   };
   const dataOf = (address: string, base: string): string | undefined =>
     /^data:/i.test(address) ? address : files[absolute(address, base)];
+  const theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  const EITHER_THEME = /\b(light\s+dark|dark\s+light)\b/;
+  /** Holds or fails as it did here, whichever theme the page is opened in. */
+  const inTheme = (css: string): string =>
+    css
+      .replace(/\(prefers-color-scheme:\s*(light|dark)\)/g, (_, asked) =>
+        asked === theme ? '(min-width: 0px)' : '(max-width: 0px)'
+      )
+      .replace(new RegExp(`(color-scheme:\\s*)${EITHER_THEME.source}`, 'g'), `$1${theme}`);
   const inlined = (css: string, base: string): string =>
-    css.replace(
+    inTheme(css).replace(
       /url\(\s*(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'|([^)\s]*))\s*\)/g,
       (whole, double, single, bare) => {
         const address: string = double ?? single ?? bare;
@@ -67,7 +77,8 @@ function writePage({ files, sheets, policy }: Held): string {
         return imported ? rulesOf(imported) : '';
       })
       .join('\n');
-    return sheet.media.mediaText ? `@media ${sheet.media.mediaText} {\n${css}\n}` : css;
+    const media = inTheme(sheet.media.mediaText);
+    return media ? `@media ${media} {\n${css}\n}` : css;
   };
   const styleOf = (css: string): string =>
     css && `<style>${css.replace(/<\/(?=style)/gi, '<\\/')}</style>`;
@@ -95,7 +106,7 @@ function writePage({ files, sheets, policy }: Held): string {
     const base = element.baseURI;
     if (DROPPED.includes(tag)) return '';
     // The others change nothing on screen, and may hold a token.
-    if (tag === 'meta' && element.getAttribute('name') !== 'viewport') return '';
+    if (tag === 'meta' && !KEPT_METAS.includes(element.getAttribute('name') ?? '')) return '';
     if (tag === 'style' || tag === 'link') {
       const { sheet } = element as HTMLStyleElement;
       return sheet ? styleOf(rulesOf(sheet)) : '';
@@ -133,7 +144,9 @@ function writePage({ files, sheets, policy }: Held): string {
     } else if (href?.startsWith('#')) {
       kept.set('href', href);
     }
-    if (tag === 'img') {
+    if (tag === 'meta') {
+      kept.set('content', (kept.get('content') ?? '').replace(EITHER_THEME, theme));
+    } else if (tag === 'img') {
       const image = element as HTMLImageElement;
       const source = image.currentSrc || image.src;
       let data = dataOf(source, base);

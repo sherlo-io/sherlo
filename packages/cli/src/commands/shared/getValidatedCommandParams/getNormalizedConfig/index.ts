@@ -1,1 +1,1 @@
-export { default } from './getNormalizedConfig';
+export { default, getNormalizedWebConfig } from './getNormalizedConfig';

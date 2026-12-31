@@ -82,9 +82,11 @@ export function picturesInPlan(capture: PlatformCapture[], devices: Config['devi
     const screens = platformCapture.full
       ? (platformCapture.storiesInBundle ?? 0) + (platformCapture.scenesInBundle ?? 0)
       : platformCapture.capturedStories + (platformCapture.capturedScenes ?? 0);
-    const devicesOfPlatform = devices.filter(
-      ({ id }) => DEVICES[id]?.os === platformCapture.platform
-    ).length;
+    // A web test runs on web devices alone, which `DEVICES` does not list.
+    const devicesOfPlatform =
+      platformCapture.platform === 'web'
+        ? devices.length
+        : devices.filter(({ id }) => DEVICES[id]?.os === platformCapture.platform).length;
     return pictures + screens * devicesOfPlatform;
   }, 0);
 }

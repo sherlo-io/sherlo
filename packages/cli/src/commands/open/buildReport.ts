@@ -34,7 +34,8 @@
  *     { sherloDeviceId }                                            a Sherlo device ("iphone.15.pro"): drawn in its frame
  *     { model, platform, osVersion, screenWidth, screenHeight,      a local simulator Sherlo has no
  *       screenSizeInInches }                                        device for: drawn bare, rounded corners
- *     { browser, browserVersion, screenWidth, screenHeight, scale }  a web capture: a browser window
+ *     { browser, browserVersion, screenWidth, screenHeight, scale,  a web capture: a browser window,
+ *       theme?, locale? }                                           light and en_US when missing
  *
  * THE SCENE RECORD IS TODAY'S SHAPE. `record` is made of the fields the kept record.json carries
  * now; what it does not carry is left empty (no fakes, no start params, no stored data, no signed-in
@@ -49,6 +50,7 @@ import type { PlayStep, SceneEnding } from '../../render';
 import {
   type CaptureResult,
   type IncompleteScene,
+  ownLookOf,
   sceneCameUp,
   type KeptCapture,
   type LocalDevice,
@@ -241,7 +243,8 @@ function clockTime(iso: string, timeZone: string | undefined): string {
 function sceneKey(capture: KeptCapture): string {
   // A web scene has one browser, so a browser update or a capture that opened none is the same one.
   if (reading(capture)?.web) {
-    return `${capture.id}\nweb ${(capture.record as WebRecord).target ?? 'desktop'}`;
+    const { target = 'desktop', ...record } = capture.record as WebRecord;
+    return `${capture.id}\nweb ${[target, ...Object.values(ownLookOf(record))].join(' ')}`;
   }
   return `${capture.id}\n${deviceKey(capture.device)}`;
 }

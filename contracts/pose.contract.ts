@@ -1398,11 +1398,12 @@ export type BuildStatusAnswer = {
   }> | null;
   /**
    * Per platform the run was asked for, what it did with it. A platform it was not asked for is
-   * absent.
+   * `null`.
    */
   platforms?: {
-    android?: BuildStatusPlatform;
-    ios?: BuildStatusPlatform;
+    android?: BuildStatusPlatform | null;
+    ios?: BuildStatusPlatform | null;
+    web?: BuildStatusPlatform | null;
   } | null;
   /**
    * Per-story rows: what `sherlo view --metadata` prints as `stories[]`. `status` is spelled as
@@ -1588,12 +1589,12 @@ export type StartedRun = {
       | 'web.desktop'
       | 'web.mobile';
     osVersion: string;
-    theme: 'dark' | 'light';
+    theme: 'light' | 'dark';
     locale: string;
     fontScale: string;
   }>;
   capture: Array<{
-    platform: 'android' | 'ios';
+    platform: 'android' | 'ios' | 'web';
     /** Every story is captured. Read FIRST: a full capture's story list is empty and means "all". */
     full: boolean;
     /** How many stories a partial capture takes. Ignored on a full capture. */
@@ -2036,6 +2037,9 @@ export type PlatformDiffScope = {
   /** Why the quick check failed, when it did. */
   quickCheckFault?: string;
   reason?: string;
+  isFullCapture?: boolean;
+  /** The story files a partial capture takes; for web, the scene files. */
+  capturedStoryFilePaths?: string[] | null;
 };
 
 /**

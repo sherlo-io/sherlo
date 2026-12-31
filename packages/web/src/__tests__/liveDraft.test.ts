@@ -222,6 +222,55 @@ export default scenes({
   }
 });
 
+it('takes the scene again once a file it reads through a stream or a handle is another', async () => {
+  const root = await project({
+    'package.json': JSON.stringify({ type: 'module' }),
+    'sherlo.config.json': config({ devServer: 'http://localhost:3000' }),
+    'streamed.txt': 'Ada',
+    'handled.txt': 'Ada',
+    'opened.txt': 'Ada',
+  });
+  const at = (path: string) => JSON.stringify(join(root, path));
+  await write(
+    root,
+    'Home.scenes.ts',
+    `import { closeSync, createReadStream, createWriteStream, openSync, readFileSync } from 'node:fs';
+import { open } from 'node:fs/promises';
+import { finished } from 'node:stream/promises';
+import { mockRequest, scenes } from '@sherlo/web/scenes';
+let streamed = '';
+for await (const part of createReadStream(${at('streamed.txt')}, 'utf8')) streamed += part;
+const handle = await open(${at('handled.txt')});
+const handled = await handle.readFile('utf8');
+await handle.close();
+const descriptor = openSync(${at('opened.txt')}, 'r');
+const opened = readFileSync(descriptor, 'utf8');
+closeSync(descriptor);
+// Written anew at each load: taken for a read, it would never let the scene be kept.
+await finished(createWriteStream(${at('log.txt')}).end(String(performance.now())));
+const json = { streamed, handled, opened, at: performance.now() };
+export default scenes({
+  scenes: { Home: { open: '/home', given: [mockRequest({ url: '/me' }, { body: json })], ready: 'home' } },
+});
+`
+  );
+  const draft = sceneDrafts(root, 'home--home');
+  const given = async () => ((await draft()) as Draft).given;
+  await given();
+  let kept = await given();
+  expect(await given()).toEqual(kept);
+  expect(draft.dependsOn(join(root, 'log.txt'))).toBe(false);
+
+  for (const file of ['streamed.txt', 'handled.txt', 'opened.txt']) {
+    expect.soft(draft.dependsOn(join(root, file)), file).toBe(true);
+    await write(root, file, 'Bo');
+    expect.soft(await given(), file).not.toEqual(kept);
+    // What was written just before a draft may still count as changed.
+    kept = await given();
+    expect(await given()).toEqual(kept);
+  }
+});
+
 it('draws a page of its own with the given list of the same load', async () => {
   const root = await project({
     'Home.scenes.ts': `import { mockRequest, scenes } from '@sherlo/web/scenes';

@@ -1,6 +1,6 @@
 export { captureScene, type WebCapture } from './captureScene.js';
 export type { Hidden, SceneDescription, SceneRequestMock, SceneRun } from './describeScene.js';
-export type { UnmockedRequest, WebScene, WebTarget } from './drawWebScene.js';
+export type { UnmockedRequest, WebScene, WebTarget, WebTheme } from './drawWebScene.js';
 export {
   type BrokenFile,
   type ListedScene,

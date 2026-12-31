@@ -136,6 +136,24 @@ function page(): { addresses: string[]; heard: any[] } {
 const read = (root: string, file: string) => fs.readFileSync(path.join(root, file), 'utf8');
 
 describe('sherlo open on a web project', () => {
+  it('puts a picture in the default look first, and names the look of another', async () => {
+    const root = webProject();
+    const dark = path.join(root, '.sherlo/captures/2026-11-02T09-00-00.000Z_cart--full_dark');
+    fs.mkdirSync(dark);
+    const record = { kind: 'scene', web: true, sceneId: 'cart--full', theme: 'dark' };
+    fs.writeFileSync(path.join(dark, 'record.json'), JSON.stringify(record));
+    fs.writeFileSync(path.join(dark, 'device.json'), JSON.stringify({ ...BROWSER, theme: 'dark' }));
+    fs.writeFileSync(path.join(dark, 'screen.png'), 'the dark picture');
+    const seen = page();
+
+    await world.run(() => open({ scene: 'cart--full' }));
+
+    expect(seen.heard[0].list[0].pictures).toEqual([
+      { target: 'mobile', url: expect.stringContaining('2026-11-01') },
+      { target: 'mobile', theme: 'dark', url: expect.stringContaining('2026-11-02') },
+    ]);
+  });
+
   it('serves the page, passes both sides on and prints each thing until it is stopped', async () => {
     const root = webProject();
     const seen = page();

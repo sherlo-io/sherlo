@@ -5,7 +5,7 @@
  * One Android phone, so the first test needs one build, on any machine: an iPhone needs a Mac.
  * An app whose lowest Android is above 13 gets an Android 14 phone instead.
  * A file that already names this project and has devices is left as it is.
- * A web app's config gets no device: a run in a browser has two fixed ones (../../test/webRun).
+ * A web app's config gets no device: with none, a browser run is drawn on both screens.
  */
 import { DEFAULT_CONFIG_FILENAME } from '../../../constants';
 import { renderConfigLine } from '../../../render';

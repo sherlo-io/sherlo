@@ -135,10 +135,11 @@ export type BuildStatusResponse = {
     ciRun?: { provider: string; runId: string } | null;
     /** The devices the run was asked for, as the config named them. */
     devices?: { id: string; osVersion: string; platform: 'android' | 'ios' }[] | null;
-    /** Per platform the run was asked for, what it did with it. A platform it was not asked for is absent. */
+    /** Per platform the run was asked for, what it did with it. A platform it was not asked for is `null`. */
     platforms?: {
-      android?: BuildStatusPlatform;
-      ios?: BuildStatusPlatform;
+      android?: BuildStatusPlatform | null;
+      ios?: BuildStatusPlatform | null;
+      web?: BuildStatusPlatform | null;
     } | null;
     /**
      * Per-story rows: what `sherlo
@@ -318,6 +319,9 @@ export async function fetchBuildStatus(
                 ${PLATFORM_SELECTION}
               }
               ios {
+                ${PLATFORM_SELECTION}
+              }
+              web {
                 ${PLATFORM_SELECTION}
               }
             }

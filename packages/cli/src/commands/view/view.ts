@@ -36,7 +36,6 @@ import getValidatedCommandParams from '../shared/getValidatedCommandParams';
 import resolveConfigPath from '../shared/getValidatedCommandParams/getNormalizedConfig/resolveConfigPath';
 import getOptionsWithDefaults from '../shared/getValidatedCommandParams/getOptionsWithDefaults';
 import waitForBuildResult, { readBuildStatus, waitForTest } from '../test/waitForBuildResult';
-import { WEB_DEVICES } from '../test/webRun';
 import { BRANCH_OPTION, JSON_OPTION } from '../../constants';
 import parseWaitTimeout from '../shared/parseWaitTimeout';
 import {
@@ -69,7 +68,7 @@ async function view(
   const branch = passedOptions[BRANCH_OPTION];
   const givenIndex = resolveGivenIndex(buildArgument, branch);
 
-  // A web project's config names no devices, exactly as on `sherlo test` (../test/webRun).
+  // A web project's devices are read as `sherlo test` reads them (../test/webRun).
   const { projectRoot, config } = getOptionsWithDefaults(passedOptions);
   const isWeb = await takesBrowserRoad(projectRoot, resolveConfigPath({ projectRoot, config }));
   if (!isWeb) refuseWebAppOffTheBrowserRoad(projectRoot);
@@ -77,7 +76,7 @@ async function view(
   const commandParams = await getValidatedCommandParams({
     command: THIS_COMMAND,
     passedOptions,
-    ...(isWeb && { webDevices: WEB_DEVICES }),
+    isWeb,
   });
 
   // On a project token the team and project come from the token; on a person's credential, from

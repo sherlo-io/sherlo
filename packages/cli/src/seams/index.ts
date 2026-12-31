@@ -258,7 +258,11 @@ export { symbolicateStacks } from './symbolicateStack';
 export * from './terminal';
 export * from './transcriptSink';
 export { default as uploadBuild, type BinaryUploadEffects } from './uploadBuild';
-export { putBuffer, type StagedUploadUrlsWithManifest } from './uploadStagedArtifacts';
+export {
+  putBuffer,
+  type StagedUploadUrlsWithManifest,
+  uploadModuleManifest,
+} from './uploadStagedArtifacts';
 export type { WebBuildRunConfig } from './webUploadUrlsRequest';
 export { default as whoAmIRequest } from './whoAmIRequest';
 export { installWorkstation, liveWorkstation, posedWorkstation, workstation } from './workstation';

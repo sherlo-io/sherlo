@@ -19,6 +19,7 @@ import {
   renderVerdictPassed,
   renderVerdictReviewRequired,
 } from './verdictCloser';
+import type { BuildStatusPlatform } from '../types';
 import type { ScreenKind } from './testSteps';
 
 /* ========================================================================== */
@@ -190,11 +191,12 @@ export type ViewJson = {
    * from (`appBuild`), the capture plan (`capture`, read off the stored decision, so a canceled
    * build still has it) and `storiesInBundle`. See ../types' BuildStatusPlatform.
    * With the list of stories (commands/view/readStoriesDiffScope) beside them: one record per story,
-   * `diffScopeStories`, or why the list is not whole or not available.
+   * `diffScopeStories`, or why the list is not whole or not available. `web` has no such list.
    */
   platforms?: {
-    android?: NonNullable<BuildStatus['platforms']>['android'] & StoriesOfDiffScopeOfPlatform;
-    ios?: NonNullable<BuildStatus['platforms']>['ios'] & StoriesOfDiffScopeOfPlatform;
+    android?: BuildStatusPlatform & StoriesOfDiffScopeOfPlatform;
+    ios?: BuildStatusPlatform & StoriesOfDiffScopeOfPlatform;
+    web?: BuildStatusPlatform;
   } | null;
   /**
    * Present when the review could not be read: the cause as a short code (`authRefused`,

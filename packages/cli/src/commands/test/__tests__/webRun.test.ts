@@ -1,6 +1,6 @@
 /**
  * The browser road of `sherlo test`: a web project with its team's flag on is packed, uploaded and
- * opened on the two fixed devices; a React Native project never takes it. `@sherlo/web` is a
+ * opened on the web devices listed, both screens when none is; a React Native project never takes it. `@sherlo/web` is a
  * pretend one in the project's node_modules.
  */
 import { gzipSync } from 'zlib';
@@ -83,6 +83,89 @@ it('packs, uploads and opens the test on the two browser devices', async () => {
       },
     },
   });
+});
+
+const DEFAULT_DEVICES = ['web.mobile', 'web.desktop'].map((id) => ({
+  id,
+  osVersion: '1',
+  osTheme: 'light',
+  osLocale: 'en_US',
+}));
+const PHONE = { id: 'iphone.15.pro', osVersion: '17' };
+const PHONES_LINE = 'Not tested, as this run is in a browser: ';
+
+/** Run the test on a web project whose config lists `devices`. */
+async function testOn(devices: unknown, options: Parameters<typeof test>[0] = {}) {
+  world.project(
+    {
+      'package.json': { dependencies: { '@sherlo/web': '1.0.0' } },
+      'sherlo.config.json': { projectId: 'k3j9x2ab/4', web: { site: 'out' }, devices },
+      ...WEB_PACKAGE_FILES,
+    },
+    { git: true }
+  );
+  world.service.answer('getStagedUploadUrls', {
+    stagedPresignedUploadUrls: {
+      web: {
+        site: { s3Key: 'staged/site', url: world.service.uploadUrl('site') },
+        scenes: { s3Key: 'staged/scenes', url: world.service.uploadUrl('scenes') },
+      },
+    },
+  });
+  world.service.answer('openBuild', {
+    build: { index: 7, runStatus: 'in-progress' },
+    buildRun: { config: {} },
+  });
+  const run = await world.run(() => test(options));
+  const sent = world.service.requests('openBuild')[0]?.variables as any;
+  return { said: `${run.output}${run.error}`, sent: sent?.buildRunConfig.web.devices };
+}
+
+it('sends the listed screens in their looks, each once', async () => {
+  const { said, sent } = await testOn([
+    { id: 'web.desktop' },
+    { id: 'web.desktop', osVersion: '1', theme: 'light', locale: 'en_US' },
+    { id: 'web.desktop', theme: 'dark' },
+    { id: 'web.mobile', theme: 'dark', locale: 'pl_PL' },
+  ]);
+
+  expect(sent).toEqual([
+    { id: 'web.desktop', osVersion: '1', osTheme: 'light', osLocale: 'en_US' },
+    { id: 'web.desktop', osVersion: '1', osTheme: 'dark', osLocale: 'en_US' },
+    { id: 'web.mobile', osVersion: '1', osTheme: 'dark', osLocale: 'pl_PL' },
+  ]);
+  expect(said).not.toContain(PHONES_LINE);
+});
+
+it('leaves phones out in one line, and takes both screens when only phones are listed', async () => {
+  const { said, sent } = await testOn([PHONE]);
+
+  expect(sent).toEqual(DEFAULT_DEVICES);
+  expect(said.split(`${PHONES_LINE}iphone.15.pro`)).toHaveLength(2);
+});
+
+it('takes `--devices` in place of the devices of the config', async () => {
+  const { sent } = await testOn([{ id: 'web.mobile' }], {
+    devices: '[{"id":"web.desktop","theme":"dark"}]',
+  } as Parameters<typeof test>[0]);
+
+  expect(sent).toEqual([{ id: 'web.desktop', osVersion: '1', osTheme: 'dark', osLocale: 'en_US' }]);
+});
+
+it.each([
+  [{ theme: 'blue' }, 'Invalid device theme "blue" in config'],
+  [{ locale: 'pl' }, 'Invalid device locale "pl" in config'],
+  [{ locale: 'xx_XX' }, 'Unknown device locale "xx_XX" in config'],
+  [{ locale: 'pl_XX' }, 'Unknown device locale "pl_XX" in config'],
+  [{ fontScale: '0' }, 'has a `fontScale`, which a browser does not take'],
+  [{ osVersion: '2' }, 'Unsupported OS version "2" for device "web.mobile" in config'],
+  [{ id: 'web.tablet' }, 'Unknown device ID in config: "web.tablet"'],
+])('refuses a web device with %o before any upload', async (wrong, refusal) => {
+  const { said, sent } = await testOn([{ id: 'web.mobile', ...wrong }]);
+
+  expect(said).toContain(refusal);
+  expect(sent).toBeUndefined();
+  expect(world.service.uploads).toEqual([]);
 });
 
 it.each([
