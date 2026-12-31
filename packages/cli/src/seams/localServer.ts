@@ -27,6 +27,7 @@ import fs from 'fs';
 import http from 'http';
 import path from 'path';
 import { WebSocket, WebSocketServer } from 'ws';
+import { onStopSignal } from '../helpers';
 import { ENDED_ON_FILE, INSPECTOR_FILE, SCREEN_FILE } from './localCaptures';
 import { liveWorkstation } from './workstation';
 
@@ -151,16 +152,14 @@ export const liveLocalServer: LocalServer = {
         let stop = () => {};
         const stopped = new Promise<void>((settled) => {
           stop = () => {
-            process.off('SIGINT', stop);
-            process.off('SIGTERM', stop);
+            stopListening();
             hangUp?.();
             server.close(() => settled());
             // A page that keeps polling holds the server open; Node 18.2 and later can drop it.
             (server as { closeAllConnections?: () => void }).closeAllConnections?.();
           };
         });
-        process.once('SIGINT', stop);
-        process.once('SIGTERM', stop);
+        const stopListening = onStopSignal(() => stop());
         // The address the server listens on, spelled as it is: `localhost` may mean `::1`.
         resolve({
           address: own,

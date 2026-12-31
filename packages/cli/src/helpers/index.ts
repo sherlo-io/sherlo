@@ -113,6 +113,7 @@ export * from './sha256OfBuffer';
 export * from './sigintSignal';
 export { default as spinner } from './spinner';
 export { default as stableStringify } from './stableStringify';
+export * from './stopSignals';
 export {
   fetchStoriesDiffScopePage,
   type StoriesDiffScopePage,

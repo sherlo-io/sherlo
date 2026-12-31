@@ -14,9 +14,9 @@
  * reads and changes; ./deviceStateRestore puts back; both run their tools through ./deviceRunner.
  *
  * EVERY ENDING PUTS IT BACK. The command calls the restore this module hands out on its normal
- * end and on a throw; an interrupt (SIGINT, SIGTERM) is caught here, restores, and only then ends
- * the process. A restore that fails leaves the save folder where it is and names it, so the
- * developer can put the rest back by hand.
+ * end and on a throw; an interrupt (Ctrl-C, a closed terminal, a terminate) is caught here,
+ * restores, and only then ends the process. A restore that fails leaves the save folder where it
+ * is and names it, so the developer can put the rest back by hand.
  *
  * THE KEYCHAIN IS TOUCHED ONLY FOR A SCENE THAT NAMES A MEMBER. It is the developer's own logins and
  * lives outside the app's container, so a scene that is signed out or on a fresh install has the
@@ -25,7 +25,7 @@
  */
 import fs from 'fs';
 import path from 'path';
-import { throwError } from '../helpers';
+import { onStopSignal, throwError } from '../helpers';
 import { cleanTheDevice, saveDeviceState } from './deviceStateSave';
 import { restoreDeviceState } from './deviceStateRestore';
 import { deviceState } from './deviceRunner';
@@ -134,8 +134,7 @@ export async function prepareCleanDevice(
       failures.push(...(await restoreSceneDevice(device, app, sceneSaved, folder)));
     }
     // Only now: a second Ctrl-C while the device is being put back must not cut the restore short.
-    process.off('SIGINT', onInterrupt);
-    process.off('SIGTERM', onTerminate);
+    stopListening();
     if (failures.length === 0) {
       fs.rmSync(folder, { recursive: true, force: true });
       return undefined;
@@ -146,21 +145,12 @@ export async function prepareCleanDevice(
     process.stderr.write(`${notPutBack}\n`);
     return notPutBack;
   };
-  // The signal's own exit codes, once the device is back: 128 + 2 for SIGINT, 128 + 15 for SIGTERM.
-  const onInterrupt = () => {
+  const stopListening = onStopSignal((exitCode) => {
     restore().then(
-      () => process.exit(130),
-      () => process.exit(130)
+      () => process.exit(exitCode),
+      () => process.exit(exitCode)
     );
-  };
-  const onTerminate = () => {
-    restore().then(
-      () => process.exit(143),
-      () => process.exit(143)
-    );
-  };
-  process.on('SIGINT', onInterrupt);
-  process.on('SIGTERM', onTerminate);
+  });
 
   try {
     if (setsProxy && bundlerPort !== undefined) proxy = await startRefusingProxy(bundlerPort);

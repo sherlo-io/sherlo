@@ -15,7 +15,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { EXIT_SIGINT, EXIT_SIGTERM } from '../helpers';
+import { onStopSignal } from '../helpers';
 import { type SceneLeft, ENDING_WORDS } from '../render';
 import type { LocalDevice } from './localDevice';
 import type { WebDevice, WebTarget } from './webApp';
@@ -102,22 +102,18 @@ export function dropCapture(capture: NewCapture): void {
 
 /**
  * Run what fills a capture's folder, and drop the folder on every way out that keeps no record: a
- * throw, or Ctrl+C / a terminate signal. The signal drops the folder first; it then ends the
- * process itself only when no other handler (the device's put-back) is there to do it.
+ * throw, or a signal that stops the command (../helpers/stopSignals). The signal drops the folder
+ * first; it then ends the process itself only when no other handler (the device's put-back) is
+ * there to do it.
  */
 export async function guardCapture<T>(
   capture: NewCapture | undefined,
   run: () => Promise<T>
 ): Promise<T> {
   if (!capture) return run();
-  const exitCodes = { SIGINT: EXIT_SIGINT, SIGTERM: EXIT_SIGTERM } as const;
-  const handlers = (Object.keys(exitCodes) as (keyof typeof exitCodes)[]).map((signal) => {
-    const handler = () => {
-      dropCapture(capture);
-      if (process.listenerCount(signal) === 1) process.exit(exitCodes[signal]);
-    };
-    process.on(signal, handler);
-    return [signal, handler] as const;
+  const stopListening = onStopSignal((exitCode, signal) => {
+    dropCapture(capture);
+    if (process.listenerCount(signal) === 1) process.exit(exitCode);
   });
   try {
     return await run();
@@ -125,7 +121,7 @@ export async function guardCapture<T>(
     dropCapture(capture);
     throw error;
   } finally {
-    for (const [signal, handler] of handlers) process.off(signal, handler);
+    stopListening();
   }
 }
 
