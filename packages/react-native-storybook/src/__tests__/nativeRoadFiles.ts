@@ -41,6 +41,18 @@ export const callableModulesSource = [
   '};',
 ].join('\n');
 
+// A file above as Babel may lay it: its default export a getter, which takes no other value.
+export const laidAsAGetter = (source: string) =>
+  [
+    source,
+    'var laidDefault = module.exports.default;',
+    'delete module.exports.default;',
+    "Object.defineProperty(module.exports, 'default', {",
+    '  enumerable: true,',
+    '  get: function () { return laidDefault; },',
+    '});',
+  ].join('\n');
+
 // The lines of React Native's Fabric renderer the transformer looks for, around a renderer of the
 // test's own: `commit` commits the tree as React does.
 export const rendererSource = [
