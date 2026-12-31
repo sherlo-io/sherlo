@@ -1,7 +1,8 @@
 /**
  * `sherlo capture` ON A WEB PROJECT: `--list`, `--scene` and `--all-scenes` through the project's
  * `@sherlo/web` (../../seams/webApp), kept and ended the way the native scenes are. Every scene is
- * drawn on each web device of the config, as a cloud run draws it, each kept as its own capture.
+ * drawn on each web device of the config that draws its kind (../shared/webSceneDevices), as a cloud
+ * run draws it, each kept as its own capture.
  */
 import * as fs from 'fs';
 import path from 'path';
@@ -39,6 +40,7 @@ import {
 import { outcomeOf, renderWebCaptureDetails, type SceneOutcome } from '../../render';
 import readWebDevices from '../shared/getValidatedCommandParams/readWebDevices';
 import refuseInBrowser from '../shared/refuseInBrowser';
+import { drawsScene, isReaderTarget, refuseScenesWithNoDevice } from '../shared/webSceneDevices';
 import { keepRecord, openCapture } from './runScene';
 import type { CaptureOptions } from './captureOptions';
 
@@ -60,7 +62,7 @@ export async function captureWeb(web: WebPackage, passedOptions: CaptureOptions)
   });
 
   if (passedOptions[LIST_OPTION]) {
-    const ids = await sceneIds(web);
+    const ids = (await listedScenes(web)).map((scene) => scene.id);
     process.stdout.write(
       passedOptions[JSON_OPTION]
         ? `${JSON.stringify(ids, null, 2)}\n`
@@ -80,6 +82,7 @@ export async function captureWeb(web: WebPackage, passedOptions: CaptureOptions)
   }
 
   const drawings = await drawingsOfTheConfig(passedOptions);
+  refuseNoReaders(web, drawings);
   try {
     if (sceneId) await captureOne(web, sceneId, drawings, passedOptions);
     else await captureAll(web, drawings, passedOptions);
@@ -104,7 +107,11 @@ async function captureOne(
   drawings: Drawing[],
   passedOptions: CaptureOptions
 ) {
-  const runs = await runEveryDrawing(web, sceneId, drawings, passedOptions);
+  const scene = (await readableScenes(web)).find(({ id }) => id === sceneId);
+  if (scene) refuseScenesWithNoDevice([scene], targetsOf(drawings));
+  // An id that is not listed is left to the package, which says that no scene has it.
+  const fitting = scene ? drawingsOfScene(scene, drawings) : drawings;
+  const runs = await runEveryDrawing(web, sceneId, fitting, passedOptions);
 
   if (passedOptions[JSON_OPTION]) {
     printJson(runs);
@@ -124,9 +131,10 @@ async function captureOne(
 }
 
 async function captureAll(web: WebPackage, drawings: Drawing[], passedOptions: CaptureOptions) {
-  const ids = await sceneIds(web);
+  const scenes = await listedScenes(web);
+  refuseScenesWithNoDevice(scenes, targetsOf(drawings));
   const asJson = passedOptions[JSON_OPTION] === true;
-  if (ids.length === 0 && !asJson) {
+  if (scenes.length === 0 && !asJson) {
     emit({ kind: 'no-scenes-to-capture' });
     return;
   }
@@ -137,8 +145,8 @@ async function captureAll(web: WebPackage, drawings: Drawing[], passedOptions: C
     'never-reached': 0,
     failed: 0,
   };
-  for (const sceneId of ids) {
-    const runs = await runEveryDrawing(web, sceneId, drawings, {
+  for (const scene of scenes) {
+    const runs = await runEveryDrawing(web, scene.id, drawingsOfScene(scene, drawings), {
       ...passedOptions,
       [PNG_OPTION]: undefined,
     });
@@ -226,12 +234,32 @@ function pngPathOf(png: string, { target, look }: Drawing): string {
   return path.join(dir, `${[name, ...parts].join('.')}${ext}`);
 }
 
-async function sceneIds(web: WebPackage): Promise<string[]> {
+async function listedScenes(web: WebPackage) {
   try {
-    return (await web.listScenes({ cwd: getCwd() })).map((scene) => scene.id);
+    return await web.listScenes({ cwd: getCwd() });
   } catch (error) {
     return throwError({ message: error.message });
   }
+}
+
+/** Without the scenes of a broken file: it must not stop the capture of a scene in another file. */
+async function readableScenes(web: WebPackage) {
+  const options = { cwd: getCwd() };
+  try {
+    if (web.listScenesAndBroken) return (await web.listScenesAndBroken(options)).scenes;
+    return await web.listScenes(options);
+  } catch {
+    // Drawing the scene meets the same error, and says it.
+    return [];
+  }
+}
+
+function targetsOf(drawings: Drawing[]): WebTarget[] {
+  return drawings.map(({ target }) => target);
+}
+
+function drawingsOfScene(scene: { terminal?: boolean }, drawings: Drawing[]): Drawing[] {
+  return drawings.filter(({ target }) => drawsScene(target, scene));
 }
 
 /** Make one drawing of a scene; keep its record, its device and its picture or last frame. */
@@ -290,6 +318,21 @@ function runWebScene(
     };
     const kept = await keepRecord(keptFolder, record, async () => device);
     return { record, kept, pngError };
+  });
+}
+
+/** An older `@sherlo/web` knows no person and no agent to draw a scene for. */
+function refuseNoReaders(web: WebPackage, drawings: Drawing[]): void {
+  const isMissing = targetsOf(drawings).some(
+    (target) => isReaderTarget(target) && !web.WEB_DEVICES?.[target]
+  );
+  if (!isMissing) return;
+
+  throwError({
+    message:
+      'This project has a `@sherlo/web` too old to draw a scene for `web.person` or `web.agent`. ' +
+      'Update it:\n' +
+      `  \`${WEB_PACKAGE_INSTALL_LINE}\``,
   });
 }
 

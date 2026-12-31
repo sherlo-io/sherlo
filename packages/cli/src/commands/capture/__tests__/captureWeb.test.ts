@@ -18,9 +18,14 @@ const browser = { browser: 'chromium', browserVersion: '1', scale: 1 };
 const devices = {
   mobile: { ...browser, screenWidth: 300, screenHeight: 600 },
   desktop: { ...browser, screenWidth: 800, screenHeight: 600 },
+  person: { ...browser, screenWidth: 800, screenHeight: 600 },
+  agent: { ...browser, screenWidth: 800, screenHeight: 600 },
 };
 
-export const listScenes = async () => SCENE_IDS.map((id) => ({ id }));
+export const WEB_DEVICES = devices;
+
+export const listScenes = async () =>
+  SCENE_IDS.map((id) => ({ id, ...(id.startsWith('cli--') && { terminal: true }) }));
 export const captureScene = async ({ sceneId, pngPath, target, theme, locale, textTree }) => {
   if (!SCENE_IDS.includes(sceneId)) return { kind: 'no-such-scene', message: 'No scene has the id' };
   const look = { ...(theme && { theme }), ...(locale && { locale }) };
@@ -502,5 +507,75 @@ describe('sherlo capture on a web project', () => {
     expect(run.output.split('No scene has the id')).toHaveLength(2);
     expect(run.output).not.toContain('(mobile)');
     expect(run.exitCode).toBe(1);
+  });
+
+  const MIXED = ['cart--full', 'cli--help'];
+
+  it('draws a terminal scene for its readers and a page on the other screens', async () => {
+    webProject(MIXED, [{ id: 'web.desktop' }, { id: 'web.person' }, { id: 'web.agent' }]);
+    flag(true);
+
+    const run = await world.run(() => capture({ allScenes: true, json: true }));
+
+    const drawn = JSON.parse(run.output).scenes.map(
+      ({ sceneId, record }: { sceneId: string; record: { target: string } }) =>
+        `${sceneId} ${record.target}`
+    );
+    expect(drawn).toEqual(['cart--full desktop', 'cli--help person', 'cli--help agent']);
+  });
+
+  it.each([
+    [{ allScenes: true }, undefined, 'terminal scenes: cli--help.', '"web.person" or "web.agent"'],
+    [{ scene: 'cli--help' }, undefined, 'terminal scenes: cli--help.', '"web.person"'],
+    [{ allScenes: true }, [{ id: 'web.agent' }], 'page scenes: cart--full.', '"web.mobile"'],
+  ])(
+    'refuses %o on devices %o before anything is drawn',
+    async (options, devices, names, toAdd) => {
+      const root = webProject(MIXED, devices);
+      flag(true);
+
+      const run = await world.run(() => capture(options));
+
+      expect(run.error?.message).toContain(names);
+      expect(run.error?.message).toContain(toAdd);
+      expect(fs.existsSync(path.join(root, '.sherlo/captures'))).toBe(false);
+    }
+  );
+
+  it.each([
+    ['an older package', ''],
+    [
+      'a package that lists the readable ones',
+      "export const listScenesAndBroken = async () => ({ scenes: [{ id: 'cart--full' }] });",
+    ],
+  ])('draws a scene while another scenes file is broken, with %s', async (_name, listReadable) => {
+    const root = webProject(
+      ['cart--full'],
+      undefined,
+      `${PRETEND_PACKAGE.replace(
+        'export const listScenes = async () =>',
+        "export const listScenes = async () => { throw new Error('broken file'); };\nconst unused = () =>"
+      )}\n${listReadable}`
+    );
+    flag(true);
+
+    const run = await world.run(() => capture({ scene: 'cart--full' }));
+
+    expect(run.error).toBeUndefined();
+    expect(fs.existsSync(path.join(root, '.sherlo/captures'))).toBe(true);
+  });
+
+  it('asks to update a package that has no person to draw for', async () => {
+    webProject(
+      MIXED,
+      [{ id: 'web.person' }],
+      PRETEND_PACKAGE.replace(/export const WEB_DEVICES.*/, '')
+    );
+    flag(true);
+
+    const run = await world.run(() => capture({ scene: 'cli--help' }));
+
+    expect(run.error?.message).toContain('too old to draw a scene for `web.person`');
+    expect(run.error?.message).toContain('npm install --save-dev @sherlo/web@');
   });
 });

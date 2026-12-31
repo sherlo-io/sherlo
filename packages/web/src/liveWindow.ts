@@ -207,8 +207,10 @@ export async function openWindow(
   };
 
   const fileOf = async (path: string, navigation: boolean): Promise<SiteFile | undefined> => {
-    const { html, path: own, siteDir } = current.draft;
-    if (html !== undefined && path === own) return ownPage(html);
+    const { html, agentHtml, path: own, siteDir } = current.draft;
+    if (html !== undefined && path === own) {
+      return ownPage(target === 'agent' ? (agentHtml ?? html) : html);
+    }
     const file = siteDir && (await copiedFile(siteDir, path, navigation));
     return file ? { path: file } : undefined;
   };

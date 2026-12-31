@@ -37,6 +37,19 @@ describe('the scenes of a project', () => {
     ]);
   });
 
+  it('are marked where they draw what a command printed', async () => {
+    await put(
+      'dist/terminal/Test.scenes.ts',
+      `export default { scenes: {
+        Passed: { open: { terminal: () => 'ok' }, ready: 'ok' }, Page: { ready: 'x' } } };`
+    );
+    const listed = await listScenes({ cwd: join(cwd, 'dist/terminal') });
+    expect(listed.map(({ name, terminal }) => [name, terminal])).toEqual([
+      ['Passed', true],
+      ['Page', undefined],
+    ]);
+  });
+
   it.each([
     ['full', `{ ready: 'x' }`, 'has a name that is not PascalCase, as "OutOfDate" is'],
     ['Full', `{ open: 'cart', ready: 'x' }`, 'opens "cart": a path starts with one "/"'],
@@ -48,7 +61,7 @@ describe('the scenes of a project', () => {
     [
       'Full',
       `{ open: { html: '' }, given: { kind: 'server' }, ready: 'x' }`,
-      'opens an html page of its own and starts a server: take one',
+      'opens a page of its own and starts a server: take one',
     ],
   ])('are refused, naming the file, where %s is %s', async (name, scene, wrong) => {
     // Under a folder no other test lists: a plain object, which no helper of the package saw.

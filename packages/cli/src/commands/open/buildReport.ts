@@ -35,7 +35,8 @@
  *     { model, platform, osVersion, screenWidth, screenHeight,      a local simulator Sherlo has no
  *       screenSizeInInches }                                        device for: drawn bare, rounded corners
  *     { browser, browserVersion, screenWidth, screenHeight, scale,  a web capture: a browser window,
- *       theme?, locale? }                                           light and en_US when missing
+ *       theme?, locale?,                                            light and en_US when missing;
+ *       terminal? }                                                 "person" or "agent": what a command printed
  *
  * THE SCENE RECORD IS TODAY'S SHAPE. `record` is made of the fields the kept record.json carries
  * now; what it does not carry is left empty (no fakes, no start params, no stored data, no signed-in
@@ -87,7 +88,10 @@ type Capture = {
   previousPicture?: string;
 };
 
-type CaptureDevice = { sherloDeviceId: string } | LocalSimulator | WebDevice;
+type CaptureDevice =
+  | { sherloDeviceId: string }
+  | LocalSimulator
+  | (WebDevice & { terminal?: 'person' | 'agent' });
 
 type LocalSimulator = {
   model: string;
@@ -254,8 +258,11 @@ function deviceKey(device: KeptCapture['device']): string {
 }
 
 /** `deviceId` names a Sherlo device; a browser is itself; any other is a local simulator, drawn bare. */
-function captureDevice(device: KeptCapture['device'], { web, screen }: Reading): CaptureDevice {
-  if (web) return device as WebDevice;
+function captureDevice(
+  device: KeptCapture['device'],
+  { web, terminal, screen }: Reading
+): CaptureDevice {
+  if (web) return { ...(device as WebDevice), ...(terminal && { terminal }) };
   const phone = device as LocalDevice | undefined;
   if (phone && 'deviceId' in phone) return { sherloDeviceId: phone.deviceId };
   const system = phone?.os ?? '';
@@ -280,6 +287,8 @@ type Reading = {
   hasMovingElement?: true;
   screen?: { width: number; height: number };
   web?: true;
+  /** Who read the command's output a web capture pictures. */
+  terminal?: 'person' | 'agent';
 };
 
 const SEPARATOR = ' › ';
@@ -408,6 +417,7 @@ function webReading(
   const stopped = (ending: Ending): Reading => ({
     kind: 'scene',
     web: true,
+    ...((said.target === 'person' || said.target === 'agent') && { terminal: said.target }),
     ...(said.hasMovingElement && { hasMovingElement: said.hasMovingElement }),
     record: {
       ...empty,

@@ -3307,7 +3307,7 @@ __metadata:
   languageName: node
   linkType: soft
 
-"@sherlo/web@workspace:packages/web":
+"@sherlo/web@npm:3.0.0-alpha.0, @sherlo/web@workspace:packages/web":
   version: 0.0.0-use.local
   resolution: "@sherlo/web@workspace:packages/web"
   dependencies:
@@ -10752,6 +10752,7 @@ __metadata:
     "@sherlo/common-client": "portal:../../sherlo-lib/extracted/@sherlo/common-client"
     "@sherlo/sdk-client": "portal:../../sherlo-lib/extracted/@sherlo/sdk-client"
     "@sherlo/shared": "portal:../../sherlo-lib/extracted/@sherlo/shared"
+    "@sherlo/web": "npm:3.0.0-alpha.0"
     "@types/gradient-string": "npm:^1.1.2"
     "@types/node": "npm:^16.11.7"
     "@types/node-fetch": "npm:^2.6.4"

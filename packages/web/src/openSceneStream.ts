@@ -18,6 +18,8 @@ export type StreamScene = {
   id: string;
   name: string;
   screen: string;
+  /** The scene shows what a command printed: it is held as a person or an agent reads it. */
+  terminal?: true;
   /** Why the scene's file could not be read; its `id` is then what the file's ids start with. */
   error?: string;
 };
@@ -98,7 +100,12 @@ const JPEG = { format: 'jpeg', quality: 85, maxWidth: 2400, maxHeight: 5000 } as
 const listOf = async (root: string): Promise<StreamScene[]> => {
   const { scenes, broken } = await listScenesAndBroken({ cwd: root });
   return [
-    ...scenes.map(({ id, name, screen }) => ({ id, name, screen })),
+    ...scenes.map(({ id, name, screen, terminal }) => ({
+      id,
+      name,
+      screen,
+      ...(terminal && { terminal }),
+    })),
     ...broken.map(({ file, screen, error }) => ({
       id: sceneIdOf(file, ''),
       name: file,
@@ -218,7 +225,11 @@ export async function openSceneStream({
     }
     const before = scene.draft;
     scene.draft = made;
-    if (scene.window && before && servedBy(before) === servedBy(made)) {
+    // An edit may turn a page into a command, or mend a file whose scenes were not known yet.
+    const fitting = targetFor(made.agentHtml !== undefined);
+    const fits = fitting === scene.target;
+    scene.target = fitting;
+    if (scene.window && fits && before && servedBy(before) === servedBy(made)) {
       scene.window.show(made);
       return;
     }
@@ -258,12 +269,19 @@ export async function openSceneStream({
     }
   };
 
+  /** The asked target, or the scene's own first one: a terminal has no phone, and a page no reader. */
+  const targetFor = (isTerminal: boolean): WebTarget => {
+    const isReader = target === 'person' || target === 'agent';
+    if (isTerminal) return isReader ? target : 'person';
+    return isReader ? 'desktop' : target;
+  };
+
   /** Puts the asked scene on the asked device in place of the one held: started from clean. */
   const openAsked = oneAtATime(async () => {
     if (ended || asked === undefined) return;
     const scene: Held = {
       sceneId: asked,
-      target,
+      target: targetFor(list.some(({ id, terminal }) => id === asked && terminal)),
       state: { type: 'state', state: 'loading' },
       gaps: [],
       unacked: [],
