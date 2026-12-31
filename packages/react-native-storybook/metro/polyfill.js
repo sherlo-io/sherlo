@@ -661,7 +661,7 @@
   // story ('jsiGlobal', 'unwrapped:<module>' or 'unwrapped:<handle>'). A native value whose
   // members native holds fixed is recorded as any other: its stand-in stands on a value of the
   // recorder's own, and native gets back the value itself. A throw in the recorder's own work stops the recording, never the app:
-  // every story is then blind ('jsiGlobal', 'recorderStopped').
+  // every story is then blind ('jsiGlobal', 'recorderStopped', what was thrown as its `why`).
   function installNativeRecorder() {
     if (typeof Proxy !== 'function' || typeof WeakMap !== 'function') return;
     if (!global.nativeFabricUIManager) return;
@@ -669,6 +669,11 @@
     // Sherlo's own module is the SDK talking, not the story: not recorded.
     var NOT_RECORDED = { SherloModule: true };
     var MAX_DEPTH = 12;
+    var MAX_WHY_LENGTH = 300;
+    // The engine's Promise, kept here as the bundle may lay its own over the global one. It is
+    // never stood in for: the recorder's own `instanceof` would read the stand-in's prototype
+    // through the recorder, which asks `instanceof` again, without end.
+    var EnginePromise = typeof Promise === 'function' ? Promise : null;
     var recorder = {
       order: 0,
       // The story recording now; null before the first, whose entries every story shares.
@@ -697,12 +702,14 @@
       return entry;
     }
 
-    function keepBlindRoadOnce(kind, name, shared) {
+    function keepBlindRoadOnce(kind, name, shared, why) {
       var noted = shared ? recorder.notedInLaunch : recorder.notedInStory;
       var key = 'blind ' + kind + ' ' + name;
       if (noted[key]) return;
       noted[key] = true;
-      keep('blindRoads', { kind: kind, name: name }, shared);
+      var road = { kind: kind, name: name };
+      if (why) road.why = why;
+      keep('blindRoads', road, shared);
     }
 
     // The recorder's own work, never the app's nor native's: a throw in it writes the shared blind
@@ -712,14 +719,21 @@
     function quietly(work, otherwise) {
       try {
         return work();
-      } catch {
-        stopRecording();
+      } catch (error) {
+        stopRecording(error);
         return otherwise;
       }
     }
 
-    function stopRecording() {
-      keepBlindRoadOnce('jsiGlobal', 'recorderStopped', true);
+    // The note keeps the first throw's name and message.
+    function stopRecording(error) {
+      var why;
+      try {
+        why = String(error).slice(0, MAX_WHY_LENGTH);
+      } catch {
+        // What was thrown refuses to be written down.
+      }
+      keepBlindRoadOnce('jsiGlobal', 'recorderStopped', true, why);
     }
 
     var tagOf = function (value) {
@@ -1010,41 +1024,30 @@
       }
     }
 
-    // Lays `wrapper` as `exportName` of the module's exports: assigned, or else defined anew.
-    function replaceExport(module, exportName, wrapper) {
+    // Lays `wrapper` as the default export of the module. Babel may lay it as a getter the engine
+    // holds fixed, which takes neither a value nor a new definition: the exports are then laid again
+    // around the wrapper.
+    function replaceDefaultExport(module, wrapper) {
       try {
-        module.exports[exportName] = wrapper;
-      } catch {
-        // A read-only export: it is defined anew below.
-      }
-      if (module.exports[exportName] === wrapper) return;
-      Object.defineProperty(module.exports, exportName, {
-        value: wrapper,
-        writable: true,
-        configurable: true,
-        enumerable: true,
-      });
-    }
-
-    // NativeModules hands out each module as a property of its default export, which Babel may
-    // lay as a getter: the exports are then laid again around a Proxy of it. Each read of a module
-    // is a lookup, and so is each check with `in`.
-    function wrapNativeModules(module) {
-      var real = module.exports.default;
-      var wrapped = fromNative(real, standInOfModuleTable);
-      if (wrapped === real) return;
-      try {
-        module.exports.default = wrapped;
+        module.exports.default = wrapper;
       } catch {
         // A getter export: the exports are laid again below.
       }
-      if (module.exports.default === wrapped) return;
+      if (module.exports.default === wrapper) return;
       var exportsAgain = { __esModule: true };
       Object.keys(module.exports).forEach(function (key) {
         exportsAgain[key] = module.exports[key];
       });
-      exportsAgain.default = wrapped;
+      exportsAgain.default = wrapper;
       module.exports = exportsAgain;
+    }
+
+    // NativeModules hands out each module as a property of its default export: the bundle gets a
+    // Proxy of it. Each read of a module is a lookup, and so is each check with `in`.
+    function wrapNativeModules(module) {
+      var real = module.exports.default;
+      var wrapped = fromNative(real, standInOfModuleTable);
+      if (wrapped !== real) replaceDefaultExport(module, wrapped);
     }
 
     function standInOfModuleTable(real) {
@@ -1129,7 +1132,7 @@
     function watchCallableModules(module) {
       var register = module.exports.default;
       if (typeof register !== 'function') return;
-      replaceExport(module, 'default', function (name, moduleOrFactory) {
+      replaceDefaultExport(module, function (name, moduleOrFactory) {
         var factory =
           typeof moduleOrFactory === 'function'
             ? moduleOrFactory
@@ -1204,7 +1207,7 @@
     // engine's, handed back as it is, so `call`, `bind` and the like run on the stand-in itself.
     var enginePrototypes = [Object.prototype, Function.prototype, Array.prototype];
     if (typeof Error === 'function') enginePrototypes.push(Error.prototype);
-    if (typeof Promise === 'function') enginePrototypes.push(Promise.prototype);
+    if (EnginePromise) enginePrototypes.push(EnginePromise.prototype);
 
     // A function native code made. Never a stand-in, though a Proxy's source reads as native code.
     function isNativeFunction(value) {
@@ -1239,12 +1242,19 @@
       return nativeOfStandIn.get(value) || value;
     };
 
+    // A promise of the engine's kind, or of the one the app has laid over global.Promise since.
+    function isPromise(value) {
+      if (EnginePromise && value instanceof EnginePromise) return true;
+      var LaidPromise = nativeOf(global.Promise);
+      return typeof LaidPromise === 'function' && value instanceof LaidPromise;
+    }
+
     // What the bundle gets of a value a native value handed it: data as it is, written down whole;
     // a promise as one that notes how it settled; a callback as the bundle's own function; any
     // other object or function as its stand-in, so nothing reached from native goes unseen.
     function toBundle(value) {
       return fromNative(value, function (real) {
-        if (typeof Promise === 'function' && real instanceof Promise) return settlingOf(real);
+        if (isPromise(real)) return settlingOf(real);
         if (typeof real === 'object' && isData(real)) return real;
         return standInFor(real, nextHandle());
       });
@@ -1344,8 +1354,8 @@
       if (walk.copies.has(value)) return walk.copies.get(value);
       try {
         return containerToNative(value, walk, inPlace);
-      } catch {
-        stopRecording();
+      } catch (error) {
+        stopRecording(error);
         walk.copies.set(value, value);
         return value;
       }
@@ -1373,9 +1383,7 @@
     // What holds no stand-in the bundle could have put there: a promise, binary data, the global
     // object.
     function isUnwalked(value) {
-      if (value === global || (typeof Promise === 'function' && value instanceof Promise)) {
-        return true;
-      }
+      if (value === global || isPromise(value)) return true;
       if (typeof ArrayBuffer === 'undefined') return false;
       return value instanceof ArrayBuffer || (!!ArrayBuffer.isView && ArrayBuffer.isView(value));
     }
@@ -2073,7 +2081,10 @@
         isInTheEnginesRun = isInTheEnginesRun && !!laid && !laid.enumerable;
         if (name.indexOf('__sherlo') === 0) return;
         var description = plainGlobalOf(name);
-        if (description && isInTheEnginesRun) return listNotFromThePhone(name, description.value);
+        // Promise is the engine's wherever it is listed.
+        if (description && (isInTheEnginesRun || name === 'Promise')) {
+          return listNotFromThePhone(name, description.value);
+        }
         var isNative = !!description && isNativeValue(description.value);
         if (isNative && recordGlobal(name, description)) return;
         if (description && !isNative) {
