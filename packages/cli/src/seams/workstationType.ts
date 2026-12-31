@@ -69,6 +69,9 @@ export type Workstation = {
     personalToken: string
   ): Promise<void>;
 
+  /** Return the default branch of this checkout, if known. */
+  readDefaultBranch(projectRoot: string): Promise<string | undefined>;
+
   /** Run one git command line in the project folder; rejects when git fails (not a git folder). */
   readGit(params: { command: string; projectRoot: string }): Promise<string>;
 

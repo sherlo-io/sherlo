@@ -232,6 +232,7 @@ export function posedWorkstation(
     },
 
     // A pose states no git history: a read of it fails as in a folder that is not a git folder.
+    readDefaultBranch: async () => undefined,
     readGit: () => Promise.reject(new Error('the pose holds no git history')),
 
     // A host the pose maps nowhere is answered as SSH answers a host no Host block names: itself.

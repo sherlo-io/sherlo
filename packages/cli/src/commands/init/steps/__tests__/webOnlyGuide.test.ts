@@ -210,7 +210,7 @@ describe('setting up a web app', () => {
     const { output } = await setUp();
 
     const workflow = fs.readFileSync(path.join(root, '.github/workflows/sherlo.yml'), 'utf8');
-    expect(workflow).toMatch(/run: npm run build\n\n\s+- name: Run Sherlo/);
+    expect(workflow).toMatch(/run: npm run build\n\n\s+- name: 🔍 Run Sherlo/);
     expect(output).toContain('npm run build');
     expect(output).not.toContain('Write your first scenes');
     expect(output).not.toContain("Name your built site's folder");
@@ -223,7 +223,7 @@ describe('setting up a web app', () => {
     const { output } = await setUp();
 
     const workflow = fs.readFileSync(path.join(root, '.github/workflows/sherlo.yml'), 'utf8');
-    expect(workflow).toMatch(/run: npm run build\n\n\s+- name: Run Sherlo/);
+    expect(workflow).toMatch(/run: npm run build\n\n\s+- name: 🔍 Run Sherlo/);
     expect(output).toContain('npm run build');
   });
 
