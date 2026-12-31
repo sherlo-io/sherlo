@@ -20,8 +20,8 @@
  *
  * THE KEYCHAIN IS TOUCHED ONLY FOR A SCENE THAT NAMES A MEMBER. It is the developer's own logins and
  * lives outside the app's container, so a scene that is signed out or on a fresh install has the
- * app's items wiped (./sceneDevice) - saved first and put back with the rest; any other scene, and
- * `open`, never reach it.
+ * app's items wiped (./sceneDevice) - saved first and put back with the rest; any other scene never
+ * reaches it.
  */
 import fs from 'fs';
 import path from 'path';
@@ -30,6 +30,7 @@ import { cleanTheDevice, saveDeviceState } from './deviceStateSave';
 import { restoreDeviceState } from './deviceStateRestore';
 import { deviceState } from './deviceRunner';
 import type { DeviceState, NoTarget, SceneApp, SceneDevice, SceneTarget } from './deviceStateTypes';
+import { finishBeforePutBack, putBackLast } from './putBackOrder';
 import { startRefusingProxy } from './refusingProxy';
 import type { RefusingProxy } from './refusingProxy';
 import { isEmulator, restoreSceneDevice, saveSceneDevice } from './sceneDevice';
@@ -122,12 +123,11 @@ export async function prepareCleanDevice(
   let restoring: Promise<string | undefined> | undefined;
   let proxy: RefusingProxy | undefined;
   const restore = (): Promise<string | undefined> => {
-    restoring ??= putBack();
+    releaseTheHold();
+    restoring ??= putBackLast(putBack);
     return restoring;
   };
   const putBack = async (): Promise<string | undefined> => {
-    releaseTheHold();
-    await launch?.catch(() => undefined);
     const failures = await restoreDeviceState(device, app, saved);
     await proxy?.stop().catch((error) => failures.push(`the proxy: ${String(error)}`));
     if (sceneSaved) {
@@ -164,7 +164,9 @@ export async function prepareCleanDevice(
 
   try {
     if (setsProxy && bundlerPort !== undefined) proxy = await startRefusingProxy(bundlerPort);
-    await cleanTheDevice(device, app, saved, phone?.member === 'signed-out', proxy?.port);
+    await finishBeforePutBack(
+      cleanTheDevice(device, app, saved, phone?.member === 'signed-out', proxy?.port)
+    );
   } catch (error) {
     const notPutBack = await restore();
     throw notPutBack === undefined ? error : new LeftHalfClean(error, notPutBack);
@@ -216,17 +218,6 @@ function releaseTheHold(): void {
   clearInterval(hold.timer);
   hold.release();
   hold = undefined;
-}
-
-let launch: Promise<unknown> | undefined;
-
-/**
- * Have the restore of {@link prepareCleanDevice} wait for this launch of the app: the restore closes
- * the app first, and a launch still under way would start it again over the data coming back.
- */
-export function launchBeforePutBack<Launched>(launching: Promise<Launched>): Promise<Launched> {
-  launch = launching;
-  return launching;
 }
 
 /* ========================================================================== */

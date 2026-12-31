@@ -34,6 +34,7 @@ import type { DeclaredPermissions } from './declaredPermissions';
 import { deviceState } from './deviceRunner';
 import type { SceneApp, SceneDevice } from './deviceStateTypes';
 import { androidPermissionStates, setIosNotifications } from './deviceStateSave';
+import { finishBeforePutBack, isPutBackUnderWay } from './putBackOrder';
 import type { StreamScene } from './webApp';
 
 /** The SDK's reader of scene files: a plain script that parses source, so it loads only when asked. */
@@ -157,8 +158,18 @@ export async function saveSceneDevice(
   return saved;
 }
 
-/** Set the scene's member, permissions and location; answers what the phone could not take, with why. */
-export async function applySceneDevice(
+/**
+ * Set the scene's member, permissions and location; answers what the phone could not take, with why.
+ * Once the phone is being put back, the settings not reached yet are left out.
+ */
+export function applySceneDevice(
+  target: { device: SceneDevice; app: SceneApp },
+  phone: PhoneToSet | undefined
+): Promise<PhoneNotApplied[]> {
+  return finishBeforePutBack(setThePhone(target, phone));
+}
+
+async function setThePhone(
   target: { device: SceneDevice; app: SceneApp },
   phone: PhoneToSet | undefined
 ): Promise<PhoneNotApplied[]> {
@@ -167,6 +178,7 @@ export async function applySceneDevice(
   const { run } = deviceState();
   const { device, app } = target;
   const attempt = async (setting: string, wanted: string, act: () => Promise<unknown>) => {
+    if (isPutBackUnderWay()) return;
     try {
       await act();
     } catch {

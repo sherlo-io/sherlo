@@ -3,8 +3,13 @@
  * terminal of `open --scene` has words for keeps them (../../render/openedScene); a page can say
  * more about a missing app than that screen does, and its next step is the button, not a command.
  */
-import type { NoApp, OpenSceneResult, PhoneFound, SceneDevice } from '../../seams';
-import { noAppLines, renderOpenedScene } from '../../render';
+import type { NoApp, OpenSceneResult, PhoneFound, PhoneNotApplied, SceneDevice } from '../../seams';
+import {
+  noAppLines,
+  phoneNotAppliedLines,
+  renderOpenedScene,
+  SET_BY_HAND_WHILE_OPEN,
+} from '../../render';
 import { stripAnsi } from '../../helpers';
 import { openedSceneEnding, phoneName } from './showScene';
 
@@ -20,6 +25,18 @@ export async function problemOfAnswer(answer: OpenSceneResult, run: Run): Promis
 /** What the page says of an id it asked for that no scene of the project has. */
 export function unknownSceneProblem(sceneId: string, known: string[]): string {
   return onThePage(renderOpenedScene({ kind: 'no-such-scene', sceneId, known }).join('\n'));
+}
+
+/** What the page says beside a scene on screen when the phone refused a setting; else nothing. */
+export function notAppliedOnThePage(phoneNotApplied: PhoneNotApplied[]): { message?: string } {
+  if (phoneNotApplied.length === 0) return {};
+  const lines = phoneNotAppliedLines({ phoneNotApplied }, SET_BY_HAND_WHILE_OPEN);
+  return {
+    message: lines
+      .map((line) => stripAnsi(line).replace(/^[◦\s]+/, ''))
+      .join('\n')
+      .trim(),
+  };
 }
 
 /** What the page says of anything that threw on the way. */

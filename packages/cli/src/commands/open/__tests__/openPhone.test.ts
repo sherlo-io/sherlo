@@ -115,6 +115,9 @@ function phone(says: (call: ToolCall) => ToolSays | undefined = () => undefined)
     if (line.includes('screencap')) return 'picture';
     if (line.includes('emu avd name')) return 'Pixel_XL_API_31\nOK\n';
     if (line.includes('list devices')) return '{"devices":{}}\n';
+    if (line.includes('dumpsys location')) {
+      return 'last location=Location[gps 40.5,-70.25 hAcc=5]\n';
+    }
     return '';
   });
 }
@@ -528,4 +531,50 @@ it('a page with another token or from another site is refused', async () => {
     expect(await statusOf(`token=${'0'.repeat(32)}`, origin)).toBe(403);
     expect(await statusOf(hash.slice(1), 'http://example.com')).toBe(403);
   });
+});
+
+/** The scene `chat--open`, asking for a phone of its own. */
+function openAsksFor(device: string) {
+  fs.writeFileSync(
+    'chat.scenes.tsx',
+    `export default scenes({ scenes: { Open: { given: [{ device: ${device} }] }, Menu: {} } });\n`
+  );
+}
+
+it('a scene is opened on the phone its file asks for', async () => {
+  openAsksFor('{ location: { latitude: 52.5, longitude: 13.4 } }');
+  await openAndUse(async (page) => {
+    page.click('chat--open');
+    await page.hears(SHOWN);
+  });
+
+  const at = (words: string) => told.findIndex((line) => line.includes(words));
+  expect(at('13.4 52.5')).toBeGreaterThan(-1);
+  expect(at('13.4 52.5')).toBeLessThan(at('am start'));
+  expect(at('-70.25 40.5')).toBeGreaterThan(at('am start'));
+  expect(phoneSteps()).toEqual(['cleaned', 'booted chat--open', 'put back']);
+});
+
+it('a setting the phone refuses is said beside the scene', async () => {
+  openAsksFor('{ location: { latitude: 52.5, longitude: 13.4 } }');
+  phone(({ line }) => (line.includes('geo fix') ? { stderr: 'KO: refused', code: 1 } : undefined));
+
+  await openAndUse(async (page) => {
+    page.click('chat--open');
+    await page.hears({
+      ...SHOWN,
+      message: expect.stringContaining('Set it by hand in the phone.'),
+    });
+  });
+});
+
+it('a scene file that cannot be read is told on the page, and the phone is left alone', async () => {
+  openAsksFor('somewhere()');
+
+  await openAndUse(async (page) => {
+    page.click('chat--open');
+    await page.hears({ type: 'state', message: expect.stringContaining('chat.scenes.tsx') });
+  });
+
+  expect(phoneSteps()).toEqual([]);
 });

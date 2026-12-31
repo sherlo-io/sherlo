@@ -15,14 +15,9 @@ import { readAppError } from './appError';
 import { readBundleFailure } from './bundleFailure';
 import { askTheBundlerLine, STABILIZATION_SETTINGS } from './bundlerLine';
 import { readCapturedView } from './capturedViewReader';
-import {
-  isTarget,
-  launchBeforePutBack,
-  type NoTarget,
-  type PhoneFound,
-  type SceneTarget,
-} from './deviceState';
+import { isTarget, type NoTarget, type PhoneFound, type SceneTarget } from './deviceState';
 import { launchFresh } from './launchScene';
+import { launchBeforePutBack } from './putBackOrder';
 import { keptLeft, readLikelyCause } from './readAppAnswer';
 import { wholeScrollOfTheScene, type WholeScroll } from './scrollParts';
 import { endingOfStillScreen, STILL_LIMIT, waitForStillScreen } from './stillScreen';
@@ -135,7 +130,7 @@ export async function captureLiveScene(params: SceneCaptureParams): Promise<Scen
   const { sceneId, port, settings, target, discover, wholeScroll, onStill = STILL_LIMIT } = params;
   if (!isTarget(target)) return { kind: 'no-app', why: target.cause, found: target.found };
 
-  const launchedAt = await launchBeforePutBack(launchFresh(target, sceneId, port, discover));
+  const launchedAt = await launchBeforePutBack(() => launchFresh(target, sceneId, port, discover));
 
   const helloDeadline = launchedAt + APP_HELLO_PATIENCE_MS;
   // The first line the app logs is the first sign its JavaScript runs: until then the screen is the

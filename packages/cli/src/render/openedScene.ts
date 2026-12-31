@@ -12,6 +12,8 @@ import chalk from 'chalk';
 import { noSuchSceneLines, renderCapturedScene, route } from './capturedScene';
 import type { SceneEnding } from './capturedScene';
 import { renderOpenedStory } from './openedStory';
+import { phoneNotAppliedLines, SET_BY_HAND_WHILE_OPEN } from './phoneNotAppliedLines';
+import type { SceneLeft } from './sceneTypes';
 
 /** What the scene opened from the page tells. */
 export type WebSceneNews =
@@ -34,7 +36,12 @@ export type OpenedScene =
   | { kind: 'no-bundler'; port: number }
   | { kind: 'no-app'; port: number }
   | { kind: 'no-such-scene'; sceneId: string; known: string[] }
-  | { kind: 'opened-scene'; sceneId: string; route: string[] }
+  | {
+      kind: 'opened-scene';
+      sceneId: string;
+      route: string[];
+      phoneNotApplied?: SceneLeft['phoneNotApplied'];
+    }
   /** The scene did not come up: the app booted, and the ending is the one a capture prints. */
   | Exclude<SceneEnding, { kind: 'no-such-scene' | 'scene' }>;
 
@@ -50,6 +57,7 @@ export function renderOpenedScene(state: OpenedScene): string[] {
 
     case 'opened-scene':
       return [
+        ...phoneNotAppliedLines(state, SET_BY_HAND_WHILE_OPEN),
         `${chalk.green('✔')}  ${chalk.bold(state.sceneId)} is on screen, booted fresh at ${route(
           state.route
         )}`,

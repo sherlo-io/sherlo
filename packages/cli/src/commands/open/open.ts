@@ -43,7 +43,15 @@ import type { OpenOptions } from './openOptions';
 import openPage from './openPage';
 import { openPhone } from './openPhone';
 import { openWeb } from './openWeb';
-import { bootOnScene, cleanPhone, findPhone, openedSceneEnding } from './showScene';
+import { endOnUnreadableScene } from '../shared/phoneOfScene';
+import {
+  bootOnScene,
+  cleanPhone,
+  findPhone,
+  openedSceneEnding,
+  readSetup,
+  setPhoneUp,
+} from './showScene';
 
 /** How long `--wait` waits before it says the app never reported the story. */
 const DEFAULT_TIMEOUT_SECONDS = 30;
@@ -114,11 +122,14 @@ async function openScene(sceneId: string, passedOptions: OpenOptions): Promise<v
   // The scene opens on a clean device, which stays clean until the developer stops the command;
   // every ending - a throw and an interrupt included - puts it back.
   const phone = await findPhone();
-  const restore = await cleanPhone(phone).catch(endOnNotDebuggable);
+  const setup = await readSetup(phone, sceneId).catch(endOnUnreadableScene);
+  const restore = await cleanPhone(phone, setup).catch(endOnNotDebuggable);
   let answer: OpenSceneResult;
   try {
+    const phoneNotApplied = await setPhoneUp(phone, setup);
     answer = await bootOnScene(phone, { sceneId, port });
-    emit({ kind: 'opened-scene', state: openedSceneEnding(answer, { sceneId, port }) });
+    const state = openedSceneEnding(answer, { sceneId, port, phoneNotApplied });
+    emit({ kind: 'opened-scene', state });
     if (restore && answer.kind === 'scene-opened') await holdTheCleanDevice();
   } finally {
     await restore?.();

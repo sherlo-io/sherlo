@@ -1648,6 +1648,36 @@ const PINS: Pin[] = [
   },
 
   {
+    kind: 'opened-scene',
+    what: 'the same scene when the phone refused a setting its file asks for - the refusal first, with no word of capturing',
+    segment: {
+      kind: 'opened-scene',
+      state: {
+        kind: 'opened-scene',
+        sceneId: 'chat--conversation',
+        route: ['Chat'],
+        phoneNotApplied: [{ setting: 'location', wanted: '52.5, 13.4', why: 'phone-refused' }],
+      },
+    },
+    stream: 'stdout',
+    prints: [
+      [
+        `${ESC}[33m◦${ESC}[39m  The scene asks for location: 52.5, 13.4, and Sherlo could not set it on the phone: the phone refused`,
+      ],
+      [`${ESC}[2m   Set it by hand in the phone.${ESC}[22m`],
+      [''],
+      [
+        `${ESC}[32m✔${ESC}[39m  ${ESC}[1mchat--conversation${ESC}[22m is on screen, booted fresh at Chat`,
+      ],
+      [''],
+      [
+        `${ESC}[2mEdits to the screen reload in place. Edits to a mock or a scene need \`npx sherlo open --scene chat--conversation\` again.${ESC}[22m`,
+      ],
+      [''],
+    ],
+  },
+
+  {
     kind: 'captured-log',
     what: '`sherlo capture --logs` with lines the app pushed - the dim count line, then each line verbatim, indented',
     segment: {

@@ -88,6 +88,7 @@ export * from './lineAfterScene';
 export { renderLoginLink, renderLoginWaitingSpinner } from './login';
 export { type NoAppEnding, noAppLines, type PortTheAppAsks } from './noAppLines';
 export { type OpenedScene, renderOpenedScene, type WebSceneNews } from './openedScene';
+export { phoneNotAppliedLines, SET_BY_HAND_WHILE_OPEN } from './phoneNotAppliedLines';
 export type { OpenedStory } from './openedStory';
 export { type ProjectCreated, renderProjectCreated } from './projectCreated';
 export type { ProjectList } from './projectList';

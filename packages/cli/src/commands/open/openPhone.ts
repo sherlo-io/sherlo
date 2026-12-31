@@ -11,9 +11,14 @@ import {
   type StreamMessage,
   type StreamScene,
 } from '../../seams';
-import { problemOfAnswer, problemOfError, unknownSceneProblem } from './sceneProblem';
+import {
+  notAppliedOnThePage,
+  problemOfAnswer,
+  problemOfError,
+  unknownSceneProblem,
+} from './sceneProblem';
 import { serveScenes, type OpenSceneStream } from './serveScenes';
-import { bootOnScene, cleanPhone, findPhone, phoneName } from './showScene';
+import { bootOnScene, cleanPhone, findPhone, phoneName, readSetup, setPhoneUp } from './showScene';
 
 export async function openPhone(port: number): Promise<void> {
   await serveScenes({ openSceneStream: phoneScenes(port), runsOn: 'phone' });
@@ -118,9 +123,13 @@ function phoneScenes(port: number): OpenSceneStream {
         tellClick(click);
       }
 
-      const cleaned = cleanPhone(phone).then(
+      const setup = await readSetup(phone, sceneId);
+      if (!isNewest()) return undefined;
+
+      const cleaned = cleanPhone(phone, setup).then(
         (putPhoneBack) => {
           restore = putPhoneBack;
+          return isNewest() ? setPhoneUp(phone, setup) : [];
         },
         (error) => {
           if (error instanceof LeftHalfClean) notPutBack = error.notPutBack;
@@ -128,12 +137,12 @@ function phoneScenes(port: number): OpenSceneStream {
         }
       );
       cleaning = cleaned;
-      await cleaned;
+      const phoneNotApplied = await cleaned;
       if (!isNewest()) return undefined;
 
       const answer = await bootOnScene(phone, { sceneId, port });
       return answer.kind === 'scene-opened'
-        ? { state: 'shown' }
+        ? { state: 'shown', ...notAppliedOnThePage(phoneNotApplied) }
         : problem(await problemOfAnswer(answer, { sceneId, port, device }));
     };
 
@@ -163,7 +172,8 @@ function phoneScenes(port: number): OpenSceneStream {
 
       close: async () => {
         isClosed = true;
-        // The phone can be put back only once it is saved; a save that fails puts itself back.
+        // The phone can be put back only once it is saved and set up; a save that fails puts
+        // itself back.
         await cleaning?.catch(() => {});
         await putBack();
       },

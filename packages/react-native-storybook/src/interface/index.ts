@@ -33,7 +33,8 @@ export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD' | 
  *
  * `url` is either the exact address, an address ending in `*` - which matches every address
  * starting with what comes before it - or a regular expression tested against the address.
- * `operationName` matches a GraphQL request by the `operationName` field of its JSON body.
+ * `operationName` matches a GraphQL request by the operation it names, in its address or its JSON
+ * body.
  */
 export interface RequestMatcher {
   method?: HttpMethod;
