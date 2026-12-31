@@ -23,6 +23,7 @@ import type { WebDevice } from './webApp';
 export const CAPTURES_FOLDER = path.join('.sherlo', 'captures');
 const RECORD_FILE = 'record.json';
 export const SCREEN_FILE = 'screen.png';
+export const INSPECTOR_FILE = 'screen.inspector.json';
 export const ENDED_ON_FILE = 'ended-on.png';
 const DEVICE_FILE = 'device.json';
 const CAPTURING_FILE = 'capturing';
@@ -41,6 +42,8 @@ export type KeptCapture = {
   record: unknown;
   /** The picture's path, when the capture kept one. */
   screenPath?: string;
+  /** The elements of a web picture, when they were read. */
+  inspectorPath?: string;
   /** The frame a scene that stopped ended on, when one was kept: shown, never compared. */
   endedPath?: string;
   device?: LocalDevice | WebDevice;
@@ -175,6 +178,7 @@ export function readKeptCaptures(root: string): KeptCapture[] {
       const time = name.split('_')[0];
       const read = (file: string) => JSON.parse(fs.readFileSync(path.join(folder, file), 'utf8'));
       const screenPath = path.join(folder, SCREEN_FILE);
+      const inspectorPath = path.join(folder, INSPECTOR_FILE);
       const endedPath = path.join(folder, ENDED_ON_FILE);
       try {
         const record = read(RECORD_FILE);
@@ -186,6 +190,7 @@ export function readKeptCaptures(root: string): KeptCapture[] {
             id: idOfRecord(record) ?? idOfFolder(name),
             record,
             ...(fs.existsSync(screenPath) && { screenPath }),
+            ...(fs.existsSync(inspectorPath) && { inspectorPath }),
             ...(fs.existsSync(endedPath) && { endedPath }),
             ...(fs.existsSync(path.join(folder, DEVICE_FILE)) && {
               device: read(DEVICE_FILE) as LocalDevice | WebDevice,
