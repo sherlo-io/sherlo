@@ -19,6 +19,8 @@ var findSceneFiles = require('./sceneFiles').findSceneFiles;
 var pathsOfChange = require('./sceneFiles').pathsOfChange;
 var fileWatcherOfMetro = require('./sceneFiles').fileWatcherOfMetro;
 var storybookEntryCandidates = require('./detectStorybookSetup').storybookEntryCandidates;
+var findRequestsOutsideStorybookMode =
+  require('./detectStorybookSetup').findRequestsOutsideStorybookMode;
 var isPreviewFile = require('./sourceFiles').isPreviewFile;
 var isSceneFile = require('./sourceFiles').isSceneFile;
 var sceneIdsOfSource = require('./sceneFiles').sceneIdsOfSource;
@@ -57,7 +59,8 @@ var importEdgesOf = require('./importsOf').importEdgesOf;
 //                      preview's annotations/decorators around every story, so no
 //                      story's own downward walk ever reaches it. The
 //                      Storybook entry file (collectEntryAbsPaths) joins the same
-//                      way, minus the requires file and the stories it reaches.
+//                      way, minus the requires file and the stories it reaches,
+//                      and minus what it requires only outside Storybook mode.
 //      imports       - source-path -> the files that module imports (importsOf),
 //                      so the chain from a changed file to a story can be named.
 //   3. storyTitles   - story source-path -> the Storybook TITLE of that story
@@ -317,6 +320,9 @@ function collectEntryAbsPaths(graph) {
  * and every story here: it imports the requires file, which reaches every story,
  * and those are no part of the entry's own closure.
  *
+ * `skippedRequests` names imports of the FIRST file, as its code writes them, that the walk does
+ * not follow. The same module reached by any other import still counts.
+ *
  * Follows every dependency edge - static, async (dynamic import) and
  * require.context. A require.context edge points at a synthetic module; we
  * descend THROUGH it (recording its matched targets, not the synthetic path
@@ -325,8 +331,15 @@ function collectEntryAbsPaths(graph) {
  * skipped as keys but still traversed, so a source file reached only through a node_modules hop is
  * not lost.
  */
-function collectForwardClosure(graph, storyAbsPath, projectRoot, excludedAbsPaths) {
+function collectForwardClosure(
+  graph,
+  storyAbsPath,
+  projectRoot,
+  excludedAbsPaths,
+  skippedRequests
+) {
   var excluded = excludedAbsPaths || {};
+  var skipped = skippedRequests || [];
   var closure = {};
   var visited = {};
   var stack = [storyAbsPath];
@@ -339,6 +352,7 @@ function collectForwardClosure(graph, storyAbsPath, projectRoot, excludedAbsPath
     importEdgesOf(module).forEach(function (edge) {
       var depAbs = edge.absolutePath;
       if (excluded[depAbs]) return;
+      if (absPath === storyAbsPath && skipped.indexOf(edge.specifier) !== -1) return;
       // A require.context edge resolves to a synthetic module: don't record its
       // path, just traverse into it so its matched targets get recorded.
       if (!edge.isContext) {
@@ -552,7 +566,8 @@ function emitModuleManifestSidecar(graph, projectRoot, cacheDir, entryPoint) {
 
     // The Storybook entry file joins the same way, with one trap: it imports the
     // requires file, which reaches every story. Its walk stops at the requires
-    // file and at every story file.
+    // file and at every story file. It also leaves out what the entry requires only outside
+    // Storybook mode: the whole app, which no story runs (a scene does, and gets it below).
     /** @type {Record<string, boolean>} */
     var notPartOfEntryClosure = Object.assign({}, sceneListAndSceneFiles);
     collectRequiresAbsPaths(graph).forEach(function (requiresAbsPath) {
@@ -565,11 +580,18 @@ function emitModuleManifestSidecar(graph, projectRoot, cacheDir, entryPoint) {
     collectEntryAbsPaths(graph).forEach(function (entryAbsPath) {
       var entryRel = moduleMapKeyOf(entryAbsPath, projectRoot);
       if (entryRel) globalRelPaths[entryRel] = true;
-      collectForwardClosure(graph, entryAbsPath, projectRoot, notPartOfEntryClosure).forEach(
-        function (rel) {
-          globalRelPaths[rel] = true;
-        }
-      );
+      var requestsOfTheApp = fs.existsSync(entryAbsPath)
+        ? findRequestsOutsideStorybookMode(fs.readFileSync(entryAbsPath, 'utf8'))
+        : [];
+      collectForwardClosure(
+        graph,
+        entryAbsPath,
+        projectRoot,
+        notPartOfEntryClosure,
+        requestsOfTheApp
+      ).forEach(function (rel) {
+        globalRelPaths[rel] = true;
+      });
     });
 
     // A scene boots the whole app and reaches its screen by taps or a link, so the app entry's
