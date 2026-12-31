@@ -316,6 +316,16 @@ it('permissions and location are set and restored', async () => {
   expect(commands()).toContain(`${ADB} shell pm grant ${APP} android.permission.CAMERA`);
   expect(commands()).toContain(`${ADB} emu geo fix -70.25 40.5`);
 
+  // A freshly started emulator has no last location yet: it is put back to its starting place.
+  phone('android', [['dumpsys location', 'last location=null\n']]);
+  forgetCommands();
+  const location = { location: field.location };
+  const restoreFresh = await prepareCleanDevice(ANDROID.device, ANDROID.app, location);
+  expect(await applySceneDevice(ANDROID, location)).toEqual([]);
+  expect(commands()).toContain(`${ADB} emu geo fix 13.4 52.5`);
+  await restoreFresh();
+  expect(commands()).toContain(`${ADB} emu geo fix -122.084 37.421998`);
+
   // A location that cannot be read first could not be put back, so the phone is not moved.
   phone('android', [['dumpsys location', 'no location providers\n']]);
   forgetCommands();

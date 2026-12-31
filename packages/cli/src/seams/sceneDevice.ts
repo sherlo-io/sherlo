@@ -20,7 +20,8 @@
  *              keychain when the member is set; the location is cleared (`simctl` cannot read an
  *              earlier one).
  *     Android  each runtime permission's earlier grant is read and set back (no other kind can be
- *              granted); an emulator's earlier location is read from `dumpsys location` and set back.
+ *              granted); an emulator's earlier location is read from `dumpsys location` and set back
+ *              (its starting place when no app has asked for one yet).
  */
 import fs from 'fs';
 import path from 'path';
@@ -412,11 +413,19 @@ function geoFix(serial: string, at: { latitude: number; longitude: number }): Pr
   ]);
 }
 
-/** Where the emulator's phone is now, as `dumpsys location` last saw it; undefined when it says none. */
+/** Where every Android emulator stands until it is moved. */
+const EMULATOR_START = { latitude: 37.421998, longitude: -122.084 };
+
+/**
+ * Where the emulator's phone is now, as `dumpsys location` last saw it. A freshly started emulator
+ * says `last location=null` until an app asks where it is: it stands at its starting place.
+ * Undefined when the dump cannot be read.
+ */
 async function androidLocation(
   serial: string
 ): Promise<{ latitude: number; longitude: number } | undefined> {
   const dump = await deviceState().run('adb', ['-s', serial, 'shell', 'dumpsys', 'location']);
   const at = /Location\[\w+ (-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/.exec(dump);
-  return at ? { latitude: Number(at[1]), longitude: Number(at[2]) } : undefined;
+  if (at) return { latitude: Number(at[1]), longitude: Number(at[2]) };
+  return dump.includes('last location=null') ? EMULATOR_START : undefined;
 }
