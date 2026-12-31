@@ -1,4 +1,4 @@
-// The window a scene is held open in: its network and storage faked as for a picture, the scene
+// The page a scene is held open in: its network and storage faked as for a picture, the scene
 // started again each time the page is reloaded.
 import { dirname, extname } from 'node:path';
 import type { Browser, BrowserContext, CDPSession, Page, Request } from 'playwright-core';
@@ -13,10 +13,17 @@ import { applyWebMocks, type SiteFile, type WebMockRun } from '../mocking-engine
 import { playScene } from './builtIn/scenes/index.js';
 import { messageOf } from './builtIn/scenes/ready.js';
 import { hidesTyped } from './builtIn/scenes/typedText.js';
-import { BROWSER_SETTINGS, hostAndPort, ownPage, siteFile } from './drawWebScene.js';
+import {
+  BROWSER_SETTINGS,
+  hostAndPort,
+  ownPage,
+  siteFile,
+  toldAddress,
+  WEB_DEVICES,
+  type WebTarget,
+} from './drawWebScene.js';
 import type { Draft } from './liveDraft.js';
 import { oneAtATime } from './oneAtATime.js';
-import type { LiveSceneNews } from './openLiveScene.js';
 import { splitStorage, unpackPart } from './packedParts.js';
 import { isPacked } from './packScenes.js';
 import { type PageScreen, pageScreen } from './pageScreen.js';
@@ -31,13 +38,25 @@ const MOST_LEAVES = 5;
 /** How long a move given up on is waited for: it may as well have landed already. */
 const LANDS_MS = 500;
 
-const SERVED_BY = ['origin', 'devServer', 'hotReload'] as const;
+/** What the page's network is bound to when it is made: a draft that differs needs a new one. */
+export const servedBy = ({ origin, devServer, hotReload }: Draft): string =>
+  JSON.stringify([origin, devServer, hotReload]);
 
 /** Past the browser's own limit on a navigation, so that one is told in its own words. */
 const OPEN_MS = 35_000;
 
+export type LiveSceneNews =
+  /** The page is about to be drawn anew: what no mock answered before is told again if asked. */
+  | { kind: 'drawing' }
+  /** The page was drawn anew and its steps finished; a warning says what to mend in the scene. */
+  | { kind: 'shown'; warnings: string[] }
+  /** Something the page asked for that no mock answers. */
+  | { kind: 'gap'; message: string; method: string; address: string }
+  /** The warnings are those of the steps before it. */
+  | { kind: 'problem'; message: string; warnings?: string[] };
+
 /** The window's page, with all that is bound to it: every part is new once a page stops answering. */
-type Tab = {
+export type Tab = {
   context: BrowserContext;
   page: Page;
   /** The browser's own line to the page. */
@@ -121,13 +140,18 @@ function refusalOf(
 const unpacked = (draft: Draft) => ({ draft, ...splitStorage(draft.given.map(unpackPart)) });
 
 /**
- * Opens the draft in a window of `browser`. `failure` says why it never opened; `show` draws a
- * new draft and `redraw` the same one anew.
+ * Opens the draft in a page of `browser` with the target's settings. `failure` says why it never
+ * opened; `show` draws a new draft, served as the first one, and `redraw` the same one anew.
  */
 export async function openWindow(
   browser: Browser,
   first: Draft,
-  tell: (news: LiveSceneNews) => void
+  target: WebTarget,
+  tell: (news: LiveSceneNews) => void,
+  /** Called with the first tab, and with each that takes the place of a dead one. */
+  onTab: (tab: Tab) => Promise<void>,
+  /** Aborted, the window is wanted no longer: the drawing under way is cut short. */
+  leaving: AbortSignal
 ) {
   let current = unpacked(first);
   const devOrigin = first.devServer && new URL(first.devServer).origin;
@@ -138,24 +162,14 @@ export async function openWindow(
   );
 
   let ended = false;
-  let end!: () => void;
-  const closed = new Promise<void>((resolve) => (end = resolve));
-  let closing: Promise<void> | undefined;
-  const close = (): Promise<void> =>
-    (closing ??= (async () => {
-      ended = true;
-      await within(5_000, browser.close(), 'the browser does not close').catch(() => {});
-      end();
-    })());
-  const onTabClose = () => void close();
-  browser.on('disconnected', () => void close());
 
   const gaps = new Set<string>();
-  const gap = (said: string): void => {
-    const message = hidesTyped(current.draft.play)(said);
+  const gap = (said: string, method: string, url: string): void => {
+    const hide = hidesTyped(current.draft.play);
+    const message = hide(said);
     if (gaps.has(message)) return;
     gaps.add(message);
-    tell({ kind: 'gap', message });
+    tell({ kind: 'gap', message, method, address: toldAddress(url, hide) });
   };
 
   /** Whether the draft is still to be drawn, or drawn again. */
@@ -209,14 +223,14 @@ export async function openWindow(
     const refusal = refusalOf(request, declarations, draft.origin);
     if (refusal === undefined) return;
     if (draft.builtSite && (await copiedFile(draft.builtSite, url.pathname, false))) return;
-    gap(refusal);
+    gap(refusal, request.method(), request.url());
   };
 
   const openTab = async (): Promise<Tab> => {
     const context = await browser.newContext({
       ...BROWSER_SETTINGS,
-      // A person watches this one: the page follows the window, and moves as it does for anyone.
-      viewport: null,
+      // A person watches this one: the page moves as it does for anyone.
+      ...WEB_DEVICES[target],
       reducedMotion: 'no-preference',
       acceptDownloads: false,
       // As in a picture: what routes do not see goes to a proxy that is not there.
@@ -226,11 +240,10 @@ export async function openWindow(
       },
     });
     const page = await context.newPage();
-    page.on('close', onTabClose);
     const mocks = await applyWebMocks(context, () => current.declarations, {
       siteOrigin: () => current.draft.origin,
       siteFile: fileOf,
-      onUnmocked: ({ message }) => gap(message),
+      onUnmocked: ({ message, request }) => gap(message, request.method, request.url),
       storage: () => current.storage,
       live: { devServerOrigin: devOrigin },
     });
@@ -283,6 +296,7 @@ export async function openWindow(
     page.on('framenavigated', (frame) => {
       if (/^https?:/.test(frame.url())) opened.origins.add(new URL(frame.url()).origin);
     });
+    await onTab(opened);
     return opened;
   };
   let tab = await openTab();
@@ -308,6 +322,9 @@ export async function openWindow(
       await session.send('Storage.clearDataForOrigin', { origin: each, storageTypes: 'all' });
     }
     await mocks.openAnew();
+    // Only now: the old page asks for nothing more.
+    gaps.clear();
+    tell({ kind: 'drawing' });
     await moving(() => screen.load(new URL(path, origin).href));
   };
 
@@ -320,12 +337,13 @@ export async function openWindow(
       (thrown) => messageOf(thrown) === 'hung'
     );
     if ((!silent && !dead.crashed) || ended) return false;
-    dead.page.off('close', onTabClose);
     try {
       tab = await openTab();
+      // Closed meanwhile, and only the old tab with it.
+      if (ended) await tab.context.close();
     } catch {
-      // No new tab comes of a browser that is gone: the window is closing then.
-      await close();
+      // No new tab comes of a browser that is gone.
+      ended = true;
     }
     await within(5_000, dead.context.close(), 'the page does not close').catch(() => {});
     return true;
@@ -371,21 +389,19 @@ export async function openWindow(
     return drawWanted();
   };
 
+  const close = async (): Promise<void> => {
+    ended = true;
+    await within(5_000, tab.context.close(), 'the page does not close').catch(() => {});
+  };
+  leaving.addEventListener('abort', () => void close(), { once: true });
+  if (leaving.aborted) void close();
+
   await drawAnew();
 
   return {
     failure,
-    closed,
     close,
-    // A page the scene makes itself is served in this window alone: its address opens nowhere else.
-    address: first.html === undefined ? new URL(first.path, first.origin).href : undefined,
     show: (next: Draft): void => {
-      // What the window lets through is set for good when it is made.
-      if (SERVED_BY.some((part) => next[part] !== first[part])) {
-        const message = 'The scene is now served from elsewhere: close it and open it again';
-        tell({ kind: 'problem', message });
-        return;
-      }
       current = unpacked(next);
       void drawAnew();
     },

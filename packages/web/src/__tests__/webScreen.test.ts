@@ -5,7 +5,7 @@ import { PNG } from 'pngjs';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { drawWebScene, hostAndPort } from '../drawWebScene.js';
 import { elapsedMs, type PageScreen, pageScreen } from '../pageScreen.js';
-import { closeBrowser, launchBrowser, launchWindow } from '../webScreen.js';
+import { closeBrowser, launchBrowser, launchStreamBrowser } from '../webScreen.js';
 
 /** What a server was asked, as "METHOD /path". */
 const asked: string[] = [];
@@ -79,10 +79,10 @@ const screenOver = (context: BrowserContext, page: Page): PageScreen =>
     unmocked: () => undefined,
   });
 
-it('draws a window a person watches as it draws a picture', async () => {
+it('draws a scene held open as it draws a picture', async () => {
   const launch = vi.spyOn(chromium, 'launch').mockResolvedValue({} as never);
   try {
-    await launchWindow(true);
+    await launchStreamBrowser();
     expect(launch.mock.calls[0][0]!.args).toEqual(
       expect.arrayContaining(['--disable-partial-raster', '--default-tile-width=16384'])
     );

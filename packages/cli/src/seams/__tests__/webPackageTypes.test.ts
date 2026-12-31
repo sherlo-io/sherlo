@@ -15,8 +15,7 @@ const CLI_SOURCE = path.resolve(__dirname, '../..');
 /** Every line but the last holds, or is an error the line above it expects. */
 const COMPARED = `
 import type * as web from '${WEB}';
-import type { LiveScene, WebCapture, WebDevice, WebPackage } from '${CLI_SOURCE}/seams/webApp';
-import type { LiveSceneNews } from '${CLI_SOURCE}/render/openedScene';
+import type { StreamMessage, WebCapture, WebDevice, WebPackage } from '${CLI_SOURCE}/seams/webApp';
 
 type KeysOf<T> = T extends unknown ? keyof T : never;
 // The keys on their own too: a missing optional one passes as assignable.
@@ -24,14 +23,13 @@ type Same<A, B> = [A, B, KeysOf<A>, KeysOf<B>] extends [B, A, KeysOf<B>, KeysOf<
 
 export const captures: Same<WebCapture, web.WebCapture> = true;
 export const devices: Same<WebDevice, web.WebDevice> = true;
-export const liveScenes: Same<LiveScene, web.LiveScene> = true;
-export const news: Same<LiveSceneNews, web.LiveSceneNews> = true;
+export const messages: Same<StreamMessage, web.StreamMessage> = true;
 export const loaded = (exported: typeof web): Required<WebPackage> => exported;
 
 // @ts-expect-error an optional field only one side knows
 export const oneLess: Same<Omit<WebCapture, 'warnings'>, web.WebCapture> = true;
 // @ts-expect-error a kind only one side knows
-export const oneMore: Same<LiveSceneNews | { kind: 'closed' }, web.LiveSceneNews> = true;
+export const oneMore: Same<StreamMessage | { type: 'closed' }, web.StreamMessage> = true;
 
 // One error nobody expects: its report proves the check reached this file.
 export const control: number = nobodyDeclaredThis;

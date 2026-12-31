@@ -1,110 +1,230 @@
 /**
- * `sherlo open --scene` on a web project, with a pretend `@sherlo/web` in the project: the lines it
- * prints, how each ending exits, and that the window is closed whatever ends the command.
+ * `sherlo open` on a web project, with a pretend `@sherlo/web` in the project: what the page is
+ * told, the lines the command prints, how each ending exits, and that the scenes are closed whatever
+ * ends the command. The server is the real one; the page it serves and the browser are stand-ins.
  */
 import fs from 'fs';
 import path from 'path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { WebSocket } from 'ws';
 import { openOutsideWorld, type OutsideWorld } from '../../../__tests__/outsideWorld';
-import { forgetScenesFlag, WEB_PACKAGE_INSTALL_LINE } from '../../../seams';
+import {
+  forgetScenesFlag,
+  installBrowser,
+  installLocalServer,
+  liveLocalServer,
+  WEB_PACKAGE_INSTALL_LINE,
+} from '../../../seams';
 import { decideScenesBeforeCommands, openSceneOptions } from '../../shared/sceneOptions';
 import open from '..';
 
 const PRETEND_PACKAGE = `
 import fs from 'fs';
 
-export const openLiveScene = async ({ cwd, sceneId, tell, signal }) => {
+export const openSceneStream = async ({ cwd, sceneId, tell, signal }) => {
   if (sceneId === 'cart--slow') {
     setTimeout(() => process.emit('SIGTERM'));
     await new Promise((resolve) => signal.addEventListener('abort', resolve));
-    fs.writeFileSync(cwd + '/closed', sceneId);
+    fs.writeFileSync(cwd + '/closed', String(sceneId));
     return { kind: 'cannot-open', message: 'Stopped before the scene opened' };
   }
   if (sceneId === 'cart--gone') return { kind: 'no-such-scene', message: 'No scene cart--gone' };
 
-  tell({ kind: 'gap', message: 'GET https://api.example.com/cart' });
-  tell({ kind: 'shown', warnings: ['2 views match text "Buy"'] });
-  let closed = new Promise(() => {});
-  if (sceneId === 'cart--stopped') setTimeout(() => process.emit('SIGINT'));
-  else {
-    closed = new Promise((resolve) => setTimeout(() => {
-      tell({ kind: 'shown', warnings: ['3 views match text "Buy"'] });
-      tell({ kind: 'problem', message: 'tap "Buy" found nothing', warnings: ['4 views match'] });
-      resolve();
-    }));
+  const scenes = { type: 'scenes', list: [{ id: 'cart--full', name: 'Full', screen: 'Cart' }] };
+  const shown = (message) => ({ type: 'state', state: 'shown', message });
+  const gap = { type: 'gap', method: 'GET', address: '/cart', message: 'No mock: GET /cart' };
+  tell(scenes);
+  if (sceneId) {
+    tell({ type: 'state', state: 'loading' });
+    tell(gap);
+    tell(shown('2 views match text "Buy"'));
   }
-  const close = async () => fs.writeFileSync(cwd + '/closed', sceneId);
-  const address = sceneId === 'cart--own-page' ? undefined : 'http://localhost:3000/cart';
-  return { kind: 'opened', address, closed, close };
+
+  const heard = [];
+  const receive = (input) => {
+    heard.push(input.type);
+    fs.writeFileSync(cwd + '/heard', heard.join(' '));
+    tell(gap);
+    tell(shown('3 views match text "Buy"'));
+    tell({ type: 'state', state: 'problem', message: 'tap "Buy" found nothing' });
+    process.emit('SIGINT');
+  };
+  const join = () => {
+    tell(scenes);
+    if (sceneId) tell(shown('2 views match text "Buy"'));
+  };
+  const close = async () => fs.writeFileSync(cwd + '/closed', String(sceneId));
+  return { kind: 'opened', receive, join, close };
 };
 `;
 
+const BROWSER = {
+  browser: 'chromium',
+  browserVersion: '1',
+  screenWidth: 390,
+  screenHeight: 844,
+  scale: 2,
+};
+
 let world: OutsideWorld;
+let undo: (() => void)[];
 
 beforeEach(async () => {
   world = await openOutsideWorld();
+  undo = [];
   forgetScenesFlag();
   world.savedLogins({ [world.service.url]: { token: 'token', email: 'team@sherlo.io' } });
   world.service.answer('listTeams', [{ id: 'k3j9x2ab', featureFlags: { webApps: true } }]);
 });
 
 afterEach(async () => {
+  for (const restore of undo) restore();
   forgetScenesFlag();
   await world.close();
 });
 
 function webProject(packageCode = PRETEND_PACKAGE): string {
-  return world.project({
-    'package.json': { dependencies: { '@sherlo/web': '*' } },
+  const root = world.project({
+    'package.json': { name: 'shop', dependencies: { '@sherlo/web': '*' } },
     'sherlo.config.json': { projectId: 'k3j9x2ab/4' },
     'node_modules/@sherlo/web/package.json': JSON.stringify({
       type: 'module',
       exports: { '.': { default: './index.js' } },
     }),
     'node_modules/@sherlo/web/index.js': packageCode,
+    '.sherlo/captures/2026-11-01T09-00-00.000Z_cart--full/record.json': {
+      kind: 'scene',
+      web: true,
+      sceneId: 'cart--full',
+    },
+    '.sherlo/captures/2026-11-01T09-00-00.000Z_cart--full/screen.png': 'the picture',
+    '.sherlo/captures/2026-11-01T09-00-00.000Z_cart--full/device.json': BROWSER,
+    'page/index.html': '<title>Review</title>',
   });
+  undo.push(
+    installLocalServer({
+      ...liveLocalServer,
+      pageFolder: () => path.join(root, 'page'),
+      watched: () => true,
+    })
+  );
+  return root;
 }
 
-const closedScene = (root: string) => fs.readFileSync(path.join(root, 'closed'), 'utf8');
+/** The person's browser: a page that connects, sends one input and hears until the server ends. */
+function page(): { addresses: string[]; heard: any[] } {
+  const seen = { addresses: [] as string[], heard: [] as any[] };
+  undo.push(
+    installBrowser({
+      open: async (address) => {
+        seen.addresses.push(address);
+        const { host, origin, hash } = new URL(address);
+        const socket = new WebSocket(`ws://${host}/live?${hash.slice(1)}`, { origin });
+        socket.on('message', (data) => {
+          seen.heard.push(JSON.parse(String(data)));
+          // Once the page is told what it missed, the person does one thing.
+          if (seen.heard.length === 1) socket.send(JSON.stringify({ type: 'restart' }));
+        });
+        await new Promise((resolve) => socket.on('close', resolve));
+        return true;
+      },
+    })
+  );
+  return seen;
+}
 
-describe('sherlo open --scene on a web project', () => {
-  it('says where it is open, then each later thing, until the window is closed', async () => {
+const read = (root: string, file: string) => fs.readFileSync(path.join(root, file), 'utf8');
+
+describe('sherlo open on a web project', () => {
+  it('serves the page, passes both sides on and prints each thing until it is stopped', async () => {
     const root = webProject();
+    const seen = page();
 
     const run = await world.run(() => open({ scene: 'cart--full' }));
 
-    expect(run.exitCode).toBe(0);
+    expect(run.exitCode).toBe(130);
+    expect(seen.addresses[0]).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/#token=[0-9a-f]{32}$/);
+    expect(run.output).toContain(`cart--full is open in the browser at ${seen.addresses[0]}`);
+    expect(seen.heard[0]).toEqual({
+      type: 'scenes',
+      project: 'shop',
+      list: [
+        {
+          id: 'cart--full',
+          name: 'Full',
+          screen: 'Cart',
+          pictures: [
+            {
+              target: 'mobile',
+              url: 'data/pictures/2026-11-01T09-00-00.000Z_cart--full.png',
+            },
+          ],
+        },
+      ],
+    });
+    expect(read(root, 'heard')).toBe('restart');
     const said = [
-      'is open in the browser at http://localhost:3000/cart',
       '2 views match text "Buy"',
-      'GET https://api.example.com/cart',
       'drawn again',
       '3 views match text "Buy"',
       'tap "Buy" found nothing',
-      '4 views match',
     ].map((words) => run.output.indexOf(words));
     expect(said).not.toContain(-1);
     expect(said).toEqual([...said].sort((a, b) => a - b));
     expect(run.output.split('drawn again')).toHaveLength(2);
-    expect(closedScene(root)).toBe('cart--full');
+    expect(run.output.split('No mock: GET /cart')).toHaveLength(2);
+    expect(read(root, 'closed')).toBe('cart--full');
   });
 
-  it('names no address for a scene that opens a page of its own', async () => {
-    webProject();
+  it('shows all scenes when none is named', async () => {
+    const root = webProject();
+    const seen = page();
 
-    const run = await world.run(() => open({ scene: 'cart--own-page' }));
+    const run = await world.run(() => open({}));
+
+    expect(run.output).toContain(`Your scenes are open in the browser at ${seen.addresses[0]}`);
+    expect(read(root, 'closed')).toBe('undefined');
+  });
+
+  it('ends by itself once the page has opened when nobody watches', async () => {
+    const root = webProject();
+    undo.push(
+      installLocalServer({
+        ...liveLocalServer,
+        pageFolder: () => path.join(root, 'page'),
+        watched: () => false,
+      }),
+      installBrowser({
+        open: async (address) => {
+          const report = new URL('/data/report.json', address);
+          await fetch(report);
+          await fetch(report);
+          return true;
+        },
+      })
+    );
+
+    const run = await world.run(() => open({ scene: 'cart--full' }));
 
     expect(run.exitCode).toBe(0);
-    expect(run.output).toMatch(/is open in the browser\n/);
+    expect(read(root, 'closed')).toBe('cart--full');
   });
 
-  it('closes the window when the command is stopped, and exits as an interrupt', async () => {
-    const root = webProject();
+  it('says so when the browser does not open, and serves on until stopped', async () => {
+    webProject();
+    undo.push(
+      installBrowser({
+        open: async () => {
+          setTimeout(() => process.emit('SIGINT', 'SIGINT'));
+          return false;
+        },
+      })
+    );
 
-    const run = await world.run(() => open({ scene: 'cart--stopped' }));
+    const run = await world.run(() => open({ scene: 'cart--full' }));
 
     expect(run.exitCode).toBe(130);
-    expect(closedScene(root)).toBe('cart--stopped');
+    expect(run.output).toContain('The browser did not open');
   });
 
   it('stops a scene still opening, and prints no refusal of it', async () => {
@@ -114,16 +234,16 @@ describe('sherlo open --scene on a web project', () => {
 
     expect(run.exitCode).toBe(143);
     expect(run.output).not.toContain('Stopped before');
-    expect(closedScene(root)).toBe('cart--slow');
+    expect(read(root, 'closed')).toBe('cart--slow');
   });
 
-  it("ends on a block with the package's reason when nothing opened", async () => {
+  it("ends on a block with the package's reason when the named scene cannot be shown", async () => {
     webProject();
 
     const run = await world.run(() => open({ scene: 'cart--gone' }));
 
     expect(run.exitCode).toBe(1);
-    expect(run.output).toContain('No scene cart--gone');
+    expect(run.output.split('No scene cart--gone')).toHaveLength(2);
   });
 
   it('asks to update a package too old to open a scene', async () => {
@@ -133,6 +253,27 @@ describe('sherlo open --scene on a web project', () => {
 
     expect(run.error?.message).toContain('too old to open a scene');
     expect(run.error?.message).toContain(WEB_PACKAGE_INSTALL_LINE);
+  });
+
+  it('shows the captures when none is named and the package is too old to open a scene', async () => {
+    webProject('export const listScenes = async () => [];');
+    const opened: string[] = [];
+    undo.push(
+      installBrowser({
+        open: async (address) => {
+          opened.push(address);
+          setTimeout(() => process.emit('SIGINT', 'SIGINT'));
+          return true;
+        },
+      })
+    );
+
+    const run = await world.run(() => open({}));
+
+    expect(run.error).toBeUndefined();
+    expect(run.output).toContain(opened[0]);
+    expect(run.output).toContain('1 captured');
+    expect(run.output).not.toContain('Your scenes are open');
   });
 
   it('says how to install a package that is listed and not installed', async () => {

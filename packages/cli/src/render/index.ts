@@ -87,7 +87,7 @@ export * from './installOutput';
 export * from './lineAfterScene';
 export { renderLoginLink, renderLoginWaitingSpinner } from './login';
 export type { NoAppEnding, PortTheAppAsks } from './noAppLines';
-export type { OpenedScene, LiveSceneNews } from './openedScene';
+export type { OpenedScene, WebSceneNews } from './openedScene';
 export type { OpenedStory } from './openedStory';
 export { type ProjectCreated, renderProjectCreated } from './projectCreated';
 export type { ProjectList } from './projectList';

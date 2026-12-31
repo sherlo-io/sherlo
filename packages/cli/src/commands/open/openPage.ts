@@ -30,6 +30,29 @@ import {
 import { buildReport, type ReportInput } from './buildReport';
 import type { OpenOptions } from './openOptions';
 
+/** The report of the project's kept captures, as they are now. */
+export function reportOf(root: string, isLive: boolean, pathOf: ReportInput['pathOf']) {
+  return buildReport({
+    captures: readKeptCaptures(root),
+    capturingIds: readCapturingIds(root),
+    samePicture,
+    isLive,
+    // `TZ` is what a person sets to read the time in another zone; a posed run states it.
+    timeZone: process.env.TZ,
+    pathOf,
+  });
+}
+
+const PAGE_ENDINGS = {
+  screenPath: '.png',
+  inspectorPath: '.inspector.json',
+  endedPath: '.ended.png',
+};
+
+/** A file of a kept capture as the page asks for it, by its folder's name. */
+export const pagePath: ReportInput['pathOf'] = (capture, file) =>
+  `data/pictures/${path.basename(capture.folder)}${PAGE_ENDINGS[file]}`;
+
 async function openPage(passedOptions: OpenOptions): Promise<void> {
   const refused = ([WAIT_OPTION, TIMEOUT_OPTION, PORT_OPTION] as const).find(
     (name) => passedOptions[name] !== undefined
@@ -38,19 +61,8 @@ async function openPage(passedOptions: OpenOptions): Promise<void> {
 
   const root = getCwd();
 
-  const reportNow = (isLive: boolean, pathOf: ReportInput['pathOf']) =>
-    buildReport({
-      captures: readKeptCaptures(root),
-      capturingIds: readCapturingIds(root),
-      samePicture,
-      isLive,
-      // `TZ` is what a person sets to read the time in another zone; a posed run states it.
-      timeZone: process.env.TZ,
-      pathOf,
-    });
-
   if (passedOptions[JSON_OPTION]) {
-    const report = reportNow(false, (capture, file) => capture[file] ?? '');
+    const report = reportOf(root, false, (capture, file) => capture[file] ?? '');
     process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
     return;
   }
@@ -58,17 +70,7 @@ async function openPage(passedOptions: OpenOptions): Promise<void> {
   const pageFolder = localServer().pageFolder();
   if (!pageFolder) throwError({ message: renderReportPageMissing() });
 
-  // The page asks for a picture by its folder's name: `data/pictures/<folder>.png`.
-  const endings = {
-    screenPath: '.png',
-    inspectorPath: '.inspector.json',
-    endedPath: '.ended.png',
-  };
-  const pageReport = () =>
-    reportNow(
-      true,
-      (capture, file) => `data/pictures/${path.basename(capture.folder)}${endings[file]}`
-    );
+  const pageReport = () => reportOf(root, true, pagePath);
   const server = await localServer().serve({
     pageFolder,
     capturesFolder: path.join(root, CAPTURES_FOLDER),

@@ -56,6 +56,12 @@ export default scenes({ scenes: { Plain: { open: { html: '<h1>Plain</h1>' }, rea
   if (live.scene.kind !== 'opened') throw new Error(live.scene.message);
   expect(watches()).toBeGreaterThan(before);
   await live.scene.close();
-  await expect(live.scene.closed).resolves.toBeUndefined();
+  await until(() => expect(watches()).toBe(before));
+
+  // Closed while a restart still closes the old window.
+  const restarted = await open(cwd, 'page--plain');
+  if (restarted.scene.kind !== 'opened') throw new Error(restarted.scene.message);
+  restarted.receive({ type: 'restart' });
+  await restarted.scene.close();
   await until(() => expect(watches()).toBe(before));
 });

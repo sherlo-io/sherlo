@@ -55,11 +55,11 @@ export const deviceOf = (browser: Browser, target: WebTarget = 'desktop'): WebDe
 };
 
 /**
- * A browser of its own with a window on the desktop (none when `headless`, for tests):
- * Playwright's Chromium, or else the installed Google Chrome.
+ * A headless browser of its own for a scene held open: Playwright's Chromium, or else the
+ * installed Google Chrome. It draws two dots to the pixel, else a phone's streamed picture is blurry.
  */
-export async function launchWindow(headless: boolean): Promise<Browser> {
-  const options = { ...NO_SIGNALS, headless, args: ['--window-size=1280,880', ...DRAWING_ARGS] };
+export async function launchStreamBrowser(): Promise<Browser> {
+  const options = { ...NO_SIGNALS, args: ['--force-device-scale-factor=2', ...DRAWING_ARGS] };
   try {
     return await chromium.launch(options);
   } catch (thrown) {

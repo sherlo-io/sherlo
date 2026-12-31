@@ -36,6 +36,7 @@
     "test": "../../scripts/require-test-exec-optin.sh && node ../../scripts/laySharedCode.js web && vitest run"
   },
   "dependencies": {
+    "@babel/parser": "^7.29.3",
     "fast-glob": "^3.3.3",
     "playwright-core": "1.58.2",
     "pngjs": "^7.0.0",

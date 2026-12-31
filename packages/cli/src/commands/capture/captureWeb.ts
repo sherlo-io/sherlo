@@ -1,6 +1,7 @@
 /**
  * `sherlo capture` ON A WEB PROJECT: `--list`, `--scene` and `--all-scenes` through the project's
- * `@sherlo/web` (../../seams/webApp), kept and ended the way the native scenes are.
+ * `@sherlo/web` (../../seams/webApp), kept and ended the way the native scenes are. Every scene is
+ * drawn on both screens, mobile and desktop, as a cloud run draws it, each kept as its own capture.
  */
 import * as fs from 'fs';
 import path from 'path';
@@ -26,11 +27,19 @@ import {
   type WebCapture,
   type WebPackage,
   type WebRecord,
+  type WebTarget,
 } from '../../seams';
 import { outcomeOf, renderWebCaptureDetails, type SceneOutcome } from '../../render';
 import refuseInBrowser from '../shared/refuseInBrowser';
 import { keepRecord, openCapture } from './runScene';
 import type { CaptureOptions } from './captureOptions';
+
+const TARGETS: WebTarget[] = ['mobile', 'desktop'];
+
+/** From the best ending to the worst: a scene counts as the worse of its two screens. */
+const FROM_BEST: SceneOutcome[] = ['captured', 'never-settled', 'never-reached', 'failed'];
+
+type SceneRun = { record: WebRecord; kept: boolean; pngError?: string };
 
 export async function captureWeb(web: WebPackage, passedOptions: CaptureOptions): Promise<void> {
   if (passedOptions[DISCOVER_OPTION]) {
@@ -70,23 +79,20 @@ export async function captureWeb(web: WebPackage, passedOptions: CaptureOptions)
 }
 
 async function captureOne(web: WebPackage, sceneId: string, passedOptions: CaptureOptions) {
-  const { record, kept, pngError } = await runWebScene(web, sceneId, passedOptions[PNG_OPTION]);
+  const runs = await runBothScreens(web, sceneId, passedOptions);
 
   if (passedOptions[JSON_OPTION]) {
-    process.stdout.write(`${JSON.stringify(record, null, 2)}\n`);
-  } else {
-    printScene(record, passedOptions, pngError);
-    if (kept) {
-      emit({
-        kind: 'kept-capture',
-        id: sceneId,
-        ...(record.kind !== 'scene' && { picture: false as const }),
-      });
-    }
+    printJson(runs);
+  } else if (runs.some(({ kept }) => kept)) {
+    emit({
+      kind: 'kept-capture',
+      id: sceneId,
+      ...(runs.every(({ record }) => record.kind !== 'scene') && { picture: false as const }),
+    });
   }
 
   // Said before the exit: closing the browser after it would never run.
-  if (endingOf(record) !== 'scene') {
+  if (outcomeOfScene(runs) !== 'captured' || runs.some(({ pngError }) => pngError)) {
     await web.closeBrowser();
     await exitAfterOutput(EXIT_BLOCK);
   }
@@ -99,7 +105,7 @@ async function captureAll(web: WebPackage, passedOptions: CaptureOptions) {
     emit({ kind: 'no-scenes-to-capture' });
     return;
   }
-  const scenes: { sceneId: string; record: WebRecord }[] = [];
+  const all: SceneRun[] = [];
   const counts: Record<SceneOutcome, number> = {
     captured: 0,
     'never-settled': 0,
@@ -107,15 +113,17 @@ async function captureAll(web: WebPackage, passedOptions: CaptureOptions) {
     failed: 0,
   };
   for (const sceneId of ids) {
-    const { record } = await runWebScene(web, sceneId);
-    counts[outcomeOf(endingOf(record))] += 1;
-    if (asJson) scenes.push({ sceneId, record });
-    else printScene(record, passedOptions);
+    const runs = await runBothScreens(web, sceneId, {
+      ...passedOptions,
+      [PNG_OPTION]: undefined,
+    });
+    all.push(...runs);
+    counts[outcomeOfScene(runs)] += 1;
     // With no browser every scene ends the same way: it is said once.
-    if (record.kind === 'no-browser') break;
+    if (runs.some(({ record }) => record.kind === 'no-browser')) break;
   }
   if (asJson) {
-    process.stdout.write(`${JSON.stringify({ scenes }, null, 2)}\n`);
+    printJson(all);
   } else {
     emit({
       kind: 'all-scenes-summary',
@@ -134,6 +142,49 @@ async function captureAll(web: WebPackage, passedOptions: CaptureOptions) {
   }
 }
 
+/** One entry for each screen of a scene. Its whole file is kept with the capture, too long to print. */
+function printJson(runs: SceneRun[]): void {
+  const scenes = runs.map(({ record: { fileText, ...record }, pngError }) => ({
+    sceneId: record.sceneId,
+    record,
+    ...(pngError && { pngError }),
+  }));
+  process.stdout.write(`${JSON.stringify({ scenes }, null, 2)}\n`);
+}
+
+function outcomeOfScene(runs: SceneRun[]): SceneOutcome {
+  const ranks = runs.map(({ record }) => FROM_BEST.indexOf(outcomeOf(endingOf(record))));
+  return FROM_BEST[Math.max(...ranks)];
+}
+
+/** Draw the scene on each screen, one after the other, and print each as it ends. */
+async function runBothScreens(
+  web: WebPackage,
+  sceneId: string,
+  passedOptions: CaptureOptions
+): Promise<SceneRun[]> {
+  const runs: SceneRun[] = [];
+  for (const target of TARGETS) {
+    const png = passedOptions[PNG_OPTION];
+    const run = await runWebScene(web, sceneId, target, png && pngPathOf(png, target));
+    runs.push(run);
+    // What stops a scene before any screen is drawn is the same on both: it is said once.
+    const isSaidOnce = run.record.kind === 'no-such-scene' || run.record.kind === 'no-browser';
+    if (!passedOptions[JSON_OPTION]) {
+      printScene(run.record, passedOptions, { isSaidOnce, pngError: run.pngError });
+    }
+    if (isSaidOnce) break;
+  }
+  return runs;
+}
+
+/** `--png out.png` is the desktop picture; the mobile one goes beside it, to `out.mobile.png`. */
+function pngPathOf(png: string, target: WebTarget): string {
+  if (target === 'desktop') return png;
+  const { dir, ext, name } = path.parse(png);
+  return path.join(dir, `${name}.${target}${ext}`);
+}
+
 async function sceneIds(web: WebPackage): Promise<string[]> {
   try {
     return (await web.listScenes({ cwd: getCwd() })).map((scene) => scene.id);
@@ -142,9 +193,14 @@ async function sceneIds(web: WebPackage): Promise<string[]> {
   }
 }
 
-/** Capture one scene and keep its record, its device and its picture or the frame it ended on. */
-function runWebScene(web: WebPackage, sceneId: string, pngPath?: string) {
-  const keptFolder = openCapture(sceneId);
+/** Capture a scene on one screen; keep its record, its device and its picture or last frame. */
+function runWebScene(
+  web: WebPackage,
+  sceneId: string,
+  target: WebTarget,
+  pngPath?: string
+): Promise<SceneRun> {
+  const keptFolder = openCapture(sceneId, target);
   return guardCapture(keptFolder, async () => {
     // The package writes one file: the frame a stopped scene ended on, renamed when it is a picture.
     const scratch = keptFolder ? undefined : makeScratchFolder();
@@ -153,7 +209,7 @@ function runWebScene(web: WebPackage, sceneId: string, pngPath?: string) {
     let pngError: string | undefined;
     let savedPng: string | undefined;
     try {
-      answer = await web.captureScene({ cwd: getCwd(), sceneId, pngPath: shot });
+      answer = await web.captureScene({ cwd: getCwd(), sceneId, pngPath: shot, target });
       if (answer.kind === 'scene') {
         if (pngPath) {
           try {
@@ -179,6 +235,7 @@ function runWebScene(web: WebPackage, sceneId: string, pngPath?: string) {
       ...answered,
       web: true,
       sceneId,
+      target,
       ...(savedPng && { png: savedPng }),
     };
     const kept = await keepRecord(keptFolder, record, async () => device);
@@ -192,11 +249,16 @@ function endingOf(record: WebRecord): string {
 }
 
 /** The scene's line, as a run of every scene prints it, and what stands under it. */
-function printScene(record: WebRecord, passedOptions: CaptureOptions, pngError?: string) {
+function printScene(
+  record: WebRecord,
+  passedOptions: CaptureOptions,
+  { isSaidOnce, pngError }: { isSaidOnce: boolean; pngError?: string }
+) {
   emit({
     kind: 'scene-run-line',
     line: {
       sceneId: record.sceneId,
+      ...(!isSaidOnce && { target: record.target }),
       ending: endingOf(record),
       changing: stillMovingIn(record),
       web: true,

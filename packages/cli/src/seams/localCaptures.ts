@@ -18,7 +18,7 @@ import path from 'path';
 import { EXIT_SIGINT, EXIT_SIGTERM } from '../helpers';
 import { type SceneLeft, ENDING_WORDS } from '../render';
 import type { LocalDevice } from './localDevice';
-import type { WebDevice } from './webApp';
+import type { WebDevice, WebTarget } from './webApp';
 
 export const CAPTURES_FOLDER = path.join('.sherlo', 'captures');
 const RECORD_FILE = 'record.json';
@@ -57,11 +57,20 @@ export function makeScratchFolder(): string {
 /**
  * Make the folder one capture is kept in, and mark it as being captured: the marker is a file,
  * holding the id as given, that `keepCapture` takes away, so a folder that still holds it is a
- * capture running now.
+ * capture running now. The screen of a web scene is in the name, so its two never share a folder.
  */
-export function newCapture(root: string, id: string, now = new Date()): NewCapture {
+export function newCapture(
+  root: string,
+  id: string,
+  now = new Date(),
+  target?: WebTarget
+): NewCapture {
   const time = now.toISOString().replace(/:/g, '-');
-  const folder = path.join(root, CAPTURES_FOLDER, `${time}_${id.replace(/[^\w.-]/g, '-')}`);
+  const folder = path.join(
+    root,
+    CAPTURES_FOLDER,
+    `${time}_${id.replace(/[^\w.-]/g, '-')}${target ? `_${target}` : ''}`
+  );
   fs.mkdirSync(folder, { recursive: true });
   fs.writeFileSync(path.join(folder, CAPTURING_FILE), id);
   return {

@@ -284,6 +284,21 @@ describe('the page of `sherlo open`', () => {
     expect(unread).not.toHaveProperty('inspectorData');
   });
 
+  it('a web capture tells how its scene is set up, and what no mock answered', async () => {
+    const said = {
+      description: { id: 'inbox', name: 'Inbox/Full', play: ['Tap "Send"'] },
+      fileText: 'export default {};',
+      unmocked: [{ method: 'GET', address: '/cart' }],
+    };
+    world.project(
+      captures([{ record: { ...webScene('inbox'), ...said }, screen: 'a', device: BROWSER }])
+    );
+
+    const [capture] = (await printedReport()).captures;
+
+    expect(capture.record).toMatchObject(said);
+  });
+
   it('a flag that needs a scene or story is refused, and so is --json beside one', async () => {
     world.project({});
 
