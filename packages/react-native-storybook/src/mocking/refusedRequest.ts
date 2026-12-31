@@ -1,8 +1,7 @@
 import type { UnansweredRequest } from '../sealedCore';
 
 /** The rules that block a request below the JavaScript layer. */
-export const NATIVE_BLOCK_RULES = ['native-ios', 'native-android', 'emulator-proxy'] as const;
-export type NativeBlockRule = (typeof NATIVE_BLOCK_RULES)[number];
+type NativeBlockRule = 'native-ios' | 'native-android' | 'emulator-proxy';
 
 /**
  * A request no rule answered, as the record keeps it. A refused one also says whose it is and which

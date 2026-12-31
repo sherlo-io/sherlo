@@ -7,7 +7,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { makeProjectSherloFolder } from '../../../../seams';
+import { HIDDEN_FOLDER_GITIGNORE, makeProjectSherloFolder } from '../../../../seams';
 import { refuseWhenEasLeavesTheHandOverOut } from '..';
 
 let projectRoot: string;
@@ -79,6 +79,14 @@ describe('EAS mode refuses before a run opens when EAS would leave the hand-over
 
   it("lets the hand-over file through when only Sherlo's own .sherlo/.gitignore governs the folder", () => {
     write('.gitignore', 'node_modules/\n');
+    makeProjectSherloFolder(projectRoot);
+
+    expect(() => refuseWhenEasLeavesTheHandOverOut(projectRoot)).not.toThrow();
+  });
+
+  it('lets the hand-over file through once a command that keeps only its record hid the folder', () => {
+    makeProjectSherloFolder(projectRoot, HIDDEN_FOLDER_GITIGNORE);
+    expect(() => refuseWhenEasLeavesTheHandOverOut(projectRoot)).toThrow(/with the line "\*"/);
     makeProjectSherloFolder(projectRoot);
 
     expect(() => refuseWhenEasLeavesTheHandOverOut(projectRoot)).not.toThrow();

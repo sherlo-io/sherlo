@@ -249,11 +249,11 @@ export function renderNextSteps({
           },
         ];
 
-  const steps = [
+  return renderStepsSection([
     ...storybookSteps,
     ...fixStoryListStep,
     {
-      title: 'Run your first visual test',
+      title: FIRST_TEST_TITLE,
       // THE WAIT IS FOR AGENTS ONLY: a build outlasts an agent's command time limit, so it is told
       // not to let it time out - the goal, not a way, as agents differ in what they can do. A person
       // told it takes long may leave it for later, so a person reads the command alone. No number:
@@ -267,8 +267,60 @@ export function renderNextSteps({
           : []),
       ],
     },
-  ];
+  ]);
+}
 
+/**
+ * The next steps of a web app that is no React Native app: its first scenes, when it has none, the
+ * built site's folder, when the config names none, and its first visual test. `sherlo test` uploads
+ * the built site and never builds it, so the build comes before the test.
+ */
+export function renderWebNextSteps({
+  hasScenes,
+  hasSite,
+  buildCommand,
+}: {
+  /** Whether the project has a `*.scenes.ts` file. */
+  hasScenes: boolean;
+  /** Whether sherlo.config.json names the built site's folder (`web.site`). */
+  hasSite: boolean;
+  /** The command that builds the site, or null when the project has none to run. */
+  buildCommand: string | null;
+}): string[] {
+  const writeScenesStep = {
+    title: 'Write your first scenes',
+    content: [
+      'A scene is one screen in one state. Scenes go in *.scenes.ts files in .sherlo/scenes:',
+      `  ${renderCode('// .sherlo/scenes/home/Home.scenes.ts')}`,
+      `  ${renderCode("import { scenes } from '@sherlo/web/scenes';")}`,
+      `  ${renderCode('export default scenes({')}`,
+      `  ${renderCode("  scenes: { Default: { open: '/', ready: { text: 'Welcome' } } },")}`,
+      `  ${renderCode('});')}`,
+      '',
+      '"open" is a path on your built site. "ready" says what the screen shows once it has loaded.',
+    ],
+  };
+  const nameSiteStep = {
+    title: "Name your built site's folder",
+    content: [`In sherlo.config.json: ${renderCode('"web": { "site": "dist" }')}`],
+  };
+
+  return renderStepsSection([
+    ...(hasScenes ? [] : [writeScenesStep]),
+    ...(hasSite ? [] : [nameSiteStep]),
+    {
+      title: FIRST_TEST_TITLE,
+      content: [...(buildCommand ? [chalk.cyan(buildCommand)] : []), chalk.cyan('npx sherlo test')],
+    },
+  ]);
+}
+
+/* ========================================================================== */
+
+const FIRST_TEST_TITLE = 'Run your first visual test';
+
+/** The next steps as their section. */
+function renderStepsSection(steps: Array<{ title: string; content: string[] }>): string[] {
   // ONE STEP IS NOT A LIST: it gets a singular title and no number. Content lines start in one
   // column everywhere in this section.
   const stepLines =

@@ -4,12 +4,13 @@
  * The person's one act is clicking Authorize in the browser, so an AI agent can run the whole setup.
  * Each step prints one line, and a step the project already has says so, so a rerun picks up where
  * a failed run stopped. The run ends with the next steps, and the feedback line.
- * A web app of a team with web apps on gets the agent skill alone (./steps/webOnlyGuide).
+ * A web app that is no React Native app has a shorter setup of its own (./steps/webOnlyGuide).
  */
 import fs from 'fs';
 import path from 'path';
 import {
   getCwd,
+  isWebOnlyProject,
   printSherloIntro,
   workstation,
   rootRegistration,
@@ -44,7 +45,7 @@ import hasStoriesOfItsOwn from './steps/hasStoriesOfItsOwn';
 import { readStorybookRootName } from './steps/storybookRootName';
 import storybookSetup from './steps/storybookSetup';
 import teamAndProject from './steps/teamAndProject';
-import webOnlyGuide, { isWebOnlyApp } from './steps/webOnlyGuide';
+import webOnlyGuide from './steps/webOnlyGuide';
 import { EXPO_ROUTER_PACKAGE_NAME, PROJECT_OPTION, TEAM_OPTION } from '../../constants';
 import getDeclaredPackageVersion from './requirements/getDeclaredPackageVersion';
 
@@ -55,7 +56,13 @@ async function init(options: Options<THIS_COMMAND>) {
   printLines(renderSetupIntro());
 
   try {
-    if (await isWebOnlyApp()) return await webOnlyGuide();
+    if (isWebOnlyProject(getCwd())) {
+      return await webOnlyGuide({
+        sessionId,
+        teamFlag: options[TEAM_OPTION],
+        projectFlag: options[PROJECT_OPTION],
+      });
+    }
 
     const project = await checkProject(options[PROJECT_OPTION]);
     await trackProgress({ event: '1_requirements', sessionId });

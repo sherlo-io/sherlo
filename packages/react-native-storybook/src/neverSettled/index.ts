@@ -2,8 +2,9 @@
  * A SCREEN THAT NEVER SETTLED: the ready rule matched, yet the screen kept moving until the settle
  * limit, or a field meant to be focused never took focus. The scene answers never-settled with what
  * the screen still showed: the views changing and the fields still waiting for focus (the picture
- * is the one taken at the limit). Time here is counted in polls, as in ./storyReady.
+ * is the one taken at the limit). Time here is counted in polls, as in ../phoneScreen.
  */
+import { POLL_MS } from '../builtIn/scenes';
 import { currentAppFiber } from '../componentNames';
 import { fieldsStillWaitingForFocus } from '../focusedField';
 import { readStoryError } from '../storyErrors';
@@ -13,7 +14,6 @@ import type { SceneNeverSettled } from '../sealedCore';
 import { hostViewsMatching } from '../tapReach';
 import { lookAtViews, viewsThatChanged } from '../visibleViews';
 
-const POLL_MS = 100;
 /** How long the two looks that name the changing views are apart. */
 const BETWEEN_LOOKS_MS = 300;
 

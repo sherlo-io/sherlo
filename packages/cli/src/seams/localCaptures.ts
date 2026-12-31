@@ -3,6 +3,7 @@
  *
  *     .sherlo/captures/<ISO time>_<id>/record.json   the record `--json` prints, as it is
  *                                      screen.png    the picture, when there is one
+ *                                      screen.inspector.json  a web picture's elements, when read
  *                                      ended-on.png  the frame a stopped scene ended on, never a picture of it
  *                                      device.json   the device the capture ran on, when it is known
  *                                      capturing     a marker while the capture runs; it holds the id
@@ -14,7 +15,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { EXIT_SIGINT, EXIT_SIGTERM } from '../helpers';
+import { onStopSignal } from '../helpers';
 import { type SceneLeft, ENDING_WORDS } from '../render';
 import type { LocalDevice } from './localDevice';
 import type { WebDevice } from './webApp';
@@ -22,6 +23,7 @@ import type { WebDevice } from './webApp';
 export const CAPTURES_FOLDER = path.join('.sherlo', 'captures');
 const RECORD_FILE = 'record.json';
 export const SCREEN_FILE = 'screen.png';
+export const INSPECTOR_FILE = 'screen.inspector.json';
 export const ENDED_ON_FILE = 'ended-on.png';
 const DEVICE_FILE = 'device.json';
 const CAPTURING_FILE = 'capturing';
@@ -40,6 +42,8 @@ export type KeptCapture = {
   record: unknown;
   /** The picture's path, when the capture kept one. */
   screenPath?: string;
+  /** The elements of a web picture, when they were read. */
+  inspectorPath?: string;
   /** The frame a scene that stopped ended on, when one was kept: shown, never compared. */
   endedPath?: string;
   device?: LocalDevice | WebDevice;
@@ -53,11 +57,21 @@ export function makeScratchFolder(): string {
 /**
  * Make the folder one capture is kept in, and mark it as being captured: the marker is a file,
  * holding the id as given, that `keepCapture` takes away, so a folder that still holds it is a
- * capture running now.
+ * capture running now. The screen and look of a web scene are in the name, so no two of its
+ * drawings share a folder.
  */
-export function newCapture(root: string, id: string, now = new Date()): NewCapture {
+export function newCapture(
+  root: string,
+  id: string,
+  now = new Date(),
+  drawing?: string
+): NewCapture {
   const time = now.toISOString().replace(/:/g, '-');
-  const folder = path.join(root, CAPTURES_FOLDER, `${time}_${id.replace(/[^\w.-]/g, '-')}`);
+  const folder = path.join(
+    root,
+    CAPTURES_FOLDER,
+    `${time}_${id.replace(/[^\w.-]/g, '-')}${drawing ? `_${drawing}` : ''}`
+  );
   fs.mkdirSync(folder, { recursive: true });
   fs.writeFileSync(path.join(folder, CAPTURING_FILE), id);
   return {
@@ -89,22 +103,18 @@ export function dropCapture(capture: NewCapture): void {
 
 /**
  * Run what fills a capture's folder, and drop the folder on every way out that keeps no record: a
- * throw, or Ctrl+C / a terminate signal. The signal drops the folder first; it then ends the
- * process itself only when no other handler (the device's put-back) is there to do it.
+ * throw, or a signal that stops the command (../helpers/stopSignals). The signal drops the folder
+ * first; it then ends the process itself only when no other handler (the device's put-back) is
+ * there to do it.
  */
 export async function guardCapture<T>(
   capture: NewCapture | undefined,
   run: () => Promise<T>
 ): Promise<T> {
   if (!capture) return run();
-  const exitCodes = { SIGINT: EXIT_SIGINT, SIGTERM: EXIT_SIGTERM } as const;
-  const handlers = (Object.keys(exitCodes) as (keyof typeof exitCodes)[]).map((signal) => {
-    const handler = () => {
-      dropCapture(capture);
-      if (process.listenerCount(signal) === 1) process.exit(exitCodes[signal]);
-    };
-    process.on(signal, handler);
-    return [signal, handler] as const;
+  const stopListening = onStopSignal((exitCode, signal) => {
+    dropCapture(capture);
+    if (process.listenerCount(signal) === 1) process.exit(exitCode);
   });
   try {
     return await run();
@@ -112,7 +122,7 @@ export async function guardCapture<T>(
     dropCapture(capture);
     throw error;
   } finally {
-    for (const [signal, handler] of handlers) process.off(signal, handler);
+    stopListening();
   }
 }
 
@@ -174,6 +184,7 @@ export function readKeptCaptures(root: string): KeptCapture[] {
       const time = name.split('_')[0];
       const read = (file: string) => JSON.parse(fs.readFileSync(path.join(folder, file), 'utf8'));
       const screenPath = path.join(folder, SCREEN_FILE);
+      const inspectorPath = path.join(folder, INSPECTOR_FILE);
       const endedPath = path.join(folder, ENDED_ON_FILE);
       try {
         const record = read(RECORD_FILE);
@@ -185,6 +196,7 @@ export function readKeptCaptures(root: string): KeptCapture[] {
             id: idOfRecord(record) ?? idOfFolder(name),
             record,
             ...(fs.existsSync(screenPath) && { screenPath }),
+            ...(fs.existsSync(inspectorPath) && { inspectorPath }),
             ...(fs.existsSync(endedPath) && { endedPath }),
             ...(fs.existsSync(path.join(folder, DEVICE_FILE)) && {
               device: read(DEVICE_FILE) as LocalDevice | WebDevice,

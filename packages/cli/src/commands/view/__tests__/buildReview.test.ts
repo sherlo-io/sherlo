@@ -93,6 +93,54 @@ it('a review that cannot be read is said so, and never reads as no comments', as
   }
 });
 
+it('a comment that can be answered carries its devices, tags and state, printed safely', async () => {
+  const answered = {
+    isByAgent: false,
+    isResolved: false,
+    author: 'Anna\u001b[2J',
+    resolvedAt: null,
+    resolvedBy: 'Jan\u001b[2J',
+    isResolvedByAgent: false,
+    devices: [{ targetId: 'd1', name: 'Pixel 7', osVersion: '14', osTheme: null }],
+    tags: [{ n: 1, device: 'd1', testID: null, text: 'Retry\u001b[2J' }],
+  };
+  world.service.answer('getBuildReview', {
+    stories: [{ ...REVIEW.stories[0], viewId: 'v1', comments: [{ ...COMMENT, ...answered }] }],
+  });
+
+  const { record } = await viewJson();
+
+  expect(record.stories[0].viewId).toBe('v1');
+  expect(record.stories[0].comments[0]).toEqual({
+    ...COMMENT,
+    author: 'Anna[2J',
+    resolvedBy: 'Jan[2J',
+    isResolved: false,
+    isResolvedByAgent: false,
+    devices: [{ targetId: 'd1', name: 'Pixel 7', osVersion: '14' }],
+    tags: [{ n: 1, device: 'd1', text: 'Retry[2J' }],
+  });
+});
+
+it('a service without the newer fields is asked again for the older ones', async () => {
+  const reviewQueries: string[] = [];
+  // An older service refuses any query that names a field it does not have.
+  world.service.route('POST', '/graphql', ({ body }) => {
+    const { query } = JSON.parse(String(body));
+    if (query.includes('getBuildStatus')) return { body: { data: { getBuildStatus: FINISHED } } };
+    reviewQueries.push(query);
+    return query.includes('isByAgent')
+      ? { body: { data: null, errors: [{ errorType: 'FieldUndefined', message: 'no' }] } }
+      : { body: { data: { getBuildReview: REVIEW } } };
+  });
+
+  const { record } = await viewJson();
+
+  expect(record.reviewIncomplete).toBeUndefined();
+  expect(record.stories[0].comments).toEqual([COMMENT]);
+  expect(reviewQueries).toHaveLength(2);
+});
+
 it('the review is not read for a person, nor for a test with no stories', async () => {
   await world.run(() => view('7', {} as never));
 

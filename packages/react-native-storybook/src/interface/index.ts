@@ -3,15 +3,13 @@
  * types only and imports nothing.
  */
 
-export type ModuleExports = Record<PropertyKey, unknown>;
+type ModuleExports = Record<PropertyKey, unknown>;
 
 // Receives the real module and returns the exports to serve in its place.
 // Called at most once per activation; the result is cached for that activation.
-export type MockFactory<T extends ModuleExports = ModuleExports> = (original: T) => DeepPartial<T>;
+type MockFactory<T extends ModuleExports = ModuleExports> = (original: T) => DeepPartial<T>;
 
-export type MockDefinition<T extends ModuleExports = ModuleExports> =
-  | DeepPartial<T>
-  | MockFactory<T>;
+type MockDefinition<T extends ModuleExports = ModuleExports> = DeepPartial<T> | MockFactory<T>;
 
 // What a fake of `T` may name: any part of `T`, at any depth, and nothing `T` does not have. A
 // function or class may be named whole or by its own parts (its statics); an array whole.
@@ -24,7 +22,7 @@ export type DeepPartial<T> = T extends readonly unknown[]
       : T;
 
 // Module specifier -> mock definition, installed atomically for one story activation.
-export type MockSet = Record<string, MockDefinition>;
+type MockSet = Record<string, MockDefinition>;
 
 /** The methods a rule may name. A matcher that names none matches whatever method was used. */
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD' | 'OPTIONS';
@@ -35,7 +33,8 @@ export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD' | 
  *
  * `url` is either the exact address, an address ending in `*` - which matches every address
  * starting with what comes before it - or a regular expression tested against the address.
- * `operationName` matches a GraphQL request by the `operationName` field of its JSON body.
+ * `operationName` matches a GraphQL request by the operation it names, in its address or its JSON
+ * body.
  */
 export interface RequestMatcher {
   method?: HttpMethod;
@@ -54,9 +53,9 @@ export interface RequestAnswer<Body = unknown> {
   /** How long to wait before answering - a slow server, told as a number. */
   delayMs?: number;
   /**
-   * The body as bytes, base64-encoded, so a picture can be answered. Only a request that native
-   * code makes itself gets it, such as an image view's own loader or a file download. fetch and
-   * XMLHttpRequest answer with `body`.
+   * The body as bytes, base64-encoded, so a picture can be answered to a request that native code
+   * makes itself, such as an image view's own loader or a file download. fetch and XMLHttpRequest
+   * get the bytes as UTF-8 text. `body` wins when both are set.
    */
   bodyBase64?: string;
 }
@@ -99,58 +98,58 @@ export interface SocketRule {
 export type NetworkMockDeclaration =
   | {
       /** @internal */
-      kind: 'network';
+      kind: 'request';
       /** @internal */
-      rule: NetworkRule;
+      rule: NetworkRule | { passthrough: true };
     }
   | {
       /** @internal */
-      kind: 'network';
+      kind: 'socket';
       /** @internal */
-      socket: SocketRule;
-    }
-  | {
-      /** @internal */
-      kind: 'network';
-      /** @internal */
-      passthrough: true;
+      rule: SocketRule;
     };
 
 /**
  * One module mock a story hands over: the module it stands in for, and what to serve for it.
  *
- * `moduleKey` answers the name of that module. A declaration made by `mock` learns the name
- * by awaiting its own import: the bundler has redirected that import to the module's shim,
- * and the shim answers `MOCKED_MODULE_KEY` with the key it was made for. So the name is never
- * a string the story wrote, and never the importer's source text read back as one.
+ * `importedKey` answers the name of that module, by awaiting the import `mock` was given: the
+ * bundler has redirected that import to the module's shim, which knows the key it was made for. So
+ * the name is never the importer's source text read back as one. `moduleKey` names the module when
+ * there is no import to ask (the object form's own keys) or it reached no shim.
  *
  * `specifierAsWritten` is the module the import names, as the story file wrote it. The bundler's
  * transform of story files hands it to `mock` (metro/mockSpecifierTransformer.js), so it is as new
- * as the file. It names the module in a failure when no shim answered, and never decides which
- * mock applies.
- *
- * `keyAtDeclaration` is the key of a declaration that mocks no module and so waits for no import
- * (`mockClock`): a scene's boot installs it at once, before the app's first module, so a loop the
- * app starts on its first frame already reads the frozen clock.
+ * as the file. `declaredIn` is that file, handed over the same way.
  */
 export interface ModuleMockDeclaration {
   /** @internal */
   kind: 'module';
   /** @internal */
-  moduleKey: () => Promise<string | undefined>;
+  moduleKey: string;
   /** @internal */
-  definition: MockDefinition;
+  fakes: Record<string, unknown>;
+  /** @internal */
+  importedKey?: () => Promise<string | undefined>;
   /** @internal */
   specifierAsWritten?: string;
   /** @internal */
-  keyAtDeclaration?: string;
+  declaredIn?: string;
 }
 
+/** The time a story freezes the clock at. */
+export type ClockMockDeclaration = {
+  /** @internal */
+  kind: 'clock';
+  /** @internal */
+  time: string | number | Date;
+};
+
 /**
- * One mock a story hands over, of whichever kind: a module's exports (`mock`) or a network rule
- * (`mockRequest`). `kind` is what tells them apart everywhere both travel in one list.
+ * One mock a story hands over, of whichever kind: a module's exports (`mock`), a network rule
+ * (`mockRequest`) or the time (`mockClock`). `kind` is what tells them apart everywhere they travel
+ * in one list.
  */
-export type MockDeclaration = ModuleMockDeclaration | NetworkMockDeclaration;
+export type MockDeclaration = ModuleMockDeclaration | NetworkMockDeclaration | ClockMockDeclaration;
 
 /**
  * A story's mocks: the declarations it lists, or the older object keyed by module-name
@@ -160,12 +159,14 @@ export type StoryMocks = MockDeclaration[] | MockSet;
 
 /**
  * What a scene lists to start a real library object already holding the state it needs, such as a
- * signed-in chat client. `activate` is called while the scene's mocks are active, before its first
+ * signed-in chat client. The state is written once the scene's mocks are in place, before its first
  * render; the old values are put back when the scene's mocks are cleared.
  */
 export type StartState = {
   /** @internal */
-  activate: () => void;
+  kind: 'start-state';
+  /** @internal */
+  state: unknown;
 };
 
 export interface SherloParameters {
@@ -277,7 +278,7 @@ export type MockCall = {
    * - While bundling: `[Sherlo] Skipping mock key "<key>" in <file>: react, react-native, @storybook/*, and @sherlo/* cannot be mocked directly. Create a wrapper module in your own code that re-exports what you need from "<key>", then mock the wrapper's path instead.`
    * - While bundling: `[Sherlo] Skipping mock key "<key>" in <file>: it did not resolve to a real module. Check for a typo, confirm the package is installed, or write the path relative to the project root (with or without a leading "./").`
    * - The story fails: `<name> could not be mocked: its real import threw "<message>"`
-   * - The story fails: `the mock of <name> did not apply: nothing in the story imported it`. Other forms of this message say that the bundler had not seen the module when it started, that another package has its own copy of it, or that the module was built before the mock was on.
+   * - The story fails: `the mock of <name> did not apply: nothing in the story read it`. Other forms of this message say that the bundler had not seen the module when it started, that another package has its own copy of it, or that the module was built before the mock was on.
    *
    * A mock for the whole app or a component that a story does not use does not fail the story.
    */
@@ -313,7 +314,7 @@ export type MockRequestCall = {
    * | `headers` | none | Response headers |
    * | `body` | none | The body. Anything but text is sent as JSON with `content-type: application/json` |
    * | `delayMs` | none | Waits this long before answering |
-   * | `bodyBase64` | none | Bytes for requests that native code makes, such as an image |
+   * | `bodyBase64` | none | The body as bytes, such as an image. `body` wins when both are set |
    *
    * When two rules match, the later one wins. A story's rules come after its component's, and those after the app's.
    *
@@ -366,7 +367,7 @@ export type MockClockCall = {
    * | --- | --- | --- |
    * | `at` | must be given | A date string, a number of milliseconds or a `Date` |
    */
-  (at: string | number | Date): ModuleMockDeclaration;
+  (at: string | number | Date): ClockMockDeclaration;
 };
 
 export type StartStateCall = {

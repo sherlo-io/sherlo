@@ -171,9 +171,9 @@ export type CommandPose = {
    */
   browser?: PosedBrowser;
   /**
-   * The port the review page's server answered on, for `sherlo preview`, the one command that
-   * serves a page. Refused for any other; a `preview` with no `localServer` is refused at run
-   * time. Nothing listens on a posed run. `--json` serves nothing and states none.
+   * The port the review page's server answered on, for `sherlo open` with no story or scene, the
+   * one run that serves a page. Refused for any other command; such a run with no `localServer` is
+   * refused at run time. Nothing listens on a posed run. `--json` serves nothing and states none.
    */
   localServer?: PosedLocalServer;
   /**
@@ -331,6 +331,8 @@ export type ScriptedCall =
         | ApiError
         | {
             stories: Array<{
+              /** Names the story to `sherlo answer`; there when a comment of the story can be answered. */
+              viewId?: string;
               name: string;
               /** Oldest first. */
               comments: Array<{
@@ -342,6 +344,39 @@ export type ScriptedCall =
                 updatedAt: string | null;
                 /** The test it was written on: lower than the test read means it was carried over. */
                 buildIndex: number;
+                /** An agent wrote it from the command line, as the author. */
+                isByAgent?: boolean;
+                /** The elements the message names as `[n name]`. */
+                tags?: Array<{
+                  n: number;
+                  device?: string;
+                  testID?: string;
+                  label?: string;
+                  text?: string;
+                  class?: string;
+                  path?: number[];
+                  rect?: number[];
+                }>;
+                /** The devices it is about. */
+                devices?: Array<{
+                  targetId: string;
+                  name: string;
+                  osVersion: string;
+                  osTheme: string;
+                  osLocale: string;
+                  osFontScale: string;
+                  /** Set for a browser size only. */
+                  windowWidth?: number;
+                  windowHeight?: number;
+                }>;
+                /** The comment this one answers. */
+                replyToId?: string;
+                /** On a comment that answers none. */
+                isResolved?: boolean;
+                resolvedAt?: string;
+                /** The display name of who last resolved or reopened it. */
+                resolvedBy?: string;
+                isResolvedByAgent?: boolean;
               }>;
               pictures: Array<{
                 device: {
@@ -358,6 +393,96 @@ export type ScriptedCall =
                 comparisonUrl: string | null;
               }>;
             }>;
+          }
+        | null;
+    }
+  | {
+      call: 'getScreensToReview';
+      with: {
+        buildIndex: number;
+        storyNames: string[];
+      };
+      answer:
+        | ApiError
+        | {
+            stories: Array<{
+              viewId: string;
+              name: string;
+              pictures: Array<{
+                /** Names the device to the review. */
+                targetId: string;
+                status: string;
+                /** Nobody reviewed it yet, this branch caused its difference and its story did not fail. */
+                isWaiting: boolean;
+                /** Not this test's own finding: carried over from an earlier one. */
+                isInherited: boolean;
+                device?: {
+                  id: string;
+                  osVersion: string;
+                  osTheme: string;
+                  osLocale: string;
+                  osFontScale: string;
+                };
+                snapshotUrl?: string | null;
+                baselineUrl?: string | null;
+                comparisonUrl?: string | null;
+              }>;
+            }>;
+          }
+        | null;
+    }
+  | {
+      call: 'reviewScreens';
+      with: {
+        buildIndex: number;
+        status: 'approved' | 'reported';
+        screens: Array<{
+          viewId: string;
+          targetId: string;
+        }>;
+        comment?: string;
+      };
+      answer:
+        | ApiError
+        | {
+            reviewedCount: number;
+            /** Named and still not reviewed: somebody else got there first, or the writing stopped. */
+            notReviewed: Array<{
+              viewId: string;
+              targetId: string;
+            }>;
+            waitingCount: number;
+            /** The test's status after this review. */
+            status: string;
+          };
+    }
+  | {
+      call: 'answerComment';
+      with: {
+        buildIndex: number;
+        viewId: string;
+        commentId: string;
+        message: string;
+        isResolved: boolean;
+      };
+      answer: ApiError | Record<string, never>;
+    }
+  | {
+      /** `null` answers as a service older than the query does. */
+      call: 'getNewestBuild';
+      with: {
+        branchName?: string;
+      };
+      answer:
+        | ApiError
+        | {
+            /** `null` when no searched test matches. */
+            buildIndex: number | null;
+            /**
+             * Nothing matched among the newest tests the service searches, and older ones were left
+             * unread.
+             */
+            olderBuildsNotSearched: boolean;
           }
         | null;
     }
@@ -409,6 +534,21 @@ export type ScriptedCall =
               featureFlags?: {
                 scenes?: boolean;
                 agentSkills?: boolean;
+              };
+            }>;
+          };
+    }
+  | {
+      /** Asked only for a project that lists `@sherlo/web`; a team with no `webApps` has it off. */
+      call: 'listTeamsWebApps';
+      with: Record<string, never>;
+      answer:
+        | ApiError
+        | {
+            teams: Array<{
+              id: string;
+              featureFlags?: {
+                webApps?: boolean;
               };
             }>;
           };
@@ -1254,15 +1394,16 @@ export type BuildStatusAnswer = {
   devices?: Array<{
     id: string;
     osVersion: string;
-    platform: 'android' | 'ios';
+    platform: 'android' | 'ios' | 'web';
   }> | null;
   /**
    * Per platform the run was asked for, what it did with it. A platform it was not asked for is
-   * absent.
+   * `null`.
    */
   platforms?: {
-    android?: BuildStatusPlatform;
-    ios?: BuildStatusPlatform;
+    android?: BuildStatusPlatform | null;
+    ios?: BuildStatusPlatform | null;
+    web?: BuildStatusPlatform | null;
   } | null;
   /**
    * Per-story rows: what `sherlo view --metadata` prints as `stories[]`. `status` is spelled as
@@ -1448,12 +1589,12 @@ export type StartedRun = {
       | 'web.desktop'
       | 'web.mobile';
     osVersion: string;
-    theme: 'dark' | 'light';
+    theme: 'light' | 'dark';
     locale: string;
     fontScale: string;
   }>;
   capture: Array<{
-    platform: 'android' | 'ios';
+    platform: 'android' | 'ios' | 'web';
     /** Every story is captured. Read FIRST: a full capture's story list is empty and means "all". */
     full: boolean;
     /** How many stories a partial capture takes. Ignored on a full capture. */
@@ -1896,6 +2037,9 @@ export type PlatformDiffScope = {
   /** Why the quick check failed, when it did. */
   quickCheckFault?: string;
   reason?: string;
+  isFullCapture?: boolean;
+  /** The story files a partial capture takes; for web, the scene files. */
+  capturedStoryFilePaths?: string[] | null;
 };
 
 /**

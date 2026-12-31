@@ -14,22 +14,23 @@
  * reads and changes; ./deviceStateRestore puts back; both run their tools through ./deviceRunner.
  *
  * EVERY ENDING PUTS IT BACK. The command calls the restore this module hands out on its normal
- * end and on a throw; an interrupt (SIGINT, SIGTERM) is caught here, restores, and only then ends
- * the process. A restore that fails leaves the save folder where it is and names it, so the
- * developer can put the rest back by hand.
+ * end and on a throw; an interrupt (Ctrl-C, a closed terminal, a terminate) is caught here,
+ * restores, and only then ends the process. A restore that fails leaves the save folder where it
+ * is and names it, so the developer can put the rest back by hand.
  *
  * THE KEYCHAIN IS TOUCHED ONLY FOR A SCENE THAT NAMES A MEMBER. It is the developer's own logins and
  * lives outside the app's container, so a scene that is signed out or on a fresh install has the
- * app's items wiped (./sceneDevice) - saved first and put back with the rest; any other scene, and
- * `open`, never reach it.
+ * app's items wiped (./sceneDevice) - saved first and put back with the rest; any other scene never
+ * reaches it.
  */
 import fs from 'fs';
 import path from 'path';
-import { throwError } from '../helpers';
+import { onStopSignal, throwError } from '../helpers';
 import { cleanTheDevice, saveDeviceState } from './deviceStateSave';
 import { restoreDeviceState } from './deviceStateRestore';
 import { deviceState } from './deviceRunner';
 import type { DeviceState, NoTarget, SceneApp, SceneDevice, SceneTarget } from './deviceStateTypes';
+import { finishBeforePutBack, putBackLast } from './putBackOrder';
 import { startRefusingProxy } from './refusingProxy';
 import type { RefusingProxy } from './refusingProxy';
 import { isEmulator, restoreSceneDevice, saveSceneDevice } from './sceneDevice';
@@ -64,12 +65,27 @@ export function endOnNotDebuggable(error: unknown): never {
   return throwError({ message: error.message });
 }
 
+/**
+ * The device could not be made clean, and then not put back either: it says why it could not be
+ * made clean, and `notPutBack` is the sentence the restore printed.
+ */
+export class LeftHalfClean extends Error {
+  constructor(
+    cause: unknown,
+    readonly notPutBack: string
+  ) {
+    super(cause instanceof Error ? cause.message : String(cause));
+    this.name = 'LeftHalfClean';
+  }
+}
+
 /* ========================================================================== */
 
 /**
  * Save the device, then clean it for one scene, and hand back the restore that puts it back.
  *
- * Call the restore on every ending; calling it twice restores once. Until it runs, an interrupt
+ * Call the restore on every ending; calling it twice restores once. It answers undefined, or, when
+ * something could not be put back, the sentence it printed about that. Until it runs, an interrupt
  * restores and ends the process with the signal's own exit code.
  *
  * With `bundlerPort`, an Android emulator also has its global proxy set to one that refuses every
@@ -80,7 +96,7 @@ export async function prepareCleanDevice(
   app: SceneApp,
   phone?: PhoneToSet,
   bundlerPort?: number
-): Promise<() => Promise<void>> {
+): Promise<() => Promise<string | undefined>> {
   const folder = deviceState().makeSaveFolder(app);
 
   const setsProxy =
@@ -104,53 +120,46 @@ export async function prepareCleanDevice(
     throw error;
   }
 
-  let restoring: Promise<void> | undefined;
+  let restoring: Promise<string | undefined> | undefined;
   let proxy: RefusingProxy | undefined;
-  const restore = (): Promise<void> => {
-    restoring ??= putBack();
+  const restore = (): Promise<string | undefined> => {
+    releaseTheHold();
+    restoring ??= putBackLast(putBack);
     return restoring;
   };
-  const putBack = async (): Promise<void> => {
-    releaseTheHold();
+  const putBack = async (): Promise<string | undefined> => {
     const failures = await restoreDeviceState(device, app, saved);
     await proxy?.stop().catch((error) => failures.push(`the proxy: ${String(error)}`));
     if (sceneSaved) {
       failures.push(...(await restoreSceneDevice(device, app, sceneSaved, folder)));
     }
     // Only now: a second Ctrl-C while the device is being put back must not cut the restore short.
-    process.off('SIGINT', onInterrupt);
-    process.off('SIGTERM', onTerminate);
+    stopListening();
     if (failures.length === 0) {
       fs.rmSync(folder, { recursive: true, force: true });
-      return;
+      return undefined;
     }
-    process.stderr.write(
+    const notPutBack =
       `Sherlo could not put the device back as it was (${failures.join('; ')}). ` +
-        `What it saved is in ${folder}\n`
-    );
+      `What it saved is in ${folder}`;
+    process.stderr.write(`${notPutBack}\n`);
+    return notPutBack;
   };
-  // The signal's own exit codes, once the device is back: 128 + 2 for SIGINT, 128 + 15 for SIGTERM.
-  const onInterrupt = () => {
+  const stopListening = onStopSignal((exitCode) => {
     restore().then(
-      () => process.exit(130),
-      () => process.exit(130)
+      () => process.exit(exitCode),
+      () => process.exit(exitCode)
     );
-  };
-  const onTerminate = () => {
-    restore().then(
-      () => process.exit(143),
-      () => process.exit(143)
-    );
-  };
-  process.on('SIGINT', onInterrupt);
-  process.on('SIGTERM', onTerminate);
+  });
 
   try {
     if (setsProxy && bundlerPort !== undefined) proxy = await startRefusingProxy(bundlerPort);
-    await cleanTheDevice(device, app, saved, phone?.member === 'signed-out', proxy?.port);
+    await finishBeforePutBack(
+      cleanTheDevice(device, app, saved, phone?.member === 'signed-out', proxy?.port)
+    );
   } catch (error) {
-    await restore();
-    throw error;
+    const notPutBack = await restore();
+    throw notPutBack === undefined ? error : new LeftHalfClean(error, notPutBack);
   }
 
   return restore;

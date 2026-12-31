@@ -93,7 +93,9 @@ describe('the local settings', () => {
 
     world.savedLogins(login);
     world.service.answer('listTeams', teams(true));
-    expect(await help('open')).toContain('--scene <id>');
+    const openHelp = await help('open');
+    expect(openHelp).toContain('--scene <id>');
+    expect(openHelp).toContain('it also lists your scenes, and a click runs one live');
     const capture = await help('capture');
     for (const option of ['--scene <id>', '--all-scenes', '--discover', '--png']) {
       expect(capture).toContain(option);
@@ -114,6 +116,7 @@ describe('the local settings', () => {
         const output = await help(command);
 
         expect(output, name).toContain(`Usage: sherlo ${command}`);
+        if (command === 'open') expect(output, name).not.toMatch(/scene/i);
         for (const option of ['--scene <id>', '--all-scenes', '--discover', '--png']) {
           expect(output, name).not.toContain(option);
         }

@@ -1,22 +1,36 @@
 import { DEVICES_OPTION, EXCLUDE_OPTION, INCLUDE_OPTION } from '../../../../constants';
 import { InvalidatedConfig, Options } from '../../../../types';
 import getConfigWithNormalizedDevices from './getConfigWithNormalizedDevices';
+import normalizeWebDevices from './normalizeWebDevices';
 import parseConfigFile from './parseConfigFile';
 import resolveConfigPath from './resolveConfigPath';
 
 function getNormalizedConfig(
   options: Options<'any', 'withDefaults', 'normalized'>
 ): InvalidatedConfig {
-  const parsedConfig = parseConfigFile(resolveConfigPath(options));
-
-  const config = getConfigWithNormalizedDevices(withTheRunsScope(parsedConfig, options));
-
-  return config;
+  return getConfigWithNormalizedDevices(readConfigOfTheRun(options));
 }
 
 export default getNormalizedConfig;
 
+/** The config of a run in a browser: its `devices` are the web ones, and the phones are named apart. */
+export function getNormalizedWebConfig(options: Options<'any', 'withDefaults', 'normalized'>): {
+  config: InvalidatedConfig;
+  phoneIds: string[];
+} {
+  const config = readConfigOfTheRun(options);
+  const { webDevices, phoneIds } = normalizeWebDevices(config.devices);
+
+  return { config: { ...config, devices: webDevices }, phoneIds };
+}
+
 /* ========================================================================== */
+
+function readConfigOfTheRun(
+  options: Options<'any', 'withDefaults', 'normalized'>
+): InvalidatedConfig {
+  return withTheRunsScope(parseConfigFile(resolveConfigPath(options)), options);
+}
 
 /**
  * THE RUN'S SCOPE REPLACES THE CONFIG'S: `--include`, `--exclude` and `--devices` each stand in for

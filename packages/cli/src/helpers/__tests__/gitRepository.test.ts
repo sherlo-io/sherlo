@@ -284,10 +284,19 @@ describe('what a push says about its repository', () => {
     repository.commitFile('list the stories', 'apps/shop/.rnstorybook/storybook.requires.js');
     await realGitOnlyFor('git status');
 
-    repository.writeFile('apps/shop/.sherlo/.gitignore', '*\n!.gitignore\n');
+    repository.writeFile(
+      'apps/shop/.sherlo/.gitignore',
+      '*\n!.gitignore\n!/scenes/\n!/scenes/**\n'
+    );
     repository.writeFile('apps/shop/.rnstorybook/storybook.requires.ts', 'new');
     repository.writeFile('apps/shop/.rnstorybook/storybook.requires.js', 'written again');
     expect((await getGitInfo(app)).isDirty).toBe(false);
+
+    // A scene kept in `.sherlo` is the developer's own.
+    fs.mkdirSync(path.join(app, '.sherlo', 'scenes', 'home'), { recursive: true });
+    repository.writeFile('apps/shop/.sherlo/scenes/home/Home.scenes.tsx', 'new');
+    expect((await getGitInfo(app)).isDirty).toBe(true);
+    fs.rmSync(path.join(app, '.sherlo', 'scenes'), { recursive: true });
 
     // A change of the developer's still does, anywhere in the repository.
     repository.makeDirty();

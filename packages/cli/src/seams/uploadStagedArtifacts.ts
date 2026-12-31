@@ -24,6 +24,7 @@ import { putWithRetries, REAL_BINARY_UPLOAD_EFFECTS } from './uploadBuild';
 import { installedNativeBuild, type StagedUploadKeys } from './nativeBuildInstalled';
 import type { PhoneSide } from './phoneSide';
 import type { BundleResult } from './buildBundle';
+import type { ValidatedModuleManifest } from './readModuleManifest';
 
 /**
  * getStagedUploadUrls with the `manifest` slot a newer server offers.
@@ -91,30 +92,14 @@ async function uploadStagedArtifacts({
   }
 
   // 3. Upload the gzipped module manifest - only when the build produced one AND the
-  //    server offered a `manifest` slot. BAIL-OPEN throughout: a
-  //    missing slot (old API / published sdk-client that doesn't select it) is
-  //    skipped silently, and any error gzipping or uploading is caught, warned, and
-  //    swallowed. A manifest problem can NEVER fail or block the build.
-  if (bundleResult.moduleManifest && urls.manifest) {
-    try {
-      const gzipped = zlib.gzipSync(bundleResult.moduleManifest.raw);
-      await putBuffer({
-        platform,
-        label: 'module manifest',
-        uploadUrl: urls.manifest.url,
-        buffer: gzipped,
-      });
-      keys.manifestS3Key = urls.manifest.s3Key;
-    } catch (error) {
-      // putBuffer throws after its retries are exhausted; for the manifest that is a
-      // warning, not a failure - the build proceeds without it.
-      logWarning({
-        message:
-          `Failed to upload the ${PLATFORM_LABEL[platform]} module manifest ` +
-          `(${error instanceof Error ? error.message : String(error)}); ` +
-          'continuing without it.',
-      });
-    }
+  //    server offered a `manifest` slot.
+  if (bundleResult.moduleManifest) {
+    const manifestS3Key = await uploadModuleManifest({
+      platform,
+      moduleManifest: bundleResult.moduleManifest,
+      slot: urls.manifest,
+    });
+    if (manifestS3Key) keys.manifestS3Key = manifestS3Key;
   }
 
   // 4. Upload the phone side - only when one was made AND the service offered a phoneSide
@@ -145,6 +130,45 @@ async function uploadStagedArtifacts({
 export default uploadStagedArtifacts;
 
 /* ========================================================================== */
+
+type OfferedSlot = StagedPresignedUploadUrl | null | undefined;
+
+/**
+ * Uploads a module map, gzipped, and answers its staged key; undefined when the service offers no
+ * slot for it (an older service) or the upload fails. BAIL-OPEN: a failure is a warning, never an
+ * error, and the run goes on without the map.
+ */
+export async function uploadModuleManifest({
+  platform,
+  moduleManifest,
+  slot,
+}: {
+  platform: Platform | 'web';
+  moduleManifest: ValidatedModuleManifest;
+  /** A promise that fails is warned about like the upload. */
+  slot: OfferedSlot | Promise<OfferedSlot>;
+}): Promise<string | undefined> {
+  const name = `${platform === 'web' ? 'web' : PLATFORM_LABEL[platform]} module manifest`;
+  try {
+    const offered = await slot;
+    if (!offered) return undefined;
+
+    await putBuffer({
+      ...(platform === 'web' ? { label: name } : { platform, label: 'module manifest' }),
+      uploadUrl: offered.url,
+      buffer: zlib.gzipSync(moduleManifest.raw),
+    });
+    return offered.s3Key;
+  } catch (error) {
+    logWarning({
+      message:
+        `Failed to upload the ${name} ` +
+        `(${error instanceof Error ? error.message : String(error)}); ` +
+        'continuing without it.',
+    });
+    return undefined;
+  }
+}
 
 /**
  * PUTs a buffer to a presigned S3 URL through the native-build seam's `putBinary`

@@ -9,7 +9,8 @@
 // started - the only record left is the bundler's scan, which is as old as the bundler and so
 // misses it. Metro transforms a story file again each time it is saved, so the transform is the
 // one place that always sees the file as it is now: here each such call is handed the module its
-// import names as a third argument (src/mocking/mockDeclaration.ts), and its failure names it.
+// import names and the file that names it, which the mocking engine reads, and its failure names
+// the module.
 //
 // The transformer is Sherlo's in place of the project's own, which it hands every file to. It
 // changes only files that may declare mocks, only their `mock` calls, and never what a mock
@@ -20,7 +21,9 @@ var crypto = require('crypto');
 var fs = require('fs');
 var path = require('path');
 
-var mockScan = require('./mockScan');
+// The helpers alone, never the package's bundler entry: every transform worker loads this file, and
+// that entry would load Metro into each of them.
+var mockingHelpers = require('@sherlo-io/mocking/bundler/helpers');
 var projectRootOf = require('./projectPaths').projectRootOf;
 var projectTransformerFile = require('./projectPaths').projectTransformerFile;
 var sherloCacheFolder = require('./projectPaths').sherloCacheFolder;
@@ -29,31 +32,43 @@ var sherloCacheFolder = require('./projectPaths').sherloCacheFolder;
 // or this very source when the SDK runs unbuilt.
 var THIS_FILE = path.join(__dirname, 'mockSpecifierTransformer.js');
 
+// The packages a story imports `mock` from: a file that names none of them declares no mock.
+var DECLARING_PACKAGES = ['@sherlo/react-native-storybook'];
+
 /**
- * `source` with each `mock(() => import('x'), definition)` call given `'x'` as a third argument.
- * A file that may declare no mock (mockScan.mayDeclareMocks), a call with other than two
- * arguments, and a file that does not parse are left as they are. Text is only inserted, on the
- * call's own line, so every other position in the file stays where it was.
+ * `source` with each `mock(() => import('x'), definition)` call given `'x'` as a third argument and
+ * the file itself as a fourth, named as the bundler's scan names it (`./src/X.stories.tsx`): a story
+ * may list the mocks of another file, where the same `'x'` can be another module.
+ * A file that may declare no mock (mayDeclareMocks), a call with other than two arguments, and a
+ * file that does not parse are left as they are. Text is only inserted, on the call's own line, so
+ * every other position in the file stays where it was.
  *
- * @param {string} filename - the file's path, as Metro hands it to the transformer
+ * @param {string} filename - the file's path from the project root, as Metro hands it over
  * @param {string} source - the file's source
  * @returns {string}
  */
 function markMockSpecifiers(filename, source) {
-  if (!mockScan.mayDeclareMocks(filename, source)) return source;
+  if (!mockingHelpers.mayDeclareMocks(filename, source, DECLARING_PACKAGES)) return source;
   if (source.indexOf('mock') === -1 || !/\bimport\s*\(/.test(source)) return source;
 
-  var ast = mockScan.parseScanTarget(source);
+  var ast = mockingHelpers.parseScanTarget(source);
   if (!ast) return source;
 
+  var declaredIn = './' + filename.split(path.sep).join('/');
   var insertions = [];
-  mockScan.walkNodes(ast.program || ast, function (node) {
-    if (node.type !== 'CallExpression' || !mockScan.isMockCallee(node.callee)) return;
+  mockingHelpers.walkNodes(ast.program || ast, function (node) {
+    if (node.type !== 'CallExpression' || !mockingHelpers.isMockCallee(node.callee)) return;
     if (node.arguments.length !== 2) return;
 
-    var specifier = mockScan.soleImportedSpecifier(node.arguments[0]);
+    var specifier = mockingHelpers.soleImportedSpecifier(node.arguments[0]);
     if (specifier === null) return;
-    insertions.push({ at: node.arguments[1].end, text: ', ' + JSON.stringify(specifier) });
+    // A definition written in parentheses of its own ends before their closing ones.
+    var definitionEnd = node.arguments[1].end;
+    var closingParentheses = /^(?:\s*\))*/.exec(source.slice(definitionEnd, node.end - 1))[0];
+    insertions.push({
+      at: definitionEnd + closingParentheses.length,
+      text: ', ' + JSON.stringify(specifier) + ', ' + JSON.stringify(declaredIn),
+    });
   });
 
   insertions.sort(function (first, second) {
@@ -197,6 +212,7 @@ function writeMockSpecifierTransformer(config) {
 }
 
 module.exports = {
+  DECLARING_PACKAGES: DECLARING_PACKAGES,
   markMockSpecifiers: markMockSpecifiers,
   markNativeRoads: markNativeRoads,
   writeMockSpecifierTransformer: writeMockSpecifierTransformer,

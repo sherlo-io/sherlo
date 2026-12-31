@@ -32,6 +32,8 @@ jobs:
             dir: packages/cli
           - name: react-native-storybook
             dir: packages/react-native-storybook
+          - name: scenes
+            dir: packages/scenes
           - name: web
             dir: packages/web
             # The pinned Playwright has no Chromium for the Ubuntu 26.04 behind ubuntu-latest.
@@ -44,6 +46,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '24'
+
+      - name: Check the official Sherlo workflow
+        if: matrix.package.name == 'cli'
+        run: node scripts/sync-sherlo-workflow.mjs --check
 
       - name: Install with the sherlo libraries
         run: ./scripts/init-env.sh
@@ -139,6 +145,30 @@ jobs:
             echo "a pack carries core source"
             exit 1
           fi
+
+          # The mocking engine is carried as built files. A customer cannot install our private
+          # packages, so no shipped file may load one.
+          for pack in npm yarn; do
+            must_carry "$pack" mocking-engine/index.js mocking-engine/index.d.ts android/libs/sherlo-mocking.jar
+            for slice in ios-arm64 ios-arm64_x86_64-simulator; do
+              framework="ios/SherloMocking.xcframework/$slice"
+              must_carry "$pack" "$framework/libSherloMockingAnswers.a" \
+                "$framework/Headers/SherloMocking/SherloRequestAnswers.h"
+            done
+            # Unpacked by a command of its own, so a tarball that does not open fails the step.
+            mkdir "$packs/$pack"
+            tar -xzf "$packs/$pack.tgz" -C "$packs/$pack"
+            if grep -raoE "(require\(|from ?|import ?\(?)['\"]@sherlo-io/[a-z-]+" "$packs/$pack"; then
+              echo "$pack.tgz loads a private package"
+              exit 1
+            fi
+            jq -r '.dependencies, .peerDependencies, .optionalDependencies | keys? | .[]' \
+              "$packs/$pack/package/package.json" > "$packs/$pack-installs.txt"
+            if grep '^@sherlo-io/' "$packs/$pack-installs.txt"; then
+              echo "$pack.tgz makes a customer install a private package"
+              exit 1
+            fi
+          done
 
       # The tests open the package the way an app does, so they read its built `dist`.
       - name: Build the web package the tests open

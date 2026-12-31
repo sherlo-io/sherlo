@@ -62,6 +62,7 @@ export {
   holdTheCleanDevice,
   installDeviceState,
   isTarget,
+  LeftHalfClean,
   liveDeviceState,
   posedDeviceState,
   prepareCleanDevice,
@@ -71,7 +72,13 @@ export { SERIAL_LOOKUP_LIMIT_MS } from './deviceStateAndroids';
 export * from './deviceStateAppId';
 export * from './deviceStateRestore';
 export { saveDeviceState } from './deviceStateSave';
-export type { DeviceTool, NoTarget, SceneDevice, SceneTarget } from './deviceStateTypes';
+export type {
+  DeviceTool,
+  NoTarget,
+  PhoneFound,
+  SceneDevice,
+  SceneTarget,
+} from './deviceStateTypes';
 export * from './easBuildId';
 export { extractGateMetadata } from './gateMetadata';
 export { default as getCwd } from './getCwd';
@@ -104,6 +111,7 @@ export {
   captureLiveScene,
   incompleteIfRefused,
   type IncompleteScene,
+  type NoApp,
   type SceneCaptureResult,
 } from './liveScene';
 export * from './liveStorybookInstall';
@@ -127,6 +135,7 @@ export {
 export * from './localDevice';
 export {
   installLocalServer,
+  type LiveChannel,
   liveLocalServer,
   localServer,
   posedLocalServer,
@@ -189,12 +198,13 @@ export {
 export {
   applySceneDevice,
   deviceOfScene,
+  listedScenes,
   type PhoneNotApplied,
   type PhoneToSet,
   type SceneDeviceField,
   sceneIdsOfApp,
 } from './sceneDevice';
-export { forgetScenesFlag, settleTeamFlags, webAppsOn } from './scenesFlag';
+export { forgetScenesFlag, settleTeamFlags, settleWebApps, webAppsOn } from './scenesFlag';
 export * from './webApp';
 export { lookAtScreen } from './screenLook';
 export {
@@ -248,7 +258,11 @@ export { symbolicateStacks } from './symbolicateStack';
 export * from './terminal';
 export * from './transcriptSink';
 export { default as uploadBuild, type BinaryUploadEffects } from './uploadBuild';
-export { putBuffer, type StagedUploadUrlsWithManifest } from './uploadStagedArtifacts';
+export {
+  putBuffer,
+  type StagedUploadUrlsWithManifest,
+  uploadModuleManifest,
+} from './uploadStagedArtifacts';
 export type { WebBuildRunConfig } from './webUploadUrlsRequest';
 export { default as whoAmIRequest } from './whoAmIRequest';
 export { installWorkstation, liveWorkstation, posedWorkstation, workstation } from './workstation';

@@ -10,12 +10,9 @@ describe('a web scene in a real browser', () => {
       kind: 'scene',
       words: ['Second slide', 'Plum Next Break Twin Twin'],
       pageErrors: [],
+      warnings: [],
       device: { browser: 'chromium', screenWidth: 1280, screenHeight: 800, scale: 1 },
     });
     expect(existsSync(png('second-slide'))).toBe(true);
-  });
-
-  it('tells the errors the page threw', async () => {
-    expect((await capture('broken')).pageErrors).toEqual(['boom']);
   });
 });

@@ -27,6 +27,16 @@ const declare = (names: string[]) =>
 
 const cacheFolderOf = (root: string) => path.join(root, 'node_modules', '.cache', 'sherlo');
 
+it("finds the scenes kept in .sherlo/scenes, and nothing in a run's own output", () => {
+  const root = createProject({
+    '.sherlo/scenes/home/Home.scenes.tsx': declare(['Full']),
+    '.sherlo/captures/one/Kept.scenes.tsx': declare(['Kept']),
+    '.sherlo/bundled/Built.scenes.js': declare(['Built']),
+  });
+
+  expect(sceneFiles.readSceneIds(root)).toEqual(['home--full']);
+});
+
 it('scene files of any source extension get ids and names as Storybook gives them, in declared order', () => {
   const root = createProject({
     'src/signin/SignIn.scenes.tsx': declare(['Empty']),
@@ -179,6 +189,7 @@ export default scenes({ scenes: { Spread: { given: [...rest()] } } });`,
       /"setup".*given/,
     ],
     ['mocks as a key of a scene', declareOne('Scan: { mocks: [] }'), /scene Scan.*"mocks".*given/],
+    ['mocks made by a call', declareOne('Scan: { mocks: all() }'), /scene Scan.*"mocks".*given/],
     [
       'a device field that is not a literal',
       declareOne('Third: { given: [{ device: { permissions: { camera: grant() } } }] }'),
@@ -200,6 +211,9 @@ export default scenes({ scenes: { Spread: { given: [...rest()] } } });`,
   // Well-formed actions are not refused.
   const fine = declareOne("Fine: { play: [{ tap: 'a' }, { ready: 'b' }], ready: 'c' }");
   expect(sceneFiles.sceneIdsOfSource('s.scenes.tsx', fine)).toEqual(['s--fine']);
+  // The phone always took a step with several keys, and files written so keep working.
+  const both = declareOne("Both: { play: [{ tap: 'a', type: { testID: 'b', text: 'c' } }] }");
+  expect(sceneFiles.sceneIdsOfSource('s.scenes.tsx', both)).toEqual(['s--both']);
 
   const root = createProject({
     'src/Chat.scenes.tsx': CHAT_SCENES,

@@ -1,0 +1,41 @@
+
+             [93m8[39m[93m8[39m[93m8[39m                       [93m8[39m[93m8[39m[93m8[39m          
+             [93m8[39m[93m8[39m[93m8[39m                       [93m8[39m[93m8[39m[93m8[39m          
+             [93m8[39m[93m8[39m[93m8[39m                       [93m8[39m[93m8[39m[93m8[39m          
+    [93m.[39m[93md[39m[93m8[39m[93m8[39m[93m8[39m[93m8[39m[93mb[39m  [93m8[39m[93m8[39m[93m8[39m [93m8[39m[93mb[39m[93m.[39m   [97m.[39m[97md[39m[97m8[39m[97m8[39m[97mb[39m[97m.[39m  [97m.[39m[97md[39m[97m8[39m[97m8[39m[97m8[39m[97m8[39m[97m8[39m [97m8[39m[97m8[39m[97m8[39m  [97m.[39m[97md[39m[97m8[39m[97m8[39m[97mb[39m[97m.[39m  
+    [97m8[39m[97m8[39m[97mK[39m      [97m8[39m[97m8[39m[97m8[39m [97m"[39m[97m8[39m[97m8[39m[97mb[39m [97md[39m[97m8[39m[97mP[39m  [97mY[39m[97m8[39m[97mb[39m [97m8[39m[97m8[39m[97m8[39m[97m"[39m    [97m8[39m[97m8[39m[97m8[39m [97md[39m[97m8[39m[97m8[39m[97m"[39m[97m"[39m[97m8[39m[97m8[39m[97mb[39m 
+    [96m"[39m[96mY[39m[96m8[39m[96m8[39m[96m8[39m[96m8[39m[96mb[39m[96m.[39m [96m8[39m[96m8[39m[96m8[39m  [96m8[39m[96m8[39m[96m8[39m [96m8[39m[96m8[39m[96m8[39m[96m8[39m[96m8[39m[96m8[39m[96m8[39m[96m8[39m [96m8[39m[96m8[39m[96m8[39m     [96m8[39m[96m8[39m[96m8[39m [96m8[39m[96m8[39m[96m8[39m  [96m8[39m[96m8[39m[96m8[39m 
+         [96mX[39m[96m8[39m[96m8[39m [96m8[39m[96m8[39m[96m8[39m  [96m8[39m[96m8[39m[96m8[39m [96mY[39m[96m8[39m[96mb[39m[96m.[39m     [96m8[39m[96m8[39m[96m8[39m     [96m8[39m[96m8[39m[96m8[39m [96mY[39m[96m8[39m[96m8[39m[96m.[39m[96m.[39m[96m8[39m[96m8[39m[96mP[39m 
+    [96m'[39m[96m8[39m[96m8[39m[96m8[39m[96m8[39m[96m8[39m[96mP[39m[96m'[39m [96m8[39m[96m8[39m[96m8[39m  [96m8[39m[96m8[39m[96m8[39m  [96m"[39m[96mY[39m[96m8[39m[96m8[39m[96m8[39m[96m8[39m  [96m8[39m[96m8[39m[96m8[39m     [96m8[39m[96m8[39m[96m8[39m  [96m"[39m[96mY[39m[96m8[39m[96m8[39m[96mP[39m[96m"[39m
+
+[2m[3mMake sure your web app looks perfect on every device[23m[22m
+
+Setting up Sherlo...
+
+[32m✔[39m Logged in              [2m<USER_EMAIL>[22m
+[32m✔[39m Using team             [2mHarbor Apps[22m
+[32m✔[39m Using project          [2mAcme Web[22m
+[32m✔[39m Created config         [2msherlo.config.json[22m [2m(already done)[22m
+[32m✔[39m Added GitHub workflow  [2m.github/workflows/sherlo.yml[22m
+
+
+[1m👉 Next steps[22m
+[2m═════════════[22m
+
+[1m1. Write your first scenes[22m
+   A scene is one screen in one state. Scenes go in *.scenes.ts files in .sherlo/scenes:
+     [2m// .sherlo/scenes/home/Home.scenes.ts[22m
+     [35mimport[39m [2m{[22m scenes [2m}[22m [35mfrom[39m [32m'@sherlo/web/scenes'[39m[2m;[22m
+     [35mexport[39m [35mdefault[39m [32mscenes[39m[2m({[22m
+       [34mscenes[39m[2m:[22m [2m{[22m [34mDefault[39m[2m:[22m [2m{[22m [34mopen[39m[2m:[22m [32m'/'[39m[2m,[22m [34mready[39m[2m:[22m [2m{[22m [34mtext[39m[2m:[22m [32m'Welcome'[39m [2m}[22m [2m}[22m [2m},[22m
+     [2m});[22m
+
+   "open" is a path on your built site. "ready" says what the screen shows once it has loaded.
+
+[1m2. Name your built site's folder[22m
+   In sherlo.config.json: "web"[2m:[22m [2m{[22m "site"[2m:[22m "dist" [2m}[22m
+
+[1m3. Run your first visual test[22m
+   [36mnpx sherlo test[39m
+
+[exit 0]

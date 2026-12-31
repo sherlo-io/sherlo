@@ -33,6 +33,7 @@ export function printBuildView({
   printJson,
   storiesOfDiffScope = {},
   reviewRead,
+  newest,
 }: {
   build: BuildStatus;
   buildIndex: number;
@@ -43,13 +44,17 @@ export function printBuildView({
   storiesOfDiffScope?: StoriesOfDiffScopeByPlatform;
   /** What people said, read for `--json` only, and only for a test that has stories. */
   reviewRead?: BuildReviewRead;
+  /** Set when no number was given and the newest test was picked. */
+  newest?: NewestPick;
 }): void {
   if (printJson) {
-    const json = viewJsonOf(build, buildIndex, storiesOfDiffScope, reviewRead);
+    const picked = newest && { branch: newest.branch, url };
+    const json = viewJsonOf(build, buildIndex, picked, storiesOfDiffScope, reviewRead);
     emit({ kind: 'build-view-json', json });
     return;
   }
 
+  if (newest) emit({ kind: 'build-view-newest', buildIndex, ...newest });
   emit({ kind: 'build-view-header', buildIndex, runStatus: build.runStatus });
 
   // A build that has not written its counts yet prints no tally rather than four
@@ -65,12 +70,13 @@ export function printBuildView({
     return;
   }
 
+  const holds = readBuildScreenKind(build);
   emit({
     kind: 'build-view-status',
     runStatus: build.runStatus,
     status: build.status,
     counts: build.viewStatusesCount,
-    holds: readBuildScreenKind(build),
+    holds,
     noPicture: countNoPicture(build),
   });
 
@@ -78,12 +84,15 @@ export function printBuildView({
   // any capture) prints no table rather than a header with nothing under it.
   if (build.stories && build.stories.length > 0) {
     emit({ kind: 'blank-line' });
-    emit({ kind: 'build-view-stories-table', stories: build.stories });
+    emit({ kind: 'build-view-stories-table', stories: build.stories, holds });
   }
 
   emit({ kind: 'blank-line' });
   emit({ kind: 'results-url', url });
 }
+
+/** The newest test a `view` given no number picked: its branch, and whether that was asked for. */
+export type NewestPick = { branch: string | null; askedByBranch: boolean };
 
 /** A test that has not ended: queued, waiting for its app builds, or running. */
 function isStillRunning(runStatus: string): boolean {
@@ -101,12 +110,14 @@ function isStillRunning(runStatus: string): boolean {
 function viewJsonOf(
   build: BuildStatus,
   buildIndex: number,
+  newest: ViewJson['newest'],
   storiesOfDiffScope: StoriesOfDiffScopeByPlatform,
   reviewRead: BuildReviewRead | undefined
 ): ViewJson {
   return {
     runStatus: build.runStatus,
     buildIndex,
+    newest,
     commit: build.gitInfo
       ? {
           sha: build.gitInfo.commitHash,
@@ -135,6 +146,7 @@ function viewJsonOf(
           ...(build.platforms.ios && {
             ios: { ...build.platforms.ios, ...storiesOfDiffScope.ios },
           }),
+          ...(build.platforms.web && { web: build.platforms.web }),
         }
       : build.platforms,
     ...(reviewRead && 'reviewIncomplete' in reviewRead && reviewRead),
@@ -148,7 +160,8 @@ function withReview(stories: BuildStatus['stories'], review: BuildReview): ViewJ
   return stories?.map((story) => {
     const said = reviewed.get(story.name);
     if (!said) return { ...story, comments: [] };
-    return { ...story, comments: said.comments, pictures: said.pictures };
+    const { viewId, comments, pictures } = said;
+    return { ...story, ...(viewId && { viewId }), comments, pictures };
   });
 }
 
@@ -166,5 +179,36 @@ export function refuseBuildNotFound(buildIndex: number): never {
     message:
       `Test ${buildIndex} does not exist in this project. ` +
       'Check the number (it is the b= value of a Sherlo URL) and the token.',
+  });
+}
+
+/** No test to pick: none yet, none from the branch, or none among the tests the service searched. */
+export function refuseNoNewestBuild(
+  branch: string | undefined,
+  olderBuildsNotSearched: boolean
+): never {
+  const from = branch === undefined ? '' : ` from branch \`${branch}\``;
+
+  if (olderBuildsNotSearched) {
+    throwError({
+      message:
+        `None of the project's newest tests is${from}; older tests were not searched. ` +
+        "Give the test's number, e.g. `npx sherlo view 7`.",
+    });
+  }
+
+  const next =
+    branch === undefined
+      ? 'Run `npx sherlo test` to open one, and check the token.'
+      : 'Check the branch name and the token.';
+  throwError({ message: `This project has no test${from}. ${next}` });
+}
+
+/** The service is older than the newest-test lookup. */
+export function refuseNewestUnknownToService(): never {
+  throwError({
+    message:
+      'Sherlo cannot look up the newest test yet. ' +
+      "Give the test's number, e.g. `npx sherlo view 7`.",
   });
 }

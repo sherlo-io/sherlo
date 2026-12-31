@@ -1,4 +1,4 @@
-// The `open` scenes of a project as files: the site folder they are served from, and what each is.
+// The scenes of a project as files: the site folder they are served from, and what each is.
 import { execFile } from 'node:child_process';
 import {
   cp,
@@ -14,36 +14,54 @@ import {
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { promisify } from 'node:util';
-import type { WebScene } from './drawWebScene.js';
-import { messageOf } from './givenParts.js';
-import { loadScenes, sceneId, scenesFiles } from './listScenes.js';
-import type { Scene } from './scenes.js';
+import {
+  partsOf,
+  refuseSameIds,
+  refuseServersInCloud,
+  sceneIdOf,
+  screenOfFile,
+} from './builtIn/scenes/index.js';
+import { messageOf } from './builtIn/scenes/ready.js';
+import { describeFile, type SceneDescription } from './describeScene.js';
+import { PAGES, type WebScene } from './drawWebScene.js';
+import { loadScenes, scenesFiles } from './listScenes.js';
+import { moduleManifestOf } from './moduleManifest.js';
+import { letsRequestsOut, packPart, splitServers } from './packedParts.js';
+import { isServer, type Scene } from './scenes.js';
+import { within } from './within.js';
 
 const CONFIG = 'sherlo.config.json';
-/** Where the html pages of scenes are put in the site. */
-const PAGES = '__sherlo';
+const HTML_MS = 30_000;
 const MOST_SCENES = 100;
 const MOST_PACKED = 100 * 1024 * 1024;
 const MOST_UNPACKED = 300 * 1024 * 1024;
 
-export type FoundScene = { id: string; screen: string; name: string; scene: Scene };
+export type FoundScene = { id: string; file: string; screen: string; name: string; scene: Scene };
 
 /** Neither links, nor hidden files (.env among them), nor source maps, nor installed packages. */
-async function isPacked(path: string): Promise<boolean> {
+export async function isPacked(path: string): Promise<boolean> {
   const name = basename(path);
   if (name.startsWith('.') || name.endsWith('.map') || name === 'node_modules') return false;
   return !(await lstat(path)).isSymbolicLink();
 }
 
-/** The site folder `sherlo.config.json` names; none when it names none. */
-async function configuredSite(cwd: string): Promise<string | undefined> {
+/** What `sherlo.config.json` says of the web project. */
+export async function webConfig(
+  cwd: string
+): Promise<{ site?: string; devServer?: string; hotReload?: string }> {
   const text = await readFile(join(cwd, CONFIG), 'utf8').catch(() => undefined);
-  if (text === undefined) return undefined;
+  if (text === undefined) return {};
   try {
-    return JSON.parse(text).web?.site;
+    return JSON.parse(text).web ?? {};
   } catch (thrown) {
     throw new Error(`${CONFIG} is not JSON: ${messageOf(thrown)}`);
   }
+}
+
+/** The page a scene makes itself. */
+export async function htmlOf({ html }: Exclude<Scene['open'], string | undefined>) {
+  if (typeof html !== 'function') return html;
+  return within(HTML_MS, html(), `its html function did not finish in ${HTML_MS / 1_000} s`);
 }
 
 /** Copies the site's files into `folder`; gives what stands in the way. */
@@ -52,7 +70,7 @@ async function copySite(
   folder: string,
   siteDir?: string
 ): Promise<string | undefined> {
-  const named = siteDir ?? (await configuredSite(cwd));
+  const named = siteDir ?? (await webConfig(cwd)).site;
   if (!named) {
     return `A scene opens a path: name the built site's folder as web.site in ${CONFIG}`;
   }
@@ -89,24 +107,22 @@ export async function stageScenes({
   const problems: string[] = [];
   let pages = 0;
 
-  if (found.some(({ scene }) => typeof scene.open === 'string')) {
+  const opensSite = ({ open = '/', given }: Scene): boolean =>
+    typeof open === 'string' && !partsOf(given).some(isServer);
+  if (found.some(({ scene }) => opensSite(scene))) {
     const problem = await copySite(cwd, folder, siteDir).catch(messageOf);
     if (problem) problems.push(problem);
   }
 
-  for (const { id, screen, name, scene } of found) {
-    const { open, mocks = [], play = [], ready } = scene;
+  for (const { id, file, screen, name, scene } of found) {
+    const { open = '/', play = [], ready, figmaUrl } = scene;
     const title = `${screen}/${name}`;
-    if (open === undefined) {
-      problems.push(`Scene ${title} takes given parts: only a scene with "open" can be sent`);
-      continue;
-    }
     let path: string;
     if (typeof open === 'string') {
       path = open;
     } else {
       try {
-        const html = typeof open.html === 'function' ? await open.html() : open.html;
+        const html = await htmlOf(open);
         path = `/${PAGES}/${pages++}.html`;
         await mkdir(join(folder, PAGES), { recursive: true });
         await writeFile(join(folder, path), html);
@@ -115,7 +131,10 @@ export async function stageScenes({
         continue;
       }
     }
-    scenes.push({ id, name: title, open: path, mocks, play, ready });
+    const given = splitServers(partsOf(scene.given)).pageParts.map(packPart);
+    // JSON leaves out what is not set.
+    const settings = { figmaUrl, disableScrollCapture: scene.disableScrollCapture };
+    scenes.push({ id, name: title, file, open: path, given, play, ready, ...settings });
   }
   return { scenes, problems };
 }
@@ -129,26 +148,54 @@ async function sizeOf(path: string): Promise<number> {
   return size;
 }
 
+/** Why a cloud run cannot take the scene, which this machine may still draw. */
+function cloudProblems({ id, screen, name, scene }: FoundScene): string[] {
+  const parts = partsOf(scene.given);
+  const problems: string[] = [];
+  try {
+    refuseServersInCloud(id, parts, (part) => (isServer(part) ? part.title : undefined));
+  } catch (thrown) {
+    problems.push(messageOf(thrown));
+  }
+  if (splitServers(parts).pageParts.some(letsRequestsOut)) {
+    problems.push(
+      `Scene ${screen}/${name} lets requests out with mockRequest.passthrough(): a cloud run has no network, so mock each request`
+    );
+  }
+  return problems;
+}
+
 /** The files a cloud run takes. Throws with every problem at once, one a line. */
-export async function packScenes({
-  cwd,
-  siteDir,
-}: {
-  cwd: string;
-  siteDir?: string;
-}): Promise<{ scenesJson: string; siteTarGz: Buffer; sceneNames: string[] }> {
+export async function packScenes({ cwd, siteDir }: { cwd: string; siteDir?: string }): Promise<{
+  scenesJson: string;
+  siteTarGz: Buffer;
+  sceneNames: string[];
+  /** What each scenes file is drawn from, as JSON; none when it could not be told. */
+  moduleManifest?: string;
+}> {
   const found: FoundScene[] = [];
   const problems: string[] = [];
-  for (const scenesFile of await scenesFiles(cwd)) {
+  const descriptions: Record<string, SceneDescription> = {};
+  const files: Record<string, string> = {};
+  for (const file of await scenesFiles(cwd)) {
     try {
-      const loaded = await loadScenes(cwd, scenesFile.file);
+      const loaded = await loadScenes(cwd, file);
+      const described = await describeFile(cwd, file, loaded);
+      Object.assign(descriptions, described.descriptions);
+      if (described.fileText !== undefined) files[file] = described.fileText;
       for (const [name, scene] of Object.entries(loaded)) {
-        found.push({ id: sceneId(scenesFile, name), screen: scenesFile.screen, name, scene });
+        found.push({ id: sceneIdOf(file, name), file, screen: screenOfFile(file), name, scene });
       }
     } catch (thrown) {
       problems.push(messageOf(thrown));
     }
   }
+  try {
+    refuseSameIds(found);
+  } catch (thrown) {
+    problems.push(messageOf(thrown));
+  }
+  problems.push(...found.flatMap(cloudProblems));
   if (found.length === 0 && problems.length === 0) problems.push('There is no scene');
   if (found.length > MOST_SCENES) {
     problems.push(`${found.length} scenes: a run takes at most ${MOST_SCENES}`);
@@ -173,12 +220,23 @@ export async function packScenes({
       env: { ...process.env, COPYFILE_DISABLE: '1' },
     });
     const siteTarGz = await readFile(archive);
-    const scenesJson = JSON.stringify({ version: 1, scenes: staged.scenes });
+    const scenesJson = JSON.stringify({
+      version: 2,
+      scenes: staged.scenes,
+      descriptions,
+      files,
+    });
     const packed = siteTarGz.length + Buffer.byteLength(scenesJson);
     if (packed > MOST_PACKED) {
       throw new Error(`The packed run is ${packed} bytes: at most ${MOST_PACKED} is taken`);
     }
-    return { scenesJson, siteTarGz, sceneNames: staged.scenes.map((scene) => scene.name) };
+    const moduleManifest = await moduleManifestOf(staged.scenes, folder).catch(() => undefined);
+    return {
+      scenesJson,
+      siteTarGz,
+      sceneNames: staged.scenes.map((scene) => scene.name),
+      ...(moduleManifest !== undefined && { moduleManifest }),
+    };
   } finally {
     await rm(work, { recursive: true, force: true });
   }

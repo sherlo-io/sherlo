@@ -39,6 +39,7 @@ describe('a scene opened on a built site', () => {
     ]);
     for (const captured of [mobile, desktop]) {
       expect(captured).toMatchObject({ kind: 'scene', pageErrors: [] });
+      expect(captured).toMatchObject({ isScrollable: true, hasDisabledScrollCapture: true });
       expect(captured.words).toEqual(
         expect.arrayContaining(['Signed in', 'Build 12: one change waiting', 'Team Plum'])
       );
@@ -49,13 +50,18 @@ describe('a scene opened on a built site', () => {
     const size = (png: Buffer) => [png.readUInt32BE(16), png.readUInt32BE(20)];
     expect(size(await picture('waiting-mobile'))).toEqual([780, 1688]);
     expect(size(await picture('waiting-desktop'))).toEqual([1280, 800]);
+    const elements = await readFile(join(cwd, 'waiting-mobile.inspector.json'), 'utf8');
+    expect(JSON.parse(elements)).toMatchObject({
+      density: 2,
+      viewHierarchy: { className: 'html', width: 780, height: 1688 },
+    });
   });
 
   it('fails a request no mock answers, naming it', async () => {
     const captured = await draw('no-team', 'desktop');
     expect(captured.kind).toBe('never-reached');
     expect(captured.message).toBe(
-      'no mock answers POST https://api.test/graphql (operationName getTeam)'
+      'no mock rule matches POST https://api.test/graphql getTeam. Add a mockRequest for it to the scene.'
     );
     expect((await picture('no-team-desktop')).length).toBeGreaterThan(0);
   });
@@ -63,7 +69,18 @@ describe('a scene opened on a built site', () => {
   it('is packed with its site, without maps and .env files', async () => {
     const packed = await packScenes({ cwd });
     expect(packed.sceneNames).toEqual(['App/Waiting', 'App/NoTeam', 'App/OneFile']);
-    expect(JSON.parse(packed.scenesJson).scenes[2].open).toBe('/__sherlo/0.html');
+    const { version, scenes } = JSON.parse(packed.scenesJson);
+    expect(version).toBe(2);
+    expect(scenes[0].given.map((part: { kind: string }) => part.kind)).toEqual([
+      'storage',
+      'request',
+      'request',
+    ]);
+    expect(scenes[2].open).toBe('/__sherlo/0.html');
+    expect(scenes[2].figmaUrl).toBe('https://www.figma.com/design/abc?node-id=1-2');
+    expect(scenes[0]).not.toHaveProperty('figmaUrl');
+    expect(scenes[0].disableScrollCapture).toBe(true);
+    expect(scenes[2]).not.toHaveProperty('disableScrollCapture');
     await writeFile(join(cwd, 'site.tar.gz'), packed.siteTarGz);
     const listed = execFileSync('tar', ['-tzf', join(cwd, 'site.tar.gz')], { encoding: 'utf8' });
     expect(listed.trim().split('\n').sort()).toEqual([
@@ -74,20 +91,47 @@ describe('a scene opened on a built site', () => {
     ]);
   });
 
-  it('refuses to pack given parts and function answers, all at once', async () => {
+  it('is drawn in the theme and the locale asked for, and its device says so', async () => {
+    await writeFile(
+      join(cwd, 'src/Look.scenes.ts'),
+      `import { scenes } from '@sherlo/web/scenes';
+const html = \`<p></p><script>
+  const isDark = matchMedia('(prefers-color-scheme: dark)').matches;
+  document.querySelector('p').textContent = navigator.language + (isDark ? ' dark' : ' light');
+</script>\`;
+export default scenes({ scenes: { Told: { open: { html }, ready: { text: 'pl-PL dark' } } } });`
+    );
+    const captured = await captureScene({
+      cwd,
+      sceneId: 'look--told',
+      pngPath: join(cwd, 'look.png'),
+      theme: 'dark',
+      locale: 'pl_PL',
+    });
+    expect(captured).toMatchObject({
+      kind: 'scene',
+      words: ['pl-PL dark'],
+      device: { screenWidth: 1280, theme: 'dark', locale: 'pl_PL' },
+    });
+  });
+
+  it('refuses to pack what a cloud run cannot do, all at once', async () => {
     await mkdir(join(cwd, 'more'));
     await writeFile(
-      join(cwd, 'more/Old.scenes.ts'),
-      `export default { scenes: { Served: { given: { title: 'served', start() {} }, ready: 'x' } } };`
-    );
-    await writeFile(
-      join(cwd, 'more/Lazy.scenes.ts'),
-      `import { mockRequest, scenes } from '@sherlo/web/scenes';
-export default scenes({ scenes: { Late: { open: '/', ready: 'x',
-  mocks: [mockRequest({ url: '/a', json: () => 1 })] } } });`
+      join(cwd, 'more/App.scenes.ts'),
+      `import { mockRequest, scenes, startServer } from '@sherlo/web/scenes';
+const server = startServer({ title: 'the shop', start: () => ({}) });
+export default scenes({ scenes: {
+  Waiting: { given: [server], ready: 'x' },
+  Out: { open: '/build', given: [mockRequest.passthrough()], ready: 'x' },
+} });`
     );
     const refused = await packScenes({ cwd }).catch((thrown: Error) => thrown.message);
-    expect(refused).toContain('Scene Late answers with a function');
-    expect(refused).toContain('Scene Old/Served takes given parts');
+    expect(refused).toContain(
+      'Two scenes have the id app--waiting: ' +
+        'Waiting in more/App.scenes.ts and Waiting in src/App.scenes.ts.'
+    );
+    expect(refused).toContain('starts a server (the shop)');
+    expect(refused).toContain('Scene App/Out lets requests out with mockRequest.passthrough()');
   });
 });

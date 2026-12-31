@@ -2,6 +2,15 @@ import { DeviceID, DeviceTheme } from '@sherlo/api-types';
 import { PartialDeep } from 'type-fest';
 import {
   ANDROID_OPTION,
+  ANSWER_COMMAND,
+  APPROVE_ALL_OPTION,
+  FILE_OPTION,
+  RESOLVE_OPTION,
+  STORY_OPTION,
+  APPROVE_OPTION,
+  COMMENT_OPTION,
+  REJECT_OPTION,
+  REVIEW_COMMAND,
   CONFIG_OPTION,
   DEVICES_OPTION,
   DIAGNOSTICS_OPTION,
@@ -23,6 +32,7 @@ import {
   TEST_COMMAND,
   TEST_EAS_CLOUD_BUILD_COMMAND,
   VIEW_COMMAND,
+  BRANCH_OPTION,
   WAIT_FOR_EAS_BUILD_OPTION,
   WAIT_OPTION,
   WAIT_TIMEOUT_OPTION,
@@ -35,6 +45,8 @@ export type Command =
   | typeof EAS_BUILD_ON_COMPLETE_COMMAND
   | typeof TEST_COMMAND
   | typeof VIEW_COMMAND
+  | typeof REVIEW_COMMAND
+  | typeof ANSWER_COMMAND
   | typeof INIT_COMMAND;
 
 /* === CONFIG === */
@@ -126,11 +138,29 @@ type CommandOptions = {
     [EMIT_BUNDLE_DIR_OPTION]?: string;
   };
   /**
-   * `sherlo view` takes its build as a POSITIONAL argument (see commands/view). Its own option is
-   * `--json`, the whole record for a program to read; everything else it accepts - the
-   * config, `--wait`, `--wait-timeout` - is common to every command.
+   * `sherlo view` takes its build as a POSITIONAL argument (see commands/view). Its own options are
+   * `--branch`, which picks the newest test of a branch, and `--json`, the whole record for a
+   * program to read; everything else it accepts - the config, `--wait`, `--wait-timeout` - is
+   * common to every command.
    */
   [VIEW_COMMAND]: {
+    [BRANCH_OPTION]?: string;
+    [JSON_OPTION]?: boolean;
+  };
+  /** `sherlo review` takes its test as a POSITIONAL argument (see commands/review). */
+  [REVIEW_COMMAND]: {
+    [APPROVE_OPTION]?: string[];
+    [APPROVE_ALL_OPTION]?: boolean;
+    [REJECT_OPTION]?: string[];
+    [COMMENT_OPTION]?: string;
+    [JSON_OPTION]?: boolean;
+  };
+  [ANSWER_COMMAND]: {
+    [COMMENT_OPTION]?: string;
+    [STORY_OPTION]?: string;
+    [MESSAGE_OPTION]?: string;
+    [FILE_OPTION]?: string;
+    [RESOLVE_OPTION]?: boolean;
     [JSON_OPTION]?: boolean;
   };
   /**
@@ -261,7 +291,12 @@ export type DiffScopeNumbers = {
 };
 
 /** One platform's entry in the answer's `build.diffScopeInfo.platforms`. */
-export type PlatformDiffScope = DiffScopeNumbers & { reason?: string };
+export type PlatformDiffScope = DiffScopeNumbers & {
+  reason?: string;
+  isFullCapture?: boolean;
+  /** The story files a partial capture takes; for web, the scene files. */
+  capturedStoryFilePaths?: string[] | null;
+};
 
 /** What `sherlo feedback` sends beside the report. Never a token, a saved login or an environment value. */
 export type FeedbackContext = {

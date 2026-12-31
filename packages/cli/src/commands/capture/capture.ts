@@ -12,6 +12,9 @@
  */
 import {
   ALL_SCENES_OPTION,
+  AREA_OPTION,
+  areaOnPhoneRefusal,
+  areaWithoutSceneRefusal,
   JSON_OPTION,
   LIST_OPTION,
   LOGS_OPTION,
@@ -36,6 +39,7 @@ import {
   captureSocket,
   deviceState,
   isTarget,
+  isWebOnlyProject,
   CAPTURES_FOLDER,
   guardCapture,
   pictureKeptFor,
@@ -67,12 +71,19 @@ async function capture(passedOptions: CaptureOptions): Promise<void> {
 
   refuseClashingOptions(passedOptions);
 
-  // A web project lists and captures its scenes in a browser (./captureWeb).
-  if (sceneId || passedOptions[LIST_OPTION] || passedOptions[ALL_SCENES_OPTION]) {
+  // A web project lists and captures its scenes in a browser, and is asked for one (./captureWeb).
+  if (
+    sceneId ||
+    passedOptions[LIST_OPTION] ||
+    passedOptions[ALL_SCENES_OPTION] ||
+    !storyId ||
+    isWebOnlyProject(getCwd())
+  ) {
     const web = await webPackageOf(getCwd());
     if (web) return captureWeb(web, passedOptions);
     refuseWebAppOffTheBrowserRoad(getCwd());
   }
+  if (passedOptions[AREA_OPTION] !== undefined) throwError({ message: areaOnPhoneRefusal() });
 
   if (passedOptions[LIST_OPTION]) return listStories(passedOptions);
   if (passedOptions[ALL_SCENES_OPTION]) return captureEveryScene(passedOptions);
@@ -138,6 +149,9 @@ function refuseClashingOptions(passedOptions: CaptureOptions): void {
   const storyId = passedOptions[STORY_OPTION];
   const sceneId = passedOptions[SCENE_OPTION];
 
+  if (passedOptions[AREA_OPTION] !== undefined && !sceneId) {
+    throwError({ message: areaWithoutSceneRefusal() });
+  }
   if (passedOptions[LIST_OPTION]) {
     if (sceneId || storyId || passedOptions[ALL_SCENES_OPTION]) {
       throwError({ message: listRefusal() });

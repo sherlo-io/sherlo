@@ -93,14 +93,14 @@ export async function waitForQuickCheck({
  * Whether the quick check judged every story the same on every platform the answer names: each
  * finished and none has a story to capture. The service closes such a test itself, so it never
  * starts on a device. No platform with numbers, or one still unfinished or failed, is not cleared.
+ * A platform the test was not asked for arrives as `null` and says nothing either way.
  */
 export function quickCheckClearedEveryStory(answer: BuildStatus | undefined): boolean {
-  const answered = Object.values(answer?.platforms ?? {});
+  const answered = Object.values(answer?.platforms ?? {}).filter((platform) => platform != null);
   return (
     answered.length > 0 &&
     answered.every(
-      (platform) =>
-        platform?.capture?.quickCheck === 'FINISHED' && platform.capture.storiesCaptured === 0
+      ({ capture }) => capture?.quickCheck === 'FINISHED' && capture.storiesCaptured === 0
     )
   );
 }
@@ -120,6 +120,8 @@ export function captureWithTheAnswer(
   moduleManifests: Partial<Record<Platform, ValidatedModuleManifest>> = {}
 ): PlatformCapture[] {
   return capture.map((platformCapture) => {
+    if (platformCapture.platform === 'web') return platformCapture; // web has no quick check
+
     const answered = answer?.platforms?.[platformCapture.platform];
     const answeredCapture = answered?.capture;
     if (!answeredCapture) return platformCapture;
@@ -176,6 +178,11 @@ export function nothingToCaptureWords(answer: BuildStatus): string | undefined {
     });
   }
 
+  return nothingToCaptureLines(capture);
+}
+
+/** `nothing to capture`, then the three lines of a test that started on no device. */
+export function nothingToCaptureLines(capture: PlatformCapture[]): string | undefined {
   const lines = renderDiffScopeLines(capture).map((line) =>
     line.endsWith('reuse their last picture') ? `${line}, no devices started` : line
   );

@@ -7,19 +7,17 @@
 import * as fs from 'fs';
 import path from 'path';
 import { DISCOVER_OPTION, PNG_OPTION, PORT_OPTION } from '../../constants';
-import { throwError, readPort } from '../../helpers';
+import { readPort } from '../../helpers';
+import { endOnUnreadableScene, phoneOfScene } from '../shared/phoneOfScene';
 import {
-  getCwd,
   applySceneDevice,
-  deviceOfScene,
   type PhoneNotApplied,
-  type SceneDeviceField,
-  declaredPermissions,
   STABILIZATION_SETTINGS,
   captureSocket,
   appIsInstalled,
   deviceState,
   endOnNotDebuggable,
+  getCwd,
   isTarget,
   prepareCleanDevice,
   saveScreenPicture,
@@ -95,7 +93,7 @@ async function runOpenScene(
   // answered before the device is touched (a permission the scene does not list is granted).
   const phone =
     isTarget(target) && installed
-      ? { ...sceneDeviceField(sceneId), declared: await declaredPermissions(target) }
+      ? await phoneOfScene(target, sceneId).catch(endOnUnreadableScene)
       : undefined;
   const restore =
     isTarget(target) && installed
@@ -222,9 +220,9 @@ function changeSinceLastKept(answer: SceneCaptureResult, sceneId: string) {
 }
 
 /** The folder one capture is kept in; a folder that cannot be made keeps nothing and changes no ending. */
-export function openCapture(id: string): NewCapture | undefined {
+export function openCapture(id: string, drawing?: string): NewCapture | undefined {
   try {
-    return newCapture(getCwd(), id);
+    return newCapture(getCwd(), id, undefined, drawing);
   } catch {
     return undefined;
   }
@@ -255,15 +253,6 @@ export async function keepRecord(
     // A capture that could not be kept leaves no half-made folder (and no marker) behind.
     dropCapture(keptFolder);
     return false;
-  }
-}
-
-/** The device the scene's file declares; a field that is not a plain literal ends the command, naming the file. */
-function sceneDeviceField(sceneId: string): SceneDeviceField | undefined {
-  try {
-    return deviceOfScene(getCwd(), sceneId);
-  } catch (error) {
-    return throwError({ message: error instanceof Error ? error.message : String(error) });
   }
 }
 

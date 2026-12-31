@@ -1,15 +1,20 @@
 /**
- * THE LOCAL SERVER SEAM - the small web server `sherlo preview` shows the review page from.
+ * THE LOCAL SERVER SEAM - the small web server `sherlo open` shows the review page from.
  *
  *     live   - a server on this computer's own address (127.0.0.1), on a free port.
  *     posed  - the pose's `localServer`: the port it answers on, and whether a person watches.
  *              Nothing listens.
  *
- * It serves three things and nothing else:
+ * It serves these and nothing else:
  *
  *     /                              the web app's own review page, from the folder the CLI ships
  *     /data/report.json              the report, built again on every read
  *     /data/pictures/<folder>.png    the picture a kept capture holds, by the name of its folder
+ *     /data/pictures/<folder>.inspector.json    the elements of that picture, when they were read
+ *     /live                          a WebSocket to the page, only of a site that has a live channel
+ *
+ * The live channel runs the project's own code on what it hears, so it takes only its own page: the
+ * token of the address, and a Host and an Origin that are this server's. One page at a time.
  *
  * ONLY THIS COMPUTER CAN REACH IT. It listens on 127.0.0.1, so nobody else on the network reads
  * the pictures. A path that climbs out of the page folder or the captures folder is a 404.
@@ -21,19 +26,33 @@
 import fs from 'fs';
 import http from 'http';
 import path from 'path';
-import { ENDED_ON_FILE, SCREEN_FILE } from './localCaptures';
+import { WebSocket, WebSocketServer } from 'ws';
+import { onStopSignal } from '../helpers';
+import { ENDED_ON_FILE, INSPECTOR_FILE, SCREEN_FILE } from './localCaptures';
 import { liveWorkstation } from './workstation';
 
 /** What a server shows: the page, the report it polls and the folder the pictures are kept in. */
 export type Site = {
   pageFolder: string;
   /**
-   * `.sherlo/captures/`: `/data/pictures/<folder>.png` is `<folder>/screen.png` in it, and
+   * `.sherlo/captures/`: `/data/pictures/<folder>.png` is `<folder>/screen.png` in it,
+   * `/data/pictures/<folder>.inspector.json` is `<folder>/screen.inspector.json`, and
    * `/data/pictures/<folder>.ended.png` is `<folder>/ended-on.png`, the frame a stopped scene ended on.
    */
   capturesFolder: string;
   /** The report as it is now; read again on every request. */
   report: () => unknown;
+  live?: LiveChannel;
+};
+
+/** The server's end of `/live`, each message one JSON text frame. */
+export type LiveChannel = {
+  /** The page is given it in its address; without it nothing is heard. */
+  token: string;
+  /** A page connected: `send` reaches it until it leaves. */
+  joined(send: (message: object) => void): void;
+  heard(message: { type: string }): void;
+  left(): void;
 };
 
 /**
@@ -59,6 +78,13 @@ type LocalServer = {
   serve(site: Site): Promise<RunningServer>;
 };
 
+/** Why a second page is turned away; a close frame holds no more than 123 bytes. */
+const PAGE_TAKEN =
+  'This page is already open in another tab or window. Close that one, then reload.';
+
+/** A page's message is one input of a person: a few bytes. */
+const MOST_HEARD_BYTES = 64 * 1024;
+
 const CONTENT_TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -70,7 +96,17 @@ const CONTENT_TYPES: Record<string, string> = {
   '.woff2': 'font/woff2',
 };
 
-const PICTURE_ROUTE = /^\/data\/pictures\/([\w.-]+?)(\.ended)?\.png$/;
+const CAPTURE_ROUTE = /^\/data\/pictures\/([\w.-]+?)(\.ended\.png|\.inspector\.json|\.png)$/;
+
+/** The file of a capture's folder that is served under each ending of the route. */
+const CAPTURE_FILES: Record<string, string> = {
+  '.png': SCREEN_FILE,
+  '.inspector.json': INSPECTOR_FILE,
+  '.ended.png': ENDED_ON_FILE,
+};
+
+/** This computer, on any port: a port forwarded from another machine has a number of its own. */
+const OWN_HOST = /^(127\.0\.0\.1|localhost)(:\d+)?$/;
 
 /** The shipped answer. The page sits beside the bundle (`dist/local-page`). */
 export const liveLocalServer: LocalServer = {
@@ -91,6 +127,11 @@ export const liveLocalServer: LocalServer = {
       // Unref'd, so the wait never holds open a process that has stopped serving.
       setTimeout(() => pageOpened(), OPENED_LIMIT_MS).unref();
       const server = http.createServer((request, response) => {
+        // A site that points its own name at this computer must not read the pictures.
+        if (!OWN_HOST.test(request.headers.host ?? '')) {
+          send(response, 403, '.html', Buffer.from('Forbidden'));
+          return;
+        }
         if (decodeRoute(request.url ?? '/') === '/data/report.json') {
           reportReads += 1;
           if (reportReads === 2) pageOpened();
@@ -105,21 +146,23 @@ export const liveLocalServer: LocalServer = {
           return;
         }
 
+        const own = `http://127.0.0.1:${address.port}`;
+        const hangUp = site.live && serveLive(server, site.live, own);
+
         let stop = () => {};
         const stopped = new Promise<void>((settled) => {
           stop = () => {
-            process.off('SIGINT', stop);
-            process.off('SIGTERM', stop);
+            stopListening();
+            hangUp?.();
             server.close(() => settled());
             // A page that keeps polling holds the server open; Node 18.2 and later can drop it.
             (server as { closeAllConnections?: () => void }).closeAllConnections?.();
           };
         });
-        process.once('SIGINT', stop);
-        process.once('SIGTERM', stop);
+        const stopListening = onStopSignal(() => stop());
         // The address the server listens on, spelled as it is: `localhost` may mean `::1`.
         resolve({
-          address: `http://127.0.0.1:${address.port}`,
+          address: own,
           stopped,
           opened,
           stop: () => stop(),
@@ -128,7 +171,55 @@ export const liveLocalServer: LocalServer = {
     }),
 };
 
-/** What one request gets: the report, a picture, or a file of the page. */
+/** Take the page's WebSocket at `/live`; the returned function drops it. */
+function serveLive(server: http.Server, channel: LiveChannel, own: string): () => void {
+  const sockets = new WebSocketServer({ noServer: true, maxPayload: MOST_HEARD_BYTES });
+  let page: WebSocket | undefined;
+
+  server.on('upgrade', (request, socket, head) => {
+    const isOwnPage =
+      request.url === `/live?token=${channel.token}` &&
+      request.headers.host === new URL(own).host &&
+      request.headers.origin === own;
+    if (!isOwnPage) {
+      socket.on('error', () => socket.destroy());
+      socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
+      return;
+    }
+
+    sockets.handleUpgrade(request, socket, head, (connected) => {
+      const send = (message: object) => {
+        if (connected.readyState === WebSocket.OPEN) connected.send(JSON.stringify(message));
+      };
+      connected.on('error', () => connected.terminate());
+      if (page) {
+        send({ type: 'state', state: 'problem', message: PAGE_TAKEN });
+        connected.close(1008, PAGE_TAKEN);
+        return;
+      }
+
+      page = connected;
+      connected.on('message', (data) => {
+        let message: { type: string };
+        try {
+          message = JSON.parse(String(data));
+        } catch {
+          return;
+        }
+        if (typeof message?.type === 'string') channel.heard(message);
+      });
+      connected.on('close', () => {
+        page = undefined;
+        channel.left();
+      });
+      channel.joined(send);
+    });
+  });
+
+  return () => page?.terminate();
+}
+
+/** What one request gets: the report, a picture or its elements, or a file of the page. */
 function answer(site: Site, request: http.IncomingMessage, response: http.ServerResponse): void {
   const requested = decodeRoute(request.url ?? '/');
 
@@ -142,11 +233,12 @@ function answer(site: Site, request: http.IncomingMessage, response: http.Server
     return;
   }
 
-  const picture = requested && PICTURE_ROUTE.exec(requested);
-  if (picture) {
+  const kept = requested && CAPTURE_ROUTE.exec(requested);
+  if (kept) {
+    const [, folder, ending] = kept;
     sendFile(
       response,
-      path.join(site.capturesFolder, picture[1], picture[2] ? ENDED_ON_FILE : SCREEN_FILE),
+      path.join(site.capturesFolder, folder, CAPTURE_FILES[ending]),
       site.capturesFolder
     );
     return;

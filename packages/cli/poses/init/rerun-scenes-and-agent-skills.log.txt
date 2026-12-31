@@ -21,7 +21,7 @@ Setting up Sherlo...
 ✔ Updated Metro config   metro.config.js (already done)
 ✔ Updated start file     .rnstorybook/index.ts (already done)
 ✔ Added GitHub workflow  .github/workflows/sherlo.yml (already done)
-✔ Added agent skill      sherlo-tests in .agents/skills and .claude/skills, named in AGENTS.md and CLAUDE.md (already done)
+✔ Added agent skill      sherlo-tests in .agents/skills and .claude/skills, named in AGENTS.md and CLAUDE.md
 
 
 👉 Next step

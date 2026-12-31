@@ -27,6 +27,8 @@ import type { IosConfigurationSource } from './appBuild';
 import type { BundleFormat } from '../helpers';
 import type { Config, FeedbackContext } from '../types';
 import type { ViewJson, ViewStory } from './buildView';
+import type { AnswerRecord } from './answer';
+import type { ReviewRecord, ReviewWaitingRecord } from './review';
 import type { ProjectCreatedLines } from './projectCreated';
 import type { TeamCreated } from './teamCreated';
 import type { ProjectList } from './projectList';
@@ -57,7 +59,7 @@ export type TranscriptStream = 'stdout' | 'stderr';
  */
 export type TranscriptSegment =
   /** The gradient wordmark, the tagline and the trailing blank line. */
-  | { kind: 'intro' }
+  | { kind: 'intro'; webApp?: boolean }
   /** `Testing your app...` - the line under the logo saying what the command is doing. See ./testSteps. */
   | { kind: 'command-intro'; command: IntroducedCommand }
   /** `Signed in through GitHub as acme-mobile/shop-app` - the credential was GitHub's ID token. */
@@ -345,13 +347,15 @@ export type TranscriptSegment =
   /** `3 captured on this branch, 41 carried over unchanged.` - the sparse accounting. */
   | { kind: 'verdict-capture-accounting'; captured: number; inherited: number }
   /** The build recorded nothing at all, so it is evidence of nothing. Not green. */
-  | { kind: 'verdict-nothing-recorded'; testIndex?: number }
+  | { kind: 'verdict-nothing-recorded'; testIndex?: number; webApp?: boolean }
   /* ---------------------------------------------------------------------- *
    * THE BUILD VIEW - what `sherlo view` prints about one build, and        *
    * its `--json` record. See ./buildView.                                  *
    * ---------------------------------------------------------------------- */
   /** `Test 7 · finished` - the line `sherlo view` opens with. */
   | { kind: 'build-view-header'; buildIndex: number; runStatus: string }
+  /** `Newest test on branch main: Test 12` - which test a `view` given no number picked. */
+  | { kind: 'build-view-newest'; buildIndex: number; branch: string | null; askedByBranch: boolean }
   /** `5 approved · 0 reported · 0 unreviewed · 39 no changes` - the review tally. */
   | {
       kind: 'build-view-tally';
@@ -383,7 +387,19 @@ export type TranscriptSegment =
    * The per-story table `sherlo view` prints (without `--json`): one row
    * per story with its status and baseline. See ./buildView.
    */
-  | { kind: 'build-view-stories-table'; stories: ViewStory[] }
+  | { kind: 'build-view-stories-table'; stories: ViewStory[]; holds?: ScreenKind }
+  /** The whole success output of `sherlo review`. See ./review. */
+  | { kind: 'review-result'; record: ReviewRecord }
+  /** `sherlo review --json`'s whole output: the record and nothing around it. See ./review. */
+  | { kind: 'review-json'; record: ReviewRecord }
+  /** `sherlo review` with no decision: the screens that wait. See ./review. */
+  | { kind: 'review-waiting'; record: ReviewWaitingRecord }
+  /** The same listing with `--json`: the record and nothing around it. */
+  | { kind: 'review-waiting-json'; record: ReviewWaitingRecord }
+  /** What `sherlo answer` wrote. See ./answer. */
+  | { kind: 'answer-result'; record: AnswerRecord }
+  /** The same answer with `--json`: the record and nothing around it. */
+  | { kind: 'answer-json'; record: AnswerRecord }
   /* ---------------------------------------------------------------------- *
    * PROJECT MANAGEMENT - what `sherlo project create` prints. See           *
    * ./projectCreated for why this segment carries three named fields rather *

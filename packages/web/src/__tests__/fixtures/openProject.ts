@@ -1,9 +1,9 @@
 // A small project with a built site, made in a temporary folder: a page that signs in from
 // storage and asks another host for two GraphQL answers.
-import { mkdir, mkdtemp, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { linkPackage } from './linkPackage.js';
 
 const PAGE = `<!doctype html><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -65,7 +65,10 @@ const SCENES = `import { browserStorage, mockRequest, scenes } from '@sherlo/web
 
 const signedIn = browserStorage({ local: { cognitoAuthTokens: { idToken: 'fake' } } });
 const answer = (operationName: string, data: object) =>
-  mockRequest({ url: 'https://api.test/graphql', method: 'POST', operationName, json: { data } });
+  mockRequest(
+    { url: 'https://api.test/graphql', method: 'POST', operationName },
+    { body: { data } }
+  );
 const getBuild = answer('getBuild', { title: 'Build 12: one change waiting' });
 const getTeam = answer('getTeam', { name: 'Team Plum' });
 
@@ -73,15 +76,20 @@ export default scenes({
   scenes: {
     Waiting: {
       open: '/build?id=12',
-      mocks: [signedIn, getTeam, getBuild],
+      given: [signedIn, getTeam, getBuild],
       ready: { testID: 'build-review' },
+      disableScrollCapture: true,
     },
     NoTeam: {
       open: '/build',
-      mocks: [signedIn, getBuild],
+      given: [signedIn, getBuild],
       ready: { testID: 'build-review' },
     },
-    OneFile: { open: { html: () => '<h1>Map</h1>' }, ready: { text: 'Map' } },
+    OneFile: {
+      open: { html: () => '<h1>Map</h1>' },
+      ready: { text: 'Map' },
+      figmaUrl: 'https://www.figma.com/design/abc?node-id=1-2',
+    },
   },
 });
 `;
@@ -93,7 +101,7 @@ async function write(root: string, files: Record<string, string>): Promise<void>
   }
 }
 
-/** The project's folder. It takes the built package, as an installed project does. */
+/** The project's folder. */
 export async function openProject(): Promise<string> {
   const root = await mkdtemp(join(tmpdir(), 'sherlo-open-'));
   await write(root, {
@@ -105,10 +113,6 @@ export async function openProject(): Promise<string> {
     'out/.env': 'A=1',
     'src/App.scenes.ts': SCENES,
   });
-  await mkdir(join(root, 'node_modules/@sherlo'), { recursive: true });
-  await symlink(
-    fileURLToPath(new URL('../../..', import.meta.url)),
-    join(root, 'node_modules/@sherlo/web')
-  );
+  await linkPackage(root);
   return root;
 }

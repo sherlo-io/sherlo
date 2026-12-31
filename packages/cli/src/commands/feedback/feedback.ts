@@ -11,12 +11,9 @@
  * blanked out (../../helpers/blankSecrets), and never a token. `--dry-run` prints exactly that and sends
  * nothing.
  */
-import fs from 'fs';
-import path from 'path';
 import {
   printSherloIntro,
   emit,
-  projectFiles,
   savedLogins,
   serviceRefusedTheDayLimit,
   serverCalls,
@@ -29,6 +26,7 @@ import {
   getEndpointUrl,
 } from '../../helpers';
 import { FEEDBACK_HELP_LINE, FEEDBACK_KINDS, renderFeedbackFormat } from '../../render';
+import readTextFile from '../shared/readTextFile';
 import { collectContext } from './collectContext';
 
 export type FeedbackOptions = { kind?: string; file?: string; dryRun?: boolean };
@@ -70,7 +68,7 @@ async function feedback(words: string[], options: FeedbackOptions): Promise<void
     });
   }
 
-  const report = readReport(options.file);
+  const report = readTextFile(options.file);
   if (report.length < SHORTEST_REPORT || report.length > LONGEST_REPORT) {
     throwError({
       message: [
@@ -156,12 +154,6 @@ async function feedback(words: string[], options: FeedbackOptions): Promise<void
       exitCode: sent.context.lastCommand.exitCode,
     },
   });
-}
-
-/** The report's words, trimmed: piped in (`--file -`), or the file `--file` names. */
-function readReport(file: string): string {
-  if (file === '-') return fs.readFileSync(0, 'utf8').trim();
-  return fs.readFileSync(path.resolve(projectFiles().root(), file), 'utf8').trim();
 }
 
 /** The required sections the report has no heading for, or leaves empty under its heading. */

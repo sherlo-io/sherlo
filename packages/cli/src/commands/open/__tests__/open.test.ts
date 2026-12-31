@@ -187,9 +187,17 @@ it('a story that drew and threw says what it threw, and the command still succee
   expect(run.exitCode).toBe(0);
 });
 
-it('a scene opens on a clean device and stays there until the command is stopped', async () => {
-  world.project({ 'app.json': JSON.stringify({ expo: { android: { package: APP } } }) });
+it('a scene opens on a clean device set up as its file asks, until the command is stopped', async () => {
+  world.project({
+    'app.json': JSON.stringify({ expo: { android: { package: APP } } }),
+    'chat.scenes.tsx':
+      'export default scenes({ scenes: { Open: { given: [{ device: { location: { latitude: 52.5, longitude: 13.4 } } }] } } });\n',
+  });
   world.programs.on('adb', { stdout: '' });
+  world.programs.on('adb', {
+    argsInclude: ['dumpsys', 'location'],
+    stdout: 'last location=Location[gps 40.5,-70.25 hAcc=5]\n',
+  });
   world.programs.on('adb', {
     argsInclude: ['devices'],
     stdout: 'List of devices attached\nemulator-5554\tdevice\n',
@@ -246,16 +254,19 @@ it('a scene opens on a clean device and stays there until the command is stopped
   expect(before.join('\n')).toContain(`run-as ${APP} find . -mindepth 1`);
   expect(before.join('\n')).toContain('settings put global animator_duration_scale 0');
   expect(after.join('\n')).toContain('settings delete global animator_duration_scale');
+  // So is where the phone is: moved as the scene asks, and moved back.
+  expect(before.join('\n')).toContain('geo fix 13.4 52.5');
+  expect(after.join('\n')).toContain('geo fix -70.25 40.5');
   expect(exits).toEqual([130]);
   expect(run.exitCode).toBe(0);
 });
 
-it('mixed options, no story and a timeout that is no number are refused before anything', async () => {
+it('mixed options, a port alone and a timeout that is no number are refused first', async () => {
   const { port, asked } = await bundler({ kind: 'no-app' });
 
   const refusals: [OpenOptions, string][] = [
     [{ scene: 'chat--open', story: STORY, port }, '--scene'],
-    [{ port }, '`npx sherlo open` needs the story to open: `--story <id>`.'],
+    [{ port }, '`--port` needs a story or a scene to open.'],
     [{ story: STORY, timeout: 'soon', port }, '`--timeout` takes a number of seconds, and `soon`'],
     [{ story: STORY, timeout: '0', port }, '`--timeout` takes a number of seconds, and `0`'],
   ];

@@ -2,18 +2,19 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { appendFileSync } from 'node:fs';
-import { type GivenPart, given, scenes } from '../../scenes.js';
+import { scenes, startServer } from '../../scenes.js';
 
 const PAGE = `<!doctype html><meta charset="utf-8"><title>Deck</title>
 <style>body { font: 24px sans-serif; margin: 40px }</style>
-<h1>First slide</h1>
+<h1 data-test-id="title">First slide</h1>
 <input data-testid="name" placeholder="Your name">
 <button onclick="document.querySelector('h1').textContent = 'Second slide'">Next</button>
 <button data-testid="break" onclick="setTimeout(() => { throw new Error('boom') })">Break</button>
 <button>Twin</button>
-<button>Twin</button>`;
+<button>Twin</button>
+<textarea data-testid="note"></textarea>`;
 
-const server: GivenPart = {
+const server = startServer({
   title: 'the deck is served',
   start: async (context) => {
     const started: Server = createServer((_, response) => {
@@ -28,29 +29,39 @@ const server: GivenPart = {
     started.closeAllConnections();
     started.close();
   },
-};
+});
 
 /** Writes its name down when it stops, so a test can read the order. */
-const noted = (title: string): GivenPart => ({
-  title,
-  start: () => {},
-  stop: () => {
-    if (process.env.STOPS_FILE) appendFileSync(process.env.STOPS_FILE, `${title}\n`);
-  },
-});
+const noted = (title: string) =>
+  startServer({
+    title,
+    start: () => {},
+    stop: () => {
+      if (process.env.STOPS_FILE) appendFileSync(process.env.STOPS_FILE, `${title}\n`);
+    },
+  });
 
 export default scenes({
   scenes: {
-    FirstSlide: { given: server, ready: { text: 'First slide' } },
     SecondSlide: {
       given: server,
       play: [{ type: { testID: 'name', text: 'Plum' } }, { tap: { text: 'Next' } }],
       ready: { text: 'Second slide' },
     },
+    TypedNote: {
+      given: server,
+      play: [{ type: { testID: 'note', text: 'my "iban":\n1234 ' } }],
+      ready: { requestsIdle: true },
+    },
     TwoTwins: {
-      given: given(noted('first'), server, noted('last')),
+      given: server,
       play: [{ tap: { text: 'Twin' } }],
-      ready: { text: 'Second slide' },
+      ready: { text: 'First slide' },
+    },
+    FailedStep: {
+      given: [noted('first'), server, noted('last')],
+      play: [{ ready: { text: 'Third slide', timeoutMs: 300, requestsIdle: false } }],
+      ready: { text: 'First slide' },
     },
     NeverThere: {
       given: server,
@@ -62,12 +73,15 @@ export default scenes({
       ready: { requestsIdle: true },
     },
     NoServer: {
-      given: given(noted('first'), {
-        title: 'the server fails',
-        start: () => {
-          throw new Error('port taken');
-        },
-      }),
+      given: [
+        noted('first'),
+        startServer({
+          title: 'the server fails',
+          start: () => {
+            throw new Error('port taken');
+          },
+        }),
+      ],
       ready: 'deck',
     },
   },

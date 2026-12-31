@@ -134,11 +134,12 @@ export type BuildStatusResponse = {
      */
     ciRun?: { provider: string; runId: string } | null;
     /** The devices the run was asked for, as the config named them. */
-    devices?: { id: string; osVersion: string; platform: 'android' | 'ios' }[] | null;
-    /** Per platform the run was asked for, what it did with it. A platform it was not asked for is absent. */
+    devices?: { id: string; osVersion: string; platform: 'android' | 'ios' | 'web' }[] | null;
+    /** Per platform the run was asked for, what it did with it. A platform it was not asked for is `null`. */
     platforms?: {
-      android?: BuildStatusPlatform;
-      ios?: BuildStatusPlatform;
+      android?: BuildStatusPlatform | null;
+      ios?: BuildStatusPlatform | null;
+      web?: BuildStatusPlatform | null;
     } | null;
     /**
      * Per-story rows: what `sherlo
@@ -199,6 +200,7 @@ type WireBuildStatus = Omit<BuildStatus, 'noPicture' | 'runFailure'> & {
   runFailure?: WireRunFailure | null;
 };
 type WireNoPicture = {
+  snapshotId?: string | null;
   kind: 'story' | 'scene';
   storyName: string;
   device: string;
@@ -320,6 +322,9 @@ export async function fetchBuildStatus(
               ios {
                 ${PLATFORM_SELECTION}
               }
+              web {
+                ${PLATFORM_SELECTION}
+              }
             }
             diffScopeInfo {
               capturedSnapshotCount
@@ -356,6 +361,7 @@ export async function fetchBuildStatus(
               ancestorBuildIndex
             }
             noPicture {
+              snapshotId
               kind
               storyName
               device
@@ -379,26 +385,59 @@ export async function fetchBuildStatus(
   return wire ? withPhoneWords(wire) : null;
 }
 
-/** `iphone.15 (iOS 17)`: the device id, then the OS it runs, named by the platform the build's own device list gives. */
+/**
+ * `iphone.15 (iOS 17)`: the device id, then the OS it runs, named by the platform the build's own
+ * device list gives, then the look when one is passed. A browser size runs no OS version to name.
+ */
 function phoneLabel(
   devices: BuildStatus['devices'],
   device: string,
-  osVersion?: string | null
+  osVersion?: string | null,
+  look?: string[]
 ): string;
 function phoneLabel(
   devices: BuildStatus['devices'],
   device: string | null | undefined,
-  osVersion?: string | null
+  osVersion?: string | null,
+  look?: string[]
 ): string | null;
 function phoneLabel(
   devices: BuildStatus['devices'],
   device: string | null | undefined,
-  osVersion?: string | null
+  osVersion?: string | null,
+  look: string[] = []
 ): string | null {
   if (!device) return null;
-  const platform = devices?.find(({ id }) => id === device)?.platform;
-  if (!osVersion || !platform) return device;
-  return `${device} (${PLATFORM_LABEL[platform]} ${osVersion})`;
+  const platform = platformOf(devices, device);
+  const os =
+    osVersion && platform && platform !== 'web' ? [`${PLATFORM_LABEL[platform]} ${osVersion}`] : [];
+  const details = [...os, ...look];
+  return details.length > 0 ? `${device} (${details.join(', ')})` : device;
+}
+
+function platformOf(devices: BuildStatus['devices'], device: string) {
+  return devices?.find(({ id }) => id === device)?.platform;
+}
+
+/**
+ * Theme, language and text size of a picture, only when the run asked for its device in more than
+ * one look: otherwise they tell nothing apart. The server says the look only inside the snapshot
+ * id, which ends in `<device>-<osVersion>-<theme>-<locale>[-<fontScale>]`.
+ */
+function lookOf(
+  devices: BuildStatus['devices'],
+  { snapshotId, device, osVersion }: WireNoPicture
+): string[] {
+  const looks = devices?.filter((asked) => asked.id === device && asked.osVersion === osVersion);
+  if (!snapshotId || !looks || looks.length < 2) return [];
+
+  const beforeLook = `${device}-${osVersion}-`;
+  const start = snapshotId.lastIndexOf(beforeLook);
+  if (start === -1) return [];
+
+  const [theme, locale, fontScale] = snapshotId.slice(start + beforeLook.length).split('-');
+  const textSize = fontScale?.replace('minus', '-').replace('plus', '+').replace('zero', '0');
+  return [theme, locale, ...(textSize ? [`font scale ${textSize}`] : [])];
 }
 
 /** The wire's two failure answers, in the words the seam's {@link BuildStatus} carries. */
@@ -407,11 +446,17 @@ function withPhoneWords({ noPicture, runFailure, ...rest }: WireBuildStatus): Bu
     ...rest,
     ...(noPicture
       ? {
-          noPicture: noPicture.map(({ storyName, device, osVersion, kind, reason }) => ({
-            kind,
-            name: storyName,
-            device: phoneLabel(rest.devices, device, osVersion),
-            reason,
+          noPicture: noPicture.map((missing) => ({
+            // The service calls every screen of a web app a story; to its owner it is a scene.
+            kind: platformOf(rest.devices, missing.device) === 'web' ? 'scene' : missing.kind,
+            name: missing.storyName,
+            device: phoneLabel(
+              rest.devices,
+              missing.device,
+              missing.osVersion,
+              lookOf(rest.devices, missing)
+            ),
+            reason: missing.reason,
           })),
         }
       : {}),

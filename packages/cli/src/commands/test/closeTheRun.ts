@@ -42,6 +42,7 @@ export async function closeTheRun({
   buildIndex,
   url,
   serverBypassed = false,
+  nothingToCapture,
   endsOnNextStep = true,
   hasCiToken,
   platformRows,
@@ -62,6 +63,8 @@ export async function closeTheRun({
   hasCiToken?: boolean;
   /** The server closed the test without a device run: nothing to review, so no link. */
   serverBypassed?: boolean;
+  /** What a web test the server closed says: the status read has no words for web (./captureOnWeb). */
+  nothingToCapture?: string;
   /**
    * False for a split job whose test starts in the other job: its link stands alone, and the
    * next step is the other job's to print.
@@ -85,6 +88,7 @@ export async function closeTheRun({
       waitTimeoutMinutes: parseWaitTimeout(commandParams.waitTimeout),
       picturesPlanned,
       serverBypassed,
+      nothingToCapture,
       // This run started the test just now, so the wait's own time is how long the test ran.
       sawTheTestStart: true,
       rowsNotYetShown,
@@ -102,7 +106,15 @@ export async function closeTheRun({
   }
 
   if (serverBypassed) {
-    await printBypassedCloser({ token, buildIndex, projectIndex, teamId, url, rowsNotYetShown });
+    await printBypassedCloser({
+      token,
+      buildIndex,
+      projectIndex,
+      teamId,
+      url,
+      rowsNotYetShown,
+      nothingToCapture,
+    });
     return;
   }
 
@@ -165,6 +177,7 @@ async function printBypassedCloser({
   teamId,
   url,
   rowsNotYetShown,
+  nothingToCapture,
 }: {
   token: string;
   buildIndex: number;
@@ -172,13 +185,13 @@ async function printBypassedCloser({
   teamId: string;
   url: string;
   rowsNotYetShown: PlatformRow[];
+  nothingToCapture: string | undefined;
 }): Promise<void> {
-  const { reason, storyWaits, build } = await fetchServerBypassReason({
-    token,
-    buildIndex,
-    projectIndex,
-    teamId,
-  });
+  const {
+    reason = nothingToCapture,
+    storyWaits,
+    build,
+  } = await fetchServerBypassReason({ token, buildIndex, projectIndex, teamId });
 
   // The same finished step the wait loop ends a bypassed test on, naming the test.
   if (reason) {

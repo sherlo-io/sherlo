@@ -3,15 +3,18 @@
  * a link. No real browser opens here: `BROWSER` names a small script.
  */
 import fs from 'fs';
+import http from 'http';
 import net from 'net';
 import os from 'os';
 import path from 'path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { WebSocket } from 'ws';
 import {
   liveBrowser,
   openerCommand,
   liveLocalServer,
   posedLocalServer,
+  type LiveChannel,
   type RunningServer,
   type Site,
 } from '..';
@@ -27,6 +30,7 @@ beforeEach(() => {
   fs.writeFileSync(path.join(folder, 'secret.png'), 'outside');
   fs.mkdirSync(path.join(folder, 'captures', 'one'), { recursive: true });
   fs.writeFileSync(path.join(folder, 'captures', 'one', 'screen.png'), 'png-bytes');
+  fs.writeFileSync(path.join(folder, 'captures', 'one', 'screen.inspector.json'), '{"root":1}');
   fs.writeFileSync(path.join(folder, 'captures', 'one', 'ended-on.png'), 'ended-bytes');
 });
 
@@ -47,6 +51,10 @@ describe('the local review page', () => {
     expect(await get('/data/report.json')).toEqual({ status: 200, body: '{"captures":[]}' });
     expect(await get('/data/pictures/one.png')).toEqual({ status: 200, body: 'png-bytes' });
     expect(await get('/data/pictures/one.ended.png')).toEqual({ status: 200, body: 'ended-bytes' });
+    expect(await get('/data/pictures/one.inspector.json')).toEqual({
+      status: 200,
+      body: '{"root":1}',
+    });
   });
 
   it('a path outside the page folder is 404', async () => {
@@ -58,6 +66,7 @@ describe('the local review page', () => {
       '/data/pictures/..%2f..%2fsecret.png',
       '/missing.js',
       '/data/pictures/no-such.png',
+      '/data/pictures/no-such.inspector.json',
     ]) {
       expect((await get(route)).status, route).toBe(404);
     }
@@ -79,6 +88,22 @@ describe('the local review page', () => {
 
     running!.stop();
     await expect(running!.stopped).resolves.toBeUndefined();
+  });
+
+  it('it refuses a page of another site whose name points at this computer', async () => {
+    await serve();
+
+    const status = await new Promise((done, failed) => {
+      const headers = { host: 'evil.test' };
+      http
+        .get(`${running!.address}/data/report.json`, { headers }, (response) => {
+          response.resume();
+          done(response.statusCode);
+        })
+        .on('error', failed);
+    });
+
+    expect(status).toBe(403);
   });
 
   it('it keeps answering after a failed report', async () => {
@@ -110,6 +135,55 @@ describe('the local review page', () => {
     expect(await hasSettled(running!.opened)).toBe(false);
     vi.advanceTimersByTime(1);
     expect(await hasSettled(running!.opened)).toBe(true);
+  });
+
+  it('the live channel takes only its own page, one at a time', async () => {
+    const heard: object[] = [];
+    let left = () => {};
+    const gone = new Promise<void>((done) => (left = done));
+    const live: LiveChannel = {
+      token: 'secret',
+      joined: (send) => send({ type: 'scenes', list: [] }),
+      heard: (message) => heard.push(message),
+      left: () => left(),
+    };
+    running = await liveLocalServer.serve({ ...site(), live });
+    const own = running.address;
+
+    for (const [wrong, connection] of Object.entries({
+      token: join('/live?token=other', { origin: own }),
+      route: join('/?token=secret', { origin: own }),
+      host: join('/live?token=secret', { origin: own, headers: { host: 'evil.example' } }),
+      origin: join('/live?token=secret', { origin: 'http://evil.example' }),
+      'no origin': join('/live?token=secret', {}),
+    })) {
+      expect(await connection.said, wrong).toEqual(['refused 403']);
+    }
+
+    const first = join('/live?token=secret', { origin: own });
+    await first.told;
+    const second = join('/live?token=secret', { origin: own });
+    expect(await second.said).toEqual([
+      {
+        type: 'state',
+        state: 'problem',
+        message: expect.stringContaining('already open in another tab'),
+      },
+      expect.stringContaining('closed 1008 This page is already open'),
+    ]);
+
+    first.socket.send('not json');
+    first.socket.send(JSON.stringify({ type: 'restart' }));
+    first.socket.close();
+    await gone;
+    expect(heard).toEqual([{ type: 'restart' }]);
+
+    // With the first gone, the next page is let in, and stopping the server drops it.
+    const next = join('/live?token=secret', { origin: own });
+    await next.told;
+    running.stop();
+    await running.stopped;
+    expect((await next.said)[0]).toEqual({ type: 'scenes', list: [] });
   });
 
   it('a posed server answers on the pose port and refuses a pose that states none', async () => {
@@ -188,6 +262,23 @@ async function serve(report?: Site['report']): Promise<void> {
 async function get(route: string): Promise<{ status: number; body: string }> {
   const response = await fetch(`${running!.address}${route}`);
   return { status: response.status, body: await response.text() };
+}
+
+/** A page on the live channel: what it was told and how it ended. */
+function join(route: string, options: { origin?: string; headers?: Record<string, string> }) {
+  const socket = new WebSocket(`${running!.address.replace('http', 'ws')}${route}`, options);
+  const heard: unknown[] = [];
+  const told = new Promise<void>((done) => socket.once('message', () => done()));
+  const said = new Promise<unknown[]>((done) => {
+    socket.on('message', (data) => heard.push(JSON.parse(String(data))));
+    socket.on('unexpected-response', (request, response) => {
+      request.destroy();
+      done([`refused ${response.statusCode}`]);
+    });
+    socket.on('error', () => {});
+    socket.on('close', (code, reason) => done([...heard, `closed ${code} ${reason}`]));
+  });
+  return { socket, told, said };
 }
 
 /** Whether something accepts a connection at this address. */

@@ -1,87 +1,125 @@
-// The scenes files of a project, and the id each of their scenes goes by.
-import { existsSync } from 'node:fs';
-import { basename, join } from 'node:path';
-import { pathToFileURL } from 'node:url';
+// The scenes files of a project, and the scenes in them.
+import { existsSync, realpathSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { join, sep } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import fastGlob from 'fast-glob';
 import { tsImport } from 'tsx/esm/api';
-import type { Scene } from './scenes.js';
+import {
+  refusedScene,
+  refuseOldKeys,
+  refuseSameIds,
+  refuseWrongScene,
+  SCENE_FILE_ENDINGS,
+  sceneIdOf,
+  screenOfFile,
+} from './builtIn/scenes/index.js';
+import { messageOf } from './builtIn/scenes/ready.js';
+import { type Scene, wrongOnWeb } from './scenes.js';
 
 export type ListedScene = { id: string; file: string; screen: string; name: string };
 
-export type ScenesFile = {
-  /** Relative to the project's folder. */
-  file: string;
-  screen: string;
-  /** What the ids of this file's scenes start with. */
-  idStart: string;
-};
-
-const kebab = (name: string): string =>
-  name
-    .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
-    .replace(/([A-Z])([A-Z][a-z])/g, '$1-$2')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
-
-export const sceneId = ({ idStart }: ScenesFile, name: string): string =>
-  `${idStart}--${kebab(name)}`;
-
 /**
- * The scenes files under `cwd`, none of them loaded. A screen is its file's name; files that
- * share it put as many of their folders in front as tell them apart.
+ * The scenes files under `cwd`, relative to it and none of them loaded.
  */
-export async function scenesFiles(cwd: string): Promise<ScenesFile[]> {
-  const files = await fastGlob('**/*.scenes.ts', {
-    cwd,
-    ignore: ['**/node_modules/**', '**/dist/**'],
-    dot: false,
-  });
-  const parts = files.sort().map((file) => ({
-    file,
-    folders: file.split('/').slice(0, -1),
-    base: basename(file, '.scenes.ts'),
-  }));
-  const screenOf = ({ folders, base }: (typeof parts)[number], depth: number): string =>
-    [...folders.slice(Math.max(0, folders.length - depth)), base].join('/');
-
-  return parts.map((each) => {
-    let depth = 0;
-    while (
-      depth < each.folders.length &&
-      parts.some(
-        (other) => other !== each && kebab(screenOf(other, depth)) === kebab(screenOf(each, depth))
-      )
-    ) {
-      depth += 1;
-    }
-    const screen = screenOf(each, depth);
-    return { file: each.file, screen, idStart: kebab(screen) };
-  });
+export async function scenesFiles(cwd: string): Promise<string[]> {
+  // With `dot` off, `.sherlo` is entered only where it is named.
+  const files = await fastGlob(
+    SCENE_FILE_ENDINGS.flatMap((ending) => [`**/*${ending}`, `**/.sherlo/scenes/**/*${ending}`]),
+    { cwd, ignore: ['**/node_modules/**', '**/dist/**'], dot: false }
+  );
+  return files.sort();
 }
 
-/** The scenes a file default-exports; none when it exports no scenes. */
-export async function loadScenes(cwd: string, file: string): Promise<Record<string, Scene>> {
+const { cache } = createRequire(import.meta.url);
+const isInstalled = (path: string): boolean => path.split(sep).includes('node_modules');
+
+/** The project's own modules that Node keeps: in a project that is not ESM, each it has loaded. */
+function keptModules(cwd: string): string[] {
+  // Node knows a module by its real path.
+  const folder = realpathSync(cwd) + sep;
+  return Object.keys(cache).filter(
+    (path) => path.startsWith(folder) && !isInstalled(path.slice(folder.length))
+  );
+}
+
+/** What a scenes file default-exports, as the files are now. */
+async function exportOf(cwd: string, file: string, sources: Set<string>): Promise<unknown> {
   const tsconfig = join(cwd, 'tsconfig.json');
   try {
+    for (const path of keptModules(cwd)) delete cache[path];
     const loaded = await tsImport(pathToFileURL(join(cwd, file)).href, {
       parentURL: import.meta.url,
+      onImport: (url) => {
+        const path = url.startsWith('file:') && fileURLToPath(url);
+        if (path && !isInstalled(path)) sources.add(path);
+      },
       ...(existsSync(tsconfig) && { tsconfig }),
     });
+    // The last imports are told a turn later.
+    await new Promise((done) => setImmediate(done));
+    // tsx keeps a module under its path and a query.
+    for (const path of keptModules(cwd)) sources.add(path.split('?')[0]);
     // A project that is not ESM has its default export one level further down.
-    return (loaded.default?.default ?? loaded.default)?.scenes ?? {};
+    return loaded.default?.default ?? loaded.default;
   } catch (thrown) {
     throw new Error(`Could not load ${file}: ${(thrown as Error).message}`);
   }
 }
 
-export async function listScenes({ cwd }: { cwd: string }): Promise<ListedScene[]> {
+/**
+ * The scenes of a file, none when it exports no scenes; one that could not run is refused. The
+ * project's files they were loaded from are added to `sources`.
+ */
+export async function loadScenes(
+  cwd: string,
+  file: string,
+  sources = new Set<string>()
+): Promise<Record<string, Scene>> {
+  const exported = (await exportOf(cwd, file, sources)) as { scenes?: Record<string, Scene> };
+  refuseOldKeys(file, 'the file', exported);
+  const scenes = exported?.scenes ?? {};
+  for (const [name, scene] of Object.entries(scenes)) {
+    refuseOldKeys(file, `scene ${name}`, scene);
+    const moreInputs = ['open', 'figmaUrl', 'disableScrollCapture'];
+    refuseWrongScene({ file, name, scene }, { moreInputs, needsReady: true });
+    const wrong = wrongOnWeb(name, scene);
+    if (wrong !== undefined) throw new Error(refusedScene(file, name, wrong));
+  }
+  return scenes;
+}
+
+/** A scenes file that gives no scenes, and why. */
+export type BrokenFile = { file: string; screen: string; error: string };
+
+/** The scenes of every good file, and each file that is broken. */
+export async function listScenesAndBroken({
+  cwd,
+}: {
+  cwd: string;
+}): Promise<{ scenes: ListedScene[]; broken: BrokenFile[] }> {
   const listed: ListedScene[] = [];
-  for (const scenesFile of await scenesFiles(cwd)) {
-    const { file, screen } = scenesFile;
-    for (const name of Object.keys(await loadScenes(cwd, file))) {
-      listed.push({ id: sceneId(scenesFile, name), file, screen, name });
+  const broken: BrokenFile[] = [];
+  for (const file of await scenesFiles(cwd)) {
+    const screen = screenOfFile(file);
+    try {
+      const found = Object.keys(await loadScenes(cwd, file)).map((name) => ({
+        id: sceneIdOf(file, name),
+        file,
+        screen,
+        name,
+      }));
+      refuseSameIds([...listed, ...found]);
+      listed.push(...found);
+    } catch (thrown) {
+      broken.push({ file, screen, error: messageOf(thrown) });
     }
   }
-  return listed;
+  return { scenes: listed, broken };
+}
+
+export async function listScenes({ cwd }: { cwd: string }): Promise<ListedScene[]> {
+  const { scenes, broken } = await listScenesAndBroken({ cwd });
+  if (broken.length > 0) throw new Error(broken[0].error);
+  return scenes;
 }

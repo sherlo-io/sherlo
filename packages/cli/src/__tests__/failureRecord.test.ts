@@ -98,6 +98,12 @@ describe('what is left behind when something fails', () => {
     expect(readLastCommand()).toEqual({ command: 'test', exitCode: 1, errorLines });
     expect(fs.readFileSync(path.join(project, '.sherlo', '.gitignore'), 'utf8')).toBe('*\n');
 
+    // The person's words are left out: the record says only that they were given.
+    await command('review', { reject: ['Feed'], comment: 'Our launch slipped' }, 1, () => {});
+    expect(JSON.parse(recordFile()).flags).toEqual({ reject: ['Feed'], comment: '[hidden]' });
+    await command('answer', { message: 'Our launch slipped', resolve: true }, 1, () => {});
+    expect(JSON.parse(recordFile()).flags).toEqual({ message: '[hidden]', resolve: true });
+
     // A command that refuses by ending the process itself is recorded too.
     await command('test', {}, 2, () => {
       process.stderr.write('No devices in the config\n');
@@ -113,6 +119,14 @@ describe('what is left behind when something fails', () => {
     await command('view', {}, 0, () => process.stdout.write('Done\n'));
     expect(readLastCommand()).toEqual({ command: 'view', exitCode: 0, errorLines: [] });
     expect(fs.readFileSync('.sherlo/.gitignore', 'utf8')).toBe('my-own-rule\n');
+
+    // Once the project keeps scenes in `.sherlo`, the file the record laid stops hiding them.
+    fs.writeFileSync('.sherlo/.gitignore', '*\n');
+    fs.mkdirSync('.sherlo/scenes');
+    await command('view', {}, 0, () => {});
+    expect(fs.readFileSync('.sherlo/.gitignore', 'utf8')).toBe(
+      '*\n!.gitignore\n!data.json\n!/scenes/\n!/scenes/**\n'
+    );
 
     // A folder that cannot be written: the command ends as it would, with no record.
     outside.project({ '.sherlo': 'a file where the folder should be' });

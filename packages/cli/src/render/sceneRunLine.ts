@@ -11,12 +11,16 @@ import { neverSettledLines } from './sceneLeftLines';
 /** One scene's progress line: what the scene's own record says, nothing about the machine. */
 export type SceneRunLine = {
   sceneId: string;
+  /** The screen a web scene was drawn on, then what of its look is not the default one. */
+  drawing?: string[];
   /** The app's answer kind (`scene`, `never-settled`, `never-reached`, `crashed-at-boot`, ...). */
   ending: string;
   /** How long the ready view took to show, from the fresh boot; absent when it never did. */
   readyMs?: number;
   /** The views still changing, for a scene that never settled. */
   changing?: string[];
+  /** A web scene: its mocks fake no module, so the way to still a moving part is not told. */
+  web?: true;
   /** The ready view a scene never showed, for a scene that never got ready. */
   ready?: string;
   /** How many requests no mock answered, each named in the scene's record. */
@@ -56,8 +60,8 @@ export function renderSceneRunLine(line: SceneRunLine): string[] {
   const refused = line.refused > 0 ? ` · ${line.refused} refused` : '';
   const { sameCause } = line;
   return [
-    `${markOf(outcome)}  ${chalk.bold(line.sceneId)} ${words[outcome]}${chalk.dim(`${launch}${ready}${settled}${refused}`)}`,
-    ...(outcome === 'never-settled'
+    `${markOf(outcome)}  ${chalk.bold(line.sceneId)}${line.drawing ? ` (${line.drawing.join(', ')})` : ''} ${words[outcome]}${chalk.dim(`${launch}${ready}${settled}${refused}`)}`,
+    ...(outcome === 'never-settled' && !line.web
       ? [...neverSettledLines(line.refusedRequests, line.changing), '']
       : []),
     ...(sameCause

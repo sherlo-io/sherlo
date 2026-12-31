@@ -126,6 +126,10 @@ export const EAS_BUILD_ON_CANCEL_SCRIPT = 'eas-build-on-cancel';
 export const LOGIN_COMMAND = 'login';
 export const FINGERPRINT_COMMAND = 'fingerprint';
 export const VIEW_COMMAND = 'view';
+/** `sherlo review <test>` - an agent's review of a finished test's screens. */
+export const REVIEW_COMMAND = 'review';
+/** `sherlo answer <test>` - an agent's answer to a comment. Hidden from `--help`. */
+export const ANSWER_COMMAND = 'answer';
 /** The `project` resource group. It does nothing on its own - see the subcommands below. */
 export const PROJECT_COMMAND = 'project';
 /** `sherlo project create --name <name>` - the first management operation (see the note above). */
@@ -149,12 +153,10 @@ export const POSE_COMMAND = 'pose';
  * screen a live run printed. Hidden behind the same gate, for the same reason.
  */
 export const MASK_COMMAND = 'mask';
-/** `sherlo open --story <id>` - put the running app on one named story. A primary flow, so a verb. */
+/** `sherlo open` - the captures page, one scene live, or one story. A primary flow, so a verb. */
 export const OPEN_COMMAND = 'open';
 /** `sherlo capture --story <id>` - record one story the way a test run does, on the running app. */
 export const CAPTURE_COMMAND = 'capture';
-/** `sherlo preview` - open the review page over the captures kept on this computer. */
-export const PREVIEW_COMMAND = 'preview';
 /** `sherlo suggest` - rank what to test next, from code and git. */
 export const SUGGEST_COMMAND = 'suggest';
 /** `sherlo suggest --all` - list every item, not the top 10. */
@@ -273,8 +275,18 @@ export const PORT_OPTION = 'port';
  */
 export const TIMEOUT_OPTION = 'timeout';
 export const WAIT_TIMEOUT_OPTION = 'waitTimeout';
+/** `sherlo view --branch <name>` - the newest test on that branch. */
+export const BRANCH_OPTION = 'branch';
 /** `sherlo capture --json`, `sherlo view --json` - print the whole record as JSON instead of a screen. */
 export const JSON_OPTION = 'json';
+/** `sherlo review`: the decision (exactly one of the first three) and its comment. */
+export const APPROVE_OPTION = 'approve';
+export const APPROVE_ALL_OPTION = 'approveAll';
+export const REJECT_OPTION = 'reject';
+export const COMMENT_OPTION = 'comment';
+/** `sherlo answer`: the answer's words from a file, and whether it resolves the comment. */
+export const FILE_OPTION = 'file';
+export const RESOLVE_OPTION = 'resolve';
 /**
  * `sherlo capture --logs` - print Sherlo's log from the app after the story. The record already
  * carries them (see `--json`); this is the one flag that puts them on the screen too.
@@ -282,6 +294,14 @@ export const JSON_OPTION = 'json';
 export const LOGS_OPTION = 'logs';
 /** `sherlo capture --tree` - print the view tree on the screen; without it one line counts the views. */
 export const TREE_OPTION = 'tree';
+/** `sherlo capture --scene <id> --area <test id>` - on a web project, the text tree of one element. */
+export const AREA_OPTION = 'area';
+export function areaWithoutSceneRefusal(): string {
+  return `\`npx sherlo capture\` takes \`--${AREA_OPTION}\` only with \`--${SCENE_OPTION}\`.`;
+}
+export function areaOnPhoneRefusal(): string {
+  return `\`--${AREA_OPTION}\` does not apply to a run on a phone.`;
+}
 /** `sherlo capture --list` - print every story id of the running app, one per line, and take no picture. */
 export const LIST_OPTION = 'list';
 /** The refusal when `--list` is given with a story, a scene or `--all-scenes`: it only lists. */

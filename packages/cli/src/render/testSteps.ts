@@ -60,17 +60,34 @@ export function renderFailedTestStep(doing: string): string[] {
   return renderFailedStepLine(`${doing} failed`);
 }
 
+/** The name the web app shows for a device; undefined for one this CLI does not know. */
+export function deviceName(id: string): string | undefined {
+  return DEVICES[id as keyof typeof DEVICES]?.displayName;
+}
+
 /**
  * `on 2 devices (Pixel 7, iPhone 15)` - the devices a test runs on, by the names the web app
- * shows. A device this CLI does not know is left out of the names, never the count.
+ * shows. A device this CLI does not know is left out of the names, never the count. One device
+ * tested in several looks is told apart by what differs: `Desktop light, Desktop dark`.
  */
 function describeDevices(devices: Config['devices']): string {
   const count = devices.length === 1 ? '1 device' : `${devices.length} devices`;
-  const names = devices
-    .map(({ id }) => DEVICES[id as keyof typeof DEVICES]?.displayName)
-    .filter((name): name is string => Boolean(name));
+  const names = devices.flatMap((device) => {
+    const name = deviceName(device.id);
+    return name ? [[name, ...whatSetsItApart(device, devices)].join(' ')] : [];
+  });
 
   return names.length > 0 ? `on ${count} (${names.join(', ')})` : `on ${count}`;
+}
+
+/** The settings of `device` that differ among the entries with its id; none when it stands once. */
+function whatSetsItApart(device: Config['devices'][number], devices: Config['devices']): string[] {
+  const sameDevice = devices.filter(({ id }) => id === device.id);
+
+  return (['osVersion', 'theme', 'locale', 'fontScale'] as const)
+    .filter((setting) => sameDevice.some((other) => other[setting] !== device[setting]))
+    .map((setting) => device[setting])
+    .filter(Boolean);
 }
 
 /**
@@ -136,6 +153,7 @@ function reasonEveryStoryIsCaptured(capture: PlatformCapture[]): string | undefi
  * scenes in a full capture, `all 5 scenes` (none else) or `all 4 stories and 5 scenes`.
  */
 function describeCapturedStories({
+  platform,
   full,
   capturedStories,
   capturedScenes = 0,
@@ -146,7 +164,8 @@ function describeCapturedStories({
   // Uncounted is absent or null alike (see PlatformCapture.storiesInBundle).
   const stories = storiesInBundle ?? 0;
   const scenes = scenesInBundle ?? 0;
-  const holds = screenKindOf({ stories, scenes });
+  // A web app holds scenes only, also when the run checks none of them.
+  const holds = platform === 'web' ? 'scenes' : screenKindOf({ stories, scenes });
   if (full && holds === 'scenes') return `all ${countScenes(scenes)}`;
   if (full && holds === 'stories and scenes') {
     return `all ${countStories(stories)} and ${countScenes(scenes)}`;

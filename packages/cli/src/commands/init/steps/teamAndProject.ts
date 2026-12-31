@@ -52,7 +52,16 @@ type SettledProject = {
 
 async function teamAndProject(
   person: Person,
-  { teamFlag, projectFlag }: { teamFlag: string | undefined; projectFlag: string | undefined }
+  {
+    teamFlag,
+    projectFlag,
+    checkTeam,
+  }: {
+    teamFlag: string | undefined;
+    projectFlag: string | undefined;
+    /** Asked once the team is known, before a project is made; it throws to stop setup. */
+    checkTeam?: (teamId: string, personalToken: string) => Promise<void>;
+  }
 ): Promise<SettledProject> {
   // `--project` is how the web app's setup line connects init to a project made there; it wins over
   // a config's, which it then replaces. Either is looked up, never made again. A typed `--team` wins
@@ -61,12 +70,14 @@ async function teamAndProject(
   const existingProject = flagProject ?? (teamFlag ? undefined : await readProjectFromConfig());
   if (existingProject) {
     const login = await showProjectInConfig(existingProject, person);
+    await checkTeam?.(existingProject.teamId, login.token);
     return { ...settled(existingProject), personalToken: login.token };
   }
 
   // The first call of either path goes through `spendTheLogin`: a saved login the service refuses
   // is not a stop, setup logs in again and goes on with the new login.
   const { team, login } = await chooseTeam(person, teamFlag);
+  await checkTeam?.(team.id, login.token);
   const project = await createProject(team, login);
 
   return {

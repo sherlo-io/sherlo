@@ -10,21 +10,15 @@ import bundledScenes from '../bundledScenes';
 import { isBundlerAssetUrl } from '../bundlerOrigin';
 import { logTheLine } from '../connection';
 import { causeOfCrash, recordStoryError, threwOf } from '../storyErrors';
-import {
-  SherloStepError,
-  TAP_LOOKS_FOR_MS,
-  playSteps,
-  targetOf,
-  testIDsOnScreen,
-} from '../playSteps';
-import { nameOf } from '../visibleViews';
+import { FIND_TIMEOUT_MS, matchedBy, nameOf, targetOf } from '../builtIn/scenes';
+import type { PlayStep, Target } from '../builtIn/scenes';
+import { playOnThePhone, testIDsOnScreen } from '../playSteps';
 import { reachedRoute } from '../reachedScreen';
 import { loggedErrors } from '../loggedErrors';
 import { logUnusedFakes, rulesInstalledProof, rulesNeverMatched } from '../mocking';
 import { neverSettledOf } from '../neverSettled';
 import { monotonicNow } from '../settleClock';
-import type { PlayStep } from '../scenes';
-import { awaitReady, readyRuleOf, readyShowsNow, sceneOf } from '../storyReady';
+import { awaitReady, readyRuleOf, sceneOf } from '../storyReady';
 import type {
   ScenePlayMissing,
   ScenePlayOutcome,
@@ -92,58 +86,46 @@ function recordedSteps(steps: PlayStep[]): ScenePlayStep[] {
   return recorded;
 }
 
-/** A target as the record names it: the string itself, else its testID, text or label. */
-function recordedName(target: Parameters<typeof targetOf>[0]): string {
-  return typeof target === 'string' ? target : (target.testID ?? target.text ?? target.label ?? '');
+/** A target as the record names it: the name it is found by. */
+function recordedName(target: Target): string {
+  return matchedBy(targetOf(target))?.name ?? '';
 }
 
 /** Play the scene's steps; a tap whose view never showed is the outcome, any other failure the scene's error. */
 async function playTheSteps(sceneId: string): Promise<ScenePlayOutcome> {
   const steps = sceneOf(sceneId)?.play ?? [];
   playUnfinished.add(sceneId);
-  let readyTooEarly: { atStep: number; of: number } | undefined;
-  const rule = readyRuleOf(sceneId);
   try {
-    await playSteps(sceneId, async (atStep, of) => {
-      if (readyTooEarly || !rule) return;
-      if (await readyShowsNow(rule)) readyTooEarly = { atStep, of };
-    });
-    playUnfinished.delete(sceneId);
-    return readyTooEarly
-      ? { played: recordedSteps(steps), readyTooEarly }
-      : { played: recordedSteps(steps) };
-  } catch (error) {
-    const playedCount = error instanceof SherloStepError ? error.played.length : 0;
+    const result = await playOnThePhone(sceneId);
+    const { ending, played: playedCount, stopped, readyTooEarly, failed } = result;
     const played = recordedSteps(steps.slice(0, playedCount));
-    const [failed] = recordedSteps(steps.slice(playedCount, playedCount + 1));
-    if (
-      error instanceof SherloStepError &&
-      error.viewNeverShowed &&
-      failed &&
-      ('tap' in failed || 'longPress' in failed || 'type' in failed || 'swipe' in failed)
-    ) {
-      // The first tap found nothing: the ready wait decides what that means. If the ready view
-      // never shows either, the app never got to the screen the scene meant (a sign-in, say) and
-      // the scene ends as never-reached, the ready wait's answer kept for the core's own ask. If
-      // the view shows, the tap is what failed, and nothing is captured.
-      if (playedCount === 0) {
-        const ended = await waitOnReadyRule(sceneId);
-        if (ended.outcome === 'timed-out') {
-          readyEndedDuringPlay.set(sceneId, ended);
-          return { played };
-        }
-      }
-      const onRoute =
-        error.route.length > 0 ? error.route.join(' > ') : 'a route it could not read';
-      logTheLine(`scene ${sceneId} ${error.step} found no view, on ${onRoute}`);
-      return {
-        played,
-        missing: missedStep(steps[playedCount]),
-        limitMs: TAP_LOOKS_FOR_MS,
-      };
+    if (!failed) {
+      playUnfinished.delete(sceneId);
+      return readyTooEarly ? { played, readyTooEarly } : { played };
     }
+    if (!stopped?.viewNeverShowed) {
+      // An error the app threw is the scene's already, with its own name and component stack.
+      if (ending !== 'page-failed') keepAsTheScenesError(sceneId, failed);
+      return { played };
+    }
+    // The first tap found nothing: the ready wait decides what that means. If the ready view
+    // never shows either, the app never got to the screen the scene meant (a sign-in, say) and
+    // the scene ends as never-reached, the ready wait's answer kept for the core's own ask. If
+    // the view shows, the tap is what failed, and nothing is captured.
+    if (playedCount === 0) {
+      const ended = await waitOnReadyRule(sceneId);
+      if (ended.outcome === 'timed-out') {
+        readyEndedDuringPlay.set(sceneId, ended);
+        return { played };
+      }
+    }
+    const onRoute =
+      failed.route.length > 0 ? failed.route.join(' > ') : 'a route it could not read';
+    logTheLine(`scene ${sceneId} ${failed.step} found no view, on ${onRoute}`);
+    return { played, missing: missedStep(steps[playedCount]), limitMs: FIND_TIMEOUT_MS };
+  } catch (error) {
     keepAsTheScenesError(sceneId, error);
-    return { played };
+    return { played: [] };
   }
 }
 
@@ -155,7 +137,7 @@ const readyEndedDuringPlay = new Map<string, SceneReadyOutcome>();
 
 /** A missed tap, long-press, typing or swipe as the CLI names it: a testID bare, a text or label as `text "Row"` (./playSteps). */
 function missedStep(step: PlayStep | undefined): ScenePlayMissing {
-  const named = (target: Parameters<typeof targetOf>[0]) => {
+  const named = (target: Target) => {
     const resolved = targetOf(target);
     return resolved.testID ?? nameOf(resolved);
   };

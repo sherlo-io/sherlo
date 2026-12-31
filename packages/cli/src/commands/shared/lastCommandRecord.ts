@@ -2,14 +2,15 @@
  * THE RECORD EVERY COMMAND KEEPS OF HOW IT ENDED, WHICH `sherlo feedback` ATTACHES.
  *
  * `<project>/.sherlo/last-command.json` holds the last command's name, its flags with tokens
- * hidden, its exit code and, when it failed, the last lines it printed with tokens blanked. Each command overwrites the last. A record that cannot be written or
- * read is left out, and never changes how a command ends.
+ * and the person's words hidden, its exit code and, when it failed, the last lines it printed with
+ * tokens blanked. Each command overwrites the last. A record that cannot be written or read is left
+ * out, and never changes how a command ends.
  */
 import fs from 'fs';
 import path from 'path';
-import { SHERLO_TEMP_DIRECTORY } from '../../constants';
-import { INTRO_HEADER, INTRO_TAGLINE } from '../../render';
-import { projectFiles } from '../../seams';
+import { COMMENT_OPTION, MESSAGE_OPTION, SHERLO_TEMP_DIRECTORY } from '../../constants';
+import { INTRO_HEADER, INTRO_TAGLINE, WEB_INTRO_TAGLINE } from '../../render';
+import { HIDDEN_FOLDER_GITIGNORE, makeProjectSherloFolder, projectFiles } from '../../seams';
 import type { FeedbackContext } from '../../types';
 import { blankSecrets, stripAnsi } from '../../helpers';
 
@@ -24,11 +25,19 @@ type CommandRecord = {
   errorLines: string[];
 };
 
-/** EVERY option whose name ends in `token` is hidden, not just `--token`: the next credential flag is covered on the day it is added. */
-export function hideTokens(options: unknown): { [name: string]: unknown } {
+/** The options that take a person's own words, on any command. */
+const WORDS_OPTIONS = [MESSAGE_OPTION, COMMENT_OPTION];
+
+/**
+ * The options as they may be recorded and reported: a hidden one says only that it was given.
+ * EVERY option whose name ends in `token` is hidden, not just `--token`: the next credential flag is covered on the day it is added.
+ */
+export function hidePrivateOptions(options: unknown): { [name: string]: unknown } {
+  const isPrivate = (name: string) => /token$/i.test(name) || WORDS_OPTIONS.includes(name);
+
   return Object.fromEntries(
     Object.entries(options ?? {}).map(([name, value]) =>
-      /token$/i.test(name) && value ? [name, HIDDEN] : [name, value]
+      isPrivate(name) && value ? [name, HIDDEN] : [name, value]
     )
   );
 }
@@ -37,7 +46,9 @@ let lastPrintedLines: string[] = [];
 let isInFooter = false;
 
 const BANNER_LINES = new Set(
-  [...INTRO_HEADER.split('\n'), INTRO_TAGLINE].map((line) => line.trim()).filter(Boolean)
+  [...INTRO_HEADER.split('\n'), INTRO_TAGLINE, WEB_INTRO_TAGLINE]
+    .map((line) => line.trim())
+    .filter(Boolean)
 );
 const FOOTER_START = /^(─{10}|AI agents:)/;
 
@@ -66,7 +77,7 @@ function keepLastPrintedLines() {
 
 /** Starts the record, written when this process ends - by a return, by an error or by any `process.exit` in the command. */
 export function recordLastCommand(command: string, options: unknown) {
-  const flags = hideTokens(options);
+  const flags = hidePrivateOptions(options);
   // Fixed now, while this command's project is the one in force: the process ends later.
   const file = recordPath();
   lastPrintedLines = [];
@@ -103,14 +114,11 @@ function recordPath(): string {
 
 function writeRecord(file: string, record: CommandRecord) {
   try {
-    const folder = path.dirname(file);
+    const projectRoot = path.dirname(path.dirname(file));
     // A project folder gone by the time the process ends (a posed run's, removed after it) gets no record.
-    if (!fs.existsSync(path.dirname(folder))) return;
-    fs.mkdirSync(folder, { recursive: true });
-
+    if (!fs.existsSync(projectRoot)) return;
     // So the record never marks the next run's `git status` dirty.
-    const gitignore = path.join(folder, '.gitignore');
-    if (!fs.existsSync(gitignore)) fs.writeFileSync(gitignore, '*\n');
+    makeProjectSherloFolder(projectRoot, HIDDEN_FOLDER_GITIGNORE);
 
     fs.writeFileSync(file, JSON.stringify(record, null, 2));
   } catch {

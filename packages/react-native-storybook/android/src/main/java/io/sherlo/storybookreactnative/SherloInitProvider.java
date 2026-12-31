@@ -18,6 +18,8 @@ import com.facebook.react.bridge.JSExceptionHandler;
 import com.facebook.react.bridge.ReactMarker;
 import com.facebook.react.bridge.ReactMarkerConstants;
 
+import io.sherlo.mocking.SherloRequestAnswers;
+
 import java.io.IOException;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -72,12 +74,22 @@ public class SherloInitProvider extends ContentProvider {
             installJsExceptionHandler();
             installJsBundleEvalHook();
             // Before Application.onCreate, so before any client is made.
-            if (ctx != null) SherloRequestAnswers.installWhereARunCanFollow(ctx, null);
+            if (ctx != null) {
+                SherloRequestAnswers.setHost(new SherloAnswersHost());
+                installAnswersWhereARunCanFollow(ctx, null);
+            }
         } catch (Throwable t) {
             // Never let a provider crash take down app startup for every SDK user.
             Log.e(TAG, "SherloInitProvider.onCreate failed", t);
         }
         return true;
+    }
+
+    /** Puts the request answering on React Native's clients, in a debug build or where a run can follow. */
+    private static void installAnswersWhereARunCanFollow(Context ctx, String addressHandedAtLaunch) {
+        boolean defaultMode = SherloModuleCore.MODE_DEFAULT.equals(SherloModuleCore.getCurrentMode());
+        SherloRequestAnswers.installWhereARunCanFollow(
+                ctx, SherloRunGate.runCanFollow(defaultMode, addressHandedAtLaunch));
     }
 
     /**
@@ -120,7 +132,7 @@ public class SherloInitProvider extends ContentProvider {
                     SherloModuleCore.setDiscover(
                             intent != null && intent.getBooleanExtra(DISCOVER_EXTRA, false));
                     SherloModuleCore.startFromAddressHandedAtLaunch(address, captureId);
-                    SherloRequestAnswers.installWhereARunCanFollow(ctx, address);
+                    installAnswersWhereARunCanFollow(ctx, address);
                     if (SherloModuleCore.MODE_TESTING.equals(SherloModuleCore.getCurrentMode())) {
                         startTestingWatch(ctx);
                     } else if (intent != null && intent.hasExtra(CAPTURE_EXTRA)) {

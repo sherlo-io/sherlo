@@ -3,8 +3,7 @@
  *
  * WHERE THE CODE LIVES DECIDES, NOT WHICH CI RUNS: it is written whenever any remote is on GitHub,
  * whenever there is no remote yet (most new apps end up there; a CI file of another host proves
- * nothing about where the code will live), and whenever a remote's host cannot be told. It ends
- * green until GitHub is connected, and the web app's Connect GitHub needs it. It is skipped only
+ * nothing about where the code will live), and whenever a remote's host cannot be told. It is skipped only
  * when every remote is known to live elsewhere, where GitHub never runs it. A workflow already in
  * place is left as it is.
  *
@@ -155,8 +154,20 @@ function sherloStepFolders(text: string): string[] {
   return folders;
 }
 
+/** The package manager as the workflow knows it, for the project whose lock file is in `folder`. */
+export async function workflowPackageManager(folder: string) {
+  // The agent, not the name: Yarn 1 and Yarn 2+ install with different words.
+  const agent = await detectPackageManager(folder);
+  // A DENO APP GETS NPM'S WORKFLOW: setup writes no workflow of Deno's own, and the one it writes
+  // installs the app's packages with npm.
+  return agent === 'pnpm@6' ? 'pnpm' : agent === 'deno' ? 'npm' : agent;
+}
+
 /** Answers whether the project has Sherlo's workflow now, which the next steps name. */
-async function githubWorkflow(place: GithubWorkflowPlace): Promise<{ hasWorkflow: boolean }> {
+async function githubWorkflow(
+  place: GithubWorkflowPlace,
+  web?: { buildSite: boolean }
+): Promise<{ hasWorkflow: boolean }> {
   if (place === null) {
     printWhyNoWorkflow();
     return { hasWorkflow: false };
@@ -191,11 +202,10 @@ async function githubWorkflow(place: GithubWorkflowPlace): Promise<{ hasWorkflow
     return { hasWorkflow: false };
   }
 
-  // The agent, not the name: Yarn 1 and Yarn 2+ install with different words.
-  const agent = await detectPackageManager(workspaceRoot);
-  // A DENO APP GETS NPM'S WORKFLOW: setup writes no workflow of Deno's own, and the one it writes
-  // installs the app's packages with npm.
-  const packageManager = agent === 'pnpm@6' ? 'pnpm' : agent === 'deno' ? 'npm' : agent;
+  const packageManager = await workflowPackageManager(workspaceRoot);
+  const defaultBranch = findGitRoot(repositoryRoot)
+    ? await workstation().readDefaultBranch(repositoryRoot)
+    : undefined;
 
   // The package manager's version comes from package.json's `packageManager` field, which the
   // workflow's own steps read. Only a pnpm app without that field has the developer's own version
@@ -210,11 +220,13 @@ async function githubWorkflow(place: GithubWorkflowPlace): Promise<{ hasWorkflow
     fs.writeFileSync(
       workflowFile,
       renderSherloWorkflow({
+        defaultBranch,
         packageManager,
         pinnedVersion: pnpmVersion ?? undefined,
         installFolder: path.relative(repositoryRoot, workspaceRoot),
         appFolder,
         node: readNodeSetup({ appRoot: projectRoot, workspaceRoot, repositoryRoot }),
+        web,
       })
     );
   } catch (error) {

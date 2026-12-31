@@ -74,16 +74,16 @@ async function watch({
 
 describe('a screen that sits still', () => {
   it('a screen is still only after matching frames', async () => {
-    shows(dumpOf(text('Login')));
-    expect(await watch()).toMatchObject({ afterMs: 10_000, look: { words: ['Login'] } });
-
-    // One that changes starts its wait again from the change.
+    // One that changes starts its wait again from the change, and a look that fails is tried again.
     shows(dumpOf(text('Splash')));
     const changed = await watch({
-      eachSecond: (second) => second === 2 && shows(dumpOf(text('Login'))),
+      eachSecond: (second) => {
+        if (second === 2) shows('ERROR: could not get idle state.');
+        if (second === 3) shows(dumpOf(text('Login')));
+      },
     });
-    // One second of the first screen, then ten of the second.
-    expect(changed?.afterMs).toBe(11_000);
+    // One second of the first screen, one of the failed look, then ten of the second screen.
+    expect(changed?.afterMs).toBe(12_000);
     expect(changed?.look.words).toEqual(['Login']);
 
     // One that never stops changing is never still.
@@ -98,16 +98,6 @@ describe('a screen that sits still', () => {
     shows(dumpOf(text('Loading'), spinner));
 
     expect((await watch())?.afterMs).toBe(20_000);
-  });
-
-  it('a look that fails is tried again', async () => {
-    shows('ERROR: could not get idle state.');
-
-    const still = await watch({
-      eachSecond: (second) => second === 3 && shows(dumpOf(text('Login'))),
-    });
-
-    expect(still?.look.words).toEqual(['Login']);
   });
 
   it('the wait starts only once the app has loaded its code', async () => {

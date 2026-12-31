@@ -18,6 +18,7 @@ import {
   writtenStartWrapper,
 } from '../../__tests__/sherlosStartWrapper';
 import type { StoryFileOfTheStorybook } from '../../__tests__/mocking/storybookHolding';
+import { storyRunsOf } from '../../__tests__/mocking/storyRuns';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -28,8 +29,10 @@ vi.mock('@storybook/react-native-theming', () => ({ theme: {}, darkTheme: {} }))
 async function appStarting(mode: 'testing' | 'storybook') {
   __setPhone({ constants: { mode } });
   vi.resetModules();
+  const mocking = await import('../../mocking');
   return {
-    ...(await import('../../mocking')),
+    ...mocking,
+    ...storyRunsOf(mocking),
     ...(await import('../../storyMocks')),
     ...(await import('../../storybook')),
     ...(await import('../../componentNames')),
@@ -102,7 +105,7 @@ it('a story is held until its mocks are on, then renders', async () => {
   // run and with a mock declared by an import that finishes only later.
   for (const mode of ['storybook', 'testing'] as const) {
     const app = await appStarting(mode);
-    const mockable = app.createMockable('pkg/late', { label: 'real' });
+    const mockable = app.standIn('pkg/late', { label: 'real' });
     const late = lateImport();
     const { file } = storyFile('Mocking/Late', {
       Default: [app.mock(late.importIt, { label: 'mocked' })],
@@ -126,7 +129,7 @@ it('a story is held until its mocks are on, then renders', async () => {
 
   // The person picks another story: it is held until its own mocks are in, then mounts again.
   const app = await appStarting('storybook');
-  const mockable = app.createMockable('pkg/changing', { label: 'real' });
+  const mockable = app.standIn('pkg/changing', { label: 'real' });
   const second = lateImport();
   const { file } = storyFile('Mocking/Changing', {
     First: { 'pkg/changing': { label: 'first' } },
@@ -147,7 +150,7 @@ it('a story is held until its mocks are on, then renders', async () => {
   // After a hot update: the project's Storybook, started and then updated through Sherlo's own
   // start wrapper, keeps the annotations it was last handed, which are all it renders a story with.
   const updated = await appStarting('storybook');
-  const edited = updated.createMockable('pkg/edited', { label: 'real' });
+  const edited = updated.standIn('pkg/edited', { label: 'real' });
   const editedFile = (label: string) => ({
     default: { title: 'Mocking/Edited' },
     Default: { parameters: { sherlo: { mocks: { 'pkg/edited': { label } } } } },
@@ -209,8 +212,8 @@ it('a story is held until its mocks are on, then renders', async () => {
 
 it('project mocks are on at the first pass, and story mocks win over them', async () => {
   const app = await appStarting('testing');
-  const config = app.createMockable('pkg/config', { flag: 'real' });
-  const label = app.createMockable('pkg/switch', { label: 'real' });
+  const config = app.standIn('pkg/config', { flag: 'real' });
+  const label = app.standIn('pkg/switch', { label: 'real' });
   const { file, idOf } = storyFile('Mocking/Config', {
     Own: { 'pkg/switch': { label: 'story' } },
     Plain: null,
@@ -235,7 +238,7 @@ it('project mocks are on at the first pass, and story mocks win over them', asyn
   // What Storybook's generated requires file hands start(), the project's preview as an ES module:
   // read in the same turn start() runs, before any story renders.
   const started = await appStarting('testing');
-  const flag = started.createMockable('pkg/config', { flag: 'real' });
+  const flag = started.standIn('pkg/config', { flag: 'real' });
   started.recordWhatStartWasHanded(
     {
       storyEntries: [
@@ -266,7 +269,7 @@ it('project mocks are on at the first pass, and story mocks win over them', asyn
 
 it('a slow mock import of a story already left does not overwrite the one on screen', async () => {
   const app = await appStarting('testing');
-  const mockable = app.createMockable('pkg/stale', { v: 'real' });
+  const mockable = app.standIn('pkg/stale', { v: 'real' });
   const slow = lateImport();
   const { file, idOf } = storyFile('Mocking/Stale', {
     A: [app.mock(slow.importIt, { v: 'A' })],
@@ -284,9 +287,66 @@ it('a slow mock import of a story already left does not overwrite the one on scr
   expect(mockable.v).toBe('B');
 });
 
+it('a story with nothing to wait for gets null and renders at once', async () => {
+  for (const mode of ['storybook', 'testing'] as const) {
+    const app = await appStarting(mode);
+    const mockable = app.standIn('pkg/ready', { label: 'real' });
+    const { file, idOf } = storyFile('Mocking/Ready', {
+      Mocked: { 'pkg/ready': { label: 'mocked' } },
+      Plain: null,
+    });
+    app.startStorybookHolding([file]);
+
+    for (const [exportName, label] of [
+      ['Mocked', 'mocked'],
+      ['Plain', 'real'],
+    ]) {
+      expect(app.activateMocksForStory(idOf(exportName)), `${mode} ${exportName}`).toBeNull();
+      expect(mockable.label).toBe(label);
+
+      const labelsRendered: string[] = [];
+      const story = app.storyAsStorybookComposesIt(
+        'Mocking/Ready',
+        exportName,
+        mockable,
+        labelsRendered
+      );
+      await mount(story());
+      expect(labelsRendered, `${mode} ${exportName}`).toEqual([label]);
+    }
+    app.clearMocks();
+  }
+});
+
+it('an overtaken install does not let its story render', async () => {
+  const app = await appStarting('testing');
+  const mockable = app.standIn('pkg/overtaken', { label: 'real' });
+  const first = lateImport();
+  const second = lateImport();
+  const { file, idOf } = storyFile('Mocking/Overtaken', {
+    First: [app.mock(first.importIt, { label: 'first' })],
+    Second: [app.mock(second.importIt, { label: 'second' })],
+  });
+  app.startStorybookHolding([file]);
+  const labelsRendered: string[] = [];
+  const open = (exportName: string) =>
+    app.storyAsStorybookComposesIt('Mocking/Overtaken', exportName, mockable, labelsRendered)();
+
+  const screen = await mount(open('First'));
+  // The capture turns the next story's mocks on while Storybook still shows the first story.
+  app.activateMocksForStory(idOf('Second'));
+  await act(async () => first.finish(mockable));
+  expect(labelsRendered).toEqual([]);
+
+  await act(async () => screen.update(inTheApp(open('Second'))));
+  expect(labelsRendered).toEqual([]);
+  await act(async () => second.finish(mockable));
+  expect(labelsRendered).toEqual(['second']);
+});
+
 it('a story installed twice with lazy bundles has its mock on at the first call', async () => {
   const app = await appStarting('testing');
-  const storage = app.createMockable('fake-storage', {
+  const storage = app.standIn('fake-storage', {
     default: { getItem: async (_key: string): Promise<string | null> => null },
   });
   // On a dev server every import() of a stand-in fetches its own lazy bundle. Each fetch here is
@@ -318,7 +378,7 @@ it('a story installed twice with lazy bundles has its mock on at the first call'
 
 it('an import that hands the module back as its default export is mocked all the same', async () => {
   const app = await appStarting('testing');
-  const shim = app.createMockable('pkg/interop', { whoAmI: () => 'real' });
+  const shim = app.standIn('pkg/interop', { whoAmI: () => 'real' });
   // What `import()` of a CommonJS module yields under Babel: a namespace keeping it as `default`.
   // Its type also names the module's own export, which a story's fake is written against.
   const namespace: { default: typeof shim; whoAmI?: () => string } = { default: shim };
@@ -401,7 +461,7 @@ it('a fake or a start state naming what the module lacks fails the type check', 
 it("a held story's capture names the app's components, not the holder", async () => {
   const app = await appStarting('testing');
   const late = lateImport();
-  const mockable = app.createMockable('pkg/names', { label: 'real' });
+  const mockable = app.standIn('pkg/names', { label: 'real' });
   const { file } = storyFile('Mocking/Names', {
     Default: [app.mock(late.importIt, { label: 'mocked' })],
   });
@@ -435,9 +495,7 @@ it("a held story's capture names the app's components, not the holder", async ()
 
 it('a story whose file is missing gets project mocks only, and an unlisted one none', async () => {
   const app = await appStarting('testing');
-  const [a, b, c] = ['a', 'b', 'c'].map((name) =>
-    app.createMockable(`pkg/${name}`, { value: 'real' })
-  );
+  const [a, b, c] = ['a', 'b', 'c'].map((name) => app.standIn(`pkg/${name}`, { value: 'real' }));
   const values = () => [a.value, b.value, c.value];
   const mocks = (name: string, value: string) => ({
     parameters: { sherlo: { mocks: { [`pkg/${name}`]: { value } } } },

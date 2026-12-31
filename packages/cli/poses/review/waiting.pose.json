@@ -1,0 +1,57 @@
+{
+  "pose": 1,
+  "argv": ["review", "7"],
+  "files": {
+    "sherlo.config.json": { "projectId": "tm000001/7" }
+  },
+  "env": { "SKIP_INTRO": "true", "SHERLO_API_URL": "https://api.sherlo.io/graphql" },
+  "git": "none",
+  "bundles": {},
+  "api": [
+    {
+      "call": "getBuildStatus",
+      "with": { "buildIndex": 7 },
+      "answer": {
+        "runStatus": "finished",
+        "stories": [{ "name": "Button - Primary", "status": "unreviewed", "baseline": null }]
+      }
+    },
+    {
+      "call": "getScreensToReview",
+      "with": { "buildIndex": 7, "storyNames": ["Button - Primary"] },
+      "answer": {
+        "stories": [
+          {
+            "viewId": "view-1",
+            "name": "Button - Primary",
+            "pictures": [
+              {
+                "targetId": "target-1",
+                "status": "unreviewed",
+                "isWaiting": true,
+                "isInherited": false,
+                "device": {
+                  "id": "pixel.7",
+                  "osVersion": "13",
+                  "osTheme": "light",
+                  "osLocale": "en_US",
+                  "osFontScale": "M"
+                },
+                "snapshotUrl": "https://pictures.sherlo.io/new.png",
+                "baselineUrl": "https://pictures.sherlo.io/saved.png",
+                "comparisonUrl": "https://pictures.sherlo.io/compared.png"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "masks": {},
+  "logins": {
+    "https://api.sherlo.io/graphql": {
+      "email": "anna@example.com",
+      "token": "sht_poselogintoken00000000000000000"
+    }
+  }
+}

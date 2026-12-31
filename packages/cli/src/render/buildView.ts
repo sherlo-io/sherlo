@@ -19,6 +19,7 @@ import {
   renderVerdictPassed,
   renderVerdictReviewRequired,
 } from './verdictCloser';
+import type { BuildStatusPlatform } from '../types';
 import type { ScreenKind } from './testSteps';
 
 /* ========================================================================== */
@@ -54,6 +55,17 @@ export function runStatusWord(runStatus: string): string {
  */
 export function renderBuildViewHeader(buildIndex: number, runStatus: string): string {
   return `${chalk.green(`Test ${buildIndex}`)} · ${runStatusWord(runStatus)}`;
+}
+
+/** Which test a `view` given no number picked. */
+export function renderBuildViewNewest(
+  buildIndex: number,
+  branch: string | null,
+  askedByBranch: boolean
+): string {
+  if (askedByBranch) return `Newest test on branch ${branch}: Test ${buildIndex}`;
+  const onBranch = branch ? `, on branch ${branch}` : '';
+  return `Newest test of the project: Test ${buildIndex}${onBranch}`;
 }
 
 /** `0 approved · 0 reported · 3 unreviewed · 41 no changes` - the four review counts, in one dim line. */
@@ -130,6 +142,8 @@ export type ViewStory = {
    * when nobody commented; absent when the review was not read.
    */
   comments?: ReviewComment[];
+  /** Names the story to `sherlo answer`; there when a comment of the story can be answered. */
+  viewId?: string;
   /** The story's pictures per device, only on a story that was rejected or commented on. */
   pictures?: ReviewPicture[];
 };
@@ -145,6 +159,11 @@ export type ViewStory = {
 export type ViewJson = {
   runStatus: string;
   buildIndex: number;
+  /**
+   * Present when no number was given and the newest test was picked: its branch (`null` when the
+   * service did not say) and its link.
+   */
+  newest?: { branch: string | null; url: string };
   /** The build's frozen git identity. `dirty`: the push sent uncommitted changes. */
   commit?: { sha: string; branch: string; dirty?: boolean | null };
   /** `true`: the build shows only what its own branch changed against the main line. */
@@ -172,11 +191,12 @@ export type ViewJson = {
    * from (`appBuild`), the capture plan (`capture`, read off the stored decision, so a canceled
    * build still has it) and `storiesInBundle`. See ../types' BuildStatusPlatform.
    * With the list of stories (commands/view/readStoriesDiffScope) beside them: one record per story,
-   * `diffScopeStories`, or why the list is not whole or not available.
+   * `diffScopeStories`, or why the list is not whole or not available. `web` has no such list.
    */
   platforms?: {
-    android?: NonNullable<BuildStatus['platforms']>['android'] & StoriesOfDiffScopeOfPlatform;
-    ios?: NonNullable<BuildStatus['platforms']>['ios'] & StoriesOfDiffScopeOfPlatform;
+    android?: BuildStatusPlatform & StoriesOfDiffScopeOfPlatform;
+    ios?: BuildStatusPlatform & StoriesOfDiffScopeOfPlatform;
+    web?: BuildStatusPlatform;
   } | null;
   /**
    * Present when the review could not be read: the cause as a short code (`authRefused`,
@@ -212,7 +232,7 @@ export function renderViewJson(json: ViewJson): string {
  * ViewStory.baseline), and printing blank there would read as an
  * omission rather than the answer.
  */
-export function renderStoriesTable(stories: ViewStory[]): string[] {
+export function renderStoriesTable(stories: ViewStory[], holds: ScreenKind = 'stories'): string[] {
   if (stories.length === 0) return [];
 
   const rows = stories.map((story) => ({
@@ -225,7 +245,9 @@ export function renderStoriesTable(stories: ViewStory[]): string[] {
   const statusWidth = Math.max(...rows.map((row) => row.status.length)) + 2;
 
   return [
-    'STORY'.padEnd(nameWidth) + 'STATUS'.padEnd(statusWidth) + 'BASELINE',
+    (holds === 'scenes' ? 'SCENE' : 'STORY').padEnd(nameWidth) +
+      'STATUS'.padEnd(statusWidth) +
+      'BASELINE',
     ...rows.map(
       (row) => row.name.padEnd(nameWidth) + row.status.padEnd(statusWidth) + row.baseline
     ),

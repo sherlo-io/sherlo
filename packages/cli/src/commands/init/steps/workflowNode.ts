@@ -1,7 +1,7 @@
 /**
  * THE NODE THE WORKFLOW RUNS IS THE ONE THE APP NAMES, never one setup picks. In the order asked:
  * a pin file (`.nvmrc` or `.node-version`) in the app's folder, the workspace's root or the
- * repository's root, which setup-node reads itself; else the major Volta pins or `devEngines` asks
+ * repository's root, which setup-node reads itself; else the version Volta pins or `devEngines` asks
  * for in a package.json; else the newest long-term-support major that `engines.node` allows; else
  * nothing, and the workflow keeps its own default.
  */
@@ -33,11 +33,12 @@ export function readNodeSetup(place: AppPlace): NodeSetup | undefined {
 
   const packageJsons = folders.map((folder) => readProjectJson(folder, 'package.json'));
   for (const packageJson of packageJsons) {
-    const major = majorOf(packageJson?.volta?.node) ?? majorOf(devEnginesNode(packageJson));
-    if (major !== undefined) return { version: major };
+    const version = versionOf(packageJson?.volta?.node) ?? versionOf(devEnginesNode(packageJson));
+    if (version !== undefined) return { version };
   }
   for (const packageJson of packageJsons) {
     const range = packageJson?.engines?.node;
+    if (typeof range === 'string' && /^v?\d+\.\d+\.\d+$/.test(range)) return { version: range };
     const major =
       typeof range === 'string' ? LTS_MAJORS.find((lts) => majorIsInRange(lts, range)) : undefined;
     if (major !== undefined) return { version: major };
@@ -52,8 +53,9 @@ function devEnginesNode(packageJson: any): unknown {
   return runtimes.find((entry) => entry?.name === 'node')?.version;
 }
 
-/** The major of a version a person wrote (`20.11.0`, `^20`, `>=20.1`), undefined for anything else. */
-function majorOf(version: unknown): number | undefined {
+/** Keep exact pins, otherwise use the major of a version a person wrote (`20.11.0`, `^20`, `>=20.1`), undefined for anything else. */
+function versionOf(version: unknown): number | string | undefined {
+  if (typeof version === 'string' && /^v?\d+\.\d+\.\d+$/.test(version)) return version;
   const major = typeof version === 'string' ? /\d+/.exec(version)?.[0] : undefined;
   return major === undefined ? undefined : Number(major);
 }

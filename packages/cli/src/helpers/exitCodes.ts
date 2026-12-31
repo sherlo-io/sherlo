@@ -56,6 +56,8 @@ export const EXIT_ERROR = 2;
 export const EXIT_TIMEOUT = 3;
 /** The build finished with unreviewed changes and nothing reported: a human only has to look. */
 export const EXIT_REVIEW = 4;
+/** 128 + SIGHUP(1): the terminal the command ran in was closed. */
+export const EXIT_SIGHUP = 129;
 export const EXIT_SIGINT = 130;
 /** 128 + SIGTERM(15): the process was told to terminate. */
 export const EXIT_SIGTERM = 143;

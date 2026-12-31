@@ -15,10 +15,16 @@ export {
   type WhyANewAppBuild,
 } from './appBuild';
 export { runStatusWord, type ViewJson } from './buildView';
+export {
+  quotedNames,
+  renderLoginOnlyTakesNoToken,
+  type ReviewRecord,
+  type ReviewWaitingRecord,
+} from './review';
 export * from './bundleBuildFailure';
 export { renderAllScenesSummary } from './capturedAllScenes';
 export {
-  renderPreview,
+  renderCapturesPage,
   renderReportBrowserNotOpened,
   renderReportPageMissing,
 } from './capturedReport';
@@ -58,7 +64,6 @@ export {
   renderFailedInitStepLine,
   renderInitStepLine,
   renderNoGithubWorkflowLine,
-  renderNothingToSetUp,
   renderPnpmSettingsLine,
   renderRunningInstallStep,
   renderSavedLoginRejected,
@@ -81,8 +86,9 @@ export * from './initWorkflow';
 export * from './installOutput';
 export * from './lineAfterScene';
 export { renderLoginLink, renderLoginWaitingSpinner } from './login';
-export type { NoAppEnding, PortTheAppAsks } from './noAppLines';
-export type { OpenedScene } from './openedScene';
+export { type NoAppEnding, noAppLines, type PortTheAppAsks } from './noAppLines';
+export { type OpenedScene, renderOpenedScene, type WebSceneNews } from './openedScene';
+export { phoneNotAppliedLines, SET_BY_HAND_WHILE_OPEN } from './phoneNotAppliedLines';
 export type { OpenedStory } from './openedStory';
 export { type ProjectCreated, renderProjectCreated } from './projectCreated';
 export type { ProjectList } from './projectList';
@@ -108,6 +114,7 @@ export * from './stepInProgress';
 export type { TeamCreated } from './teamCreated';
 export type { TeamFeatureFlags, TeamList } from './teamList';
 export {
+  deviceName,
   type PlatformCapture,
   projectPageUrl,
   renderHelpBlock,

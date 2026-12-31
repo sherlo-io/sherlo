@@ -16,6 +16,7 @@ import { writeFiles, type ProjectFiles } from '../../../../__tests__/outsideWorl
 import type { BuildSettings } from '../../../../helpers';
 import { type BaseFingerprints, installedVersionOf } from '../../../../helpers/fingerprint';
 import { schemeXmlWith } from '../../../../seams/__tests__/xcodeSchemeFixture';
+import { makeProjectSherloFolder } from '../../../../seams/projectSherloFolder';
 import { buildApps, changesSinceStoredBuild, type PlatformToBuild } from '..';
 
 let world: OutsideWorld;
@@ -535,14 +536,37 @@ describe('the native changes since the last build are named', () => {
   });
 });
 
-it('the CLI writes its ignore file once', async () => {
+it("the CLI's ignore file keeps the scenes, and a person's own lines stay", async () => {
   machine();
   const gitignore = path.join(projectRoot, '.sherlo/.gitignore');
+  const own = '*\n!.gitignore\n!data.json\n!/scenes/\n!/scenes/**\n';
 
+  // Without a scenes folder the file says nothing of scenes, and a person's own is left alone.
   await build(['android']);
   expect(fs.readFileSync(gitignore, 'utf8')).toBe('*\n!.gitignore\n!data.json\n');
+  fs.writeFileSync(gitignore, '*\n!mine\n');
+  makeProjectSherloFolder(projectRoot);
+  expect(fs.readFileSync(gitignore, 'utf8')).toBe('*\n!mine\n');
 
-  fs.writeFileSync(gitignore, '*\n');
-  await build(['android'], { hash: 'b'.repeat(64) });
-  expect(fs.readFileSync(gitignore, 'utf8')).toBe('*\n');
+  fs.mkdirSync(path.join(projectRoot, '.sherlo/scenes'));
+  fs.rmSync(gitignore);
+  makeProjectSherloFolder(projectRoot);
+  expect(fs.readFileSync(gitignore, 'utf8')).toBe(own);
+
+  // What Sherlo laid before there were scenes is brought over.
+  for (const earlier of ['*\n', '*\r\n!.gitignore\r\n!data.json\r\n']) {
+    fs.writeFileSync(gitignore, earlier);
+    makeProjectSherloFolder(projectRoot);
+    expect(fs.readFileSync(gitignore, 'utf8')).toBe(own);
+  }
+
+  // A changed one that says nothing of scenes gets the lines that keep them; one that does is left.
+  for (const [changed, after] of [
+    ['*\n!notes.md', '*\n!notes.md\n!/scenes/\n!/scenes/**\n'],
+    ['*\n# no scenes in git\n', '*\n# no scenes in git\n'],
+  ]) {
+    fs.writeFileSync(gitignore, changed);
+    makeProjectSherloFolder(projectRoot);
+    expect(fs.readFileSync(gitignore, 'utf8')).toBe(after);
+  }
 });

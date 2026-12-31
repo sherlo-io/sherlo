@@ -1,34 +1,67 @@
-/**
- * THE GITHUB WORKFLOW `sherlo init` WRITES, as the file's text.
- *
- * Pure, like everything under ./: state in, the file out. Its comments are words a person - or their
- * agent - reads in their own repository.
- *
- * THE SHAPE IS THE ONE THE DOCS GIVE AND THE ACTION TAKES: a matrix job, Android on `ubuntu-latest`
- * and iOS on `macos-latest`, and the action told only its `platform` (see `action.yml`). Fail-fast
- * is off because a cancelled job never joins its test.
- *
- * NO SECRET: THE JOB SIGNS IN THROUGH GITHUB. With `id-token: write` the job can ask GitHub for an
- * ID token, and `sherlo test` trades it for a session once the Sherlo GitHub App is connected to the
- * project's team (resolvePushCredential's second rung). So the file needs no SHERLO_TOKEN, and what
- * it points to is Connect GitHub in the project's settings.
- *
- * THE PUSH RUN FOLLOWS THE REPOSITORY'S DEFAULT BRANCH, read by GitHub when the workflow runs
- * (`github.event.repository.default_branch`), so setup never guesses a branch name. A push trigger
- * cannot name a branch by an expression, so pushes to every branch start the workflow and the job
- * skips all but the default branch's - a skipped job costs nothing. A team whose pull requests merge
- * into another branch is told, in the file, where to name it.
- *
- * NO FULL-RUN SWITCH: the service photographs every story of a build on the project's main line
- * (Diff Scope's first rung), and infers that line from the repository's default branch - the same
- * branch this file runs on. So both runs are a plain `sherlo test`.
- *
- * NOT CONNECTED YET IS NOT A FAILURE: setup does not ask for CI up front, so the file can sit in a
- * repository for days before anyone connects GitHub. `SHERLO_UNTIL_CONNECTED: notice` asks
- * `sherlo test` to end such a job green with one notice saying where GitHub is connected, instead of
- * failing every pull request. A workflow written by hand leaves it out, and a missing connection
- * fails there as it always did.
- */
+/** Adapt the official workflow for the project without reformatting the YAML. */
+// Generated from actions/sherlo.yml by yarn workflow:sync
+const TEMPLATE = `name: Sherlo
+
+# Connect GitHub in your Sherlo project settings (no secrets required)
+# https://sherlo.io/docs/integrations/github
+
+on:
+  # Test new and updated pull requests
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+  # Test changes pushed to the default branch
+  push:
+    branches: [main]
+
+  # Run manually from the Actions tab
+  workflow_dispatch:
+
+# Allow Sherlo to read the repository and sign in through GitHub
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  sherlo:
+    name: Sherlo (\${{ matrix.platform }})
+    runs-on: \${{ matrix.runner }}
+
+    # Skip draft pull requests
+    if: github.event.pull_request.draft != true
+
+    strategy:
+      # Report failures on both platforms in a single run
+      fail-fast: false
+
+      # Both platforms contribute to a single visual test
+      matrix:
+        include:
+          - platform: android
+            runner: ubuntu-latest
+
+          - platform: ios
+            runner: macos-latest
+
+    steps:
+      - name: 📦 Check out code
+        uses: actions/checkout@v7
+
+      - name: 🔧 Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 'lts/*'
+          cache: npm
+
+      - name: 📥 Install dependencies
+        run: npm ci
+
+      - name: 🔍 Run Sherlo
+        uses: sherlo-io/sherlo@v3
+        with:
+          platform: \${{ matrix.platform }}
+`;
+// End generated workflow
 
 /** Where the workflow goes in the repository - one name for the step that writes it and the lines that name it. */
 export const GITHUB_WORKFLOW_PATH = '.github/workflows/sherlo.yml';
@@ -82,26 +115,36 @@ const SETUP_NODE_CACHE: Partial<Record<PackageManager, string>> = {
  * the developer's own version, written only when the project has no such field.
  * Proved on GitHub's ubuntu and macOS machines, Node 22 and 26.
  */
-function packageManagerSetup(packageManager: PackageManager, pinnedVersion?: string) {
-  const versionInput = (name: string) =>
-    pinnedVersion ? `\n        with:\n          ${name}: ${pinnedVersion}` : '';
+function packageManagerSetup(
+  packageManager: PackageManager,
+  installFolder: string,
+  pinnedVersion?: string
+) {
+  const versionInput = (name: string, manifestKey: string) => {
+    const inputs = [];
+    if (pinnedVersion) inputs.push(`${name}: ${pinnedVersion}`);
+    if (installFolder && (!pinnedVersion || packageManager === 'pnpm')) {
+      inputs.push(`${manifestKey}: ${installFolder}/package.json`);
+    }
+    return inputs.length ? '\n        with:\n          ' + inputs.join('\n          ') : '';
+  };
 
   switch (packageManager) {
     case 'pnpm':
       return {
-        beforeNode: `\n      - uses: pnpm/action-setup@v6${versionInput('version')}\n`,
+        beforeNode: `\n      - uses: pnpm/action-setup@v6${versionInput('version', 'package_json_file')}\n`,
         afterNode: '',
       };
     case 'bun':
       return {
-        beforeNode: `\n      - uses: oven-sh/setup-bun@v2${versionInput('bun-version')}\n`,
+        beforeNode: `\n      - uses: oven-sh/setup-bun@v2${versionInput('bun-version', 'bun-version-file')}\n`,
         afterNode: '',
       };
     case 'yarn@berry':
       return {
         beforeNode: '',
         afterNode:
-          '\n      # Node no longer ships corepack, which runs the Yarn your package.json names.\n' +
+          '\n      # Use the Yarn version specified in package.json\n' +
           '      - name: Set up Yarn\n' +
           '        run: |\n' +
           '          npm install --global corepack@latest\n' +
@@ -115,15 +158,22 @@ function packageManagerSetup(packageManager: PackageManager, pinnedVersion?: str
 /**
  * THE NODE THE JOB RUNS IS THE ONE THE APP NAMES: `file` is the app's pin file (`.nvmrc`,
  * `.node-version`), relative to the repository's root, which setup-node reads itself; `version` is
- * a major read from package.json (volta, devEngines, or the newest LTS inside engines.node). An app
- * that names none runs Node 22.
+ * a version read from package.json (volta, devEngines, or the newest LTS inside engines.node). An app
+ * that names none uses the template's LTS version.
  */
-export type NodeSetup = { file: string; version?: never } | { version: number; file?: never };
+export type NodeSetup =
+  | { file: string; version?: never }
+  | { version: number | string; file?: never };
 
 /** The setup-node line that picks the Node, from what the app names. */
-function nodeVersionLine(node: NodeSetup | undefined): string {
-  if (node?.file) return `node-version-file: ${node.file}`;
-  return `node-version: ${node?.version ?? 22}`;
+function nodeVersionLine(node: NodeSetup): string {
+  if (node.file) return `node-version-file: ${node.file}`;
+  return `node-version: ${node.version}`;
+}
+
+/** The line that runs the project's own `build` script, which makes the site a web app tests. */
+export function renderSiteBuildCommand(packageManager: PackageManager): string {
+  return `${packageManager === 'yarn@berry' ? 'yarn' : packageManager} run build`;
 }
 
 /**
@@ -134,15 +184,20 @@ function nodeVersionLine(node: NodeSetup | undefined): string {
 export function renderSherloWorkflow({
   packageManager,
   pinnedVersion,
+  defaultBranch = 'main',
   installFolder = '',
   appFolder = '',
   node,
+  web,
 }: {
   packageManager: PackageManager;
   pinnedVersion?: string;
+  defaultBranch?: string;
   installFolder?: string;
   appFolder?: string;
   node?: NodeSetup;
+  /** Set for a web app; `buildSite` adds the step that builds the site before Sherlo runs. */
+  web?: { buildSite: boolean };
 }): string {
   const cache = SETUP_NODE_CACHE[packageManager];
   const lockFile = LOCK_FILE[packageManager];
@@ -154,65 +209,72 @@ export function renderSherloWorkflow({
     : '';
   const installFolderLine = installFolder ? `\n        working-directory: ${installFolder}` : '';
   const appFolderLine = appFolder
-    ? `\n          # The app's folder inside the repository.\n          working-directory: ${appFolder}`
+    ? `\n          # The app's folder inside the repository\n          working-directory: ${appFolder}`
     : '';
-  const setup = packageManagerSetup(packageManager, pinnedVersion);
-  return `# Sherlo visual tests, added by \`npx sherlo init\`.
-#
-# Sherlo photographs your app's Storybook stories on a device and shows what changed, for review.
-# It needs no secret: once you click Connect GitHub in your Sherlo project's settings
-# (https://app.sherlo.io), this job signs in through GitHub. Docs: https://sherlo.io/docs/integrations/github
+  const setup = packageManagerSetup(packageManager, installFolder, pinnedVersion);
+  // Match only the original template, never text inserted from a project's paths or branch.
+  const edits: [string | RegExp, string][] = [];
+  if (defaultBranch !== 'main') {
+    // Escape GitHub glob characters and quote YAML flow syntax and numeric names.
+    const literal = defaultBranch.replace(/^[!]|[+]/g, '\\$&');
+    const branch =
+      /^[a-zA-Z_][\w./-]*$/.test(literal) && !/^(true|false|null|yes|no|on|off)$/i.test(literal)
+        ? literal
+        : "'" + literal.replaceAll("'", "''") + "'";
+    edits.push(['branches: [main]', `branches: [${branch}]`]);
+  }
+  if (web) {
+    edits.push(
+      ['name: Sherlo (${{ matrix.platform }})', 'name: Sherlo'],
+      ['runs-on: ${{ matrix.runner }}', 'runs-on: ubuntu-latest'],
+      [/ {4}strategy:\n[\s\S]*?(?= {4}steps:)/, ''],
+      [
+        '\n        with:\n          platform: ${{ matrix.platform }}',
+        appFolderLine ? '\n        with:' + appFolderLine : '',
+      ]
+    );
+  } else if (appFolderLine) {
+    edits.push([
+      'platform: ${{ matrix.platform }}',
+      'platform: ${{ matrix.platform }}' + appFolderLine,
+    ]);
+  }
+  if (packageManager !== 'npm' || installFolder || web?.buildSite) {
+    const build = web?.buildSite
+      ? `\n\n      - name: Build your site\n        run: ${renderSiteBuildCommand(packageManager)}${appFolder ? '\n        working-directory: ' + appFolder : ''}`
+      : '';
+    edits.push([
+      'run: npm ci',
+      'run: ' + INSTALL_COMMAND[packageManager] + installFolderLine + build,
+    ]);
+  }
+  if (node) edits.push(["node-version: 'lts/*'", nodeVersionLine(node)]);
+  if (packageManager !== 'npm' || installFolder) edits.push(['\n          cache: npm', cacheLine]);
+  if (setup.beforeNode) {
+    edits.push([
+      '\n      - name: 🔧 Set up Node.js',
+      setup.beforeNode + '\n      - name: 🔧 Set up Node.js',
+    ]);
+  }
+  if (setup.afterNode) {
+    edits.push([
+      '\n      - name: 📥 Install dependencies',
+      setup.afterNode + '\n      - name: 📥 Install dependencies',
+    ]);
+  }
 
-name: Sherlo
-
-on:
-  # Every pull request: its UI changes are reviewed next to the code that made them. Sherlo works
-  # out which stories the change can affect and photographs only those, so this run is quick.
-  pull_request:
-
-  # Every push to the branch your pull requests merge into (see the job's \`if\` below): Sherlo
-  # photographs every story there, because it is your project's main branch. It catches a change
-  # that reached the branch without a pull request, and any story a pull request's run missed.
-  push:
-
-jobs:
-  sherlo:
-    # THE BRANCH YOUR PULL REQUESTS MERGE INTO - your development branch, not the one you release
-    # from. This is the repository's default branch; if most pull requests merge into another one
-    # (for example \`dev\`), put its name here in place of github.event.repository.default_branch,
-    # and set it as the main branch in your Sherlo project's settings too.
-    if: github.event_name == 'pull_request' || github.ref_name == github.event.repository.default_branch
-    name: Sherlo (\${{ matrix.platform }})
-    # One job per platform: iOS builds only on macOS. The two jobs join into one test.
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - platform: android
-            runs-on: ubuntu-latest
-          - platform: ios
-            runs-on: macos-latest
-    runs-on: \${{ matrix.runs-on }}
-    # id-token lets the job sign in to Sherlo through GitHub, with no secret to save.
-    permissions:
-      contents: read
-      id-token: write
-    env:
-      # Until GitHub is connected, Sherlo ends this job green with one notice instead of failing it.
-      SHERLO_UNTIL_CONNECTED: notice
-    steps:
-      - uses: actions/checkout@v4
-${setup.beforeNode}
-      - uses: actions/setup-node@v4
-        with:
-          ${nodeVersionLine(node)}${cacheLine}
-${setup.afterNode}
-      - name: Install packages
-        run: ${INSTALL_COMMAND[packageManager]}${installFolderLine}
-
-      - name: Run Sherlo
-        uses: sherlo-io/sherlo@v3
-        with:
-          platform: \${{ matrix.platform }}${appFolderLine}
-`;
+  const changes = edits.map(([anchor, replacement]) => {
+    const matched = typeof anchor === 'string' ? anchor : TEMPLATE.match(anchor)?.[0];
+    const index = matched ? TEMPLATE.indexOf(matched) : -1;
+    if (index < 0 || !matched) throw new Error(`Missing Sherlo workflow template field: ${anchor}`);
+    return { index, length: matched.length, replacement };
+  });
+  // Apply edits backwards so offsets stay valid even when the replacement changes length.
+  return changes
+    .sort((a, b) => b.index - a.index)
+    .reduce(
+      (text, { index, length, replacement }) =>
+        text.slice(0, index) + replacement + text.slice(index + length),
+      TEMPLATE
+    );
 }

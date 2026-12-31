@@ -9,6 +9,7 @@
  */
 import {
   ALL_SCENES_OPTION,
+  AREA_OPTION,
   CAPTURE_COMMAND,
   DEFAULT_CONFIG_FILENAME,
   DISCOVER_OPTION,
@@ -31,6 +32,10 @@ export const SCENE_OPTION_DEFINITION: Record<string, [string, string]> = {
     `--${DISCOVER_OPTION}`,
     'List the requests the scene makes that no mock answers, as rules to paste into the scene file. Writes no picture. Needs --scene.',
   ],
+  [AREA_OPTION]: [
+    `--${AREA_OPTION} <test id>`,
+    'Print the text tree of the one element with this test id. Web scenes only. Needs --scene.',
+  ],
 };
 
 /** Whether scenes are on for this run: off only when the service answered "no" for the team. */
@@ -38,16 +43,24 @@ export function scenesOn(): boolean {
   return workstation().scenesFlag() !== 'off';
 }
 
-/** The scene options `open` takes: none for a team with scenes off. */
+/** The scene options `open` takes: none with scenes off. */
 export function openSceneOptions(): string[] {
-  return scenesOn() ? [SCENE_OPTION] : [];
+  return scenesOn() || webAppsOn() ? [SCENE_OPTION] : [];
+}
+
+/**
+ * Whether the service said this team has scenes or web apps. The top-level `--help` asks nobody,
+ * and must not tell a team without them that they exist, so not asked counts as no here.
+ */
+export function scenesOrWebAppsConfirmed(): boolean {
+  return workstation().scenesFlag() === 'on' || webAppsOn();
 }
 
 /** The scene options `capture` takes (`--png` only goes with a scene): none with scenes off. */
 export function captureSceneOptions(): string[] {
   if (!scenesOn() && !webAppsOn()) return [];
 
-  return [SCENE_OPTION, ALL_SCENES_OPTION, DISCOVER_OPTION, PNG_OPTION];
+  return [SCENE_OPTION, ALL_SCENES_OPTION, DISCOVER_OPTION, PNG_OPTION, AREA_OPTION];
 }
 
 /** Ask for the team of the project the config in the working folder names, if a command needs it. */
@@ -58,6 +71,9 @@ export async function decideScenesBeforeCommands(args: string[]): Promise<void> 
   const configProject = readProjectJson(projectFiles().root(), DEFAULT_CONFIG_FILENAME)?.projectId;
   await workstation().askScenesFlag(configProject);
 
-  // A web project takes the scene options of `capture` even with scenes off; asked only for one.
-  if (args.includes(CAPTURE_COMMAND)) await takesBrowserRoad(projectFiles().root());
+  // A web project takes the scene options of `open` and `capture` even with scenes off; asked only
+  // for one.
+  if (args.includes(OPEN_COMMAND) || args.includes(CAPTURE_COMMAND)) {
+    await takesBrowserRoad(projectFiles().root());
+  }
 }

@@ -23,7 +23,8 @@ export function captureRig() {
   const png = (name: string): string => join(out, `${name}.png`);
   return {
     png,
-    capture: (name: string) => captureScene({ cwd, sceneId: `deck--${name}`, pngPath: png(name) }),
+    capture: (name: string, textTree?: { area?: string }) =>
+      captureScene({ cwd, sceneId: `deck--${name}`, pngPath: png(name), textTree }),
     /** The given parts that noted their stop since the last call, in order. */
     stops: async (): Promise<string[]> => {
       const said = await readFile(join(out, 'stops'), 'utf8');

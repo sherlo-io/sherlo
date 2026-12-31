@@ -13,7 +13,8 @@ import {
   __resetPhone,
   __setPhone,
 } from '../../__tests__/__mocks__/react-native';
-import type { NetworkMockDeclaration } from '..';
+import { storyRunsOf } from '../../__tests__/mocking/storyRuns';
+import type { NetworkMockDeclaration } from '../../interface';
 
 /** The close code a refused socket's screen is told: the WebSocket "policy violation" code. */
 const SOCKET_REFUSED_CODE = 1008;
@@ -122,7 +123,9 @@ async function phoneStarting({ mode = 'testing', older, capture, bundle }: Phone
     AppSocket,
     socketModuleUntouched: () => socketModule.connect === connect && socketModule.close === close,
     activate(...rules: NetworkMockDeclaration[]) {
-      app.activateNetworkMocks(app.networkMocksOf(rules), (refusal) => refusals.push(refusal));
+      storyRunsOf(app).activate(rules, {
+        recordError: (refusal) => refusals.push(refusal as Error),
+      });
     },
     /** A socket, and every event it fires: `open`, `close:<code>` and so on. */
     open(url: string, Class: typeof Socket = Socket) {
@@ -165,11 +168,18 @@ it('the rules go to the native side, GraphQL stays in JavaScript, a shipped app 
     rules: [
       // Last declared first: native code takes the first match, JavaScript the last.
       { url: { kind: 'regex', value: '\\/photos\\/\\d+$', ignoreCase: true }, status: 200 },
-      { url: { kind: 'prefix', value: 'https://pictures.example/' } },
-      { method: 'POST', url: { kind: 'exact', value: `${API}/save` }, status: 201 },
+      { url: { kind: 'regex' } },
+      { method: 'POST', url: { kind: 'regex' }, status: 201 },
     ],
   });
   const [text, picture, json] = phone.handed.at(-1)!.rules;
+  // The site of an address is matched in any case, its path as written.
+  const answers = (rule: typeof json, url: string) => new RegExp(rule.url.value).test(url);
+  expect(answers(picture, 'https://PICTURES.example/a.png')).toBe(true);
+  expect(answers(picture, 'https://pictures.example.org/a.png')).toBe(false);
+  expect(answers(json, `${API}/save`)).toBe(true);
+  expect(answers(json, `${API}/save/2`)).toBe(false);
+  expect(answers(json, `${API}/Save`)).toBe(false);
   expect(phone.handed.at(-1)!.rules).toHaveLength(3);
   expect(picture).toMatchObject({
     headers: { 'content-type': 'image/png' },
@@ -192,7 +202,7 @@ it('the rules go to the native side, GraphQL stays in JavaScript, a shipped app 
   phone.activate();
   expect(phone.handed.at(-1)).toMatchObject({ unmatched: 'passthrough', rules: [] });
   phone.activate(mockRequest(OTHER_RULE, { body: 'a' }));
-  phone.app.clearNetworkMocks();
+  phone.app.clearMocks();
   expect(phone.handed.at(-1)).toMatchObject({ unmatched: 'passthrough', rules: [] });
 
   // A capture story with no network mock lets every native request through.
@@ -204,7 +214,7 @@ it('the rules go to the native side, GraphQL stays in JavaScript, a shipped app 
   // Native code starts answering once it is first handed rules, so a shipped app hands it none.
   const shipped = await phoneStarting({ mode: 'default' });
   shipped.activate(shipped.app.mockRequest(OTHER_RULE, { body: 'a' }));
-  shipped.app.clearNetworkMocks();
+  shipped.app.clearMocks();
   expect(shipped.handed).toEqual([]);
 });
 
@@ -214,7 +224,7 @@ it('an older native build still runs', async () => {
   phone.activate(phone.app.mockRequest(OTHER_RULE, { body: 'faked' }));
 
   await expect((await fetch(`${API}/a`)).text()).resolves.toBe('faked');
-  expect(() => phone.app.clearNetworkMocks()).not.toThrow();
+  expect(() => phone.app.clearMocks()).not.toThrow();
 });
 
 it('a request seen by native and JavaScript is listed once, and native refusals and downloads are listed', async () => {
@@ -274,7 +284,7 @@ it('a request seen by native and JavaScript is listed once, and native refusals 
   ]);
   expect(phone.refusals).toHaveLength(2);
 
-  app.clearNetworkMocks();
+  app.clearMocks();
   phone.refusals.length = 0;
   phone.activate(app.mockRequest(OTHER_RULE, { body: 'a' }));
   nativeMeets({ method: 'get', url: 'https://pictures.example/cat.png', contentType: 'image/png' });
@@ -287,7 +297,7 @@ it('a request seen by native and JavaScript is listed once, and native refusals 
       rule: 'no-fake-matched',
     },
   ]);
-  expect(phone.refusals[0]).toBeInstanceOf(app.UnmockedRequestError);
+  expect(phone.refusals[0].name).toBe('UnmockedRequestError');
   expect(phone.refusals[0].message).toBe(
     'no mock rule matches GET https://pictures.example/cat.png. Add a rule for it, or let it through.'
   );
@@ -298,9 +308,11 @@ it('a request seen by native and JavaScript is listed once, and native refusals 
   nativeMeets({ method: 'GET', url: 'https://other.example/' }, 'SherloMessage');
   expect(listed().slice(1)).toEqual([['https://x.example/', 'no-fake-matched']]);
 
-  app.clearNetworkMocks();
+  const refusedByThen = phone.refusals.length;
+  app.clearMocks();
   nativeMeets({ method: 'GET', url: 'https://after.example/' });
-  expect(listed()).not.toContainEqual(['https://after.example/', 'no-fake-matched']);
+  expect(listed()).toEqual([]);
+  expect(phone.refusals).toHaveLength(refusedByThen);
 });
 
 it('an unmocked socket is refused or waits, and the bundler’s own are left alone', async () => {

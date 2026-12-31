@@ -15,21 +15,24 @@ import {
   capture,
   coverage,
   open,
-  preview,
   suggest,
   test,
   view,
   LOGOUT_COMMAND,
   FEEDBACK_COMMAND,
-  hideTokens,
+  hidePrivateOptions,
   recordLastCommand,
   captureCommandOptions,
   decideScenesBeforeCommands,
   openSceneOptions,
   SCENE_OPTION_DEFINITION,
+  scenesOrWebAppsConfirmed,
   refuseBinaryPathFlags,
+  refuseLoginOnlyTokenFlag,
   refuseTokenFlag,
   refuseUnknownPlatformFlag,
+  review,
+  answer,
   type FeedbackOptions,
 } from './commands';
 import {
@@ -80,9 +83,16 @@ import {
   TOKEN_OPTION,
   VERBOSE_OPTION,
   VIEW_COMMAND,
+  REVIEW_COMMAND,
+  APPROVE_OPTION,
+  COMMENT_OPTION,
+  REJECT_OPTION,
+  ANSWER_COMMAND,
+  FILE_OPTION,
+  RESOLVE_OPTION,
+  BRANCH_OPTION,
   OPEN_COMMAND,
   CAPTURE_COMMAND,
-  PREVIEW_COMMAND,
   SUGGEST_COMMAND,
   ALL_OPTION,
   FACTS_OPTION,
@@ -90,6 +100,7 @@ import {
   JSON_OPTION,
   LOGS_OPTION,
   PROPS_OPTION,
+  SCENE_OPTION,
   STORY_OPTION,
   PORT_OPTION,
   TIMEOUT_OPTION,
@@ -127,6 +138,8 @@ async function start(addMoreCommands: (program: Command) => void = () => {}) {
     addTestCommand(program);
     addBuildCommand(program);
     addViewCommand(program);
+    addReviewCommand(program);
+    addAnswerCommand(program);
     addEasBuildOnCompleteCommand(program);
     addFeedbackCommand(program);
     addFingerprintCommand(program);
@@ -136,7 +149,6 @@ async function start(addMoreCommands: (program: Command) => void = () => {}) {
     addCaptureCommand(program);
     addCoverageCommand(program);
     addSuggestCommand(program);
-    addPreviewCommand(program);
     addMoreCommands(program);
 
     if (process.argv.length === 2) {
@@ -198,25 +210,47 @@ const COMMAND_DESCRIPTION = {
   [VIEW_COMMAND]:
     'Look at a build without touching it: its run status, its review tally, the same\n' +
     '  status sentence the GitHub check posts, and its link. Opens nothing and uploads\n' +
-    `  nothing. \`--${WAIT_OPTION}\` blocks until the build is terminal and exits under the\n` +
+    '  nothing. Without a build number it reads the newest test of the project, or of\n' +
+    `  one branch with \`--${BRANCH_OPTION}\`. \`--${WAIT_OPTION}\` blocks until the build is terminal and exits under the\n` +
     `  same contract as \`test --${WAIT_OPTION}\`; without it the exit code is 0 whatever the\n` +
     '  build says.',
-  [OPEN_COMMAND]:
-    'Put the app you are running on one named Storybook story.\n' +
-    '  Talks to your own bundler, never to Sherlo: no token, no upload, nothing leaves\n' +
-    `  the machine. \`--${WAIT_OPTION}\` holds until the app reports the story on screen.\n` +
-    '  Exit 0 when the story is showing, 1 when it is not.',
+  [REVIEW_COMMAND]:
+    'Review the screens of a finished test, as the person logged in.\n' +
+    '  With no decision flag it lists the screens that wait and writes nothing.\n' +
+    '  Look at every picture first, then approve or reject. A decision works only when the\n' +
+    '  project allows agent reviews, and a person can undo it.',
+  [ANSWER_COMMAND]:
+    'Answer a comment on a test, as the person logged in, and resolve it if asked.\n' +
+    '  `npx sherlo view <test> --json` gives each comment its `id`, `buildIndex` (the test\n' +
+    "  to name here) and its story's `viewId`.",
+  // Asked when the command is added: by then it is decided whether scenes are on.
+  get [OPEN_COMMAND]() {
+    const hasScenes = scenesOrWebAppsConfirmed();
+    return (
+      'Open the page of the captures kept on this computer, or put one ' +
+      `${hasScenes ? 'story or scene' : 'story'} on screen.\n` +
+      '  Nothing leaves the machine: no upload. Alone, it serves the page and keeps it up to\n' +
+      (hasScenes
+        ? '  date; in your own terminal it also lists your scenes, and a click runs one live.\n'
+        : '  date.\n') +
+      `  \`--${JSON_OPTION}\` prints the captures once as data and opens nothing.\n` +
+      `  \`--${STORY_OPTION}\` puts the app you are running on that story; ` +
+      `\`--${WAIT_OPTION}\` holds until\n` +
+      '  the app reports it.\n' +
+      (hasScenes
+        ? `  \`--${SCENE_OPTION}\` starts the app fresh on that scene, on a clean device, and keeps\n` +
+          "  it there until you stop the command, then puts the device back (a web app's scene\n" +
+          '  opens live on the page).\n'
+        : '') +
+      '  Exit 0 when what was named is showing, 1 when it is not.'
+    );
+  },
   [CAPTURE_COMMAND]:
     'Record one story the way a Sherlo test run does, on the app you are running.\n' +
     '  Testing mode, the same stabilization, the same view tree - printed here, uploaded\n' +
     `  nowhere. \`--${JSON_OPTION}\` prints the whole record for a program to read, which\n` +
     `  includes Sherlo's log from the app; \`--${LOGS_OPTION}\` prints that log on the screen too.\n` +
     '  Exit 0 when a record came back, 1 when it did not.',
-  [PREVIEW_COMMAND]:
-    'Open the review page over the captures kept on this computer, and keep it up to date.\n' +
-    '  Serves the page from your machine: no login, no network, nothing leaves it.\n' +
-    `  \`--${JSON_OPTION}\` prints the same facts once as data for a program to read, and\n` +
-    '  opens nothing.',
   [SUGGEST_COMMAND]: SUGGEST_DESCRIPTION,
   [COVERAGE_COMMAND]:
     'List the components no story draws, the most imported first.\n' +
@@ -385,14 +419,22 @@ const OPTION_DEFINITION: Record<string, [string, string]> = {
   ],
 };
 
-// `sherlo open` is one of the two commands that never leave the machine: no token, no project
-// folder, no backend. Its whole world is the bundler's letterbox (../seams/letterbox), and
-// `withTimeout: false` because a wait the caller asked for is not a hang.
+// `sherlo open` is one of the two commands that never leave the machine: no token, no backend. Its
+// world is the bundler's letterbox (../seams/letterbox) and, for the page, the captures kept in the
+// project folder. `withTimeout: false` because a wait the caller asked for is not a hang, and the
+// page is served until the person stops it.
 function addOpenCommand(program: Command) {
   addCommand({
     program,
     command: OPEN_COMMAND,
-    options: [STORY_OPTION, ...openSceneOptions(), WAIT_OPTION, TIMEOUT_OPTION, PORT_OPTION],
+    options: [
+      STORY_OPTION,
+      ...openSceneOptions(),
+      WAIT_OPTION,
+      TIMEOUT_OPTION,
+      PORT_OPTION,
+      JSON_OPTION,
+    ],
     action: open,
     withTimeout: false,
   });
@@ -406,18 +448,6 @@ function addCaptureCommand(program: Command) {
     command: CAPTURE_COMMAND,
     options: captureCommandOptions(),
     action: capture,
-    withTimeout: false,
-  });
-}
-
-// Reads only the captures kept in the project folder (../seams/localCaptures) and serves them to
-// the person's own browser; `withTimeout: false` because it runs until the person stops it.
-function addPreviewCommand(program: Command) {
-  addCommand({
-    program,
-    command: PREVIEW_COMMAND,
-    options: [JSON_OPTION],
-    action: preview,
     withTimeout: false,
   });
 }
@@ -518,7 +548,7 @@ function addTestCommand(program: Command) {
     // still a `sherlo test` screen, opening with `Testing your app...` - under the logo in a
     // terminal, and on the first line of a log.
     action: (options) => {
-      printTheLogoInATerminal();
+      printTheLogoInATerminal(options.projectRoot);
       emit({ kind: 'command-intro', command: 'test' });
       refuseBinaryPathFlags(options);
       refuseTokenFlag(TEST_COMMAND, options);
@@ -560,9 +590,8 @@ function addBuildCommand(program: Command) {
 /**
  * `sherlo view [build]` takes its build as a POSITIONAL argument, so it is
  * registered by hand rather than through `addCommand` - which only knows how to
- * wire options. The argument is OPTIONAL at the parser so the command can refuse
- * in its own words, with the reason there is no default yet (see
- * ./commands/view); commander's bare "missing required argument" would say less.
+ * wire options. The argument is optional: without it the command reads the newest
+ * test (see ./commands/view).
  */
 function addViewCommand(program: Command) {
   const commandInstance = program
@@ -570,6 +599,11 @@ function addViewCommand(program: Command) {
     .description(COMMAND_DESCRIPTION[VIEW_COMMAND]);
 
   addOptionsToCommand(commandInstance, [CONFIG_OPTION, PROJECT_ROOT_OPTION, WAIT_OPTION]);
+
+  commandInstance.option(
+    `--${BRANCH_OPTION} <name>`,
+    'Look at the newest test on this branch; give it instead of a build number'
+  );
 
   // Its own help: unlike a test, a view does not size the wait by pictures, so it waits 45 minutes.
   commandInstance.option(
@@ -599,6 +633,72 @@ function addViewCommand(program: Command) {
     // its own 30-minute race whenever `--wait` is set - which is the case that
     // legitimately runs longer and owns exit code 3.
     await withCommandTimeout(() => view(build, actionOptions))(actionOptions);
+  });
+}
+
+function addReviewCommand(program: Command) {
+  const commandInstance = program
+    .command(`${REVIEW_COMMAND} [test]`)
+    .description(COMMAND_DESCRIPTION[REVIEW_COMMAND]);
+
+  addOptionsToCommand(commandInstance, [CONFIG_OPTION, PROJECT_ROOT_OPTION]);
+
+  commandInstance.option(
+    `--${APPROVE_OPTION} <screens...>`,
+    'Approve the named screens, on every device where they wait'
+  );
+  // Commander reads this flag as `approveAll`, the name of APPROVE_ALL_OPTION.
+  commandInstance.option(
+    '--approve-all',
+    'Approve every screen that waits. Leaves out screens carried over from an earlier test ' +
+      'and screens whose story failed'
+  );
+  commandInstance.option(
+    `--${REJECT_OPTION} <screens...>`,
+    'Report the named screens as wrong; needs --comment'
+  );
+  commandInstance.option(`--${COMMENT_OPTION} <text>`, 'What you say about the screens');
+  commandInstance.option(`--${JSON_OPTION}`, 'Print the result as one JSON record, for scripts');
+
+  // Parsed out of sight and refused in the command's own words (refuseReviewTokenFlag).
+  commandInstance.addOption(new Option(`--${TOKEN_OPTION} <token>`).hideHelp());
+
+  commandInstance.action(async (test: string | undefined, actionOptions) => {
+    setReportingContext(REVIEW_COMMAND, actionOptions);
+
+    refuseLoginOnlyTokenFlag(REVIEW_COMMAND, actionOptions);
+
+    await withCommandTimeout(() => review(test, actionOptions))(actionOptions);
+  });
+}
+
+function addAnswerCommand(program: Command) {
+  const commandInstance = program
+    // Out of `--help` while comments with answers are closed to most teams.
+    .command(`${ANSWER_COMMAND} [test]`, { hidden: true })
+    .description(COMMAND_DESCRIPTION[ANSWER_COMMAND]);
+
+  addOptionsToCommand(commandInstance, [CONFIG_OPTION, PROJECT_ROOT_OPTION]);
+
+  commandInstance.option(`--${COMMENT_OPTION} <id>`, "The comment's `id`");
+  commandInstance.option(`--${STORY_OPTION} <viewId>`, "The `viewId` of the comment's story");
+  commandInstance.option(`--${MESSAGE_OPTION} <text>`, 'What you did about the comment');
+  commandInstance.option(
+    `--${FILE_OPTION} <path>`,
+    'Read the answer from a file, or from a pipe with `-`'
+  );
+  commandInstance.option(`--${RESOLVE_OPTION}`, 'Mark the comment as resolved too');
+  commandInstance.option(`--${JSON_OPTION}`, 'Print the result as one JSON record, for scripts');
+
+  // Parsed out of sight and refused in the command's own words (refuseLoginOnlyTokenFlag).
+  commandInstance.addOption(new Option(`--${TOKEN_OPTION} <token>`).hideHelp());
+
+  commandInstance.action(async (test: string | undefined, actionOptions) => {
+    setReportingContext(ANSWER_COMMAND, actionOptions);
+
+    refuseLoginOnlyTokenFlag(ANSWER_COMMAND, actionOptions);
+
+    await withCommandTimeout(() => answer(test, actionOptions))(actionOptions);
   });
 }
 
@@ -749,12 +849,12 @@ function addCommand({
 }
 
 /**
- * Names the command and its flags (tokens hidden) to the error reporter, and starts the record of
- * how the command ends, which `sherlo feedback` attaches. `feedback` itself leaves no record, so
+ * Names the command and its flags (hidePrivateOptions) to the error reporter, and starts the record
+ * of how the command ends, which `sherlo feedback` attaches. `feedback` itself leaves no record, so
  * it never replaces the one it reports. `pose` and `mask` never come here.
  */
 function setReportingContext(command: string, options: any) {
-  reporting.setContext('Command', { command, commandOptions: hideTokens(options) });
+  reporting.setContext('Command', { command, commandOptions: hidePrivateOptions(options) });
 
   if (command !== FEEDBACK_COMMAND) recordLastCommand(command, options);
 }

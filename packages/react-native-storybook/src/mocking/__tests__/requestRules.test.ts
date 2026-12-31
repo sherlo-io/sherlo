@@ -3,7 +3,7 @@
  * the app's own fetch and XMLHttpRequest are left alone.
  */
 import { __resetPhone, __setPhone } from '../../__tests__/__mocks__/react-native';
-import type { HttpMethod, StoryMocks } from '..';
+import type { HttpMethod, StoryMocks } from '../../interface';
 
 const BASE = 'https://mocking.sherlo.invalid';
 const STORY_ID = 'mocking-network--default';
@@ -206,7 +206,7 @@ it('an unmatched request is refused by name, or held while discovering', async (
     `no mock rule matches ${words}. Add a rule for it, or let it through.`;
 
   const refused = await refusalOf(fetch(`${BASE}/profile`));
-  expect(refused).toBeInstanceOf(app.UnmockedRequestError);
+  expect(refused).toBeInstanceOf(Error);
   expect(refused).toMatchObject({
     name: 'UnmockedRequestError',
     message: line(`GET ${BASE}/profile`),
@@ -221,10 +221,9 @@ it('an unmatched request is refused by name, or held while discovering', async (
     refusalOf(fetch(`${BASE}/graphql`, graphql({ operationName: 'Orders', query: '{ id }' })))
   ).resolves.toMatchObject({ message: line(`POST ${BASE}/graphql Orders`) });
 
-  // A fake that names an operation reads it from a request body only: a GET carrying it in its
-  // address, and a batch, are refused, and listed by the operations they name.
-  const got = `${BASE}/graphql?operationName=Me`;
-  await expect(refusalOf(fetch(got))).resolves.toMatchObject({ message: line(`GET ${got}`) });
+  // A GET that names its operation in the address is answered; a batch is refused, and listed by
+  // the operations it names.
+  await expect(textOf(`${BASE}/graphql?operationName=Me`)).resolves.toBe('me');
   await refusalOf(
     fetch(
       `${BASE}/graphql`,
@@ -234,7 +233,6 @@ it('an unmatched request is refused by name, or held while discovering', async (
   expect(app.unansweredRequests().map((request) => request.operation)).toEqual([
     undefined,
     'Orders',
-    'Me',
     'Me, FromText',
   ]);
 

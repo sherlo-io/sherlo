@@ -105,6 +105,7 @@ export async function waitForTest({
   waitTimeoutMinutes,
   picturesPlanned = 0,
   serverBypassed = false,
+  nothingToCapture,
   sawTheTestStart = false,
   rowsNotYetShown = [],
   // THE CLOCK IS THE SURROUNDINGS' - the wall clock on a live run, the pose's instants on a posed
@@ -144,6 +145,8 @@ export async function waitForTest({
    * printed by printTerminalCloser off the poll's verbatim reason.
    */
   serverBypassed?: boolean;
+  /** What a web test the server closed says: the poll has no words for web (./captureOnWeb). */
+  nothingToCapture?: string;
   /**
    * The caller started this test just before the wait (`sherlo test --wait`), so the time the wait
    * took is how long the test ran, and the finished step says it under the test's row:
@@ -267,6 +270,7 @@ export async function waitForTest({
           {
             testIndex,
             secondsItRan: sawTheTestStart ? ending.secondsItRan : undefined,
+            nothingToCapture,
           },
           rowsNotYetShown,
           getAppBuildUrl({ buildIndex, projectIndex, teamId })
@@ -614,7 +618,9 @@ function printTerminalCloser(
   const { unreviewed, reported } = viewStatusesCount!;
 
   const serverBypassReason =
-    unreviewed === 0 && reported === 0 ? getServerBypassReason(diffScopeInfo) : undefined;
+    unreviewed === 0 && reported === 0
+      ? (getServerBypassReason(diffScopeInfo) ?? howItRan.nothingToCapture)
+      : undefined;
   if (serverBypassReason) {
     // Server-bypassed build: there is nothing to review (zero new screenshots) and
     // the review page cannot render this build shape yet, so the run ends on its one
@@ -645,6 +651,9 @@ function printTerminalCloser(
  * words from this answer.
  */
 export function readBuildScreenKind(build: BuildStatus): ScreenKind {
+  // A web app holds scenes only, and its push reports no counts to read that from.
+  if (build.platforms?.web) return 'scenes';
+
   const platforms = Object.values(build.platforms ?? {});
   return screenKindOf({
     stories: platforms.reduce((sum, platform) => sum + (platform?.storiesInBundle ?? 0), 0),
@@ -652,8 +661,11 @@ export function readBuildScreenKind(build: BuildStatus): ScreenKind {
   });
 }
 
-/** Which test the wait closed on, and how long it ran when the wait saw it start. */
-type HowTheTestRan = { testIndex: number; secondsItRan?: number };
+/**
+ * Which test the wait closed on, how long it ran when the wait saw it start, and what a web test
+ * that never ran says.
+ */
+type HowTheTestRan = { testIndex: number; secondsItRan?: number; nothingToCapture?: string };
 
 /** The wait's own finished step, printed where its spinner was (../../render/segments `test-finished`). */
 function printTestFinished({ testIndex, secondsItRan }: HowTheTestRan): void {
@@ -689,7 +701,8 @@ function printSparseCloser(
     return;
   }
 
-  const serverBypassReason = getServerBypassReason(build.diffScopeInfo);
+  const serverBypassReason =
+    getServerBypassReason(build.diffScopeInfo) ?? howItRan.nothingToCapture;
   if (verdict.exitCode === EXIT_GREEN && serverBypassReason) {
     printServerBypassCloser(serverBypassReason, howItRan.testIndex, rowsNotYetShown, build);
     return;
@@ -699,7 +712,7 @@ function printSparseCloser(
   emit({ kind: 'blank-line' });
   const holds = readBuildScreenKind(build);
   for (const segment of verdict.segments) {
-    emit(namingTheTest(segment, howItRan.testIndex, holds));
+    emit(namingTheTest(segment, howItRan.testIndex, holds, !!build.platforms?.web));
   }
   emit({ kind: 'blank-line' });
 }
@@ -708,9 +721,10 @@ function printSparseCloser(
 function namingTheTest(
   segment: TranscriptSegment,
   testIndex: number,
-  holds: ScreenKind
+  holds: ScreenKind,
+  webApp: boolean
 ): TranscriptSegment {
-  if (segment.kind === 'verdict-nothing-recorded') return { ...segment, testIndex };
+  if (segment.kind === 'verdict-nothing-recorded') return { ...segment, testIndex, webApp };
   if (segment.kind === 'verdict-passed') return { ...segment, holds };
   return segment.kind === 'verdict-review-required' ? { ...segment, holds } : segment;
 }

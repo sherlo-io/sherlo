@@ -7,6 +7,7 @@ import fs from 'fs';
 import path from 'path';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { addDevtoolsCommands } from '../devtoolsCommands';
+import { INTRO_TAGLINE, WEB_INTRO_TAGLINE } from '../render';
 import { forgetScenesFlag } from '../seams';
 import start from '../start';
 import { openOutsideWorld, type OutsideWorld } from './outsideWorld';
@@ -62,9 +63,10 @@ describe('the command line', () => {
   it('lists test, build and eas-build-on-complete, and no removed command', async () => {
     const help = await helpOf();
 
-    for (const command of ['test', 'eas-build-on-complete', 'suggest', 'preview']) {
+    for (const command of ['test', 'eas-build-on-complete', 'suggest', 'open', 'review']) {
       expect(help, command).toMatch(row(command));
     }
+    expect(help).not.toMatch(row('preview'));
     // Its build is optional at the parser, so the command can refuse in its own words.
     expect(help).toMatch(/^\s+view\b.*\[build\]/m);
     for (const removed of [
@@ -80,7 +82,7 @@ describe('the command line', () => {
     expect(help).not.toMatch(/capture-?report/i);
 
     // Kept out of the list, and each still answers its own help.
-    for (const hidden of ['build', 'fingerprint', 'project', 'team']) {
+    for (const hidden of ['build', 'fingerprint', 'project', 'team', 'answer']) {
       expect(help, hidden).not.toMatch(row(hidden));
       expect(await helpOf(hidden), hidden).toContain(`Usage: sherlo ${hidden}`);
     }
@@ -124,16 +126,16 @@ describe('the command line', () => {
     expect(posedRun.output).toMatch(row('mask'));
   });
 
-  it('view takes a build and the wait options only', async () => {
+  it('view takes a build or a branch, and the wait options only', async () => {
     const view = await helpOf('view');
 
+    expect(view).toContain('--branch <name>');
     expect(view).toContain('--wait');
     expect(view).toContain('--wait-timeout <minutes>');
     expect(view).toContain('default: 45)');
     expect(view).toContain('--json');
     for (const absent of [
       'more pictures',
-      '--branch',
       '--metadata',
       '--token',
       '--android',
@@ -164,6 +166,8 @@ describe('the command line', () => {
       ['test --android app.apk', 'no longer takes `--android` or `--ios`'],
       ['test --ios app.tar.gz', 'no longer takes `--android` or `--ios`'],
       ['test --token abc', 'no longer takes a token', 'SHERLO_TOKEN'],
+      ['review 7 --approve-all --token abc', 'takes no token', 'npx sherlo login'],
+      ['answer 7 --token abc', 'takes no token', 'then answer without'],
       ['test --platform windows', '`--platform` takes `android` or `ios`, not `windows`'],
       ['captur', '(Did you mean capture?)'],
     ];
@@ -312,6 +316,19 @@ describe('the command line', () => {
     expect(manifest.exports).toEqual({ './package.json': './package.json' });
   });
 
+  it('greets a web app elsewhere by what its --projectRoot holds', async () => {
+    vi.stubEnv('SKIP_INTRO', '');
+    onTestFinished(() => {
+      vi.unstubAllEnvs();
+    });
+    world.terminal({ isTTY: true });
+    world.project({ 'web/package.json': { dependencies: { '@sherlo/web': '1.0.0' } } });
+
+    const run = await sherlo('view', '7', '--projectRoot', 'web');
+    expect(run.output).toContain(WEB_INTRO_TAGLINE);
+    expect(run.output).not.toContain(INTRO_TAGLINE);
+  });
+
   describe('scenes by the team flag', () => {
     beforeEach(() => {
       world.project({
@@ -341,9 +358,19 @@ describe('the command line', () => {
       }
     });
 
+    it('the top-level help says nothing of scenes or web apps, and asks nobody', async () => {
+      const help = await helpOf();
+
+      expect(help).toContain('`--story` puts the app you are running on that story');
+      expect(help).not.toMatch(/scene|web app/i);
+      expect(world.service.requests()).toEqual([]);
+    });
+
     it('with scenes on, open lists --scene and capture lists its scene options', async () => {
       teamAnswers(true);
-      expect(await helpOf('open')).toContain('--scene');
+      const open = await helpOf('open');
+      expect(open).toContain('`--scene` starts the app fresh on that scene');
+      expect(open).toMatch(/^ +--scene /m);
 
       const capture = await helpOf('capture');
       for (const option of ['--scene', '--all-scenes', '--discover', '--png']) {

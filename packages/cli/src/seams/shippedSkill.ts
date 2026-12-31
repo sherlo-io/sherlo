@@ -21,18 +21,19 @@ export type GuideReader = 'stories' | 'scenes' | 'web';
 const BLOCK_MARKER = /^<!-- (\/?)((?:stories|scenes|web)(?: (?:stories|scenes|web))*) -->$/;
 
 /**
- * The line that sends the coding agent to the guide; it names the kinds of test that reader's guide
- * writes. `appFolder`: the app's folder from the repository's root, '' when the app is the root; the
- * guide's `npx sherlo` commands run there, so a monorepo's line names it.
+ * The line that sends the coding agent to the guide; it names what that reader's guide teaches: the
+ * kinds of test it writes and, for React Native alone, finding untested screens. `appFolder`: the
+ * app's folder from the repository's root, '' when the app is the root; the guide's `npx sherlo`
+ * commands run there, so a monorepo's line names it.
  */
 export function pointerFor(reader: GuideReader, appFolder: string): string {
-  const tests = {
-    stories: 'Sherlo stories',
-    scenes: 'Sherlo stories or scenes',
-    web: 'Sherlo scenes',
+  const tasks = {
+    stories: 'finding untested screens or writing Sherlo stories',
+    scenes: 'finding untested screens or writing Sherlo stories or scenes',
+    web: 'writing Sherlo scenes',
   }[reader];
   const where = appFolder === '' ? '' : `, and run its commands in ${toPosixPath(appFolder)}`;
-  return `For finding untested screens or writing ${tests}, use the sherlo-tests skill first${where}.`;
+  return `For ${tasks}, use the sherlo-tests skill first${where}.`;
 }
 
 /** The shipped guide for one reader. */
