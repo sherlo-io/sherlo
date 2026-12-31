@@ -39,6 +39,13 @@ export interface Scene {
    * compare the screen with its design.
    */
   figmaUrl?: string;
+  /**
+   * Setting disableScrollCapture to true will force a single viewport snapshot of the scene, even
+   * if the page is scrollable.
+   *
+   * By default, Sherlo automatically captures a scrollable page as one long screenshot.
+   */
+  disableScrollCapture?: boolean;
 }
 
 const SCENE_NAME = /^[A-Z][A-Za-z0-9]*$/;

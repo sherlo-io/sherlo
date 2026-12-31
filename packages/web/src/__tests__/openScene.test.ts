@@ -39,6 +39,7 @@ describe('a scene opened on a built site', () => {
     ]);
     for (const captured of [mobile, desktop]) {
       expect(captured).toMatchObject({ kind: 'scene', pageErrors: [] });
+      expect(captured).toMatchObject({ isScrollable: true, hasDisabledScrollCapture: true });
       expect(captured.words).toEqual(
         expect.arrayContaining(['Signed in', 'Build 12: one change waiting', 'Team Plum'])
       );
@@ -78,6 +79,8 @@ describe('a scene opened on a built site', () => {
     expect(scenes[2].open).toBe('/__sherlo/0.html');
     expect(scenes[2].figmaUrl).toBe('https://www.figma.com/design/abc?node-id=1-2');
     expect(scenes[0]).not.toHaveProperty('figmaUrl');
+    expect(scenes[0].disableScrollCapture).toBe(true);
+    expect(scenes[2]).not.toHaveProperty('disableScrollCapture');
     await writeFile(join(cwd, 'site.tar.gz'), packed.siteTarGz);
     const listed = execFileSync('tar', ['-tzf', join(cwd, 'site.tar.gz')], { encoding: 'utf8' });
     expect(listed.trim().split('\n').sort()).toEqual([

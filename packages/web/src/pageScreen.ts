@@ -52,6 +52,13 @@ export type Captured = {
   inspectorData?: InspectorData;
 } & Movement;
 
+/** The first `height` CSS pixels of the page as one picture, however short the screen is. */
+export type Tall = {
+  height: number;
+  /** Already known never to rest: two pictures are enough to tell where it moves. */
+  isMoving: boolean;
+};
+
 export interface PageScreen extends Screen<PageView> {
   /** The messages of the errors the page threw and did not catch since `load`. */
   pageErrors: string[];
@@ -69,7 +76,7 @@ export interface PageScreen extends Screen<PageView> {
    * on changing for eight seconds, or until `endBy`, gives its last picture and where it moves;
    * sooner when pictures are so slow that one more would come too late.
    */
-  capture(endBy?: number): Promise<Captured>;
+  capture(endBy?: number, tall?: Tall): Promise<Captured>;
   close(): Promise<void>;
 }
 
@@ -111,7 +118,8 @@ const answered = <Value>(work: Promise<Value>): Promise<Value> =>
 
 /** On a clock that no change of the machine's time moves. */
 export const elapsedMs = (): number => performance.now();
-const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+export const sleep = (ms: number): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Where a scene's path is when what it opens is served at `base`, which may have a path itself. */
 export const addressBelow = (base: string, path: string): string =>
@@ -169,7 +177,7 @@ export function pageScreen(
     startedBefore = started;
     return { inFlight, quietMs: elapsedMs() - quietSince };
   };
-  const picture = async (): Promise<Buffer> => {
+  const picture = async (tall?: Tall): Promise<Buffer> => {
     const page = tab();
     // A frame can go away while it is asked, and a lazy one far below never answers: nothing of
     // it is loaded.
@@ -181,7 +189,10 @@ export function pageScreen(
     });
     await Promise.all(held);
     return tab().screenshot({
-      fullPage,
+      fullPage: fullPage || !!tall,
+      ...(tall && {
+        clip: { x: 0, y: 0, width: tab().viewportSize()!.width, height: tall.height },
+      }),
       animations: 'disabled',
       caret: 'hide',
       timeout: PICTURE_MS,
@@ -189,11 +200,16 @@ export function pageScreen(
   };
   const words = async (): Promise<string[]> =>
     (await answered(tab().evaluate<Line[]>(inPage(readPage, 'lines')))).map((line) => line.text);
-  const treeOf = async (taken: Buffer, ms: number): Promise<InspectorData | undefined> => {
+  const treeOf = async (
+    taken: Buffer,
+    ms: number,
+    isWholePage: boolean
+  ): Promise<InspectorData | undefined> => {
     try {
       // A png's width and height, from its header.
       const size = { width: taken.readUInt32BE(16), height: taken.readUInt32BE(20) };
-      const read = tab().evaluate<InspectorData>(inPage(readTree, { ...size, fullPage }));
+      const ask = { ...size, fullPage: isWholePage };
+      const read = tab().evaluate<InspectorData>(inPage(readTree, ask));
       return await within(ms, read, 'the tree is read too slowly');
     } catch {
       return undefined;
@@ -299,21 +315,24 @@ export function pageScreen(
     },
     elapsedMs,
     sleep,
-    picture,
+    picture: () => picture(),
     words,
-    capture: async (endBy = Infinity) => {
+    capture: async (endBy = Infinity, tall) => {
       const deadline = Math.min(elapsedMs() + CAPTURE_MS, endBy);
-      let before = await picture();
+      let before = await picture(tall);
       for (let taken = 2; ; taken += 1) {
         const askedAt = elapsedMs();
-        const now = await picture();
+        const now = await picture(tall);
         const atRest = now.equals(before);
         const oneMoreEndsAt = elapsedMs() + (elapsedMs() - askedAt);
-        const enough = taken >= PICTURE_TRIES && elapsedMs() >= deadline;
+        const enough = tall?.isMoving || (taken >= PICTURE_TRIES && elapsedMs() >= deadline);
         if (atRest || enough || oneMoreEndsAt >= endBy + LATE_MS) {
           const treeMs = Math.min(TREE_MS, endBy + LATE_MS - elapsedMs());
           // Asked for together, so the page gets no time to change between; the words go first.
-          const [read, inspectorData] = await Promise.all([words(), treeOf(now, treeMs)]);
+          const [read, inspectorData] = await Promise.all([
+            words(),
+            treeOf(now, treeMs, fullPage || !!tall),
+          ]);
           const movingArea = atRest ? undefined : pictureDifference(before, now);
           return {
             picture: now,

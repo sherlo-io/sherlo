@@ -22,14 +22,14 @@ const NO_SIGNALS = { handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: fa
 /**
  * A part drawn again over an old one comes out a shade off, so each part is drawn whole. Chromium
  * draws a page in squares, and a big blurred shape shows a thin dark line where two of them meet:
- * a square larger than the screen has no such edge. The cloud's browser gets the same.
+ * a square larger than the longest picture has no such edge. The cloud's browser gets the same.
  */
 const DRAWING_ARGS = [
   '--disable-partial-raster',
-  '--default-tile-width=4096',
-  '--default-tile-height=4096',
-  '--max-untiled-layer-width=4096',
-  '--max-untiled-layer-height=4096',
+  '--default-tile-width=16384',
+  '--default-tile-height=16384',
+  '--max-untiled-layer-width=16384',
+  '--max-untiled-layer-height=16384',
 ];
 
 /** One for the whole process, until `closeBrowser`. */

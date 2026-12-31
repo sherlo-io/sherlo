@@ -46,6 +46,14 @@ export type WebCapture = {
   hasMovingElement?: true;
   /** Where it changed, in the picture's pixels. */
   movingArea?: { x: number; y: number; width: number; height: number };
+  /** The page is taller than its screen. */
+  isScrollable?: true;
+  /** How many whole screens the picture holds. */
+  scrollViewportCount?: number;
+  /** The page goes on below the picture. */
+  isTruncated?: boolean;
+  /** The scene asked for one screen only. */
+  hasDisabledScrollCapture?: true;
 };
 
 /** A web capture's record.json: what was answered, without the device, marked as a web one. */

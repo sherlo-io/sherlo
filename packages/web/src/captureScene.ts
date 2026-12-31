@@ -10,6 +10,7 @@ import { givenParts, onSignal } from './givenParts.js';
 import { loadScenes, scenesFiles } from './listScenes.js';
 import { splitServers } from './packedParts.js';
 import { type FoundScene, stageScenes } from './packScenes.js';
+import type { LongPicture } from './longPage.js';
 import type { Movement } from './pageScreen.js';
 import type { InspectorData } from './readTree.js';
 import { closeBrowser, deviceOf, launchBrowser, type WebDevice } from './webScreen.js';
@@ -25,7 +26,8 @@ export type WebCapture = {
   pageErrors?: string[];
   /** What to mend in a scene that was drawn all the same, one sentence each. */
   warnings?: string[];
-} & Movement;
+} & Movement &
+  LongPicture;
 
 type Outcome = { capture: WebCapture; picture?: Buffer; inspectorData?: InspectorData };
 

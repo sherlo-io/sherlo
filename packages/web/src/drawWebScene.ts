@@ -5,11 +5,18 @@ import { readdirSync, readFileSync, statSync, type Stats } from 'node:fs';
 import { dirname, extname, join, resolve, sep } from 'node:path';
 import type { Browser } from 'playwright-core';
 import { applyWebMocks, type SiteFile } from '../mocking-engine/web.js';
-import { type Given, partsOf, playScene, type SceneEnding } from './builtIn/scenes/index.js';
+import {
+  type Given,
+  partsOf,
+  playScene,
+  ruleOf,
+  type SceneEnding,
+} from './builtIn/scenes/index.js';
 import { messageOf } from './builtIn/scenes/ready.js';
 import { hidesTyped } from './builtIn/scenes/typedText.js';
+import { LONG_PAGE_MS, longPageOf, type LongPicture } from './longPage.js';
 import { letsRequestsOut, type PagePart, splitStorage, unpackPart } from './packedParts.js';
-import { addressBelow, elapsedMs, type Movement, pageScreen } from './pageScreen.js';
+import { addressBelow, type Captured, elapsedMs, type Movement, pageScreen } from './pageScreen.js';
 import type { InspectorData } from './readTree.js';
 import type { PlayStep, Ready } from './scenes.js';
 import { within } from './within.js';
@@ -62,12 +69,17 @@ export type WebScene = {
   ready: Ready;
   /** The Figma frame with the design of the screen. */
   figmaUrl?: string;
+  /** One screen only, of a page taller than it too. */
+  disableScrollCapture?: boolean;
 };
 
 export type SceneError = { kind: Exclude<SceneEnding, 'drawn'>; message: string };
 
 export type DrawnScene = {
-  /** The viewport, or the whole page of a scene at an address; of a failed scene, its last frame. */
+  /**
+   * The page down to a cap, or the whole page of a scene at an address; of a failed scene, one
+   * screen.
+   */
   png: Buffer;
   error?: SceneError;
   words?: string[];
@@ -76,7 +88,8 @@ export type DrawnScene = {
   pageErrors: string[];
   /** What to mend in a scene that was drawn all the same, one sentence each. */
   warnings: string[];
-} & Movement;
+} & Movement &
+  LongPicture;
 
 /** The site a scene's page is on: a folder, or the address of a server that runs. */
 export type Site = { siteDir: string } | { address: string };
@@ -248,13 +261,32 @@ export async function drawWebScene(
       }
       return screen.capture(endBy);
     };
-    const captured = await within(
+    const firstScreen = await within(
       SCENE_MS + GRACE_MS,
       drawn(),
       `the scene took over ${SCENE_MS} ms`
     ).catch((thrown) => {
       error ??= { kind, message: hide(messageOf(thrown)) };
     });
+    let captured: (Captured & LongPicture) | void = firstScreen;
+    // A scene at an address has its whole page in the picture already.
+    if (firstScreen && unmocked === undefined && !fullPage) {
+      kind = 'page-failed';
+      const { viewport, deviceScaleFactor: scale } = WEB_DEVICES[target];
+      captured = await within(
+        LONG_PAGE_MS + GRACE_MS,
+        longPageOf(page, screen, firstScreen, {
+          viewport,
+          scale,
+          disableScrollCapture: scene.disableScrollCapture,
+          waitsForRequests: ruleOf(scene.ready).requestsIdle !== false,
+          endBy: elapsedMs() + LONG_PAGE_MS,
+        }),
+        `the scene took over ${LONG_PAGE_MS} ms for the page below its first screen`
+      ).catch((thrown) => {
+        error = { kind, message: hide(messageOf(thrown)) };
+      });
+    }
     // One made while the picture was taken counts too, and it says more than what it led to.
     if (unmocked !== undefined && error?.kind !== 'unmocked-request') {
       error = { kind: 'unmocked-request', message: hide(unmocked) };
@@ -265,8 +297,10 @@ export async function drawWebScene(
       const { picture, ...read } = captured;
       return { png: picture, ...read, ...told };
     }
-    const png = await screen.picture().catch(() => blankPicture(browser, target));
-    const words = await screen.words().catch(() => undefined);
+    // One that failed on the way down its page is shown as it was before, at the top.
+    const png =
+      firstScreen?.picture ?? (await screen.picture().catch(() => blankPicture(browser, target)));
+    const words = firstScreen?.words ?? (await screen.words().catch(() => undefined));
     return { png, error, words, ...told };
   } finally {
     await within(5_000, context.close(), 'the page does not close').catch(() => {});

@@ -84,7 +84,7 @@ it('draws a window a person watches as it draws a picture', async () => {
   try {
     await launchWindow(true);
     expect(launch.mock.calls[0][0]!.args).toEqual(
-      expect.arrayContaining(['--disable-partial-raster', '--default-tile-width=4096'])
+      expect.arrayContaining(['--disable-partial-raster', '--default-tile-width=16384'])
     );
   } finally {
     launch.mockRestore();

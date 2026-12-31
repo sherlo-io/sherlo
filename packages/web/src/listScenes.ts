@@ -80,7 +80,8 @@ export async function loadScenes(
   const scenes = exported?.scenes ?? {};
   for (const [name, scene] of Object.entries(scenes)) {
     refuseOldKeys(file, `scene ${name}`, scene);
-    refuseWrongScene({ file, name, scene }, { moreInputs: ['open', 'figmaUrl'], needsReady: true });
+    const moreInputs = ['open', 'figmaUrl', 'disableScrollCapture'];
+    refuseWrongScene({ file, name, scene }, { moreInputs, needsReady: true });
     const wrong = wrongOnWeb(name, scene);
     if (wrong !== undefined) throw new Error(refusedScene(file, name, wrong));
   }
