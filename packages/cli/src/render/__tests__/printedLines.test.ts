@@ -2234,6 +2234,25 @@ const PINS: Pin[] = [
               },
             ],
           },
+          {
+            name: 'Bill - Paid',
+            pictures: [
+              {
+                device: {
+                  id: 'web.desktop',
+                  osVersion: '1',
+                  osTheme: 'dark',
+                  osLocale: 'pl_PL',
+                  osFontScale: '0',
+                },
+                isInherited: false,
+                snapshotUrl: null,
+                baselineUrl: null,
+                comparisonUrl: null,
+                status: 'unreviewed',
+              },
+            ],
+          },
         ],
         failedScreens: 1,
       },
@@ -2241,9 +2260,10 @@ const PINS: Pin[] = [
     stream: 'stdout',
     prints: [
       [''],
-      ['1 screen waits for a review:'],
+      ['2 screens wait for a review:'],
       [''],
       ['   Card - Empty: Pixel 7 (13, light, en_US, M) [carried over]'],
+      ['   Bill - Paid: web.desktop (dark, pl_PL)'],
       [''],
       ['   1 screen that failed is not listed: look at it at the Review link first.'],
       [''],
