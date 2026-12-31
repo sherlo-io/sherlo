@@ -375,10 +375,11 @@ export function renderVerdictCaptureAccounting(captured: number, inherited: numb
  * story/stories unreviewed", which would be accurate and tell the reader
  * nothing. The verdict is not green either way.
  */
-export function renderVerdictNothingRecorded(testIndex?: number): string[] {
+export function renderVerdictNothingRecorded(testIndex?: number, webApp = false): string[] {
   const openIt = testIndex !== undefined ? `Open Test ${testIndex}` : 'Open the test';
+  const screens = webApp ? 'scenes' : 'stories';
   return renderVerdictSection('⚠️ Nothing was recorded', [
-    'The test captured no stories and carried none over, so it does not show that nothing',
+    `The test captured no ${screens} and carried none over, so it does not show that nothing`,
     `changed. ${openIt} in Sherlo to check.`,
   ]);
 }

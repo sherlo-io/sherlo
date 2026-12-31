@@ -1,4 +1,7 @@
+import path from 'path';
+import getCwd from './getCwd';
 import { emit } from './transcriptSink';
+import { isWebOnlyProject } from './webApp';
 
 /**
  * Print the sherlo wordmark and tagline.
@@ -9,13 +12,18 @@ import { emit } from './transcriptSink';
  * that decision in its scenario instead of inheriting this process's env, which
  * is what turns `SKIP_INTRO` from an invisible knob into a stated input.
  */
-function printSherloIntro(): void {
+function printSherloIntro(projectRoot = '.'): void {
   // Skip if already printed (prevents double printing in test command)
   if (process.env.SKIP_INTRO === 'true') {
     return;
   }
 
-  emit({ kind: 'intro' });
+  // The tagline names the kind of app: a web-only project's is not a mobile one.
+  emit(
+    isWebOnlyProject(path.resolve(getCwd(), projectRoot))
+      ? { kind: 'intro', webApp: true }
+      : { kind: 'intro' }
+  );
 }
 
 export default printSherloIntro;

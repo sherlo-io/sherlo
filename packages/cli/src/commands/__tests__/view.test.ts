@@ -306,6 +306,46 @@ it('screens with no picture are never read as passed', async () => {
   }
 });
 
+it('a web screen with no picture is a scene, named with the look it is missing in', async () => {
+  const size = { id: 'web.desktop', osVersion: '1', platform: 'web' };
+  const missing = { kind: 'story', storyName: 'Home', device: 'web.desktop', osVersion: '1' };
+  world.service.answer('getBuildStatus', {
+    ...FINISHED,
+    status: 'approved',
+    platforms: { web: { arrived: true } },
+    devices: [size, size],
+    stories: [{ name: 'Home', status: 'approved', baseline: null }],
+    noPicture: [
+      { ...missing, snapshotId: 'home🔗web.desktop-1-light-en_US', reason: 'never settled' },
+      { ...missing, snapshotId: 'home🔗web.desktop-1-dark-pl_PL', reason: 'never settled' },
+    ],
+  });
+
+  const waited = await viewAndWait();
+  expect(waited.output).toContain('Scene Home on web.desktop (light, en_US): never settled');
+  expect(waited.output).toContain('Scene Home on web.desktop (dark, pl_PL): never settled');
+  vi.useRealTimers();
+
+  const { output } = await runView('7');
+  expect(output).toMatch(/^SCENE\s+STATUS/m);
+  expect(output).not.toMatch(/^STORY/m);
+});
+
+it('a phone asked for in two looks names the look a picture is missing in', async () => {
+  const phone = { id: 'iphone.15', osVersion: '17', platform: 'ios' };
+  world.service.answer('getBuildStatus', {
+    ...FINISHED,
+    status: 'approved',
+    devices: [phone, phone],
+    noPicture: [{ ...NO_PICTURE[0], snapshotId: 'profile🔗iphone.15-17-dark-en_US-plus1' }],
+  });
+
+  expect((await viewAndWait()).output).toContain(
+    'Story Profile on iphone.15 (iOS 17, dark, en_US, font scale +1): no answer in time'
+  );
+  vi.useRealTimers();
+});
+
 it('a failure shows the recorded details', async () => {
   world.service.answer('getBuildStatus', {
     runStatus: 'error',

@@ -232,7 +232,7 @@ export function renderViewJson(json: ViewJson): string {
  * ViewStory.baseline), and printing blank there would read as an
  * omission rather than the answer.
  */
-export function renderStoriesTable(stories: ViewStory[]): string[] {
+export function renderStoriesTable(stories: ViewStory[], holds: ScreenKind = 'stories'): string[] {
   if (stories.length === 0) return [];
 
   const rows = stories.map((story) => ({
@@ -245,7 +245,9 @@ export function renderStoriesTable(stories: ViewStory[]): string[] {
   const statusWidth = Math.max(...rows.map((row) => row.status.length)) + 2;
 
   return [
-    'STORY'.padEnd(nameWidth) + 'STATUS'.padEnd(statusWidth) + 'BASELINE',
+    (holds === 'scenes' ? 'SCENE' : 'STORY').padEnd(nameWidth) +
+      'STATUS'.padEnd(statusWidth) +
+      'BASELINE',
     ...rows.map(
       (row) => row.name.padEnd(nameWidth) + row.status.padEnd(statusWidth) + row.baseline
     ),

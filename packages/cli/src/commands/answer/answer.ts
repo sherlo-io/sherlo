@@ -29,7 +29,7 @@ async function answer(
 ): Promise<void> {
   // `--json` prints the record and nothing else, so no logo even in a terminal.
   const printJson = passedOptions[JSON_OPTION] === true;
-  if (!printJson) printTheLogoInATerminal();
+  if (!printJson) printTheLogoInATerminal(passedOptions.projectRoot);
 
   const buildIndex = resolveBuildIndex(testArgument, THIS_COMMAND);
   const viewId = passedOptions[STORY_OPTION];

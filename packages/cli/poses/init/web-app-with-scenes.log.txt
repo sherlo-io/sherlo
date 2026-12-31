@@ -8,7 +8,7 @@
          X88 888  888 Y8b.     888     888 Y88..88P 
     '88888P' 888  888  "Y8888  888     888  "Y88P"
 
-Make sure your mobile app looks perfect on every device
+Make sure your web app looks perfect on every device
 
 Setting up Sherlo...
 

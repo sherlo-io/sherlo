@@ -548,7 +548,7 @@ function addTestCommand(program: Command) {
     // still a `sherlo test` screen, opening with `Testing your app...` - under the logo in a
     // terminal, and on the first line of a log.
     action: (options) => {
-      printTheLogoInATerminal();
+      printTheLogoInATerminal(options.projectRoot);
       emit({ kind: 'command-intro', command: 'test' });
       refuseBinaryPathFlags(options);
       refuseTokenFlag(TEST_COMMAND, options);
