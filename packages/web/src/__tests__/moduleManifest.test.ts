@@ -95,6 +95,16 @@ it('changes the one key of the site for a file changed, added or taken away', as
   expect(await changedBy(() => rm(join(cwd, 'out/new.css')))).toEqual([SITE_KEY]);
 });
 
+it('changes the scenes file whose command tells the agent another thing', async () => {
+  const commandOf = (told: string) =>
+    scenesFile(`Run: {
+      open: { terminal: (reader) => (reader === 'agent' ? '${told}' : 'ran') },
+      ready: { requestsIdle: true },
+    }`);
+  await write(MAP, commandOf('ran'));
+  expect(await changedBy(() => write(MAP, commandOf('ran well')))).toEqual([MAP]);
+});
+
 it('has no key of a site when none is packed', async () => {
   await rm(join(cwd, CART));
   const { manifest } = await pack();

@@ -95,12 +95,17 @@ const PHONE = { id: 'iphone.15.pro', osVersion: '17' };
 const PHONES_LINE = 'Left out, as this run is in a browser: ';
 
 /** Run the test on a web project whose config lists `devices`. */
-async function testOn(devices: unknown, options: Parameters<typeof test>[0] = {}) {
+async function testOn(
+  devices: unknown,
+  options: Parameters<typeof test>[0] = {},
+  files: Record<string, string> = {}
+) {
   world.project(
     {
       'package.json': { dependencies: { '@sherlo/web': '1.0.0' } },
       'sherlo.config.json': { projectId: 'k3j9x2ab/4', web: { site: 'out' }, devices },
       ...WEB_PACKAGE_FILES,
+      ...files,
     },
     { git: true }
   );
@@ -164,6 +169,37 @@ it.each([
   const { said, sent } = await testOn([{ id: 'web.mobile', ...wrong }]);
 
   expect(said).toContain(refusal);
+  expect(sent).toBeUndefined();
+  expect(world.service.uploads).toEqual([]);
+});
+
+const MIXED_PACK = {
+  'node_modules/@sherlo/web/index.js': `export async function packScenes() {
+  const scenes = [{ id: 'cart--full' }, { id: 'cli--help', openAsAgent: '/agent' }];
+  return {
+    scenesJson: JSON.stringify({ version: 2, scenes }),
+    siteTarGz: Buffer.from('${SITE}', 'base64'),
+    sceneNames: ['cart/full', 'cli/help'],
+  };
+}
+export async function closeBrowser() {}
+`,
+};
+
+it('opens a test of both kinds of scene when each has a device', async () => {
+  const { sent } = await testOn([{ id: 'web.desktop' }, { id: 'web.agent' }], {}, MIXED_PACK);
+
+  expect(sent.map(({ id }: { id: string }) => id)).toEqual(['web.desktop', 'web.agent']);
+});
+
+it.each([
+  ['web.desktop', 'terminal scenes: cli--help.', '"web.person" or "web.agent"'],
+  ['web.person', 'page scenes: cart--full.', '"web.mobile" or "web.desktop"'],
+])('refuses a run on %s alone before any upload', async (id, names, toAdd) => {
+  const { said, sent } = await testOn([{ id }], {}, MIXED_PACK);
+
+  expect(said).toContain(names);
+  expect(said).toContain(toAdd);
   expect(sent).toBeUndefined();
   expect(world.service.uploads).toEqual([]);
 });

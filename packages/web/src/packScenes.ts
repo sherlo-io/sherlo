@@ -66,6 +66,17 @@ const finished = <Made>(name: string, making: Made | Promise<Made>): Promise<Mad
     `its ${name} function did not finish in ${HTML_MS / 1_000} s`
   );
 
+// A render may swap the process's output and exit for its own and put them back after: two at once
+// could leave them swapped for good.
+let lastRender: Promise<unknown> = Promise.resolve();
+
+/** Starts `render` once the one before it has ended, well or not. */
+function inTurn(render: () => string | Promise<string>): Promise<string> {
+  const made = lastRender.then(render);
+  lastRender = made.catch(() => {});
+  return made;
+}
+
 /** The page a scene makes itself, and the one the agent device shows in its place, if any. */
 export async function pagesOf(
   open: HtmlPage | TerminalPage
@@ -75,8 +86,10 @@ export async function pagesOf(
     return { html: typeof html === 'function' ? await finished('html', html()) : html };
   }
   // One after the other: both may read and set the same things of this process.
-  const pageFor = async (reader: Reader): Promise<string> =>
-    terminalPage(await finished('terminal', open.terminal(reader)), reader);
+  const pageFor = async (reader: Reader): Promise<string> => {
+    const printed = inTurn(() => open.terminal(reader));
+    return terminalPage(await finished('terminal', printed), reader);
+  };
   return { html: await pageFor('person'), agentHtml: await pageFor('agent') };
 }
 

@@ -189,11 +189,16 @@ export type SceneStream =
     }
   | { kind: 'no-such-scene' | 'cannot-open' | 'no-browser'; message: string };
 
+type ListedScene = { id: string; file: string; screen: string; name: string; terminal?: true };
+
 /** What `@sherlo/web` exports. */
 export type WebPackage = {
-  listScenes(options: {
-    cwd: string;
-  }): Promise<{ id: string; file: string; screen: string; name: string }[]>;
+  /** Fails when one scenes file cannot be read. */
+  listScenes(options: { cwd: string }): Promise<ListedScene[]>;
+  /** The scenes of the files that can be read, beside the others. Absent from an older version. */
+  listScenesAndBroken?(options: { cwd: string }): Promise<{ scenes: ListedScene[] }>;
+  /** The screen of each target. Without `person` and `agent` in an older version of the package. */
+  WEB_DEVICES?: Partial<Record<WebTarget, unknown>>;
   captureScene(options: {
     cwd: string;
     sceneId: string;
