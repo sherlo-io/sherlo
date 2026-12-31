@@ -6,12 +6,13 @@ import { scenes, startServer } from '../../scenes.js';
 
 const PAGE = `<!doctype html><meta charset="utf-8"><title>Deck</title>
 <style>body { font: 24px sans-serif; margin: 40px }</style>
-<h1>First slide</h1>
+<h1 data-test-id="title">First slide</h1>
 <input data-testid="name" placeholder="Your name">
 <button onclick="document.querySelector('h1').textContent = 'Second slide'">Next</button>
 <button data-testid="break" onclick="setTimeout(() => { throw new Error('boom') })">Break</button>
 <button>Twin</button>
-<button>Twin</button>`;
+<button>Twin</button>
+<textarea data-testid="note"></textarea>`;
 
 const server = startServer({
   title: 'the deck is served',
@@ -46,6 +47,11 @@ export default scenes({
       given: server,
       play: [{ type: { testID: 'name', text: 'Plum' } }, { tap: { text: 'Next' } }],
       ready: { text: 'Second slide' },
+    },
+    TypedNote: {
+      given: server,
+      play: [{ type: { testID: 'note', text: 'my "iban":\n1234 ' } }],
+      ready: { requestsIdle: true },
     },
     TwoTwins: {
       given: server,

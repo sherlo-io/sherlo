@@ -9,6 +9,7 @@
  */
 import {
   ALL_SCENES_OPTION,
+  AREA_OPTION,
   CAPTURE_COMMAND,
   DEFAULT_CONFIG_FILENAME,
   DISCOVER_OPTION,
@@ -30,6 +31,10 @@ export const SCENE_OPTION_DEFINITION: Record<string, [string, string]> = {
   [DISCOVER_OPTION]: [
     `--${DISCOVER_OPTION}`,
     'List the requests the scene makes that no mock answers, as rules to paste into the scene file. Writes no picture. Needs --scene.',
+  ],
+  [AREA_OPTION]: [
+    `--${AREA_OPTION} <test id>`,
+    'Print the text tree of the one element with this test id. Web scenes only. Needs --scene.',
   ],
 };
 
@@ -55,7 +60,7 @@ export function scenesOrWebAppsConfirmed(): boolean {
 export function captureSceneOptions(): string[] {
   if (!scenesOn() && !webAppsOn()) return [];
 
-  return [SCENE_OPTION, ALL_SCENES_OPTION, DISCOVER_OPTION, PNG_OPTION];
+  return [SCENE_OPTION, ALL_SCENES_OPTION, DISCOVER_OPTION, PNG_OPTION, AREA_OPTION];
 }
 
 /** Ask for the team of the project the config in the working folder names, if a command needs it. */

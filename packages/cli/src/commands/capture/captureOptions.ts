@@ -3,6 +3,7 @@
  */
 import {
   ALL_SCENES_OPTION,
+  AREA_OPTION,
   DISCOVER_OPTION,
   JSON_OPTION,
   LIST_OPTION,
@@ -26,6 +27,7 @@ export type CaptureOptions = {
   [LOGS_OPTION]?: boolean;
   [PNG_OPTION]?: string;
   [TREE_OPTION]?: boolean;
+  [AREA_OPTION]?: string;
 };
 
 /** The flags `sherlo capture --help` lists, in order: the scene ones only for a team with scenes on. */

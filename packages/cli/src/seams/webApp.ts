@@ -38,6 +38,10 @@ export type WebCapture = {
   message?: string;
   device?: WebDevice;
   words?: string[];
+  /** The page as `locator.ariaSnapshot()` words it, typed texts hidden; only when asked. */
+  textTree?: string;
+  /** Why the text tree asked for is missing. */
+  textTreeProblem?: string;
   pageErrors?: string[];
   /** What to mend in a scene that was drawn all the same, one sentence each. */
   warnings?: string[];
@@ -162,6 +166,8 @@ export type WebPackage = {
     sceneId: string;
     pngPath: string;
     target: WebTarget;
+    /** Asks for the text tree of the page, or of the one element with the test id `area`. */
+    textTree?: { area?: string };
   }): Promise<WebCapture>;
   closeBrowser(): Promise<void>;
   /** Absent from a version of the package made before `open` showed web scenes live. */

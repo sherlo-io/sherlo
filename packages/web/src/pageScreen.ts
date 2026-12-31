@@ -1,7 +1,7 @@
 // A scene's screen over a browser's page: what its steps and ready rules act on.
 import type { BrowserContext, ElementHandle, Page } from 'playwright-core';
 import type { WebMockRun } from '../mocking-engine/web.js';
-import { matchedBy } from './builtIn/scenes/names.js';
+import { matchedBy, type ViewName } from './builtIn/scenes/names.js';
 import { LONG_PRESS_MS } from './builtIn/scenes/platformDifferences.js';
 import { messageOf, POLL_MS, REQUESTS_QUIET_MS } from './builtIn/scenes/ready.js';
 import type { FoundView, ReadyState, Screen } from './builtIn/scenes/screen.js';
@@ -42,6 +42,17 @@ export type Movement = {
   movingArea?: Area;
 };
 
+/** Asks for the page as a text tree: all of it, or the one element with the test id `area`. */
+export type TextTreeAsk = { area?: string };
+
+/** The tree as `locator.ariaSnapshot()` words it, or why there is none. */
+export type TextTree = {
+  textTree?: string;
+  textTreeProblem?: string;
+  /** Several elements had the test id asked for. */
+  textTreeWarning?: string;
+};
+
 /**
  * A screen's last picture. The tree is of that very picture when the screen came to rest, of the
  * moment after it when it moves, and none when it could not be read.
@@ -49,6 +60,8 @@ export type Movement = {
 export type Captured = {
   picture: Buffer;
   words: string[];
+  /** Only when asked. */
+  text?: TextTree;
   inspectorData?: InspectorData;
 } & Movement;
 
@@ -76,7 +89,9 @@ export interface PageScreen extends Screen<PageView> {
    * on changing for eight seconds, or until `endBy`, gives its last picture and where it moves;
    * sooner when pictures are so slow that one more would come too late.
    */
-  capture(endBy?: number, tall?: Tall): Promise<Captured>;
+  capture(endBy?: number, tall?: Tall, textTree?: TextTreeAsk): Promise<Captured>;
+  /** The text tree of the page as it is now, for a screen whose capture was never reached. */
+  textTree(ask: TextTreeAsk): Promise<TextTree>;
   close(): Promise<void>;
 }
 
@@ -216,6 +231,47 @@ export function pageScreen(
     }
   };
 
+  /** The elements a scene's step finds by a name, the topmost first. */
+  const elementsOf = async (view: ViewName): Promise<ElementHandle<HTMLElement>[]> => {
+    const list = await answered(tab().evaluateHandle(inPage(readPage, { view })));
+    const entries = [...(await answered(list.getProperties())).values()];
+    await answered(list.dispose());
+    const elements = entries.map((entry) => entry.asElement() as ElementHandle<HTMLElement>);
+    return answered(Promise.all(elements.map(inItsFrame)));
+  };
+
+  const readTextTree = async (area: string | undefined): Promise<TextTree> => {
+    if (area === undefined) return { textTree: await tab().locator('body').ariaSnapshot() };
+    const found = await elementsOf({ by: 'testID', name: area });
+    if (found.length === 0) {
+      return { textTreeProblem: `No element on the screen has the test id "${area}".` };
+    }
+    // Only a locator gives a tree, so the element is found again among those of its test id.
+    const id = JSON.stringify(area);
+    const sameId = (await found[0].ownerFrame())!.locator(
+      `[data-testid=${id}], [data-test-id=${id}]`
+    );
+    const index = await sameId.evaluateAll(
+      (all, taken) => all.indexOf(taken as HTMLElement),
+      found[0]
+    );
+    // The page replaced the element meanwhile: nth(-1) would take the last one.
+    if (index < 0) throw new Error('the element is gone');
+    return {
+      textTree: await sameId.nth(index).ariaSnapshot(),
+      ...(found.length > 1 && {
+        textTreeWarning: `${found.length} elements have the test id "${area}" and the topmost was taken.`,
+      }),
+    };
+  };
+  const textTreeOf = async ({ area }: TextTreeAsk, ms: number): Promise<TextTree> => {
+    try {
+      return await within(ms, readTextTree(area), 'the text tree is read too slowly');
+    } catch {
+      return { textTreeProblem: 'The text tree of the page could not be read.' };
+    }
+  };
+
   /** Playwright clicks an element of a frame at the right place only by a handle of that frame. */
   const inItsFrame = async (
     element: ElementHandle<HTMLElement>
@@ -266,13 +322,8 @@ export function pageScreen(
       await tab().goto(now);
     },
     look: async (target) => {
-      const view = matchedBy(target)!;
-      const list = await answered(tab().evaluateHandle(inPage(readPage, { view })));
-      const entries = [...(await answered(list.getProperties())).values()];
-      await answered(list.dispose());
-      const elements = entries.map((entry) => entry.asElement() as ElementHandle<HTMLElement>);
-      const own = await answered(Promise.all(elements.map(inItsFrame)));
-      return { views: own.map((element) => ({ onScreen: true, element })) };
+      const found = await elementsOf(matchedBy(target)!);
+      return { views: found.map((element) => ({ onScreen: true, element })) };
     },
     tap: ({ element }) => acted(element.click()),
     longPress: ({ element }) => acted(element.click({ delay: LONG_PRESS_MS.web })),
@@ -317,7 +368,8 @@ export function pageScreen(
     sleep,
     picture: () => picture(),
     words,
-    capture: async (endBy = Infinity, tall) => {
+    textTree: (ask) => textTreeOf(ask, TREE_MS),
+    capture: async (endBy = Infinity, tall, textTree) => {
       const deadline = Math.min(elapsedMs() + CAPTURE_MS, endBy);
       let before = await picture(tall);
       for (let taken = 2; ; taken += 1) {
@@ -329,14 +381,16 @@ export function pageScreen(
         if (atRest || enough || oneMoreEndsAt >= endBy + LATE_MS) {
           const treeMs = Math.min(TREE_MS, endBy + LATE_MS - elapsedMs());
           // Asked for together, so the page gets no time to change between; the words go first.
-          const [read, inspectorData] = await Promise.all([
+          const [read, inspectorData, text] = await Promise.all([
             words(),
             treeOf(now, treeMs, fullPage || !!tall),
+            textTree && textTreeOf(textTree, treeMs),
           ]);
           const movingArea = atRest ? undefined : pictureDifference(before, now);
           return {
             picture: now,
             words: read,
+            ...(text && { text }),
             ...(inspectorData && { inspectorData }),
             ...(movingArea && { hasMovingElement: true, movingArea }),
           };
