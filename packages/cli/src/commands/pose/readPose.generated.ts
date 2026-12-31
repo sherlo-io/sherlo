@@ -3730,8 +3730,10 @@ function readStartedRun(value: unknown, path: string, problems: string[]): void 
               'pixel.8',
               'pixel.8.pro',
               'pixel.tablet',
+              'web.agent',
               'web.desktop',
               'web.mobile',
+              'web.person',
             ],
             at(where6, 'id'),
             problems
