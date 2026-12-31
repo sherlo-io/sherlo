@@ -217,8 +217,6 @@ export type RecordedBlindRoad = {
   order: number;
   /** The global's or the module's name, when there is one. */
   name?: string;
-  /** What was thrown, when the recorder's own throw stopped the recording. */
-  why?: string;
 };
 
 /**
