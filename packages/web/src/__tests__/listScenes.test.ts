@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { listScenes, loadScenes } from '../listScenes.js';
+import { listScenes, listScenesAndBroken, loadScenes } from '../listScenes.js';
 
 const SCENES = `export default { scenes: {
   Item2Full: { ready: 'slide' }, Empty: { ready: 'slide' } } };`;
@@ -57,6 +57,21 @@ describe('the scenes of a project', () => {
     await expect(loadScenes(cwd, file)).rejects.toThrow(
       `Scene file ${file}: scene ${name} ${wrong}.`
     );
+  });
+
+  it('are listed without a broken file, which is told with its error', async () => {
+    await put('Broken.scenes.ts', 'export default {');
+    const { scenes, broken } = await listScenesAndBroken({ cwd });
+    expect(scenes).toHaveLength(6);
+    expect(broken).toEqual([
+      {
+        file: 'Broken.scenes.ts',
+        screen: 'Broken',
+        error: expect.stringContaining('Could not load Broken.scenes.ts'),
+      },
+    ]);
+    await expect(listScenes({ cwd })).rejects.toThrow('Could not load Broken.scenes.ts');
+    await rm(join(cwd, 'Broken.scenes.ts'));
   });
 
   it('are refused where two have one id, naming both files', async () => {

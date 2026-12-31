@@ -11,7 +11,6 @@ import path from 'path';
 import { pathToFileURL } from 'url';
 import { DEFAULT_CONFIG_FILENAME, REACT_NATIVE_PACKAGE_NAME } from '../constants';
 import { declaredDependencies, readProjectJson, throwError } from '../helpers';
-import type { LiveSceneNews } from '../render';
 import { decideWebAppsForProject } from './scenesFlag';
 
 const WEB_PACKAGE = '@sherlo/web';
@@ -54,12 +53,57 @@ export type WebCapture = {
   isTruncated?: boolean;
   /** The scene asked for one screen only. */
   hasDisabledScrollCapture?: true;
+  /** How the scene is set up, its private values hidden; with each picture. */
+  description?: SceneDescription;
+  /** The whole file of the scene, its private values hidden. */
+  fileText?: string;
+  /** The requests no mock answered. */
+  unmocked?: UnmockedRequest[];
 };
+
+export type UnmockedRequest = { address: string; method: string };
+
+/** What a scene says about itself, every private value already hidden. */
+export type SceneDescription = {
+  /** The raw id, as the command takes it: `map--one-package`. */
+  id: string;
+  /** "Screen/Scene" */
+  name: string;
+  opens: { path: string } | { ownPage: true };
+  /** Plain words, one for each step. */
+  play: string[];
+  /** Plain words, one for each thing that must hold. */
+  ready: string[];
+  requests: {
+    address: string;
+    delayMs: number;
+    /** The names of the headers whose values were hidden. */
+    hiddenHeaders: string[];
+    match: 'exact' | 'prefix' | 'regex';
+    status: number;
+    body?: string;
+    contentType?: string;
+    /** The body was too long and only its start is here. */
+    isCut?: true;
+    method?: string;
+    /** Of a GraphQL request. */
+    operationName?: string;
+  }[];
+  storage: { kind: 'cookie' | 'local' | 'session'; name: string; value: { hidden: true } }[];
+  clock?: string;
+  /** The scene's own lines in its file: a relative path, counted from 1, both ends included. */
+  source?: { from: number; path: string; to: number };
+};
+
+/** The two screens every web scene is drawn on. */
+export type WebTarget = 'mobile' | 'desktop';
 
 /** A web capture's record.json: what was answered, without the device, marked as a web one. */
 export type WebRecord = Omit<WebCapture, 'device'> & {
   web: true;
   sceneId: string;
+  /** Absent from a capture kept before both screens were drawn: that one was the desktop. */
+  target?: WebTarget;
   /** Where `--png` saved the picture. */
   png?: string;
 };
@@ -71,12 +115,41 @@ export function stillMovingIn(record: WebRecord): string[] | undefined {
   return area ? [`${area.width}x${area.height} at ${area.x},${area.y}`] : [];
 }
 
-/**
- * A scene held open in a browser window, or why none opened. It has no `address` when it opens a
- * page of its own, which no other window can open.
- */
-export type LiveScene =
-  | { kind: 'opened'; address?: string; closed: Promise<void>; close(): Promise<void> }
+/** A scene of the project as the page lists it. */
+export type StreamScene = {
+  id: string;
+  name: string;
+  screen: string;
+  /** Why the scene's file could not be read. */
+  error?: string;
+};
+
+/** What the scenes held open tell; all of it goes to the page as it is, but the list. */
+export type StreamMessage =
+  | { type: 'scenes'; list: StreamScene[] }
+  | {
+      type: 'scene';
+      sceneId: string;
+      target: WebTarget;
+      description?: SceneDescription;
+      fileText?: string;
+    }
+  /** The message of a scene shown is what to mend in it, one sentence a line. */
+  | { type: 'state'; state: 'shown' | 'loading' | 'problem'; message?: string }
+  /** Something the page asked for that no mock answers; `message` says it in words. */
+  | { type: 'gap'; method: string; address: string; message: string }
+  | { type: 'frame'; jpeg: string; width: number; height: number };
+
+/** The project's scenes, one at a time held open, or why the one asked for could not be. */
+export type SceneStream =
+  | {
+      kind: 'opened';
+      /** What the page says, passed on unread. */
+      receive(input: { type: string }): void;
+      /** Tells again all that a page just connected has not seen. */
+      join(): void;
+      close(): Promise<void>;
+    }
   | { kind: 'no-such-scene' | 'cannot-open' | 'no-browser'; message: string };
 
 /** What `@sherlo/web` exports. */
@@ -84,17 +157,22 @@ export type WebPackage = {
   listScenes(options: {
     cwd: string;
   }): Promise<{ id: string; file: string; screen: string; name: string }[]>;
-  captureScene(options: { cwd: string; sceneId: string; pngPath: string }): Promise<WebCapture>;
-  closeBrowser(): Promise<void>;
-  /** Absent from a version of the package made before `open --scene` took web projects. */
-  openLiveScene?(options: {
+  captureScene(options: {
     cwd: string;
     sceneId: string;
-    tell(news: LiveSceneNews): void;
-    /** Aborted, it closes the browser, also while the scene is still opening. */
+    pngPath: string;
+    target: WebTarget;
+  }): Promise<WebCapture>;
+  closeBrowser(): Promise<void>;
+  /** Absent from a version of the package made before `open` showed web scenes live. */
+  openSceneStream?(options: {
+    cwd: string;
+    /** The scene held open from the start; without it the page asks for one. */
+    sceneId?: string;
+    tell(message: StreamMessage): void;
+    /** Aborted, it closes the browser, also while a scene is still opening. */
     signal?: AbortSignal;
-    headless?: boolean;
-  }): Promise<LiveScene>;
+  }): Promise<SceneStream>;
   /** Every scene of the project, with the pages they open, as the two files a run uploads. */
   packScenes(options: {
     cwd: string;

@@ -1,8 +1,10 @@
 /**
- * `sherlo open --scene <id>` ON A WEB PROJECT: the project's `@sherlo/web` (../../seams/webApp)
- * opens the scene in a browser window, and the command holds until that window closes or it is
- * stopped.
+ * `sherlo open` ON A WEB PROJECT: a review page in the person's own browser shows the project's
+ * scenes and runs one of them live, held open by the project's `@sherlo/web` (../../seams/webApp).
+ * The command serves that page until it is stopped.
  */
+import { randomBytes } from 'crypto';
+import path from 'path';
 import {
   LIST_OPTION,
   PORT_OPTION,
@@ -11,11 +13,33 @@ import {
   TIMEOUT_OPTION,
   WAIT_OPTION,
 } from '../../constants';
-import { EXIT_BLOCK, EXIT_SIGINT, EXIT_SIGTERM, exitAfterOutput, throwError } from '../../helpers';
-import { emit, getCwd, WEB_PACKAGE_INSTALL_LINE, type WebPackage } from '../../seams';
-import type { LiveSceneNews } from '../../render';
+import {
+  EXIT_BLOCK,
+  EXIT_SIGINT,
+  EXIT_SIGTERM,
+  exitAfterOutput,
+  readProjectJson,
+  throwError,
+} from '../../helpers';
+import {
+  browser,
+  CAPTURES_FOLDER,
+  emit,
+  getCwd,
+  localServer,
+  WEB_PACKAGE_INSTALL_LINE,
+  type StreamMessage,
+  type StreamScene,
+  type WebPackage,
+} from '../../seams';
+import {
+  renderReportBrowserNotOpened,
+  renderReportPageMissing,
+  type WebSceneNews,
+} from '../../render';
 import refuseInBrowser from '../shared/refuseInBrowser';
 import type { OpenOptions } from './openOptions';
+import { pagePath, reportOf } from './openPage';
 
 export async function openWeb(web: WebPackage, passedOptions: OpenOptions): Promise<void> {
   refuseInBrowser({
@@ -24,9 +48,8 @@ export async function openWeb(web: WebPackage, passedOptions: OpenOptions): Prom
     [`\`--${TIMEOUT_OPTION}\``]: passedOptions[TIMEOUT_OPTION],
   });
 
-  const sceneId = passedOptions[SCENE_OPTION];
-  if (!sceneId) {
-    return throwError({
+  if (passedOptions[STORY_OPTION]) {
+    throwError({
       message:
         `A web project has no stories to open with \`--${STORY_OPTION}\`: ` +
         `name a scene with \`--${SCENE_OPTION} <id>\`.\n` +
@@ -35,13 +58,16 @@ export async function openWeb(web: WebPackage, passedOptions: OpenOptions): Prom
     });
   }
 
-  if (!web.openLiveScene) {
+  if (!web.openSceneStream) {
     throwError({
       message:
         'This project has a `@sherlo/web` too old to open a scene. Update it:\n' +
         `  \`${WEB_PACKAGE_INSTALL_LINE}\``,
     });
   }
+
+  const pageFolder = localServer().pageFolder();
+  if (!pageFolder) throwError({ message: renderReportPageMissing() });
 
   // Heard from before the browser starts: stopped while it opens, the command closes it all the same.
   const stopping = new AbortController();
@@ -57,7 +83,12 @@ export async function openWeb(web: WebPackage, passedOptions: OpenOptions): Prom
 
   let exitCode: number;
   try {
-    exitCode = await holdTheScene(web.openLiveScene, sceneId, stopping.signal);
+    exitCode = await serveTheScenes({
+      openSceneStream: web.openSceneStream,
+      sceneId: passedOptions[SCENE_OPTION],
+      pageFolder,
+      signal: stopping.signal,
+    });
   } finally {
     // Only now: a second Ctrl-C while the browser is closing must not cut it short.
     process.off('SIGINT', onInterrupt);
@@ -69,45 +100,137 @@ export async function openWeb(web: WebPackage, passedOptions: OpenOptions): Prom
 
 /* ========================================================================== */
 
-/** Open the scene, print its news until the window closes or `signal` is aborted, then close it. */
-async function holdTheScene(
-  openLiveScene: NonNullable<WebPackage['openLiveScene']>,
-  sceneId: string,
-  signal: AbortSignal
-): Promise<number> {
-  // News told while the page first loads waits, so that the line saying it is open leads.
-  let early: LiveSceneNews[] | undefined = [];
-  const scene = await openLiveScene({
-    cwd: getCwd(),
-    sceneId,
-    tell: (news) => (early ? early.push(news) : printNews(news)),
-    signal,
-  });
+/** Serve the page and print the scenes' news until the command is stopped, then close everything. */
+async function serveTheScenes({
+  openSceneStream,
+  sceneId,
+  pageFolder,
+  signal,
+}: {
+  openSceneStream: NonNullable<WebPackage['openSceneStream']>;
+  sceneId: string | undefined;
+  pageFolder: string;
+  signal: AbortSignal;
+}): Promise<number> {
+  const root = getCwd();
+  const printNews = newsPrinter();
+  // News told while the scene first opens waits, so that the line saying it is open leads.
+  let early: StreamMessage[] | undefined = [];
+  let toPage: ((message: object) => void) | undefined;
+  // What a page is told again as it connects is no news here.
+  let isJoining = false;
 
-  if (!signal.aborted) {
-    // The first drawing is what the line saying it is open reports, so it is not "drawn again".
-    const warnings = early.flatMap((news) => (news.kind === 'shown' ? news.warnings : []));
-    emit({
-      kind: 'opened-scene',
-      state:
-        scene.kind === 'opened'
-          ? { kind: 'opened-web-scene', sceneId, address: scene.address, warnings }
-          : { kind: 'web-scene-refused', message: scene.message },
-    });
-    early.filter((news) => news.kind !== 'shown').forEach(printNews);
-    early = undefined;
+  const scenes = await openSceneStream({
+    cwd: root,
+    sceneId,
+    signal,
+    tell: (message) => {
+      toPage?.(message.type === 'scenes' ? withPictures(root, message.list) : message);
+      if (isJoining) return;
+      if (early) early.push(message);
+      else printNews(message);
+    },
+  });
+  if (scenes.kind !== 'opened') {
+    if (!signal.aborted) {
+      emit({ kind: 'opened-scene', state: { kind: 'web-scene-refused', message: scenes.message } });
+    }
+    return EXIT_BLOCK;
   }
 
-  if (scene.kind !== 'opened') return EXIT_BLOCK;
-  const stopped = new Promise<void>((resolve) => {
-    if (signal.aborted) resolve();
-    signal.addEventListener('abort', () => resolve(), { once: true });
-  });
-  await Promise.race([scene.closed, stopped]);
-  await scene.close();
-  return 0;
+  try {
+    if (signal.aborted) return 0;
+
+    const token = randomBytes(16).toString('hex');
+    const server = await localServer().serve({
+      pageFolder,
+      capturesFolder: path.join(root, CAPTURES_FOLDER),
+      report: () => reportOf(root, true, pagePath),
+      live: {
+        token,
+        joined: (send) => {
+          toPage = send;
+          isJoining = true;
+          scenes.join();
+          isJoining = false;
+        },
+        heard: (message) => scenes.receive(message),
+        left: () => {
+          toPage = undefined;
+        },
+      },
+    });
+
+    const address = `${server.address}/#token=${token}`;
+    emit({ kind: 'opened-scene', state: { kind: 'opened-web-page', address, sceneId } });
+    early.forEach(printNews);
+    early = undefined;
+    if (!(await browser().open(address))) {
+      process.stdout.write(`${renderReportBrowserNotOpened().join('\n')}\n`);
+    }
+
+    const aborted = new Promise<void>((resolve) => {
+      if (signal.aborted) resolve();
+      signal.addEventListener('abort', () => resolve(), { once: true });
+    });
+    // Nobody can press Ctrl+C in an agent's shell, and a run that never ends holds that shell.
+    const done = localServer().watched() ? server.stopped : server.opened;
+    await Promise.race([done, aborted]);
+    server.stop();
+    return 0;
+  } finally {
+    await scenes.close();
+  }
 }
 
-function printNews(news: LiveSceneNews): void {
-  emit({ kind: 'opened-scene', state: { kind: 'web-scene-news', news } });
+/** The list as the page shows it: under the project's name, each scene with its kept picture. */
+function withPictures(root: string, list: StreamScene[]) {
+  const kept = reportOf(root, false, pagePath).captures;
+  return {
+    type: 'scenes',
+    project: readProjectJson(root, 'package.json')?.name ?? path.basename(root),
+    list: list.map((scene) => {
+      const pictures = kept.flatMap(({ id, device, picture }) =>
+        id === scene.id && 'browser' in device && picture
+          ? [
+              {
+                target: device.screenWidth < device.screenHeight ? 'mobile' : 'desktop',
+                url: picture,
+              },
+            ]
+          : []
+      );
+      return pictures.length > 0 ? { ...scene, pictures } : scene;
+    }),
+  };
+}
+
+/** Prints what the scenes tell, a request no mock answers only the first time. */
+function newsPrinter(): (message: StreamMessage) => void {
+  const gapsSaid = new Set<string>();
+  let isFirstDrawing = true;
+  const print = (news: WebSceneNews) =>
+    emit({ kind: 'opened-scene', state: { kind: 'web-scene-news', news } });
+
+  return (message) => {
+    if (message.type === 'gap') {
+      if (gapsSaid.has(message.message)) return;
+      gapsSaid.add(message.message);
+      print({ kind: 'to-mend', message: message.message });
+    } else if (message.type === 'state') {
+      if (message.state === 'loading') {
+        isFirstDrawing = true;
+      } else if (message.state === 'problem') {
+        isFirstDrawing = false;
+        print({ kind: 'problem', message: message.message ?? '' });
+      } else {
+        // The first drawing is what opening the scene was for, so it is not "drawn again".
+        if (!isFirstDrawing) print({ kind: 'drawn-again' });
+        isFirstDrawing = false;
+        for (const warning of message.message?.split('\n') ?? []) {
+          print({ kind: 'to-mend', message: warning });
+        }
+      }
+    }
+  };
 }

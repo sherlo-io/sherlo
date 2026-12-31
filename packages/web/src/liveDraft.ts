@@ -1,11 +1,12 @@
 // What a scene held open is drawn from, as data, and the watch on the files it comes from.
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync, statSync, watch } from 'node:fs';
+import { readdirSync, readFileSync, realpathSync, statSync, watch } from 'node:fs';
 import { stat } from 'node:fs/promises';
-import { dirname, join, relative, resolve, sep } from 'node:path';
-import { partsOf } from './builtIn/scenes/index.js';
+import { basename, dirname, join, relative, resolve, sep } from 'node:path';
+import { partsOf, SCENE_FILE_ENDINGS } from './builtIn/scenes/index.js';
 import { messageOf } from './builtIn/scenes/ready.js';
 import { findScene } from './captureScene.js';
+import { describeFile, type SceneDescription } from './describeScene.js';
 import { PAGES, SITE_ORIGIN } from './drawWebScene.js';
 import { packPart, type PagePart, splitServers } from './packedParts.js';
 import { htmlOf, webConfig } from './packScenes.js';
@@ -33,11 +34,30 @@ export type Draft = {
   given: PagePart[];
   play: PlayStep[];
   ready: Ready;
+  /** What the person reads about the scene, its private values hidden. */
+  description?: SceneDescription;
+  fileText?: string;
 };
 
 export type Refusal = { kind: 'no-such-scene' | 'cannot-open'; message: string };
 
 const CONFIG = 'sherlo.config.json';
+
+/** After a load that failed, what it would have read is not known: any such file may mend it. */
+const CODE = /\.([cm]?[jt]sx?|json|css)$/;
+
+export const isScenesFile = (path: string): boolean =>
+  SCENE_FILE_ENDINGS.some((ending) => path.endsWith(ending));
+
+/** The path as the file system knows it, of a file that is not there too. */
+function realPath(path: string): string {
+  try {
+    return realpathSync(path);
+  } catch {
+    const folder = dirname(path);
+    return folder === path ? path : join(realPath(folder), basename(path));
+  }
+}
 
 /** What tells a file's content apart; nothing of a folder. */
 function contentOf(path: string): string | undefined {
@@ -89,19 +109,21 @@ function wrongAddress(
  * imported, the read and the looked for ones, are as they were, the scene loaded before is kept:
  * what differs then is the time or a random value, which is no edit.
  */
-export function sceneDrafts(cwd: string, sceneId: string): () => Promise<Draft | Refusal> {
+export function sceneDrafts(cwd: string, sceneId: string) {
   const refused = (message: string): Refusal => ({ kind: 'cannot-open', message });
   let last: { scene: Scene; unchanged: () => boolean } | undefined;
+  /** What the last load read or looked for; none after one that failed. */
+  let depended: Set<string> | undefined;
 
-  const make = async (): Promise<Draft | Refusal> => {
+  const make = async (
+    sources: Set<string>,
+    lookedFor: Map<string, Kind>
+  ): Promise<Draft | Refusal> => {
     const since = Date.now();
-    const sources = new Set<string>();
-    const lookedFor = new Map<string, Kind>();
-    const found = await recordReads({ read: sources, lookedFor }, () =>
-      findScene(cwd, sceneId, sources)
-    );
+    const recording = <T>(run: () => Promise<T>) => recordReads({ read: sources, lookedFor }, run);
+    const found = await recording(() => findScene(cwd, sceneId, sources));
     if ('message' in found) return { kind: 'no-such-scene', message: found.message };
-    const { id, file, screen, name, scene } = found;
+    const { id, file, screen, name, scene, scenes } = found;
     const title = `${screen}/${name}`;
     if (!last?.unchanged()) {
       last = { scene, unchanged: unchangedSince(since, sources, lookedFor) };
@@ -121,11 +143,23 @@ export function sceneDrafts(cwd: string, sceneId: string): () => Promise<Draft |
       wrongAddress('devServer', devServer, 'http') ?? wrongAddress('hotReload', hotReload, 'ws');
     if (wrong) return refused(wrong);
     const given = pageParts.map(packPart);
-    const common = { id, file, devServer, hotReload, given, play, ready };
+    // A file that cannot be described is still drawn.
+    const about = await describeFile(cwd, file, scenes).catch(() => undefined);
+    const common = {
+      id,
+      file,
+      devServer,
+      hotReload,
+      given,
+      play,
+      ready,
+      description: about?.descriptions[id],
+      fileText: about?.fileText,
+    };
 
     if (typeof open !== 'string') {
       try {
-        const html = await htmlOf(open);
+        const html = await recording(() => htmlOf(open));
         return { ...common, origin: SITE_ORIGIN, path: `/${PAGES}/0.html`, html };
       } catch (thrown) {
         return refused(`Scene ${title} did not give its page: ${messageOf(thrown)}`);
@@ -148,7 +182,23 @@ export function sceneDrafts(cwd: string, sceneId: string): () => Promise<Draft |
     }
     return { ...common, origin: SITE_ORIGIN, path: open, siteDir };
   };
-  return () => make().catch((thrown) => refused(messageOf(thrown)));
+  const draft = async (): Promise<Draft | Refusal> => {
+    const sources = new Set<string>();
+    const lookedFor = new Map<string, Kind>();
+    const made = await make(sources, lookedFor).catch((thrown) => refused(messageOf(thrown)));
+    depended =
+      'message' in made ? undefined : new Set([...sources, ...lookedFor.keys()].map(realPath));
+    return made;
+  };
+  return Object.assign(draft, {
+    /** Whether a change of the file may change the scene. */
+    dependsOn: (path: string): boolean => {
+      if (isScenesFile(path) || [CONFIG, 'tsconfig.json'].includes(basename(path))) return true;
+      if (!depended) return CODE.test(path);
+      const real = realPath(path);
+      return depended.has(real) || depended.has(dirname(real));
+    },
+  });
 }
 
 const isInside = (folder: string, path: string): boolean => path.startsWith(folder + sep);
@@ -166,12 +216,17 @@ const isSource = (cwd: string, path: string): boolean =>
 
 /**
  * Tells of edits the drawn scene depends on: `remake` when the scene may have changed, `redraw`
- * when the built site did. Gives what stops the watch.
+ * when the built site did. A change of any other file is left alone, so that a log written into
+ * the project loads nothing. Gives what stops the watch.
  */
 export function watchDraft(
   cwd: string,
   draft: () => Draft | undefined,
-  { remake, redraw }: { remake: () => void; redraw: () => void }
+  {
+    remake,
+    redraw,
+    dependsOn,
+  }: { remake: () => void; redraw: () => void; dependsOn: (path: string) => boolean }
 ): { follow: () => void; stop: () => void } {
   const seen = new Map<string, string>();
   const timers = new Map<() => void, NodeJS.Timeout>();
@@ -199,7 +254,7 @@ export function watchDraft(
     }
     // A scene may import any file of the project. One that leaves the draft equal redraws nothing,
     // so the app's own edits stay with the dev server's hot reload.
-    if (!isSource(cwd, path) || !isEdit(path)) return;
+    if (!isSource(cwd, path) || !dependsOn(path) || !isEdit(path)) return;
     soon(100, remake);
   };
 

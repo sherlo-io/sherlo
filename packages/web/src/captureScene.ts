@@ -5,7 +5,8 @@ import { dirname, join, parse } from 'node:path';
 import type { Browser } from 'playwright-core';
 import { partsOf, refuseSameIds, sceneIdOf, screenOfFile } from './builtIn/scenes/index.js';
 import { messageOf } from './builtIn/scenes/ready.js';
-import { drawWebScene, type WebTarget } from './drawWebScene.js';
+import { describeFile, type SceneDescription } from './describeScene.js';
+import { drawWebScene, type UnmockedRequest, type WebTarget } from './drawWebScene.js';
 import { givenParts, onSignal } from './givenParts.js';
 import { loadScenes, scenesFiles } from './listScenes.js';
 import { splitServers } from './packedParts.js';
@@ -13,6 +14,7 @@ import { type FoundScene, stageScenes } from './packScenes.js';
 import type { LongPicture } from './longPage.js';
 import type { Movement } from './pageScreen.js';
 import type { InspectorData } from './readTree.js';
+import type { Scene } from './scenes.js';
 import { closeBrowser, deviceOf, launchBrowser, type WebDevice } from './webScreen.js';
 import { within } from './within.js';
 
@@ -26,25 +28,36 @@ export type WebCapture = {
   pageErrors?: string[];
   /** What to mend in a scene that was drawn all the same, one sentence each. */
   warnings?: string[];
+  /** How the scene is set up, its private values hidden; with each picture. */
+  description?: SceneDescription;
+  /** The whole file of the scene, its private values hidden. */
+  fileText?: string;
+  /** The requests no mock answered. */
+  unmocked?: UnmockedRequest[];
 } & Movement &
   LongPicture;
 
 type Outcome = { capture: WebCapture; picture?: Buffer; inspectorData?: InspectorData };
+
+/** With every scene of its file. */
+type FoundInFile = FoundScene & { scenes: Record<string, Scene> };
 
 /** Loads only the files whose ids can be the one asked for, and adds what they load to `sources`. */
 export async function findScene(
   cwd: string,
   sceneId: string,
   sources?: Set<string>
-): Promise<FoundScene | { message: string }> {
+): Promise<FoundInFile | { message: string }> {
   let message = `No scene has the id "${sceneId}"`;
-  const found: FoundScene[] = [];
+  const found: FoundInFile[] = [];
   for (const file of await scenesFiles(cwd)) {
     if (!sceneId.startsWith(sceneIdOf(file, ''))) continue;
     try {
-      for (const [name, scene] of Object.entries(await loadScenes(cwd, file, sources))) {
+      const scenes = await loadScenes(cwd, file, sources);
+      for (const [name, scene] of Object.entries(scenes)) {
         const id = sceneIdOf(file, name);
-        if (id === sceneId) found.push({ id, file, screen: screenOfFile(file), name, scene });
+        if (id !== sceneId) continue;
+        found.push({ id, file, screen: screenOfFile(file), name, scene, scenes });
       }
     } catch (thrown) {
       message = messageOf(thrown);
@@ -153,7 +166,10 @@ export async function captureScene({
   }
 
   const { capture, picture, inspectorData } = await runScene(browser, cwd, found, target);
+  let described: Pick<WebCapture, 'description' | 'fileText'> | undefined;
   if (picture) {
+    const { descriptions, fileText } = await describeFile(cwd, found.file, found.scenes);
+    described = { description: descriptions[sceneId], ...(fileText !== undefined && { fileText }) };
     await mkdir(dirname(pngPath), { recursive: true });
     await writeFile(pngPath, picture);
     const inspectorPath = inspectorPathOf(pngPath);
@@ -161,5 +177,5 @@ export async function captureScene({
     // One left by an earlier run is of another picture.
     else await rm(inspectorPath, { force: true });
   }
-  return { ...capture, device: deviceOf(browser, target) };
+  return { ...capture, ...described, device: deviceOf(browser, target) };
 }

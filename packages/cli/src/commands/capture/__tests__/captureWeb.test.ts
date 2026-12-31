@@ -14,11 +14,20 @@ import capture from '..';
 const PRETEND_PACKAGE = `
 import fs from 'fs';
 
-const device = { browser: 'chromium', browserVersion: '1', screenWidth: 800, screenHeight: 600, scale: 1 };
+const browser = { browser: 'chromium', browserVersion: '1', scale: 1 };
+const devices = {
+  mobile: { ...browser, screenWidth: 300, screenHeight: 600 },
+  desktop: { ...browser, screenWidth: 800, screenHeight: 600 },
+};
 
 export const listScenes = async () => SCENE_IDS.map((id) => ({ id }));
-export const captureScene = async ({ sceneId, pngPath }) => {
-  fs.writeFileSync(pngPath, sceneId);
+export const captureScene = async ({ sceneId, pngPath, target }) => {
+  if (!SCENE_IDS.includes(sceneId)) return { kind: 'no-such-scene', message: 'No scene has the id' };
+  const device = devices[target];
+  fs.writeFileSync(pngPath, sceneId + ' ' + target);
+  if (sceneId === 'cart--narrow' && target === 'mobile') {
+    return { kind: 'never-reached', message: 'text "Pay" never showed', device };
+  }
   if (sceneId === 'cart--moving') {
     const movingArea = { x: 40, y: 30, width: 20, height: 10 };
     const long = { isScrollable: true, scrollViewportCount: 3, isTruncated: false };
@@ -27,8 +36,8 @@ export const captureScene = async ({ sceneId, pngPath }) => {
   if (sceneId === 'cart--full') {
     fs.writeFileSync(pngPath.replace(/png$/, 'inspector.json'), '{"density":1}');
   }
-  return sceneId === 'cart--full'
-    ? { kind: 'scene', device, words: ['Pay'], warnings: ['2 views match text "Pay"'] }
+  return sceneId === 'cart--full' || sceneId === 'cart--narrow'
+    ? { kind: 'scene', device, words: ['Pay'], warnings: ['2 views match text "Pay"'], fileText: 'the scene file' }
     : { kind: 'play-failed', message: 'tap "Buy" found nothing', device };
 };
 export const closeBrowser = async () => {};
@@ -198,18 +207,47 @@ describe('sherlo capture on a web project', () => {
 
     expect(run.error).toBeUndefined();
     expect(run.exitCode).toBe(0);
-    expect(fs.readFileSync(path.join(root, 'out.png'), 'utf8')).toBe('cart--full');
+    expect(fs.readFileSync(path.join(root, 'out.png'), 'utf8')).toBe('cart--full desktop');
+    expect(fs.readFileSync(path.join(root, 'out.mobile.png'), 'utf8')).toBe('cart--full mobile');
     const captures = path.join(root, '.sherlo/captures');
-    const kept = fs.readdirSync(path.join(captures, fs.readdirSync(captures)[0]));
-    expect(kept).toEqual(['device.json', 'record.json', 'screen.inspector.json', 'screen.png']);
+    const folders = fs.readdirSync(captures);
+    expect(folders).toHaveLength(2);
+    for (const folder of folders) {
+      expect(fs.readdirSync(path.join(captures, folder))).toEqual([
+        'device.json',
+        'record.json',
+        'screen.inspector.json',
+        'screen.png',
+      ]);
+    }
     const report = await world.run(() => open({ json: true }));
-    expect(JSON.parse(report.output).captures).toMatchObject([
-      {
-        id: 'cart--full',
-        device: { browser: 'chromium', screenWidth: 800 },
-        record: { ending: { kind: 'captured' } },
-      },
-    ]);
+    const listed = JSON.parse(report.output).captures;
+    expect(listed).toHaveLength(2);
+    expect(listed).toEqual(
+      expect.arrayContaining(
+        [300, 800].map((screenWidth) =>
+          expect.objectContaining({
+            id: 'cart--full',
+            device: expect.objectContaining({ browser: 'chromium', screenWidth }),
+            record: expect.objectContaining({ ending: { kind: 'captured' } }),
+          })
+        )
+      )
+    );
+  });
+
+  it('ends on a block and says why when the picture cannot be saved', async () => {
+    webProject();
+    flag(true);
+
+    const run = await world.run(() =>
+      capture({ scene: 'cart--full', png: 'missing/out.png', json: true })
+    );
+
+    expect(run.exitCode).toBe(1);
+    const { scenes } = JSON.parse(run.output);
+    expect(scenes).toHaveLength(2);
+    for (const scene of scenes) expect(scene.pngError).toContain('ENOENT');
   });
 
   it.each([
@@ -228,7 +266,7 @@ describe('sherlo capture on a web project', () => {
     expect(run.exitCode).toBe(1);
     const captures = path.join(root, '.sherlo/captures');
     const kept = path.join(captures, fs.readdirSync(captures)[0]);
-    expect(fs.readFileSync(path.join(kept, 'screen.png'), 'utf8')).toBe('cart--moving');
+    expect(fs.readFileSync(path.join(kept, 'screen.png'), 'utf8')).toMatch(/^cart--moving /);
     expect(JSON.parse(fs.readFileSync(path.join(kept, 'record.json'), 'utf8'))).toMatchObject({
       kind: 'scene',
       hasMovingElement: true,
@@ -260,6 +298,22 @@ describe('sherlo capture on a web project', () => {
     });
   });
 
+  it.each([
+    ['alone', { scene: 'cart--full', json: true }],
+    ['in a run of every scene', { allScenes: true, json: true }],
+  ])("keeps the scene's file and does not print it, %s", async (_, options) => {
+    const root = webProject(['cart--full']);
+    flag(true);
+
+    const run = await world.run(() => capture(options));
+
+    expect(run.output).toContain('2 views match text');
+    expect(run.output).not.toContain('the scene file');
+    const captures = path.join(root, '.sherlo/captures');
+    const kept = path.join(captures, fs.readdirSync(captures)[0]);
+    expect(fs.readFileSync(path.join(kept, 'record.json'), 'utf8')).toContain('the scene file');
+  });
+
   it('runs every scene and ends on a block when one stops', async () => {
     webProject();
     flag(true);
@@ -270,8 +324,39 @@ describe('sherlo capture on a web project', () => {
     expect(run.output).toContain('tap "Buy" found nothing');
     const report = await world.run(() => open({ json: true }));
     expect(JSON.parse(report.output).summary).toMatchObject({
-      capturedCount: 1,
-      notCapturedCount: 1,
+      capturedCount: 2,
+      notCapturedCount: 2,
     });
+  });
+
+  it('tells the two screens apart, and counts a scene as the worse of them', async () => {
+    webProject(['cart--full', 'cart--narrow']);
+    flag(true);
+
+    const run = await world.run(() => capture({ allScenes: true }));
+
+    expect(run.output).toContain('cart--narrow (mobile) never reached');
+    expect(run.output).toContain('cart--narrow (desktop) captured');
+    expect(run.output).toContain(
+      '2 scenes: 1 captured, 0 never settled, 1 never reached, 0 failed'
+    );
+    expect(run.exitCode).toBe(1);
+
+    const asJson = await world.run(() => capture({ scene: 'cart--narrow', json: true }));
+    expect(JSON.parse(asJson.output).scenes).toMatchObject([
+      { sceneId: 'cart--narrow', record: { target: 'mobile', kind: 'never-reached' } },
+      { sceneId: 'cart--narrow', record: { target: 'desktop', kind: 'scene' } },
+    ]);
+  });
+
+  it('says once that there is no such scene', async () => {
+    webProject();
+    flag(true);
+
+    const run = await world.run(() => capture({ scene: 'cart--gone' }));
+
+    expect(run.output.split('No scene has the id')).toHaveLength(2);
+    expect(run.output).not.toContain('(mobile)');
+    expect(run.exitCode).toBe(1);
   });
 });

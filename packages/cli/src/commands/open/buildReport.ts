@@ -39,6 +39,7 @@
  * THE SCENE RECORD IS TODAY'S SHAPE. `record` is made of the fields the kept record.json carries
  * now; what it does not carry is left empty (no fakes, no start params, no stored data, no signed-in
  * member, no matched view) and the screen size in inches is 0. The panel shows those fields empty until a capture records them.
+ * A web record also carries the scene's description, its file's text and the requests no mock answered.
  *
  * A capture that never reached the app (no bundler, no app, no such scene, an app that kept
  * starting over) has no screen to show, so it is left out; the previous capture of that screen
@@ -51,7 +52,9 @@ import {
   sceneCameUp,
   type KeptCapture,
   type LocalDevice,
+  type SceneDescription,
   stillMovingIn,
+  type UnmockedRequest,
   type WebDevice,
   type WebRecord,
 } from '../../seams';
@@ -108,6 +111,10 @@ type SceneDetailsRecord = {
     member?: string;
   };
   timings: { totalMs?: number; toReadyMs?: number; toStillMs?: number };
+  /** How a web scene is set up, its file's text and the requests no mock answered. */
+  description?: SceneDescription;
+  fileText?: string;
+  unmocked?: UnmockedRequest[];
 };
 
 type Ending =
@@ -233,7 +240,10 @@ function clockTime(iso: string, timeZone: string | undefined): string {
 /** One scene on one device: the key its captures are told apart by. */
 function sceneKey(capture: KeptCapture): string {
   // A web scene has one browser, so a browser update or a capture that opened none is the same one.
-  return `${capture.id}\n${reading(capture)?.web ? 'web' : deviceKey(capture.device)}`;
+  if (reading(capture)?.web) {
+    return `${capture.id}\nweb ${(capture.record as WebRecord).target ?? 'desktop'}`;
+  }
+  return `${capture.id}\n${deviceKey(capture.device)}`;
 }
 
 function deviceKey(device: KeptCapture['device']): string {
@@ -402,6 +412,9 @@ function webReading(
       play: [],
       ready: { ok: ending.kind === 'captured', reached: '', rule: '' },
       timings: {},
+      description: said.description,
+      fileText: said.fileText,
+      unmocked: said.unmocked,
     },
   });
   const failedAt = (stage: 'given' | 'play' | 'ready') =>

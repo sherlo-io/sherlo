@@ -1,6 +1,7 @@
 /**
  * `sherlo open` - the page of the kept captures (./openPage). `--scene <id>` opens one scene live,
- * and `--story <id>` puts the running app on one named story.
+ * and `--story <id>` puts the running app on one named story. A web project's page shows its
+ * scenes live (./openWeb).
  *
  * A story's whole road is ../../seams/letterbox: the address Sherlo adds to the bundler, which the
  * SDK inside a running app is listening on. Nothing here talks to Sherlo's backend, reads the
@@ -33,6 +34,7 @@ import {
   getCwd,
   webPackageOf,
   refuseWebAppOffTheBrowserRoad,
+  localServer,
   type OpenStoryResult,
   type OpenSceneResult,
 } from '../../seams';
@@ -51,8 +53,14 @@ async function open(passedOptions: OpenOptions): Promise<void> {
   if (sceneId && storyId) {
     throwError({ message: sceneWithStoryRefusal('open') });
   }
-  // With nothing named to open, the page of the captures.
-  if (!sceneId && !storyId) return openPage(passedOptions);
+  // With nothing named to open, the page: of the captures, or of a web project's scenes, which only
+  // a person at the keyboard can use. `--json` prints the captures alone.
+  if (!sceneId && !storyId) {
+    const showsScenes =
+      !passedOptions[JSON_OPTION] && localServer().watched() && isWebOnlyProject(getCwd());
+    const web = showsScenes ? await webPackageOf(getCwd()) : undefined;
+    return web?.openSceneStream ? openWeb(web, passedOptions) : openPage(passedOptions);
+  }
   if (passedOptions[JSON_OPTION]) {
     throwError({
       message: `\`--${JSON_OPTION}\` goes with \`npx sherlo open\` alone, with no story or scene.`,
@@ -60,7 +68,7 @@ async function open(passedOptions: OpenOptions): Promise<void> {
   }
 
   if (sceneId || isWebOnlyProject(getCwd())) {
-    // A web project opens its scene in a browser window, and refuses a story (./openWeb).
+    // A web project shows its scene on a page in the browser, and refuses a story (./openWeb).
     const web = await webPackageOf(getCwd());
     if (web) return openWeb(web, passedOptions);
     refuseWebAppOffTheBrowserRoad(getCwd());

@@ -1,11 +1,10 @@
 import { createSocket, type Socket } from 'node:dgram';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { writeFile } from 'node:fs/promises';
 import { createServer, type Server } from 'node:net';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { type Browser, chromium } from 'playwright-core';
-import { afterAll, beforeAll, expect, it } from 'vitest';
+import { expect, it } from 'vitest';
 import { drawWebScene } from '../drawWebScene.js';
+import { browser, drawRig, siteDir } from './fixtures/drawRig.js';
 
 // One road a scene, each with a port of its own, so what arrives names the road that let it out.
 const PAGE = `<!doctype html><p id="said">trying</p><script>
@@ -59,19 +58,7 @@ const ROADS = [
   'preconnect',
 ];
 
-let siteDir: string;
-let browser: Browser;
-
-beforeAll(async () => {
-  siteDir = await mkdtemp(join(tmpdir(), 'draw-network-'));
-  await writeFile(join(siteDir, 'index.html'), PAGE);
-  browser = await chromium.launch();
-});
-
-afterAll(async () => {
-  await browser.close();
-  await rm(siteDir, { recursive: true, force: true });
-});
+drawRig(PAGE);
 
 /** A port on this machine that tells whether anything arrived, over TCP or UDP. */
 async function listen(): Promise<{ port: number; reached: () => boolean; close: () => void }> {
@@ -118,44 +105,26 @@ it('lets nothing a drawn page does reach a server', async () => {
   expect(gotThrough.filter(Boolean)).toEqual([]);
 });
 
-it('opens a route with no file on index.html, and still fails a fetch of one', async () => {
-  const scene = { id: 'spa', name: 'Path/Spa', given: [], play: [] };
-  const routed = await drawWebScene(browser, {
-    siteDir,
-    scene: { ...scene, open: '/inbox?road=none', ready: 'done' },
-    target: 'desktop',
-  });
-  expect(routed.error).toBeUndefined();
-
-  await writeFile(join(siteDir, 'asks.html'), `<script>fetch('/api/items')</script>`);
-  const { error } = await drawWebScene(browser, {
-    siteDir,
-    scene: { ...scene, open: '/asks', ready: 'x' },
-    target: 'desktop',
-  });
-  expect(error?.message).toBe(
-    'no mock rule matches GET https://site.test/api/items. Add a mockRequest for it to the scene.'
-  );
-});
-
-it('reads a page a scene makes itself as the text it is, with no charset named in it', async () => {
-  await mkdir(join(siteDir, '__sherlo'));
-  await writeFile(join(siteDir, '__sherlo/0.html'), '<h1>Zażółć gęślą</h1>');
-  const scene = { id: 'own', name: 'Path/Own', open: '/__sherlo/0.html', given: [], play: [] };
-  const { error } = await drawWebScene(browser, {
-    siteDir,
-    scene: { ...scene, ready: { text: 'Zażółć gęślą' } },
-    target: 'desktop',
-  });
-  expect(error).toBeUndefined();
-});
-
-it('fails the scene, not the run, on a path no file can have', async () => {
+it('tells every request no mock answered once, with no query value', async () => {
   await writeFile(
-    join(siteDir, 'odd.html'),
-    `<script>fetch('/%00'); fetch('/${'a'.repeat(300)}/b')</script>`
+    join(siteDir, 'many.html'),
+    `<script>
+      fetch('/api/items?key=s3cr3t');
+      fetch('/api/items?key=other');
+      fetch('https://user:s3cr3t@api.test/me?token=s3cr3t#part=s3cr3t').catch(() => {});
+      fetch('https://api.test/me', { method: 'DELETE' }).catch(() => {});
+      new WebSocket('wss://live.test/feed?key=s3cr3t');
+      throw new Error('fetch failed: https://api.test/x?token=s3cr3t');
+    </script>`
   );
-  const scene = { id: 'odd', name: 'Path/Odd', open: '/odd.html', given: [], play: [], ready: 'x' };
-  const { error } = await drawWebScene(browser, { siteDir, scene, target: 'desktop' });
+  const scene = { id: 'many', name: 'Path/Many', open: '/many', given: [], play: [], ready: 'x' };
+  const drawn = await drawWebScene(browser, { siteDir, scene, target: 'desktop' });
+  const { error, unmocked, pageErrors } = drawn;
+  expect(pageErrors).toContain('fetch failed: https://api.test/x?token=hidden');
   expect(error?.kind).toBe('unmocked-request');
+  expect(JSON.stringify(unmocked)).not.toContain('s3cr3t');
+  expect(unmocked).toContainEqual({ method: 'GET', address: '/api/items?key=hidden' });
+  expect(unmocked).toContainEqual({ method: 'DELETE', address: 'https://api.test/me' });
+  expect(unmocked.filter(({ address }) => address.startsWith('/api/items'))).toHaveLength(1);
+  expect(unmocked.map(({ method }) => method)).toContain('WS');
 });

@@ -127,6 +127,7 @@ export {
 export * from './localDevice';
 export {
   installLocalServer,
+  type LiveChannel,
   liveLocalServer,
   localServer,
   posedLocalServer,

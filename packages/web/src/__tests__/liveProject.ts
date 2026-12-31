@@ -5,12 +5,21 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, vi } from 'vitest';
-import { type LiveScene, type LiveSceneNews, openLiveScene } from '../openLiveScene.js';
+import {
+  openSceneStream,
+  type SceneStream,
+  type StreamInput,
+  type StreamMessage,
+} from '../openSceneStream.js';
 import { linkPackage } from './fixtures/linkPackage.js';
 
 const projects: string[] = [];
 const servers: Server[] = [];
-const opened: Extract<LiveScene, { kind: 'opened' }>[] = [];
+const opened: Extract<SceneStream, { kind: 'opened' }>[] = [];
+
+/** How a gap is told: what starts it and what ends it. */
+export const NO_RULE = 'no mock rule matches';
+export const ADD_ONE = '. Add a mockRequest for it to the scene.';
 
 export const closeAll = () => Promise.all(opened.map((scene) => scene.close()));
 
@@ -35,20 +44,25 @@ export async function project(files: Record<string, string>): Promise<string> {
   return root;
 }
 
-export async function open(cwd: string, sceneId: string, signal?: AbortSignal) {
-  const news: LiveSceneNews[] = [];
-  const scene = await openLiveScene({
-    cwd,
-    sceneId,
-    tell: (each) => news.push(each),
-    signal,
-    headless: true,
-  });
+/** What the page of an opened stream sends. */
+const receiveOf = (scene: SceneStream) => (input: StreamInput) => {
+  if (scene.kind !== 'opened') throw new Error(scene.message);
+  scene.receive(input);
+};
+
+export async function open(cwd: string, sceneId?: string, signal?: AbortSignal) {
+  const told: StreamMessage[] = [];
+  const scene = await openSceneStream({ cwd, sceneId, tell: (each) => told.push(each), signal });
   if (scene.kind === 'opened') opened.push(scene);
-  const shown = () => news.filter((each) => each.kind === 'shown').length;
+  /** The messages of one type, in the order they came. */
+  const of = <Type extends StreamMessage['type']>(type: Type) =>
+    told.filter((each): each is Extract<StreamMessage, { type: Type }> => each.type === type);
+  const shown = () => of('state').filter((each) => each.state === 'shown').length;
   const said = (kind: 'gap' | 'problem') =>
-    news.flatMap((each) => (each.kind === kind ? [each.message] : []));
-  return { scene, news, shown, said };
+    kind === 'gap'
+      ? of('gap').map((each) => each.message)
+      : of('state').flatMap((each) => (each.state === 'problem' ? [each.message!] : []));
+  return { scene, receive: receiveOf(scene), told, of, shown, said };
 }
 
 export const until = (check: () => void) => vi.waitFor(check, { timeout: 6_000, interval: 25 });

@@ -14,6 +14,7 @@ import {
   sceneIdOf,
   screenOfFile,
 } from './builtIn/scenes/index.js';
+import { messageOf } from './builtIn/scenes/ready.js';
 import { type Scene, wrongOnWeb } from './scenes.js';
 
 export type ListedScene = { id: string; file: string; screen: string; name: string };
@@ -88,13 +89,37 @@ export async function loadScenes(
   return scenes;
 }
 
-export async function listScenes({ cwd }: { cwd: string }): Promise<ListedScene[]> {
+/** A scenes file that gives no scenes, and why. */
+export type BrokenFile = { file: string; screen: string; error: string };
+
+/** The scenes of every good file, and each file that is broken. */
+export async function listScenesAndBroken({
+  cwd,
+}: {
+  cwd: string;
+}): Promise<{ scenes: ListedScene[]; broken: BrokenFile[] }> {
   const listed: ListedScene[] = [];
+  const broken: BrokenFile[] = [];
   for (const file of await scenesFiles(cwd)) {
-    for (const name of Object.keys(await loadScenes(cwd, file))) {
-      listed.push({ id: sceneIdOf(file, name), file, screen: screenOfFile(file), name });
+    const screen = screenOfFile(file);
+    try {
+      const found = Object.keys(await loadScenes(cwd, file)).map((name) => ({
+        id: sceneIdOf(file, name),
+        file,
+        screen,
+        name,
+      }));
+      refuseSameIds([...listed, ...found]);
+      listed.push(...found);
+    } catch (thrown) {
+      broken.push({ file, screen, error: messageOf(thrown) });
     }
   }
-  refuseSameIds(listed);
-  return listed;
+  return { scenes: listed, broken };
+}
+
+export async function listScenes({ cwd }: { cwd: string }): Promise<ListedScene[]> {
+  const { scenes, broken } = await listScenesAndBroken({ cwd });
+  if (broken.length > 0) throw new Error(broken[0].error);
+  return scenes;
 }

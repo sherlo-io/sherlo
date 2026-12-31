@@ -18,6 +18,7 @@ import { LONG_PAGE_MS, longPageOf, type LongPicture } from './longPage.js';
 import { letsRequestsOut, type PagePart, splitStorage, unpackPart } from './packedParts.js';
 import { addressBelow, type Captured, elapsedMs, type Movement, pageScreen } from './pageScreen.js';
 import type { InspectorData } from './readTree.js';
+import { pageSaver } from './savePage.js';
 import type { PlayStep, Ready } from './scenes.js';
 import { within } from './within.js';
 
@@ -75,6 +76,18 @@ export type WebScene = {
 
 export type SceneError = { kind: Exclude<SceneEnding, 'drawn'>; message: string };
 
+export type UnmockedRequest = { address: string; method: string };
+
+/** A text with the value of every query in it hidden, and whatever an address signs in with. */
+export const withoutQueryValues = (text: string): string =>
+  text
+    .replace(/([?&#][^=&#?'"`\s]*=)[^&#'"`\s]+/g, '$1hidden')
+    .replace(/(\/\/)[^/@\s'"`]+@/g, '$1hidden@');
+
+/** The address of a request as it is told: a path of the site without the origin it is served on here. */
+export const toldAddress = (url: string, hide: (text: string) => string): string =>
+  hide(withoutQueryValues(url.startsWith(`${SITE_ORIGIN}/`) ? url.slice(SITE_ORIGIN.length) : url));
+
 export type DrawnScene = {
   /**
    * The page down to a cap, or the whole page of a scene at an address; of a failed scene, one
@@ -88,6 +101,10 @@ export type DrawnScene = {
   pageErrors: string[];
   /** What to mend in a scene that was drawn all the same, one sentence each. */
   warnings: string[];
+  /** Every request no mock answered until the scene ended, each once, its query values hidden. */
+  unmocked: UnmockedRequest[];
+  /** The page as it stood in the picture, one html file; only when asked and it could be made. */
+  savedPage?: string;
 } & Movement &
   LongPicture;
 
@@ -194,12 +211,15 @@ export async function drawWebScene(
     scene,
     target,
     passthroughAllowed = false,
+    savePage = false,
     ...site
   }: {
     scene: WebScene;
     target: WebTarget;
     /** Whether a scene that asks for it may reach the real network. Never in a cloud run. */
     passthroughAllowed?: boolean;
+    /** Whether the page is also kept as `savedPage`. */
+    savePage?: boolean;
   } & Site
 ): Promise<DrawnScene> {
   const parts = partsOf(scene.given).map(unpackPart);
@@ -223,14 +243,19 @@ export async function drawWebScene(
     ...(!letOut && { proxy: { server: 'http://127.0.0.1:1', bypass } }),
   });
   try {
+    const save = savePage ? pageSaver(context) : undefined;
     const page = await context.newPage();
+    const hide = hidesTyped(scene.play);
     // The casts: set in callbacks only, these two would count as never set.
     let unmocked = undefined as string | undefined;
+    const unanswered = new Map<string, UnmockedRequest>();
     const mocks = await applyWebMocks(context, () => declarations, {
       siteOrigin: () => origin,
       siteFile: fileOf,
-      onUnmocked: ({ message }) => {
+      onUnmocked: ({ request: { method, url }, message }) => {
         unmocked ??= message;
+        const address = toldAddress(url, hide);
+        unanswered.set(`${method} ${address}`, { method, address });
       },
       storage: () => storage,
       passthroughAllowed,
@@ -244,7 +269,6 @@ export async function drawWebScene(
       unmocked: () => unmocked,
     });
 
-    const hide = hidesTyped(scene.play);
     const warnings: string[] = [];
     /** What a throw means at this point of the scene. */
     let kind: SceneError['kind'] = 'page-failed';
@@ -292,16 +316,26 @@ export async function drawWebScene(
       error = { kind: 'unmocked-request', message: hide(unmocked) };
     }
 
-    const told = { pageErrors: screen.pageErrors.map(hide), warnings };
+    const shown = (text: string) => withoutQueryValues(hide(text));
+    const told = {
+      pageErrors: screen.pageErrors.map(shown),
+      warnings: warnings.map(shown),
+      unmocked: [...unanswered.values()],
+    };
+    /** Asked once the picture is taken: saving is not to change it. */
+    const kept = async () => {
+      const savedPage = await save?.(page);
+      return savedPage === undefined ? {} : { savedPage };
+    };
     if (captured && !error) {
       const { picture, ...read } = captured;
-      return { png: picture, ...read, ...told };
+      return { png: picture, ...read, ...told, ...(await kept()) };
     }
     // One that failed on the way down its page is shown as it was before, at the top.
     const png =
       firstScreen?.picture ?? (await screen.picture().catch(() => blankPicture(browser, target)));
     const words = firstScreen?.words ?? (await screen.words().catch(() => undefined));
-    return { png, error, words, ...told };
+    return { png, error, words, ...told, ...(await kept()) };
   } finally {
     await within(5_000, context.close(), 'the page does not close').catch(() => {});
   }

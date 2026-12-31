@@ -22,6 +22,7 @@ import {
   screenOfFile,
 } from './builtIn/scenes/index.js';
 import { messageOf } from './builtIn/scenes/ready.js';
+import { describeFile, type SceneDescription } from './describeScene.js';
 import { PAGES, type WebScene } from './drawWebScene.js';
 import { loadScenes, scenesFiles } from './listScenes.js';
 import { letsRequestsOut, packPart, splitServers } from './packedParts.js';
@@ -173,9 +174,14 @@ export async function packScenes({
 }): Promise<{ scenesJson: string; siteTarGz: Buffer; sceneNames: string[] }> {
   const found: FoundScene[] = [];
   const problems: string[] = [];
+  const descriptions: Record<string, SceneDescription> = {};
+  const files: Record<string, string> = {};
   for (const file of await scenesFiles(cwd)) {
     try {
       const loaded = await loadScenes(cwd, file);
+      const described = await describeFile(cwd, file, loaded);
+      Object.assign(descriptions, described.descriptions);
+      if (described.fileText !== undefined) files[file] = described.fileText;
       for (const [name, scene] of Object.entries(loaded)) {
         found.push({ id: sceneIdOf(file, name), file, screen: screenOfFile(file), name, scene });
       }
@@ -213,7 +219,12 @@ export async function packScenes({
       env: { ...process.env, COPYFILE_DISABLE: '1' },
     });
     const siteTarGz = await readFile(archive);
-    const scenesJson = JSON.stringify({ version: 2, scenes: staged.scenes });
+    const scenesJson = JSON.stringify({
+      version: 2,
+      scenes: staged.scenes,
+      descriptions,
+      files,
+    });
     const packed = siteTarGz.length + Buffer.byteLength(scenesJson);
     if (packed > MOST_PACKED) {
       throw new Error(`The packed run is ${packed} bytes: at most ${MOST_PACKED} is taken`);

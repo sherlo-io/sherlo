@@ -227,7 +227,7 @@ const COMMAND_DESCRIPTION = {
   get [OPEN_COMMAND]() {
     const naming = scenesOrWebAppsConfirmed()
       ? `  With \`--${STORY_OPTION}\` or \`--${SCENE_OPTION}\` it puts the app you are running on that\n` +
-        '  story or scene (a scene of a web app opens in a browser window), and\n'
+        "  story or scene (a web app's scene opens live on that page), and\n"
       : `  With \`--${STORY_OPTION}\` it puts the app you are running on that story, and\n`;
     return (
       'Open the page of the captures kept on this computer, or show your app on one of them.\n' +
