@@ -1418,6 +1418,16 @@ const PINS: Pin[] = [
       ['Typography - Scales   needs review  two baselines (Test 2, Test 4)'],
     ],
   },
+  {
+    kind: 'build-view-stories-table',
+    what: 'the per-story table when every cell is shorter than its header - the header drives the widths, so its words never touch',
+    segment: {
+      kind: 'build-view-stories-table',
+      stories: [{ name: 'Map', status: 'new', baseline: null }],
+    },
+    stream: 'stdout',
+    prints: [['STORY  STATUS  BASELINE'], ['Map    new     -']],
+  },
 
   /* -------------------- project create -------------------- */
 

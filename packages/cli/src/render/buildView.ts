@@ -222,7 +222,7 @@ export function renderViewJson(json: ViewJson): string {
 /**
  * The per-story table `sherlo view` prints (without `--json`) under the
  * check sentence. Plain and aligned: three columns, one row per story, widths
- * driven by the widest cell actually present.
+ * driven by the widest cell actually present, the header's own words included.
  *
  * The status column says each story's status in plain words (`needs review`,
  * `no changes`), never the wire's own (./verdictCloser's storyStatusWord).
@@ -241,17 +241,18 @@ export function renderStoriesTable(stories: ViewStory[], holds: ScreenKind = 'st
     baseline: baselineCell(story),
   }));
 
-  const nameWidth = Math.max(...rows.map((row) => row.name.length)) + 2;
-  const statusWidth = Math.max(...rows.map((row) => row.status.length)) + 2;
+  const header = {
+    name: holds === 'scenes' ? 'SCENE' : 'STORY',
+    status: 'STATUS',
+    baseline: 'BASELINE',
+  };
+  const lines = [header, ...rows];
+  const nameWidth = Math.max(...lines.map((line) => line.name.length)) + 2;
+  const statusWidth = Math.max(...lines.map((line) => line.status.length)) + 2;
 
-  return [
-    (holds === 'scenes' ? 'SCENE' : 'STORY').padEnd(nameWidth) +
-      'STATUS'.padEnd(statusWidth) +
-      'BASELINE',
-    ...rows.map(
-      (row) => row.name.padEnd(nameWidth) + row.status.padEnd(statusWidth) + row.baseline
-    ),
-  ];
+  return lines.map(
+    (line) => line.name.padEnd(nameWidth) + line.status.padEnd(statusWidth) + line.baseline
+  );
 }
 
 function baselineCell(story: ViewStory): string {
