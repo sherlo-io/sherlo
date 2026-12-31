@@ -26,6 +26,7 @@ afterEach(async () => {
 type Kept = {
   record?: object;
   screen?: string;
+  inspector?: object;
   ended?: string;
   device?: object;
   /** The id of a capture that is still running. */
@@ -35,10 +36,11 @@ type Kept = {
 /** The project's folder of captures; the nth one was taken n minutes past nine. */
 function captures(kept: Kept[]): ProjectFiles {
   const files: ProjectFiles = {};
-  kept.forEach(({ record, screen, ended, device, running }, index) => {
+  kept.forEach(({ record, screen, inspector, ended, device, running }, index) => {
     const folder = folderOf(index);
     if (record) files[`${folder}/record.json`] = record;
     if (screen) files[`${folder}/screen.png`] = screen;
+    if (inspector) files[`${folder}/screen.inspector.json`] = inspector;
     if (ended) files[`${folder}/ended-on.png`] = ended;
     if (device) files[`${folder}/device.json`] = device;
     if (running) files[`${folder}/capturing`] = running;
@@ -76,6 +78,15 @@ const story = (storyId: string, over: object) => ({
   ...over,
 });
 
+const webScene = (sceneId: string) => ({ kind: 'scene', web: true, sceneId });
+
+const BROWSER = {
+  browser: 'chromium',
+  browserVersion: '140.0',
+  screenWidth: 1280,
+  screenHeight: 800,
+  scale: 1,
+};
 const PHONE = { deviceId: 'iphone.15.pro', os: 'iOS 17' };
 const EMULATOR = { local: true, model: 'pixel_xl', os: 'Android 12' };
 
@@ -243,6 +254,36 @@ describe('the page of `sherlo open`', () => {
     expect(world.service.requests()).toEqual([]);
   });
 
+  it('a web capture names its elements and says when its screen kept moving', async () => {
+    const root = world.project(
+      captures([
+        { record: webScene('still'), screen: 'a', inspector: { density: 1 }, device: BROWSER },
+        {
+          record: {
+            ...webScene('moving'),
+            hasMovingElement: true,
+            movingArea: { x: 40, y: 30, width: 20, height: 10 },
+          },
+          screen: 'a',
+          inspector: { density: 1 },
+          device: BROWSER,
+        },
+        { record: webScene('unread'), screen: 'a', device: BROWSER },
+      ])
+    );
+
+    const [moving, still, unread] = (await printedReport()).captures;
+
+    expect(moving).toMatchObject({
+      id: 'moving',
+      hasMovingElement: true,
+      inspectorData: path.join(root, folderOf(1), 'screen.inspector.json'),
+    });
+    expect(still.inspectorData).toBe(path.join(root, folderOf(0), 'screen.inspector.json'));
+    expect(still).not.toHaveProperty('hasMovingElement');
+    expect(unread).not.toHaveProperty('inspectorData');
+  });
+
   it('a flag that needs a scene or story is refused, and so is --json beside one', async () => {
     world.project({});
 
@@ -267,7 +308,12 @@ describe('the page of `sherlo open`', () => {
   it('the review page is served and opened, and with no terminal ends once it has opened', async () => {
     const root = world.project({
       ...captures([
-        { record: scene('inbox'), screen: 'the picture' },
+        {
+          record: webScene('inbox'),
+          screen: 'the picture',
+          inspector: { density: 1 },
+          device: BROWSER,
+        },
         { record: neverReached('stopped'), ended: 'the frame' },
       ]),
       'page/index.html': '<title>Review</title>',
@@ -285,13 +331,15 @@ describe('the page of `sherlo open`', () => {
           const report = JSON.parse(await get('/data/report.json'));
           const pictures = [];
           for (const capture of report.captures) pictures.push(await get(`/${capture.picture}`));
+          const inspected = report.captures.find((capture: any) => capture.inspectorData);
+          const elements = JSON.parse(await get(`/${inspected.inspectorData}`));
           // The page reads its report again and again: the second read says it has been drawn.
           fs.rmSync(path.join(root, folderOf(1)), { recursive: true, force: true });
           const later = JSON.parse(await get('/data/report.json'));
           fs.cpSync(path.join(root, folderOf(0)), path.join(root, folderOf(1)), {
             recursive: true,
           });
-          seen.push({ address, report, pictures, later });
+          seen.push({ address, report, pictures, elements, later });
           return browserOpens;
         },
       })
@@ -299,9 +347,10 @@ describe('the page of `sherlo open`', () => {
 
     const run = await world.run(() => open({}));
 
-    const [{ address, report, pictures, later }] = seen;
+    const [{ address, report, pictures, elements, later }] = seen;
     expect(report.summary.isLive).toBe(true);
     expect(pictures).toEqual(['the frame', 'the picture']);
+    expect(elements).toEqual({ density: 1 });
     expect(later.captures).toHaveLength(1);
     expect(run.output).toContain(address);
     expect(run.output).toContain('1 captured, 1 not captured, 0 changed');

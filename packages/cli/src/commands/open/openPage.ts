@@ -27,7 +27,7 @@ import {
   renderReportBrowserNotOpened,
   renderReportPageMissing,
 } from '../../render';
-import { buildReport } from './buildReport';
+import { buildReport, type ReportInput } from './buildReport';
 import type { OpenOptions } from './openOptions';
 
 async function openPage(passedOptions: OpenOptions): Promise<void> {
@@ -38,10 +38,7 @@ async function openPage(passedOptions: OpenOptions): Promise<void> {
 
   const root = getCwd();
 
-  const reportNow = (
-    isLive: boolean,
-    pictureOf: (folder: string, file: string, kind: 'screen' | 'ended') => string
-  ) =>
+  const reportNow = (isLive: boolean, pathOf: ReportInput['pathOf']) =>
     buildReport({
       captures: readKeptCaptures(root),
       capturingIds: readCapturingIds(root),
@@ -49,16 +46,11 @@ async function openPage(passedOptions: OpenOptions): Promise<void> {
       isLive,
       // `TZ` is what a person sets to read the time in another zone; a posed run states it.
       timeZone: process.env.TZ,
-      pictureOf: (capture, kind) =>
-        pictureOf(
-          capture.folder,
-          (kind === 'ended' ? capture.endedPath : capture.screenPath) ?? '',
-          kind
-        ),
+      pathOf,
     });
 
   if (passedOptions[JSON_OPTION]) {
-    const report = reportNow(false, (_folder, file) => file);
+    const report = reportNow(false, (capture, file) => capture[file] ?? '');
     process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
     return;
   }
@@ -67,11 +59,15 @@ async function openPage(passedOptions: OpenOptions): Promise<void> {
   if (!pageFolder) throwError({ message: renderReportPageMissing() });
 
   // The page asks for a picture by its folder's name: `data/pictures/<folder>.png`.
+  const endings = {
+    screenPath: '.png',
+    inspectorPath: '.inspector.json',
+    endedPath: '.ended.png',
+  };
   const pageReport = () =>
     reportNow(
       true,
-      (folder, _file, kind) =>
-        `data/pictures/${path.basename(folder)}${kind === 'ended' ? '.ended' : ''}.png`
+      (capture, file) => `data/pictures/${path.basename(capture.folder)}${endings[file]}`
     );
   const server = await localServer().serve({
     pageFolder,
