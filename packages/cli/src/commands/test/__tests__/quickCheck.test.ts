@@ -15,6 +15,8 @@ import {
   formatSimWorldConfig,
   test as sherloTest,
 } from '..';
+import type { BuildStatus } from '../../../helpers';
+import { quickCheckClearedEveryStory } from '../waitForQuickCheck';
 
 // No project here is a git repository, so git is not started to say so.
 vi.mock('child_process', async (load) =>
@@ -102,6 +104,23 @@ describe('the CLI waits for a quick check only as long as it should', () => {
     expect(run.output).not.toContain(WAITING_WORDS);
     expect(world.service.requests('getBuildStatus')).toEqual([]);
   });
+
+  it.each([
+    { name: 'a platform it was not asked for changes nothing', ios: null, cleared: true },
+    { name: 'an unfinished platform holds it', ios: { capture: running }, cleared: false },
+  ])('every story counts as cleared: $name', ({ ios, cleared }) => {
+    const android = { capture: { ...finished, storiesCaptured: 0 } };
+
+    expect(quickCheckClearedEveryStory(answerOf({ android, ios, web: null }))).toBe(cleared);
+  });
+
+  it('a test with no platform is not cleared', () => {
+    expect(quickCheckClearedEveryStory(answerOf({ android: null, ios: null }))).toBe(false);
+  });
+
+  function answerOf(platforms: object): BuildStatus {
+    return { runStatus: 'inProgress', platforms } as unknown as BuildStatus;
+  }
 });
 
 describe('each platform row says what was started', () => {

@@ -93,14 +93,14 @@ export async function waitForQuickCheck({
  * Whether the quick check judged every story the same on every platform the answer names: each
  * finished and none has a story to capture. The service closes such a test itself, so it never
  * starts on a device. No platform with numbers, or one still unfinished or failed, is not cleared.
+ * A platform the test was not asked for arrives as `null` and says nothing either way.
  */
 export function quickCheckClearedEveryStory(answer: BuildStatus | undefined): boolean {
-  const answered = Object.values(answer?.platforms ?? {});
+  const answered = Object.values(answer?.platforms ?? {}).filter((platform) => platform != null);
   return (
     answered.length > 0 &&
     answered.every(
-      (platform) =>
-        platform?.capture?.quickCheck === 'FINISHED' && platform.capture.storiesCaptured === 0
+      ({ capture }) => capture?.quickCheck === 'FINISHED' && capture.storiesCaptured === 0
     )
   );
 }
