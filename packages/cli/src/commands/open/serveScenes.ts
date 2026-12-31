@@ -7,9 +7,8 @@ import { randomBytes } from 'crypto';
 import path from 'path';
 import {
   EXIT_BLOCK,
-  EXIT_SIGINT,
-  EXIT_SIGTERM,
   exitAfterOutput,
+  onStopSignal,
   readProjectJson,
   throwError,
 } from '../../helpers';
@@ -58,22 +57,17 @@ export async function serveScenes(scenes: ServedScenes): Promise<void> {
   // Heard from before the scenes open: stopped while they do, the command closes them all the same.
   const stopping = new AbortController();
   let stopCode: number | undefined;
-  const stopWith = (exitCode: number) => () => {
-    stopCode ??= exitCode;
+  const stopListening = onStopSignal((code) => {
+    stopCode ??= code;
     stopping.abort();
-  };
-  const onInterrupt = stopWith(EXIT_SIGINT);
-  const onTerminate = stopWith(EXIT_SIGTERM);
-  process.on('SIGINT', onInterrupt);
-  process.on('SIGTERM', onTerminate);
+  });
 
   let exitCode: number;
   try {
     exitCode = await serveUntilStopped({ ...scenes, pageFolder, signal: stopping.signal });
   } finally {
     // Only now: a second Ctrl-C while the scenes are closing must not cut it short.
-    process.off('SIGINT', onInterrupt);
-    process.off('SIGTERM', onTerminate);
+    stopListening();
   }
   exitCode = stopCode ?? exitCode;
   if (exitCode !== 0) await exitAfterOutput(exitCode);

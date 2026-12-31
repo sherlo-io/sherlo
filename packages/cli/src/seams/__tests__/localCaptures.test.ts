@@ -67,6 +67,7 @@ describe('the captures a project keeps', () => {
   });
 
   it.each([
+    ['SIGHUP', 129],
     ['SIGINT', 130],
     ['SIGTERM', 143],
   ] as const)('an interrupt removes the capture in progress: %s', async (signal, exitCode) => {

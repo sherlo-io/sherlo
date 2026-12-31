@@ -228,7 +228,10 @@ it('app data and settings come back after a capture that fails', async () => {
   expect(saveFolders()).toEqual([]);
 });
 
-it('app data comes back when the developer stops `open` with Ctrl-C', async () => {
+it.each([
+  ['pressing Ctrl-C', 'SIGINT', 130],
+  ['closing the terminal', 'SIGHUP', 129],
+] as const)('app data comes back when `open` is stopped by %s', async (_how, signal, exitCode) => {
   phone('ios');
   let sceneAsked = false;
   const uninstallApp = installLetterbox({
@@ -239,20 +242,22 @@ it('app data comes back when the developer stops `open` with Ctrl-C', async () =
     },
   });
   const exit = vi.spyOn(process, 'exit').mockImplementation((() => undefined) as never);
-  const listeners = process.listenerCount('SIGINT');
+  const listeners = process.listenerCount(signal);
   await captureTranscript(async () => {
     const opened = open({ [SCENE_OPTION]: 'inbox--full' });
-    // The developer presses Ctrl-C once the scene is on the screen and the command waits.
+    // The developer stops the command once the scene is on the screen and the command waits.
     await vi.waitFor(() => expect(sceneAsked).toBe(true));
     expect(readFiles(container)).toEqual({});
-    (process.emit as (event: string) => boolean)('SIGINT');
+    (process.emit as (event: string) => boolean)(signal);
+    // A closed terminal refuses what is still printed; unheard, that would end the process here.
+    if (signal === 'SIGHUP') process.stderr.emit('error', new Error('write EIO'));
     await opened;
   });
-  await vi.waitFor(() => expect(exit).toHaveBeenCalledWith(130));
+  await vi.waitFor(() => expect(exit).toHaveBeenCalledWith(exitCode));
   uninstallApp();
 
   expect(readFiles(container)).toEqual(THE_DEVELOPERS_DATA);
-  expect(process.listenerCount('SIGINT')).toBe(listeners);
+  expect(process.listenerCount(signal)).toBe(listeners);
 });
 
 it('Ctrl-C while the phone is being set up leaves nothing of the scene on it', async () => {
