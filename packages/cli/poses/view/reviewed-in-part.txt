@@ -1,0 +1,22 @@
+[32mTest 1[39m · finished
+[2m1 approved · 1 reported · 5 unreviewed · 0 no changes[22m
+
+[1m⚠️ 6 stories need review[22m
+[2m════════════════════════[22m
+
+1 story reported
+Open them in Sherlo to approve or report.
+
+STORY                        STATUS    BASELINE
+Example/Button - Large       new       -
+Example/Button - Primary     new       -
+Example/Button - Secondary   new       -
+Example/Button - Small       new       -
+Example/Header - Logged In   reported  -
+Example/Header - Logged Out  new       -
+Example/Page - Default       approved  -
+
+🔗 Review: [36mhttps://<WEB_APP_HOST>/build?t=<TEAM_ID>&p=1&b=<BUILD_ID>[39m
+
+
+[exit 0]

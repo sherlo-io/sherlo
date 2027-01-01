@@ -1,0 +1,14 @@
+{
+  "pose": 1,
+  "argv": ["team", "list"],
+  "files": {},
+  "env": {
+    "SKIP_INTRO": "true",
+    "SHERLO_API_URL": "https://api.sherlo.io/graphql",
+    "SHERLO_TOKEN": "posetokenposetokenposetokenpose1tm0000011"
+  },
+  "git": "none",
+  "bundles": {},
+  "api": [],
+  "masks": {}
+}

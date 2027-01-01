@@ -1,0 +1,13 @@
+[32mTest 1[39m · finished
+[2m1 approved · 0 reported · 0 unreviewed · 0 no changes[22m
+
+[1m✅ All stories passed[22m
+[2m═════════════════════[22m
+
+STORY                   STATUS    BASELINE
+Example/Page - Default  approved  -
+
+🔗 Review: [36mhttps://<WEB_APP_HOST>/build?t=<TEAM_ID>&p=1&b=<BUILD_ID>[39m
+
+
+[exit 0]
