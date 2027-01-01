@@ -650,10 +650,7 @@ function emitModuleManifestSidecar(graph, projectRoot, cacheDir, entryPoint) {
       var sceneRel = moduleMapKeyOf(sceneAbsPath, projectRoot);
       storyClosures[sceneRel] = closureOf(sceneAbsPath, appRelPaths);
       if (fs.existsSync(sceneAbsPath)) {
-        var sceneIds = sceneIdsOfSource(
-          path.basename(sceneAbsPath),
-          fs.readFileSync(sceneAbsPath, 'utf8')
-        );
+        var sceneIds = sceneIdsOfSource(sceneAbsPath, fs.readFileSync(sceneAbsPath, 'utf8'));
         storyCounts[sceneRel] = sceneIds.length;
       }
     });

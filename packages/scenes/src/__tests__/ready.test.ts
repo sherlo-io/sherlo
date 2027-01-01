@@ -58,24 +58,16 @@ it('a limit is said to the millisecond', async () => {
 });
 
 it('a fault that counts only once the time is up ends the wait, and the views missed are said', async () => {
-  const fault = { ending: 'page-failed', name: 'Error', message: 'a mock did not apply' } as const;
-  let timeIsUp = false;
+  const fault = { ending: 'page-failed', name: 'Error', message: 'the page threw' } as const;
   const { result, tookMs } = await waitOn(
     { views: [] },
     { testID: 'Home', timeoutMs: 1_000 },
-    {
-      change: (screen) => {
-        screen.onTimeUp = () => void (timeIsUp = true);
-        screen.fault = async () => (timeIsUp ? fault : null);
-      },
-    }
+    { change: (screen) => (screen.fault = async (hasFailed) => (hasFailed ? fault : null)) }
   );
   expect(result).toEqual({
     outcome: 'fault',
     fault,
-    line: expect.stringMatching(
-      /^a mock did not apply\. Scene a--b was not ready after 1 s: .*"Home"/
-    ),
+    line: expect.stringMatching(/^the page threw\. Scene a--b was not ready after 1 s: .*"Home"/),
   });
   expect(tookMs).toBe(1_000);
 });

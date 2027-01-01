@@ -7,20 +7,28 @@
  * Agent skills off: nothing is written. A run that changed no byte of those files reads
  * "(already done)".
  */
+import fs from 'fs';
 import path from 'path';
 import { getCwd, workstation } from '../../../seams';
 import { readTextIfThere } from '../../../helpers';
 import { renderAgentSkillLine } from '../../../render';
 import { printLines } from '../helpers';
-import skill, { POINTER_FILES, SECTION_START, SKILL_FOLDERS } from '../skill/skill';
+import skill, {
+  POINTER_FILES,
+  REFERENCES_FOLDER,
+  SECTION_START,
+  SKILL_FOLDERS,
+} from '../skill/skill';
 
 async function agentSkill(repositoryRoot: string): Promise<void> {
   if (workstation().agentSkillsFlag() !== 'on') return;
 
   const files = [...SKILL_FOLDERS.map((folder) => path.join(folder, 'SKILL.md')), ...POINTER_FILES];
   const before = files.map((file) => readTextIfThere(path.join(repositoryRoot, file)));
+  const referencesBefore = referencesIn(repositoryRoot);
   await skill(repositoryRoot);
   const after = files.map((file) => readTextIfThere(path.join(repositoryRoot, file)));
+  const referencesAfter = referencesIn(repositoryRoot);
 
   const fromAppFolder = (file: string) => path.relative(getCwd(), path.join(repositoryRoot, file));
   const pointerFiles = POINTER_FILES.flatMap((file) => {
@@ -31,7 +39,9 @@ async function agentSkill(repositoryRoot: string): Promise<void> {
       before[index] === undefined ? 'created' : before[index] !== after[index] ? 'updated' : 'none';
     return [{ file: fromAppFolder(file), change } as const];
   });
-  const changed = files.some((_, index) => before[index] !== after[index]);
+  const changed =
+    files.some((_, index) => before[index] !== after[index]) ||
+    referencesBefore !== referencesAfter;
   printLines([
     renderAgentSkillLine({
       outcome: changed ? 'done' : 'already',
@@ -39,6 +49,21 @@ async function agentSkill(repositoryRoot: string): Promise<void> {
       pointerFiles,
     }),
   ]);
+}
+
+/** The names and texts of the guide's second files in both skill folders, as one text to compare. */
+function referencesIn(repositoryRoot: string): string {
+  return JSON.stringify(
+    SKILL_FOLDERS.map((skillFolder) => {
+      const folder = path.join(repositoryRoot, skillFolder, REFERENCES_FOLDER);
+      if (!fs.existsSync(folder)) return [];
+      return fs
+        .readdirSync(folder)
+        .filter((name) => name.endsWith('.md'))
+        .sort()
+        .map((name) => [name, fs.readFileSync(path.join(folder, name), 'utf8')]);
+    })
+  );
 }
 
 export default agentSkill;

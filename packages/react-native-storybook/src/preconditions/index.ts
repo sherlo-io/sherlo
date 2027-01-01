@@ -1,5 +1,5 @@
-import { partsOf as flatParts } from '../builtIn/scenes';
-import type { Given as SharedGiven } from '../builtIn/scenes';
+import { markedParts } from '../builtIn/scenes';
+import type { Difference, GivenMark } from '../builtIn/scenes';
 import type { MockDeclaration, StartState, StoryMocks } from '../mocking';
 import type { SceneDevice, SceneMember } from '../sceneDeviceTypes';
 
@@ -26,6 +26,8 @@ export type PreconditionParts = {
   member?: SceneMember;
   /** Set by `given` and by the scene's reader, never written by hand. */
   origin?: PreconditionOrigin;
+  /** The entry of `given` from `.sherlo/scenes/data` it is a part of. Set by the scene's reader. */
+  difference?: Difference;
 };
 
 /** One entry of a `given` list: a precondition's parts, a fake, or a start state. */
@@ -43,35 +45,22 @@ function isStartState(entry: Precondition): entry is StartState {
 }
 
 /**
- * Which entries of a scene's `given` list a file other than the scene file built, worked out while
- * bundling (metro/givenReader.js): true for such an entry, a list for a nested list, false for an
- * entry the scene file wrote itself. Written by the bundler, never by hand.
- */
-export type SharedMark = boolean | SharedMark[];
-
-/**
  * Flattens nested lists in order, into the parts each entry stands for. Entries not yet marked take
- * `origin`, or 'shared' where `shared` marks them as built in another file.
+ * `origin`, or 'shared' where `shared` marks them as built in another file. The marks are worked
+ * out while bundling (metro/givenReader.js), never written by hand.
  */
 export function partsOf(
   list: Given,
   origin: PreconditionOrigin,
-  shared: SharedMark = false
+  shared: GivenMark = false
 ): PreconditionParts[] {
-  return flatParts(withMarks(list, shared)).map(({ entry, isShared }) => {
+  return markedParts<Precondition>(list, shared).map(({ part, isShared, difference }) => {
     const where = isShared ? 'shared' : origin;
-    if (isFake(entry)) return { mocks: [entry], origin: where };
-    if (isStartState(entry)) return { startStates: [entry], origin: where };
-    return { ...entry, origin: entry.origin ?? where };
+    const told = { origin: where, ...(difference && { difference }) };
+    if (isFake(part)) return { mocks: [part], ...told };
+    if (isStartState(part)) return { startStates: [part], ...told };
+    return { ...part, ...told, origin: part.origin ?? where };
   });
-}
-
-type MarkedEntry = { entry: Precondition; isShared: boolean };
-
-/** The same list, each entry beside its own mark. */
-function withMarks(list: Given, shared: SharedMark): SharedGiven<MarkedEntry> {
-  if (!Array.isArray(list)) return { entry: list, isShared: shared === true };
-  return list.map((entry, at) => withMarks(entry, Array.isArray(shared) ? shared[at] : shared));
 }
 
 /**

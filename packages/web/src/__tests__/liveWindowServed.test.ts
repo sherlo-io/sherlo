@@ -1,7 +1,7 @@
 import { symlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { open, pageServer, project } from './liveProject.js';
+import { ADD_ONE, NO_RULE, open, pageServer, project } from './liveProject.js';
 
 describe.concurrent('what the window of a scene held open is served', () => {
   it('opens a path from a page of its own where a picture does, not on the dev server', async () => {
@@ -62,7 +62,7 @@ export default scenes({ scenes: { Open: { open: '/', ready } } });
     });
     const live = await open(cwd, 'app--open');
     const told = ['/api/events', '/api/me', '/avatar'].map(
-      (path) => `no mock rule matches GET ${url}${path}. Add a mockRequest for it to the scene.`
+      (path) => `${NO_RULE} GET ${url}${path}${ADD_ONE}`
     );
     expect(live.shown()).toBe(1);
     expect(live.said('gap').sort()).toEqual(told);

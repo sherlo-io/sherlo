@@ -150,7 +150,6 @@ export async function waitReady<View extends FoundView>(
     }
 
     if (nowMs - startMs >= limitMs) {
-      screen.onTimeUp?.();
       const lateFault = await faultNow(true);
       const reasons = reasonsOf(seen, unreadable, requests.inFlight.map(hide));
       const line = notReady(sceneId, limitMs, reasons);

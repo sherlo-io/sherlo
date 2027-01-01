@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { WHERE_A_MOCK_GOES } from '../builtIn/scenes/index.js';
 import { captureScene } from '../captureScene.js';
 import { listScenes } from '../listScenes.js';
 import { packScenes } from '../packScenes.js';
@@ -61,7 +62,7 @@ describe('a scene opened on a built site', () => {
     const captured = await draw('no-team', 'desktop');
     expect(captured.kind).toBe('never-reached');
     expect(captured.message).toBe(
-      'no mock rule matches POST https://api.test/graphql getTeam. Add a mockRequest for it to the scene.'
+      `no mock rule matches POST https://api.test/graphql getTeam. Add a mockRequest for it to the scene. ${WHERE_A_MOCK_GOES}`
     );
     expect((await picture('no-team-desktop')).length).toBeGreaterThan(0);
   });

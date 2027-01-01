@@ -69,8 +69,6 @@ export interface Screen<View extends FoundView = FoundView> {
   lastResort?(target: TapTarget, act: 'tap' | 'longPress'): Promise<LastResort>;
   /** Lets the screen come to rest before the last look that asks whether it is ready too early. */
   settle?(): Promise<void>;
-  /** A ready wait ran out: whatever counts only once the screen is judged, counts from here. */
-  onTimeUp?(): void;
   /** Time that passed, on a clock no scene can stop. */
   elapsedMs(): number;
   sleep(ms: number): Promise<void>;

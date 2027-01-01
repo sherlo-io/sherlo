@@ -22,7 +22,7 @@ it('opens a route with no file on index.html, and still fails a fetch of one', a
     target: 'desktop',
   });
   expect(error?.message).toBe(
-    'no mock rule matches GET https://site.test/api/items. Add a mockRequest for it to the scene.'
+    "no mock rule matches GET https://site.test/api/items. Add a mockRequest for it to the scene. Put each mock in .sherlo/scenes/data/<thing>.mocks.ts. One that every scene of a screen needs is then listed in the screen's <Screen>/<Screen>.mocks.ts."
   );
 });
 

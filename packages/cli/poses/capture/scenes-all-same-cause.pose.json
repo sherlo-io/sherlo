@@ -1,7 +1,7 @@
 {
   "pose": 1,
   "files": {
-    "kindred.scenes.tsx": "export default scenes({ scenes: { ChatWithMatch: {}, ChatEmpty: {}, ProfileOwn: {}, DiscoverTab: {}, Settings: {}, SignIn: {} } });\n"
+    ".sherlo/scenes/Kindred/Kindred.scenes.ts": "import { scenes } from '@sherlo/react-native-storybook/scenes';\n\nexport default scenes({ scenes: { ChatWithMatch: { play: [{ open: 'app://chat/1' }], ready: { text: 'Ada' } }, ChatEmpty: { play: [{ open: 'app://chat/2' }], ready: { text: 'Say hi' } }, ProfileOwn: { play: [{ open: 'app://profile' }], ready: { text: 'Profile' } }, DiscoverTab: { play: [{ open: 'app://discover' }], ready: { text: 'Discover' } }, Settings: { play: [{ open: 'app://settings' }], ready: { text: 'Settings' } }, SignIn: { play: [{ open: 'app://sign-in' }], ready: { text: 'Sign in' } } } });\n"
   },
   "env": {
     "SKIP_INTRO": "true"

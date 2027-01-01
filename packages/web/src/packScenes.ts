@@ -15,17 +15,22 @@ import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import {
+  byDifference,
+  type GivenMark,
+  markedParts,
   partsOf,
   refuseSameIds,
   refuseServersInCloud,
   sceneIdOf,
-  screenOfFile,
+  scenePathOf,
 } from './builtIn/scenes/index.js';
 import { messageOf } from './builtIn/scenes/ready.js';
 import { describeFile, type SceneDescription } from './describeScene.js';
 import { PAGES, type WebScene } from './drawWebScene.js';
+import { givenMarksOf } from './givenMarks.js';
 import { loadScenes, scenesFiles } from './listScenes.js';
 import { moduleManifestOf } from './moduleManifest.js';
+import type { PackedDifference } from './neverUsedIn.js';
 import { letsRequestsOut, packPart, splitServers } from './packedParts.js';
 import { type HtmlPage, isServer, type Scene, type TerminalPage } from './scenes.js';
 import { type Reader, terminalPage } from './terminalPage.js';
@@ -115,6 +120,14 @@ async function copySite(
   return undefined;
 }
 
+/** The scene's Differences, each with the places of its parts in the packed `given`. */
+export function differencesIn({ given }: Scene, mark: GivenMark): PackedDifference[] {
+  const pageParts = markedParts(given, mark).filter(({ part }) => !isServer(part));
+  return byDifference(pageParts.map(({ difference }, at) => ({ difference, held: [at] }))).map(
+    ({ name, held }) => ({ name, parts: held })
+  );
+}
+
 /**
  * Puts what the scenes are served from into `folder`, and tells each scene as data. Every scene
  * that cannot be is a line of `problems`.
@@ -147,6 +160,13 @@ export async function stageScenes({
     if (problem) problems.push(problem);
   }
 
+  const marks = new Map<string, ReturnType<typeof givenMarksOf>>();
+  const marksOf = (file: string): ReturnType<typeof givenMarksOf> => {
+    const known = marks.get(file) ?? givenMarksOf(cwd, file);
+    marks.set(file, known);
+    return known;
+  };
+
   for (const { id, file, screen, name, scene } of found) {
     const { open = '/', play = [], ready, figmaUrl } = scene;
     const title = `${screen}/${name}`;
@@ -165,9 +185,19 @@ export async function stageScenes({
       }
     }
     const given = splitServers(partsOf(scene.given)).pageParts.map(packPart);
+    // A page a scene makes itself has no app that asks for anything.
+    const differences =
+      typeof open === 'string'
+        ? differencesIn(scene, (await marksOf(file))(name, scene.given))
+        : [];
     // JSON leaves out what is not set.
     const { disableScrollCapture } = scene;
-    const settings = { openAsAgent, figmaUrl, disableScrollCapture };
+    const settings = {
+      openAsAgent,
+      figmaUrl,
+      disableScrollCapture,
+      ...(differences.length > 0 && { differences }),
+    };
     scenes.push({ id, name: title, file, open: path, given, play, ready, ...settings });
   }
   return { scenes, problems };
@@ -217,8 +247,9 @@ export async function packScenes({ cwd, siteDir }: { cwd: string; siteDir?: stri
       const described = await describeFile(cwd, file, loaded);
       Object.assign(descriptions, described.descriptions);
       if (described.fileText !== undefined) files[file] = described.fileText;
+      const screen = scenePathOf(file).join('/');
       for (const [name, scene] of Object.entries(loaded)) {
-        found.push({ id: sceneIdOf(file, name), file, screen: screenOfFile(file), name, scene });
+        found.push({ id: sceneIdOf(file, name), file, screen, name, scene });
       }
     } catch (thrown) {
       problems.push(messageOf(thrown));

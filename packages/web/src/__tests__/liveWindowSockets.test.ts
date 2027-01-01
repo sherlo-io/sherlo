@@ -1,6 +1,6 @@
 import { createServer } from 'node:http';
 import { describe, expect, it } from 'vitest';
-import { listen, open, pageServer, project, until } from './liveProject.js';
+import { ADD_ONE, listen, NO_RULE, open, pageServer, project, until } from './liveProject.js';
 
 /** Takes sockets, and keeps the paths they asked for. */
 async function socketServer() {
@@ -30,7 +30,7 @@ export default scenes({ scenes: { Open: { open: '/', ready } } });
     await until(() => {
       expect(hot.reached).toEqual(['/']);
       expect(live.said('gap')).toEqual([
-        `no mock rule matches WS ${other.address}. Add a mockRequest.socket for it to the scene.`,
+        `${NO_RULE} WS ${other.address}${ADD_ONE.replace('mockRequest', 'mockRequest.socket')}`,
       ]);
     });
     expect(other.reached).toEqual([]);

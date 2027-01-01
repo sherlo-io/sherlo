@@ -4,11 +4,14 @@
 // Scene files - found at bundle time
 // ---------------------------------------------------------------------------
 //
-// A scene file is `chat.scenes.tsx`, sitting beside the screen it shows. It calls the SDK's
+// A scene file is `.sherlo/scenes/Chat/Chat.scenes.ts`. It calls the SDK's
 // `scenes({ scenes: { Conversation: {...}, Empty: {...} } })`, and each key of the inner object is
 // one scene. The build lists every scene with an id of the file's name and the scene's name
 // (`chat--conversation`), the way Storybook ids a story. Nothing is evaluated and no Storybook is
 // read: the file is parsed shallowly, as the mock scan parses a story.
+//
+// The rules of `.sherlo/scenes` hold only in that folder. Apps had scene files elsewhere before it,
+// and those go on working, with a note that says where they belong.
 
 var fs = require('fs');
 var path = require('path');
@@ -47,33 +50,82 @@ function propertyNamed(object, name) {
   return null;
 }
 
+function isInScenesFolder(filePath) {
+  return filePath.replace(/\\/g, '/').indexOf('/.sherlo/scenes/') !== -1;
+}
+
 // Calls `visit(name, sceneValue, definition)` for each scene one file's source declares, in order:
-// the scene's key, its value node and the object the file handed to `scenes()`.
+// the scene's key, its value node (null when something else builds it) and the object the file
+// handed to `scenes()`. Outside `.sherlo/scenes`, what is not written out is passed over.
 function eachSceneOf(fileName, source, visit) {
+  var isStrict = isInScenesFolder(fileName);
   var ast = mockingHelpers.parseScanTarget(source);
   if (!ast) return;
 
   mockingHelpers.walkNodes(ast.program || ast, function (node) {
     if (!isScenesCall(node)) return;
-    var definition = (node.arguments || [])[0];
-    if (!definition || definition.type !== 'ObjectExpression') return;
-    sharedScenes.refuseOldKeys(fileName, 'the file', writtenValueOf(definition));
-    definition.properties.forEach(function (prop) {
-      if (prop.type !== 'ObjectProperty' || keyName(prop) !== 'scenes') return;
-      if (!prop.value || prop.value.type !== 'ObjectExpression') return;
-      prop.value.properties.forEach(function (sceneProp) {
-        var name = sceneProp.type === 'ObjectProperty' ? keyName(sceneProp) : null;
-        if (!name) return;
-        var scene = writtenValueOf(sceneProp.value);
-        sharedScenes.refuseOldKeys(fileName, 'scene ' + name, scene);
-        sharedScenes.refuseWrongScene(
-          { file: path.basename(fileName), name: name, scene: scene },
-          { anyStepKeys: true }
-        );
-        visit(name, sceneProp.value, definition);
-      });
+    var definition = objectWrittenAt((node.arguments || [])[0]);
+    if (definition) sharedScenes.refuseOldKeys(fileName, 'the file', writtenValueOf(definition));
+    var list = objectWrittenAt(propertyNamed(definition, 'scenes'));
+    if (!list && isStrict) refuseFile(fileName);
+    if (!list) return;
+    list.properties.forEach(function (sceneProp) {
+      var name = sceneProp.type === 'ObjectProperty' ? keyName(sceneProp) : null;
+      if (!name && isStrict) refuseFile(fileName);
+      if (!name) return;
+      if (isStrict) refuseLooseScene(fileName, name, sceneProp.value);
+      refuseScene(fileName, name, sceneProp.value, isStrict);
+      visit(name, objectWrittenAt(sceneProp.value), definition);
     });
   });
+}
+
+// The object the source writes out at `node`, or null when something else builds it.
+function objectWrittenAt(node) {
+  var written = node && mockingHelpers.unwrapExpression(node);
+  return written && written.type === 'ObjectExpression' ? written : null;
+}
+
+function refuseFile(fileName) {
+  throw new Error(
+    'Scene file ' +
+      path.basename(fileName) +
+      ': the scenes are not written out. Write each one by name in export default scenes({ scenes: { ... } }), with no helper and no spread.'
+  );
+}
+
+// Refuses a scene with another name than the structure takes, or that the bundle cannot read: what a
+// helper or a spread adds is not known here, so the phone would start without its settings.
+function refuseLooseScene(fileName, name, sceneValue) {
+  var file = path.basename(fileName);
+  if (!sharedScenes.isPascalCase(name)) {
+    throw new Error(sharedScenes.refusedScene(file, name, sharedScenes.NOT_PASCAL_CASE));
+  }
+  var written = objectWrittenAt(sceneValue);
+  var hasSpread =
+    written &&
+    written.properties.some(function (prop) {
+      return prop.type === 'SpreadElement';
+    });
+  if (writtenValueOf(sceneValue) === sharedScenes.COMPUTED || hasSpread) {
+    throw new Error(
+      sharedScenes.refusedScene(
+        file,
+        name,
+        'is not written out: write its given, play and ready in the scene itself, with no helper and no spread'
+      )
+    );
+  }
+}
+
+// Refuses a scene that could not run, wherever its file is.
+function refuseScene(fileName, name, sceneValue, needsReady) {
+  var scene = writtenValueOf(sceneValue);
+  sharedScenes.refuseOldKeys(fileName, 'scene ' + name, scene);
+  sharedScenes.refuseWrongScene(
+    { file: path.basename(fileName), name: name, scene: scene },
+    { anyStepKeys: true, needsReady: needsReady }
+  );
 }
 
 // The names of the scenes one file's source declares.
@@ -122,7 +174,7 @@ function givenOfScenes(fileName, source) {
 /**
  * The ids of the scenes one scene file declares.
  *
- * @param {string} fileName - the file's name, such as `chat.scenes.tsx`
+ * @param {string} fileName - the file's path, which says whether the rules of `.sherlo/scenes` hold
  * @param {string} source - the file's source
  * @returns {string[]} ids such as `chat--conversation`, in the order the file lists them
  */
@@ -133,9 +185,10 @@ function sceneIdsOfSource(fileName, source) {
 }
 
 // Each scene one scene file declares, in the order it lists them: its id, its key in the file, its
-// component title and its name, both in words (`Sign In`, `Menu Open`).
+// component title with the folders it sits in and its name, all in words (`Account/Sign In`,
+// `Menu Open`).
 function scenesOfSource(fileName, source) {
-  var title = sharedScenes.wordsOfName(sharedScenes.screenOfFile(fileName));
+  var title = sharedScenes.scenePathOf(fileName).map(sharedScenes.wordsOfName).join('/');
   return sceneNamesOf(fileName, source).map(function (key) {
     return {
       id: sharedScenes.sceneIdOf(fileName, key),
@@ -176,9 +229,9 @@ function readSceneIds(projectRoot) {
   return Object.keys(scenesOfProject(projectRoot));
 }
 
-// Every scene in the project by its id: its name, its file (symlinks followed) and its phone
-// settings, member included. A scene whose id two scenes declare is refused, naming both files;
-// an unreadable file declares none.
+// Every scene in the project by its id: its name, its file (`file` with symlinks followed, `foundAt`
+// as the project has it) and its phone settings, member included. A scene whose id two scenes
+// declare is refused, naming both files; an unreadable file declares none.
 function scenesOfProject(projectRoot) {
   var scenes = {};
   var realRoot = fs.realpathSync(projectRoot);
@@ -191,7 +244,7 @@ function scenesOfProject(projectRoot) {
     }
     var realFile = fs.realpathSync(file);
     var givens = givenOfScenes(realFile, source);
-    scenesOfSource(path.basename(file), source).forEach(function (scene) {
+    scenesOfSource(file, source).forEach(function (scene) {
       var first = scenes[scene.id];
       if (first) {
         sharedScenes.refuseSameIds([
@@ -204,6 +257,7 @@ function scenesOfProject(projectRoot) {
         title: scene.title,
         name: scene.name,
         file: realFile,
+        foundAt: file,
         device: givens[scene.key].device,
         shared: givens[scene.key].shared,
         reads: givens[scene.key].files,
@@ -228,8 +282,30 @@ function scenesOfProject(projectRoot) {
  */
 function writeBundledScenesModule(projectRoot, cacheDir, installWithNoScene) {
   var scenes = scenesOfProject(projectRoot);
+  noteFilesElsewhere(scenes, projectRoot);
   if (Object.keys(scenes).length === 0 && !installWithNoScene) return null;
   return writeSceneList(projectRoot, cacheDir, scenes);
+}
+
+// Told once a process: Metro's config may be made several times in one. Only a file that declares a
+// scene is named: another may only happen to have the name.
+var notedFiles = {};
+function noteFilesElsewhere(scenes, projectRoot) {
+  Object.keys(scenes).forEach(function (id) {
+    var file = scenes[id].foundAt;
+    if (isInScenesFolder(file) || notedFiles[file]) return;
+    notedFiles[file] = true;
+    var screen = sharedScenes.screenOfFile(file);
+    console.warn(
+      '@sherlo/react-native-storybook: scene file ' +
+        toRelativePath(file, projectRoot) +
+        ' works where it is, but its place is .sherlo/scenes/' +
+        screen +
+        '/' +
+        screen +
+        '.scenes.ts. Move it there to have its structure checked.'
+    );
+  });
 }
 
 /**

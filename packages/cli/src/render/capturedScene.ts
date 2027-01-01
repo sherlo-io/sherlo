@@ -20,6 +20,8 @@ import {
   renderCapturedStory,
   seconds,
   settledLine,
+  UNUSED_MOCK_ERROR,
+  unusedMockLines,
 } from './capturedStory';
 import { editDistance } from './closestIds';
 import { discoverLeftLines, neverSettledLeftLines, refusalLeftLines } from './sceneLeftLines';
@@ -158,6 +160,9 @@ function sceneLines(state: CapturedScene, showTree: boolean): string[] {
       ];
 
     case 'scene':
+      if (state.threw?.name === UNUSED_MOCK_ERROR) {
+        return [...unusedMockLines(state.sceneId, state.threw.message), ...leftOfScene(state), ''];
+      }
       return [
         `${chalk.green('✔')}  ${chalk.bold(state.sceneId)} captured, the way a test run records it`,
         chalk.dim(`   booted fresh in ${seconds(state.bootMs)}`),

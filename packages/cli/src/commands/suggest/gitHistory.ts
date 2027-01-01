@@ -9,7 +9,12 @@
  * Fix commits count only when at least FIX_SHARE of the repo's commit subjects are `fix:` ones:
  * a repo that does not write them that way would be ranked on a handful of lucky matches. A
  * shallow clone is read as far as it goes, and says its history may be cut.
+ *
+ * A clone made without file contents (`--filter=blob:none`) would download them one commit at a time
+ * to count lines. Git is told to use no remote, so it says at once that it cannot.
  */
+import path from 'path';
+import { quotedShellWord } from '../../helpers';
 import { workstation } from '../../seams';
 import type { FileHistory } from './suggestItems';
 
@@ -19,33 +24,44 @@ const FIX_SHARE = 0.05;
 const FIX_SUBJECT = /^fix(\([^)]*\))?!?:/i;
 const REVERT_SUBJECT = /^Revert "/;
 
+/**
+ * The history of the files in the app's folder and in `packageFolders`, every path from the app's
+ * folder. `history` is undefined when git cannot read it, which is not a file with no commits.
+ */
 export async function gitHistory(
-  projectRoot: string
-): Promise<{ history: Map<string, FileHistory>; shallow: boolean }> {
+  projectRoot: string,
+  packageFolders: string[]
+): Promise<{ history: Map<string, FileHistory> | undefined; shallow: boolean }> {
   const history = new Map<string, FileHistory>();
   let output: string;
   let shallow: boolean;
+  /** The app's folder from the top of the repository, where git's own paths start; '' at the top. */
+  let appFolder: string;
   try {
-    shallow =
-      (
-        await workstation().readGit({
-          command: 'git rev-parse --is-shallow-repository',
-          projectRoot,
-        })
-      ).trim() === 'true';
+    const answers = await workstation().readGit({
+      command: 'git rev-parse --is-shallow-repository --show-prefix',
+      projectRoot,
+    });
+    const [isShallow, prefix = ''] = answers.split('\n');
+    shallow = isShallow.trim() === 'true';
+    appFolder = prefix.trim();
   } catch {
-    return { history, shallow: false };
+    return { history: undefined, shallow: false };
   }
+  // Git refuses the whole command for one folder outside the repository.
+  const folders = packageFolders.filter(
+    (folder) => !path.posix.join(appFolder, folder).startsWith('..')
+  );
   try {
     output = await workstation().readGit({
       command:
-        'git log --since="12 months ago" --no-merges --no-renames --numstat --relative ' +
-        '--format="@@%ct%x09%s" -- .',
+        'git -c protocol.allow=never -c core.quotePath=false -c diff.relative=false log ' +
+        '--since="12 months ago" --no-merges --no-renames --numstat --format="@@%ct%x09%s" ' +
+        `-- ${['.', ...folders.map(quotedShellWord)].join(' ')}`,
       projectRoot,
     });
   } catch {
-    // Not a git folder, or no commits: the plan ranks on the code alone.
-    return { history, shallow };
+    return { history: undefined, shallow };
   }
 
   type Commit = {
@@ -62,7 +78,7 @@ export async function gitHistory(
       const [added, deleted, file] = line.split('\t');
       if (added !== '-') {
         commits[commits.length - 1].files.push({
-          file,
+          file: path.posix.relative(appFolder, file),
           added: Number(added),
           deleted: Number(deleted),
         });

@@ -91,6 +91,20 @@ const START_THE_APP = 'Start your app with the bundler running, then try again.'
 /** The name of the error the SDK fails a story with when a mock it declares reached nothing or its module's import threw. */
 const MOCKED_MODULE_ERROR = 'MockedModuleError';
 
+/** The name of the error a story or a scene fails with when a mock it declares was never used. */
+export const UNUSED_MOCK_ERROR = 'UnusedMockError';
+
+/** The failure of a story or a scene whose mock was never used: its screen is fine, so no tree. */
+export function unusedMockLines(id: string, message: string): string[] {
+  return [
+    `${chalk.red('✖')}  ${chalk.bold(id)} failed - a mock it declares was never used`,
+    '',
+    `  ${message}`,
+    '',
+    chalk.dim('Fix or remove the mock, then capture again. --json prints the record.'),
+  ];
+}
+
 /** What a crash with no error from the app says, for a story and a scene alike. */
 export const NOTHING_BEFORE_DEATH =
   '   The app said nothing before it died - a native crash, or the app was closed.';
@@ -171,6 +185,9 @@ export function renderCapturedStory(state: CapturedStory, showTree = false): str
       ];
 
     case 'captured-and-threw':
+      if (state.threw.name === UNUSED_MOCK_ERROR) {
+        return [...unusedMockLines(state.storyId, state.threw.message), ''];
+      }
       // A mock that did not apply fails the story's declaration, not its screen: no tree to bury the module's name.
       if (state.threw.name === MOCKED_MODULE_ERROR) {
         return [

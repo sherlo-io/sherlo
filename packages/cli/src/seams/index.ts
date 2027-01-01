@@ -32,7 +32,6 @@ export {
 } from './captureSocket';
 export * from './commandPose';
 export {
-  hasJsx,
   makeExports,
   makeResolver,
   NOT_APP_CODE,
@@ -204,6 +203,7 @@ export {
   type SceneDeviceField,
   sceneIdsOfApp,
 } from './sceneDevice';
+export { checkSceneStructure } from './sceneStructure';
 export { forgetScenesFlag, settleTeamFlags, settleWebApps, webAppsOn } from './scenesFlag';
 export * from './webApp';
 export { lookAtScreen } from './screenLook';

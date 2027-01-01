@@ -1,7 +1,7 @@
 {
   "pose": 1,
   "files": {
-    "chat.scenes.tsx": "export default scenes({ scenes: { Conversation: {}, Inbox: {} } });\n"
+    ".sherlo/scenes/Chat/Chat.scenes.ts": "import { scenes } from '@sherlo/react-native-storybook/scenes';\n\nexport default scenes({ scenes: { Conversation: { play: [{ open: 'app://chat/1' }], ready: { testID: 'chat.input.message' } }, Inbox: { play: [{ open: 'app://inbox' }], ready: { testID: 'chat.input.message' } } } });\n"
   },
   "env": {
     "SKIP_INTRO": "true"

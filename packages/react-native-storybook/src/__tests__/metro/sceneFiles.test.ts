@@ -18,12 +18,12 @@ const requireHere = createRequire(__filename);
 
 const CHAT_SCENES = `import { scenes } from '@sherlo/react-native-storybook/scenes';
 export default scenes({
-  scenes: { Conversation: { play: [{ tap: 'chat-row' }] }, 'Empty Chat': {} },
+  scenes: { Conversation: { play: [{ tap: 'chat-row' }], ready: 'chat' }, EmptyChat: { ready: 'chat' } },
 });`;
 
-/** A scene file declaring the scenes `names`, each with nothing in it. */
+/** A scene file declaring the scenes `names`, each with only what makes it ready. */
 const declare = (names: string[]) =>
-  `export default scenes({ scenes: { ${names.map((name) => `'${name}': {}`).join(', ')} } });`;
+  `export default scenes({ scenes: { ${names.map((name) => `${name}: { ready: 'a' }`).join(', ')} } });`;
 
 const cacheFolderOf = (root: string) => path.join(root, 'node_modules', '.cache', 'sherlo');
 
@@ -37,10 +37,19 @@ it("finds the scenes kept in .sherlo/scenes, and nothing in a run's own output",
   expect(sceneFiles.readSceneIds(root)).toEqual(['home--full']);
 });
 
+it('a scene in folders within folders is shown under them, in words, with no folder in its id', () => {
+  const root = createProject({
+    '.sherlo/scenes/ReviewBuild/BuildScreen/BuildScreen.scenes.tsx': declare(['Full']),
+  });
+
+  const { 'buildscreen--full': scene } = sceneFiles.scenesOfProject(root);
+  expect(scene.title).toBe('Review Build/Build Screen');
+});
+
 it('scene files of any source extension get ids and names as Storybook gives them, in declared order', () => {
   const root = createProject({
     'src/signin/SignIn.scenes.tsx': declare(['Empty']),
-    'src/inbox/Inbox.scenes.ts': declare(['Full', 'Empty', 'MenuOpen', 'Item2FullHD', 'Sign_inV2']),
+    'src/inbox/Inbox.scenes.ts': declare(['Full', 'Empty', 'MenuOpen', 'Item2FullHD', 'SignInV2']),
     'src/home/Home.scenes.jsx': declare(['Default']),
     'src/chat/Chat.scenes.js': CHAT_SCENES,
     // None of these is a scene file of the app.
@@ -55,13 +64,13 @@ it('scene files of any source extension get ids and names as Storybook gives the
   const { storyNameFromExport, toId } = require('storybook/internal/csf');
   const declared: [string, string, string, string][] = [
     ['chat', 'Chat', 'Conversation', 'Conversation'],
-    ['chat', 'Chat', 'Empty Chat', 'Empty Chat'],
+    ['chat', 'Chat', 'EmptyChat', 'Empty Chat'],
     ['home', 'Home', 'Default', 'Default'],
     ['inbox', 'Inbox', 'Full', 'Full'],
     ['inbox', 'Inbox', 'Empty', 'Empty'],
     ['inbox', 'Inbox', 'MenuOpen', 'Menu Open'],
     ['inbox', 'Inbox', 'Item2FullHD', storyNameFromExport('Item2FullHD')],
-    ['inbox', 'Inbox', 'Sign_inV2', storyNameFromExport('Sign_inV2')],
+    ['inbox', 'Inbox', 'SignInV2', storyNameFromExport('SignInV2')],
     ['signin', 'Sign In', 'Empty', 'Empty'],
   ];
   const expected = declared.map(([file, title, key, name]) => [
@@ -71,7 +80,7 @@ it('scene files of any source extension get ids and names as Storybook gives the
   ]);
   expect(Object.keys(list).map((id) => [id, list[id].title, list[id].name])).toEqual(expected);
   expect(sceneFiles.readSceneIds(root)).toEqual(expected.map(([id]) => id));
-  expect(sceneFiles.scenesOfProject(root)['chat--empty-chat'].key).toBe('Empty Chat');
+  expect(sceneFiles.scenesOfProject(root)['chat--empty-chat'].key).toBe('EmptyChat');
 
   // `scenes()` in the app hands back exactly what the bundler read.
   const sceneFile = { scenes: { Home: { ready: 'home' } } };
@@ -143,7 +152,7 @@ it('the scene list is rewritten on a scene or precondition change, under both Me
     write('src/phones.ts', phoneFile('granted'));
     write(
       'src/Inbox.scenes.tsx',
-      "import { phone } from './phones';\nexport default scenes({ scenes: { MenuOpen: { given: [phone()] } } });"
+      "import { phone } from './phones';\nexport default scenes({ scenes: { MenuOpen: { given: [phone()], ready: 'menu' } } });"
     );
     change('added', 'src/Inbox.scenes.tsx');
     expect(sceneList(), name).toContain('"inbox--menu-open"');
@@ -165,7 +174,7 @@ it('wrong scene files are refused, naming the file and the scene', () => {
     [
       'a spread in a given list',
       `import { rest } from './shared';
-export default scenes({ scenes: { Spread: { given: [...rest()] } } });`,
+export default scenes({ scenes: { Spread: { given: [...rest()], ready: 'a' } } });`,
       /s\.scenes\.tsx.*spread/,
     ],
     ['a tap on a number', declareOne('Empty: { play: [{ tap: 5 }] }'), /Empty.*tap/],
@@ -192,7 +201,9 @@ export default scenes({ scenes: { Spread: { given: [...rest()] } } });`,
     ['mocks made by a call', declareOne('Scan: { mocks: all() }'), /scene Scan.*"mocks".*given/],
     [
       'a device field that is not a literal',
-      declareOne('Third: { given: [{ device: { permissions: { camera: grant() } } }] }'),
+      declareOne(
+        "Third: { given: [{ device: { permissions: { camera: grant() } } }], ready: 'a' }"
+      ),
       /Third/,
     ],
   ];
@@ -212,7 +223,9 @@ export default scenes({ scenes: { Spread: { given: [...rest()] } } });`,
   const fine = declareOne("Fine: { play: [{ tap: 'a' }, { ready: 'b' }], ready: 'c' }");
   expect(sceneFiles.sceneIdsOfSource('s.scenes.tsx', fine)).toEqual(['s--fine']);
   // The phone always took a step with several keys, and files written so keep working.
-  const both = declareOne("Both: { play: [{ tap: 'a', type: { testID: 'b', text: 'c' } }] }");
+  const both = declareOne(
+    "Both: { play: [{ tap: 'a', type: { testID: 'b', text: 'c' } }], ready: 'd' }"
+  );
   expect(sceneFiles.sceneIdsOfSource('s.scenes.tsx', both)).toEqual(['s--both']);
 
   const root = createProject({
@@ -225,11 +238,62 @@ export default scenes({ scenes: { Spread: { given: [...rest()] } } });`,
   }
 });
 
+it('the strict rules hold in .sherlo/scenes, and a file elsewhere keeps working with a note', () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  /** Name, source, its refusal in .sherlo/scenes, and the ids the same file has elsewhere. */
+  const rows: [string, string, RegExp, string[]][] = [
+    ['no ready', declareOne('Late: { play: [] }'), /Late does not say when/, ['s--late']],
+    [
+      'a name with a space',
+      declareOne("'Empty Chat': { ready: 'a' }"),
+      /Empty Chat.*PascalCase/,
+      ['s--empty-chat'],
+    ],
+    ['a built scene', declareOne('Built: sceneOf(1)'), /Built is not written/, ['s--built']],
+    [
+      'a scene with a spread',
+      declareOne("Base: { ...base, ready: 'a' }"),
+      /Base is not written out/,
+      ['s--base'],
+    ],
+    ['a spread of scenes', declareOne("...others, Own: { ready: 'a' }"), /not written/, ['s--own']],
+    ['scenes listed elsewhere', 'export default scenes({ scenes: all });', /not written out/, []],
+    ['a file object made elsewhere', 'export default scenes(all());', /not written out/, []],
+  ];
+  for (const [name, source, refusal, ids] of rows) {
+    const strict = createProject({ '.sherlo/scenes/S/S.scenes.ts': source });
+    expect(() => sceneFiles.scenesOfProject(strict), name).toThrow(refusal);
+
+    const elsewhere = createProject({ 'src/S.scenes.ts': source });
+    expect(sceneFiles.readSceneIds(elsewhere), name).toEqual(ids);
+    warn.mockClear();
+    sceneFiles.writeBundledScenesModule(elsewhere, cacheFolderOf(elsewhere));
+    sceneFiles.writeBundledScenesModule(elsewhere, cacheFolderOf(elsewhere));
+    const note = expect.stringMatching(
+      /src\/S\.scenes\.ts works where it is.*\.sherlo\/scenes\/S\/S\.scenes\.ts/
+    );
+    // A file whose scenes cannot be read declares none, so nothing says it works.
+    expect(warn.mock.calls, name).toEqual(ids.length > 0 ? [[note]] : []);
+  }
+
+  const quiet: [string, Record<string, string>][] = [
+    ['a file in its place', { '.sherlo/scenes/S/S.scenes.ts': declare(['Full']) }],
+    ['a file with only the name', { 'src/game/Level.scenes.ts': 'export const levels = [];' }],
+  ];
+  for (const [name, files] of quiet) {
+    const project = createProject(files);
+    warn.mockClear();
+    sceneFiles.writeBundledScenesModule(project, cacheFolderOf(project));
+    expect(warn, name).not.toHaveBeenCalled();
+  }
+  warn.mockRestore();
+});
+
 it('preconditions are evaluated, and what depends on the run is refused', () => {
   /** The phone the one scene of a file asks for, its `given` list after the code `before`. */
   const phoneOf = (before: string, givenList: string) => {
     const root = createProject({
-      'a.scenes.tsx': `${before}\nexport default scenes({ scenes: { Only: { given: ${givenList} } } });`,
+      'a.scenes.tsx': `${before}\nexport default scenes({ scenes: { Only: { given: ${givenList}, ready: 'a' } } });`,
     });
     return sceneFiles.scenesOfProject(root)['a--only'].device;
   };
@@ -297,17 +361,17 @@ const helper = () => inbox();
 function block() { const own = signedOut(); return [own, helper()]; }
 export default scenes({
   scenes: {
-    Scan: { given: [file, cameraAllowed(), mock(() => import('x'), {}), { device: { permissions: { photos: 'granted' } } }, nearBerlin(-52.5)] },
-    Plain: { given: [file] },
-    Evening: { given: [cameraAllowed(), evening([])] },
-    Login: { given: [signedOut()] },
-    Welcome: { given: [signedOut(), newcomer()] },
-    Home: {},
-    Mixed: { given: [{ mocks: [] }, inbox(), [signedOut(), inbox()]] },
-    Held: { given: [held, signedOut()] },
-    Listed: { given: [list] },
-    Called: { given: [helper(), { mocks: [] }] },
-    Blocked: { given: [block()] },
+    Scan: { given: [file, cameraAllowed(), mock(() => import('x'), {}), { device: { permissions: { photos: 'granted' } } }, nearBerlin(-52.5)], ready: 'a' },
+    Plain: { given: [file], ready: 'a' },
+    Evening: { given: [cameraAllowed(), evening([])], ready: 'a' },
+    Login: { given: [signedOut()], ready: 'a' },
+    Welcome: { given: [signedOut(), newcomer()], ready: 'a' },
+    Home: { ready: 'a' },
+    Mixed: { given: [{ mocks: [] }, inbox(), [signedOut(), inbox()]], ready: 'a' },
+    Held: { given: [held, signedOut()], ready: 'a' },
+    Listed: { given: [list], ready: 'a' },
+    Called: { given: [helper(), { mocks: [] }], ready: 'a' },
+    Blocked: { given: [block()], ready: 'a' },
   },
 });`,
   });
@@ -338,6 +402,57 @@ export default scenes({
     called: [true, false],
     blocked: [[false, true]],
   });
+});
+
+it('an entry from a data file of .sherlo/scenes is marked with its name', () => {
+  const scenesFile = (folder: string) => `import { scenes } from '@sherlo/react-native-storybook';
+import { appMocks } from '${folder}/app.mocks';
+import { messagesFailed } from '${folder}/data/messages.mocks';
+export default scenes({
+  scenes: { Failed: { given: [appMocks, messagesFailed(), [messagesFailed()]], ready: 'a' } },
+});`;
+  const root = createProject({
+    '.sherlo/scenes/app.mocks.ts': 'export const appMocks = { mocks: [] };',
+    '.sherlo/scenes/data/messages.mocks.ts': 'export const messagesFailed = () => ({ mocks: [] });',
+    '.sherlo/scenes/Inbox/Inbox.scenes.ts': scenesFile('..'),
+    'src/chat.scenes.ts': scenesFile('../.sherlo/scenes'),
+  });
+  const found = sceneFiles.scenesOfProject(root);
+  expect(found['inbox--failed'].shared).toEqual([true, 'messagesFailed()', ['messagesFailed()']]);
+  expect(found['chat--failed'].shared).toEqual([true, true, [true]]);
+});
+
+it('an entry imported by an alias of the scenes folder is marked with its name', () => {
+  const root = createProject({
+    '.sherlo/scenes/Inbox/Inbox.scenes.ts': `import { messagesFailed } from '@scenes/data/messages.mocks';
+${declareOne("Failed: { given: [messagesFailed()], ready: 'a' }")}`,
+  });
+  expect(sceneFiles.scenesOfProject(root)['inbox--failed'].shared).toEqual(['messagesFailed()']);
+});
+
+it('phone settings are followed through a passed on export and a namespace', () => {
+  const phoneOf = (imports: string, entry: string) => {
+    const root = createProject({
+      'phone.ts': `export const camera = () => ({ device: { permissions: { camera: 'denied' } } });
+export const failed = () => ({ mocks: [] });`,
+      'named.ts': "export { camera as noCamera } from './phone';",
+      'all.ts': "export * from './phone';",
+      'a.scenes.ts': `${imports}\n${declareOne(`Only: { given: [${entry}], ready: 'a' }`)}`,
+    });
+    return sceneFiles.scenesOfProject(root)['a--only'].device;
+  };
+  const sdk = "import * as sdk from '@sherlo/react-native-storybook';";
+
+  expect(phoneOf("import { noCamera } from './named';", 'noCamera()')).toEqual({
+    permissions: { camera: 'denied' },
+  });
+  expect(phoneOf(sdk, 'sdk.signedOut()')).toEqual({ member: 'signed-out' });
+  const camera = { permissions: { camera: 'denied' } };
+  expect(phoneOf("import * as phone from './phone';", 'phone.camera()')).toEqual(camera);
+  expect(phoneOf("import { camera } from './all';", 'camera()')).toEqual(camera);
+  // An entry with no phone settings in it goes through the same two ways.
+  expect(phoneOf("import * as phone from './phone';", 'phone.failed()')).toEqual({});
+  expect(phoneOf("import { failed } from './all';", 'failed()')).toEqual({});
 });
 
 /** A scene file declaring one scene, written as `scene`. */

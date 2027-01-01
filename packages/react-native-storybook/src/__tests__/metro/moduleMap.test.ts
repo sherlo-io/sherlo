@@ -227,8 +227,8 @@ it('each story, preview, entry and scene file has its own closure of modules', (
   const scenes = (names: string) =>
     `import { scenes } from '@sherlo/react-native-storybook/scenes';\nexport default scenes({ scenes: { ${names} } });`;
   const root = project({
-    'src/Inbox.scenes.tsx': scenes("Full: {}, 'Empty Inbox': {}"),
-    'src/Profile.scenes.tsx': scenes('Main: {}'),
+    'src/Inbox.scenes.tsx': scenes("Full: { ready: 'a' }, EmptyInbox: { ready: 'a' }"),
+    'src/Profile.scenes.tsx': scenes("Main: { ready: 'a' }"),
     '.rnstorybook/main.ts': 'export default { stories: [] };',
     '.rnstorybook/index.tsx': 'export {};',
     [REQUIRES]: '// generated',
@@ -337,7 +337,7 @@ it.each([
 ])('the app is in what a story reaches: %s', (_shape, entrySource, storyReachesApp) => {
   const root = project({
     '.rnstorybook/index.tsx': entrySource,
-    'src/Inbox.scenes.tsx': `import { scenes } from '${SDK}/scenes';\nexport default scenes({ scenes: { Full: {} } });`,
+    'src/Inbox.scenes.tsx': `import { scenes } from '${SDK}/scenes';\nexport default scenes({ scenes: { Full: { ready: 'a' } } });`,
   });
   const map = mapOf(root, {
     ...storybookModules(['src/Text.stories.tsx']),

@@ -1,4 +1,4 @@
-import type { SharedMark } from './preconditions';
+import type { GivenMark } from './builtIn/scenes';
 import type { ScenePhone } from './sceneDeviceTypes';
 
 /**
@@ -16,14 +16,14 @@ type BundledScene = {
   filePath: string;
   /** The scene's key in its file (`MenuOpen`). */
   sceneName: string;
-  /** The component's title in words (`Sign In`). */
+  /** The component's title with the folders it sits in, in words (`Account/Sign In`). */
   title: string;
   /** The scene's name in words (`Menu Open`). */
   name: string;
   /** The scene's phone settings and member, worked out from its `given` list while bundling. */
   device: ScenePhone;
   /** Which entries of its `given` list a shared file built, worked out while bundling. */
-  shared?: SharedMark;
+  shared?: GivenMark;
   loadFile: () => unknown;
 };
 

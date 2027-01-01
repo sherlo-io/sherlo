@@ -7,10 +7,14 @@ import { storyRunsOf } from '../../__tests__/mocking/storyRuns';
 
 type Exports = Record<string, any>;
 
-/** The SDK as an app starting on a testing phone loads it. */
-async function mockingApp() {
-  __setPhone({ constants: { mode: 'testing' } });
+/** The SDK as an app starting on a testing phone loads it; `methods` are its native build's. */
+async function mockingApp(methods: Record<string, () => unknown> = {}) {
+  __setPhone({ constants: { mode: 'testing' }, methods });
   vi.resetModules();
+  const rn: any = await import('react-native');
+  vi.spyOn(rn.TurboModuleRegistry, 'getEnforcing').mockImplementation(
+    () => rn.NativeModules.SherloModule
+  );
   const sdk = await import('..');
   return {
     ...sdk,
@@ -146,6 +150,81 @@ it("a later scene fake wins, and only the scene's own unused fake fails it", asy
     name: 'MockedModuleError',
     message: 'the mock of app/own did not apply: nothing in the story read it',
   });
+});
+
+it('a scene fails when nothing in an entry from its data files was used', async () => {
+  const sdk = await mockingApp();
+  const { standIn, activateSceneMocks, markStorySettled, mockFailureOf, mockRequest } = sdk;
+  (globalThis as { __sherloDeclaredImports?: unknown }).__sherloDeclaredImports = {
+    storyFiles: { [SCENE_FILE]: [] },
+    mockedModules: ['app/chat'],
+  };
+  const chat = standIn('app/chat', { title: 'real' });
+  const messages = 'https://api.test/messages';
+  let drawn = 0;
+  const failureOf = async (difference: any, askIn: () => unknown) => {
+    const given = [mockRequest({ url: messages }, { body: [] }), difference];
+    const parts = sdk.partsOf(given, 'scene file', [true, 'messagesFailed()']);
+    const sceneId = `inbox--failed-${drawn++}`;
+    activateSceneMocks(sceneId, parts, SCENE_FILE, 'Inbox/Failed');
+    await askIn();
+    expect(mockFailureOf(sceneId)).toBeUndefined();
+    markStorySettled();
+    return mockFailureOf(sceneId);
+  };
+  const ask = () => fetch(messages);
+  const failed = mockRequest({ url: messages }, { status: 500 });
+  const misspelled = mockRequest({ url: 'https://api.test/mesages' }, { status: 500 });
+  const chatMock = { mocks: { 'app/chat': { title: 'mocked' } } };
+  const unused = {
+    name: 'UnusedMockError',
+    message: expect.stringContaining('Scene "Inbox/Failed": messagesFailed() was never used.'),
+  };
+
+  expect(await failureOf(misspelled, ask)).toMatchObject(unused);
+  expect(await failureOf(chatMock, ask)).toMatchObject(unused);
+  expect(await failureOf(failed, ask)).toBeUndefined();
+  expect(await failureOf(chatMock, () => chat.title)).toBeUndefined();
+  expect(await failureOf([misspelled, failed], ask)).toBeUndefined();
+
+  // A loading scene: the answer never comes, and its mock counts as used.
+  const loading = mockRequest({ url: messages }, { delayMs: 600_000 });
+  let answered = false;
+  const askAndGoOn = async () => {
+    void ask().then(() => (answered = true));
+    await new Promise((done) => setTimeout(done, 20));
+    expect(sdk.requestsInFlight()).toHaveLength(1);
+  };
+  expect(await failureOf(loading, askAndGoOn)).toBeUndefined();
+  expect(answered).toBe(false);
+});
+
+it('a mock native code may have used only warns, and any other unused one still fails', async () => {
+  const sdk = await mockingApp({ addListener: () => {}, setNativeRequestAnswers: () => true });
+  const { mockRequest } = sdk;
+  const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const avatar = mockRequest({ url: 'https://api.test/avatar.png' }, { status: 404 });
+  const query = mockRequest({ operationName: 'Messages' }, { data: {} });
+  const scene = (id: string, difference: any) => {
+    const parts = sdk.partsOf([difference], 'scene file', ['missing()']);
+    sdk.activateSceneMocks(id, parts, SCENE_FILE, 'Inbox/Missing');
+    sdk.markStorySettled();
+    logged.mockClear();
+    sdk.logUnusedFakes();
+    return { failure: sdk.mockFailureOf(id), lines: logged.mock.calls.flat() };
+  };
+
+  const byNative = scene('inbox--avatar', avatar);
+  expect(byNative.failure).toBeUndefined();
+  expect(byNative.lines).toEqual([
+    expect.stringContaining('Scene "Inbox/Missing": missing() may not have been used.'),
+  ]);
+  expect(sdk.isDiagnosticLine(String(byNative.lines[0]))).toBe(true);
+
+  // Native code is handed no rule that names an operation.
+  const byOperation = scene('inbox--query', query);
+  expect(byOperation.failure).toMatchObject({ name: 'UnusedMockError' });
+  expect(byOperation.lines).toEqual([]);
 });
 
 it('a partial fake with nothing real beneath names every missing field', async () => {

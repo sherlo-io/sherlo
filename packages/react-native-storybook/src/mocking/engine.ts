@@ -14,6 +14,7 @@ import {
 } from '../../mocking-engine';
 import type { Finding, PendingRequest, Run } from '../../mocking-engine';
 import { providerFirstRenderedAt } from '../appMetadata';
+import { neverUsed, neverUsedDifferences } from '../builtIn/scenes';
 import { bundlerOrigin, isBundlerSocketUrl } from '../bundlerOrigin';
 import type {
   MockClockCall,
@@ -27,7 +28,7 @@ import SherloModule from '../SherloModule';
 import NativeSherloModule from '../specs';
 import type { RefusedRequest } from './refusedRequest';
 import { layerOfMock } from './storyMocksOf';
-import { partialReadLine, unusedFakeLine } from './unusedFakeLine';
+import { maybeUnusedLine, partialReadLine, unusedFakeLine } from './unusedFakeLine';
 
 export { createLazyMockable, mock, mockRequest } from '../../mocking-engine';
 
@@ -56,15 +57,26 @@ type StoryRun = {
   // Whether every import the fakes name has answered. Before that a fake is filed under no module,
   // which looks like a fake that failed, so nothing is told of the run.
   installed: boolean;
-  // Whether the screen has been judged: its stillness check ran, or its ready wait ran out. An app
-  // first imports a mocked module as it renders, so only from then on is a fake no read reached one
-  // that reached nothing.
+  // Whether the screen has been judged: its stillness check ran. An app first imports a mocked module
+  // as it renders, so only from then on is a fake no read reached one that reached nothing. A ready
+  // wait that ran out judges nothing: the screen that would use the mock never came.
   settled: boolean;
   // The fakes of the story or its file. A fake of the project is a default most stories never read,
   // so reaching nothing fails the story only for these.
   own: ModuleMockDeclaration[];
+  // Every fake of the run, in list order.
+  declarations: (MockDeclaration | StartState)[];
+  // None for a story.
+  scene?: SceneDifferences;
   // The fields already logged as read of a partial fake, each once a run.
   loggedPartialReads: Set<string>;
+};
+
+/** What sets a scene apart (builtIn/scenes/differences.ts). One nothing used fails the scene. */
+export type SceneDifferences = {
+  /** "Screen/Scene", as a failure names it. */
+  title: string;
+  differences: { name: string; held: MockDeclaration[] }[];
 };
 
 // The story whose fakes are on, or null when none are.
@@ -101,12 +113,14 @@ export function startStoryRun({
   declarations,
   own,
   filePath,
+  scene,
   recordError,
 }: {
   storyId: string;
   declarations: (MockDeclaration | StartState)[];
   own: MockDeclaration[];
   filePath: string | undefined;
+  scene?: SceneDifferences;
   recordError: (error: unknown) => void;
 }): Promise<void> | null {
   logPartialReads();
@@ -130,6 +144,8 @@ export function startStoryRun({
     installed: run.installed === null,
     settled: sameScreen && lastOnScreen?.settled === true,
     own: own.filter((declaration) => declaration.kind === 'module'),
+    declarations,
+    scene,
     loggedPartialReads: new Set(),
   };
   active = started;
@@ -216,7 +232,7 @@ export function mockFailureOf(storyId: string): StoryError | undefined {
   const declaredByStory = keysDeclaredByStory();
   const judged = screenWasJudged(active);
 
-  const sentences = findingsOnceInstalled()
+  const moduleSentences = findingsOnceInstalled()
     .filter(isModuleFinding)
     .filter(
       ({ kind, installedKey }) =>
@@ -224,11 +240,12 @@ export function mockFailureOf(storyId: string): StoryError | undefined {
     )
     // The engine knows no story, so the story is named here.
     .map(({ message }) => message.replace(/: nothing read it$/, ': nothing in the story read it'));
+  const sentences = [...moduleSentences, ...(judged ? neverUsedSentences(active) : [])];
   if (sentences.length === 0) return undefined;
 
   return {
-    // The name the CLI prints its own screen for.
-    name: 'MockedModuleError',
+    // The CLI prints its own screen for 'MockedModuleError'.
+    name: moduleSentences.length > 0 ? 'MockedModuleError' : 'UnusedMockError',
     message: sentences.join('\n'),
     stack: '',
     componentStack: '',
@@ -238,7 +255,8 @@ export function mockFailureOf(storyId: string): StoryError | undefined {
 /**
  * Logs one line (./unusedFakeLine) for each fake of the story on screen that no read reached, with
  * the layer that declared it, at the end of a scene: the logged errors carry it to the Mac, which
- * puts it in the scene's record. None before the screen was judged.
+ * puts it in the scene's record. Then a line for each Difference only native code may have used.
+ * None before the screen was judged.
  */
 export function logUnusedFakes(): void {
   logPartialReads();
@@ -248,6 +266,12 @@ export function logUnusedFakes(): void {
     if (finding.kind !== 'unreached-mock') return;
     const layer = layerOfMock(finding.installedKey, declaredByStory);
     console.error(unusedFakeLine(finding.moduleKey, layer));
+  });
+  const { scene } = active;
+  if (!scene) return;
+  const mayBeUsed = scene.differences.filter(({ held }) => held.some(mayBeUsedByNative));
+  neverUsedOf(active, mayBeUsed).forEach((name) => {
+    console.error(maybeUnusedLine(scene.title, name));
   });
 }
 
@@ -312,6 +336,43 @@ function keysDeclaredByStory(): Set<string> {
   const { own, run } = active;
   return new Set(
     own.map((declaration) => run.installedKeyOf(declaration) ?? declaration.moduleKey)
+  );
+}
+
+// One sentence for each Difference of the scene that nothing used.
+function neverUsedSentences(story: StoryRun): string[] {
+  const { scene } = story;
+  if (!scene) return [];
+  const judged = scene.differences.filter(({ held }) => !held.some(mayBeUsedByNative));
+  return neverUsedOf(story, judged).map((name) => neverUsed(scene.title, name));
+}
+
+// The names of those of `differences` that no JavaScript used.
+function neverUsedOf(
+  { installed, declarations, run }: StoryRun,
+  differences: SceneDifferences['differences']
+): string[] {
+  if (!installed) return [];
+  const unreadModules = new Set(
+    findingsOf('unreached-mock').map(({ installedKey }) => installedKey)
+  );
+  return neverUsedDifferences<MockDeclaration | StartState>(differences, {
+    declared: declarations,
+    unmatchedRules: findingsOf('unmatched-rule').map(({ rule }) => rule),
+    isUnreadModule: (mock) =>
+      mock.kind === 'module' && unreadModules.has(run.installedKeyOf(mock) ?? mock.moduleKey),
+  });
+}
+
+// Whether native code was handed this mock's rule. Native answers requests of its own with it, such
+// as an image loader's, and does not say which rule answered: unused in JavaScript proves nothing.
+// The engine hands over every request rule but one that names a GraphQL operation.
+function mayBeUsedByNative(mock: MockDeclaration): boolean {
+  if (mock.kind !== 'request') return false;
+  const { matcher } = mock.rule as { matcher?: { operationName?: string } };
+  return (
+    matcher?.operationName === undefined &&
+    typeof NativeSherloModule?.setNativeRequestAnswers === 'function'
   );
 }
 

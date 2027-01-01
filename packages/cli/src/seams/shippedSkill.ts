@@ -1,9 +1,9 @@
 /**
- * THE GUIDE SHIPPED WITH THE CLI for the person's coding agent: `skill/SKILL.md` of the package,
- * listed in the package's `files`. The bundle reads it from `dist/../skill`, and the CLI run from
- * source from `src/seams/../../skill`.
+ * THE GUIDE SHIPPED WITH THE CLI for the person's coding agent: `skill/SKILL.md` of the package and
+ * the files it sends to, `skill/references/*.md`. The package's `files` lists the whole folder. The
+ * bundle reads it from `dist/../skill`, and the CLI run from source from `src/seams/../../skill`.
  *
- * The file holds every version of the guide. A block opens with a marker naming the readers that
+ * Each file holds every version of its text. A block opens with a marker naming the readers that
  * keep it, such as `<!-- scenes -->` or `<!-- scenes web -->`, and closes with the same names after
  * a slash; blocks are not nested, and a line outside them is for every reader. The version handed
  * out keeps one reader's lines and no marker line.
@@ -36,12 +36,42 @@ export function pointerFor(reader: GuideReader, appFolder: string): string {
   return `For ${tasks}, use the sherlo-tests skill first${where}.`;
 }
 
-/** The shipped guide for one reader. */
-export function shippedSkillText(reader: GuideReader): string {
-  const besideBundle = path.join(__dirname, '..', 'skill', 'SKILL.md');
-  const fromSource = path.join(__dirname, '..', '..', 'skill', 'SKILL.md');
-  const source = fs.readFileSync(fs.existsSync(besideBundle) ? besideBundle : fromSource, 'utf8');
+/** The folder of the guide in the package. */
+function shippedSkillFolder(): string {
+  const besideBundle = path.join(__dirname, '..', 'skill');
+  return fs.existsSync(besideBundle) ? besideBundle : path.join(__dirname, '..', '..', 'skill');
+}
 
+/** The shipped guide for one reader. */
+export function shippedSkillText(reader: GuideReader, folder = shippedSkillFolder()): string {
+  return textFor(reader, fs.readFileSync(path.join(folder, 'SKILL.md'), 'utf8'));
+}
+
+/**
+ * The guide's second files for one reader, by file name: an agent opens one only when it needs it.
+ * A file that holds nothing for this reader is left out.
+ */
+export function shippedReferences(
+  reader: GuideReader,
+  folder = shippedSkillFolder()
+): Map<string, string> {
+  const references = path.join(folder, 'references');
+  if (!fs.existsSync(references)) return new Map();
+  return new Map(
+    fs
+      .readdirSync(references)
+      .filter((name) => name.endsWith('.md'))
+      .sort()
+      .map((name) => {
+        const source = fs.readFileSync(path.join(references, name), 'utf8');
+        return [name, textFor(reader, source)] as const;
+      })
+      .filter(([, text]) => text.trim() !== '')
+  );
+}
+
+/** The lines of a shipped file that one reader keeps, with no marker line. */
+function textFor(reader: GuideReader, source: string): string {
   const kept: string[] = [];
   let blockReaders: string[] | null = null;
   for (const line of source.split('\n')) {

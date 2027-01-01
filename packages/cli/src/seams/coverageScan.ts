@@ -39,7 +39,7 @@ type CoverageScan = {
  * Folders that hold no source of the app. Dot folders are skipped by the glob itself, save
  * `.sherlo/scenes/`, which it names.
  */
-const NOT_THE_APP = ['**/node_modules/**', '**/build/**', '**/dist/**', '**/Pods/**'];
+export const NOT_THE_APP = ['**/node_modules/**', '**/build/**', '**/dist/**', '**/Pods/**'];
 
 const NO_APP_TYPESCRIPT =
   "`--props` needs the app's TypeScript: no `typescript` package or tsconfig.json was found in the project folder.";

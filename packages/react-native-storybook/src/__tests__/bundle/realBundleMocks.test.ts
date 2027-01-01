@@ -80,6 +80,7 @@ function createOldSetupAppWithAScene(): string {
       "        mockRequest('wss://chat.example/live', 'pending'),\n" +
       "        mock(() => import('mocked-lib'), { greeting: () => 'mocked' }),\n" +
       '      ],\n' +
+      "      ready: 'chat',\n" +
       '    },\n' +
       '  },\n' +
       '});\n'

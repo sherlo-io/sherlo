@@ -32,6 +32,7 @@ import {
 } from '../../constants';
 import { throwError, EXIT_BLOCK, exitAfterOutput, readPort } from '../../helpers';
 import {
+  checkSceneStructure,
   getCwd,
   sceneIdsOfApp,
   emit,
@@ -70,6 +71,12 @@ async function capture(passedOptions: CaptureOptions): Promise<void> {
   const sceneId = passedOptions[SCENE_OPTION];
 
   refuseClashingOptions(passedOptions);
+
+  // A story is no scene: `--story` alone leaves the project folder unread.
+  if (!storyId) {
+    const isForPrograms = Boolean(passedOptions[JSON_OPTION] || passedOptions[LIST_OPTION]);
+    checkSceneStructure(getCwd(), { printNotes: !isForPrograms });
+  }
 
   // A web project lists and captures its scenes in a browser, and is asked for one (./captureWeb).
   if (

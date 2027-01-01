@@ -8,13 +8,17 @@ import { messageOf } from './builtIn/scenes/ready.js';
 import { findScene } from './captureScene.js';
 import { describeFile, type SceneDescription } from './describeScene.js';
 import { PAGES, SITE_ORIGIN } from './drawWebScene.js';
+import { givenMarksOf } from './givenMarks.js';
+import type { PackedDifference } from './neverUsedIn.js';
 import { packPart, type PagePart, splitServers } from './packedParts.js';
-import { pagesOf, webConfig } from './packScenes.js';
+import { differencesIn, pagesOf, webConfig } from './packScenes.js';
 import { type Kind, kindOf, recordReads } from './recordReads.js';
 import type { PlayStep, Ready, Scene } from './scenes.js';
 
 export type Draft = {
   id: string;
+  /** "Screen/Scene". */
+  name: string;
   /** The scenes file, relative to the project's folder. */
   file: string;
   /** Where the page is: the dev server's own origin, or the one the site and pages are served at. */
@@ -34,6 +38,8 @@ export type Draft = {
   builtSite?: string;
   /** Packed, so that two drafts compare as JSON. */
   given: PagePart[];
+  /** As of a packed scene (`WebScene`). */
+  differences?: PackedDifference[];
   play: PlayStep[];
   ready: Ready;
   /** What the person reads about the scene, its private values hidden. */
@@ -147,9 +153,16 @@ export function sceneDrafts(cwd: string, sceneId: string) {
     const given = pageParts.map(packPart);
     // A file that cannot be described is still drawn.
     const about = await describeFile(cwd, file, scenes).catch(() => undefined);
+    // A page a scene makes itself has no app that asks for anything.
+    const differences =
+      typeof open === 'string'
+        ? differencesIn(drawn, (await givenMarksOf(cwd, file))(name, drawn.given))
+        : [];
     const common = {
       id,
+      name: title,
       file,
+      ...(differences.length > 0 && { differences }),
       devServer,
       hotReload,
       given,

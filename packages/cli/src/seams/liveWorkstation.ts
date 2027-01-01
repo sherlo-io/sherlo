@@ -23,6 +23,13 @@ import { installStorybookOnDisk } from './liveStorybookInstall';
 /** A package manager's setting or version prints at once; past this it is read as none. */
 const SETTING_READ_TIME_LIMIT_MS = 10_000;
 
+/**
+ * How long a person waits for git before the command goes on without it. Git counts the changed lines
+ * of each commit at 4 to 5 ms, so this reads about 2,000 commits; a shorter limit would leave
+ * busy projects with no history.
+ */
+const GIT_READ_TIME_LIMIT_MS = 10_000;
+
 /** What a command printed, when it ran in time and `isValid` takes it; null when it failed or printed something else. */
 async function readSetting(
   command: string,
@@ -61,7 +68,7 @@ export const liveWorkstation: Workstation = {
   readDefaultBranch: (root) => getRepositoryDefaultBranch(runShellCommand, root, 2000),
 
   readGit: ({ command, projectRoot }) =>
-    runShellCommand({ command, projectRoot, timeoutMs: SETTING_READ_TIME_LIMIT_MS }),
+    runShellCommand({ command, projectRoot, timeoutMs: GIT_READ_TIME_LIMIT_MS }),
 
   // No shell: the host comes from the project's git remote, so it is passed as one argument, after
   // `--` so a host starting with `-` is never read as an option.

@@ -28,7 +28,7 @@
  * belongs to this project and is not stale.
  */
 import { throwError } from '../../helpers';
-import { refuseWebAppOffTheBrowserRoad, takesBrowserRoad } from '../../seams';
+import { checkSceneStructure, refuseWebAppOffTheBrowserRoad, takesBrowserRoad } from '../../seams';
 import { Options } from '../../types';
 import resolveConfigPath from '../shared/getValidatedCommandParams/getNormalizedConfig/resolveConfigPath';
 import getOptionsWithDefaults from '../shared/getValidatedCommandParams/getOptionsWithDefaults';
@@ -40,8 +40,10 @@ import { THIS_COMMAND } from './constants';
 import webRun from './webRun';
 
 async function test(passedOptions: Options<THIS_COMMAND>): Promise<{ url: string }> {
-  // The internal browser road (./webRun). Any other project is asked nothing and goes on below.
   const { projectRoot, config } = getOptionsWithDefaults(passedOptions);
+  checkSceneStructure(projectRoot, { printNotes: true });
+
+  // The internal browser road (./webRun). Any other project is asked nothing and goes on below.
   if (await takesBrowserRoad(projectRoot, resolveConfigPath({ projectRoot, config }))) {
     return webRun(passedOptions);
   }

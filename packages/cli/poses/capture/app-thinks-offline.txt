@@ -9,6 +9,8 @@
 
   The app thinks it is offline: it asked an online check (the address a network-status library such as NetInfo asks) and got no answer. Answer the check:
      mockRequest({ url: 'https://clients3.google.com/generate_204' }, { status: 204 })
+
+  Put each mock in .sherlo/scenes/data/<thing>.mocks.ts.
 [2mPicture saved to ./chat-with-match.png[22m
 
 [2mKept in .sherlo/captures as kindred--chat-with-match[22m

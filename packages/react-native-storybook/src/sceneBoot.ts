@@ -44,6 +44,7 @@ import { collectAppMetadata } from './appMetadata';
 import { isDrivenByRunner, walkTheStoryForTheRunner } from './runnerWalk';
 import { installTheWrapperThatWrapsWhenSherlosStorybookIsAbsent } from './storyOfTheApp';
 import { partsOf } from './preconditions';
+import { scenePathOf } from './builtIn/scenes';
 import type { SceneFile } from './scenes';
 
 // Set once a copy of this module has run: an app that holds two copies of the SDK switches the
@@ -119,7 +120,12 @@ function switchOnTheLaunchedScene(): void {
   setDiscover(discoverOfTheTestingLaunch());
   const file = (scene.loadFile() as { default?: SceneFile } | undefined)?.default;
   const given = file?.scenes[scene.sceneName]?.given ?? [];
-  activateSceneMocks(sceneId, partsOf(given, 'scene file', scene.shared), scene.filePath);
+  activateSceneMocks(
+    sceneId,
+    partsOf(given, 'scene file', scene.shared),
+    scene.filePath,
+    [...scenePathOf(scene.filePath), scene.sceneName].join('/')
+  );
   logTheLine(`scene ${sceneId} mocks applied`);
 }
 

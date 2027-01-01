@@ -38,9 +38,10 @@ export type { Given, Precondition, PreconditionParts } from './preconditions';
 /** One variant of one screen. */
 export type Scene = {
   /**
-   * What the scene starts from, in order, a later entry winning over an earlier one:
-   * `given: [signedIn(member), withInbox(threads), mock(...)]`. Each entry is a precondition, a
-   * plain function result the team writes once and imports; no scene file has setup of its own.
+   * What the scene starts from, in layers, a later entry winning over an earlier one: the app, the
+   * person, the screen, the one thing that is different in this scene, and then clock and phone
+   * settings: `given: [appMocks, signedIn(), inboxMocks, messagesFailed()]`. Each entry is a
+   * precondition the team writes once and imports; no scene file has setup of its own.
    */
   given?: Given;
   /** Taps and links that take the app from its first screen to this one. */
@@ -48,7 +49,8 @@ export type Scene = {
   /**
    * When the screen is there: a `testID` whose showing means so, or a rule (ReadyRule) that names
    * views by `text` or `label` as well, views that must be gone, a time limit and whether requests
-   * must be done.
+   * must be done. Every scene in `.sherlo/scenes` must have one; the type leaves it out only for
+   * scene files kept elsewhere, where a scene without it is drawn once its screen holds still.
    */
   ready?: Ready;
 };
@@ -60,18 +62,28 @@ export type SceneFile = {
 };
 
 /**
- * Describes whole screens of the app: what each starts from, how to get there and when it is ready. It is written in a scene file beside the screen.
+ * Describes whole screens of the app: what each starts from, how to get there and when it is ready. The scenes of a screen are in `.sherlo/scenes/<Screen>/<Screen>.scenes.ts`.
  *
  * ```ts
- * // Inbox.scenes.ts
- * import { scenes, signedOut } from '@sherlo/react-native-storybook/scenes';
+ * // .sherlo/scenes/Inbox/Inbox.scenes.ts
+ * import { scenes } from '@sherlo/react-native-storybook/scenes';
+ * import { appMocks, signedIn } from '../app.mocks';
+ * import { messagesFailed } from '../data/messages.mocks';
+ * import { inboxMocks } from './Inbox.mocks';
  *
  * export default scenes({
  *   scenes: {
- *     Welcome: {
- *       given: [signedOut()],
- *       play: [{ tap: 'sign-in-button' }],
- *       ready: { text: 'Your email' },
+ *     Failed: {
+ *       // The app, the person, the screen, the difference, then clock and phone settings.
+ *       given: [
+ *         appMocks,
+ *         signedIn(),
+ *         inboxMocks,
+ *         messagesFailed(),
+ *         { device: { permissions: { notifications: 'denied' } } },
+ *       ],
+ *       play: [{ tap: 'tab-inbox' }],
+ *       ready: { text: 'Could not load messages' },
  *     },
  *   },
  * });
@@ -81,17 +93,17 @@ export type SceneFile = {
  * | --- | --- | --- |
  * | `given` | none | What the scene starts from: mocks, start states, permissions, location, the member. A later entry wins |
  * | `play` | none | Steps that lead to the screen: `tap`, `longPress`, `type`, `swipe`, `open`, `ready` |
- * | `ready` | none | What must be on the screen before the picture: `testID`, `text`, `label`, and `gone` for test ids that must have left. Each is a text or a list. A plain text means a test id |
+ * | `ready` | required in `.sherlo/scenes` | What must be on the screen before the picture: `testID`, `text`, `label`, and `gone` for test ids that must have left. Each is a text or a list. A plain text means a test id |
  * | `ready.timeoutMs` | `30000` | How long to wait |
  * | `ready.requestsIdle` | waits | `false` stops waiting for requests in flight |
  *
  * `given` also takes `device.permissions` (`camera`, `microphone`, `photos`, `contacts`, `location`, `notifications`, `calendar`, each `granted` or `denied`) and `device.location` (`latitude`, `longitude`).
  *
- * A scene's id is the file name and the scene name, for example `inbox--welcome`.
+ * A scene's id is the file name and the scene name, for example `inbox--failed`. The folders under `.sherlo/scenes` are only where it is shown, so moving a file keeps its approved pictures.
  *
  * What goes wrong, while bundling:
  *
- * - `Two scenes have the id <id>: <key> in <file> and <key> in <file>. Give one of them another name.`
+ * - `Two scenes have the id <id>: <key> in <file> and <key> in <file>. Give one of them another name. When two files share a name, rename the newer one and put its screen in front, such as InboxFilters: approved pictures follow the file's name.`
  * - `Scene file <file>: <where> has a "<setup|device|mocks>" key, which scenes no longer take. List what the scene starts from in "given" instead, such as given: [signedOut(), mock(...)].`
  * - `Scene file <file>: scene <name> has an input "<input>", which a scene does not take (given, play, ready).`
  * - `Scene file <file>: ... has a "play" step "<kind>", which is no step (tap, longPress, type, swipe, open, ready).` A `swipe` in a direction that does not exist is refused the same way.

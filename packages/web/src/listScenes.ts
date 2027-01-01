@@ -12,7 +12,7 @@ import {
   refuseWrongScene,
   SCENE_FILE_ENDINGS,
   sceneIdOf,
-  screenOfFile,
+  scenePathOf,
 } from './builtIn/scenes/index.js';
 import { messageOf } from './builtIn/scenes/ready.js';
 import { isTerminal, type Scene, wrongOnWeb } from './scenes.js';
@@ -20,6 +20,7 @@ import { isTerminal, type Scene, wrongOnWeb } from './scenes.js';
 export type ListedScene = {
   id: string;
   file: string;
+  /** Where the file sits, as `Build/Comments`. */
   screen: string;
   name: string;
   /** It shows what a command printed, for a person and for an agent. */
@@ -108,7 +109,7 @@ export async function listScenesAndBroken({
   const listed: ListedScene[] = [];
   const broken: BrokenFile[] = [];
   for (const file of await scenesFiles(cwd)) {
-    const screen = screenOfFile(file);
+    const screen = scenePathOf(file).join('/');
     try {
       const found = Object.entries(await loadScenes(cwd, file)).map(([name, { open }]) => ({
         id: sceneIdOf(file, name),

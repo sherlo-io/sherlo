@@ -60,7 +60,14 @@ function moduleAt(filePath, source) {
 
   var ast = mockingHelpers.parseScanTarget(text);
   if (!ast) return null;
-  var record = { text: text, filePath: filePath, bindings: {}, exports: {}, values: {} };
+  var record = {
+    text: text,
+    filePath: filePath,
+    bindings: {},
+    exports: {},
+    passesOnAll: [],
+    values: {},
+  };
   (ast.program || ast).body.forEach(function (statement) {
     noteStatement(record, statement);
   });
@@ -96,9 +103,21 @@ function noteStatement(record, statement) {
   } else if (statement.type === 'ExportNamedDeclaration') {
     noteDeclaration(record, statement.declaration, true);
     (statement.specifiers || []).forEach(function (specifier) {
-      if (statement.source) return;
-      record.exports[specifier.exported.name || specifier.exported.value] = specifier.local.name;
+      var exported = specifier.exported.name || specifier.exported.value;
+      if (!statement.source) {
+        record.exports[exported] = specifier.local.name;
+        return;
+      }
+      // Passed on from another file: held as an import, under a name no code can write.
+      var passedOn = 'export ' + exported;
+      record.bindings[passedOn] = {
+        from: statement.source.value,
+        imported: specifier.local ? specifier.local.name || specifier.local.value : null,
+      };
+      record.exports[exported] = passedOn;
     });
+  } else if (statement.type === 'ExportAllDeclaration') {
+    record.passesOnAll.push(statement.source.value);
   } else if (statement.type === 'ExportDefaultDeclaration') {
     var declaration = statement.declaration;
     if (declaration.type === 'Identifier') {
@@ -139,12 +158,40 @@ function lookUp(name, scope, depth) {
     return scope.module.values[name];
   }
   var file = fileOfImport(scope.module.filePath, binding.from);
-  if (!file) return { sdkName: binding.imported };
+  if (!file) return binding.imported === null ? { isPackage: true } : { sdkName: binding.imported };
+  var imported = followedModule(file);
+  if (binding.imported === null) return { isNamespace: true, module: imported };
+  return exportOf(imported, binding.imported, depth + 1);
+}
+
+// The module of a file an import leads to, noted as one the scene's settings were read from.
+function followedModule(file) {
   if (reading.files.indexOf(file) === -1) reading.files.push(file);
-  var imported = moduleAt(file);
-  var exportedAs = imported && imported.exports[binding.imported];
-  if (!exportedAs) return OPAQUE;
-  return lookUp(exportedAs, { module: imported, locals: {} }, depth + 1);
+  return moduleAt(file);
+}
+
+// What `module` exports as `name`: its own export, or else the first one it passes on with
+// `export *`, which never passes on a default. OPAQUE when no followed file exports it. `seen` holds
+// the files already asked, as two files may pass each other on.
+function exportOf(module, name, depth, seen) {
+  seen = seen || [];
+  if (!module || depth > DEPTH_LIMIT || seen.indexOf(module.filePath) !== -1) return OPAQUE;
+  seen.push(module.filePath);
+  if (Object.prototype.hasOwnProperty.call(module.exports, name)) {
+    return lookUp(module.exports[name], { module: module, locals: {} }, depth + 1);
+  }
+  if (name === 'default') return OPAQUE;
+  var passedOnByPackage = false;
+  for (var i = 0; i < module.passesOnAll.length; i++) {
+    var file = fileOfImport(module.filePath, module.passesOnAll[i]);
+    if (!file) {
+      passedOnByPackage = true;
+      continue;
+    }
+    var found = exportOf(followedModule(file), name, depth + 1, seen);
+    if (found !== OPAQUE) return found;
+  }
+  return passedOnByPackage ? { sdkName: name } : OPAQUE;
 }
 
 function isFunctionNode(node) {
@@ -215,7 +262,13 @@ function evaluateObject(node, scope, depth) {
   node.properties.forEach(function (prop) {
     if (prop.type === 'SpreadElement') {
       var spread = evaluate(prop.argument, scope, depth + 1);
-      if (spread && typeof spread === 'object' && !Array.isArray(spread) && !spread.opaque) {
+      if (
+        spread &&
+        typeof spread === 'object' &&
+        !Array.isArray(spread) &&
+        !spread.opaque &&
+        !spread.isNamespace
+      ) {
         Object.assign(value, spread);
       }
       return;
@@ -276,6 +329,10 @@ function evaluate(node, scope, depth) {
     case 'MemberExpression': {
       var object = evaluate(node.object, scope, depth + 1);
       var name = node.computed ? evaluate(node.property, scope, depth + 1) : node.property.name;
+      if (object && object.isPackage) return { sdkName: name };
+      if (object && object.isNamespace) {
+        return typeof name === 'string' ? exportOf(object.module, name, depth + 1) : OPAQUE;
+      }
       if (object && typeof object === 'object' && !object.opaque && typeof name === 'string') {
         return Object.prototype.hasOwnProperty.call(object, name) ? object[name] : undefined;
       }
@@ -293,7 +350,7 @@ function evaluate(node, scope, depth) {
 
 // Whether `value` holds a thing the interpreter could not work out, at any depth.
 function holdsOpaque(value) {
-  if (value === OPAQUE) return true;
+  if (value === OPAQUE || (value && value.isNamespace)) return true;
   if (Array.isArray(value)) return value.some(holdsOpaque);
   if (value && typeof value === 'object')
     return Object.keys(value).some(function (key) {
@@ -320,7 +377,8 @@ function phoneSettingsOfGiven(givenNode, filePath, source, where) {
   if (!record) return settings;
   var parts = sharedScenes.partsOf(evaluate(givenNode, { module: record, locals: {} }, 0));
   parts.forEach(function (part) {
-    if (!part || typeof part !== 'object' || part.opaque || part.node) return;
+    if (!part || typeof part !== 'object') return;
+    if (part.opaque || part.node || part.isNamespace) return;
     ['device', 'member'].forEach(function (field) {
       if (part[field] !== undefined && holdsOpaque(part[field])) {
         throw new Error(
@@ -345,8 +403,8 @@ function phoneSettingsOfGiven(givenNode, filePath, source, where) {
 }
 
 // Which entries of a scene's own `given` list a file other than the scene file built: true for a
-// call of a function, or a name, imported from a relative file; a list for a nested list; false for
-// the rest. The runtime marks those entries' parts as shared (src/preconditions/index.ts partsOf).
+// call of a function, or a name, imported from a relative file, or its name as written when that
+// file is in .sherlo/scenes/data; a list for a nested list; false for the rest. The runtime marks those entries' parts as shared (src/preconditions/index.ts partsOf).
 // A name the scene file holds in a constant, or a function of the scene file it calls, is marked by
 // what it holds or returns, so a shared precondition kept in the scene file still reads as shared.
 function sharedMarkOf(node, record, depth) {
@@ -367,7 +425,13 @@ function sharedMarkOf(node, record, depth) {
   if (head.type !== 'Identifier') return false;
   var binding = record.bindings[head.name];
   if (!binding) return false;
-  if (binding.from) return Boolean(fileOfImport(record.filePath, binding.from));
+  if (binding.from) {
+    // Asked first: a difference may be imported by an alias, which names no file here.
+    var difference = sharedScenes.differenceNameOf(node, record.filePath, function () {
+      return binding.from;
+    });
+    return difference || Boolean(fileOfImport(record.filePath, binding.from));
+  }
 
   var held = mockingHelpers.unwrapExpression(binding.init);
   if (isFunctionNode(held)) {
@@ -412,7 +476,7 @@ function sharedMarkOfResult(functionNode, record, depth) {
  * @param {string} filePath - the scene file, which relative imports are followed from
  * @param {string} source - the scene file's source
  * @param {string} where - names the scene in a refusal
- * @returns {{device: object, shared: boolean|Array, files: string[]}}
+ * @returns {{device: object, shared: boolean|string|Array, files: string[]}}
  * @throws when a phone setting or an entry's origin cannot be worked out, naming the file
  */
 function readGiven(givenNode, filePath, source, where) {
@@ -426,9 +490,13 @@ function readGiven(givenNode, filePath, source, where) {
   var shared = sharedMarkOf(givenNode, record);
   return {
     device: device,
-    shared: JSON.stringify(shared).indexOf('true') === -1 ? false : shared,
+    shared: marksAny(shared) ? shared : false,
     files: reading.files,
   };
+}
+
+function marksAny(mark) {
+  return Array.isArray(mark) ? mark.some(marksAny) : Boolean(mark);
 }
 
 module.exports = { readGiven: readGiven, keyName: keyName };

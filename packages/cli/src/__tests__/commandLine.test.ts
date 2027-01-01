@@ -189,7 +189,11 @@ describe('the command line', () => {
   });
 
   it('every command in the shipped guide is in help', async () => {
-    const guide = fs.readFileSync(path.join(__dirname, '../../skill/SKILL.md'), 'utf8');
+    const folder = path.join(__dirname, '../../skill');
+    const references = fs.readdirSync(path.join(folder, 'references'));
+    const guide = ['SKILL.md', ...references.map((name) => `references/${name}`)]
+      .map((file) => fs.readFileSync(path.join(folder, file), 'utf8'))
+      .join('\n');
     const named = [...new Set([...guide.matchAll(/\bsherlo ([a-z][a-z-]*)/g)].map((m) => m[1]))];
     const help = await helpOf();
 

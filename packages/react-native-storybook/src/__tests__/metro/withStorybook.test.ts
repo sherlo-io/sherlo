@@ -903,7 +903,7 @@ it('with scenes off the scene slot is empty, and with no Storybook the bundle ta
   const sceneFile = {
     'src/Chat.scenes.tsx':
       `import { scenes } from '${SDK}/scenes';\n` +
-      'export default scenes({ scenes: { Conversation: {} } });\n',
+      "export default scenes({ scenes: { Conversation: { ready: 'chat' } } });\n",
   };
   const slotResolution = (config: any, projectRoot: string) => {
     const sdk = path.join(projectRoot, SDK_FOLDER_IN_FIXTURE);

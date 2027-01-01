@@ -21,8 +21,10 @@ import {
   toldAddress,
   WEB_DEVICES,
   type WebTarget,
+  withMocksPlace,
 } from './drawWebScene.js';
 import type { Draft } from './liveDraft.js';
+import { neverUsedIn } from './neverUsedIn.js';
 import { oneAtATime } from './oneAtATime.js';
 import { splitStorage, unpackPart } from './packedParts.js';
 import { isPacked } from './packScenes.js';
@@ -137,7 +139,10 @@ function refusalOf(
 }
 
 /** A draft with its given parts as the page's mocks take them. */
-const unpacked = (draft: Draft) => ({ draft, ...splitStorage(draft.given.map(unpackPart)) });
+const unpacked = (draft: Draft) => {
+  const parts = draft.given.map(unpackPart);
+  return { draft, parts, ...splitStorage(parts) };
+};
 
 /**
  * Opens the draft in a page of `browser` with the target's settings. `failure` says why it never
@@ -166,7 +171,7 @@ export async function openWindow(
   const gaps = new Set<string>();
   const gap = (said: string, method: string, url: string): void => {
     const hide = hidesTyped(current.draft.play);
-    const message = hide(said);
+    const message = hide(withMocksPlace(said));
     if (gaps.has(message)) return;
     gaps.add(message);
     tell({ kind: 'gap', message, method, address: toldAddress(url, hide) });
@@ -374,8 +379,11 @@ export async function openWindow(
     const { ending, warnings, line } = await playScene(tab.screen, scene);
     // Cut short by what is drawn next: nothing to tell.
     if (wanted || ended) return;
-    if (ending === 'drawn') tell({ kind: 'shown', warnings });
-    else tell({ kind: 'problem', message: line!, warnings });
+    if (ending === 'drawn') {
+      // What fails a picture only warns here: the page a person works on goes on.
+      const unused = neverUsedIn(scene, current.parts, tab.mocks);
+      tell({ kind: 'shown', warnings: [...warnings, ...unused] });
+    } else tell({ kind: 'problem', message: line!, warnings });
   };
 
   const drawWanted = oneAtATime(async () => {
