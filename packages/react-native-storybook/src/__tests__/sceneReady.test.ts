@@ -460,17 +460,28 @@ it('an error during the wait wins over the timeout, and a mock failure is judged
   expect(earlier).toHaveBeenCalledTimes(2);
 
   // The app imports its mocked modules as it renders, after the first look at the scene.
-  const mocked = await theApp({ ready });
-  globals.__sherloDeclaredImports = {
-    storyFiles: { [SCENE_FILE]: [{ specifier: '../own', moduleKey: 'own' }] },
-    mockedModules: ['own'],
+  const appWithAnUnreadMock = async () => {
+    const app = await theApp({ ready });
+    globals.__sherloDeclaredImports = {
+      storyFiles: { [SCENE_FILE]: [{ specifier: '../own', moduleKey: 'own' }] },
+      mockedModules: ['own'],
+    };
+    (await import('../mocking')).createLazyMockable('own', () => ({ label: 'real' }));
+    (await import('../storyMocks')).activateSceneMocks(
+      SCENE_ID,
+      [{ mocks: { own: { label: 'scene' } } }],
+      SCENE_FILE
+    );
+    return app;
   };
-  (await import('../mocking')).createLazyMockable('own', () => ({ label: 'real' }));
-  (await import('../storyMocks')).activateSceneMocks(
-    SCENE_ID,
-    [{ mocks: { own: { label: 'scene' } } }],
-    SCENE_FILE
-  );
+
+  // A screen that never came used no mock: only what the wait missed is told.
+  const neverCame = await appWithAnUnreadMock();
+  const timedOut = await answered(failureOf(neverCame.stabilize()), 1_500);
+  expect(timedOut).toMatch(/^Story chat--conversation was not ready after 1 s: .*chat\.list/);
+  expect(neverCame.host.threwOf(SCENE_ID)).toBeUndefined();
+
+  const mocked = await appWithAnUnreadMock();
   const judged = mocked.stabilize();
   await vi.advanceTimersByTimeAsync(500);
   expect(mocked.host.threwOf(SCENE_ID)).toBeUndefined();

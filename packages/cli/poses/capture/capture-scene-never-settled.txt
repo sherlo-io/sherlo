@@ -1,6 +1,6 @@
 [33m◦[39m  [1mfeed--home[22m never settled - still changing: IntroVideo, LoadingSpinner[2m · ready in 2.1s · 2 refused[22m
 
-[33m◦[39m  These requests had no mock. Paste the rules into the scene file and fill in each body:
+[33m◦[39m  These requests had no mock. Paste the rules into .sherlo/scenes/data/<thing>.mocks.ts and fill in each body:
      mockRequest({ method: 'POST', operationName: 'FeedHome' }, { body: /* fill in */ })
      mockRequest({ method: 'GET', url: 'https://cdn.example.com/intro.mp4' }, { body: /* fill in */ })
 

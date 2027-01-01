@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, expect, it } from 'vitest';
+import { WHERE_A_MOCK_GOES } from '../builtIn/scenes/index.js';
 import { mockRequest } from '../scenes.js';
 import { BLUE, GREEN, longSite, readPicture, RED } from './fixtures/longSite.js';
 
@@ -8,8 +9,7 @@ beforeAll(async () => {
 });
 afterAll(() => site.close());
 
-const NO_RULE =
-  'no mock rule matches GET https://site.test/api/more. Add a mockRequest for it to the scene.';
+const NO_RULE = `no mock rule matches GET https://site.test/api/more. Add a mockRequest for it to the scene. ${WHERE_A_MOCK_GOES}`;
 /** Runs `code` once, when the page is first scrolled. */
 const onScroll = (code: string) =>
   `<script>addEventListener('scroll', async () => { ${code} }, { once: true })</script>`;

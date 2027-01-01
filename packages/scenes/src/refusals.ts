@@ -13,6 +13,19 @@ export const COMPUTED: unique symbol = Symbol('computed');
 const SCENE_INPUTS = ['given', 'play', 'ready'];
 const DIRECTIONS = ['left', 'right', 'up', 'down'];
 const STEPS = ['tap', 'longPress', 'type', 'swipe', 'open', 'ready'];
+/** Why a scene fails whose Difference nothing used. `scene` is "Screen/Scene". */
+export const neverUsed = (scene: string, difference: string): string =>
+  `Scene "${scene}": ${difference} was never used. The screen never asked for it, so the picture shows the screen without it. Check the operation name, the address or the module path, or remove it.`;
+
+/** The file that holds the mocks of one kind of data. */
+export const DATA_MOCKS_FILE = '.sherlo/scenes/data/<thing>.mocks.ts';
+
+/** Where the mock of a request no mock answered goes. */
+export const PUT_EACH_MOCK = `Put each mock in ${DATA_MOCKS_FILE}.`;
+
+/** The same for a web scene, which also has a file for its whole screen. */
+export const WHERE_A_MOCK_GOES = `${PUT_EACH_MOCK} One that every scene of a screen needs is then listed in the screen's <Screen>/<Screen>.mocks.ts.`;
+
 /** The keys a scene file took before `given`. */
 const OLD_KEYS = ['setup', 'device', 'mocks'];
 
@@ -212,3 +225,9 @@ export function refuseWrongScene(
   refuse(firstOf(rules, ({ wrong }) => wrong(scene)));
   if (needsReady) refuse(SAYS_WHEN_READY.wrong(scene));
 }
+
+/** The names of screens and of scenes: `OutOfDate`. */
+export const isPascalCase = (name: string): boolean => /^[A-Z][A-Za-z0-9]*$/.test(name);
+
+/** What is wrong with a scene named any other way, as it reads after the scene's name. */
+export const NOT_PASCAL_CASE = 'has a name that is not PascalCase, as "OutOfDate" is';

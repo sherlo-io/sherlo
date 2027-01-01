@@ -223,7 +223,7 @@ describe('mocks at bundle time', () => {
       'src/Chat.scenes.tsx': `
         import { scenes } from '@sherlo/react-native-storybook/scenes';
         import { signedInFakes } from './signedInFakes';
-        export default scenes({ scenes: { Conversation: { given: signedInFakes } } });
+        export default scenes({ scenes: { Conversation: { given: signedInFakes, ready: 'chat' } } });
       `,
       'node_modules/a-dependency/Its.stories.js': storyMocking('dependency-only'),
     });

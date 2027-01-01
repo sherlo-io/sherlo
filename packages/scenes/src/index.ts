@@ -12,12 +12,37 @@ export type {
   Target,
 } from './types.js';
 
-export { refuseSameIds, SCENE_FILE_ENDINGS, sceneIdOf, screenOfFile, wordsOfName } from './ids.js';
+export {
+  refuseSameIds,
+  SCENE_FILE_ENDINGS,
+  sceneIdOf,
+  scenePathOf,
+  screenOfFile,
+  wordsOfName,
+} from './ids.js';
 export type { NamedScene } from './ids.js';
 
 export { laterWins, partsOf, refuseServersInCloud } from './given.js';
 
-export { COMPUTED, refuseOldKeys, refuseWrongScene, SCENE_RULES } from './refusals.js';
+export {
+  bareExpression,
+  byDifference,
+  differenceNameOf,
+  markedParts,
+  neverUsedDifferences,
+} from './differences.js';
+export type { Difference, GivenMark } from './differences.js';
+
+export {
+  COMPUTED,
+  isPascalCase,
+  neverUsed,
+  NOT_PASCAL_CASE,
+  refuseOldKeys,
+  refuseWrongScene,
+  SCENE_RULES,
+  WHERE_A_MOCK_GOES,
+} from './refusals.js';
 export type { RefusalOptions, SceneRule, SceneToCheck } from './refusals.js';
 
 export { asMatched, isMatch, matchedBy } from './names.js';

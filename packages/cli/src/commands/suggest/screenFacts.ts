@@ -1,25 +1,48 @@
 /**
- * WHAT TO KNOW BEFORE WRITING THE TEST OF ONE SCREEN OR COMPONENT - pure, from the same graph the
+ * WHAT TO KNOW BEFORE WRITING THE TESTS OF ONE SCREEN OR COMPONENT - pure, from the same graph the
  * ranking reads (./suggestItems): the real screen behind a thin route file, what it draws, the data
  * modules it reaches, the server queries it runs (through its own hooks too), the link params it
- * reads, the conditions that change what it draws and the test ids it sets.
+ * reads, and what can change how it looks (./looks, ./givenValues).
  */
+import type * as babel from '@babel/types';
 import path from 'path';
-import { toPosixPath } from '../../helpers';
-import type { SourceFile } from '../../seams';
-import { routeNameOf, screenGraph } from './suggestItems';
+import { toPosixPath, walkNodes } from '../../helpers';
+import { makeNeverGiven } from './givenValues';
+import type { Control, Opening, State, Switch } from './looks';
+import { openingsInNoScene, placeScenes } from './placedScenes';
+import { GENERATED_OPERATION, type ScreenGraph } from './screenGraph';
+import type { WrittenScenes } from './writtenScenes';
 
-type ScreenFacts = {
+type StoreValue = { name: string; file: string; line: number };
+
+export type ScreenFacts = {
   name: string;
   file: string;
   /** The thin route file in front of `file`, when the file asked about is not the real screen. */
   routeFile?: string;
+  /** The ids of the scenes that show it; absent when scenes are off for the project's team. */
+  scenes?: string[];
+  /** Whether one of those scenes has a `play`. */
+  hasPlay?: boolean;
+  /** The ids of the scenes the code ties to no screen: one of them may show this one. */
+  scenesOfNoScreen?: string[];
+  storyFiles: string[];
   draws: string[];
   data: string[];
   /** The names of the GraphQL operations it runs, each once, in the order found. */
   queries: string[];
   linkParams: string[];
-  states: string[];
+  opens: (Opening & { isInNoScene?: true })[];
+  switches: Switch[];
+  /** What store hooks read, told by the hooks' names. */
+  store: StoreValue[];
+  /**
+   * The fields compared in a condition that decides what is drawn, and the values. `neverGiven`: the
+   * ones the scenes give no field of that name.
+   */
+  values: { name: string; file: string; line: number; values: string[]; neverGiven?: string[] }[];
+  states: State[];
+  controls: Control[];
   testIDs: string[];
 };
 
@@ -53,28 +76,19 @@ const DATA_LIBRARIES = [
   'firebase',
   '@react-native-firebase/',
 ];
+/** `components/atoms` holds the smallest parts of a design, not state. */
 const DATA_FILE =
-  /(^|\/)(api|apis|store|stores|atoms?|slices?|queries|query|client|storage|secure\w*|database|db|services?|repositor(y|ies)|models?)(\/|\.|$)/i;
-const LINK_PARAM_HOOKS = new Set(['useLocalSearchParams', 'useGlobalSearchParams']);
-const SKIPPED_KEYS = new Set(['loc', 'extra', 'leadingComments', 'trailingComments']);
+  /(^|\/)(api|apis|store|stores|(?<!components\/)atoms?|slices?|queries|query|client|storage|secure\w*|database|db|services?|repositor(y|ies)|models?)(\/|\.|$)/i;
+const LINK_PARAM_HOOKS = new Set(['useLocalSearchParams', 'useGlobalSearchParams', 'useParams']);
 const GRAPHQL_TAGS = new Set(['gql', 'graphql']);
 const OPERATION = /\b(?:query|mutation|subscription)\s+([A-Za-z_]\w*)/g;
-/** A name GraphQL codegen gives an operation's hook or document: `useFeedQuery`, `FeedDocument`. */
-const GENERATED_OPERATION =
-  /^(?:use([A-Z]\w*?)(?:LazyQuery|SuspenseQuery|Query|Mutation|Subscription)|([A-Z]\w*?)(?:Document|Query))$/;
 const HOOK_NAME = /^use[A-Z]/;
+/** `useSelector`, `useCartStore`, `useAtomValue`. */
+const STORE_HOOK = /^use\w*(Store|Selector|Atom|AtomValue)$/;
 
-function walk(node: any, visit: (node: any) => void): void {
-  if (Array.isArray(node)) {
-    for (const child of node) walk(child, visit);
-    return;
-  }
-  if (typeof node !== 'object' || node === null || typeof node.type !== 'string') return;
-  visit(node);
-  for (const [key, child] of Object.entries(node)) {
-    if (!SKIPPED_KEYS.has(key)) walk(child, visit);
-  }
-}
+/** How many lines of one kind, and how many names of one line, are printed without `--all`. */
+const LINES_OF_A_KIND = 6;
+const NAMES_OF_A_LINE = 12;
 
 const nameOfKey = (key: any): string | undefined =>
   key.type === 'Identifier' ? key.name : key.type === 'StringLiteral' ? key.value : undefined;
@@ -90,55 +104,37 @@ function withoutExtension(file: string): string {
   return file.replace(/\.[jt]sx?$/, '').replace(/\/index$/, '');
 }
 
-export function screenFacts(params: {
-  files: SourceFile[];
-  tsconfig?: string;
-  file: string;
-}): ScreenFacts | undefined {
-  const graph = screenGraph(params);
-  const { parsed, resolve, components, rendersOf, wrappers, entries, labelOf, realScreenOf } =
-    graph;
-  if (!parsed.has(params.file)) return undefined;
-  const screen = realScreenOf(params.file);
-  const texts = new Map(params.files.map((file) => [file.path, file.text]));
+export function screenFacts(
+  graph: ScreenGraph,
+  file: string,
+  written: WrittenScenes | undefined
+): ScreenFacts | undefined {
+  const { parsed, resolve, components, rendersOf, wrappers, entries, routes } = graph;
+  const { labelOf, realScreenOf, partsOf, looksIn, opensIn, valuesIn, storiesOf } = graph;
+  if (!parsed.has(file)) return undefined;
+  const screen = realScreenOf(file);
+  const parts = partsOf(file);
 
-  // The files this screen is made of: the screen, then what it draws through JSX tags, to a depth of 3.
-  const scope = new Set<string>([params.file, screen]);
-  let edge = [screen];
-  for (let depth = 0; depth < 3; depth += 1) {
-    edge = edge
-      .flatMap((file) => [...(rendersOf.get(file) ?? [])])
-      .filter((file) => {
-        if (scope.has(file) || entries.has(file)) return false;
-        scope.add(file);
-        return true;
-      });
-  }
-
-  const draws = [...(rendersOf.get(screen) ?? [])]
-    .filter((file) => !wrappers.has(file))
-    .map(labelOf);
   const data = new Map<string, Set<string>>();
   const linkParams = new Set<string>();
-  const states = new Set<string>();
   const testIDs = new Set<string>();
 
-  for (const segment of params.file.matchAll(/\[(?:\.\.\.)?(\w+)\]/g)) linkParams.add(segment[1]);
+  for (const address of [file, ...(routes.get(file)?.addresses ?? [])]) {
+    for (const [, inFile, inCode] of address.matchAll(/\[(?:\.\.\.)?(\w+)\]|\/:(\w+)/g)) {
+      linkParams.add(inFile ?? inCode);
+    }
+  }
 
-  for (const file of scope) {
-    const unit = parsed.get(file);
-    const text = texts.get(file) ?? '';
-    if (!unit) continue;
-
+  for (const part of parts) {
+    const unit = parsed.get(part)!;
     for (const item of unit.imports) {
-      const target = resolve(file, item.source);
+      const target = resolve(part, item.source);
       if (!target) {
         if (dataLibraryOf(item.source)) data.set(item.source, data.get(item.source) ?? new Set());
-      } else if (!components.has(target) && target !== file) {
-        const targetParsed = parsed.get(target);
+      } else if (!components.has(target) && target !== part) {
         const readsData =
           DATA_FILE.test(target) ||
-          targetParsed?.imports.some((inner) => dataLibraryOf(inner.source));
+          parsed.get(target)?.imports.some((inner) => dataLibraryOf(inner.source));
         if (!readsData) continue;
         const names = data.get(withoutExtension(target)) ?? new Set<string>();
         item.names
@@ -147,87 +143,153 @@ export function screenFacts(params: {
         data.set(withoutExtension(target), names);
       }
     }
-
-    const sourceOf = (node: any): string =>
-      text.slice(node.start, node.end).replace(/\s+/g, ' ').trim();
-    const addState = (node: any, hasJsxBranch: boolean) => {
-      if (!hasJsxBranch) return;
-      const condition = sourceOf(node);
-      states.add(condition.length > 60 ? `${condition.slice(0, 57)}...` : condition);
-    };
-
-    walk(unit.ast.body, (node) => {
-      switch (node.type) {
-        case 'ConditionalExpression':
-          addState(node.test, jsxIn(node.consequent) || jsxIn(node.alternate));
-          break;
-        case 'LogicalExpression':
-          addState(node.left, node.operator !== '??' && jsxIn(node.right));
-          break;
-        case 'IfStatement':
-          addState(node.test, jsxIn(node.consequent) || jsxIn(node.alternate));
-          break;
-        case 'SwitchCase':
-          addState(node.test ?? { start: 0, end: 0 }, jsxIn(node.consequent));
-          break;
-        case 'JSXAttribute':
-          if (node.name?.name === 'testID') {
-            const value =
-              node.value?.type === 'StringLiteral'
-                ? node.value.value
-                : node.value?.expression?.type === 'StringLiteral'
-                  ? node.value.expression.value
-                  : undefined;
-            if (value) testIDs.add(value);
-          }
-          break;
-        case 'VariableDeclarator': {
-          const init = node.init?.type === 'TSAsExpression' ? node.init.expression : node.init;
-          if (init?.type === 'CallExpression' && LINK_PARAM_HOOKS.has(init.callee?.name)) {
-            keysOfPattern(node.id).forEach((key) => linkParams.add(key));
-          }
-          if (init?.type === 'MemberExpression' && init.property?.name === 'params') {
-            keysOfPattern(node.id).forEach((key) => linkParams.add(key));
-          }
-          break;
-        }
-        case 'CallExpression': {
-          const typeArgument = node.typeParameters?.params?.[0];
-          if (LINK_PARAM_HOOKS.has(node.callee?.name) && typeArgument?.type === 'TSTypeLiteral') {
-            for (const member of typeArgument.members) {
-              const key = member.key && nameOfKey(member.key);
-              if (key) linkParams.add(key);
-            }
-          }
-          break;
-        }
-        case 'MemberExpression':
-          if (
-            node.object?.type === 'MemberExpression' &&
-            node.object.property?.name === 'params' &&
-            !node.computed &&
-            node.property?.name
-          ) {
-            linkParams.add(node.property.name);
-          }
-          break;
-      }
-    });
+    linkParamsIn(unit.ast).forEach((name) => linkParams.add(name));
+    testIDsIn(unit.ast).forEach((id) => testIDs.add(id));
   }
 
+  const placed = written && placeScenes(graph, written.scenes);
+  // The file asked about may be the real screen behind a route file, which the scenes open.
+  const shownAs = [file, ...[...entries].filter((entry) => realScreenOf(entry) === file)];
+  const scenes = written?.scenes.filter((scene) =>
+    shownAs.some((each) => placed?.byFile.get(each)?.includes(scene))
+  );
+  const opens = opensIn(file);
+  const inNoScene = new Set(scenes?.length ? openingsInNoScene(opens, scenes) : []);
+  const neverGiven = written && makeNeverGiven(graph, written.modules);
+  const isOwn = ({ file: part, isPassedOn }: { file: string; isPassedOn?: true }) =>
+    !isPassedOn || part === screen;
+
   return {
-    name: routeNameOf(params.file) ?? labelOf(screen),
+    name: routes.get(file)?.name ?? labelOf(screen),
     file: screen,
-    ...(screen !== params.file && { routeFile: params.file }),
-    draws,
+    ...(screen !== file && { routeFile: file }),
+    ...(scenes && {
+      scenes: scenes.map(({ id }) => id),
+      hasPlay: scenes.some(({ hasPlay }) => hasPlay),
+      scenesOfNoScreen: placed!.unplaced.map(({ id }) => id),
+    }),
+    storyFiles: [...(storiesOf.get(file) ?? storiesOf.get(screen) ?? [])],
+    draws: [...(rendersOf.get(screen) ?? [])].filter((part) => !wrappers.has(part)).map(labelOf),
     data: [...data].map(([module, names]) =>
       names.size > 0 ? `${module} (${[...names].join(', ')})` : module
     ),
-    queries: queriesOf(graph, scope),
+    queries: queriesOf(graph, new Set(parts)),
     linkParams: [...linkParams],
-    states: [...states].slice(0, 8),
+    opens: opens.map((opening) =>
+      inNoScene.has(opening) ? { ...opening, isInNoScene: true } : opening
+    ),
+    switches: parts.flatMap((part) => looksIn(part).switches),
+    store: parts.flatMap((part) => storeValuesIn(part, parsed.get(part)!.ast)),
+    values: valuesIn(parts).map((field) => ({
+      ...field,
+      values: field.values.map(({ text }) => text),
+      ...(neverGiven && { neverGiven: neverGiven(field).map(({ text }) => text) }),
+    })),
+    states: parts.flatMap((part) => looksIn(part).states),
+    controls: parts.flatMap((part) => looksIn(part).controls.filter(isOwn)),
     testIDs: [...testIDs],
   };
+}
+
+/** The link params the code reads, in a phone app's ways and in a web one's. */
+function linkParamsIn(program: babel.Program): string[] {
+  const names: string[] = [];
+  walkNodes(program, (node: any) => {
+    if (node.type === 'VariableDeclarator') {
+      const init = node.init?.type === 'TSAsExpression' ? node.init.expression : node.init;
+      const isRead =
+        init?.type === 'CallExpression'
+          ? LINK_PARAM_HOOKS.has(init.callee?.name)
+          : init?.type === 'MemberExpression' && isParams(init);
+      if (isRead) names.push(...keysOfPattern(node.id));
+    } else if (node.type === 'CallExpression') {
+      const typeArgument = node.typeParameters?.params?.[0];
+      if (LINK_PARAM_HOOKS.has(node.callee?.name) && typeArgument?.type === 'TSTypeLiteral') {
+        for (const member of typeArgument.members) {
+          const key = member.key && nameOfKey(member.key);
+          if (key) names.push(key);
+        }
+      }
+      // `searchParams.get('tab')`, `searchParams?.get('tab')`.
+    } else if (
+      /^(Optional)?MemberExpression$/.test(node.type) &&
+      !node.computed &&
+      isParams(node.object)
+    ) {
+      if (node.property.name) names.push(node.property.name);
+    }
+    if (
+      /^(Optional)?CallExpression$/.test(node.type) &&
+      /^(get|getAll|has)$/.test(node.callee.property?.name) &&
+      /searchParams$/i.test(node.callee.object?.name ?? node.callee.object?.property?.name ?? '') &&
+      node.arguments[0]?.type === 'StringLiteral'
+    ) {
+      names.push(node.arguments[0].value);
+    }
+  });
+  return names;
+}
+
+/** What the store hooks of a file read: `useSelector: cart.items`, `useCartStore: items, total`. */
+function storeValuesIn(file: string, program: babel.Program): StoreValue[] {
+  const values: StoreValue[] = [];
+  const keysOf = new Map<babel.Node, string[]>();
+  walkNodes(program, (node) => {
+    if (node.type === 'VariableDeclarator' && node.init) {
+      keysOf.set(node.init, keysOfPattern(node.id));
+    }
+    if (node.type !== 'CallExpression' || node.callee.type !== 'Identifier') return;
+    const hook = node.callee.name;
+    if (!STORE_HOOK.test(hook)) return;
+    const paths = node.arguments.flatMap((given) => {
+      if (given.type === 'Identifier') return [given.name];
+      return given.type === 'ArrowFunctionExpression' ? pathsIn(given.body) : [];
+    });
+    const read = paths.length > 0 ? paths : (keysOf.get(node) ?? []);
+    values.push({
+      name: read.length > 0 ? `${hook}: ${read.join(', ')}` : hook,
+      file,
+      line: node.loc?.start.line ?? 1,
+    });
+  });
+  return values;
+}
+
+/** The member paths an expression reads, without what they are read from: `cart.items`. */
+function pathsIn(expression: babel.Node): string[] {
+  const paths: string[] = [];
+  walkNodes(expression, (node) => {
+    const names: string[] = [];
+    let head: babel.Node = node;
+    while (/^(Optional)?MemberExpression$/.test(head.type)) {
+      const { object, property, computed } = head as babel.MemberExpression;
+      if (!computed && property.type === 'Identifier') names.unshift(property.name);
+      head = object;
+    }
+    if (names.length === 0 || head.type !== 'Identifier') return undefined;
+    paths.push(names.join('.'));
+    return false;
+  });
+  return [...new Set(paths)];
+}
+
+/** `route.params`, and `router.query` of Next. */
+const isParams = (node: any): boolean =>
+  /^(Optional)?MemberExpression$/.test(node.type) &&
+  (node.property?.name === 'params' ||
+    (node.property?.name === 'query' && /router$/i.test(node.object?.name ?? '')));
+
+function testIDsIn(program: babel.Program): string[] {
+  const ids: string[] = [];
+  walkNodes(program, (node) => {
+    if (node.type !== 'JSXAttribute' || !/^(testID|data-testid)$/.test(String(node.name.name))) {
+      return;
+    }
+    const value =
+      node.value?.type === 'JSXExpressionContainer' ? node.value.expression : node.value;
+    if (value?.type === 'StringLiteral') ids.push(value.value);
+  });
+  return ids;
 }
 
 /**
@@ -236,7 +298,7 @@ export function screenFacts(params: {
  * for named values is read for the templates those names hold; a generated hook or document names its
  * operation where it is imported, and its file, which holds every operation of the app, is never read.
  */
-function queriesOf(graph: ReturnType<typeof screenGraph>, scope: Set<string>): string[] {
+function queriesOf(graph: ScreenGraph, scope: Set<string>): string[] {
   const { parsed, resolve, components } = graph;
   const queries = new Set<string>();
   const readWhole = new Set(scope);
@@ -276,7 +338,7 @@ function queriesOf(graph: ReturnType<typeof screenGraph>, scope: Set<string>): s
 function operationsIn(body: unknown, only?: Set<string>): string[] {
   const names: string[] = [];
   const readTemplates = (node: unknown) =>
-    walk(node, (inner) => {
+    walkNodes(node, (inner: any) => {
       const argument = inner.type === 'CallExpression' ? inner.arguments[0] : undefined;
       const template =
         inner.type === 'TaggedTemplateExpression' && GRAPHQL_TAGS.has(inner.tag?.name)
@@ -293,7 +355,7 @@ function operationsIn(body: unknown, only?: Set<string>): string[] {
     });
   if (!only) readTemplates(body);
   else {
-    walk(body, (node) => {
+    walkNodes(body, (node: any) => {
       if (node.type === 'VariableDeclarator' && only.has(node.id?.name)) readTemplates(node.init);
     });
   }
@@ -308,33 +370,84 @@ function dataLibraryOf(source: string): boolean {
   );
 }
 
-function jsxIn(node: unknown): boolean {
-  let found = false;
-  walk(node, (inner) => {
-    if (inner.type === 'JSXElement' || inner.type === 'JSXFragment') found = true;
-  });
-  return found;
-}
+/** The facts as the lines a person or an agent reads. `isAll`: nothing is left out. */
+export function factsLines(facts: ScreenFacts, isAll: boolean): string[] {
+  const hidden = (count: number) =>
+    `and ${count} more: npx sherlo suggest --facts ${facts.routeFile ?? facts.file} --all`;
+  const row = (label: string, text: string) => `${label.padEnd(12)}${text}`;
+  const names = (label: string, items: string[], none: string) => {
+    const shown = isAll ? items : items.slice(0, NAMES_OF_A_LINE);
+    const rest = items.length - shown.length;
+    return row(label, (shown.join(', ') || none) + (rest > 0 ? `, ${hidden(rest)}` : ''));
+  };
+  const list = <Item extends { file: string; line: number }>(
+    label: string,
+    note: string,
+    items: Item[],
+    textOf: (item: Item) => string
+  ) => {
+    if (items.length === 0) return [row(label, 'none found')];
+    const shown = isAll ? items : items.slice(0, LINES_OF_A_KIND);
+    const rest = items.length - shown.length;
+    return [
+      row(label, `${items.length}${note}`),
+      ...shown.map((item) => `  ${short(textOf(item), isAll)}  ${item.file}:${item.line}`),
+      ...(rest > 0 ? [`  ${hidden(rest)}`] : []),
+    ];
+  };
 
-/** The facts as the lines a person or an agent reads. */
-export function factsLines(facts: ScreenFacts): string[] {
-  const list = (items: string[], none: string) => (items.length > 0 ? items.join(', ') : none);
+  const { scenes, scenesOfNoScreen = [], opens, controls } = facts;
+  const inNoScene = opens.filter(({ isInNoScene }) => isInNoScene).length;
+  const noHandler = controls.filter(({ hasNoHandler }) => hasNoHandler).length;
   return [
     `${facts.name}  ${facts.routeFile ?? facts.file}${
       facts.routeFile ? ` renders only ${facts.file} (the real screen)` : ''
     }`,
-    `draws       ${list(facts.draws, 'no other component of the app')}`,
-    `data        ${list(facts.data, 'none found')}`,
-    ...(facts.queries.length > 0 ? [`queries     ${facts.queries.join(', ')}`] : []),
-    `link param  ${list(facts.linkParams, 'none')}`,
-    `states      ${facts.states.length > 0 ? facts.states.join(' | ') : 'none found'}`,
-    `test ids    ${
-      facts.testIDs.length > 0
-        ? facts.testIDs.slice(0, 12).join(', ')
-        : 'none (the ready view must be found by text)'
-    }`,
+    ...(scenes ? [names('scenes', scenes, 'none found')] : []),
+    ...(scenesOfNoScreen.length > 0
+      ? [`  ${scenesOfNoScreen.length} of the project's scenes could not be tied to any screen`]
+      : []),
+    ...(facts.storyFiles.length > 0 ? [names('stories', facts.storyFiles, '')] : []),
+    names('draws', facts.draws, 'no other component of the app'),
+    names('data', facts.data, 'none found'),
+    ...(facts.queries.length > 0 ? [names('queries', facts.queries, '')] : []),
+    names('link param', facts.linkParams, 'none'),
+    ...list(
+      'opens',
+      ` that may open${inNoScene > 0 ? `, ${inNoScene} in no scene by name, check them` : ''}`,
+      opens,
+      ({ name, title, when, byName, isInNoScene }) =>
+        `${name}${title ? ` "${title}"` : ''}${when ? ` when ${when}` : ''}` +
+        `${byName ? ' (by name)' : ''}${isInNoScene ? ', in no scene' : ''}`
+    ),
+    ...(opens.length > 0 && scenes && scenes.length > 0 && !facts.hasPlay
+      ? ['  none of its scenes has `play`, so none of them presses anything open']
+      : []),
+    ...list('switches', '', facts.switches, ({ name, default: start, others, hasUnwritten }) => {
+      const unwritten = hasUnwritten ? ['set to a value not written here'] : [];
+      return `${name}: ${[start, ...others, ...unwritten].join(' | ')}`;
+    }),
+    ...list('store', ', by name, check them', facts.store, ({ name }) => name),
+    ...list('values', ' compared to choose what is drawn', facts.values, (field) => {
+      const { name, values, neverGiven = [] } = field;
+      const missing =
+        neverGiven.length > 0 ? `; never given by field name: ${neverGiven.join(', ')}` : '';
+      return `${name}: ${values.join(' | ')}${missing}`;
+    }),
+    ...list('states', '', facts.states, ({ when }) => when),
+    ...list(
+      'controls',
+      noHandler > 0 ? `, ${noHandler} with no handler found` : '',
+      controls,
+      ({ name, label, handlers, hasNoHandler }) =>
+        `${name}${label ? ` "${label}"` : ''}: ${hasNoHandler ? 'no handler found' : handlers.join(', ')}`
+    ),
+    names('test ids', facts.testIDs, 'none (the ready view must be found by text)'),
   ];
 }
+
+const short = (text: string, isAll: boolean): string =>
+  isAll || text.length <= 110 ? text : `${text.slice(0, 107)}...`;
 
 export const factsFileOf = (root: string, given: string): string =>
   toPosixPath(path.relative(root, path.resolve(root, given)));

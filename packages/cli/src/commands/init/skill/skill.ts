@@ -3,6 +3,7 @@ import path from 'path';
 import {
   getCwd,
   pointerFor,
+  shippedReferences,
   shippedSkillText,
   takesBrowserRoad,
   workstation,
@@ -12,6 +13,8 @@ import { readTextIfThere } from '../../../helpers';
 
 /** Where the guide is written: `.agents/skills` reaches most coding agents, `.claude/skills` Claude Code. */
 export const SKILL_FOLDERS = ['.agents/skills/sherlo-tests', '.claude/skills/sherlo-tests'];
+/** In each skill folder, the files SKILL.md sends the agent to. */
+export const REFERENCES_FOLDER = 'references';
 export const POINTER_FILES = ['AGENTS.md', 'CLAUDE.md'];
 export const SECTION_START = '<!-- sherlo-tests:start -->';
 const SECTION_END = '<!-- sherlo-tests:end -->';
@@ -47,18 +50,35 @@ function withMarkedSection(existing: string, pointer: string, appFolder: string)
 }
 
 /**
+ * Makes `folder` hold these references and no other: one an earlier version left there would teach
+ * the agent what is no longer true. The folder is inside our own skill's, so no file of the person's
+ * is touched.
+ */
+function writeReferences(folder: string, references: Map<string, string>): void {
+  if (references.size > 0) fs.mkdirSync(folder, { recursive: true });
+  for (const [name, text] of references) fs.writeFileSync(path.join(folder, name), text);
+
+  if (!fs.existsSync(folder)) return;
+  for (const name of fs.readdirSync(folder)) {
+    if (name.endsWith('.md') && !references.has(name)) fs.rmSync(path.join(folder, name));
+  }
+  if (fs.readdirSync(folder).length === 0) fs.rmdirSync(folder);
+}
+
+/**
  * Leaves the person's coding agent the Sherlo guide, for a web app when the project takes the
- * browser road, else with scenes only when the team has them on: the same file in both skill
+ * browser road, else with scenes only when the team has them on: the same files in both skill
  * folders, and a marked section pointing at it in AGENTS.md (made when missing) and in CLAUDE.md
  * when it exists and does not import AGENTS.md. A second run replaces the guide and its own app
- * folder's line between the markers only. It prints nothing.
+ * folder's line between the markers only. It prints nothing. `shippedFolder`: where the package
+ * keeps the guide, unless a test gives its own.
  *
  * AT THE REPOSITORY'S ROOT, where the GitHub workflow goes: a coding agent started there finds no
  * guide in an app's subfolder (Codex looks for skills only from where it starts up to the root, and
  * Claude Code loads a subfolder's skills only once it touches files there). The guide's commands run
  * in the app's folder, where sherlo.config.json is, so in a subfolder the pointer names it.
  */
-async function skill(repositoryRoot: string): Promise<void> {
+async function skill(repositoryRoot: string, shippedFolder?: string): Promise<void> {
   const reader: GuideReader = (await takesBrowserRoad(getCwd()))
     ? 'web'
     : workstation().scenesFlag() === 'on'
@@ -67,10 +87,12 @@ async function skill(repositoryRoot: string): Promise<void> {
   const appFolder = path.relative(repositoryRoot, getCwd());
   const pointer = pointerFor(reader, appFolder);
 
-  for (const folder of SKILL_FOLDERS) {
-    const file = path.join(repositoryRoot, folder, 'SKILL.md');
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, shippedSkillText(reader));
+  const references = shippedReferences(reader, shippedFolder);
+  for (const skillFolder of SKILL_FOLDERS) {
+    const folder = path.join(repositoryRoot, skillFolder);
+    fs.mkdirSync(folder, { recursive: true });
+    fs.writeFileSync(path.join(folder, 'SKILL.md'), shippedSkillText(reader, shippedFolder));
+    writeReferences(path.join(folder, REFERENCES_FOLDER), references);
   }
 
   const agentsFile = path.join(repositoryRoot, 'AGENTS.md');

@@ -246,7 +246,7 @@ function returnsJsx(value: babel.Node, local: Map<string, boolean>): boolean {
   return false;
 }
 
-export function hasJsx(node: unknown): boolean {
+function hasJsx(node: unknown): boolean {
   let found = false;
   walkNodes(node, (visited) => {
     if (visited.type === 'JSXElement' || visited.type === 'JSXFragment') found = true;
@@ -293,19 +293,22 @@ export function makeResolver(files: Set<string>, tsconfig?: string) {
   };
 }
 
-/** The `compilerOptions` of a tsconfig, which may carry comments and trailing commas. */
-function compilerOptions(text: string): Record<string, unknown> {
+/** A tsconfig, which may carry comments and trailing commas; undefined when it cannot be read. */
+export function readTsconfig(text: string): Record<string, unknown> | undefined {
   try {
-    const root = toValue(parseJson(text));
-    return (root as { compilerOptions?: Record<string, unknown> }).compilerOptions ?? {};
+    return toValue(parseJson(text)) as Record<string, unknown> | undefined;
   } catch {
-    // A tsconfig that cannot be read leaves only relative imports to resolve.
-    return {};
+    return undefined;
   }
 }
 
+/** A tsconfig that cannot be read leaves only relative imports to resolve. */
+const compilerOptions = (text: string): Record<string, unknown> =>
+  (readTsconfig(text)?.compilerOptions as Record<string, unknown> | undefined) ?? {};
+
 function parseJson(text: string): babel.Node {
-  const file = parse(`(${text})`, { sourceType: 'script' });
+  // The last line may be a comment, so the closing bracket needs a line of its own.
+  const file = parse(`(${text}\n)`, { sourceType: 'script' });
   return (file.program.body[0] as babel.ExpressionStatement).expression;
 }
 

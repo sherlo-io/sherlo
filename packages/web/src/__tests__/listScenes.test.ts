@@ -37,6 +37,15 @@ describe('the scenes of a project', () => {
     ]);
   });
 
+  it('are shown under their folders, which are no part of the id', async () => {
+    await put('dist/nested/.sherlo/scenes/Project/Build/Comments/BuildComments.scenes.ts');
+    const listed = await listScenes({ cwd: join(cwd, 'dist/nested') });
+    expect(listed.map(({ id, screen }) => [id, screen])).toEqual([
+      ['buildcomments--item-2-full', 'Project/Build/Comments'],
+      ['buildcomments--empty', 'Project/Build/Comments'],
+    ]);
+  });
+
   it('are marked where they draw what a command printed', async () => {
     await put(
       'dist/terminal/Test.scenes.ts',

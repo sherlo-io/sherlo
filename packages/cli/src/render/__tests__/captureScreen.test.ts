@@ -68,7 +68,9 @@ describe('what a capture tells about a scene', () => {
       likelyCause: ['unanswered-requests', 'logged-errors'],
     });
 
-    expect(printed).toContain('3 requests had no mock. Paste these rules into the scene file:');
+    expect(printed).toContain(
+      '3 requests had no mock. Paste these rules into .sherlo/scenes/data/<thing>.mocks.ts:'
+    );
     expect(printed).toContain(
       "mockRequest({ method: 'GET', url: 'https://x.test/a' }, { body: /* fill in */ })"
     );
@@ -127,6 +129,7 @@ describe('what a capture tells about a scene', () => {
     const few = neverReached({ unanswered: [OFFLINE_CHECK] });
     expect(few).toContain('1 request had no mock:');
     expect(few).toContain('GET https://clients3.google.com/generate_204');
+    expect(few).toContain('Put each mock in .sherlo/scenes/data/<thing>.mocks.ts.');
   });
 
   it('the sign-in hint shows only when nothing else explains', () => {
@@ -243,6 +246,16 @@ describe('what a capture tells about a scene', () => {
     ).toContain(
       "2 of the app's own modules ran as real code. The full list is in the capture's record in .sherlo/captures."
     );
+  });
+
+  it('a mock that was never used fails the scene, in words of its own', () => {
+    const unused = scene({
+      ...CAPTURED,
+      threw: { name: 'UnusedMockError', message: 'noTeam() was never used' },
+    });
+    expect(unused).toContain('✖  inbox--full failed - a mock it declares was never used');
+    expect(unused).toContain('noTeam() was never used');
+    expect(unused).not.toContain('captured, the way a test run records it');
   });
 
   it('a crash gives its fix', () => {

@@ -41,6 +41,29 @@ export default scenes({
     expect([reloaded.shown(), reloaded.said('problem')]).toEqual([1, []]);
   });
 
+  it('only warns of a mock that was never used, which fails a picture', async () => {
+    const { url } = await pageServer('<h1>Inbox</h1>');
+    const cwd = await project({
+      'sherlo.config.json': JSON.stringify({ web: { devServer: url } }),
+      '.sherlo/scenes/data/team.mocks.ts': `import { mockRequest } from '@sherlo/web/scenes';
+export const noTeam = () => mockRequest({ url: '/team' }, { status: 404 });
+`,
+      '.sherlo/scenes/Inbox/Inbox.scenes.ts': `import { scenes } from '@sherlo/web/scenes';
+import { noTeam } from '../data/team.mocks';
+export default scenes({
+  scenes: { NoTeam: { open: '/', given: [noTeam()], ready: { text: 'Inbox' } } },
+});
+`,
+    });
+    const { of, said } = await open(cwd, 'inbox--no-team');
+    expect(said('problem')).toEqual([]);
+    expect(of('state').filter((each) => each.state === 'shown')).toEqual([
+      expect.objectContaining({
+        message: expect.stringContaining('Scene "Inbox/NoTeam": noTeam() was never used.'),
+      }),
+    ]);
+  });
+
   it('tells the warnings of a scene also when it then fails', async () => {
     const page = '<button>Buy</button><button>Buy</button>';
     const cwd = await project({

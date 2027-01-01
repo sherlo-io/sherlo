@@ -259,7 +259,7 @@ it('each run is set against the last, and a failed one never replaces the good p
 
 /** A project whose scenes file declares these scenes, all under `chat`. */
 function scenes(...names: string[]) {
-  const declared = names.map((name) => `${name}: {}`).join(', ');
+  const declared = names.map((name) => `${name}: { ready: { text: 'Chat' } }`).join(', ');
   fs.writeFileSync(at('chat.scenes.tsx'), `export default scenes({ scenes: { ${declared} } });\n`);
 }
 
@@ -350,7 +350,7 @@ it('--list with no app says so and exits with the block code', async () => {
 it('a capture that stops with an error leaves nothing half kept', async () => {
   fs.writeFileSync(
     at('chat.scenes.tsx'),
-    'export default scenes({ scenes: { Open: { given: [{ device: someDevice() }] } } });\n'
+    "export default scenes({ scenes: { Open: { given: [{ device: someDevice() }], ready: { text: 'Chat' } } } });\n"
   );
 
   const shown = await run({ scene: SCENE });

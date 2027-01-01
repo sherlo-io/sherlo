@@ -1,7 +1,7 @@
 {
   "pose": 1,
   "files": {
-    "feed.scenes.tsx": "export default scenes({ scenes: { Home: {} } });\n"
+    ".sherlo/scenes/Feed/Feed.scenes.ts": "import { scenes } from '@sherlo/react-native-storybook/scenes';\n\nexport default scenes({ scenes: { Home: { ready: { text: 'Home' } } } });\n"
   },
   "env": {
     "SKIP_INTRO": "true"

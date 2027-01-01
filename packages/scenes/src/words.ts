@@ -105,7 +105,7 @@ export const sameId = (
   one: { name: string; file: string },
   other: { name: string; file: string }
 ): string =>
-  `Two scenes have the id ${id}: ${one.name} in ${one.file} and ${other.name} in ${other.file}. Give one of them another name.`;
+  `Two scenes have the id ${id}: ${one.name} in ${one.file} and ${other.name} in ${other.file}. Give one of them another name. When two files share a name, rename the newer one and put its screen in front, such as InboxFilters: approved pictures follow the file's name.`;
 
 export const refusedScene = (file: string, name: string, reason: string): string =>
   `Scene file ${file}: scene ${name} ${reason}.`;

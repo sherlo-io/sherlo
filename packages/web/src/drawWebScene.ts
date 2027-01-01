@@ -11,10 +11,12 @@ import {
   playScene,
   ruleOf,
   type SceneEnding,
+  WHERE_A_MOCK_GOES,
 } from './builtIn/scenes/index.js';
 import { messageOf, POLL_MS } from './builtIn/scenes/ready.js';
 import { hidesTyped } from './builtIn/scenes/typedText.js';
 import { LONG_PAGE_MS, longPageOf, type LongPicture } from './longPage.js';
+import { neverUsedIn, type PackedDifference } from './neverUsedIn.js';
 import { letsRequestsOut, type PagePart, splitStorage, unpackPart } from './packedParts.js';
 import {
   addressBelow,
@@ -93,6 +95,11 @@ export type WebScene = {
   /** What the agent device opens instead, of a scene that shows a command's output. */
   openAsAgent?: string;
   given: Given<PagePart>;
+  /**
+   * What sets the scene apart, each with the places of its parts in `given`. One the page never
+   * used fails the scene.
+   */
+  differences?: PackedDifference[];
   play: PlayStep[];
   ready: Ready;
   /** The Figma frame with the design of the screen. */
@@ -114,6 +121,10 @@ export const withoutQueryValues = (text: string): string =>
 /** The address of a request as it is told: a path of the site without the origin it is served on here. */
 export const toldAddress = (url: string, hide: (text: string) => string): string =>
   hide(withoutQueryValues(url.startsWith(`${SITE_ORIGIN}/`) ? url.slice(SITE_ORIGIN.length) : url));
+
+/** The engine knows no scenes folder: its advice to add a mock gets the place of that mock. */
+export const withMocksPlace = (message: string): string =>
+  message.endsWith(' for it to the scene.') ? `${message} ${WHERE_A_MOCK_GOES}` : message;
 
 /** A typed text also as a text tree words it: spaces joined, quotes escaped, "+" in a query. */
 const asInTextTree = (text: string): string[] => {
@@ -318,7 +329,7 @@ export async function drawWebScene(
       siteOrigin: () => origin,
       siteFile: fileOf,
       onUnmocked: ({ request: { method, url }, message }) => {
-        unmocked ??= message;
+        unmocked ??= withMocksPlace(message);
         const address = toldAddress(url, hide);
         unanswered.set(`${method} ${address}`, { method, address });
       },
@@ -384,6 +395,10 @@ export async function drawWebScene(
       // The first one ends the scene at once: those sent beside it are still on their way.
       const deadline = elapsedMs() + LAST_REQUESTS_MS;
       while (screen.requests().inFlight.length > 0 && elapsedMs() < deadline) await sleep(POLL_MS);
+    }
+    if (captured && !error) {
+      const unused = neverUsedIn(scene, parts, mocks);
+      if (unused.length > 0) error = { kind: 'page-failed', message: unused.join('\n') };
     }
 
     // A scene that never got to its capture is pictured and read now, as it stands.

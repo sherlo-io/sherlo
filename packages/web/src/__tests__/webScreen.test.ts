@@ -3,6 +3,7 @@ import type { AddressInfo } from 'node:net';
 import { type BrowserContext, chromium, type Page } from 'playwright-core';
 import { PNG } from 'pngjs';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
+import { WHERE_A_MOCK_GOES } from '../builtIn/scenes/index.js';
 import { drawWebScene, hostAndPort } from '../drawWebScene.js';
 import { elapsedMs, type PageScreen, pageScreen } from '../pageScreen.js';
 import { closeBrowser, launchBrowser, launchStreamBrowser } from '../webScreen.js';
@@ -54,7 +55,7 @@ const SCENE = {
   ready: { text: 'done' },
 };
 const unmocked = (request: string): string =>
-  `no mock rule matches ${request}. Add a mockRequest for it to the scene.`;
+  `no mock rule matches ${request}. Add a mockRequest for it to the scene. ${WHERE_A_MOCK_GOES}`;
 
 /** Runs the script in a page of the app: what the servers were asked, and why the scene failed. */
 async function run(code: string): Promise<{ asked: string[]; error?: string }> {

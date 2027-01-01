@@ -16,7 +16,8 @@ import {
   startStoryRun,
   storyMockLevelsOf,
 } from '../mocking';
-import type { MockDeclaration, StartState } from '../mocking';
+import type { MockDeclaration, SceneDifferences, StartState } from '../mocking';
+import { byDifference } from '../builtIn/scenes';
 import { startStoryRecording } from '../nativeRecording';
 import { storyAboutToRender } from '../storyReady';
 import type { PreconditionParts } from '../preconditions';
@@ -67,12 +68,15 @@ function installedMocksOf(storyId: string): Promise<void> | null {
 export function activateSceneMocks(
   sceneId: string,
   parts: PreconditionParts[],
-  sceneFilePath: string
+  sceneFilePath: string,
+  /** "Screen/Scene", as a failure names it. */
+  title = sceneId
 ): void {
   sceneOnSinceBoot = sceneId;
-  const mocksOfParts = parts.map(({ mocks = [], origin }) => ({
+  const mocksOfParts = parts.map(({ mocks = [], origin, difference }) => ({
     declarations: declarationsOf(mocks),
     origin,
+    difference,
   }));
   const mocks = mocksOfParts.flatMap(({ declarations }) => declarations);
   // The scene file's own entries are what the scene must reach: a shared precondition's fakes are
@@ -81,12 +85,18 @@ export function activateSceneMocks(
     .filter(({ origin }) => origin !== 'shared')
     .flatMap(({ declarations }) => declarations);
   const startStates = parts.flatMap((part) => part.startStates ?? []);
+  const differences = byDifference(
+    mocksOfParts.map(({ declarations, difference }) => ({ held: declarations, difference }))
+  );
   // Each lazily imported mock is a split bundle of its own, and its landing loads the module it
   // mocks. The scene's first step waits for them all (../playSteps, ../storyReady), so none lands
   // while a step opens a screen.
   storyAboutToRender(
     sceneId,
-    installMocks(sceneId, [...mocks, ...startStates], ownMocks, sceneFilePath)
+    installMocks(sceneId, [...mocks, ...startStates], ownMocks, sceneFilePath, {
+      title,
+      differences,
+    })
   );
 }
 
@@ -97,7 +107,8 @@ function installMocks(
   storyId: string,
   declarations: (MockDeclaration | StartState)[],
   own: MockDeclaration[],
-  filePath: string | undefined
+  filePath: string | undefined,
+  scene?: SceneDifferences
 ): Promise<void> | null {
   // What the phone does from here on is this story's own (../nativeRecording).
   startStoryRecording(storyId);
@@ -106,6 +117,7 @@ function installMocks(
     declarations,
     own,
     filePath,
+    scene,
     recordError: (error) => recordMockError(storyId, error),
   });
 }

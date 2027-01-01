@@ -6,7 +6,7 @@
 import { LONG_PRESS_MS } from '../builtIn/scenes';
 import type { FoundView, Screen, ScreenFault } from '../builtIn/scenes';
 import { logTheLine } from '../connection';
-import { markStorySettled, mockFailureOf, requestsInFlight } from '../mocking';
+import { mockFailureOf, requestsInFlight } from '../mocking';
 import { swipeView, tapInPopup } from '../nativeTouch';
 import { openLink, PRESS_HOLD_MS, tapView } from '../playSteps/touch';
 import { readStoryError, recordStoryError } from '../storyErrors';
@@ -94,8 +94,6 @@ export function phoneScreen({
       logTheLine(`${stage()} ${verb} by native touch in a pop-up window`);
       return { done: true };
     },
-    // The wait ran out, so the screen is judged as it is: a mock the app never read counts now.
-    onTimeUp: markStorySettled,
     elapsedMs: () => elapsedMs,
     async sleep(ms) {
       await new Promise((resolve) => setTimeout(resolve, ms));

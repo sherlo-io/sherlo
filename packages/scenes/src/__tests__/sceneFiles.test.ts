@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { laterWins, partsOf, refuseServersInCloud } from '../given.js';
-import { refuseSameIds, sceneIdOf } from '../ids.js';
+import { refuseSameIds, sceneIdOf, scenePathOf } from '../ids.js';
 import { COMPUTED, refuseOldKeys, refuseWrongScene } from '../refusals.js';
 import type { RefusalOptions } from '../refusals.js';
 
@@ -34,6 +34,33 @@ it('a scene’s id is its file’s name and its own, and no two are the same', (
   expect(() => refuseSameIds([one, other])).toThrow(
     'Two scenes have the id chat--empty: Empty in a/Chat.scenes.ts and empty in b/Chat.scenes.ts. Give one of them another name.'
   );
+});
+
+it('a scene file is shown under its folders, each name said once', () => {
+  // [file, path]
+  const rows = [
+    ['app/admin/SignIn.scenes.ts', 'SignIn'],
+    ['.sherlo/scenes/Home.scenes.ts', 'Home'],
+    ['.sherlo/scenes/home/Home.scenes.ts', 'Home'],
+    ['./.sherlo/scenes/sign-in/SignIn.scenes.tsx', 'SignIn'],
+    ['/work/.sherlo/scenes/app/.sherlo/scenes/Home/Home.scenes.ts', 'Home'],
+    ['.sherlo/scenes/Inbox/Chat.scenes.ts', 'Inbox/Chat'],
+    ['.sherlo/scenes/Project/Build/Build.scenes.ts', 'Project/Build'],
+    ['.sherlo\\scenes\\Project\\Build\\Build.scenes.ts', 'Project/Build'],
+    ['.sherlo/scenes/Project/Build/Comments/Comments.scenes.ts', 'Project/Build/Comments'],
+    ['.sherlo/scenes/Project/Build/Comments/BuildComments.scenes.ts', 'Project/Build/Comments'],
+    ['.sherlo/scenes/Build/BuildComments/BuildComments.scenes.ts', 'Build/Comments'],
+    ['.sherlo/scenes/Projects/ProjectsScreen/ProjectsScreen.scenes.ts', 'Projects/ProjectsScreen'],
+    ['.sherlo/scenes/Build/Builder/Builder.scenes.ts', 'Build/Builder'],
+  ];
+  for (const [file, path] of rows) expect(scenePathOf(file).join('/'), file).toBe(path);
+});
+
+it('a scene keeps its id when its file moves to another folder', () => {
+  const moved = ['Chat', 'Inbox/Chat'].map((folder) =>
+    sceneIdOf(`.sherlo/scenes/${folder}/Chat.scenes.ts`, 'Empty')
+  );
+  expect(moved).toEqual(['chat--empty', 'chat--empty']);
 });
 
 it('a scene that could run is taken', () => {

@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, parse } from 'node:path';
 import type { Browser } from 'playwright-core';
-import { partsOf, refuseSameIds, sceneIdOf, screenOfFile } from './builtIn/scenes/index.js';
+import { partsOf, refuseSameIds, sceneIdOf, scenePathOf } from './builtIn/scenes/index.js';
 import { messageOf } from './builtIn/scenes/ready.js';
 import { describeFile, type SceneDescription } from './describeScene.js';
 import {
@@ -69,7 +69,7 @@ export async function findScene(
       for (const [name, scene] of Object.entries(scenes)) {
         const id = sceneIdOf(file, name);
         if (id !== sceneId) continue;
-        found.push({ id, file, screen: screenOfFile(file), name, scene, scenes });
+        found.push({ id, file, screen: scenePathOf(file).join('/'), name, scene, scenes });
       }
     } catch (thrown) {
       message = messageOf(thrown);

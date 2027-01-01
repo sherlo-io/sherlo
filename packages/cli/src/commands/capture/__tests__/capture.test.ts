@@ -257,6 +257,13 @@ const ENDINGS: Ending[] = [
     0,
   ],
   [
+    'a mock that was never used',
+    { ...CAPTURED, threw: { name: 'UnusedMockError', message: 'noTeam() was never used' } },
+    ['failed - a mock it declares was never used', 'noTeam() was never used'],
+    ['a module it mocks', 'threw while rendering', '1 views'],
+    0,
+  ],
+  [
     'crashed with an error',
     { kind: 'crashed', error: { name: 'RangeError', message: 'Maximum call stack size exceeded' } },
     [
@@ -535,7 +542,7 @@ it('a failed scene names the request no mock answered before anything else it re
 function sceneGiven(device: string) {
   fs.writeFileSync(
     at('chat.scenes.tsx'),
-    `export default scenes({ scenes: { Open: { given: [{ device: ${device} }] } } });\n`
+    `export default scenes({ scenes: { Open: { given: [{ device: ${device} }], ready: { text: 'Chat' } } } });\n`
   );
 }
 

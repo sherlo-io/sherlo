@@ -1,9 +1,9 @@
 {
   "pose": 1,
   "files": {
-    "feed.scenes.tsx": "export default scenes({ scenes: { Home: {}, LiveTicker: {} } });\n",
-    "profile.scenes.tsx": "export default scenes({ scenes: { OwnProfile: {} } });\n",
-    "settings.scenes.tsx": "export default scenes({ scenes: { Account: {} } });\n"
+    ".sherlo/scenes/Feed/Feed.scenes.ts": "import { scenes } from '@sherlo/react-native-storybook/scenes';\n\nexport default scenes({ scenes: { Home: { play: [{ open: 'app://feed' }], ready: { text: 'Home' } }, LiveTicker: { play: [{ open: 'app://feed/live' }], ready: { text: 'Live' } } } });\n",
+    ".sherlo/scenes/Profile/Profile.scenes.ts": "import { scenes } from '@sherlo/react-native-storybook/scenes';\n\nexport default scenes({ scenes: { OwnProfile: { ready: { text: 'Profile' } } } });\n",
+    ".sherlo/scenes/Settings/Settings.scenes.ts": "import { scenes } from '@sherlo/react-native-storybook/scenes';\n\nexport default scenes({ scenes: { Account: { ready: { text: 'Account' } } } });\n"
   },
   "env": {
     "SKIP_INTRO": "true"

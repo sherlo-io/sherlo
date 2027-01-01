@@ -81,7 +81,7 @@ function createDefaultSetupApp(): string {
   write(
     'src/Home.scenes.js',
     "const { scenes } = require('@sherlo/react-native-storybook/scenes');\n" +
-      'exports.default = scenes({ scenes: { Default: {} } });\n'
+      "exports.default = scenes({ scenes: { Default: { ready: 'home' } } });\n"
   );
   write('src/Widget.stories.js', "exports.default = { title: 'Widget' };\nexports.Basic = {};\n");
 

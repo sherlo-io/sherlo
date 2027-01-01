@@ -30,7 +30,7 @@ export const SCENE_OPTION_DEFINITION: Record<string, [string, string]> = {
   [ALL_SCENES_OPTION]: ['--all-scenes', 'Capture every scene the app declares, each one kept'],
   [DISCOVER_OPTION]: [
     `--${DISCOVER_OPTION}`,
-    'List the requests the scene makes that no mock answers, as rules to paste into the scene file. Writes no picture. Needs --scene.',
+    'List the requests the scene makes that no mock answers, as rules to paste into a mocks file in .sherlo/scenes/data. Writes no picture. Needs --scene.',
   ],
   [AREA_OPTION]: [
     `--${AREA_OPTION} <test id>`,

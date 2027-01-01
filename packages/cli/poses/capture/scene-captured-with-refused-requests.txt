@@ -8,6 +8,8 @@
      GET https://api.example.com/graphql?query=feed from @apollo/client
      POST https://analytics.example.com/collect from an analytics SDK
 
+  Put each mock in .sherlo/scenes/data/<thing>.mocks.ts.
+
 [2m   2 views · --tree prints the view tree · --json prints the record[22m
 
 [2mKept in .sherlo/captures as feed--home[22m

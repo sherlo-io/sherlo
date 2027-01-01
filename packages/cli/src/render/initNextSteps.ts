@@ -291,7 +291,7 @@ export function renderWebNextSteps({
     title: 'Write your first scenes',
     content: [
       'A scene is one screen in one state. Scenes go in *.scenes.ts files in .sherlo/scenes:',
-      `  ${renderCode('// .sherlo/scenes/home/Home.scenes.ts')}`,
+      `  ${renderCode('// .sherlo/scenes/Home/Home.scenes.ts')}`,
       `  ${renderCode("import { scenes } from '@sherlo/web/scenes';")}`,
       `  ${renderCode('export default scenes({')}`,
       `  ${renderCode("  scenes: { Default: { open: '/', ready: { text: 'Welcome' } } },")}`,

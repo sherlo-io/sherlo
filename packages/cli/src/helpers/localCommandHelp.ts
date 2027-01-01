@@ -19,7 +19,7 @@ import {
 
 /** What `sherlo suggest --help` says. */
 export const SUGGEST_DESCRIPTION =
-  'Rank what to test next from your source files and git history.\n' +
+  'Rank what to test next from your source files and git history, and name what your tests leave out.\n' +
   '  Reads your code and `git log` of the last 12 months: no config, no bundler, no login.\n' +
   `  \`--${FACTS_OPTION} <file>\` prints what to know to write the test of one screen or component.`;
 

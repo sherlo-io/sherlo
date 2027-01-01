@@ -7,6 +7,7 @@
  * its own way.
  */
 import chalk from 'chalk';
+import { DATA_MOCKS_FILE, PUT_EACH_MOCK } from '../../../scenes/src/refusals';
 import { stillRealLines, unansweredLines } from './capturedStory';
 import { ruleOf } from './mockRuleLine';
 import { refusalLines } from './refusalLines';
@@ -29,9 +30,10 @@ export function discoverLeftLines(left: SceneLeft): string[] {
   ];
 }
 
-/** The ordinary picture: the refusal of the requests no mock answered. */
+/** The ordinary picture: the refusal of the requests no mock answered, and where their mocks go. */
 export function refusalLeftLines(left: SceneLeft): string[] {
-  return aroundTheRequests(left, refusalLines(left.unanswered) ?? unansweredLines(left.unanswered));
+  const refused = refusalLines(left.unanswered) ?? unansweredLines(left.unanswered);
+  return aroundTheRequests(left, refused.length > 0 ? [...refused, '', `  ${PUT_EACH_MOCK}`] : []);
 }
 
 /** The picture under a scene that never settled: the rules to paste, then what kept the screen moving. */
@@ -80,7 +82,7 @@ function pasteableRuleLines(unanswered: SceneLeft['unanswered']): string[] {
   if (rules.size === 0) return [];
   return [
     '',
-    `${chalk.yellow('◦')}  These requests had no mock. Paste the rules into the scene file and fill in each body:`,
+    `${chalk.yellow('◦')}  These requests had no mock. Paste the rules into ${DATA_MOCKS_FILE} and fill in each body:`,
     ...[...rules].map(([rule, request]) => `     ${rule}${requestNote(request)}`),
   ];
 }
@@ -106,7 +108,7 @@ function discoverLines({ unanswered, readyTooEarly, answerFindings }: SceneLeft)
       ? ['', 'No request went without a mock.']
       : [
           '',
-          `${chalk.yellow('◦')}  ${rules.size} ${rules.size === 1 ? 'request' : 'requests'} had no mock. Paste ${rules.size === 1 ? 'this rule' : 'these rules'} into the scene file:`,
+          `${chalk.yellow('◦')}  ${rules.size} ${rules.size === 1 ? 'request' : 'requests'} had no mock. Paste ${rules.size === 1 ? 'this rule' : 'these rules'} into ${DATA_MOCKS_FILE}:`,
           ...[...rules].map(([rule, request]) => `     ${rule}${requestNote(request)}`),
           '',
           '  Paste the rules, fill in each body, then capture again without --discover.',

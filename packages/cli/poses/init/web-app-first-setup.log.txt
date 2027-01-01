@@ -24,7 +24,7 @@ Setting up Sherlo...
 
 1. Write your first scenes
    A scene is one screen in one state. Scenes go in *.scenes.ts files in .sherlo/scenes:
-     // .sherlo/scenes/home/Home.scenes.ts
+     // .sherlo/scenes/Home/Home.scenes.ts
      import { scenes } from '@sherlo/web/scenes';
      export default scenes({
        scenes: { Default: { open: '/', ready: { text: 'Welcome' } } },

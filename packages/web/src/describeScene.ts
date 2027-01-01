@@ -4,7 +4,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { parse } from '@babel/parser';
-import { partsOf, sceneIdOf, screenOfFile } from './builtIn/scenes/index.js';
+import { partsOf, sceneIdOf, scenePathOf } from './builtIn/scenes/index.js';
 import { matchedBy } from './builtIn/scenes/names.js';
 import { hidesTyped } from './builtIn/scenes/typedText.js';
 import { targetOf, ruleOf } from './builtIn/scenes/types.js';
@@ -148,10 +148,10 @@ function hides(values: string[]): Hide {
   return (text) => typed(text).replaceAll('<typed>', HIDDEN);
 }
 
-type Node = { type: string; start: number; end: number; [key: string]: any };
+export type Node = { type: string; start: number; end: number; [key: string]: any };
 
 /** Visits a node and what it holds; where `visit` answers false, what it holds is left out. */
-function walk(node: Node, visit: (node: Node) => boolean | void): void {
+export function walk(node: Node, visit: (node: Node) => boolean | void): void {
   if (visit(node) === false) return;
   for (const value of Object.values(node)) {
     for (const child of Array.isArray(value) ? value : [value]) {
@@ -160,7 +160,7 @@ function walk(node: Node, visit: (node: Node) => boolean | void): void {
   }
 }
 
-const keyOf = (node: Node): string | undefined =>
+export const keyOf = (node: Node): string | undefined =>
   node.type === 'ObjectProperty' ? String(node.key.name ?? node.key.value) : undefined;
 
 const LITERALS = new Set(['StringLiteral', 'NumericLiteral', 'TemplateLiteral']);
@@ -335,7 +335,7 @@ function descriptionOf(file: string, name: string, scene: Scene, hide: Hide): Sc
     [...new Set(names)].map((key) => ({ kind, name: key, value: { hidden: true as const } }));
   return {
     id: sceneIdOf(file, name),
-    name: `${screenOfFile(file)}/${name}`,
+    name: [...scenePathOf(file), name].join('/'),
     opens: typeof open === 'string' ? { path: hide(withoutQueryValues(open)) } : { ownPage: true },
     play: play.map((step) => hide(stepWords(step))),
     ready: readyWords(ready).map(hide),
@@ -354,7 +354,7 @@ function descriptionOf(file: string, name: string, scene: Scene, hide: Hide): Sc
   };
 }
 
-function treeOf(file: string, text: string): Node | undefined {
+export function treeOf(file: string, text: string): Node | undefined {
   try {
     const typed = /\.tsx?$/.test(file) ? (['typescript'] as const) : [];
     const jsx = file.endsWith('.ts') ? [] : (['jsx'] as const);

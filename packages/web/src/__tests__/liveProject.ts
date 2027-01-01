@@ -5,6 +5,7 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, vi } from 'vitest';
+import { WHERE_A_MOCK_GOES } from '../builtIn/scenes/index.js';
 import {
   openSceneStream,
   type SceneStream,
@@ -19,7 +20,7 @@ const opened: Extract<SceneStream, { kind: 'opened' }>[] = [];
 
 /** How a gap is told: what starts it and what ends it. */
 export const NO_RULE = 'no mock rule matches';
-export const ADD_ONE = '. Add a mockRequest for it to the scene.';
+export const ADD_ONE = `. Add a mockRequest for it to the scene. ${WHERE_A_MOCK_GOES}`;
 
 export const closeAll = () => Promise.all(opened.map((scene) => scene.close()));
 

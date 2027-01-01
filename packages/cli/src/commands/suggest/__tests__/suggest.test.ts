@@ -8,6 +8,7 @@ import { pathToFileURL } from 'url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openOutsideWorld, type OutsideWorld } from '../../../__tests__/outsideWorld';
 import { type ProjectFiles } from '../../../__tests__/outsideWorld/project';
+import { forgetScenesFlag } from '../../../seams';
 import start from '../../../start';
 import { suggest } from '../..';
 
@@ -15,6 +16,7 @@ let world: OutsideWorld;
 let argv: string[];
 
 beforeEach(async () => {
+  forgetScenesFlag();
   world = await openOutsideWorld();
   argv = process.argv;
 });
@@ -60,7 +62,9 @@ describe('sherlo suggest', () => {
     world.project(app);
     const unversioned = await printedPlan();
     expect(names(unversioned)[0]).toBe('Settings');
-    expect(unversioned.shallow).toBe(false);
+    expect(unversioned).toMatchObject({ shallow: false, historyRead: false });
+    const noHistory = 'Could not read git history, so the order ignores it.';
+    expect((await world.run(() => suggest({}))).output.split(noHistory)).toHaveLength(2);
 
     const root = world.project(app, { git: true });
     const profile = path.join(root, 'app/Profile.tsx');
@@ -79,8 +83,9 @@ describe('sherlo suggest', () => {
     const run = await world.run(() => suggest({}));
 
     expect(run.output).toMatch(/\n 1 scene +Profile +.*reverted twice/);
-    expect(run.output).toContain('Skipped 1 wrapper. 1 already tested.');
+    expect(run.output).toContain('Left out: 1 wrapper, 1 part already shown.');
     expect(run.output).not.toContain('shallow');
+    expect(run.output).not.toContain(noHistory);
 
     const clone = path.join(path.dirname(root), 'shallow-clone');
     execFileSync('git', ['clone', '--quiet', '--depth', '1', pathToFileURL(root).href, clone], {
@@ -197,9 +202,10 @@ export function useLikeProfileMutation() {}
 
     const top = await suggested(true);
 
+    expect(top).toContain('Test next');
     expect(top.match(/^ *\d+ scene /gm)).toHaveLength(9);
     expect(top).toMatch(/\n10 story +Button /);
-    expect(top).toContain('More: npx sherlo suggest --all');
+    expect(top).toContain('And 2 more: npx sherlo suggest --all');
 
     const all = JSON.parse(await suggested(true, '--all', '--json'));
     expect(all.items).toHaveLength(12);
@@ -214,5 +220,293 @@ export function useLikeProfileMutation() {}
 
     expect(off.match(/^ *\d+ story /gm)).toHaveLength(12);
     expect(off).not.toMatch(/scene/i);
+    expect(await suggested(false, '--facts', 'src/screens/Feed.tsx')).not.toMatch(/scene/i);
+  });
+
+  const scenesFile = (scenes: string, top = '') =>
+    `import { scenes } from '@sherlo/scenes';\n${top}\nexport default scenes({ scenes: {\n${scenes}\n} });\n`;
+  const order: ProjectFiles = {
+    'package.json': { workspaces: ['packages/*'], dependencies: { '@shop/ui': '*' } },
+    'packages/ui/package.json': JSON.stringify({ name: '@shop/ui', main: 'src/index.ts' }),
+    'packages/ui/src/index.ts': "export { ConfirmSheet } from './ConfirmSheet';\n",
+    'packages/ui/src/ConfirmSheet.tsx': `import React from 'react';
+export const ConfirmSheet = ({ size }) => <Modal>{size === 'big' ? <p /> : <i />}</Modal>;
+`,
+    'app/order/[id].tsx': `import React, { useState } from 'react';
+import { Alert } from 'react-native';
+import { ConfirmSheet } from '@shop/ui';
+type Status = 'paid' | 'refunded';
+export default function Order({ status }: { status: Status }) {
+  const [tab, setTab] = useState('items');
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
+  return (
+    <View>
+      <Button title="History" onPress={() => setTab('history')} />
+      <Button title="Print" />
+      <Button title="Cancel" onPress={() => Alert.alert('Cancel this order?')} />
+      <HelpDialog isOpen={isHelpOpen} onClose={() => setIsHelpOpen(true)} />
+      <ConfirmSheet size="big" />
+      {status === 'refunded' && <Text>Refunded</Text>}
+</View>
+  );
+}
+`,
+  };
+
+  it('the facts of a screen name what can change how it looks, also from a workspace package', async () => {
+    const root = world.project(order);
+    const ask = async (options: object) =>
+      (await world.run(() => suggest({ facts: 'app/order/[id].tsx', ...options }))).output;
+    const facts = JSON.parse(await ask({ json: true }));
+
+    expect(facts.linkParams).toEqual(['id']);
+    // The `Modal` the sheet draws itself in opens with the sheet.
+    expect(facts.opens.map(({ name, line }: any) => [name, line])).toEqual([
+      ['Alert.alert', 12],
+      ['HelpDialog', 13],
+      ['ConfirmSheet', 14],
+    ]);
+    expect(facts.switches).toEqual([
+      expect.objectContaining({ name: 'tab', default: "'items'", others: ["'history'"] }),
+      expect.objectContaining({ name: 'isHelpOpen', default: 'false', others: ['true'] }),
+    ]);
+    expect(facts.values).toEqual([
+      expect.objectContaining({ name: 'status', values: ['refunded'], line: 15 }),
+      expect.objectContaining({
+        name: 'size',
+        values: ['big'],
+        file: 'packages/ui/src/ConfirmSheet.tsx',
+      }),
+    ]);
+    expect(facts.controls.filter((control: any) => control.hasNoHandler)).toEqual([
+      expect.objectContaining({ name: 'Button', label: 'Print', line: 11 }),
+    ]);
+
+    const many = Array.from({ length: 8 }, (_, at) => `<Dialog isOpen={props.on${at}} />`);
+    fs.writeFileSync(
+      path.join(root, 'app/order/[id].tsx'),
+      `export default function Order(props) {\n  return <View>${many.join('\n')}</View>;\n}\n`
+    );
+
+    const cut = await ask({});
+    expect(cut).toContain('and 2 more: npx sherlo suggest --facts app/order/[id].tsx --all');
+    expect(cut).not.toContain('props.on7');
+    const all = await ask({ all: true });
+    expect(all).toContain('props.on7');
+    expect(all).not.toContain(' more: ');
+  });
+
+  it('a screen with scenes stays listed with what they leave out', async () => {
+    world.project({
+      ...order,
+      '.sherlo/scenes/data/order.ts':
+        "export const order = { id: 'a', note: null, status: 'paid', refunds: [], lines: [], sentAt: null };\n" +
+        "order.lines.push({ id: 'b' });\norder.sentAt = '2026-01-01';\n",
+      'storybook-static/app/Built.tsx': component('Built'),
+      '.sherlo/scenes/Order.scenes.ts': scenesFile(
+        // `refunded` is written, but not as a status.
+        "  Paid: { open: '/order/7', given: [order, { label: 'refunded' }] },\n  Lost: { open: '/nowhere' },",
+        "import { order } from './data/order';"
+      ),
+      '.sherlo/scenes/coverage.md': [
+        '| Look | Scene |',
+        '| --- | --- |',
+        '| paid | `order--paid` |',
+        '| gone | `order--gone` |',
+        '| refunded |  |',
+        '| sent | no--good reason |',
+      ].join('\n'),
+    });
+    const plan = await printedPlan();
+
+    expect(plan.items[0]).toMatchObject({ name: 'order/[id]', scenes: 1, valuesNeverGiven: 1 });
+    expect(plan.items[0].reason).toMatch(
+      /^has 1 scene, \d things may open \(\d in no scene by name\), 1 value never given by field name$/
+    );
+    expect(plan.items.map(({ file }: any) => file).join()).not.toContain('storybook-static');
+    expect(plan.emptyFields.map(({ field }: any) => field)).toEqual(['note', 'refunds']);
+    expect(plan.scenesOfNoScreen).toEqual(['order--lost']);
+    expect(plan.listProblems).toEqual([
+      { line: 4, what: 'there is no scene order--gone' },
+      { line: 5, what: 'the last column is empty: refunded' },
+      { what: 'order--lost is not in the list (.sherlo/scenes/Order.scenes.ts)' },
+    ]);
+
+    const facts = await world.run(() => suggest({ facts: 'app/order/[id].tsx' }));
+    expect(facts.output).toMatch(/^scenes +order--paid$/m);
+    expect(facts.output).toContain('status: refunded; never given by field name: refunded');
+    expect(facts.output).toContain('none of its scenes has `play`');
+  });
+
+  it('what switches, opens and comes from a store is listed as the code writes it', async () => {
+    world.project({
+      'src/parts/RemoveDialog.tsx': `import React from 'react';
+export const RemoveDialog = ({ isOpen }) => <Modal visible={Boolean(isOpen)}><p /></Modal>;
+`,
+      'src/screens/Setup.tsx': `import React, { useState } from 'react';
+import { RemoveDialog } from '../parts/RemoveDialog';
+type SetupTab = 'agent' | 'manual';
+export default function Setup({ initial }) {
+  const [tab, setTab] = useState<SetupTab>('agent');
+  const [step, setStep] = useState(initial);
+  const items = useSelector((state) => state.cart.items);
+  const change = (next) => { setTab(next); setStep(next); };
+  return (
+    <View onPress={change}>
+      <Tooltip title="Help" />
+      <RemoveDialog isOpen={tab === 'manual'} />
+      <RemoveDialog isOpen={tab === 'manual'} />
+      {items.length > 0 && <Row />}
+    </View>
+  );
+}
+function Row() {
+  const [tab, setTab] = useState(0);
+  return <Text onPress={() => setTab(2)}>{tab}</Text>;
+}
+`,
+    });
+    const { output } = await world.run(() => suggest({ facts: 'src/screens/Setup.tsx' }));
+
+    expect(output).toMatch(/^opens +2 that may open$/m);
+    expect(output).toContain("  tab: 'agent' | 'manual'  src/screens/Setup.tsx:5");
+    expect(output).toContain('  tab: 0 | 2  src/screens/Setup.tsx:19');
+    expect(output).toContain('  step: initial | set to a value not written here  ');
+    expect(output).toMatch(/^store +1, by name, check them\n {2}useSelector: cart\.items {2}/m);
+  });
+
+  it('a value a scene gives through an enum is given, and an unknown one is never called missing', async () => {
+    const neverGivenWith = async (item: string) => {
+      world.project({
+        'src/kinds.ts': `export enum Kind { New, Sold }
+export enum Stage { Open = 'open', Closed = 'closed' }
+`,
+        'app/Item.tsx': `import React from 'react';
+import { Kind, Stage } from '../src/kinds';
+export default function Item({ item }) {
+  return <div>{item.kind === Kind.Sold && <p />}{item.stage === Stage.Closed && <i />}</div>;
+}
+`,
+        '.sherlo/scenes/Item.scenes.ts': scenesFile(
+          `  One: { open: '/Item', given: [${item}] },`,
+          "import { Kind, Stage } from '../../src/kinds';"
+        ),
+      });
+      const run = await world.run(() => suggest({ facts: 'app/Item.tsx', json: true }));
+      return JSON.parse(run.output).values.map(({ neverGiven }: any) => neverGiven);
+    };
+
+    expect(await neverGivenWith('{ kind: Kind.New, stage: Stage.Closed }')).toEqual([
+      ['Kind.Sold'],
+      [],
+    ]);
+    expect(await neverGivenWith("{ kind: 1, stage: 'open' }")).toEqual([[], ['Stage.Closed']]);
+    expect(await neverGivenWith('{ kind: pick(), stage: Stage.Open }')).toEqual([
+      [],
+      ['Stage.Closed'],
+    ]);
+  });
+
+  it('an app beside its packages reads what it imports from them, not their scenes', async () => {
+    const root = world.project({
+      'package.json': { workspaces: ['apps/*', 'packages/*'] },
+      'apps/shop/package.json': JSON.stringify({ name: 'shop', dependencies: { '@shop/ui': '*' } }),
+      'apps/shop/app/order/[id].tsx': order['app/order/[id].tsx'],
+      'packages/ui/package.json': order['packages/ui/package.json'],
+      'packages/ui/src/index.ts': order['packages/ui/src/index.ts'],
+      'packages/ui/src/ConfirmSheet.tsx': order['packages/ui/src/ConfirmSheet.tsx'],
+      'packages/ui/src/NotUsed.tsx': part('NotUsed'),
+      'packages/ui/.sherlo/scenes/Ui.scenes.ts': scenesFile("  Alone: { open: '/ui' },"),
+    });
+    process.chdir(path.join(root, 'apps/shop'));
+    const plan = await printedPlan();
+
+    const files = plan.items.map((item: any) => item.file);
+    expect(files).toContain('app/order/[id].tsx');
+    expect(files.join()).not.toContain('NotUsed');
+    expect(plan.scenesOfNoScreen).toEqual([]);
+    const facts = await world.run(() => suggest({ facts: 'app/order/[id].tsx' }));
+    expect(facts.output).toContain('../../packages/ui/src/ConfirmSheet.tsx:2');
+  });
+
+  it('what `_app` draws around every page is shown by the scene of any page', async () => {
+    const itemsWith = async (open: string) => {
+      forgetScenesFlag();
+      world.project({
+        'sherlo.config.json': { projectId: 'k3j9x2ab/1' },
+        'package.json': { dependencies: { '@sherlo/web': '*', next: '*' } },
+        'src/parts/Sidebar.tsx': part('Sidebar'),
+        'src/pages/_app.tsx': component('App', 1, ['Sidebar']),
+        'src/pages/index.tsx': component('Home'),
+        '.sherlo/scenes/Home.scenes.ts': scenesFile(`  Full: { open: '${open}' },`),
+      });
+      world.savedLogins({ [world.service.url]: { token: 'token', email: 'team@sherlo.io' } });
+      world.service.answer('listTeams', [
+        { id: 'k3j9x2ab', featureFlags: { scenes: true, webApps: true } },
+      ]);
+      process.argv = ['node', 'sherlo', 'suggest', '--json'];
+      const { items } = JSON.parse((await world.run(() => start())).output);
+      return items.map(({ file }: any) => file);
+    };
+
+    expect(await itemsWith('/nowhere')).toContain('src/parts/Sidebar.tsx');
+    expect(await itemsWith('/')).not.toContain('src/parts/Sidebar.tsx');
+  });
+
+  it('web routes are screens only for a team with web apps', async () => {
+    const page = (name: string) => component(name);
+    const rows: [string, ProjectFiles, string[]][] = [
+      [
+        'Next pages',
+        {
+          'src/pages/_app.tsx': page('App'),
+          'src/pages/index.tsx': page('Home'),
+          'src/pages/build/[id].tsx': page('Build'),
+        },
+        ['/build/[id]', '/'],
+      ],
+      [
+        'Next app folder',
+        {
+          'app/layout.tsx': page('Layout'),
+          'app/(shop)/cart/page.tsx': page('Cart'),
+        },
+        ['/cart'],
+      ],
+      [
+        'React Router',
+        {
+          'src/Cart.tsx': page('Cart'),
+          'src/main.tsx': `import { Route, Routes } from 'react-router-dom';
+import Cart from './Cart';
+export const Main = () => <Routes><Route path="/cart" element={<Cart />} /></Routes>;
+`,
+        },
+        ['/cart'],
+      ],
+    ];
+    for (const [name, files, routes] of rows) {
+      world.project({
+        'sherlo.config.json': { projectId: 'k3j9x2ab/1' },
+        'package.json': {
+          dependencies: {
+            '@sherlo/web': '*',
+            [name === 'React Router' ? 'react-router-dom' : 'next']: '*',
+          },
+        },
+        ...files,
+      });
+      world.savedLogins({ [world.service.url]: { token: 'token', email: 'team@sherlo.io' } });
+      const namesWith = async (webApps: boolean) => {
+        forgetScenesFlag();
+        world.service.answer('listTeams', [{ id: 'k3j9x2ab', featureFlags: { webApps } }]);
+        process.argv = ['node', 'sherlo', 'suggest', '--json'];
+        const { items } = JSON.parse((await world.run(() => start())).output);
+        return items.filter(({ name }: any) => name !== 'Main').map(({ name }: any) => name);
+      };
+
+      expect((await namesWith(true)).sort(), name).toEqual([...routes].sort());
+      expect(await namesWith(false), name).not.toEqual(expect.arrayContaining(routes));
+    }
   });
 });

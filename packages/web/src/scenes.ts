@@ -1,7 +1,7 @@
 // What a `<Screen>.scenes.ts` file of a web app imports, and what it default-exports.
 import type { Declaration } from '../mocking-engine/core.js';
 import type { WebStorage } from '../mocking-engine/web.js';
-import { partsOf } from './builtIn/scenes/index.js';
+import { isPascalCase, NOT_PASCAL_CASE, partsOf } from './builtIn/scenes/index.js';
 import type { Given, PlayStep, Ready } from './builtIn/scenes/index.js';
 import type { Reader } from './terminalPage.js';
 
@@ -60,7 +60,6 @@ export interface Scene {
   disableScrollCapture?: boolean;
 }
 
-const SCENE_NAME = /^[A-Z][A-Za-z0-9]*$/;
 /** The kinds of a given part that a web page can start from. */
 const PART_KINDS = ['request', 'socket', 'clock', 'random', 'storage', 'server'];
 
@@ -68,7 +67,7 @@ export const isServer = (part: GivenPart): part is ServerPart => part.kind === '
 
 /** What only a web scene can get wrong, as it reads after the scene's name; nothing when it is right. */
 export function wrongOnWeb(name: string, scene: Scene): string | undefined {
-  if (!SCENE_NAME.test(name)) return 'has a name that is not PascalCase, as "OutOfDate" is';
+  if (!isPascalCase(name)) return NOT_PASCAL_CASE;
   const { open = '/', given: parts } = scene;
   const problem = typeof open === 'string' ? pathProblem(open) : undefined;
   if (problem) return `opens "${open}": ${problem}`;

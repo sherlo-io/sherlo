@@ -2,6 +2,7 @@
  * The types of ./sceneFiles.js, the reader of a project's scene files. The shapes of a scene's
  * phone settings are the SDK's own (src/sceneDeviceTypes/index.ts), never declared again here.
  */
+import type { GivenMark } from '../src/builtIn/scenes';
 import type {
   SceneDevice,
   SceneMember,
@@ -18,8 +19,8 @@ export type ProjectScene = {
   name: string;
   file: string;
   device: ScenePhone;
-  /** Which entries of its `given` list a file other than the scene file built (SharedMark). */
-  shared: boolean | unknown[];
+  /** Which entries of its `given` list a file other than the scene file built. */
+  shared: GivenMark;
   /** The files besides its own that its `given` list was worked out from. */
   reads: string[];
 };

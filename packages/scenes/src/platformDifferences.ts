@@ -11,9 +11,10 @@ export const LONG_PRESS_MS: Record<Platform, number> = { mobile: 800, web: 600 }
 
 const differences = {
   'no ready': {
-    mobile: 'a scene that names nothing to wait for is drawn once its screen holds still',
+    mobile:
+      'a scene that names nothing to wait for is refused in .sherlo/scenes, and in a file elsewhere drawn once its screen holds still',
     web: 'a scene that names nothing to wait for is refused',
-    why: 'a phone checks that its pixels hold still before every picture; a page is drawn at once',
+    why: 'phone apps had scene files elsewhere before .sherlo/scenes, and a phone checks that its pixels hold still before every picture',
   },
   'hold time': {
     mobile: `a long press holds ${LONG_PRESS_MS.mobile} ms`,

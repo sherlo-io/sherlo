@@ -22,7 +22,19 @@ export function partialReadLine(field: string): string {
 export const PARTIAL_READ_LINE =
   /^A scene read "(.+)" of a partial object, and the scene does not name it\./;
 
+/**
+ * What the app logs for a mock the scene's picture was to differ by, when JavaScript saw no use of it
+ * and native code, which does not say what it answered, may have used it. `scene` is "Screen/Scene".
+ */
+export function maybeUnusedLine(scene: string, mock: string): string {
+  return `Scene "${scene}": ${mock} may not have been used. The app's JavaScript never asked for it, and Sherlo cannot see whether native code did, such as an image loader. Check in the picture that it took effect.`;
+}
+
+const MAYBE_UNUSED_LINE = /^Scene ".+": .+ may not have been used\. The app's JavaScript never /;
+
 /** Whether a logged message is one of these lines and not an error of the app's own. */
 export function isDiagnosticLine(message: string): boolean {
-  return UNUSED_FAKE_LINE.test(message) || PARTIAL_READ_LINE.test(message);
+  return [UNUSED_FAKE_LINE, PARTIAL_READ_LINE, MAYBE_UNUSED_LINE].some((line) =>
+    line.test(message)
+  );
 }

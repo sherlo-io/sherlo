@@ -9,6 +9,9 @@
  * Fix commits count only when at least FIX_SHARE of the repo's commit subjects are `fix:` ones:
  * a repo that does not write them that way would be ranked on a handful of lucky matches. A
  * shallow clone is read as far as it goes, and says its history may be cut.
+ *
+ * A clone made without file contents (`--filter=blob:none`) would download them one commit at a time
+ * to count lines. Git is told to use no remote, so it says at once that it cannot.
  */
 import { workstation } from '../../seams';
 import type { FileHistory } from './suggestItems';
@@ -19,9 +22,10 @@ const FIX_SHARE = 0.05;
 const FIX_SUBJECT = /^fix(\([^)]*\))?!?:/i;
 const REVERT_SUBJECT = /^Revert "/;
 
+/** `history` is undefined when git cannot read it, which is not a file with no commits. */
 export async function gitHistory(
   projectRoot: string
-): Promise<{ history: Map<string, FileHistory>; shallow: boolean }> {
+): Promise<{ history: Map<string, FileHistory> | undefined; shallow: boolean }> {
   const history = new Map<string, FileHistory>();
   let output: string;
   let shallow: boolean;
@@ -34,18 +38,17 @@ export async function gitHistory(
         })
       ).trim() === 'true';
   } catch {
-    return { history, shallow: false };
+    return { history: undefined, shallow: false };
   }
   try {
     output = await workstation().readGit({
       command:
-        'git log --since="12 months ago" --no-merges --no-renames --numstat --relative ' +
-        '--format="@@%ct%x09%s" -- .',
+        'git -c protocol.allow=never log --since="12 months ago" --no-merges --no-renames ' +
+        '--numstat --relative --format="@@%ct%x09%s" -- .',
       projectRoot,
     });
   } catch {
-    // Not a git folder, or no commits: the plan ranks on the code alone.
-    return { history, shallow };
+    return { history: undefined, shallow };
   }
 
   type Commit = {

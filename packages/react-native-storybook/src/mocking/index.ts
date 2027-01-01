@@ -19,6 +19,7 @@ export {
   stillRealModulesOfStory,
   unansweredRequests,
 } from './engine';
+export type { SceneDifferences } from './engine';
 export { declarationsOf, mergeStoryMocks } from './mergeMocks';
 export { storyMockLevelsOf } from './storyMocksOf';
 export { isDiagnosticLine } from './unusedFakeLine';
