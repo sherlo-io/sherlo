@@ -1,4 +1,5 @@
 <!-- scenes web -->
+
 # Start the scenes folder in a new project
 
 1. Write `data/api.ts` from one request the app's own client sends, then `app.mocks.ts`.
@@ -8,6 +9,7 @@
 5. Commit `.sherlo/scenes/` and `.sherlo/.gitignore`. Sherlo makes that file itself when a command runs, such as the capture in step 4; it keeps captures and other run output out of git. A `.sherlo` line in the project's own `.gitignore` hides the scenes, because git does not look inside an ignored folder: remove it.
 
 ## The typecheck
+
 <!-- /scenes web -->
 <!-- scenes -->
 
