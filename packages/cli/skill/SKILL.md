@@ -103,16 +103,16 @@ Where does a mock go? Take the first line that fits:
 
 - It says who is using the app, or whether they are signed in: `signedIn()` and `signedOutUser()` in `app.mocks.ts`.
 - Every screen asks for it: `appMocks` in `app.mocks.ts`.
-- Anything else is a kind of data: `data/<thing>.mocks.ts`. When a scene overrides what the screen normally shows, list the normal data in `<Screen>.mocks.ts`, also when it is one entry; when no scene does, it may stay in the scene's `given`. Data of one screen never goes in `appMocks`.
+- Anything else is a kind of data: `data/<thing>.mocks.ts`. When a scene overrides what the screen normally shows, list the normal data in `<Screen>.mocks.ts`, also when it is one entry. When no scene does, one such entry may stay in the scene's `given`; two or more go in `<Screen>.mocks.ts`. Data of one screen never goes in `appMocks`.
 
 Entries merge like this: the last request mock that matches answers, plain objects merge by key, and a function, a list or a single value is replaced whole. So mock the saved session and the requests, not a hook that returns the user and the data together: a later mock of that hook would drop the user.
 
 - **Names.** Screens and scenes are PascalCase, and the folder is named like its file. A scene belongs to the screen in the picture, not to the one it started on. The scene id is the file name, a double dash and the scene name, in lowercase, with dashes only in the scene name: `MenuOpen` in `SignIn.scenes.ts` is `signin--menu-open`. The approved pictures belong to the id, so a new name loses them.
-- **Data files** export a record maker `message(changes)`, `withMessages(list)`, `messagesFailed()` and `messagesLoading()`. A mock function takes data and returns mocks: no branches, no loops, no on/off parameter, so its call in `given` says all it does. A ternary that picks a value is fine; one that chooses between mocks is not. Every request mock names its `url`, also when it has an `operationName`.
+- **Data files** export a record maker `message(changes)`, `withMessages(list)`, `messagesFailed()` and `messagesLoading()`. A mock function takes data and returns mocks: no branches, no loops, no on/off parameter, so its call in `given` says all it does. A ternary that picks a value is fine; one that chooses between mocks is not. An exported function that makes no mocks, such as a record maker, has no branches or loops either: build a list with `map` or `Array.from`. Every request mock names its `url`, also when it has an `operationName`.
 - **Imports** go one way: `data/api.ts`, `data/`, `app.mocks.ts`, `app.steps.ts`, `<Screen>.mocks.ts`, scenes. Each may import the ones before it. Never import another screen's folder or a scenes file, and add no `index.ts`. Import the app's code by relative path.
 - **A scenes file** holds imports, small constants and every scene written out, so a reader sees a whole scene in one place. No mock is made there, a constant never holds a mock entry, nothing is spread, and no helper builds a scene. It may be a `.tsx` file.
 - **`ready`** names something this state draws: the first message, the empty text, the error text. Use the test id of that part when it has one, and its text only when it has none. It also waits for running requests by itself. Only a loading scene turns that off: give it `messagesLoading()` and `ready: { testID: 'inbox-loading', requestsIdle: false }`. Write a comment beside `requestsIdle: false` that says why this scene does not wait for its requests.
-- **Same picture every time**: no `Date.now()`, no `new Date()` without a date, no `Math.random()`. A `*` address goes only in `appMocks`, first. Never let a request through to a real server.
+- **Same picture every time**: no `Date.now()`, no `new Date()` without a date, no `Math.random()`. A `*` that answers every request goes only in `appMocks`, before its other request mocks. A `*` for a whole host (`https://api.example.test/*`) goes only in `app.mocks.ts`. A `*` after part of a path (`https://api.example.test/users/*`) is fine anywhere. Never let a request through to a real server.
 
 ### A complete sample
 
@@ -317,7 +317,7 @@ Every scene starts on a clean device, so the session a real user has saved is no
 
 1. **Find where the app keeps its session.** Start at the code that chooses between the login screens and the signed-in ones: the root navigator, the root layout, or a guard around the signed-in routes. Find the value it checks (a user, a session, a token, an `isSignedIn` flag) and follow it back to where it comes from. That is usually a token the app saved and reads at launch (secure storage, AsyncStorage, MMKV, the keychain), an auth library's client that restores its own session, or a store the app fills after sign-in. The first of these the app reads as it starts is what the scene fakes.
 2. **Give the logged-in user in `signedIn()`.** Fake the session where the app reads it, as `savedToken` does in the sample, and answer the requests the app makes once it is signed in (the current user, a token refresh) with that same user. Fake the lowest place you found, the saved session rather than the screen's own hooks, so the app's provider, store and navigator run as they do for a real user. When the session lives in a real object the app makes at start, such as a store or an auth client, start that object holding the user with `startState(authStore, { user })` instead. `signedOutUser()` gives the opposite: no saved session, and the same requests refused. When the app makes a login by itself, such as a guest account, mock the function that reads or makes it, and let `signedOutUser()` return none from that same function. A mock catches imports, not calls inside one file: when both sit in one file, mock the file below it.
-3. **Capture the signed-in screen.** Run `npx sherlo capture --scene <id>`. If it says the scene `never got ready` and the app stayed on a login screen (such as `AuthStack › SignIn`), the app did not find the session: the fake is not where the app reads it at launch. Follow the check from step 1 again, one step closer to the start of the app, and capture again. A `ran as real code` line that names the session's module means the fake missed it. When the capture ends with `captured`, the picture shows the screen as the logged-in user, never the login screen.
+3. **Capture the signed-in screen.** Run `npx sherlo capture --scene <id>`. If it says the scene `never got ready` and the app stayed on a login screen (such as `AuthStack › SignIn`), the app did not find the session: the fake is not where the app reads it at launch. Follow the check from step 1 again, one step closer to the start of the app, and capture again. If `stillReal` in the capture's record in `.sherlo/captures` lists the file that holds the session, the fake missed it. When the capture ends with `captured`, the picture shows the screen as the logged-in user, never the login screen.
 
 ## 3b. Write the story
 <!-- /scenes -->
@@ -406,17 +406,17 @@ Decide what to write with references/what-to-test.md. One scene for the first te
 
 Run `npx sherlo capture --scene <id>`. A scene with gaps does not stop at the first: it lets the screen go on and fails with exit 1, listing EVERY gap at once. Fix them all, then capture again.
 
-| What the capture prints                     | What to do                                                                                                                           |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `had no mock` with `mockRequest(...)` lines | Add each one where "The scenes folder" puts it, and fill in the body from what the screen reads                                      |
-| `ran as real code` with module paths        | A data module ran for real. Mock the ones that call a server, a database or the phone                                                |
-| `The ready view showed after step N of M`   | The `ready` view is there before the last step. Name a view the data draws                                                           |
-| `never got ready`                           | Look at the screen it says the app stayed on: a missing login (see "A screen behind a login"), a missing mock or a wrong `play` step |
-| `its play could not go on`                  | The `tap` text or test id is wrong. Use one the capture printed                                                                      |
-| `never booted`                              | Read the error. A provider or a native module is missing: add it to `appMocks`                                                       |
-| `No picture saved`                          | The scene was not captured. Fix the line above it first                                                                              |
+| What the capture prints                                           | What to do                                                                                                                                                                   |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `had no mock` with methods and addresses                          | Mock each one where "The scenes folder" puts it, with the body the screen reads. The same capture with `--discover` prints `mockRequest(...)` lines to paste                 |
+| `ran as real code` with a count                                   | Open the capture's record in `.sherlo/captures`: `stillReal` lists the modules. Mock the ones that call a server, a database or the phone                                    |
+| `The ready view showed after step N of M` (only with `--discover`) | The `ready` view is there before the last step. Name a view the data draws                                                                                                   |
+| `never got ready`                                                 | Look at the screen it says the app stayed on: a missing login (see "A screen behind a login"), a missing mock or a wrong `play` step                                         |
+| `its play could not go on`                                        | The `tap` text or test id is wrong. Use one the capture printed                                                                                                              |
+| `never booted`                                                    | Read the error. A provider or a native module is missing: add it to `appMocks`                                                                                               |
+| `No picture saved`                                                | The scene was not captured. Fix the line above it first                                                                                                                      |
 
-When the capture ends with a tick and `captured`, there are no gaps. A native call that draws nothing, such as vibration, needs no mock unless the capture reports an error from it. Then run `npx sherlo capture --story <id>` for the story. Fix what it prints the same way, in the story's `parameters.sherlo.mocks`, and capture again until it ends with `captured`.
+When the capture ends with a tick and `captured`, and lists nothing that `had no mock`, there are no gaps. Then run `npx sherlo capture --scene <id> --discover` once, which takes no picture: only it says that `ready` was true too early. A native call that draws nothing, such as vibration, needs no mock unless the capture reports an error from it. Then run `npx sherlo capture --story <id>` for the story. Fix what it prints the same way, in the story's `parameters.sherlo.mocks`, and capture again until it ends with `captured`.
 <!-- /scenes -->
 <!-- stories -->
 
@@ -467,7 +467,7 @@ When the person says they have looked at the review, or asks you to review for t
 
 ## Test every pull request and every night
 
-The workflow `npx sherlo init` writes, `.github/workflows/sherlo.yml`, tests every pull request and every push to the main branch. When the person wants a nightly test too, to catch what changes with no commit, add `schedule:` with `- cron: '0 3 * * *'` under its `on:`. The time is UTC. GitHub runs it on the default branch, which the job's `if` lets through. If that `if` names another branch, add `github.event_name == 'schedule' ||` to it.
+The workflow `npx sherlo init` writes, `.github/workflows/sherlo.yml`, tests every pull request that is not a draft and every push to the main branch. When the person wants a nightly test too, to catch what changes with no commit, add `schedule:` with `- cron: '0 3 * * *'` under its `on:`. The time is UTC. GitHub runs it on the default branch, which the job's `if` lets through. If that `if` names another branch, add `github.event_name == 'schedule' ||` to it.
 
 ## Do not
 

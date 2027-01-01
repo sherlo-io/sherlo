@@ -17,7 +17,13 @@ export type Place = {
   /** The folders under `.sherlo/scenes` the file sits in, as `Project/Build`. */
   folder?: string;
   /** Set when the file is not where the structure has it. */
-  misplaced?: { what: string; fix: string };
+  misplaced?: {
+    what: string;
+    /** Where the file goes, under `.sherlo/scenes`, when its path alone tells. */
+    to?: string;
+    /** `taken` is the file that has the place `to` already, or that another file moves to. */
+    fix: (taken?: string) => string;
+  };
 };
 
 /** A file may import only from a kind of a lower order, and data from data. */
@@ -37,29 +43,38 @@ export function placeOf(file: string): Place {
   const folder = folders.length > 0 ? folders.join('/') : undefined;
   const [, stem, extension] = /^(.*?)\.([^.]+)$/.exec(base) ?? [undefined, base, 'ts'];
 
-  if (/\.test\.[^.]+$/.test(base)) return { kind: 'test', folder };
+  if (/\.(test|spec)\.[^.]+$/.test(base)) return { kind: 'test', folder };
 
   if (SCENE_FILE_ENDINGS.some((ending) => base.endsWith(ending))) {
     const screen = screenOfFile(base);
     if (isScreenPlace(screen, folders)) return { kind: 'scenes', folder, ...repeat(folders, base) };
+    const what =
+      'A scenes file is named for its folder, or for the last few of its folders joined, ' +
+      'and every name is PascalCase.';
     const name = pascalCase(screen);
     // No screen sits in the data folder, so a move leads out of it.
-    const own = folders[0] === 'data' ? folders.slice(1) : folders;
-    const around = own.slice(0, -1);
-    const wanted = [own, around].find((each) => isNamedForFolders(screen, each)) ?? [
-      ...around,
-      name,
-    ];
+    const own = withoutRepeats(
+      (folders[0] === 'data' ? folders.slice(1) : folders).map(pascalCase)
+    );
+    // A file with a name of its own is a part of the folder it sits in.
+    const wanted = withoutRepeats(
+      [own, own.slice(0, -1)].find((each) => isNamedForFolders(name, each)) ?? [...own, name]
+    );
+    if (![...wanted, name].every(isPascalCase)) {
+      const newIds = isPascalCase(name)
+        ? ''
+        : ' This changes its scene ids, so their pictures must be approved again.';
+      const fix = `${renameTo(`scenes.${extension}`)}.${newIds}`;
+      return { kind: 'scenes', folder, misplaced: { what, fix: () => fix } };
+    }
+    const to = `${[...wanted, name].join('/')}.scenes.${extension}`;
     return {
       kind: 'scenes',
       folder,
       misplaced: {
-        what:
-          'A scenes file is named for its folder, or for the last few of its folders joined, ' +
-          'and every name is PascalCase.',
-        fix:
-          `Move it to ${[...withoutRepeats(wanted.map(pascalCase)), name].join('/')}.scenes.${extension}.` +
-          changedIds(base, `${name}.scenes.${extension}`),
+        what,
+        to,
+        fix: (taken) => `${moveTo(to, taken)}.${changedIds(base, taken ?? to)}`,
       },
     };
   }
@@ -70,7 +85,7 @@ export function placeOf(file: string): Place {
       folder,
       misplaced: {
         what: 'An index file hides which file a name comes from.',
-        fix: 'Delete it, and import each name from the file that holds it.',
+        fix: () => 'Delete it, and import each name from the file that holds it.',
       },
     };
   }
@@ -83,13 +98,15 @@ export function placeOf(file: string): Place {
     const isDeep = folders.length > 1;
     if (stem === 'api' && !isDeep) return { kind: 'api', folder };
     const fits = mocksOf !== undefined && !isDeep;
+    const to = `data/${stem === 'api' ? stem : `${mocksOf ?? stem}.mocks`}.${extension}`;
     return {
       kind: 'data',
       folder,
       ...(!fits && {
         misplaced: {
           what: 'The data folder holds api.ts and one <thing>.mocks.ts for each kind of data.',
-          fix: `Move it to data/${mocksOf ?? stem}.mocks.${extension}.`,
+          to,
+          fix: (taken) => `${moveTo(to, taken)}.`,
         },
       }),
     };
@@ -98,15 +115,25 @@ export function placeOf(file: string): Place {
   }
 
   if (mocksOf !== undefined) {
-    const wanted = withoutRepeats((folder === undefined ? [mocksOf] : folders).map(pascalCase));
+    const own = pascalCase(mocksOf);
+    const wanted = withoutRepeats(folder === undefined ? [own] : folders.map(pascalCase));
+    const name = isNamedForFolders(own, wanted) ? own : wanted[wanted.length - 1];
+    const to = [...wanted, name].every(isPascalCase)
+      ? `${[...wanted, name].join('/')}.mocks.${extension}`
+      : undefined;
+    const ofScreen = (taken?: string): string => {
+      if (to !== undefined && taken === undefined) return `, or to ${to} when it fills one screen.`;
+      const change = to === undefined ? renameTo(`mocks.${extension}`) : moveTo(to, taken);
+      return `. When it fills one screen: ${change}.`;
+    };
     return {
       kind: 'screen',
       folder,
       misplaced: {
         what: 'This mocks file is in no place of the structure.',
-        fix:
-          `Move it to data/<thing>.mocks.${extension} when it holds data, or to ` +
-          `${[...wanted, wanted[wanted.length - 1]].join('/')}.mocks.${extension} when it fills one screen.`,
+        to,
+        fix: (taken) =>
+          `Move it to data/<thing>.mocks.${extension} when it holds data${ofScreen(taken)}`,
       },
     };
   }
@@ -115,10 +142,21 @@ export function placeOf(file: string): Place {
     folder,
     misplaced: {
       what: 'This file is in no place of the structure.',
-      fix: 'Move its mocks and data to data/<thing>.mocks.ts and its shared taps to app.steps.ts, then delete it.',
+      fix: () =>
+        'Move its mocks and data to data/<thing>.mocks.ts and its shared taps to app.steps.ts, then delete it.',
     },
   };
 }
+
+const moveTo = (to: string, taken?: string): string =>
+  taken === undefined
+    ? `Move it to ${to}`
+    : `Add what it holds to ${taken}, which another file has or moves to, then delete this file`;
+
+/** For a name no PascalCase one can be made of, as `2fa`. */
+const renameTo = (ending: string): string =>
+  'Give the file and each of its folders a PascalCase name that starts with a letter, ' +
+  `as TwoFactor/TwoFactor.${ending}`;
 
 /** Whether the files of the screen, or of the part of one, called `name` belong in these folders. */
 const isScreenPlace = (name: string, folders: string[]): boolean =>
@@ -143,10 +181,12 @@ function withoutRepeats(folders: string[]): string[] {
 function repeat(folders: string[], base: string): Pick<Place, 'misplaced'> {
   const wanted = withoutRepeats(folders).join('/');
   if (wanted === folders.join('/')) return {};
+  const to = `${wanted}/${base}`;
   return {
     misplaced: {
       what: "A part's folder does not repeat the name of the folder it is in.",
-      fix: `Move it to ${wanted}/${base}.`,
+      to,
+      fix: (taken) => `${moveTo(to, taken)}.`,
     },
   };
 }

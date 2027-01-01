@@ -2,7 +2,7 @@
 import type { SourceFile } from '../sourceFile';
 import { checkAddresses } from './addresses';
 import { checkCode, checkImports, checkMockFunctions } from './moduleRules';
-import { readModules } from './modules';
+import { filesBehind, type Modules, readModules } from './modules';
 import {
   noPersonNotes,
   notIdleNotes,
@@ -12,8 +12,8 @@ import {
   tsconfigNotes,
   unusedExportNotes,
 } from './notes';
-import { placeOf } from './places';
-import { checkScenesFile } from './scenesFileRules';
+import { placeOf, SCENES_FOLDER } from './places';
+import { checkMockCalls, checkScenesFile } from './scenesFileRules';
 import { scenesOfFile } from './scenesOfFile';
 import type { StructureFindings, StructureProblem } from './types';
 
@@ -49,7 +49,7 @@ export function sceneStructure({
   const scenesFiles = placed
     .filter(({ place }) => place.kind === 'scenes')
     .map(({ module }) => ({ module, found: scenesOfFile(module, modules) }));
-  const keepsItsPlace = new Set(
+  const keepsItsPlace = withTheirImports(
     scenesFiles
       .filter(
         ({ found: { scenes, notWrittenOut } }) =>
@@ -57,7 +57,14 @@ export function sceneStructure({
           notWrittenOut.length === 0 &&
           scenes.every(({ shows }) => shows !== 'app')
       )
-      .flatMap(({ module }) => [module.path, ...module.sources.map(({ file }) => file)])
+      .map(({ module }) => module.path),
+    modules
+  );
+
+  // The file at each place, whatever its extension. A misplaced file joins once it is sent there,
+  // so no two are sent to one path.
+  const takenPlaces = new Map(
+    files.map(({ path }) => path.slice(SCENES_FOLDER.length)).map((to) => [placeKey(to), to])
   );
 
   for (const { module, place } of placed) {
@@ -65,13 +72,19 @@ export function sceneStructure({
       problems.push({ file: module.path, line, what, fix });
     const mayStay =
       keepsItsPlace.has(module.path) && (place.kind === 'scenes' || place.kind === 'other');
-    if (place.misplaced && !mayStay) report(1, place.misplaced.what, place.misplaced.fix);
+    if (place.misplaced && !mayStay) {
+      const { what, to, fix } = place.misplaced;
+      const taken = to === undefined ? undefined : takenPlaces.get(placeKey(to));
+      report(1, what, fix(taken));
+      if (to !== undefined && taken === undefined) takenPlaces.set(placeKey(to), to);
+    }
     if (place.kind === 'test') continue;
 
     checkImports(module, place, report);
     checkCode(module, modules, report);
     checkAddresses(module, place.kind, modules, report);
     if (HOLDS_MOCK_FUNCTIONS.includes(place.kind)) checkMockFunctions(module, modules, report);
+    if (place.kind === 'steps') checkMockCalls(module, 'app.steps.ts', report);
     const scenesFile = scenesFiles.find((each) => each.module === module);
     if (scenesFile) checkScenesFile(module, scenesFile.found, { modules, hasAppMocks }, report);
   }
@@ -90,4 +103,18 @@ export function sceneStructure({
       ...tsconfigNotes(tsconfig),
     ],
   };
+}
+
+const placeKey = (to: string): string => to.replace(/\.[^.]+$/, '');
+
+/** The files, with every file they import, and the ones those import. */
+function withTheirImports(paths: string[], modules: Modules): Set<string> {
+  const found = new Set(paths);
+  // A set that grows while it is walked is walked to its new end.
+  for (const path of found) {
+    for (const source of modules.get(path)?.sources ?? []) {
+      for (const file of filesBehind(source, modules)) found.add(file);
+    }
+  }
+  return found;
 }

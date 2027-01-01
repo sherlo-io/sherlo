@@ -229,9 +229,9 @@ function readSceneIds(projectRoot) {
   return Object.keys(scenesOfProject(projectRoot));
 }
 
-// Every scene in the project by its id: its name, its file (symlinks followed) and its phone
-// settings, member included. A scene whose id two scenes declare is refused, naming both files;
-// an unreadable file declares none.
+// Every scene in the project by its id: its name, its file (`file` with symlinks followed, `foundAt`
+// as the project has it) and its phone settings, member included. A scene whose id two scenes
+// declare is refused, naming both files; an unreadable file declares none.
 function scenesOfProject(projectRoot) {
   var scenes = {};
   var realRoot = fs.realpathSync(projectRoot);
@@ -257,6 +257,7 @@ function scenesOfProject(projectRoot) {
         title: scene.title,
         name: scene.name,
         file: realFile,
+        foundAt: file,
         device: givens[scene.key].device,
         shared: givens[scene.key].shared,
         reads: givens[scene.key].files,
@@ -281,15 +282,17 @@ function scenesOfProject(projectRoot) {
  */
 function writeBundledScenesModule(projectRoot, cacheDir, installWithNoScene) {
   var scenes = scenesOfProject(projectRoot);
-  noteFilesElsewhere(projectRoot);
+  noteFilesElsewhere(scenes, projectRoot);
   if (Object.keys(scenes).length === 0 && !installWithNoScene) return null;
   return writeSceneList(projectRoot, cacheDir, scenes);
 }
 
-// Told once a process: Metro's config may be made several times in one.
+// Told once a process: Metro's config may be made several times in one. Only a file that declares a
+// scene is named: another may only happen to have the name.
 var notedFiles = {};
-function noteFilesElsewhere(projectRoot) {
-  findSceneFiles(projectRoot).forEach(function (file) {
+function noteFilesElsewhere(scenes, projectRoot) {
+  Object.keys(scenes).forEach(function (id) {
+    var file = scenes[id].foundAt;
     if (isInScenesFolder(file) || notedFiles[file]) return;
     notedFiles[file] = true;
     var screen = sharedScenes.screenOfFile(file);

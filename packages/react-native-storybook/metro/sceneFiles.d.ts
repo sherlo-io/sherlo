@@ -17,7 +17,10 @@ export type ProjectScene = {
   key: string;
   title: string;
   name: string;
+  /** With symlinks followed. */
   file: string;
+  /** The same file, as the project has it. */
+  foundAt?: string;
   device: ScenePhone;
   /** Which entries of its `given` list a file other than the scene file built. */
   shared: GivenMark;

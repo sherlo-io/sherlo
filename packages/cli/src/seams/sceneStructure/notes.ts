@@ -4,6 +4,7 @@ import { walkNodes } from '../../helpers';
 import { readTsconfig } from '../componentGaps';
 import {
   bare,
+  filesBehind,
   type Found,
   follow,
   keyOf,
@@ -43,7 +44,8 @@ export function noPersonNotes(module: Module, { scenes }: ScenesOfFile): string[
     const list = given && bare(given);
     if (shows !== 'app' || list?.type !== 'ArrayExpression') return [];
     const layers = list.elements.map((entry) => entry && layerOf(entry, module));
-    return layers.includes(APP) && !layers.includes(PERSON) ? [name] : [];
+    const mayHavePerson = layers.includes(PERSON) || layers.includes('unknown');
+    return layers.includes(APP) && !mayHavePerson ? [name] : [];
   });
   return names.length === 0
     ? []
@@ -151,7 +153,11 @@ function requestOf(call: babel.CallExpression, module: Module): string | undefin
 export function unusedExportNotes(modules: Modules): string[] {
   const used = new Set<string>();
   for (const { sources } of modules.values()) {
-    for (const { file, names } of sources) for (const name of names) used.add(`${file}#${name}`);
+    for (const source of sources) {
+      for (const file of filesBehind(source, modules)) {
+        for (const name of source.names) used.add(`${file}#${name}`);
+      }
+    }
   }
   return [...modules.values()].flatMap((module) => {
     const { kind, misplaced } = placeOf(module.path);
@@ -191,7 +197,8 @@ export function tsconfigNotes(tsconfig: string | undefined): string[] {
   return isNamed
     ? []
     : [
-        'tsconfig.json does not cover the scenes. Add ".sherlo/**/*.ts" to its "include", so their types are checked.',
+        'tsconfig.json does not cover the scenes. Add ".sherlo/**/*.ts" to its "include", and ' +
+          '".sherlo/**/*.tsx" for .tsx scenes, so their types are checked.',
       ];
 }
 

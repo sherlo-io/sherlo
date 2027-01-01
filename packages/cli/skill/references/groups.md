@@ -33,7 +33,7 @@ With no groups: `// Groups: none, small app (agreed 2026-01-15)`. If the comment
 
 ## Names
 
-Names are PascalCase and come from the code, not from labels on the screen. A part's folder is named without its screen: `Inbox/Filters/`, not `Inbox/InboxFilters/`. Sherlo refuses the second, so that one `include` or `exclude` pattern in `sherlo.config.json` matches both the name the reviewer sees and the file's path.
+Names are PascalCase, start with a letter (`TwoFactor`, not `2fa`) and come from the code, not from labels on the screen. A part's folder is named without its screen: `Inbox/Filters/`, not `Inbox/InboxFilters/`. Sherlo refuses the second, so that one `include` or `exclude` pattern in `sherlo.config.json` matches both the name the reviewer sees and the file's path.
 
 A scenes file is named like its folder, or like its last folders joined. Use the joined name for a part, because a scene id holds no folder, and two screens may both have `Filters`:
 

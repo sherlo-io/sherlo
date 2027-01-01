@@ -6,6 +6,8 @@ import { walkNodes } from '../../helpers';
 import {
   bare,
   follow,
+  isOutOfSight,
+  leadsOutOfSight,
   lineOf,
   mocksIn,
   type Module,
@@ -17,15 +19,17 @@ import { placeOf } from './places';
 import type { ScenesOfFile, WrittenScene } from './scenesOfFile';
 import type { Report } from './types';
 
-/** Where each of Sherlo's functions that fake something goes instead of a scenes file. */
+/** Where each of Sherlo's functions that fake something goes instead of scenes and steps. */
 const MOCK_CALLS: Record<string, string> = {
   mockRequest: 'Move it to data/<thing>.mocks.ts as with<Thing>() or <thing>Failed().',
-  mock: 'Move it to app.mocks.ts when the whole app needs it, or to data/<thing>.mocks.ts.',
+  mock:
+    'Put the call in the appMocks list in app.mocks.ts when the whole app needs it, or move it to ' +
+    'data/<thing>.mocks.ts.',
   browserStorage:
     'Move it to signedIn() in app.mocks.ts when it says who is signed in, or to data/<thing>.mocks.ts.',
   startState:
     'Move it to signedIn() in app.mocks.ts when it says who is signed in, or to data/<thing>.mocks.ts.',
-  startServer: 'Move it to app.mocks.ts.',
+  startServer: 'Put the call in the appMocks list in app.mocks.ts.',
 };
 
 const WRITE_IT_OUT = 'Write the scene out here: open, given, play and ready.';
@@ -38,13 +42,7 @@ export function checkScenesFile(
 ): void {
   for (const { line, what } of notWrittenOut) report(line, what, WRITE_IT_OUT);
 
-  walkNodes(module.program, (node) => {
-    if (node.type !== 'CallExpression') return;
-    const name = sherloName(node.callee, module)?.split('.')[0];
-    if (name !== undefined && Object.prototype.hasOwnProperty.call(MOCK_CALLS, name)) {
-      report(lineOf(node), `${name}() is called in a scenes file.`, MOCK_CALLS[name]);
-    }
-  });
+  checkMockCalls(module, 'a scenes file', report);
 
   for (const scene of scenes) {
     const reportScene: Report = (line, what, fix) =>
@@ -59,6 +57,17 @@ export function checkScenesFile(
     }
     checkReady(scene, modules, reportScene);
   }
+}
+
+/** Refuses Sherlo's functions that fake something in a file that holds no mocks. */
+export function checkMockCalls(module: Module, file: string, report: Report): void {
+  walkNodes(module.program, (node) => {
+    if (node.type !== 'CallExpression') return;
+    const name = sherloName(node.callee, module)?.split('.')[0];
+    if (name !== undefined && Object.prototype.hasOwnProperty.call(MOCK_CALLS, name)) {
+      report(lineOf(node), `${name}() is called in ${file}.`, MOCK_CALLS[name]);
+    }
+  });
 }
 
 /** False when the scene is not an object written in place, so its parts cannot be checked. */
@@ -122,6 +131,11 @@ function checkGiven(
     }
     const layer = layerOf(entry, module);
     if (layer === 'reported') continue;
+    if (layer === 'unknown') {
+      // It may be appMocks, so what follows it is not the start of the list.
+      highest = Math.max(highest, APP);
+      continue;
+    }
     if (layer === 'unread') {
       report(
         lineOf(entry),
@@ -184,11 +198,14 @@ function answersTheApp(entry: babel.Node, module: Module, modules: Modules): boo
   return mocks.size === 0 || mocks.has('mockRequest') || mocks.has('mock');
 }
 
-/** The layer an entry of `given` is, told from the file its name comes from. */
+/**
+ * The layer an entry of `given` is, told from the file its name comes from; `unknown` when the
+ * check cannot follow the import.
+ */
 export function layerOf(
   entry: babel.Node,
   module: Module
-): number | undefined | 'reported' | 'unread' {
+): number | undefined | 'reported' | 'unread' | 'unknown' {
   const node = bare(entry);
   if (node.type === 'ObjectExpression') return SETTINGS;
   let head = node.type === 'CallExpression' ? bare(node.callee) : node;
@@ -204,7 +221,8 @@ export function layerOf(
 
   while (head.type === 'MemberExpression') head = bare(head.object);
   const imported = head.type === 'Identifier' ? module.imports.get(head.name) : undefined;
-  if (imported?.file === undefined) return undefined;
+  if (!imported) return undefined;
+  if (imported.file === undefined) return isOutOfSight(imported) ? 'unknown' : undefined;
   const { kind } = placeOf(imported.file);
   if (kind === 'app') return imported.name === 'appMocks' ? APP : PERSON;
   if (kind === 'screen') return SCREEN;
@@ -222,17 +240,24 @@ const NAME_IT =
   'Add ready and name something the screen shows when it is done: a text, label or testID.';
 
 function checkReady({ line, scene, shows }: WrittenScene, modules: Modules, report: Report): void {
-  if (scene.node.type !== 'ObjectExpression') return;
+  if (scene.node.type !== 'ObjectExpression' || shows === 'unknown') return;
   const read = (node: babel.Node) => follow({ node, module: scene.module }, modules).node;
 
   const ready = propertyOf(scene.node, 'ready');
   const play = propertyOf(scene.node, 'play');
-  const steps = play && read(play);
-  const readySteps = (steps?.type === 'ArrayExpression' ? steps.elements : []).flatMap(
-    (step) => (step && propertyOf(read(step), 'ready')) ?? []
+  const playFound = play && follow({ node: play, module: scene.module }, modules);
+  const played = playFound?.node.type === 'ArrayExpression' ? playFound.node.elements : [];
+  const steps = played.flatMap((step) =>
+    step && playFound ? follow({ ...playFound, node: step }, modules) : []
   );
+  const readySteps = steps.flatMap(({ node }) => propertyOf(node, 'ready') ?? []);
   const written = [...(ready ? [ready] : []), ...readySteps].map(read);
-  if (written.length === 0) return report(line, 'has no ready.', NAME_IT);
+  if (written.length === 0) {
+    const mayWait = [...(playFound ? [playFound] : []), ...steps].some((step) =>
+      leadsOutOfSight(step, modules)
+    );
+    return mayWait ? undefined : report(line, 'has no ready.', NAME_IT);
+  }
   if (shows === 'terminal') return;
 
   // A rule that is not an object in sight is left to the run itself.

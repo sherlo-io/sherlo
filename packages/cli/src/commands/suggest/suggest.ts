@@ -77,7 +77,7 @@ function line(rank: number, item: SuggestItem, widths: { name: number; file: num
 async function suggest(passedOptions: SuggestOptions): Promise<void> {
   const root = path.resolve(getCwd());
   const isAll = passedOptions[ALL_OPTION] === true;
-  const { files, tsconfig, dependencies } = await readSuggestFiles(root);
+  const { files, tsconfig, packageFolders, dependencies } = await readSuggestFiles(root);
   const web = (await takesBrowserRoad(root)) ? dependencies : undefined;
   const graph = screenGraph({ files, tsconfig, web });
   const written = scenesOn() ? writtenScenes(files, tsconfig) : undefined;
@@ -100,7 +100,7 @@ async function suggest(passedOptions: SuggestOptions): Promise<void> {
   }
 
   const [{ history, shallow }, variants] = await Promise.all([
-    gitHistory(root),
+    gitHistory(root, packageFolders),
     missingVariants(
       root,
       files.filter((file) => !isOfPackage(file.path))

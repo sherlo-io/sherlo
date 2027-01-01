@@ -28,10 +28,15 @@ export function readSceneStructure(root: string): StructureFindings {
     dot: true,
     ignore: ['**/node_modules/**', '**/*.d.{ts,mts,cts}'],
   });
-  const outside = fg.sync(
-    SCENE_FILE_ENDINGS.map((ending) => `**/*${ending}`),
-    { cwd: root, ignore: NOT_THE_APP }
-  );
+  // A project with no scenes is not searched, nor told of them: a file may only happen to have the
+  // name.
+  const outside =
+    inScenes.length === 0
+      ? []
+      : fg.sync(
+          SCENE_FILE_ENDINGS.map((ending) => `**/*${ending}`),
+          { cwd: root, ignore: NOT_THE_APP, suppressErrors: true }
+        );
   return sceneStructure({
     files: inScenes.sort().map((file) => ({ path: file, text: read(file) })),
     outsideScenesFiles: outside.sort(),

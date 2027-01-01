@@ -45,6 +45,22 @@ async function printedPlan(options: { all?: boolean } = {}) {
   return JSON.parse(run.output);
 }
 
+/** Changes the file and takes the change back, two times over, each in a commit of its own. */
+function changeAndRevertTwice(root: string, file: string): void {
+  const original = fs.readFileSync(path.join(root, file), 'utf8');
+  const commit = (message: string, text: string) => {
+    fs.writeFileSync(path.join(root, file), text);
+    execFileSync('git', ['commit', '--quiet', '--all', '--message', message], {
+      cwd: root,
+      stdio: 'pipe',
+    });
+  };
+  for (const change of ['header', 'footer']) {
+    commit(`add the ${change}`, `${original}// one\n// two\n// three\n`);
+    commit(`Revert "add the ${change}"`, original);
+  }
+}
+
 describe('sherlo suggest', () => {
   it('files that change and get reverted rank first', async () => {
     const app: ProjectFiles = {
@@ -67,19 +83,7 @@ describe('sherlo suggest', () => {
     expect((await world.run(() => suggest({}))).output.split(noHistory)).toHaveLength(2);
 
     const root = world.project(app, { git: true });
-    const profile = path.join(root, 'app/Profile.tsx');
-    const commit = (message: string, text: string) => {
-      fs.writeFileSync(profile, text);
-      execFileSync('git', ['commit', '--quiet', '--all', '--message', message], {
-        cwd: root,
-        stdio: 'pipe',
-      });
-    };
-    const original = component('Profile');
-    for (const change of ['header', 'footer']) {
-      commit(`add the ${change}`, `${original}// one\n// two\n// three\n`);
-      commit(`Revert "add the ${change}"`, original);
-    }
+    changeAndRevertTwice(root, 'app/Profile.tsx');
     const run = await world.run(() => suggest({}));
 
     expect(run.output).toMatch(/\n 1 scene +Profile +.*reverted twice/);
@@ -407,14 +411,53 @@ export default function Item({ item }) {
     ]);
   });
 
+  /** The same screen in an app that sits beside its package. */
+  const monorepo: ProjectFiles = {
+    'package.json': { workspaces: ['apps/*', 'packages/*'] },
+    'apps/shop/package.json': JSON.stringify({ name: 'shop', dependencies: { '@shop/ui': '*' } }),
+    'apps/shop/app/order/[id].tsx': order['app/order/[id].tsx'],
+    'packages/ui/package.json': order['packages/ui/package.json'],
+    'packages/ui/src/index.ts': order['packages/ui/src/index.ts'],
+    'packages/ui/src/ConfirmSheet.tsx': order['packages/ui/src/ConfirmSheet.tsx'],
+  };
+
+  it('a screen counts the history of its package files, when its repository holds them', async () => {
+    const root = world.project(monorepo, { git: true });
+    changeAndRevertTwice(root, 'packages/ui/src/ConfirmSheet.tsx');
+    process.chdir(path.join(root, 'apps/shop'));
+    const plan = await printedPlan();
+
+    const screen = plan.items.find((item: any) => item.file === 'app/order/[id].tsx');
+    expect(screen.reason).toContain('reverted twice');
+
+    // The app is a repository of its own, and its package is outside it.
+    const app = path.join(world.project(monorepo), 'apps/shop');
+    const git = (...args: string[]) => execFileSync('git', args, { cwd: app, stdio: 'pipe' });
+    git('init', '--quiet');
+    git('add', '--all');
+    const author = ['-c', 'user.name=Anna', '-c', 'user.email=anna@example.com'];
+    git(...author, 'commit', '--quiet', '--message', 'first commit');
+    process.chdir(app);
+
+    expect(await printedPlan()).toMatchObject({ historyRead: true });
+  });
+
+  it('an app in a folder named outside ASCII keeps its history', async () => {
+    const app = Object.fromEntries(
+      Object.entries(monorepo).map(([file, text]) => [file.replace('apps/shop', 'apps/店'), text])
+    );
+    const root = world.project(app, { git: true });
+    changeAndRevertTwice(root, 'apps/店/app/order/[id].tsx');
+    process.chdir(path.join(root, 'apps/店'));
+    const plan = await printedPlan();
+
+    const screen = plan.items.find((item: any) => item.file === 'app/order/[id].tsx');
+    expect(screen.reason).toContain('reverted twice');
+  });
+
   it('an app beside its packages reads what it imports from them, not their scenes', async () => {
     const root = world.project({
-      'package.json': { workspaces: ['apps/*', 'packages/*'] },
-      'apps/shop/package.json': JSON.stringify({ name: 'shop', dependencies: { '@shop/ui': '*' } }),
-      'apps/shop/app/order/[id].tsx': order['app/order/[id].tsx'],
-      'packages/ui/package.json': order['packages/ui/package.json'],
-      'packages/ui/src/index.ts': order['packages/ui/src/index.ts'],
-      'packages/ui/src/ConfirmSheet.tsx': order['packages/ui/src/ConfirmSheet.tsx'],
+      ...monorepo,
       'packages/ui/src/NotUsed.tsx': part('NotUsed'),
       'packages/ui/.sherlo/scenes/Ui.scenes.ts': scenesFile("  Alone: { open: '/ui' },"),
     });

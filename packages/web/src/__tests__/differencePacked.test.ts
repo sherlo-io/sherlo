@@ -16,6 +16,8 @@ import * as messages from '${data}';
 import { appMocks, signedIn } from '${data.replace('data/messages.mocks', 'app.mocks')}';
 const failed = messagesFailed();
 const ready = { testID: 'inbox' };
+// Not the scenes of the file, though it has the same key.
+const film = { scenes: [] };
 export default scenes({
   scenes: {
     Filled: { given: [appMocks, signedIn()], ready },

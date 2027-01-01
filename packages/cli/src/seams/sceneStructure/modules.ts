@@ -3,8 +3,9 @@ import { parse } from '@babel/parser';
 import type * as babel from '@babel/types';
 import { bareExpression } from '../../../../scenes/src/differences';
 import { walkNodes } from '../../helpers';
-import { makeResolver } from '../componentGaps';
+import { makeResolver, nameOf } from '../componentGaps';
 import type { SourceFile } from '../sourceFile';
+import { placeOf } from './places';
 
 type Import = {
   source: string;
@@ -57,6 +58,64 @@ const LONGEST_WAY = 10;
 export const lineOf = (node: babel.Node): number => node.loc?.start.line ?? 1;
 
 export const bare = (node: babel.Node): babel.Node => bareExpression(node) as babel.Node;
+
+/**
+ * Whether an import leads where the check cannot follow it: a package, or an alias of a config it
+ * does not read. What comes from there is never a reason to refuse a file.
+ */
+export const isOutOfSight = ({ source, file }: Pick<Import, 'source' | 'file'>): boolean =>
+  file === undefined && !source.startsWith('.') && !source.startsWith('@sherlo/');
+
+/**
+ * Whether an expression, followed as far as it goes, ends at an import that is out of sight, also
+ * one that another file of `.sherlo/scenes` passes on.
+ */
+export function leadsOutOfSight(start: Found, modules: Modules): boolean {
+  let found = follow(start, modules);
+  for (let left = LONGEST_WAY; left > 0; left -= 1) {
+    const { node } = found;
+    if (node.type === 'Identifier') {
+      const end = behindName(node.name, found, modules);
+      return end !== undefined && 'source' in end && isOutOfSight(end);
+    }
+    const inner =
+      node.type === 'CallExpression'
+        ? node.callee
+        : node.type === 'MemberExpression'
+          ? node.object
+          : node.type === 'SpreadElement'
+            ? node.argument
+            : undefined;
+    if (!inner) return false;
+    found = follow({ ...found, node: inner }, modules);
+  }
+  return false;
+}
+
+/**
+ * The files an import may lead to: its own, or, when that is out of sight, each one that has what
+ * it takes. A whole file is told by its name, and a scenes file is nobody's default import.
+ */
+export function filesBehind(source: Source, modules: Modules): string[] {
+  if (source.file !== undefined) return [source.file];
+  if (!isOutOfSight(source)) return [];
+  const fileName = fileNameOf(source.source);
+  return [...modules.values()]
+    .filter(({ path, exported, defaultExport }) =>
+      source.names.some((name) => {
+        if (name === '*') return fileNameOf(path) === fileName;
+        if (name === 'default') {
+          return defaultExport !== undefined && placeOf(path).kind !== 'scenes';
+        }
+        return exported.has(name);
+      })
+    )
+    .map(({ path }) => path);
+}
+
+/** The last part of a path, with no code extension: `message.mocks`. */
+const fileNameOf = (path: string): string =>
+  path.slice(path.lastIndexOf('/') + 1).replace(/\.[cm]?[jt]sx?$/, '');
 
 export const isFunction = (node: babel.Node): node is WrittenFunction =>
   node.type === 'ArrowFunctionExpression' ||
@@ -202,31 +261,35 @@ function moduleOf(
   return module;
 }
 
-const nameOf = (node: babel.Identifier | babel.StringLiteral): string =>
-  node.type === 'Identifier' ? node.name : node.value;
-
 /* ========================================================================== */
 /* What a name stands for                                                     */
 /* ========================================================================== */
 
 /** What a name stands for, in the function around it, in this file or where it is imported from. */
-function named(
+function named(name: string, where: Omit<Found, 'node'>, modules: Modules): Found | undefined {
+  const end = behindName(name, where, modules);
+  return end && 'node' in end ? end : undefined;
+}
+
+/** What a name stands for, or the import it ends at when that leads to no file here. */
+function behindName(
   name: string,
   { module, values }: Omit<Found, 'node'>,
   modules: Modules,
   left = LONGEST_WAY
-): Found | undefined {
+): Found | Import | undefined {
   if (values?.has(name)) return values.get(name);
   const declared = module.declared.get(name);
   if (declared) return { node: declared, module };
   const imported = module.imports.get(name);
-  const from = imported?.file === undefined ? undefined : modules.get(imported.file);
-  if (!imported || !from || left === 0) return undefined;
+  if (!imported || imported.file === undefined) return imported;
+  const from = modules.get(imported.file);
+  if (!from || left === 0) return undefined;
   if (imported.name === 'default') {
     return from.defaultExport && { node: from.defaultExport, module: from };
   }
   const local = from.exported.get(imported.name);
-  return local === undefined ? undefined : named(local, { module: from }, modules, left - 1);
+  return local === undefined ? undefined : behindName(local, { module: from }, modules, left - 1);
 }
 
 /** Where an expression leads in one step: a name, a member or a call of something written here. */

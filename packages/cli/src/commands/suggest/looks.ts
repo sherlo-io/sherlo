@@ -6,6 +6,7 @@
 import type * as babel from '@babel/types';
 import { walkNodes } from '../../helpers';
 import type { ParsedFile } from '../../seams';
+import { lineOf } from '../../seams/sceneStructure/modules';
 import { comparisonsOf, drawingConditions, isConstant, openPropOf } from './conditions';
 
 type Place = {
@@ -75,7 +76,6 @@ export function looksOf(
 ): Looks {
   const sourceOf = (node: babel.Node): string =>
     text.slice(node.start!, node.end!).replace(/\s+/g, ' ').trim();
-  const lineOf = (node: babel.Node): number => node.loc?.start.line ?? 1;
   const props = propNames(ast);
   const isProp = (node: babel.Node): boolean =>
     (node.type === 'Identifier' && props.has(node.name)) ||

@@ -83,10 +83,12 @@ describe('the place of a file', () => {
     const text = `import { scenes } from '@sherlo/web';
       import { appMocks } from '../app.mocks';
       export default scenes({ scenes: { Full: { open: '/', given: [appMocks], ready: { text: 'A' } } } });`;
-    for (const file of ['Chat/Room.scenes.ts', 'room/room.scenes.tsx']) {
-      expect(problems({ [file]: text })).toEqual([
-        expect.stringContaining('Move it to Room/Room.scenes.ts'),
-      ]);
+    for (const [file, place] of [
+      ['Chat/Room.scenes.ts', 'Chat/Room/Room.scenes.ts'],
+      ['Build/BuildFilters.scenes.ts', 'Build/Filters/BuildFilters.scenes.ts'],
+      ['room/room.scenes.tsx', 'Room/Room.scenes.tsx'],
+    ]) {
+      expect(problems({ [file]: text })).toEqual([expect.stringContaining(`Move it to ${place}.`)]);
     }
   });
 
@@ -118,13 +120,46 @@ describe('the place of a file', () => {
 
   it.each([
     ['Build/Comments/Build.scenes.ts', 'Build/Build.scenes.ts'],
-    ['Build/Comments/Filters.scenes.ts', 'Build/Filters/Filters.scenes.ts'],
+    ['Build/Comments/Filters.scenes.ts', 'Build/Comments/Filters/Filters.scenes.ts'],
     ['Build/comments/BuildComments.scenes.ts', 'Build/Comments/BuildComments.scenes.ts'],
     ['data/Build/Build.scenes.ts', 'Build/Build.scenes.ts'],
   ])('sends the nested scenes file %s to %s', (file, place) => {
     expect(problems({ [file]: nestedScenes('../../') })).toEqual([
       expect.stringContaining(`Move it to ${place}.`),
     ]);
+  });
+
+  it('sends no two files to one path, and none to a file that is there', () => {
+    const mocks = 'export const one = 1; export const two = one;';
+    // The problems are listed by path, and the places are given in the order of the files.
+    expect(
+      problems({
+        'room/room.scenes.ts': nestedScenes('../'),
+        'data/Room.scenes.tsx': nestedScenes('../'),
+      })
+    ).toEqual([
+      expect.stringContaining('Add what it holds to Room/Room.scenes.ts, which another file has'),
+      expect.stringContaining('Move it to Room/Room.scenes.ts.'),
+    ]);
+    expect(problems({ 'data/message.ts': mocks })).toEqual([
+      expect.stringContaining('Add what it holds to data/message.mocks.ts'),
+    ]);
+    expect(problems({ 'Inbox/Chat.mocks.ts': mocks })).toEqual([
+      expect.stringContaining('Add what it holds to Inbox/Inbox.mocks.ts'),
+    ]);
+    expect(problems({ 'Build/Comments/Build.mocks.ts': mocks })).toEqual([
+      expect.stringContaining('or to Build/Comments/Comments.mocks.ts when it fills one screen.'),
+    ]);
+  });
+
+  it('asks for a new name when no PascalCase one can be made of the old', () => {
+    const [scenesFile] = problems({ '2fa/2fa.scenes.ts': nestedScenes('../') });
+    expect(scenesFile).toContain('starts with a letter, as TwoFactor/TwoFactor.scenes.ts.');
+    expect(scenesFile).toContain('This changes its scene ids');
+    expect(scenesFile).not.toContain('Move it to');
+    expect(
+      problems({ '2fa/2fa.mocks.ts': 'export const one = 1; export const two = one;' })
+    ).toEqual([expect.stringContaining('as TwoFactor/TwoFactor.mocks.ts.')]);
   });
 
   it("refuses a part's folder that repeats the name of its screen", () => {
@@ -182,6 +217,7 @@ describe('the place of a file', () => {
 
   it('allows tests anywhere and refuses code it cannot read', () => {
     expect(problems({ 'data/message.test.ts': 'Date.now();' })).toEqual([]);
+    expect(problems({ 'Inbox/rows.spec.ts': 'Date.now();' })).toEqual([]);
     expect(problems({ 'app.steps.ts': 'export const = ;' })).toEqual([
       expect.stringContaining('cannot be read as code'),
     ]);
@@ -208,6 +244,21 @@ describe('a scene', () => {
     [`browserStorage({ token: 'a' })`, 'Move it to signedIn() in app.mocks.ts'],
   ])('holds no mock call: %s', (call, says) => {
     expect(given(`appMocks, ${call}`)).toEqual([expect.stringContaining(says)]);
+  });
+
+  it('has its app-wide mocks in appMocks, and none in app.steps.ts', () => {
+    const steps = (call: string) =>
+      problems({
+        'app.steps.ts': `import { mock, mockRequest, startServer } from '@sherlo/web';
+          export const faked = ${call};`,
+      });
+    const inAppMocks = 'Put the call in the appMocks list in app.mocks.ts';
+    expect(steps(`startServer('yarn api')`)).toEqual([expect.stringContaining(inAppMocks)]);
+    expect(steps(`mock('./api', {})`)).toEqual([expect.stringContaining(inAppMocks)]);
+    expect(steps(`mockRequest('/messages', [])`)).toEqual([
+      expect.stringContaining('mockRequest() is called in app.steps.ts. Move it to data/'),
+    ]);
+    expect(steps(`[{ ready: { text: 'Menu' } }]`)).toEqual([]);
   });
 
   it('names what it waits for', () => {
@@ -303,6 +354,54 @@ describe('given', () => {
     expect(through('@messages', '@messages')).toEqual([
       expect.stringContaining('an import the run does not know as data'),
     ]);
+  });
+
+  it('is never refused for an import the check cannot follow', () => {
+    const aliased = {
+      'Inbox/Inbox.scenes.ts': `
+        import { scenes } from '@sherlo/web';
+        import { appMocks, signedIn } from '@scenes/app.mocks';
+        import { openMenu } from '@scenes/app.steps';
+        import { inboxMocks } from './Inbox.mocks';
+        import { messagesFailed } from '@scenes/data/message.mocks';
+        export default scenes({ scenes: {
+          Full: { open: '/', given: [appMocks, signedIn(), inboxMocks, messagesFailed()], ready: { text: 'A' } },
+          Menu: { open: '/', given: [appMocks, inboxMocks], play: [openMenu()] } } });`,
+    };
+    // An alias of a config that tsconfig.json extends.
+    expect(find(aliased, { tsconfig: '{ "extends": "./base.json" }' })).toEqual({
+      problems: [],
+      notes: [],
+    });
+  });
+
+  it('is never refused for a step another file passes on from out of sight', () => {
+    const menu = (steps: string, taken = '{ openMenu }') =>
+      problems({
+        'app.steps.ts': steps,
+        'Inbox/Inbox.scenes.ts': `
+          import { scenes } from '@sherlo/web';
+          import { appMocks } from '../app.mocks';
+          import ${taken} from '../app.steps';
+          export default scenes({ scenes: {
+            Menu: { open: '/', given: [appMocks], play: [openMenu()] } } });`,
+      });
+    expect(menu(`export { openMenu } from '@/testing/steps';`)).toEqual([]);
+    expect(menu(`import { open } from '@/testing/steps'; export { open as openMenu };`)).toEqual(
+      []
+    );
+    const fromAfar = `import { steps, makeStep } from '@/testing/steps';`;
+    expect(menu(`${fromAfar} export const openMenu = steps.openMenu;`)).toEqual([]);
+    expect(menu(`${fromAfar} export const openMenu = makeStep('Menu');`)).toEqual([]);
+    expect(menu(`export { openMenu as default } from '@/testing/steps';`, 'openMenu')).toEqual([]);
+
+    const noReady = [expect.stringContaining('has no ready')];
+    expect(menu(`export const openMenu = () => ({ tap: 'Menu' });`)).toEqual(noReady);
+    expect(
+      menu(`
+        const makeStep = (label: string) => () => ({ tap: label });
+        export const openMenu = makeStep('Menu');`)
+    ).toEqual(noReady);
   });
 
   it('is written out, and is there once the app has mocks', () => {
@@ -558,8 +657,38 @@ describe('scenes with no app', () => {
       }`,
   };
 
-  it('keep their places and their helper', () => {
+  it('keep their places and their helpers', () => {
     expect(problems(COMMANDS)).toEqual([]);
+    expect(
+      problems({
+        ...COMMANDS,
+        'poseScene.ts': `import { READY } from './waiting'; ${COMMANDS['poseScene.ts']}
+          export const ready = READY;`,
+        'waiting.ts': 'export const READY = { requestsIdle: true };',
+      })
+    ).toEqual([]);
+  });
+
+  it('keep them too behind an alias the check cannot follow', () => {
+    const aliased = COMMANDS['team.scenes.ts']?.replace('./poseScene', '@poses');
+    expect(problems({ ...COMMANDS, 'team.scenes.ts': aliased })).toEqual([]);
+  });
+
+  it.each([
+    ['a default import', 'poseScene', 'poseScene', 'export default'],
+    ['a namespace import', '* as poses', 'poses.poseScene', 'export'],
+  ])('keep them behind %s through such an alias', (_, taken, helper, exporting) => {
+    const files: Files = {
+      'team.scenes.ts': `
+        import { scenes } from '@sherlo/web';
+        import ${taken} from '@poses/poseScene';
+        export default scenes({ scenes: { Created: ${helper}('team/create') } });`,
+      'poseScene.ts': COMMANDS['poseScene.ts']?.replace('export', exporting),
+    };
+    expect(problems(files)).toEqual([]);
+    expect(problems({ ...files, 'otherScene.ts': 'export const one = 1;' })).toEqual([
+      expect.stringContaining('no place of the structure'),
+    ]);
   });
 
   it('still have PascalCase names and a ready', () => {
@@ -591,6 +720,24 @@ describe('notes', () => {
       expect.stringContaining('both mock messages'),
       expect.stringContaining('uses noMessages'),
     ]);
+  });
+
+  it('names no mock of a file taken whole through an alias the check cannot follow', () => {
+    const taking = (taken: string, from: string) =>
+      notes({
+        'data/people.mocks.ts': `import { mockQuery } from './api';
+          export const noPeople = () => mockQuery('people', []);
+          const people = () => mockQuery('everyone', []);
+          export default people;`,
+        'app.steps.ts': `import ${taken} from '@scenes/data/${from}'; export const used = people;`,
+      });
+    const named = [expect.stringContaining('uses noPeople')];
+    expect(taking('* as people', 'people.mocks')).toEqual([]);
+    expect(taking('* as people', 'people.mocks.js')).toEqual([]);
+    expect(taking('* as people', 'other-people.mocks')).toEqual(named);
+    expect(taking('people, { noPeople }', 'people.mocks')).toEqual([]);
+    // A default import takes the default export, and no other mock of the file.
+    expect(taking('people', 'people.mocks')).toEqual(named);
   });
 
   it('names two mocks of one GraphQL operation, and not two operations of one address', () => {
@@ -638,7 +785,7 @@ describe('notes', () => {
       expect.stringContaining('src/Chat.scenes.ts'),
     ]);
     expect(more('{ "include": ["src"], } // ours')).toEqual([
-      expect.stringContaining('Add ".sherlo/**/*.ts" to its "include"'),
+      expect.stringContaining('Add ".sherlo/**/*.ts" to its "include", and ".sherlo/**/*.tsx"'),
     ]);
     expect(more('{}')).toHaveLength(1);
     expect(more('{ "include": ["src", ".sherlo"] }')).toEqual([]);
@@ -659,6 +806,13 @@ describe('the project folder', () => {
     );
 
     expect(readSceneStructure(root).problems).toEqual([]);
+  });
+
+  it('with no scenes in it gets no note about a file that only has the name', () => {
+    fs.mkdirSync(path.join(root, 'src/game'), { recursive: true });
+    fs.writeFileSync(path.join(root, 'src/game/Level.scenes.tsx'), 'export const levels = [];\n');
+
+    expect(readSceneStructure(root)).toEqual({ problems: [], notes: [] });
   });
 
   it('is read, and refused with every problem at once', () => {

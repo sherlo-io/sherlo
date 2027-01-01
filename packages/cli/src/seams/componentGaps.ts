@@ -218,7 +218,7 @@ function unwrapExport(statement: babel.Statement): babel.Statement | babel.Decla
   return statement;
 }
 
-function nameOf(node: babel.Identifier | babel.StringLiteral): string {
+export function nameOf(node: babel.Identifier | babel.StringLiteral): string {
   return node.type === 'Identifier' ? node.name : node.value;
 }
 

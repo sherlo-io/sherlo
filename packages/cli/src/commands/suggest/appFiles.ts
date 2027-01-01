@@ -39,8 +39,10 @@ export async function readSuggestFiles(root: string) {
   }
 
   const packages = workspacePackages(root);
+  const packageFolders: string[] = [];
   for (const folder of packages.values()) {
     const prefix = toPosixPath(path.relative(root, folder));
+    packageFolders.push(prefix);
     for (const file of (await readAppFiles(folder)).files) {
       // A package's own scenes show the package, not this app.
       if (file.path.includes(SCENES_FOLDER) || isScenesFile(file.path)) continue;
@@ -54,6 +56,8 @@ export async function readSuggestFiles(root: string) {
       .filter((file) => !BUILT_STORYBOOK.test(file.path))
       .sort((a, b) => (a.path < b.path ? -1 : 1)) as SourceFile[],
     tsconfig: withPackageNames(root, tsconfig, packages),
+    /** The packages' folders, by their paths from the app's. */
+    packageFolders,
     dependencies: Object.keys(declaredDependencies(readProjectJson(root, 'package.json'))),
   };
 }

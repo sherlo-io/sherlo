@@ -3,7 +3,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { bareExpression, differenceNameOf, type GivenMark } from './builtIn/scenes/index.js';
-import { keyOf, type Node, treeOf, walk } from './describeScene.js';
+import { keyOf, type Node, treeOf } from './describeScene.js';
 
 /** The module each imported name comes from, and the value of each constant, of the whole file. */
 function namesOf(tree: Node): { imports: Map<string, string>; constants: Map<string, Node> } {
@@ -21,6 +21,19 @@ function namesOf(tree: Node): { imports: Map<string, string>; constants: Map<str
     }
   }
   return { imports, constants };
+}
+
+/** What the file exports as its default, written `export default x` or `export { x as default }`. */
+function defaultExportOf(tree: Node): Node | undefined {
+  for (const statement of tree.program.body as Node[]) {
+    if (statement.type === 'ExportDefaultDeclaration') return statement.declaration;
+    if (statement.type !== 'ExportNamedDeclaration') continue;
+    const named = (statement.specifiers as Node[]).find(
+      ({ exported }) => exported.name === 'default'
+    );
+    if (named) return named.local;
+  }
+  return undefined;
 }
 
 /** The marks of a scene's `given`, by the name of the scene. A file that cannot be read has none. */
@@ -61,11 +74,9 @@ export async function givenMarksOf(
     });
   };
 
-  let scenes: Node | undefined;
-  walk(tree, (node) => {
-    if (keyOf(node) === 'scenes') scenes ??= valueOf(node.value);
-    return scenes === undefined;
-  });
+  const exported = defaultExportOf(tree);
+  const definition = exported && valueOf(exported).arguments?.[0];
+  const scenes = propertyOf(definition && valueOf(definition), 'scenes');
   return (name, given) => {
     const written = propertyOf(propertyOf(scenes, name), 'given');
     return written ? markOf(written, given) : false;

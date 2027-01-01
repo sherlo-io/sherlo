@@ -269,19 +269,23 @@ it('the strict rules hold in .sherlo/scenes, and a file elsewhere keeps working 
     warn.mockClear();
     sceneFiles.writeBundledScenesModule(elsewhere, cacheFolderOf(elsewhere));
     sceneFiles.writeBundledScenesModule(elsewhere, cacheFolderOf(elsewhere));
-    expect(warn.mock.calls, name).toEqual([
-      [
-        expect.stringMatching(
-          /src\/S\.scenes\.ts works where it is.*\.sherlo\/scenes\/S\/S\.scenes\.ts/
-        ),
-      ],
-    ]);
+    const note = expect.stringMatching(
+      /src\/S\.scenes\.ts works where it is.*\.sherlo\/scenes\/S\/S\.scenes\.ts/
+    );
+    // A file whose scenes cannot be read declares none, so nothing says it works.
+    expect(warn.mock.calls, name).toEqual(ids.length > 0 ? [[note]] : []);
   }
 
-  const inPlace = createProject({ '.sherlo/scenes/S/S.scenes.ts': declare(['Full']) });
-  warn.mockClear();
-  sceneFiles.writeBundledScenesModule(inPlace, cacheFolderOf(inPlace));
-  expect(warn).not.toHaveBeenCalled();
+  const quiet: [string, Record<string, string>][] = [
+    ['a file in its place', { '.sherlo/scenes/S/S.scenes.ts': declare(['Full']) }],
+    ['a file with only the name', { 'src/game/Level.scenes.ts': 'export const levels = [];' }],
+  ];
+  for (const [name, files] of quiet) {
+    const project = createProject(files);
+    warn.mockClear();
+    sceneFiles.writeBundledScenesModule(project, cacheFolderOf(project));
+    expect(warn, name).not.toHaveBeenCalled();
+  }
   warn.mockRestore();
 });
 

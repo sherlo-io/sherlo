@@ -5,6 +5,7 @@ import {
   type Found,
   follow,
   keyOf,
+  leadsOutOfSight,
   lineOf,
   type Module,
   type Modules,
@@ -18,8 +19,11 @@ export type WrittenScene = {
   value: babel.Node;
   /** The scene itself, behind a helper or a constant. */
   scene: Found;
-  /** A scene that opens a command or its own html has no app behind it. */
-  shows: 'app' | 'terminal' | 'html';
+  /**
+   * A scene that opens a command or its own html has no app behind it. What a scene shows is
+   * `unknown` when it is built by an import the check cannot follow.
+   */
+  shows: 'app' | 'terminal' | 'html' | 'unknown';
 };
 
 export type ScenesOfFile = {
@@ -66,13 +70,16 @@ export function scenesOfFile(module: Module, modules: Modules): ScenesOfFile {
 
 function whatItShows(scene: Found, modules: Modules): WrittenScene['shows'] {
   const open = openOf(scene, modules);
+  if (open === 'unknown') return open;
   if (open && propertyOf(open, 'terminal')) return 'terminal';
   return open && propertyOf(open, 'html') ? 'html' : 'app';
 }
 
 /** What the scene opens, also when it comes from an object spread into the scene. */
-function openOf({ node, module }: Found, modules: Modules): babel.Node | undefined {
-  if (node.type !== 'ObjectExpression') return undefined;
+function openOf({ node, module }: Found, modules: Modules): babel.Node | 'unknown' | undefined {
+  if (node.type !== 'ObjectExpression') {
+    return leadsOutOfSight({ node, module }, modules) ? 'unknown' : undefined;
+  }
   const own = propertyOf(node, 'open');
   if (own) return follow({ node: own, module }, modules).node;
   for (const property of node.properties) {
