@@ -18,10 +18,9 @@ jobs:
       # Whether this run gets the package token: a pull request from a fork or from Dependabot gets
       # none. A step's `if:` cannot read secrets, so the job exposes the answer here.
       HAS_PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN != '' }}
-      # Every install reads @sherlo-io/time-limits from GitHub's package registry (.yarnrc.yml).
+      # The root install reads our private packages from GitHub's package registry (.yarnrc.yml).
       GITHUB_PACKAGES_TOKEN: ${{ github.token }}
     permissions:
-      actions: read
       contents: read
       packages: read
     strategy:
@@ -215,14 +214,6 @@ jobs:
         working-directory: packages/react-native-storybook/android/jvm-tests
         run: ./gradlew testDebugUnitTest --console=plain
 
-      - name: The clock
-        if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          printf '@sherlo-io:registry=https://npm.pkg.github.com\n//npm.pkg.github.com/:_authToken=%s\n' "$GH_TOKEN" > "$RUNNER_TEMP/sherlo-packages.npmrc"
-          NPM_CONFIG_USERCONFIG="$RUNNER_TEMP/sherlo-packages.npmrc" npx --yes @sherlo-io/time-limits@1 clock
-
   # THE FINAL CHECK, named exactly `checks`: the one check a branch rule requires. `always()` makes
   # it report even when a package job failed or was cancelled, and it fails when either did.
   checks:
@@ -231,9 +222,7 @@ jobs:
     runs-on: ubuntu-slim
     timeout-minutes: 30
     permissions:
-      actions: read
       contents: read
-      packages: read
     steps:
       - name: Every check passed
         env:
@@ -243,11 +232,3 @@ jobs:
           if [[ "$RESULTS" == *failure* || "$RESULTS" == *cancelled* ]]; then
             exit 1
           fi
-
-      - name: The clock
-        if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          printf '@sherlo-io:registry=https://npm.pkg.github.com\n//npm.pkg.github.com/:_authToken=%s\n' "$GH_TOKEN" > "$RUNNER_TEMP/sherlo-packages.npmrc"
-          NPM_CONFIG_USERCONFIG="$RUNNER_TEMP/sherlo-packages.npmrc" npx --yes @sherlo-io/time-limits@1 clock

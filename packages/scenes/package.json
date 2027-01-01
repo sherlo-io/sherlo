@@ -27,7 +27,6 @@
     "test": "../../scripts/require-test-exec-optin.sh && vitest run"
   },
   "devDependencies": {
-    "@sherlo-io/time-limits": "^1.4.0",
     "typescript": "7.0.2",
     "vitest": "^5.0.4"
   },

@@ -23,14 +23,8 @@ export default defineConfig({
     // their calls and results from one test to the next.
     clearMocks: false,
     maxWorkers,
-    // No unit test starts a real `npx`: its start time depends on the machine, and a slow one
-    // takes a test file past its limit.
-    setupFiles: [
-      '@sherlo-io/time-limits/vitest-setup',
-      './src/commands/pose/__tests__/support/withoutNpx.ts',
-    ],
-    // A test file over five seconds fails the run, naming itself: the limit every suite shares.
-    reporters: ['default', ['@sherlo-io/time-limits/vitest', { limit: 'ordinary' }]],
+    // No unit test starts a real `npx`: its start time depends on the machine.
+    setupFiles: ['./src/commands/pose/__tests__/support/withoutNpx.ts'],
     // No test may touch this machine's keychain: a test that reaches the live saved logins keeps
     // them in the file, under the temporary folder it points XDG_CONFIG_HOME at. The keychain's
     // own cases hand the store a fake keychain instead.

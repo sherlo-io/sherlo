@@ -20,7 +20,7 @@ on:
 permissions:
   id-token: write # Required for OIDC trusted publishing
   contents: write # Required for commits and tagging
-  packages: read # Required to install @sherlo-io/time-limits from GitHub's package registry
+  packages: read # Required to install our private packages from GitHub's package registry
 
 jobs:
   release-to-prod:
@@ -297,8 +297,6 @@ jobs:
 
       - name: Update lock files in examples and test directories
         if: ${{ github.event.inputs.IS_ALPHA != 'true' }}
-        env:
-          GITHUB_PACKAGES_TOKEN: ${{ github.token }}
         run: |
           for dir in examples/standard examples/eas-update examples/eas-cloud-build; do
             cd $dir

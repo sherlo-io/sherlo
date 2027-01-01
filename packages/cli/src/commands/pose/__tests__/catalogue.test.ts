@@ -161,7 +161,7 @@ describe('the pose catalogue under packages/cli/poses', () => {
     expect(shardFiles.sort()).toEqual(expected.sort());
   });
 
-  it('every catalogue shard stays well under the time limit when the whole folder runs at once', () => {
+  it('every catalogue shard stays small enough to run fast when the whole folder runs at once', () => {
     const biggest = Math.max(
       ...Array.from({ length: SHARD_COUNT }, (_, index) => posesOfShard(POSES, index + 1).length)
     );
