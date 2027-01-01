@@ -10,8 +10,8 @@
  * (`npx react-native config` for each platform, from `@expo/fingerprint`, and the `npx expo ...`
  * autolinking reads of the base fingerprint) in the posed project folder. That folder holds no
  * install, so they fail and the fingerprint reads no autolinked modules; a full run of the folder
- * queues dozens of these starts on the same cores, and a file with a few of them goes over its
- * five seconds. The library starts them itself, so no mock of ours can reach them: the start is
+ * queues dozens of these starts on the same cores, and a file with a few of them takes over five
+ * seconds. The library starts them itself, so no mock of ours can reach them: the start is
  * replaced where it is made, in `child_process`.
  *
  * A start of `npx` becomes a start of the system's `false`, which exits 1, as `npx` ends in the
