@@ -33,8 +33,12 @@ permissions:
 
 jobs:
   sherlo:
-    if: github.event.pull_request.draft != true
-    runs-on: [self-hosted, linux, x64, sherlo-fleet]
+    # A pull request from a fork or from Dependabot gets no package token, so it cannot install.
+    if: >-
+      github.event.pull_request.draft != true &&
+      github.event.pull_request.head.repo.fork != true &&
+      github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
       GITHUB_PACKAGES_TOKEN: ${{ github.token }}
