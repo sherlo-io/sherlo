@@ -1,0 +1,38 @@
+{
+  "pose": 1,
+  "argv": ["view", "1"],
+  "files": {
+    "sherlo.config.json": { "devices": [{ "id": "iphone.15", "osVersion": "17" }] }
+  },
+  "env": {
+    "SKIP_INTRO": "true",
+    "SHERLO_TOKEN": "posetokenposetokenposetokenpose1tm0000011"
+  },
+  "git": {
+    "branch": "main",
+    "commit": "4f3a9c1d2e5b6a7c8d9e0f1a2b3c4d5e6f7a8b9c",
+    "dirty": false
+  },
+  "bundles": {},
+  "api": [
+    {
+      "call": "getBuildStatus",
+      "with": { "buildIndex": 1 },
+      "answer": {
+        "runStatus": "finished",
+        "status": "unreviewed",
+        "viewStatusesCount": { "approved": 1, "noChanges": 0, "reported": 1, "unreviewed": 5 },
+        "stories": [
+          { "name": "Example/Button - Large", "status": "new", "baseline": null },
+          { "name": "Example/Button - Primary", "status": "new", "baseline": null },
+          { "name": "Example/Button - Secondary", "status": "new", "baseline": null },
+          { "name": "Example/Button - Small", "status": "new", "baseline": null },
+          { "name": "Example/Header - Logged In", "status": "rejected", "baseline": null },
+          { "name": "Example/Header - Logged Out", "status": "new", "baseline": null },
+          { "name": "Example/Page - Default", "status": "approved", "baseline": null }
+        ]
+      }
+    }
+  ],
+  "masks": {}
+}

@@ -1,0 +1,79 @@
+name: Sherlo
+
+# Sends the pictures of the CLI's screens (packages/cli/.sherlo/scenes) to Sherlo for review. What the pictures show
+# is a check of its own, sherlo/visual-tests; this job is red only when they were not sent.
+on:
+  # Every commit of a pull request: a person comments on a picture in Sherlo, and the next commit's
+  # pictures show the answer.
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches:
+      - dev
+      - epic/**
+  # Every merge into dev: the pictures a pull request is compared with.
+  push:
+    branches: [dev]
+  # Every night on dev, so each morning has a fresh test to look through.
+  schedule:
+    - cron: '0 1 * * *'
+  workflow_dispatch:
+
+# A pull request's newer commit cancels its older run. Every other run is alone in its group, so each
+# merge into dev sends its pictures.
+concurrency:
+  group: sherlo-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+# id-token: signs in to Sherlo through GitHub, with no secret to keep.
+# packages: our private packages.
+permissions:
+  contents: read
+  id-token: write
+  packages: read
+
+jobs:
+  sherlo:
+    # A pull request from a fork or from Dependabot gets no package token, so it cannot install.
+    if: >-
+      github.event.pull_request.draft != true &&
+      github.event.pull_request.head.repo.fork != true &&
+      github.actor != 'dependabot[bot]'
+    # The pinned Playwright has no Chromium for the Ubuntu 26.04 behind ubuntu-latest.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GITHUB_PACKAGES_TOKEN: ${{ github.token }}
+    steps:
+      # The whole history: Sherlo reads it to choose what each picture is compared with.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install the packages
+        run: ./scripts/init-env.sh
+        env:
+          CLIENT_STAGE: dev
+          PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
+
+      - name: Build the web package
+        working-directory: packages/web
+        run: yarn build
+
+      - name: Install the browser the pictures are taken in
+        working-directory: packages/web
+        run: yarn playwright-core install --with-deps chromium
+
+      - name: Build the CLI
+        working-directory: packages/cli
+        run: yarn build
+
+      # Until GitHub is connected on the project's page in Sherlo, this ends green with one notice.
+      - name: Send the pictures to Sherlo
+        working-directory: packages/cli
+        run: yarn test:visual
+        env:
+          SHERLO_UNTIL_CONNECTED: notice

@@ -7,5 +7,7 @@ export default scenes({
     StoriesTable: poseScene('view/finished-with-stories-table'),
     StillRunning: poseScene('view/still-running'),
     NotFound: poseScene('view/build-not-found'),
+    ReviewedInPart: poseScene('view/reviewed-in-part'),
+    Approved: poseScene('view/approved'),
   },
 });
