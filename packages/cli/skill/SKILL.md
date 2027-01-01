@@ -16,9 +16,11 @@ metadata:
 # Sherlo tests
 
 <!-- stories scenes -->
+
 Sherlo is a visual regression testing tool for React Native. It takes pictures of your UI on iOS and Android simulators in the cloud, and each later run compares every picture with the approved one.
 <!-- /stories scenes -->
 <!-- web -->
+
 Sherlo is a visual regression testing tool. For a web app it takes pictures of your pages in Chromium in the cloud, by default at a desktop size and a mobile size, and each later run compares every picture with the approved one.
 
 A Sherlo scene is one page in one state: Sherlo opens the page with faked network answers, browser storage and clock, plays the scene, and takes a picture. This skill writes ONE scene, proves it with a capture, and hands the result to the person. Write one test first; cover the whole app only when asked.
@@ -42,6 +44,7 @@ These files stand beside this one. Read each when its moment comes, not before:
 - references/groups.md: you add a screen or a part, move or rename a file, or the scenes need groups.
 - references/whole-app.md: the person asks for the whole app.
 - references/change-a-screen.md: the person wants the app itself changed from review comments.
+
 <!-- /scenes web -->
 
 ## The loop
@@ -49,27 +52,35 @@ These files stand beside this one. Read each when its moment comes, not before:
 Copy this list and tick it off:
 
 <!-- scenes -->
+
 - [ ] 1. `npx sherlo suggest` - pick the easiest scene and the easiest story of the top 10
 - [ ] 2. `npx sherlo suggest --facts <file>` - read what each screen needs
 - [ ] 3. Write `.sherlo/scenes/<Screen>/<Screen>.scenes.ts` and its data for the first screen, and `<Screen>.stories.tsx` beside the second
 - [ ] 4. `npx sherlo capture --scene <id>` and `npx sherlo capture --story <id>` - fix every gap, capture again
+
 <!-- /scenes -->
 <!-- stories -->
+
 - [ ] 1. `npx sherlo suggest` - pick the easiest of the top 10
 - [ ] 2. `npx sherlo suggest --facts <file>` - read what the screen needs
 - [ ] 3. Write `<Screen>.stories.tsx` beside the screen
 - [ ] 4. `npx sherlo capture --story <id>` - fix what it prints, capture again
+
 <!-- /stories -->
 <!-- web -->
+
 - [ ] 1. Pick the page
 - [ ] 2. Read what the page needs from its code
 - [ ] 3. Write `.sherlo/scenes/<Screen>/<Screen>.scenes.ts` and its data
 - [ ] 4. `npx sherlo capture --scene <id>` - fix what it prints, capture again
+
 <!-- /web -->
+
 - [ ] 5. Look at each picture and say what it shows
 - [ ] 6. `npx sherlo open` - show the person the pictures, ask if they are right
 - [ ] 7. `npx sherlo test` - push them, hand over the review link
 - [ ] 8. `npx sherlo view <build number> --json` - after the review, read the comments and improve
+
 <!-- scenes web -->
 
 ## The scenes folder
@@ -93,9 +104,11 @@ Scenes live in `.sherlo/scenes`, apart from the app's code, and every project la
 2. **Person**, `signedIn()` or `signedOutUser()`: who is using the app. Another user or team is another person, `signedIn({ team: 'Support' })`. No other layer answers a request about the person. A scene has one person: a second one in the same `given` is refused.
 3. **Screen**, `inboxMocks`: the data this screen normally shows.
 4. **Difference**, `messagesFailed()` or `withMessages([])`: the one thing that is special in this scene. It is one named entry from `data/`; when one fact changes several answers, that entry returns a list. The plain scene has none. A scene has at most one: a second one is refused. A scene whose difference was never used fails, because its picture shows something else than its name says.
+
 <!-- /scenes web -->
 <!-- scenes -->
-   On a phone, a difference that only native code could have asked for, such as a picture from the image loader, gives a warning instead: check in the picture that it took effect.
+
+On a phone, a difference that only native code could have asked for, such as a picture from the image loader, gives a warning instead: check in the picture that it took effect.
 <!-- /scenes -->
 <!-- scenes web -->
 
@@ -162,6 +175,7 @@ import { message, withDraftCount, withMessages } from '../data/messages.mocks';
 
 export const inboxMocks = [withMessages([message()]), withDraftCount(2)];
 ```
+
 <!-- /scenes web -->
 <!-- scenes -->
 
@@ -211,6 +225,7 @@ export default scenes({
   },
 });
 ```
+
 <!-- /scenes -->
 <!-- web -->
 
@@ -257,6 +272,7 @@ export default scenes({
   },
 });
 ```
+
 <!-- /web -->
 <!-- scenes web -->
 
@@ -265,6 +281,7 @@ export default scenes({
 1. Open the folder of the screen in the picture and copy its plain scene. Name the copy by its state.
 2. Find the difference in `data/<thing>.mocks.ts`. If it is not there, add it there, then put it after the screen's entries in `given`.
 3. Change `ready` to something only this state draws, and capture.
+
 <!-- /scenes web -->
 <!-- stories scenes -->
 
@@ -273,6 +290,7 @@ export default scenes({
 Run `npx sherlo suggest`. Under `Test next` it ranks the screens by how often they changed and broke, from the code and git history alone. Items marked `?` are unsure: the rules could not tell whether they are a screen, so you decide from the reason in the last column. Skip a header, a separator, a modal part and anything that is not a whole screen.
 <!-- /stories scenes -->
 <!-- scenes -->
+
 A skipped part is no item of its own: what a screen opens is a scene of that screen.
 
 Each item says whether it is best written as a `scene` (a whole screen of the app, reached by a link or a tap) or a `story` (a screen or part that draws from props). Pick the easiest `scene` and the easiest `story` of the top 10: few data modules, no link param and few drawing states. Do not pick a screen only because it is first.
@@ -282,6 +300,7 @@ Each item says whether it is best written as a `scene` (a whole screen of the ap
 Pick the easiest of the top 10 for a first test, not simply the first: a screen with few data modules, no link param and few drawing states.
 <!-- /stories -->
 <!-- stories scenes -->
+
 A screen that needs a camera or a native module is a hard first test. `--all` prints the whole list, `--json` gives it as data.
 
 ## 2. Read the facts
@@ -320,12 +339,14 @@ Every scene starts on a clean device, so the session a real user has saved is no
 3. **Capture the signed-in screen.** Run `npx sherlo capture --scene <id>`. If it says the scene `never got ready` and the app stayed on a login screen (such as `AuthStack › SignIn`), the app did not find the session: the fake is not where the app reads it at launch. Follow the check from step 1 again, one step closer to the start of the app, and capture again. If `stillReal` in the capture's record in `.sherlo/captures` lists the file that holds the session, the fake missed it. When the capture ends with `captured`, the picture shows the screen as the logged-in user, never the login screen.
 
 ## 3b. Write the story
+
 <!-- /scenes -->
 <!-- stories -->
 
 Each drawing state is a story you could write; for the first test pick the plain one, with data.
 
 ## 3. Write the story
+
 <!-- /stories -->
 <!-- stories scenes -->
 
@@ -374,7 +395,7 @@ From the code of that page, write down:
 - its path, with the parameters it reads
 - every request it makes: method, address and, for GraphQL, `operationName`
 - the browser storage keys and cookies it reads, such as the signed-in session, and the dates and times it shows
-- its looks: do the five passes of references/what-to-test.md for this page
+- its looks: do the six passes of references/what-to-test.md for this page
 
 ## 3. Write the scene
 
@@ -402,19 +423,20 @@ Decide what to write with references/what-to-test.md. One scene for the first te
 - Name a test by the state it shows (`OutOfDate`), not by the steps: the reviewer sees the name and the picture.
 
 ## 4. Capture and fix what it prints
+
 <!-- scenes -->
 
 Run `npx sherlo capture --scene <id>`. A scene with gaps does not stop at the first: it lets the screen go on and fails with exit 1, listing EVERY gap at once. Fix them all, then capture again.
 
-| What the capture prints                                           | What to do                                                                                                                                                                   |
-| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `had no mock` with methods and addresses                          | Mock each one where "The scenes folder" puts it, with the body the screen reads. The same capture with `--discover` prints `mockRequest(...)` lines to paste                 |
-| `ran as real code` with a count                                   | Open the capture's record in `.sherlo/captures`: `stillReal` lists the modules. Mock the ones that call a server, a database or the phone                                    |
-| `The ready view showed after step N of M` (only with `--discover`) | The `ready` view is there before the last step. Name a view the data draws                                                                                                   |
-| `never got ready`                                                 | Look at the screen it says the app stayed on: a missing login (see "A screen behind a login"), a missing mock or a wrong `play` step                                         |
-| `its play could not go on`                                        | The `tap` text or test id is wrong. Use one the capture printed                                                                                                              |
-| `never booted`                                                    | Read the error. A provider or a native module is missing: add it to `appMocks`                                                                                               |
-| `No picture saved`                                                | The scene was not captured. Fix the line above it first                                                                                                                      |
+| What the capture prints                                            | What to do                                                                                                                                                   |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `had no mock` with methods and addresses                           | Mock each one where "The scenes folder" puts it, with the body the screen reads. The same capture with `--discover` prints `mockRequest(...)` lines to paste |
+| `ran as real code` with a count                                    | Open the capture's record in `.sherlo/captures`: `stillReal` lists the modules. Mock the ones that call a server, a database or the phone                    |
+| `The ready view showed after step N of M` (only with `--discover`) | The `ready` view is there before the last step. Name a view the data draws                                                                                   |
+| `never got ready`                                                  | Look at the screen it says the app stayed on: a missing login (see "A screen behind a login"), a missing mock or a wrong `play` step                         |
+| `its play could not go on`                                         | The `tap` text or test id is wrong. Use one the capture printed                                                                                              |
+| `never booted`                                                     | Read the error. A provider or a native module is missing: add it to `appMocks`                                                                               |
+| `No picture saved`                                                 | The scene was not captured. Fix the line above it first                                                                                                      |
 
 When the capture ends with a tick and `captured`, and lists nothing that `had no mock`, there are no gaps. Then run `npx sherlo capture --scene <id> --discover` once, which takes no picture: only it says that `ready` was true too early. A native call that draws nothing, such as vibration, needs no mock unless the capture reports an error from it. Then run `npx sherlo capture --story <id>` for the story. Fix what it prints the same way, in the story's `parameters.sherlo.mocks`, and capture again until it ends with `captured`.
 <!-- /scenes -->
@@ -474,23 +496,34 @@ The workflow `npx sherlo init` writes, `.github/workflows/sherlo.yml`, tests eve
 - Do not skip the capture, and do not accept a picture you have not looked at.
 - Approve a picture only when the person asked you to review. Push a branch or open a pull request only when asked.
 - Do not invent states. Every test traces to a condition, a control or a view setting in the code.
+
 <!-- stories scenes -->
+
 - Do not edit the app code to make a test pass. If the screen cannot be tested without a change, say so and stop.
+
 <!-- /stories scenes -->
 <!-- stories -->
+
 - Do not write story files outside the screen's folder, and do not touch other test files.
 - Do not write more than one test in the first session. The person asked for a first test; more come after they see it, the trouble states first (failed, out of date, unreadable, text that looks like code). Fixes a review asks for (step 8) do not count.
 - Do not delete or change an existing test, except to fix what a review asks (step 8).
+
 <!-- /stories -->
 <!-- scenes web -->
+
 - Do not delete or change an existing test, except to fix what a review asks (step 8), or when the code change you work on changed or removed what it shows. Delete only when the person agrees.
+
 <!-- /scenes web -->
 <!-- scenes -->
+
 - Write scene files, mock files and `coverage.md` only in `.sherlo/scenes`, and story files only in the screen's folder. Do not touch other test files.
 - Do not write more than one scene and one story in the first session, unless the person asks for the whole app or names the screens. For a few named screens, write the plain scene of each, then its empty and failed ones, and a story only when asked. Otherwise the person asked for first tests; more come after they see them. Fixes a review asks for (step 8) do not count.
+
 <!-- /scenes -->
 <!-- web -->
+
 - Do not edit the app code to make a test pass. The one edit allowed is adding a `data-testid` or an `aria-label` that a step or `ready` needs, and you tell the person what you added. If the page cannot be tested without another change, say so and stop.
 - Write scene files, mock files and `coverage.md` only in `.sherlo/scenes`. Outside it change only the `web` part of `sherlo.config.json`, `include` in the app's tsconfig, a `.sherlo` line in `.gitignore`, and the workflow when asked. Do not touch other test files.
 - Do not write more than one scene in the first session, unless the person asks for the whole app or names the pages. For a few named pages, write the plain scene of each, then its empty and failed ones. Otherwise the person asked for a first test; more come after they see it. Fixes a review asks for (step 8) do not count.
+
 <!-- /web -->
