@@ -1,6 +1,6 @@
 /**
- * THE CATALOGUE LAW, CUT INTO SHARDS. Running a pose is real work and a test file is held to five
- * seconds of its own work, while every test file of the folder runs at once on the same cores, so
+ * THE CATALOGUE LAW, CUT INTO SHARDS. Running a pose is real work and a test file should stay
+ * under five seconds, while every test file of the folder runs at once on the same cores, so
  * the catalogue is checked by 32 test files: `catalogue.test.ts` holds shard 1 and the other
  * cases, `catalogueShard2.test.ts` to `catalogueShard32.test.ts` hold the rest. A pose belongs to
  * the shard its place in the sorted catalogue gives it; `catalogue.test.ts` checks that the shards
@@ -18,7 +18,7 @@ export const SHARD_COUNT = 32;
 /**
  * The most poses one shard may hold. MEASURED: 305 poses rendered one after the other took 7.5 s,
  * 25 ms a pose (an init pose renders twice), with no real `npx` running (./withoutNpx is a setup
- * file of every unit test; with real starts it is 41.2 s). Sixteen poses are about 0.4 s of work, a twelfth of the five second limit,
+ * file of every unit test; with real starts it is 41.2 s). Sixteen poses are about 0.4 s of work,
  * which leaves room for a full run of the folder slowing a file three or four times. A catalogue
  * that outgrows this raises SHARD_COUNT and adds the shard files.
  */

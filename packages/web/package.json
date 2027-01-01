@@ -44,7 +44,6 @@
   },
   "devDependencies": {
     "@sherlo-io/mocking": "0.4.0",
-    "@sherlo-io/time-limits": "^1.4.0",
     "@types/node": "^16.11.7",
     "@types/pngjs": "^6.0.5",
     "esbuild": "^0.25.0",
