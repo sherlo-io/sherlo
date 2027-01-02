@@ -296,6 +296,20 @@ export function pageScreen(
       );
     }
   };
+  /**
+   * Puts the page back where it stood sideways. Reaching an element moves a page wider than the
+   * window by an amount that is not the same each time, so the picture would differ.
+   */
+  const withoutSidewaysMove = async (act: () => Promise<void>): Promise<void> => {
+    const left = await answered(tab().evaluate(() => window.scrollX));
+    await act();
+    const putBack = tab().evaluate(
+      (x) => window.scrollTo({ left: x, top: window.scrollY, behavior: 'instant' }),
+      left
+    );
+    // The act may have opened another page, which stands at its start.
+    await answered(putBack).catch(() => undefined);
+  };
   const swipeOver = async (
     element: ElementHandle<HTMLElement>,
     direction: Direction
@@ -326,9 +340,10 @@ export function pageScreen(
       const found = await elementsOf(matchedBy(target)!);
       return { views: found.map((element) => ({ onScreen: true, element })) };
     },
-    tap: ({ element }) => acted(element.click()),
-    longPress: ({ element }) => acted(element.click({ delay: LONG_PRESS_MS.web })),
-    type: ({ element }, text) => acted(element.fill(text)),
+    tap: ({ element }) => acted(withoutSidewaysMove(() => element.click())),
+    longPress: ({ element }) =>
+      acted(withoutSidewaysMove(() => element.click({ delay: LONG_PRESS_MS.web }))),
+    type: ({ element }, text) => acted(withoutSidewaysMove(() => element.fill(text))),
     swipe: ({ element }, direction) => acted(answered(swipeOver(element, direction))),
     open: (path) => {
       return acted(tab().goto(addressBelow(base, path)));
