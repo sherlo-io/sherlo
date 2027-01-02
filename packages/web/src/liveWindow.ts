@@ -23,6 +23,7 @@ import {
   type WebTarget,
   withMocksPlace,
 } from './drawWebScene.js';
+import { keepPhoneWidth } from './keepPhoneWidth.js';
 import type { Draft } from './liveDraft.js';
 import { neverUsedIn } from './neverUsedIn.js';
 import { oneAtATime } from './oneAtATime.js';
@@ -246,6 +247,7 @@ export async function openWindow(
         ...(onDevServer && { bypass: ['<-loopback>', ...passing].join() }),
       },
     });
+    if (WEB_DEVICES[target].isMobile) await keepPhoneWidth(context);
     const page = await context.newPage();
     const mocks = await applyWebMocks(context, () => current.declarations, {
       siteOrigin: () => current.draft.origin,

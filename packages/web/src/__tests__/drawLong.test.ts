@@ -59,9 +59,21 @@ describe.concurrent('a page taller than its screen', () => {
   });
 });
 
-it.concurrent('keeps one screen of a phone page wider than the phone, which is zoomed out', async () => {
-  const wide = `<main style="width: 800px">${RED}${GREEN}${BLUE}</main>`;
-  const drawn = await site.draw(wide, {}, 'mobile');
+const WIDER_THAN_A_PHONE = `<main style="width: 800px">${RED}${GREEN}${BLUE}</main>`;
+
+it.concurrent('draws a phone page with a part wider than the phone to its last row', async () => {
+  const drawn = await site.draw(WIDER_THAN_A_PHONE, {}, 'mobile');
+  expect(drawn.error).toBeUndefined();
+  expect(drawn).toMatchObject({ isScrollable: true, isTruncated: false });
+  expect(readPicture(drawn.png, [0, 4799])).toEqual({
+    size: [780, 4800],
+    colours: ['ff0000', '0000ff'],
+  });
+});
+
+it.concurrent('keeps one screen of a page that asks the phone for another width', async () => {
+  const zoomedOut = `<script>document.querySelector('meta').content = 'width=800'</script>`;
+  const drawn = await site.draw(zoomedOut + WIDER_THAN_A_PHONE, {}, 'mobile');
   expect(drawn.error).toBeUndefined();
   expect(readPicture(drawn.png).size).toEqual([780, 1688]);
   expect(drawn).not.toHaveProperty('isScrollable');

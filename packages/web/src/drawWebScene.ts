@@ -15,6 +15,7 @@ import {
 } from './builtIn/scenes/index.js';
 import { messageOf, POLL_MS } from './builtIn/scenes/ready.js';
 import { hidesTyped } from './builtIn/scenes/typedText.js';
+import { keepPhoneWidth } from './keepPhoneWidth.js';
 import { LONG_PAGE_MS, longPageOf, type LongPicture } from './longPage.js';
 import { neverUsedIn, type PackedDifference } from './neverUsedIn.js';
 import { letsRequestsOut, type PagePart, splitStorage, unpackPart } from './packedParts.js';
@@ -312,6 +313,7 @@ export async function drawWebScene(
     ...(!letOut && { proxy: { server: 'http://127.0.0.1:1', bypass } }),
   });
   try {
+    if (WEB_DEVICES[target].isMobile) await keepPhoneWidth(context);
     const save = savePage ? pageSaver(context) : undefined;
     const page = await context.newPage();
     const hide = hidesTyped(scene.play);
