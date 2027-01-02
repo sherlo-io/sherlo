@@ -11,8 +11,8 @@ export const keepPhoneWidth = (context: BrowserContext): Promise<unknown> =>
     if (window !== window.top) return;
     const complete = (): void => {
       for (const tag of document.querySelectorAll<HTMLMetaElement>('meta[name="viewport"]')) {
-        if (!tag.content.includes('device-width') || tag.content.includes('minimum-scale')) continue;
-        tag.content += ', minimum-scale=1';
+        const phoneWide = tag.content.includes('device-width');
+        if (phoneWide && !tag.content.includes('minimum-scale')) tag.content += ', minimum-scale=1';
       }
     };
     new MutationObserver(complete).observe(document, {
