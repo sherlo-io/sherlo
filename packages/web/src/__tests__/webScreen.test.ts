@@ -141,6 +141,27 @@ it('waits for a picture that comes to rest late, and flags one that never does, 
   }
 });
 
+it('leaves a page wider than the window where it stood sideways after a tap', async () => {
+  script = `
+    const button = document.body.appendChild(document.createElement('button'));
+    button.dataset.testid = 'far';
+    button.style.cssText = 'position: absolute; left: 1900px; top: 1500px; width: 80px';
+    button.onclick = () => (button.textContent = 'pressed at ' + (window.scrollX > 0));`;
+  const page = await (await launchBrowser()).newPage();
+  const screen = screenOver(page.context(), page);
+  try {
+    await screen.load();
+    await expect.poll(() => screen.words()).toContain('done');
+    const { views } = await screen.look({ testID: 'far' });
+    await screen.tap(views[0]);
+    expect(await page.textContent('button')).toBe('pressed at true');
+    expect(await page.evaluate(() => window.scrollX)).toBe(0);
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  } finally {
+    await screen.close();
+  }
+});
+
 it('keeps the last picture while there is time to, when each picture is slow', async () => {
   vi.useFakeTimers({ toFake: ['performance'] });
   try {
